@@ -8,6 +8,7 @@ use App\Services\Acesso\ContasDaPessoa;
 use App\Support\Plataforma\PlanoDaJana;
 use App\User;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Responsavel;
@@ -169,7 +170,7 @@ final class ResponsaveisDoMotor
         if ($this->ehDono($businessId, $user)) {
             return true;
         }
-        // O dono pegou para si ("Decidir eu mesmo"): a pessoa da área não decide mais esta.
+        // O dono tinha pegado para si (até a ADR 0516): a pessoa da área não decide mais esta.
         if ($tarefa->com_o_dono_em !== null) {
             return false;
         }
@@ -209,39 +210,89 @@ final class ResponsaveisDoMotor
     public const HORAS_ATE_VOLTAR = 24;
 
     /**
-     * Com quem está cada tarefa da lista do dono (UC-JUNICA-86). Só no Pro, e só áreas com alguém:
-     * a chave é o id da tarefa; `voltou` quando passou {@see HORAS_ATE_VOLTAR} sem resposta. Tarefa
-     * do dono, de área sem ninguém ou de empresa sem o Pro não entra.
+     * Quem segura cada área agora: só no Pro, e só gente que ainda está na empresa. `$menos` é quem
+     * está olhando: a área que ele mesmo responde é dele, não da equipe.
      *
-     * @param  iterable<Tarefa>  $tarefas
-     * `pegou` quando o dono a tirou da pessoa ("Decidir eu mesmo"): segue dizendo com quem estava.
-     *
-     * @return array<int, array{nome: string, voltou: bool, pegou: bool}>
+     * @return array<string, array{id: int, nome: string}>
      */
-    public function comQuemEsta(int $businessId, iterable $tarefas, \DateTimeInterface $agora): array
+    private function quemSegura(int $businessId, ?int $menos = null): array
     {
-        if ($businessId <= 0 || ! $this->plano->ehPro($businessId)) {
-            return [];
-        }
-        $quem = array_filter($this->lista($businessId), static fn (?int $u): bool => $u !== null);
-        if ($quem === []) {
+        $quem = array_filter($this->lista($businessId), static fn (?int $u): bool => $u !== null && $u !== $menos);
+        if ($quem === [] || ! $this->plano->ehPro($businessId)) {
             return [];
         }
         $nomes = [];
         foreach (DB::table('users')->where('business_id', $businessId)->whereIn('id', array_values($quem))->get(['id', 'first_name']) as $u) {
             $nomes[(int) $u->id] = trim((string) $u->first_name) !== '' ? trim((string) $u->first_name) : 'Usuário '.$u->id;
         }
+        $segura = [];
+        foreach ($quem as $area => $userId) {
+            // Gente que saiu da empresa não segura tarefa: ela fica com o dono.
+            if (isset($nomes[$userId])) {
+                $segura[$area] = ['id' => $userId, 'nome' => $nomes[$userId]];
+            }
+        }
+
+        return $segura;
+    }
+
+    /**
+     * Tira da consulta as decisões que estão com outra pessoa (ADR 0516): a Jana mostra ao dono só o que
+     * é dele, o que voltou depois de {@see HORAS_ATE_VOLTAR} e o que ele já tinha pegado.
+     *
+     * @param  Builder<Tarefa>  $consulta
+     * @return Builder<Tarefa>
+     */
+    public function soAsDoDono(Builder $consulta, int $businessId, int $donoId, \DateTimeInterface $agora): Builder
+    {
+        $acoes = self::acoesDas(array_keys($this->quemSegura($businessId, $donoId)));
+        if ($acoes === []) {
+            return $consulta;
+        }
+        $limite = \Carbon\CarbonImmutable::instance($agora)->subHours(self::HORAS_ATE_VOLTAR);
+
+        return $consulta->where(static fn (Builder $q) => $q
+            ->whereNotIn('acao_tipo', $acoes)
+            ->orWhereNotNull('com_o_dono_em')
+            ->orWhere('created_at', '<=', $limite));
+    }
+
+    /**
+     * Quem responde por alguma área, fora quem está olhando: o que essas pessoas decidiram fica na Jana delas.
+     *
+     * @return list<int>
+     */
+    public function pessoasDaEquipe(int $businessId, int $donoId): array
+    {
+        return array_values(array_unique(array_column($this->quemSegura($businessId, $donoId), 'id')));
+    }
+
+    /**
+     * Com quem está cada tarefa da lista do dono (UC-JUNICA-86). Só no Pro, e só áreas com alguém:
+     * a chave é o id da tarefa; `voltou` quando passou {@see HORAS_ATE_VOLTAR} sem resposta. Tarefa
+     * do dono, de área sem ninguém ou de empresa sem o Pro não entra.
+     *
+     * @param  iterable<Tarefa>  $tarefas
+     * `pegou` quando o dono a tinha tirado da pessoa (o "Decidir eu mesmo" saiu na ADR 0516; as já pegadas seguem dele).
+     *
+     * @return array<int, array{nome: string, voltou: bool, pegou: bool}>
+     */
+    public function comQuemEsta(int $businessId, iterable $tarefas, \DateTimeInterface $agora, ?int $donoId = null): array
+    {
+        $quem = $this->quemSegura($businessId, $donoId);
+        if ($quem === []) {
+            return [];
+        }
         $limite = \Carbon\CarbonImmutable::instance($agora)->subHours(self::HORAS_ATE_VOLTAR);
         $com = [];
         foreach ($tarefas as $t) {
-            $userId = $quem[self::area((string) $t->acao_tipo)] ?? null;
-            // Gente que saiu da empresa não segura tarefa: some do mapa de nomes e fica com o dono.
-            if ($userId === null || ! isset($nomes[$userId]) || (int) $t->business_id !== $businessId) {
+            $pessoa = $quem[self::area((string) $t->acao_tipo)] ?? null;
+            if ($pessoa === null || (int) $t->business_id !== $businessId) {
                 continue;
             }
             $pegou = $t->com_o_dono_em !== null;
             $com[(int) $t->id] = [
-                'nome'   => $nomes[$userId],
+                'nome'   => $pessoa['nome'],
                 'voltou' => ! $pegou && $t->created_at !== null && $t->created_at->lessThanOrEqualTo($limite),
                 'pegou'  => $pegou,
             ];

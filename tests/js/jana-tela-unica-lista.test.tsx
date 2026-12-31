@@ -116,12 +116,10 @@ describe('UC-JUNICA-89: as linhas da lista', () => {
     expect(Object.fromEntries(linhas.map((l) => [l.chave, l.importancia]))).toEqual({ 'd:1': 'urgente', 'd:2': 'hoje', 'd:3': null, 'd:4': null });
   });
 
-  it('UC-JUNICA-89: o que está com a equipe não aparece para o dono, e a tarefa que só espera cartões não conta duas vezes', () => {
-    const equipe = cartao(1, { comQuem: { nome: 'Ana', voltou: false, pegou: false } });
-    const d = dono({ propostas: [equipe, cartao(2)], trabalhos: [trabalho(5, { estado: 'precisa_de_voce' })] });
-    expect(linhasDaLista(fontes({ dono: d })).map((l) => l.chave)).toEqual(['d:2']);
-    // O que ele pegou para si volta à lista.
-    expect(linhasDaLista(fontes({ dono: d, pegadas: new Set([1]) })).map((l) => l.chave)).toEqual(['d:1', 'd:2']);
+  it('UC-JUNICA-89: a decisão que voltou da equipe é linha do dono, e a tarefa que só espera cartões não conta duas vezes', () => {
+    const voltou = cartao(1, { comQuem: { nome: 'Ana', voltou: true, pegou: false } });
+    const d = dono({ propostas: [voltou, cartao(2)], trabalhos: [trabalho(5, { estado: 'precisa_de_voce' })] });
+    expect(linhasDaLista(fontes({ dono: d })).map((l) => l.chave)).toEqual(['d:1', 'd:2']);
   });
 
   it('UC-JUNICA-89: conversa sem pergunta fica fora, menos a de hoje; assunto de partida sem conversa só na busca', () => {

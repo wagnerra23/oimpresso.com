@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
  * Contrato do núcleo para a tela única da Jana mostrar o que é do dono: cartões para decidir,
  * tarefas, rotinas, regras, memória, envio e a agenda de hoje (RUNBOOK-tela-unica, etapas 2 e 4).
  *
- * É a MESMA montagem de /forja/motor, então as duas telas nunca discordam. Só leitura: aprovar,
+ * É a montagem de /forja/motor sem as decisões que estão com outra pessoa: a Jana é a assistente
+ * pessoal de quem a abre (ADR 0516). Só leitura: aprovar,
  * editar e recusar seguem nas rotas do motor, que conferem o texto exato que o dono viu.
  *
  * Tier 0 (ADR 0093): a empresa sai da sessão. Quem não é dono não recebe nada: chame

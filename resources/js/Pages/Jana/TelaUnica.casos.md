@@ -7,6 +7,8 @@ owner: wagner
 last_run: "2026-12-31"
 ---
 
+> ℹ️ **2026-12-31 (UC-JUNICA-86, ADR 0516).** A lista "Com a equipe" e o "Decidir eu mesmo" saíram: a Jana mostra só o que é de quem a abre. UC reescrito, com os testes dele.
+
 > ℹ️ **2026-12-31 (UC-JUNICA-41 e 57).** Saem as perguntas prontas acima do campo; a dica fica dentro dele e o Tab preenche (o protótipo vem primeiro na forma). Os dois casos foram reescritos com os testes deles.
 
 > ℹ️ **`last_run` → 2026-12-31 (G-6).** O UC-JUNICA-100 passa a contar também as novidades da semana. Os outros UCs não foram reexecutados.
@@ -1225,24 +1227,21 @@ esperando, as duas seguem dizendo "Nada" · E o rascunho das novidades da semana
 **Regressão que defende:** a Jana dizia "Nada precisa de você agora" com um chamado parado à espera da aprovação; ele só
 aparecia para quem abrisse a lista de conversas (ensaio de 2026-12-31).
 
-## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
+## UC-JUNICA-86 — A Jana mostra ao dono só o que é dele, e o que fica parado com a equipe volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
 
-**Aceite:** Cada decisão da lista do dono diz com quem está quando a área foi passada a alguém no Jana Pro.
-A que está com alguém da equipe não aparece na conversa do dono: fica em Tarefas › **Com a equipe**, com o nome
-da pessoa e o aviso de que volta se ficar um dia sem resposta. Ali o dono toca em **Decidir eu mesmo** e ela volta
-para "Com você" e para a conversa, com a nota "Estava com X. Você pegou para decidir.". Isso grava no servidor
-(`POST /forja/motor/{tarefa}/pegar`, só o dono): a tarefa some da Jana da pessoa, sai do aviso da manhã dela e o
-caminho de decidir dela passa a recusar; recarregar a página não a devolve à equipe. Se o servidor recusar, ela
-volta para "Com a equipe". Passadas 24 horas sem
-resposta, volta sozinha, com a nota "Estava com X, que não respondeu desde ontem. Voltou para você.". O que está
-com a equipe não conta como "mais decisões que entram depois". Tarefa do dono, de área sem ninguém, de outra empresa
-ou de empresa sem o Pro fica com o dono, sem nota. A lista de /forja/motor segue com tudo. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` ("Com a equipe", `VOLTA`), pedido [W] 2026-12-21 ("faça tudo"),
-ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
+**Aceite:** Dado uma área passada a alguém no Jana Pro · Então a decisão dela não vai para a Jana do dono: não aparece
+na conversa, em Tarefas nem na lista de assuntos, e não conta no botão Tarefas nem no número do menu, porque o servidor
+não a manda · E não há lista "Com a equipe" nem "Decidir eu mesmo" · E o que essa pessoa decidiu fica na Jana dela, fora
+de "Você já decidiu" · E passadas 24 horas sem resposta, a decisão volta sozinha, com a nota "Estava com X, que não
+respondeu desde ontem. Voltou para você." · E se quem responde também é administrador, a área dele aparece na Jana dele ·
+E tarefa do dono, de área sem ninguém ou de empresa sem o Pro fica com o dono, sem nota; a de outra empresa nunca entra.
+A lista de /forja/motor segue com a empresa inteira, e o dono pode devolver a área para si em Ajustes › Quem responde.
+A que ele já tinha pegado antes desta mudança segue dele. Fonte: ADR 0516 ([W] 2026-12-31: "A Jana é minha assistente.
+Ou seja assistente pessoal do usuário"), que emenda a ADR 0506.
 
-**Regressão que defende:** o dono e quem responde decidirem a mesma coisa ao mesmo tempo, ou uma decisão parada com
-a equipe sumir da vista do dono.
+**Regressão que defende:** a Jana de uma pessoa mostrar ou contar o trabalho de outra, ou uma decisão parada com a
+equipe não voltar para o dono.
 
 ## UC-JUNICA-95 — A conversa sem nome aparece pela primeira pergunta, e cada cartão diz quando chegou
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, o `UC-JUNICA-95 …`; a hora de chegada em `Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-96 …`)

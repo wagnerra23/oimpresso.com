@@ -115,9 +115,12 @@ class MotorController extends Controller
      * Tudo que a tela do dono mostra. Uma montagem só para /forja/motor e para a tela única da Jana.
      * Quem não é dono recebe 403 daqui: nada disto vai para o navegador de outra pessoa.
      *
+     * Com `$soDoDono` (a Jana, ADR 0516), sai o que está com outra pessoa e o que ela decidiu; em
+     * /forja/motor o dono segue vendo a empresa inteira.
+     *
      * @return array<string, mixed>
      */
-    public function dadosDaTela(Request $request): array
+    public function dadosDaTela(Request $request, bool $soDoDono = false): array
     {
         $businessId = $this->empresaDoDono($request);
         $chave = app(ChaveDeEnvio::class);
@@ -125,9 +128,11 @@ class MotorController extends Controller
         $estadoDoCartao = app(EstadoDoCartao::class);
 
         $painel = app(PainelDoDono::class);
-        $propostas = $painel->propostas($businessId);
-        // UC-JUNICA-86: com quem está cada uma (o dono segue vendo tudo; a Jana separa o que é da equipe).
-        $comQuem = app(ResponsaveisDoMotor::class)->comQuemEsta($businessId, $propostas, now());
+        $responsaveis = app(ResponsaveisDoMotor::class);
+        $eu = (int) $request->user()->id;
+        $propostas = $painel->propostas($businessId, soDoDono: $soDoDono ? $eu : null);
+        // UC-JUNICA-86: com quem estava cada uma que voltou para o dono.
+        $comQuem = $responsaveis->comQuemEsta($businessId, $propostas, now(), $eu);
         $propostas = $propostas
             ->map(function (Tarefa $t) use ($businessId, $estadoDoCartao, $envioLigado, $comQuem): array {
                 $mensagem = $this->mensagemDoCartao($businessId, $t);
@@ -137,7 +142,7 @@ class MotorController extends Controller
             })
             ->values();
 
-        $decididasTarefas = self::decididasDaSemana($businessId);
+        $decididasTarefas = self::decididasDaSemana($businessId, menosDe: $soDoDono ? $responsaveis->pessoasDaEquipe($businessId, $eu) : []);
         $estados = $estadoDoCartao->estados($businessId, $decididasTarefas);
         $decididas = $decididasTarefas
             ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))
@@ -163,7 +168,7 @@ class MotorController extends Controller
 
         return [
             'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
-            'objetivos'  => $painel->objetivos($businessId),
+            'objetivos'  => $painel->objetivos($businessId, $soDoDono ? $eu : null),
             'propostas'  => $propostas,
             'decididas'  => $decididas,
             'caixa'      => [
@@ -213,15 +218,18 @@ class MotorController extends Controller
      * (UC-JUNICA-96).
      *
      * Com `$de`, só o que essa pessoa decidiu nas ações dadas (a parte de quem responde por uma área).
+     * Com `$menosDe`, sem o que essas pessoas decidiram (a Jana do dono, ADR 0516).
      *
      * @param  array{user_id: int, acoes: list<string>}|null  $de
+     * @param  list<int>  $menosDe
      * @return \Illuminate\Support\Collection<int, Tarefa>
      */
-    protected static function decididasDaSemana(int $businessId, ?array $de = null): \Illuminate\Support\Collection
+    protected static function decididasDaSemana(int $businessId, ?array $de = null, array $menosDe = []): \Illuminate\Support\Collection
     {
         $dosStatus = static fn (array $status, int $limite) => Tarefa::query()
             ->where('business_id', $businessId)
             ->when($de !== null, fn ($q) => $q->where('decidida_por', $de['user_id'])->whereIn('acao_tipo', $de['acoes']))
+            ->when($menosDe !== [], fn ($q) => $q->where(fn ($q) => $q->whereNull('decidida_por')->orWhereNotIn('decidida_por', $menosDe)))
             ->where('grupo', Tarefa::GRUPO_TRATADO)
             ->whereIn('status', $status)
             ->where('decidida_em', '>=', now()->subDays(7))
@@ -1028,26 +1036,8 @@ class MotorController extends Controller
         }
 
         return back()->with('status', ['success' => 1, 'msg' => isset($dados['user_id'])
-            ? ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área vão para a pessoa escolhida. Você continua vendo tudo.'
+            ? ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área vão para a pessoa escolhida e voltam para você se ficarem um dia sem resposta.'
             : ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área voltam para você.']);
-    }
-
-    /**
-     * "Decidir eu mesmo" (UC-JUNICA-86): o dono tira da pessoa da área uma tarefa que ainda espera
-     * decisão. Ela some da lista e do aviso dessa pessoa, e o caminho de decidir dela passa a dar 403.
-     * Só o dono; tarefa de outra empresa ou já decidida não muda nada. Pegar de novo não muda a hora.
-     */
-    public function pegar(Request $request, int $tarefa): RedirectResponse
-    {
-        $businessId = $this->empresaDoDono($request);
-        Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('id', $tarefa)
-            ->where('status', Tarefa::PROPOSTA)
-            ->whereNull('com_o_dono_em')
-            ->update(['com_o_dono_em' => now()]);
-
-        return back();
     }
 
     /** Empresa da sessão, para o dono ou para quem responde por alguma área (ADR 0506). */

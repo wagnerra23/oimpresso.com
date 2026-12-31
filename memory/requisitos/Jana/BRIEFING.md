@@ -48,6 +48,8 @@ Atualização manual em 2026-12-31: o lembrete de orçamento, o contato com o cl
 
 Atualização manual em 2026-12-31 (Painel): os números do Painel passaram para a Visão geral (US-DASH-007) e a tela saiu, por decisão do [W]. `/ia`, com ou sem `?classico=1`, leva à tela única (UC-JUNICA-99). As metas ficam ao lado da conversa, e as ações sugeridas, em `/ia/acoes`.
 
+Atualização manual em 2026-12-31 (assistente pessoal): a Jana mostra só o que é de quem a abre ([ADR 0516](../../decisions/0516-jana-assistente-pessoal-de-cada-usuario-emenda-0506.md)). A lista "Com a equipe" saiu de Tarefas; a decisão que está com outra pessoa não aparece nem conta, no botão ou no menu, até voltar para o dono depois de um dia sem resposta (UC-JUNICA-86).
+
 ## Proveniência (destilado de)
 
 - audit `requisitos/Jana/AUDIT-GAPS-2026-08-10.md` — AUDIT-GAPS-2026-08-10.md

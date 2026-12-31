@@ -65,7 +65,7 @@ export type RegistroLigado = { tipo: string; id: number; rotulo: string; valor: 
 export type Cartao = {
   id: number;
   /** Com quem está, quando o dono passou a área para alguém (UC-JUNICA-86). `voltou`: um dia sem resposta. */
-  // `pegou`: o dono tirou da pessoa ("Decidir eu mesmo", gravado no servidor) e decide ele.
+  // `pegou`: o dono tinha tirado da pessoa e decide ele (o "Decidir eu mesmo" saiu na ADR 0516).
   comQuem?: { nome: string; voltou: boolean; pegou?: boolean } | null;
   titulo: string;
   objetivo: string;

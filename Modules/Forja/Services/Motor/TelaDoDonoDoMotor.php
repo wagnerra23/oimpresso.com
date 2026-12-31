@@ -7,7 +7,6 @@ namespace Modules\Forja\Services\Motor;
 use App\Contracts\Motor\TelaDoDono;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
 use Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono;
 use Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente;
@@ -15,8 +14,9 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\IaDoTrabalhador;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 
 /**
- * A parte do dono na tela única da Jana: entrega a mesma montagem de /forja/motor
- * ({@see MotorController::dadosDaTela}), que confere o dono de novo e recusa com 403.
+ * A parte do dono na tela única da Jana: a montagem de /forja/motor
+ * ({@see MotorController::dadosDaTela}), que confere o dono de novo e recusa com 403, sem as decisões
+ * que estão com outra pessoa: a Jana é a assistente pessoal de quem a abre (ADR 0516).
  */
 final class TelaDoDonoDoMotor implements TelaDoDono
 {
@@ -27,23 +27,21 @@ final class TelaDoDonoDoMotor implements TelaDoDono
         return $this->motor->podeDecidir($request);
     }
 
-    /** Mesma conta do número "Para decidir" da tela: proposta do grupo que pede decisão. */
+    /** Mesma conta do botão Tarefas da Jana: o que espera quem está olhando, sem o que está com a equipe. */
     public function esperando(Request $request): int
     {
         if (! $this->disponivelPara($request)) {
             return 0;
         }
 
-        return Tarefa::query()
-            ->where('business_id', (int) $request->session()->get('user.business_id'))
-            ->where('status', Tarefa::PROPOSTA)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
+        return app(PainelDoDono::class)
+            ->emAberto((int) $request->session()->get('user.business_id'), (int) $request->user()->id)
             ->count();
     }
 
     public function dados(Request $request): array
     {
-        $dados = $this->motor->dadosDaTela($request);
+        $dados = $this->motor->dadosDaTela($request, soDoDono: true);
         // Só a tela única mostra as sugestões (UC-JUNICA-72) e os artefatos (UC-JUNICA-54); /forja/motor não paga as leituras.
         $businessId = (int) $request->session()->get('user.business_id');
         $dados['sugestoes'] = app(SugestoesDoGerente::class)->paraODono(
