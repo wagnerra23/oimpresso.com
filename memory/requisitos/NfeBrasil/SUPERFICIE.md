@@ -120,6 +120,7 @@ module: NfeBrasil
 - [PrecoNaReforma.php](../../../Modules/NfeBrasil/Services/Tributacao/PrecoNaReforma.php)
 - [PreviaTributariaDoItem.php](../../../Modules/NfeBrasil/Services/Tributacao/PreviaTributariaDoItem.php)
 - [ProdutoFiscalContext.php](../../../Modules/NfeBrasil/Services/Tributacao/ProdutoFiscalContext.php)
+- [RegimesQueEmitem.php](../../../Modules/NfeBrasil/Services/Tributacao/RegimesQueEmitem.php)
 - [RevisaoContadorService.php](../../../Modules/NfeBrasil/Services/Tributacao/RevisaoContadorService.php)
 - [SaudeFiscalService.php](../../../Modules/NfeBrasil/Services/Tributacao/SaudeFiscalService.php)
 - [SimplesNaReforma.php](../../../Modules/NfeBrasil/Services/Tributacao/SimplesNaReforma.php)
@@ -138,12 +139,14 @@ module: NfeBrasil
 
 - [NfeBusinessConfig.php](../../../Modules/NfeBrasil/Models/NfeBusinessConfig.php)
 - [NfeCertificado.php](../../../Modules/NfeBrasil/Models/NfeCertificado.php)
+- [NfeCertificadoDaLoja.php](../../../Modules/NfeBrasil/Models/NfeCertificadoDaLoja.php)
 - [NfeContador.php](../../../Modules/NfeBrasil/Models/NfeContador.php)
 - [NfeContadorLink.php](../../../Modules/NfeBrasil/Models/NfeContadorLink.php)
 - [NfeCte.php](../../../Modules/NfeBrasil/Models/NfeCte.php)
 - [NfeCteRecebido.php](../../../Modules/NfeBrasil/Models/NfeCteRecebido.php)
 - [NfeDfeEvento.php](../../../Modules/NfeBrasil/Models/NfeDfeEvento.php)
 - [NfeDfeItem.php](../../../Modules/NfeBrasil/Models/NfeDfeItem.php)
+- [NfeDfeNsuDaLoja.php](../../../Modules/NfeBrasil/Models/NfeDfeNsuDaLoja.php)
 - [NfeDfeNsuState.php](../../../Modules/NfeBrasil/Models/NfeDfeNsuState.php)
 - [NfeDfeRecebido.php](../../../Modules/NfeBrasil/Models/NfeDfeRecebido.php)
 - [NfeEmissao.php](../../../Modules/NfeBrasil/Models/NfeEmissao.php)
@@ -192,6 +195,7 @@ module: NfeBrasil
 - [EnviarXmlContadorCommand.php](../../../Modules/NfeBrasil/Console/Commands/EnviarXmlContadorCommand.php)
 - [FuncoesDoFiscalCommand.php](../../../Modules/NfeBrasil/Console/Commands/FuncoesDoFiscalCommand.php)
 - [ImportarRegrasCsvCommand.php](../../../Modules/NfeBrasil/Console/Commands/ImportarRegrasCsvCommand.php)
+- [LojaEmissoraCommand.php](../../../Modules/NfeBrasil/Console/Commands/LojaEmissoraCommand.php)
 - [MigrateCertFromBusiness.php](../../../Modules/NfeBrasil/Console/Commands/MigrateCertFromBusiness.php)
 - [MoverArquivosFiscaisCommand.php](../../../Modules/NfeBrasil/Console/Commands/MoverArquivosFiscaisCommand.php)
 - [NfeHealthCommand.php](../../../Modules/NfeBrasil/Console/Commands/NfeHealthCommand.php)
@@ -263,6 +267,7 @@ module: NfeBrasil
 - [2026_12_24_210000_add_inss_irrf_e_declarado_to_nfse_emissoes.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_24_210000_add_inss_irrf_e_declarado_to_nfse_emissoes.php)
 - [2026_12_25_010000_add_transmissao_to_nfe_transporte.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_25_010000_add_transmissao_to_nfe_transporte.php)
 - [2026_12_25_110101_create_nfe_rascunhos_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_25_110101_create_nfe_rascunhos_table.php)
+- [2026_12_31_000001_certificado_da_loja.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_31_000001_certificado_da_loja.php)
 
 ## Seeders
 
@@ -387,6 +392,7 @@ module: NfeBrasil
 - [AmbienteDoEmitente.php](../../../Modules/NfeBrasil/Support/AmbienteDoEmitente.php)
 - [ArquivoFiscal.php](../../../Modules/NfeBrasil/Support/ArquivoFiscal.php)
 - [CnpjDoEmitente.php](../../../Modules/NfeBrasil/Support/CnpjDoEmitente.php)
+- [LojaEmissora.php](../../../Modules/NfeBrasil/Support/LojaEmissora.php)
 - [NotaDeTeste.php](../../../Modules/NfeBrasil/Support/NotaDeTeste.php)
 - [.gitkeep](../../../Modules/NfeBrasil/Tests/Feature/.gitkeep)
 - [.gitkeep](../../../Modules/NfeBrasil/Tests/Unit/.gitkeep)

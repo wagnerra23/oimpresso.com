@@ -56,6 +56,7 @@ class LojaEmissoraCommand extends Command
         $doMomento = (int) ($linha->ambiente ?? $empresa->ambiente ?? 2);
         $ambiente = $pedido === null ? $doMomento : (int) $pedido;
         if ($linha->exists && $ambiente !== $doMomento) {
+            // SUPERADMIN: comando sem sessão; empresa e loja explícitas.
             $pendentes = NfeEmissao::withoutGlobalScopes()->where('business_id', $biz)->where('location_id', $loja)->whereIn('status', self::PENDENTES)->count();
             if ($pendentes > 0) {
                 return $this->recusar("A loja {$loja} tem {$pendentes} nota(s) sem resposta da SEFAZ. Resolva antes de trocar o ambiente. Nada foi gravado.");

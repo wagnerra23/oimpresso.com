@@ -2140,7 +2140,7 @@ Como empresa que compra de fornecedor, quero que a NF-e que chega pela SEFAZ e a
 > owner: F · sprint: — · priority: p1 · estimate: 5d · status: todo · type: story
 > blocked_by: aprovação [W] da ADR ARQ-0007
 
-**Implementado em:** parcial — `CertificadoService`, `LojaEmissora`, `NfeCertificadoDaLoja` (R-NFE-053). Faltam a mesma série em dois CNPJs, a tela e a homologação.
+**Implementado em:** parcial — `Modules/NfeBrasil/Services/CertificadoService.php` · `Modules/NfeBrasil/Support/LojaEmissora.php` · `Modules/NfeBrasil/Models/NfeCertificadoDaLoja.php` (R-NFE-053). Faltam a mesma série em dois CNPJs, a tela e a homologação.
 
 Como grupo de empresas que trabalha num banco só (cadastros compartilhados, cada CNPJ com seu certificado e seu regime), quero que cada unidade emita a própria nota no mesmo business, para migrar do Delphi sem duplicar clientes e produtos.
 
