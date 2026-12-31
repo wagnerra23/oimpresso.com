@@ -36,6 +36,8 @@ Atualização manual em 2026-12-30: na tela única, o botão Tarefas segue conta
 
 Atualização manual em 2026-12-30 (faixa do alto): com o menu por ramo, Memória, Metas, Conectar meu Claude e Jana Pro deixaram de ser abas e ficam em Ajustes da tela única; Decisões fica em Tarefas, e a mesa da equipe, no botão "Aprovar" da Equipe. As telas seguem abrindo pelo endereço e pela busca.
 
+Atualização manual em 2026-12-31: na tela única, a frase ao lado do nome da Jana diz "Esperando você" ou "Nada esperando você" quando ela não tem nada andando (UC-JUNICA-98), e os botões Todas e Arquivadas não encolhem mais com a lista cheia (UC-JCHAT-20).
+
 ## Proveniência (destilado de)
 
 - audit `requisitos/Jana/AUDIT-GAPS-2026-08-10.md` — AUDIT-GAPS-2026-08-10.md

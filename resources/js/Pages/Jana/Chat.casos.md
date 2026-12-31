@@ -1025,6 +1025,14 @@ inteiro; pessoa de outra empresa é tratada como sem permissão; e o resumo diá
 
 ---
 
+## UC-JCHAT-20 — Todas e Arquivadas continuam legíveis com a lista cheia
+Status: 🧪 (`tests/jana-chat-conversas.test.tsx`)
+
+**Aceite:** Com mais conversas do que cabe na altura da tela, a linha dos filtros mantém a altura dela e só a lista rola.
+
+**Regressão que defende:** a linha rola de lado e por isso não tem altura mínima; com a lista cheia ela caía de 36 para 11 px
+e cortava o texto dos dois botões ([W] 2026-12-31, medido em `/ia/unica`). O teste confere a regra no CSS; a altura só se mede no navegador.
+
 ## Revalidação de 2026-09-03 (onda 3b) — três linhas ❌ da rodada medida viraram teste
 
 Fecha as linhas `thread header` e `composer` da tabela de
