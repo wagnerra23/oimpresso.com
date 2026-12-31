@@ -59,7 +59,7 @@ function MfgProducaoView({ producoes, recipes, perms, onNew, onOpen }) {
   const COLS = [
     { key: "data", label: "Data", mono: true },
     { key: "ref", label: "Referência", mono: true },
-    { key: "local", label: "Local" },
+    { key: "local", label: "Loja" },
     { key: "produto", label: "Produto" },
     { key: "qtd", label: "Qtd", align: "right", mono: true },
     { key: "total", label: "Custo total", align: "right", mono: true },
@@ -71,7 +71,7 @@ function MfgProducaoView({ producoes, recipes, perms, onNew, onOpen }) {
     <>
       <div className="mfg-kpis" data-contract="kpis">
         <KpiCard label="Total" value={sum.total}
-          description={local !== "Todos" || de || ate ? "no filtro de local e data" : "ordens cadastradas"} />
+          description={local !== "Todos" || de || ate ? "no filtro de loja e data" : "ordens cadastradas"} />
         <KpiCard variant="filter" label="Finalizadas" value={sum.final} sub="estoque já movimentado"
           icon={<I.check size={17} />} tone="emerald" selected={soFinal} onClick={() => setSoFinal(!soFinal)} />
         <KpiCard label="Pendentes" value={sum.pend} description="rascunhos, sem movimentar estoque" />
@@ -82,7 +82,7 @@ function MfgProducaoView({ producoes, recipes, perms, onNew, onOpen }) {
       </div>
       <div className="mfg-filters">
         <div style={{ width: 180 }}>
-          <Select label="Local" value={local} onChange={(e) => setLocal(e.target.value)}>
+          <Select label="Loja" value={local} onChange={(e) => setLocal(e.target.value)}>
             <option>Todos</option>{LOCAIS.map((l) => <option key={l}>{l}</option>)}
           </Select>
         </div>
@@ -199,7 +199,7 @@ function MfgProducaoForm({ recipes, producoes, settings, perms, editing, onSave,
               value={op.ref} onChange={(e) => set({ ref: e.target.value })} />
             <div className="mfg-row2">
               <DatePicker label="Data" value={fromISO(op.data)} onChange={(d) => set({ data: toISO(d) })} />
-              <Select label="Local" value={op.local} onChange={(e) => set({ local: e.target.value })}>
+              <Select label="Loja" value={op.local} onChange={(e) => set({ local: e.target.value })}>
                 {LOCAIS.map((l) => <option key={l}>{l}</option>)}
               </Select>
             </div>

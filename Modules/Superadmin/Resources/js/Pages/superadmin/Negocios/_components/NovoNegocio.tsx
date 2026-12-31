@@ -235,7 +235,7 @@ export function NovoNegocio({ opcoes, onFechar }: { opcoes: FormNovo; onFechar: 
           {pacote && (
             <p className="rounded border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
               {pacote.usuarios === 0 ? 'Usuários ilimitados' : `${pacote.usuarios} usuários`} ·{' '}
-              {pacote.locais === 0 ? 'locais ilimitados' : `${pacote.locais} ${pacote.locais === 1 ? 'local' : 'locais'}`}
+              {pacote.locais === 0 ? 'lojas ilimitadas' : `${pacote.locais} ${pacote.locais === 1 ? 'loja' : 'lojas'}`}
             </p>
           )}
           {d.package_id !== '' && !d.demonstracao && (

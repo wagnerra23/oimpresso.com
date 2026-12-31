@@ -50,7 +50,7 @@ function limite(n: number, sing: string, plur: string, ilimitado: string): strin
 
 export function limites(p: Pacote): { texto: string; temTeto: boolean }[] {
   return [
-    { texto: limite(p.locais, 'local', 'locais', 'locais ilimitados'), temTeto: p.locais > 0 },
+    { texto: limite(p.locais, 'loja', 'lojas', 'lojas ilimitadas'), temTeto: p.locais > 0 },
     { texto: limite(p.usuarios, 'usuário', 'usuários', 'usuários ilimitados'), temTeto: p.usuarios > 0 },
     { texto: limite(p.produtos, 'produto', 'produtos', 'produtos ilimitados'), temTeto: p.produtos > 0 },
     { texto: limite(p.faturas, 'fatura', 'faturas', 'faturas ilimitadas'), temTeto: p.faturas > 0 },

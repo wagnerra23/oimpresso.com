@@ -72,7 +72,7 @@ function Ticket({ p, acao, onDetalhe, bad, soFalta }) {
         <dt style={{ color: "var(--text-mute)" }}>Feito às</dt><dd className="mono" style={{ margin: 0 }}>{p.feito}</dd>
         <dt style={{ color: "var(--text-mute)" }}>Cliente</dt><dd style={{ margin: 0 }}>{p.cli}</dd>
         <dt style={{ color: "var(--text-mute)" }}>Mesa</dt><dd style={{ margin: 0 }}>{p.mesa}</dd>
-        <dt style={{ color: "var(--text-mute)" }}>Local</dt><dd style={{ margin: 0 }}>{p.loc}</dd>
+        <dt style={{ color: "var(--text-mute)" }}>Loja</dt><dd style={{ margin: 0 }}>{p.loc}</dd>
       </dl>
       <ul style={{ listStyle: "none", margin: 0, padding: "0 12px 10px", display: "grid", gap: 2, fontSize: "var(--fs-3)" }}>
         {p.itens.filter((i) => !soFalta || i.st === "received").map((i) => <li key={i.id} style={{ display: "flex", gap: 6, color: i.st === "received" ? "var(--text)" : "var(--text-mute)" }}><span className="mono">{i.q}×</span>{i.nome}</li>)}
@@ -120,7 +120,7 @@ function RestauranteOperacaoPage({ view = "cfg-reservas" }) {
     { key: "ini", label: "Início", width: 120, mono: true, sortable: true },
     { key: "cli", label: "Cliente", width: 220 },
     { key: "mesa", label: "Mesa", width: 100 },
-    { key: "loc", label: "Local", width: 130 },
+    { key: "loc", label: "Loja", width: 130 },
     { key: "at", label: "Atendente", width: 150 },
     { key: "st", label: "Situação", width: 130 },
   ];
@@ -137,7 +137,7 @@ function RestauranteOperacaoPage({ view = "cfg-reservas" }) {
   }));
   const salvarReserva = () => {
     const n = nova;
-    if (!n.loc || !n.cli || !n.ini || !n.fim) return avisar("Local, cliente, início e fim são obrigatórios.", "warn");
+    if (!n.loc || !n.cli || !n.ini || !n.fim) return avisar("Loja, cliente, início e fim são obrigatórios.", "warn");
     set("reservas", (L) => [{ id: Date.now(), cli: n.cli, loc: n.loc, mesa: n.mesa || "—", at: n.at || "—", corr: n.corr || "—", ini: n.ini, fim: n.fim, nota: n.nota || "", st: "booked" }, ...L]);
     fechar(); avisar("Reserva de " + n.cli + " salva" + (n.notificar !== false ? " — notificação ao cliente na fila." : "."), "ok");
   };
@@ -151,7 +151,7 @@ function RestauranteOperacaoPage({ view = "cfg-reservas" }) {
     const choque = nova ? conflito(R, nova) : null;
     if (nova) return <Painel aberto onClose={fechar} titulo="Nova reserva" sub="Restaurante" largura={520}
       secoes={[...(choque && Alert ? [{ t: "Atenção", c: <Alert tone="warn" title={nova.mesa + " já está reservada nesse horário"}>{choque.cli} · {choque.ini} → {choque.fim} ({RESERVA_ST[choque.st].toLowerCase()}). Dá pra salvar mesmo assim — o legado não bloqueia —, mas confira antes.</Alert> }] : []), { t: "Reserva", c: <div className="pb-grid c2">
-        <Fld label="Local do negócio" req span={2}><Sel value={nova.loc || ""} onChange={(v) => setNova({ ...nova, loc: v, mesa: "" })} options={["Matriz", "Filial Centro"]} vazio="Selecione" /></Fld>
+        <Fld label="Loja" req span={2}><Sel value={nova.loc || ""} onChange={(v) => setNova({ ...nova, loc: v, mesa: "" })} options={["Matriz", "Filial Centro"]} vazio="Selecione" /></Fld>
         <Fld label="Cliente" req><input value={nova.cli || ""} onChange={(e) => setNova({ ...nova, cli: e.target.value })} placeholder="Nome do cliente" /></Fld>
         <Fld label="Correspondente"><Sel value={nova.corr || ""} onChange={(v) => setNova({ ...nova, corr: v })} options={["Wagner Rocha", ...ats]} vazio="Nenhum" /></Fld>
         <Fld label="Mesa"><Sel value={nova.mesa || ""} onChange={(v) => setNova({ ...nova, mesa: v })} options={MESAS.filter((m) => !nova.loc || m.loc === nova.loc).map((m) => m.nome)} vazio="Sem mesa" /></Fld>
@@ -167,7 +167,7 @@ function RestauranteOperacaoPage({ view = "cfg-reservas" }) {
       const r = sel.d;
       return <Painel aberto onClose={fechar} titulo={r.cli} sub={r.ini + " → " + r.fim} badge={bad(RESERVA_ST[r.st])} largura={480}
         secoes={[
-          { t: "Reserva", c: <Def pares={[["Local", r.loc], ["Mesa", r.mesa], ["Atendente", r.at], ["Correspondente", r.corr], ["Início", r.ini], ["Fim", r.fim]]} /> },
+          { t: "Reserva", c: <Def pares={[["Loja", r.loc], ["Mesa", r.mesa], ["Atendente", r.at], ["Correspondente", r.corr], ["Início", r.ini], ["Fim", r.fim]]} /> },
           ...(r.nota ? [{ t: "Nota do cliente", c: <p className="cu-nota">{r.nota}</p> }] : []),
           { t: "Mudar situação", c: <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{Object.entries(RESERVA_ST).map(([k, l]) =>
               <button key={k} className={"os-btn sm" + (r.st === k ? " primary" : "")} aria-pressed={r.st === k}
@@ -182,7 +182,7 @@ function RestauranteOperacaoPage({ view = "cfg-reservas" }) {
     const p = P.find((x) => x.id === sel.d.id) || sel.d, st = situacao(p);
     return <Painel aberto onClose={fechar} titulo={"Pedido #" + p.nota} sub={p.cli + " · " + p.mesa} badge={bad(st, TOM[st])} largura={480}
       secoes={[
-        { t: "Pedido", c: <Def pares={[["Feito às", p.feito], ["Local", p.loc], ["Mesa", p.mesa], ["Atendente", p.at]]} /> },
+        { t: "Pedido", c: <Def pares={[["Feito às", p.feito], ["Loja", p.loc], ["Mesa", p.mesa], ["Atendente", p.at]]} /> },
         { t: "Itens", c: <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>{p.itens.map((i) =>
             <li key={i.id} style={{ display: "flex", alignItems: "center", gap: 8 }}><span className="mono">{i.q}×</span>{i.nome}<span style={{ marginLeft: "auto" }}>{bad({ received: "recebido", cooked: "preparado", served: "servido" }[i.st], { received: "info", cooked: "warning", served: "success" }[i.st])}</span></li>)}</ul> },
         { t: "Como a situação é apurada", c: <p className="cu-nota">O pedido não guarda situação própria: ela sai dos itens. A cozinha marca preparado, o atendente marca servido — os dois mexem nos mesmos itens.</p> },
@@ -225,7 +225,7 @@ function RestauranteOperacaoPage({ view = "cfg-reservas" }) {
               {[["aberto", "Em aberto"], ["completed", "Concluídas"], ["cancelled", "Canceladas"], ["todas", "Todas"]].map(([k, l]) =>
                 <button key={k} className={"os-btn sm" + (resFiltro === k ? " primary" : " ghost")} aria-pressed={resFiltro === k} onClick={() => setResFiltro(k)}>{l} <span className="mono">{R.filter((r) => RES_GRUPO[k].includes(r.st)).length}</span></button>)}
             </div>
-            <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar cliente, mesa ou local…" densa={densa} setDensa={setDensa} />
+            <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar cliente, mesa ou loja…" densa={densa} setDensa={setDensa} />
             <Grade densa={densa} columns={colsRes} rows={linhasRes} altura={280} onRowClick={(r) => setSel({ k: "res", d: (r.cells || r)._r })} />
           </Widget>
         </>}

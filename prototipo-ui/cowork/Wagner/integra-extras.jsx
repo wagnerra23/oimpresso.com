@@ -197,7 +197,7 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
       const p = sel.d;
       return <Painel aberto onClose={fechar} titulo={p.nome} sub={p.sku + (p.woo !== "—" ? " · loja " + p.woo : " · sem vínculo")} badge={selo(p.sync)} largura={500}
         secoes={[
-          { t: "Produto", c: <Def pares={[["SKU", p.sku], ["ID na loja", p.woo], ["Preço enviado", brl(p.preco)], ["Estoque enviado", p.estoque == null ? "não controla estoque" : p.estoque + " un"], ["Local do estoque", cfg.local], ["Última sincronização", p.quando]]} /> },
+          { t: "Produto", c: <Def pares={[["SKU", p.sku], ["ID na loja", p.woo], ["Preço enviado", brl(p.preco)], ["Estoque enviado", p.estoque == null ? "não controla estoque" : p.estoque + " un"], ["Loja do estoque", cfg.local], ["Última sincronização", p.quando]]} /> },
           { t: "Situação", c: <p className="cu-nota">{p.sync === "desativado" && p.antes ? MOTIVO.tirado : MOTIVO[p.sync]}</p> },
         ]}
         acoes={<div className="cu-dr-acoes">
@@ -348,7 +348,7 @@ function WooCommercePage({ estado = "dados", papel = "admin", pacote = true }) {
             <Widget titulo={<><Ic name="cog" size={13} /> Configuração</>}>
               <div className="pb-grid c2">
                 <Fld label="Endereço da loja" req><input value={cfg.url} onChange={(e) => setCfg({ ...cfg, url: e.target.value })} /></Fld>
-                <Fld label="Local do estoque enviado" req><Sel value={cfg.local} onChange={(v) => setCfg({ ...cfg, local: v })} options={["Matriz", "Filial Centro"]} /></Fld>
+                <Fld label="Loja do estoque enviado" req><Sel value={cfg.local} onChange={(v) => setCfg({ ...cfg, local: v })} options={["Matriz", "Filial Centro"]} /></Fld>
                 <Fld label="Sincronização automática"><Sel value={cfg.auto} onChange={(v) => setCfg({ ...cfg, auto: v })} options={["Desligada", "A cada hora", "A cada 6 horas", "Uma vez por dia"]} /></Fld>
                 <div className="pb-fld" style={{ justifyContent: "flex-end" }}>
                   <button className="os-btn" onClick={() => avisar("Conexão testada — a loja respondeu em 240 ms.", "ok")}>Testar conexão</button>
@@ -442,7 +442,7 @@ function RestauranteExtrasPage({ view = "cfg-mesas" }) {
 
   const colsMesa = [
     { key: "nome", label: "Mesa", width: 140, sortable: true },
-    { key: "loc", label: "Local do negócio", width: 170 },
+    { key: "loc", label: "Loja", width: 170 },
     { key: "desc", label: "Descrição", width: 280 },
     { key: "estado", label: "Situação", width: 140 },
     { key: "quem", label: "Atendente", width: 180 },
@@ -451,7 +451,7 @@ function RestauranteExtrasPage({ view = "cfg-mesas" }) {
   const colsAt = [
     { key: "acao", label: "Ação", width: 84, resizable: false },
     { key: "nome", label: "Atendente", width: 190, sortable: true },
-    { key: "loc", label: "Local do negócio", width: 170 },
+    { key: "loc", label: "Loja", width: 170 },
     { key: "mesa", label: "Mesa agora", width: 140 },
     { key: "pedidos", label: "Pedidos hoje", width: 134, align: "right", mono: true },
     { key: "status", label: "Situação", width: 164 },
@@ -485,10 +485,10 @@ function RestauranteExtrasPage({ view = "cfg-mesas" }) {
       const m = sel.d, a = oc[m.id];
       return <Painel aberto onClose={fechar} titulo={m.nome} sub={m.loc} badge={bad(a ? "Ocupada" : "Livre")} largura={460}
         secoes={[
-          { t: "Mesa", c: <Def pares={[["Local do negócio", m.loc], ["Situação", a ? "ocupada" : "livre"], ["Atendente", a ? a.nome : "—"], ["Pedidos do atendente hoje", a ? String(a.pedidos) : "—"]]} /> },
+          { t: "Mesa", c: <Def pares={[["Loja", m.loc], ["Situação", a ? "ocupada" : "livre"], ["Atendente", a ? a.nome : "—"], ["Pedidos do atendente hoje", a ? String(a.pedidos) : "—"]]} /> },
           { t: "Descrição", c: <p className="cu-nota">{m.desc}</p> },
           ...(window.RestauranteProximaReserva ? [{ t: "Próxima reserva", c: (() => { const r = window.RestauranteProximaReserva(m.nome); return r ? <Def pares={[["Cliente", r.cli], ["Início", r.ini], ["Fim", r.fim]]} /> : <p className="cu-nota">Nenhuma reserva em aberto para esta mesa.</p>; })() }] : []),
-          { t: "Como a situação é apurada", c: <p className="cu-nota">A mesa não guarda um campo "ocupada": ela está ocupada enquanto existe atendente em atendimento neste local. Encerre o atendimento em Atendentes e ela fica livre aqui na hora.</p> },
+          { t: "Como a situação é apurada", c: <p className="cu-nota">A mesa não guarda um campo "ocupada": ela está ocupada enquanto existe atendente em atendimento nesta loja. Encerre o atendimento em Atendentes e ela fica livre aqui na hora.</p> },
         ]}
         acoes={<div className="cu-dr-acoes">
           {a && <button className="os-btn primary" onClick={() => encerrar(a)}>Encerrar atendimento</button>}
@@ -499,7 +499,7 @@ function RestauranteExtrasPage({ view = "cfg-mesas" }) {
     const a = sel.d, m = mesaDe(a);
     return <Painel aberto onClose={fechar} titulo={a.nome} sub={a.loc} badge={bad(a.status)} largura={460}
       secoes={[
-        { t: "Atendente", c: <Def pares={[["Local do negócio", a.loc], ["Situação", a.status], ["Mesa agora", m || "nenhuma"], ["Pedidos hoje", String(a.pedidos)]]} /> },
+        { t: "Atendente", c: <Def pares={[["Loja", a.loc], ["Situação", a.status], ["Mesa agora", m || "nenhuma"], ["Pedidos hoje", String(a.pedidos)]]} /> },
         { t: "De onde vem", c: <p className="cu-nota">O atendente é um usuário do ERP marcado como pessoal de atendimento — não se cadastra pessoa nova aqui, marca-se em Usuários.</p> },
       ]}
       acoes={<div className="cu-dr-acoes">
@@ -519,7 +519,7 @@ function RestauranteExtrasPage({ view = "cfg-mesas" }) {
           contexto={["OFFICEIMPRESSO", "matriz", ocupadas + " de " + MESAS.length + " mesas ocupadas"]}
           atualizadoAs={new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
           glyph={<Ic name="grid" />}
-          acoes={<button className="os-btn primary" onClick={() => avisar(mesas ? "Nova mesa — nome e local obrigatórios." : "Atendente vem de Usuários, marcado como pessoal de atendimento.", "ok")}><Ic name="plus" size={13} /> Adicionar</button>} />}
+          acoes={<button className="os-btn primary" onClick={() => avisar(mesas ? "Nova mesa — nome e loja obrigatórios." : "Atendente vem de Usuários, marcado como pessoal de atendimento.", "ok")}><Ic name="plus" size={13} /> Adicionar</button>} />}
       <div className="pb-body">
         {window.CliTabs && <window.CliTabs ariaLabel="Restaurante" className="vb-nav" tabs={window.RestauranteAbas || [{ key: "cfg-mesas", label: "Mesas" }, { key: "cfg-atendentes", label: "Atendentes" }]} active={mesas ? "cfg-mesas" : "cfg-atendentes"} onChange={ir} />}
         {Alert && <Alert tone="info" title="Fora do piloto de comunicação visual">Mesa e atendente pertencem ao módulo Restaurante do legado — a permissão é uma só (<span className="mono">access_tables</span>) e vale pra tela inteira. Ficam aqui para quem liga o módulo; o relatório de mesas segue declarado fora de escopo no catálogo de relatórios.</Alert>}
@@ -531,7 +531,7 @@ function RestauranteExtrasPage({ view = "cfg-mesas" }) {
               { l: "Pedidos hoje", v: String(ats.reduce((a, x) => a + x.pedidos, 0)), n: "somando o pessoal de atendimento" },
             ]} />
             <Widget flush titulo={<><Ic name="grid" size={13} /> {mesas ? "Todas as suas mesas" : "Pessoal de atendimento"}</>} nota={linhas.length + (mesas ? " mesa(s)" : " atendente(s)")}>
-              <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph={mesas ? "Buscar mesa ou local…" : "Buscar atendente ou local…"} densa={densa} setDensa={setDensa} />
+              <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph={mesas ? "Buscar mesa ou loja…" : "Buscar atendente ou loja…"} densa={densa} setDensa={setDensa} />
               <Grade densa={densa} columns={mesas ? colsMesa : colsAt} rows={linhas} altura={240}
                 onRowClick={(r) => { const c = r.cells || r; setSel(mesas ? { k: "mesa", d: c._m } : { k: "at", d: c._a }); }} />
             </Widget>

@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: a tela diz quanto cada OS deu de lucro; número diferente da Ficha da OS, ou OS de outro negócio, é incidente.
 sdd: memory/requisitos/Relatorios/SDD-relatorios-grafica-v1.0.md
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-31"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, devolução onda 5): decisão do dono do produto — o custo da garantia e

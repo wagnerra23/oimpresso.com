@@ -47,7 +47,7 @@ final class ObraComVariasEquipes
     {
         $i = app(EquipeDeRua::class)->achar($businessId, $instalacaoId);
         if ($filialId !== null && ! DB::table('business_locations')->where('business_id', $businessId)->where('id', $filialId)->whereNull('deleted_at')->exists()) {
-            throw new \DomainException('A filial tem que ser desta empresa.');
+            throw new \DomainException('A loja tem que ser desta empresa.');
         }
         if (in_array($i->status, ['cancelada', 'concluida'], true)) {
             throw new \DomainException('Esta instalação já terminou.');

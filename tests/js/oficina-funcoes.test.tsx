@@ -41,11 +41,11 @@ describe('UC-OFE-02 · Funções da oficina por empresa', () => {
   });
 
   it('a recusa do servidor aparece e nada muda na tela', async () => {
-    responder(422, { message: 'A função "venda" fica desligada. A empresa não tem local de estoque ativo.' });
+    responder(422, { message: 'A função "venda" fica desligada. A empresa não tem loja ativa.' });
     render(<EmpresaDasFuncoes inicial={empresa()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ligar as 2 que podem' }));
     const alerta = await screen.findByRole('alert');
-    expect(within(alerta).getByText(/local de estoque/)).toBeTruthy();
+    expect(within(alerta).getByText(/não tem loja ativa/)).toBeTruthy();
     expect(screen.getByText('Tudo desligado')).toBeTruthy();
   });
 });

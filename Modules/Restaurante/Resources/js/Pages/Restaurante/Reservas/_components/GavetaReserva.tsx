@@ -103,11 +103,11 @@ export function NovaReserva({ aberta, locais, onClose }: { aberta: boolean; loca
         <form onSubmit={salvar} className="flex h-full flex-col">
           <SheetHeader>
             <SheetTitle>Nova reserva</SheetTitle>
-            <SheetDescription>Mesa e garçom aparecem conforme o local.</SheetDescription>
+            <SheetDescription>Mesa e garçom aparecem conforme a loja.</SheetDescription>
           </SheetHeader>
           <Stack gap={4} className="flex-1 overflow-y-auto px-4">
             {erros.geral && <p role="alert" className="text-sm text-destructive">{erros.geral}</p>}
-            <Escolha id="res-local" rotulo="Local" valor={f.location_id} opcoes={opcoesLocal} onChange={(v) => muda('location_id', v)} vazio="Escolha o local" erro={erros.location_id} />
+            <Escolha id="res-local" rotulo="Loja" valor={f.location_id} opcoes={opcoesLocal} onChange={(v) => muda('location_id', v)} vazio="Escolha a loja" erro={erros.location_id} />
             <Stack gap={1}>
               <Label htmlFor="res-cliente">Cliente</Label>
               <Popover open={buscaAberta} onOpenChange={setBuscaAberta}>
@@ -188,7 +188,7 @@ export function DetalheReserva({ reserva, onClose }: { reserva: Reserva | null; 
   };
 
   const pares: [string, string | null][] = [
-    ['Local', reserva.local], ['Mesa', reserva.mesa], ['Garçom', reserva.atendente], ['Correspondente', reserva.correspondente],
+    ['Loja', reserva.local], ['Mesa', reserva.mesa], ['Garçom', reserva.atendente], ['Correspondente', reserva.correspondente],
     ['Início', quandoCompleto(reserva.inicio)], ['Fim', quandoCompleto(reserva.fim)],
   ];
 

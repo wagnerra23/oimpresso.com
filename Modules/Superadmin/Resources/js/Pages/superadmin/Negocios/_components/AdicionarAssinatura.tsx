@@ -90,7 +90,7 @@ export function AdicionarAssinatura({
             ) : pacote ? (
               <span className="text-[11px] text-muted-foreground">
                 {pacote.usuarios === 0 ? 'Usuários ilimitados' : `${pacote.usuarios} usuários`} ·{' '}
-                {pacote.locais === 0 ? 'locais ilimitados' : `${pacote.locais} ${pacote.locais === 1 ? 'local' : 'locais'}`}
+                {pacote.locais === 0 ? 'lojas ilimitadas' : `${pacote.locais} ${pacote.locais === 1 ? 'loja' : 'lojas'}`}
               </span>
             ) : null}
           </div>

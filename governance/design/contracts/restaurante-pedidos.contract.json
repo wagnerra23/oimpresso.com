@@ -10,7 +10,7 @@
     { "id": "abas", "copy": [] },
     { "id": "filtros", "copy": ["Atendente"] },
     { "id": "prontos", "copy": ["item(ns)", "Marcar como servido"] },
-    { "id": "todos", "copy": ["Todos os seus pedidos", "pedido(s)", "Feito às", "Cliente", "Mesa", "Local"] }
+    { "id": "todos", "copy": ["Todos os seus pedidos", "pedido(s)", "Feito às", "Cliente", "Mesa", "Loja"] }
   ],
   "ordem": ["cabecalho", "filtros", "prontos", "todos"]
 }
