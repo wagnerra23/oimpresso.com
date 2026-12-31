@@ -11,7 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Entities\Mcp\McpTaskEvent;
 use Modules\VozDoCliente\Entities\Sinal;
+use Modules\VozDoCliente\Services\CorrecaoNoAr;
 use Modules\VozDoCliente\Services\TriarChamado;
 
 /**
@@ -19,7 +21,8 @@ use Modules\VozDoCliente\Services\TriarChamado;
  *
  * Duas esperas: o aceito por outra pessoa, que pede para começar, e o pronto, que pede o sim. O que
  * a equipe ou o Claude fez vem de `custom_fields.entrega` da tarefa; sem ele, o cartão diz só o que
- * se sabe. Aprovar conclui o chamado; não publica nada.
+ * se sabe. Aprovar conclui o chamado; não publica nada. Com PR na entrega, o chamado só conclui, e
+ * quem relatou só é avisado, quando a correção entra no ar (`chamados:concluir-publicados`).
  */
 class DecisaoController extends Controller
 {
@@ -40,7 +43,11 @@ class DecisaoController extends Controller
             ->orderByDesc('voz_sinais.severidade')->orderBy('voz_sinais.id')->limit(30)
             ->get(['voz_sinais.*', 'business.name as empresa_nome']);
 
-        return response()->json(['decisoes' => $chamados->map(function (Sinal $s) use ($tarefas): array {
+        // Quando passou a esperar o dono: a lista de assuntos da Jana é por ordem de chegada (UC-JUNICA-94).
+        $desde = McpTaskEvent::query()->whereIn('task_id', $chamados->pluck('triado_para_us'))
+            ->whereIn('to_value', ['review', McpTask::AWAITING_HUMAN])->orderBy('id')->pluck('created_at', 'task_id');
+
+        return response()->json(['decisoes' => $chamados->map(function (Sinal $s) use ($tarefas, $desde): array {
             /** @var McpTask $tarefa */
             $tarefa = $tarefas->get($s->triado_para_us);
             $campos = $tarefa->custom_fields;
@@ -50,6 +57,7 @@ class DecisaoController extends Controller
                 'id'       => $s->id,
                 'etapa'    => $tarefa->status === McpTask::AWAITING_HUMAN ? 'comecar' : 'entrega',
                 'titulo'   => $tarefa->title,
+                'chegou_em' => ($desde->get($s->triado_para_us) ?? $s->getAttribute('created_at'))?->toIso8601String(),
                 'modulo'   => $s->modulo_sugerido,
                 'empresa'  => $s->getAttribute('empresa_nome'),
                 'autor'    => $s->autor_nome,
@@ -58,6 +66,7 @@ class DecisaoController extends Controller
                 'entrega'  => array_filter(
                     array_map(fn ($v) => is_scalar($v) ? (string) $v : '', array_intersect_key($entrega, array_flip(self::ENTREGA)))
                 ),
+                'espera_publicar' => CorrecaoNoAr::prDe($tarefa) !== null,
                 // O que quem relatou vai receber: o cartão mostra este texto e o Aprovar envia o mesmo.
                 'resposta' => is_string($entrega['resposta'] ?? null) && trim($entrega['resposta']) !== ''
                     ? mb_substr(trim($entrega['resposta']), 0, 500) : TriarChamado::RESPOSTA_PADRAO,

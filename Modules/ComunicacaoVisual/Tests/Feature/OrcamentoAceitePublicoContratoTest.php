@@ -66,7 +66,7 @@ it('UC-CVACEP-02 · token que não existe dá 404 e não grava nada', function (
 });
 
 it('UC-CVACEP-03 · aceitar pela página vira OS com o total gravado', function () {
-    $this->post("/orcamento-cv/{$this->token}/aceitar")
+    $this->post("/orcamento-cv/{$this->token}/aceitar", ['versao' => app(AceiteDoOrcamento::class)->paraCliente($this->token)['versao']])
         ->assertRedirect("/orcamento-cv/{$this->token}")
         ->assertSessionHas('aceite_feito');
 
@@ -82,7 +82,7 @@ it('UC-CVACEP-04 · ajuste exige texto, volta a rascunho, e o link não responde
     $this->post("/orcamento-cv/{$this->token}/ajuste", ['comentario' => ''])->assertSessionHasErrors('comentario');
     expect(DB::table('comvis_orcamentos')->where('id', $this->orcId)->value('status'))->toBe('enviado');
 
-    $this->post("/orcamento-cv/{$this->token}/ajuste", ['comentario' => 'Trocar por lona blackout'])
+    $this->post("/orcamento-cv/{$this->token}/ajuste", ['comentario' => 'Trocar por lona blackout', 'versao' => app(AceiteDoOrcamento::class)->paraCliente($this->token)['versao']])
         ->assertRedirect("/orcamento-cv/{$this->token}");
     expect(DB::table('comvis_orcamentos')->where('id', $this->orcId)->value('status'))->toBe('rascunho');
 
@@ -91,3 +91,21 @@ it('UC-CVACEP-04 · ajuste exige texto, volta a rascunho, e o link não responde
         ->assertSessionHasErrors(['decisao' => 'Este link já foi usado.']);
     expect(DB::table('comvis_os')->where('orcamento_id', $this->orcId)->exists())->toBeFalse();
 });
+
+it('UC-CVACEP-16 [V0] resposta que não diz qual orçamento o cliente viu é recusada e não grava nada', function (string $acao, array $dados) {
+    $this->post("/orcamento-cv/{$this->token}/{$acao}", $dados)
+        ->assertRedirect("/orcamento-cv/{$this->token}")
+        ->assertSessionHasErrors(['decisao' => 'Não deu para confirmar qual orçamento você viu. Confira o que está aparecendo agora e responda de novo.']);
+
+    expect(DB::table('comvis_os')->where('orcamento_id', $this->orcId)->count())->toBe(0)
+        ->and(DB::table('comvis_orcamentos')->where('id', $this->orcId)->value('status'))->toBe('enviado')
+        ->and(DB::table('comvis_orcamento_aceites')->where('orcamento_id', $this->orcId)->whereNotNull('decisao')->count())->toBe(0);
+
+    // A mesma página, com o que ela mostra agora, funciona: o link não foi gasto.
+    $this->post("/orcamento-cv/{$this->token}/aceitar", ['versao' => app(AceiteDoOrcamento::class)->paraCliente($this->token)['versao']])->assertSessionHasNoErrors();
+    expect((float) DB::table('comvis_os')->where('orcamento_id', $this->orcId)->sum('valor_total'))->toBe(300.0);
+})->with([
+    'aceite sem o campo' => ['aceitar', []],
+    'aceite com o campo vazio' => ['aceitar', ['versao' => '']],
+    'ajuste sem o campo' => ['ajuste', ['comentario' => 'Trocar a lona']],
+]);

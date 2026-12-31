@@ -26,6 +26,7 @@ import KpiCard from '@/Components/shared/KpiCard';
 import { PageHeader } from '@/Components/PageHeader';
 import { PeriodBar, type Period } from '@/Components/shared/PeriodBar';
 import type { PaginatorShape } from '@/Components/shared/DataTable';
+import AnalisesPainel, { type Analises } from './_components/AnalisesPainel';
 import GradesPainel, { type Aba, type LinhaDaGrade } from './_components/GradesPainel';
 import { hrefDaAba, type Filtros } from './_components/abaHref';
 import { Deferred, router } from '@inertiajs/react';
@@ -65,6 +66,8 @@ interface Props {
    * de first-paint <= 800ms do charter não paga por atalho.
    */
   pendencias?: Array<{ aba: string; label: string; total: number }>;
+  /** Os números que vieram do Painel da Jana. Prop DEFERIDA, em grupo próprio. */
+  analises?: Analises | null;
   endpoints: {
     totals: string;
     stock_alert: string;
@@ -214,6 +217,7 @@ function HomeIndex({
   aba,
   grade,
   pendencias,
+  analises,
 }: Props) {
   const lojas = Object.entries(all_locations);
   const mostraLoja = is_admin && lojas.length > 1;
@@ -241,7 +245,7 @@ function HomeIndex({
       preserveScroll: true,
       preserveState: true,
       replace: true,
-      only: ['totals', 'period', 'grade'],
+      only: ['totals', 'period', 'grade', 'analises'],
     });
   };
 
@@ -273,7 +277,7 @@ function HomeIndex({
       </div>
 
       <Inline gap={4} align="end" justify="between" wrap>
-        <PeriodBar period={period} />
+        <PeriodBar period={period} only={['totals', 'period', 'analises']} />
         {mostraLoja && (
           <Stack gap={2} asChild>
             <label>
@@ -309,7 +313,9 @@ function HomeIndex({
               label="Vendas"
               tone="success"
               value={brl(totals.total_sell)}
-              description="incluindo impostos"
+              description={
+                analises?.ticket != null ? `incluindo impostos · ticket médio ${brl(analises.ticket)}` : 'incluindo impostos'
+              }
               delta={deltas?.total_sell != null ? { value: deltas.total_sell, label: '% vs anterior' } : undefined}
             />
             <KpiCard
@@ -352,14 +358,18 @@ function HomeIndex({
             <GraficosVendas charts={charts} />
           </Deferred>
 
-          {/* Ordem do protótipo: contrapartidas → gráficos → abas de grade. */}
+          <Deferred data="analises" fallback={<div className={`${CARTAO} h-[190px] animate-pulse`} />}>
+            <AnalisesPainel analises={analises} />
+          </Deferred>
+
+          {/* Ordem do protótipo: contrapartidas → gráficos → análises → abas de grade. */}
           <GradesPainel abas={abas} aba={aba} grade={grade} filtros={filtrosDaTela} />
         </Stack>
       ) : (
         <EmptyState
           icon="lock"
-          title="Você não tem acesso aos dados do painel"
-          description="A permissão dashboard.data não está atribuída ao seu papel. A tela abre sem erro — nenhum indicador é carregado."
+          title="O painel de números não faz parte do seu acesso"
+          description="As outras telas do menu funcionam normalmente. Para ver o painel, fale com quem cuida dos acessos da empresa."
         />
       )}
     </Stack>

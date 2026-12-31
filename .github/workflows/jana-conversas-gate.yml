@@ -64,24 +64,19 @@ name: Jana Conversas Gate — histórico do chat (filtro real + J/K + ⌘⇧H + 
 # nos PRs já abertos (§5 2026-08-08).
 #
 # AMPLIADO EM 2026-09-07 — entrou `tests/janaMetaCardRodape.spec.tsx` (UC-JPAIN-21 do
-# `resources/js/Pages/Jana/Index.casos.md`, onda 2.1 da paridade × `jana-merge.jsx`
+# `resources/js/Pages/Jana/TelaUnica.casos.md`, onda 2.1 da paridade × `jana-merge.jsx`
 # §JmMetaCard). Mesma razão estrutural das três anteriores: nenhuma lane roda `vitest run`
 # sem argumento, então spec fora de workflow é verde-por-não-execução (LC-13). O arquivo
-# SOB TESTE (`Index.tsx`) entra no gatilho junto com o spec (§5 2026-08-02).
+# SOB TESTE (`MetaCard.tsx`) entra no gatilho junto com o spec (§5 2026-08-02).
 #   UC-JPAIN-21 — a linha do valor lê "<valor> de <alvo>" e o rodapé "<pct>% do alvo";
 #   sem apuração cai pra "alvo <X>", nunca "0% do alvo"; a projeção segue à direita e só
 #   quando o SERVIDOR manda.
 # Mordida provada por mutação antes do merge (restore = 6/6 verde, arquivo byte-idêntico):
 #   `% do alvo` -> `%` no ternário do rodapé  -> vermelho
 #   o `<small>de {alvo}</small>` some da linha -> vermelho
-# Par com o `PainelContratoTest` (Pest), que mede o ARQUIVO: este mede o DOM RENDERIZADO,
+# Par com o `MetasEAcoesDaJanaTest` (Pest), que mede o ARQUIVO: este mede o DOM RENDERIZADO,
 # que é o único lado capaz de pegar a classe LC-30 (verde no CI, inerte no runtime).
-#
-# ⚠️ ACHADO DE PASSAGEM, não consertado aqui: `tests/janaKpiReplica.spec.tsx` (UC-JPAIN-20)
-# e `tests/janaAreaHeaderParidade.spec.tsx` (UC-JPAIN-19) NÃO estão wirados em lane
-# nenhuma — medido com `rg --hidden` no repo inteiro em 2026-09-07: zero ocorrência dos
-# dois nomes em `.github/`. São verde-por-não-execução hoje. Entram numa leva própria,
-# porque cada um precisa da sua mordida provada e do seu gatilho.
+# 2026-12-31: com a saída do Painel entram `janaGradeMetasReplica` e `janaAreaHeaderParidade`, que nenhuma lane rodava.
 #
 # Path-scoped (faz npm ci): roda quando a Page, o tipo do payload, o spec ou este
 # workflow mudam. Comando local:
@@ -103,7 +98,7 @@ on:
       - 'tests/jana-chat-conversas.test.tsx'
       # Pro (2026-08-26): a tela SOB TESTE entra no gatilho junto com o spec, senão
       # mexer no `Pro.tsx` não acorda o teste que o defende — foi metade do bug de
-      # 2026-08-17 no PainelContratoTest (§5 2026-08-02: "inclua o arquivo SOB TESTE").
+      # 2026-08-17 no teste do antigo Painel (§5 2026-08-02: "inclua o arquivo SOB TESTE").
       - 'resources/js/Pages/Jana/Pro.tsx'
       - 'tests/jana-pro-voltar.test.tsx'
       # Memória (2026-09-03): a Page entra junto com o spec, senão mexer no
@@ -114,9 +109,12 @@ on:
       - 'resources/js/Pages/Jana/_components/AssistantUiChat.tsx'
       - 'resources/js/Pages/Jana/_components/JanaConversaHeader.tsx'
       - 'tests/jana-chat-composer-chips.test.tsx'
-      # Onda 2.1 (2026-09-07): o spec e a Page que ele defende.
-      - 'resources/js/Pages/Jana/Index.tsx'
+      # Cartão de meta e cabeçalho da área: os specs e as peças que eles defendem.
+      - 'resources/js/Pages/Jana/_components/MetaCard.tsx'
+      - 'resources/js/Pages/Jana/_components/JanaAreaHeader.tsx'
       - 'tests/janaMetaCardRodape.spec.tsx'
+      - 'tests/janaGradeMetasReplica.spec.tsx'
+      - 'tests/janaAreaHeaderParidade.spec.tsx'
       # Tela única (2026-12-14): a Page, as peças dela, as peças do motor que ela reusa, e o spec.
       - 'resources/js/Pages/Jana/TelaUnica.tsx'
       - 'resources/js/Pages/Jana/_components/unica/**'
@@ -161,9 +159,12 @@ on:
       - 'resources/js/Pages/Jana/_components/AssistantUiChat.tsx'
       - 'resources/js/Pages/Jana/_components/JanaConversaHeader.tsx'
       - 'tests/jana-chat-composer-chips.test.tsx'
-      # Onda 2.1 (2026-09-07): o spec e a Page que ele defende.
-      - 'resources/js/Pages/Jana/Index.tsx'
+      # Cartão de meta e cabeçalho da área: os specs e as peças que eles defendem.
+      - 'resources/js/Pages/Jana/_components/MetaCard.tsx'
+      - 'resources/js/Pages/Jana/_components/JanaAreaHeader.tsx'
       - 'tests/janaMetaCardRodape.spec.tsx'
+      - 'tests/janaGradeMetasReplica.spec.tsx'
+      - 'tests/janaAreaHeaderParidade.spec.tsx'
       # Tela única (2026-12-14): a Page, as peças dela, as peças do motor que ela reusa, e o spec.
       - 'resources/js/Pages/Jana/TelaUnica.tsx'
       - 'resources/js/Pages/Jana/_components/unica/**'
@@ -234,6 +235,8 @@ jobs:
             tests/jana-memoria-linha.test.tsx \
             tests/jana-chat-composer-chips.test.tsx \
             tests/janaMetaCardRodape.spec.tsx \
+            tests/janaGradeMetasReplica.spec.tsx \
+            tests/janaAreaHeaderParidade.spec.tsx \
             tests/js/jana-tela-unica.test.tsx \
             tests/js/jana-tela-unica-artefatos.test.tsx \
             tests/js/jana-tela-unica-avisos.test.tsx \

@@ -60,7 +60,7 @@ function Metas({ metas, podeGerenciar, onAbrirCaixa }: { metas?: Meta[]; podeGer
           <Link href="/ia/alertas">Ver alertas</Link>
         </Button>
         <Button size="sm" variant="outline" asChild>
-          <Link href="/ia?classico=1">Números do negócio</Link>
+          <Link href="/home">Números do negócio</Link>
         </Button>
       </Inline>
       <JanaMetaNovaDrawer aberto={nova} onClose={() => setNova(false)} />

@@ -8,6 +8,7 @@
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import { AbasDoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 
 const ABAS = [
   { key: 'lista', label: 'Lista', href: '/forja/trabalho' },
@@ -91,6 +92,20 @@ describe('UC-FORJA-21 · as telas da equipe têm o topo de Equipe, e as técnica
     props = { ...props, pendencias: 0 };
     render(<ForjaHub active="trabalho" />);
     expect(screen.queryByRole('link', { name: /Aprovar/ })).toBeNull();
+  });
+});
+
+describe('UC-FORJA-22 · as abas não se repetem quando a barra do alto já as mostra', () => {
+  it.each(['/forja/trabalho', '/forja/trabalho?saude=bloqueadas', '/forja/trabalho?q=CHAM-'])('%s', (endereco) => {
+    url = endereco;
+    props = { shell: { menu: [{ label: 'Equipe', href: '/forja/trabalho', ghosts: ABAS }] } };
+    const noAlto = { enderecos: new Set(ABAS.map((a) => a.href)), tela: endereco, anotar: () => undefined };
+    const comBarra = render(<AbasDoShell.Provider value={noAlto}><ForjaHub active="trabalho" /></AbasDoShell.Provider>);
+    expect(screen.queryByRole('tablist', { name: 'Seções da Equipe' })).toBeNull();
+    comBarra.unmount();
+    // Sem a barra do alto (menu anterior), a faixa da tela continua.
+    render(<ForjaHub active="trabalho" />);
+    expect(screen.getByRole('tablist', { name: 'Seções da Equipe' })).toBeTruthy();
   });
 });
 

@@ -142,8 +142,9 @@ class C6Driver implements LocalizaBoletoDriver, PaymentDriverContract
         $this->assertCredential($cred);
         $ref = $this->referencia($cobranca);
 
+        // Sem corpo: `put()` mandaria `[]`, e o C6 recusa com 400 "No request body is expected" (medido em 2026-12-31).
         $response = HttpClientFactory::send(fn () => $this->client($cred)
-            ->put("/v2/bank_slips/{$ref}/cancel"));
+            ->send('PUT', "/v2/bank_slips/{$ref}/cancel"));
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(

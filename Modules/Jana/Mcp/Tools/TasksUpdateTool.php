@@ -60,6 +60,14 @@ class TasksUpdateTool extends Tool
                 ->description('Mover task pra outro módulo (ex: COPI→JANA pós-rename ADR 0088). Use uppercase.'),
             'acceptance_ref' => $schema->string()
                 ->description('Prova de DoD pra fechar a task (URL do PR / commit SHA / path de teste Pest / evidência smoke). Recomendado ao mover pra done — Fase 2 ADR 0278. Use "—" pra limpar.'),
+            'entrega' => $schema->object([
+                'causa'    => $schema->string()->description('O que era'),
+                'mudanca'  => $schema->string()->description('O que muda para quem usa'),
+                'testes'   => $schema->string()->description('O que foi testado e o resultado'),
+                'risco'    => $schema->string()->description('O que pode dar errado; "Baixo" se for o caso'),
+                'link'     => $schema->string()->description('Endereço https do PR'),
+                'resposta' => $schema->string()->description('Texto que quem relatou o chamado vai receber (até 500 letras)'),
+            ])->description('O que foi feito, para o cartão de decisão na Jana (chamados CHAM-*). Preencha ao mandar para review. Só os campos enviados mudam; "—" limpa. Nunca ponha nome, empresa, documento ou valor de cliente. Com PR em `link`, quem relatou só é avisado quando a correção entrar no ar.'),
             'author' => $schema->string()
                 ->description('Quem está fazendo a mudança (para audit log). Default: wagner.'),
         ];
@@ -94,6 +102,13 @@ class TasksUpdateTool extends Tool
             }
         }
 
+        if (($entrega = $request->get('entrega')) !== null) {
+            $erro = $this->entrega($taskId, $entrega, $campos);
+            if ($erro !== null) {
+                return Response::text('❌ ' . $erro);
+            }
+        }
+
         // ADR 0502 — vínculo task→cycle. Resolve a referência e recusa cycle de
         // outro projeto (task sem projeto, que é a maioria das US de SPEC, aceita).
         $cycleRef = $request->get('cycle');
@@ -116,7 +131,7 @@ class TasksUpdateTool extends Tool
         }
 
         if (empty($campos)) {
-            return Response::text('❌ Nenhum campo para atualizar. Informe ao menos um: status, owner, sprint, priority, cycle, module.');
+            return Response::text('❌ Nenhum campo para atualizar. Informe ao menos um: status, owner, sprint, priority, cycle, module, entrega.');
         }
 
         // Valida status se fornecido
@@ -173,5 +188,48 @@ class TasksUpdateTool extends Tool
         $linhas .= "\n_DB atualizado — mudança é durável (ADR 0144: DB canon, SPEC template)._";
 
         return Response::text($linhas);
+    }
+
+    /** Campos da entrega e o tamanho máximo de cada um. */
+    private const ENTREGA = ['causa' => 1000, 'mudanca' => 1000, 'testes' => 1000, 'risco' => 1000, 'link' => 300, 'resposta' => 500];
+
+    /**
+     * Junta a entrega ao que a tarefa já guarda em `custom_fields`; devolve o erro, ou nulo.
+     *
+     * @param  array<string, mixed>  $campos
+     */
+    private function entrega(string $taskId, mixed $nova, array &$campos): ?string
+    {
+        if (is_string($nova)) {
+            $nova = json_decode($nova, true); // há cliente MCP que manda o objeto como texto
+        }
+        if (! is_array($nova) || $nova === [] || array_diff_key($nova, self::ENTREGA) !== []) {
+            return 'entrega aceita só: ' . implode(', ', array_keys(self::ENTREGA)) . '.';
+        }
+
+        $atuais = McpTask::where('task_id', $taskId)->orWhere('identifier', $taskId)->first()?->custom_fields;
+        $atuais = is_array($atuais) ? $atuais : [];
+        $entrega = is_array($atuais['entrega'] ?? null) ? $atuais['entrega'] : [];
+        foreach ($nova as $campo => $valor) {
+            if ($valor !== null && ! is_string($valor)) {
+                return "entrega.{$campo} precisa ser texto.";
+            }
+            $valor = trim((string) $valor);
+            if (mb_strlen($valor) > self::ENTREGA[$campo]) {
+                return "entrega.{$campo} passa de " . self::ENTREGA[$campo] . ' letras. Resuma.';
+            }
+            if (in_array($valor, ['', '—', '-'], true)) {
+                unset($entrega[$campo]);
+
+                continue;
+            }
+            if ($campo === 'link' && ! str_starts_with($valor, 'https://')) {
+                return 'entrega.link precisa começar com https://.';
+            }
+            $entrega[$campo] = $valor;
+        }
+        $campos['custom_fields'] = ['entrega' => $entrega] + $atuais;
+
+        return null;
     }
 }

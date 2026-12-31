@@ -14,7 +14,7 @@
 
 | Caso | O que a pessoa consegue | Aceite | No sistema |
 |---|---|---|---|
-| UC-CHAM-01 | Relatar sem sair da tela | De qualquer tela, o botão no pé do menu abre a janela. Texto com menos de 5 letras não envia. Vão junto o nome da tela e a gravidade. A janela confirma com o número do chamado | UC-SHELL-05/06, sem o número |
+| UC-CHAM-01 | Relatar sem sair da tela | De qualquer tela, o megafone no pé do menu, ao lado do anel de uso, abre a janela. Texto com menos de 5 letras não envia. Vão junto o nome da tela e a gravidade. A janela confirma com o número do chamado | UC-SHELL-05/06, sem o número |
 | UC-CHAM-02 | Sugerir ou elogiar | A gravidade some. O chamado chega com o selo Sugestão ou Elogio. Elogio não vira trabalho: só recebe resposta | parcial, UC-VOZ-14 |
 | UC-CHAM-03 | Não perder o que escreveu | Fechar a janela guarda o rascunho. Se o envio falha, o texto fica e o botão vira "Tentar de novo" | novo |
 | UC-CHAM-04 | Não mandar duas vezes | O mesmo texto ainda em aberto mostra o chamado que já existe | R-VOZ-003 |

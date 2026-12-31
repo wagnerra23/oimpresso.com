@@ -240,6 +240,8 @@ it('UC-SHELL-22 · a tela aberta de dentro de uma ficha marca o lugar dela: cont
     foreach (['/contacts' => 'clientes', '/opening-stock' => 'produtos', '/sell-return' => 'vendas', '/purchases' => 'compras', '/nfse' => 'fiscal', '/account' => 'banco', '/cash-register' => 'caixa'] as $comeco => $lugar) {
         expect($tambem[$comeco] ?? [])->toContain($lugar);
     }
+    // O fechamento é do turno, e não do dia.
+    expect(collect(config('menu_novo.lugares.caixa.telas'))->firstWhere(0, 'Caixa do turno')['tambem'])->toContain('/cash-register/register-details', '/cash-register/close-register');
 });
 
 it('UC-SHELL-20 · as regras de compra e estoque por empresa ficam no Super Admin, só para o superadmin', function () {
@@ -312,14 +314,14 @@ it('UC-SHELL-20 · quem pode criar e não pode ver a lista segue com o botão de
         ->and($os['grupos'][0]['lugares'][0]['nome'])->toBe('Nova OS');
 });
 
-it('UC-SHELL-38 · na faixa da Jana não há configuração nem decisão, e a busca ainda acha essas telas', function () {
+it('UC-SHELL-38 · a Jana fica só com a Conversa, sem faixa, e a busca ainda acha as outras telas', function () {
     $pessoa = ramoEntrar($this);
     $lugares = collect(ramoShell()['menu_novo']['topo'])->keyBy('chave');
     $telas = collect($lugares['jana']['telas']);
     $aba = $telas->reject(fn (array $t) => $t['fora'] ?? false)->pluck('nome')->all();
 
-    expect(array_values($aba))->toBe(['Conversa', 'Painel', 'Alertas', 'Ações'])
-        ->and($telas->where('fora', true)->pluck('nome')->all())->toContain('Memória', 'Metas', 'Jana Pro')
+    expect(array_values($aba))->toBe(['Conversa'])
+        ->and($telas->where('fora', true)->pluck('nome')->all())->toContain('Alertas', 'Ações', 'Memória', 'Metas', 'Jana Pro')->not->toContain('Painel')
         ->and($telas->pluck('href')->all())->not->toContain('/forja/aprovacoes');
 });
 
@@ -467,6 +469,22 @@ it('UC-SHELL-21 · o aviso de "salvo" ou de erro atravessa a tela antiga e apare
     'erro' => [['success' => 0, 'msg' => 'Algo deu errado'], 'error'],
     'salvo' => [['success' => 1, 'msg' => 'Garantia salva'], 'success'],
 ]);
+
+it('UC-SHELL-21 · quem salva a compra chega à lista sem recarregar a página; a atual que não está na lista do React recarrega', function () {
+    ramoEntrar($this);
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $visita = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao, 'X-Requested-With' => 'XMLHttpRequest'];
+    Route::middleware('web')->post('/teste-compra', fn () => redirect('/purchases')->with('status', ['success' => 1, 'msg' => 'Compra salva']));
+
+    $this->post('/teste-compra', [], $visita)->assertRedirect('/purchases');
+    $this->get('/purchases', $visita)->assertRedirect('/compras');
+    $lista = $this->get('/compras', $visita)->assertOk();
+    expect($lista->json('component'))->toBe('Compras/Index')->and($lista->json('props.flash.success'))->toBe('Compra salva');
+
+    expect($this->get('/warranties?x=1', $visita)->assertStatus(409)->headers->get('X-Inertia-Location'))->toContain('/units?aba=garantias&x=1');
+    // Toda a que está na lista é destino de verdade.
+    expect(array_diff(config('menu_novo.antigas_em_react'), config('menu_novo.antigas')))->toBe([]);
+});
 
 it('UC-SHELL-26 · a tela antiga abre com o menu por ramo, sem oferecer o anterior; devolvida a empresa, só com o de sempre', function () {
     ramoEntrar($this);

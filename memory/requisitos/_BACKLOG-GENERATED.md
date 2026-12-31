@@ -2,77 +2,76 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1351 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1129 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
-| [`Jana`](#jana) | 88 | 2 | 0 | 0 | 86 |
-| [`Whatsapp`](#whatsapp) | 87 | 0 | 0 | 0 | 87 |
 | [`ComunicacaoVisual`](#comunicacaovisual) | 84 | 0 | 0 | 0 | 84 |
-| [`Sells`](#sells) | 83 | 6 | 0 | 0 | 77 |
-| [`Financeiro`](#financeiro) | 65 | 6 | 1 | 0 | 58 |
-| [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
+| [`Jana`](#jana) | 65 | 2 | 0 | 0 | 63 |
+| [`Financeiro`](#financeiro) | 64 | 6 | 1 | 0 | 57 |
+| [`Sells`](#sells) | 53 | 7 | 0 | 0 | 46 |
 | [`RecurringBilling`](#recurringbilling) | 48 | 0 | 0 | 0 | 48 |
-| [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
+| [`Whatsapp`](#whatsapp) | 48 | 0 | 0 | 0 | 48 |
+| [`Governance`](#governance) | 44 | 0 | 0 | 2 | 42 |
 | [`Crm`](#crm) | 42 | 0 | 0 | 0 | 42 |
-| [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
-| [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 32 | 0 | 0 | 0 | 32 |
-| [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
+| [`Fiscal`](#fiscal) | 28 | 0 | 0 | 0 | 27 |
 | [`Marketplaces`](#marketplaces) | 27 | 0 | 0 | 0 | 27 |
+| [`Infra`](#infra) | 26 | 1 | 0 | 0 | 25 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
 | [`Officeimpresso`](#officeimpresso) | 25 | 0 | 0 | 0 | 25 |
 | [`Essentials`](#essentials) | 23 | 0 | 0 | 0 | 23 |
+| [`Producao`](#producao) | 23 | 3 | 0 | 0 | 20 |
 | [`Compras`](#compras) | 20 | 2 | 0 | 0 | 17 |
-| [`Connector`](#connector) | 20 | 0 | 0 | 0 | 14 |
-| [`Forja`](#forja) | 19 | 2 | 2 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 4 | 0 | 15 |
-| [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
-| [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`KB`](#kb) | 16 | 0 | 0 | 0 | 16 |
+| [`Accounting`](#accounting) | 15 | 0 | 0 | 0 | 15 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 15 | 0 | 0 | 0 | 15 |
-| [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
+| [`Connector`](#connector) | 14 | 0 | 0 | 0 | 14 |
+| [`Forja`](#forja) | 13 | 2 | 2 | 0 | 1 |
+| [`NFSe`](#nfse) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
-| [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
-| [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 10 |
 | [`Associacoes`](#associacoes) | 10 | 3 | 4 | 0 | 2 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
-| [`VozDoCliente`](#vozdocliente) | 9 | 3 | 0 | 0 | 6 |
 | [`Woocommerce`](#woocommerce) | 9 | 0 | 0 | 0 | 9 |
 | [`LinhaCuidado`](#linhacuidado) | 8 | 0 | 0 | 0 | 8 |
-| [`Nutricao`](#nutricao) | 8 | 0 | 0 | 0 | 8 |
-| [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
+| [`Nutricao`](#nutricao) | 8 | 0 | 0 | 1 | 7 |
+| [`EducacaoFisica`](#educacaofisica) | 7 | 1 | 0 | 0 | 6 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
+| [`Medicina`](#medicina) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
-| [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
-| [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
 | [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
 | [`Juridico`](#juridico) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Psicologia`](#psicologia) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
+| [`VozDoCliente`](#vozdocliente) | 5 | 1 | 0 | 0 | 4 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
+| [`Fisio`](#fisio) | 4 | 3 | 0 | 0 | 1 |
+| [`ServicoSocial`](#servicosocial) | 4 | 0 | 0 | 0 | 4 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
+| [`Direitos`](#direitos) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
-| [`Documentacao`](#documentacao) | 2 | 0 | 0 | 0 | 2 |
+| [`Documentacao`](#documentacao) | 2 | 2 | 0 | 0 | 0 |
 | [`MemoriaAutonoma`](#memoriaautonoma) | 2 | 0 | 0 | 0 | 2 |
+| [`NucleoPaciente`](#nucleopaciente) | 2 | 1 | 0 | 0 | 0 |
 | [`Admin`](#admin) | 1 | 0 | 0 | 0 | 1 |
 | [`AssetManagement`](#assetmanagement) | 1 | 0 | 0 | 0 | 1 |
 | [`Backup`](#backup) | 1 | 0 | 0 | 0 | 1 |
@@ -81,196 +80,6 @@
 | [`ProductCatalogue`](#productcatalogue) | 1 | 0 | 0 | 0 | 1 |
 | [`Restaurante`](#restaurante) | 1 | 1 | 0 | 0 | 0 |
 
-
-## Jana
-
-
-### doing
-
-- **US-COPI-140** — Os 2 evals de staging da Jana nunca rodam sozinhos (schedule fantasma no CT 100) _(`p0`)_
-- **US-COPI-137** — Eval online em 5% dos traces reais (hoje: zero avaliação no tráfego do cliente) _(`p1`)_
-
-### todo
-
-- **US-COPI-154** — A chave do Claude de um cliente só enxerga a empresa dele _(`p0` · @claude)_
-- **US-COPI-132** — Langfuse traces sem tag business_id (isolamento multi-tenant observability) _(`p1`)_
-- **US-COPI-135** — Desbloquear modelo frontier + fallback na Jana (gpt-4o-mini é o mais fraco do mercado) _(`p1`)_
-- **US-COPI-139** — Badalo do ratio negócio÷governança no brief-fetch (o alarme existe e nunca dispara) _(`p1`)_
-- **US-COPI-143** — Deprecar o `jana:drift-sentinel` tautológico (o "alarme de drift" mede gt-vs-gt, não a Jana) _(`p1`)_
-- **US-COPI-145** — Desbloquear modelo frontier no chat da Jana: ANTHROPIC_API_KEY em prod OU acesso gpt-4o no projeto OpenAI _(`p1` · @wagner)_
-- **US-COPI-151** — Jana propõe ação, usuário confirma no cartão, só então grava _(`p1`)_
-- **US-COPI-155** — Conectar meu Claude: o dono liga e desliga sozinho _(`p1` · @claude)_
-- **US-COPI-156** — Conexões de IA: quem ligou o Claude, uso e corte _(`p1` · @claude)_
-- **US-COPI-146** — Migrar Jana/Dashboard pro padrão PT-04 (sair do bundle CSS paralelo .sells-cowork) _(`p2`)_
-- **US-COPI-147** — Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 promessa que não pode virar trigger _(`p2`)_
-- **US-COPI-148** — Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memória _(`p2` · @wagner)_
-- **US-COPI-153** — Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2** _(`p2` · @maiara)_
-- **US-COPI-131** — Elevar tela Regras/Index a ≥70 (listar policies read-only + token roxo) _(`p3`)_
-- **US-COPI-001** — Iniciar conversa com a Jana
-- **US-COPI-002** — Enviar mensagem à Jana
-- **US-COPI-003** — Receber propostas estruturadas
-- **US-COPI-004** — Escolher proposta
-- **US-COPI-005** — Arquivar conversa
-- **US-COPI-010** — Listar metas ativas
-- **US-COPI-011** — Ver detalhe de meta + série temporal
-- **US-COPI-012** — Criar meta manualmente (sem chat)
-- **US-COPI-013** — Editar meta
-- **US-COPI-014** — Arquivar meta (soft delete)
-- **US-COPI-020** — Adicionar período a uma meta
-- **US-COPI-021** — Editar alvo de período
-- **US-COPI-030** — Apuração automática por job
-- **US-COPI-031** — Forçar reapuração manual
-- **US-COPI-040** — Ver/editar fonte da meta
-- **US-COPI-050** — Dashboard consolidado
-- **US-COPI-060** — Listar alertas pendentes
-- **US-COPI-061** — Configurar thresholds
-- **US-COPI-070** — Dashboard de custo IA
-- **US-COPI-071** — Definir orçamento mensal de IA
-- **US-COPI-072** — Bloquear chamada IA quando orçamento estourar
-- **US-COPI-073** — Listar conversas do business (admin)
-- **US-COPI-074** — Visualizar conversa em modo read-only (admin)
-- **US-COPI-075** — Card "Status do orçamento" no chat
-- **US-COPI-076** — ..081 · Cronograma Cycle 01 (semanas W19+W20)
-- **US-COPI-076** — ADRs formais split modular + Permission Registry + atualizar 5 ADRs com URLs antigas
-- **US-COPI-077** — ContextForTaskService consumir tasks-current MCP em vez de ler CURRENT.md
-- **US-COPI-078** — Schema tipado KB — migration + validação webhook
-- **US-COPI-079** — Demo Maiara real — Claude Code + /team-mcp + tela 360°
-- **US-COPI-080** — Buffer fix — corrigir o que demo Maiara encontrar
-- **US-COPI-081** — Sprint 7 RAGAS — gate de medição Cycle 01
-- **US-COPI-082** — Sprint 9 retrieval — diagnóstico nomic + fixes (recovery 0.158 → 0.700)
-- **US-COPI-083** — Sprint 9b — qwen3-embedding:0.6b + stopwords PT-BR (em par com baseline)
-- **US-COPI-084** — Slash command /ultrareview — code review adversarial automático
-- **US-COPI-085** — Hook block-destructive — guardrails Bash em produção
-- **US-COPI-086** — Hook pii-redactor — bloquear commit com PII (LGPD)
-- **US-COPI-087** — Sprint 9c — Cross-encoder reranker (qwen3-reranker ou bge-reranker-v2-m3)
-- **US-COPI-088** — BRIEF-A1 — Fix aggregator (in_flight + ADR DATE bug + activity_24h)
-- **US-COPI-089** — BRIEF-A2 — Validar brief-fetch exposto + remover do Hostinger
-- **US-COPI-090** — BRIEF-A3 — ADR 0096 superseding parcial 0091 (model real gpt-4o-mini)
-- **US-COPI-091** — BRIEF-A4 — Investigar baixa adoção brief-first (2 triggers em 7d)
-- **US-COPI-092** — GUARD-01 — Schema snapshot Pest test + procedure_drift health-check
-- **US-COPI-093** — GUARD-02 — Pest audit ModuleScaffolding
-- **US-COPI-094** — BRIEF-A2 follow-up — Remover brief-fetch do Hostinger MCP server
-- **US-COPI-095** — EPIC — Cockpit Saúde do Ecossistema
-- **US-COPI-096** — Setup Horizon — provider + auth gate superadmin + flag CT-only
-- **US-COPI-097** — HealthSnapshotService — agregador 4 fontes em 1 JSON estável
-- **US-COPI-098** — /governance Dashboard ganha "Saúde do Ecossistema" (pivot)
-- **US-COPI-099** — HealthNarratorService — Brain A horário do Cockpit Saúde
-- **US-COPI-100** — NarrarSaudeEcosistemaJob — Job hourly + schedule + escalation HITL
-- **US-COPI-101** — Pages/Jana/Admin/Permissions — UI dedicada CRUD roles+scopes
-- **US-COPI-102** — Business switcher na sidebar do Chat (UI mid-conversa)
-- **US-COPI-103** — Pest cross-tenant biz=99 hardcoded em HitTrackerServiceTest
-- **US-COPI-104** — Smoke Browser MCP fresh (screenshot+console) para Chat Jana
-- **US-COPI-105** — Jana Chat V2 — block renderer (4 kinds) + streaming + citations + atalhos
-- **US-COPI-106** — Jana V2 demo — tela navegável apresentável a 1 cliente piloto
-- **US-COPI-115** — LGPD jana:retention-purge artisan + DSR Art. 18 §VI + tool MCP lgpd-esquecer-titular
-- **US-COPI-116** — RAGAS canary CI daily 06:00 UTC + 30 golden questions gate
-- **US-COPI-117** — Deploy Langfuse self-host CT 100 (ADR 0132)
-- **US-COPI-118** — Tokenizar cores cruas do card-de-prova Pro.tsx (fix ui:lint R1 pré-existente)
-- **US-COPI-119** — design:review Fase 2 — juiz LLM (R5/R8/R10 + nota holística + best_of_class)
-- **US-COPI-123** — Remover startMockStream da rota live /ia/dashboard (Cockpit responde mock)
-- **US-COPI-124** — Escopar delete do ContentReconciler por business_id (healable=false, Tier-0)
-- **US-COPI-125** — Adicionar kb_node_visibility + filtro ACL pre-retrieval no KbRagService (LGPD)
-- **US-COPI-126** — Propagar renames Copiloto→Jana / MemCofre→SRS nos ~112 PHP em Modules/
-- **US-COPI-127** — Criar view cliente /copiloto/decisoes/{id}/revisao (LGPD Art.20)
-- **US-COPI-128** — Health-check multi_tenant_isolation cego a C3 — ler information_schema + probe cross-tenant READ
-- **US-COPI-129** — Consertar jana:recall-eval (mock) — golden set estrutura_ok:false, 10 violações
-- **US-COPI-130** — Reranker BGE + Contextual Retrieval no docs_pipeline (context_recall 0.42 → âncora ~0.85)
-- **US-COPI-133** — Descongelar Jana-BI — context_recall 0,38→0,60 (régua jana:ragas-real-eval CT100)
-- **US-COPI-134** — Régua ADR 0318 órfã — schedules staging (ragas-real-eval + recall-eval) sem runner no CT100
-- **US-COPI-138** — Heartbeat langfuse_trace_uptime_24h no HealthCheckCommand
-
-## Whatsapp
-
-
-### todo
-
-- **US-WA-001** — Wizard 2 passos — Z-API hoje + Meta Cloud em paralelo
-- **US-WA-002** — Driver Interface + ZapiDriver + MetaCloudDriver + NullDriver
-- **US-WA-003** — Enviar mensagem template (Job assíncrono)
-- **US-WA-004** — Listener Repair: status `ready` dispara WhatsApp
-- **US-WA-010** — Receber webhook Meta + assinatura HMAC
-- **US-WA-011** — Processar mensagem recebida (Job)
-- **US-WA-012** — Inbox UI (Cockpit pattern)
-- **US-WA-013** — Templates UI (sync Meta Business Manager)
-- **US-WA-014** — Driver Health Check + fallback automático
-- **US-WA-020** — Listener DispatchToJanaBot
-- **US-WA-021** — Métricas conversation (custo, deflection, tempo resposta)
-- **US-WA-022** — ~~UX simplificada onboarding Baileys~~ [DEPRECATED 2026-05-27]
-- **US-WA-040** — Múltiplos números por business — driver + escopo de atendimento per-phone (Sprint 4)
-- **US-WA-041** — Métricas conversation (custo/deflection/tempo) — acelerar US-WA-021
-- **US-WA-042** — Mídia outbound — anexar imagem/PDF na conversa (UI upload)
-- **US-WA-043** — Mídia inbound — processar foto/PDF/audio recebido do cliente
-- **US-WA-044** — Permissions UI per-phone (multi-select atendentes em Settings/Edit)
-- **US-WA-045** — Botões interativos (HSM com CTAs)
-- **US-WA-046** — List messages (cardápio: orçar / acompanhar OS / segunda via)
-- **US-WA-047** — Tags / labels em conversa (classificar por dept/etapa)
-- **US-WA-048** — Quick replies / atalhos atendente (respostas pré-definidas)
-- **US-WA-049** — A/B testing templates (variantes A/B com tracking deflection)
-- **US-WA-050** — Voice transcription inbound (whisper.cpp local CT 100)
-- **US-WA-051** — FICHA v2 — Wagner-curate ux_heuristics + automation_targets
-- **US-WA-052** — AUDIT-LOG.md shell + 1ª entrada audit 2026-05-10
-- **US-WA-053** — UX /whatsapp/conversations — composer no rodapé + sidebar colapsável + responsivo monitor pequeno
-- **US-WA-055** — UX polish round 2 + skill `wagner-request-refiner`
-- **US-WA-056** — Omnichannel Fase 0 — schema polimórfico (channels + conversations + messages)
-- **US-WA-057** — Mover conversa pra outro número/canal (admin reclassifica)
-- **US-WA-058** — Inbox omnichannel — envio outbound via Channel (shim Phone, drivers intactos)
-- **US-WA-059** — Inbox omnichannel — real-time via Centrifugo (novo schema)
-- **US-WA-060** — Sync daemon-node source do CT 100 pra Modules/Whatsapp/daemon-node/
-- **US-WA-061** — Drift webhook legacy Z-API/Meta — observability + cutover plan
-- **US-WA-062** — Busca local na conversa (Ctrl+F dentro da thread)
-- **US-WA-063** — Tags classificadoras com seed defaults + catálogo per-business
-- **US-WA-064** — Vincular Contact UltimatePOS a conversa + resolver @lid JID
-- **US-WA-066** — Polling fallback 5s SEMPRE + bloquear contato
-- **US-WA-067** — Limpar tela Configurações WhatsApp — apagar 7 blocos de driver/LGPD
-- **US-WA-068** — Tab "Usuários do canal" dentro de Canais (ACL per-canal visível)
-- **US-WA-069** — Validar canal=fila — Suporte não vê inbox do Financeiro
-- **US-WA-070** — Sidebar/rotas — Canais vira entrada principal de Atendimento, Settings velha morre
-- **US-WA-071** — Notas internas (private notes) MVP — toggle Reply/Note estilo Chatwoot
-- **US-WA-072** — Mídia (imagens, áudio, docs) inbound + outbound + Whisper transcrição
-- **US-WA-073** — ADR — Notas internas como sinal de treino pra Jana (design 4 slash commands)
-- **US-WA-074** — Slash /lembrar — atendente grava fato sobre cliente em copiloto_memoria_facts
-- **US-WA-075** — Slash /corrigir — marca mensagem do bot como errada (training signal Jana)
-- **US-WA-076** — Slash /lembrete — cria lembrete agendado pro atendente
-- **US-WA-077** — Slash /config bot=off — toggle Jana per-contact (override global)
-- **US-WA-078** — Fix banDetector falso positivo loggedOut/forbidden vira 'session_expired'
-- **US-WA-079** — Fix daemon SIGTERM revoga session (sock.logout → sock.end) preserva pareamento em restart
-- **US-WA-089** — Re-parear channels Baileys Jana (id=8) + Suporte (id=10) após purge auth_state
-- **US-WA-091** — Remover legacy /whatsapp/conversations (URL deprecation)
-- **US-WA-093** — LID resolution custom + backfill (workaround pré-Baileys 7.x)
-- **US-WA-094** — Anti-cross-contact P0 (incident 2026-05-14)
-- **US-WA-095** — Caixa Unificada v4 redesign (em F1 PLAN)
-- **US-WA-301** — Filas DB + drawer config (label/hue/sla/dist/members/trigger_tags)
-- **US-WA-302** — Assignee picker no Contexto (select operators ativos)
-- **US-WA-303** — Slash macros inline + Templates picker inline no composer
-- **US-WA-304** — Drawer "Canais e contas" agrupado por type (vs link /canais)
-- **US-WA-305** — Mover conversa entre filas (override manual da heurística tag→fila)
-- **US-WA-306** — Broadcast cross-canal real (janela 24h Meta + opt-in LGPD)
-- **US-WA-307** — + Nova conversa (ContactPickerModal + template inicial + novo channel)
-- **US-WA-311** — Triagem automática no inbox — score + prioridade P1-P4 pro operador (L1)
-- **US-WA-315** — Fechar gaps #6 nonce / #9 failover / #10 circuit-breaker (channel-reliability whatsmeow)
-- **US-WA-316** — Customer 360 sidebar + inferência IA (ondas 2-5 voz-cliente)
-- **US-WA-317** — VoC: ContactProfile acumulativo (Gap#3) + auto-tag IA + dashboard (Gap#4)
-- **US-WA-318** — DNS de mídia WhatsApp não resolve → ~48k mídias pending desde ~12/jun
-- **US-WA-319** — Notificador reutilizável de aviso automático ao cliente por WhatsApp (texto + anexo)
-- **US-WA-320** — Aviso de venda do núcleo enviado pela API do WhatsApp em vez de link (flag)
-- **US-WA-321** — NF-e autorizada manda a DANFE ao cliente por WhatsApp (anexo por link assinado)
-- **US-WA-322** — Campanha por WhatsApp — disparo real com salvaguardas anti-ban (ADR 0268 fase 2)
-- **US-WA-323** — Campanha por WhatsApp — "Salvar e disparar" e cancelar na Caixa Unificada
-- **US-WA-324** — Bot de atendimento com menu — opção leva à fila, coleta o nome, depois humano
-- **US-WA-325** — Avisos de OS pronta e de instalação saem pelo canal vivo (notificador)
-- **US-WA-326** — Régua de relacionamento por WhatsApp — aniversário e recompra
-- **US-WA-327** — Tela de configurar o menu do bot por canal
-- **US-WA-328** — Tela de configurar a régua de relacionamento da empresa
-- **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
-- **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
-- **US-WA-331** — Saída padrão do canal, marcada na criação e na edição
-- **US-WA-332** — Conversa ligada ao cliente pelo telefone (DDD + 8 últimos dígitos)
-- **US-WA-333** — Assistente virtual no canal escolhido: quando fala, quando se cala e o que registra
-- **US-WA-334** — O dia a dia do atendimento funciona no canal em uso
-- **US-WA-335** — Atendimento e suporte completos, com cada função ligada pela empresa
-- **US-WA-336** — Daemon reconecta sozinho e não perde entrega pendente quando reinicia
-- **US-WA-337** — Build vencida do daemon aparece na tela e no aviso, com o motivo
-- **US-WA-338** — Segredo do webhook troca por comando e sai dos logs; backup das sessões fora do servidor
 
 ## ComunicacaoVisual
 
@@ -362,97 +171,79 @@
 - **US-COMVIS-017** — Importação massiva de clientes/produtos do legacy OfficeImpresso — **P0**
 - **US-COMVIS-018** — Loja whitelabel pra catálogo público — **P3**
 
-## Sells
+## Jana
 
 
 ### doing
 
-- **US-SELL-077** — Cancelar a venda devolve o estoque, tira a venda dos relatórios e cancela o título _(`p0` · @wagner)_
-- **US-SELL-054** — Offline-first no PDV — fila IndexedDB + reemissão ao reconectar _(`p1`)_
-- **US-SELL-075** — Maquininha integrada ao caixa (TEF): o valor vai para a máquina e a resposta preenche o pagamento _(`p1` · @wagner)_
-- **US-SELL-078** — O ICMS-ST entra no total da venda, pela mesma conta da NF-e _(`p1` · @wagner)_
-- **US-SELL-079** — Resgate de pontos de fidelidade no caixa React _(`p1` · @wagner)_
-- **US-SELL-076** — Cupom de desconto e promoção leve X pague Y no caixa novo _(`p2` · @wagner)_
+- **US-COPI-140** — Os 2 evals de staging da Jana nunca rodam sozinhos (schedule fantasma no CT 100) _(`p0`)_
+- **US-COPI-137** — Eval online em 5% dos traces reais (hoje: zero avaliação no tráfego do cliente) _(`p1`)_
 
 ### todo
 
-- **US-SELL-055** — Pix QR no PDV + webhook auto-reconcile ligado à venda/caixa _(`p1`)_
-- **US-SELL-074** — Cliente aprova o orçamento pelo link público, e a aprovação vira pedido _(`p1` · @wagner)_
-- **US-SELL-056** — Keyboard-first coeso no Create — hotkeys configuráveis + Enter-avança + F-key pagar _(`p2`)_
-- **US-SELL-057** — Skeleton de carregamento no Create + INP < 200ms _(`p2`)_
-- **US-SELL-001** — Epic — Migrar /sells/create pra MWART
-- **US-SELL-002** — Backend dual Inertia/Blade + feature flag + Pest
-- **US-SELL-003** — Frontend skeleton + AppShellV2 + props contract
-- **US-SELL-004** — Triagem visibilidade campos (18 → 8 visíveis + 10 colapsáveis)
-- **US-SELL-005** — Produtos — busca + tabela + cálculos
-- **US-SELL-006** — Pagamento + frete + descontos colapsáveis
-- **US-SELL-007** — Atalhos + auto-save draft + estados visuais
-- **US-SELL-008** — QA: audit + smoke biz=1 + canary Wagner 7d + rollback plan
-- **US-SELL-009** — Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição)
-- **US-SELL-010** — Investigar State Machines existentes (Repair, Project, mcp_tasks) + propor ADR padrão FSM canônico
-- **US-SELL-011** — Modelar 4 tabelas FSM canônicas (processes + stages + actions + RBAC)
-- **US-SELL-012** — Gate de emissão NFe por venda (aplicar FSM canônica em Sale)
-- **US-SELL-013** — Reservas de estoque (stock_reservations) — side-effects FSM aplicados
-- **US-SELL-014** — Multi-documento por venda (transaction_documents poly) — N notas atreladas a 1 OS
-- **US-SELL-015** — Modo "Grade Avançada" — toggle + layout densa base · **P0**
-- **US-SELL-016** — Multiseleção + ações em lote (imprimir/exportar/agrupar) · **P0**
-- **US-SELL-017** — Totalizador rodapé (Qtd vendas + Σ R$ filtrado) · **P0**
-- **US-SELL-018** — Filtros multi-data com presets Dia/Semana/Mês/Ano + custom · **P1 confirmado**
-- **US-SELL-019** — Agrupamento drag-to-group por campo do grid · **P1 confirmado**
-- **US-SELL-020** — Especificação campo "Status" (financeiro vs produção vs fiscal — badges separados) · **P2 (rebaixado)**
-- **US-SELL-021** — Especificação campo "Data" (qual data: emissão / NF / faturamento / competência / prometido) · **P0 (subido!)**
-- **US-SELL-022** — Sub-linha de produtos por venda (expandir linha) · **P2 confirmado**
-- **US-SELL-023** — Status produção visível na lista (badge separado) · **P1 (subido!)**
-- **US-SELL-024** — Campo "venda agrupada" explícito · **P1 (subido!)**
-- **US-SELL-025** — Botões agrupamento rápido (1-click) · **P3 confirmado**
-- **US-SELL-026** — Impressão batch de vendas selecionadas (PDF consolidado) · **P2 (subido)**
-- **US-SELL-027** — Schema discovery dinâmico Grade Avançada · **P0 (subida v2!)**
-- **US-SELL-028** — Modules/OficinaAuto — schema com multi-placa (cavalo+reboque) · **P1 (emergente v3 — recalibrada)**
-- **US-SELL-029** — NFe cancelada via SEFAZ não sofre forceDelete (preserva sequencial) · **P0 fiscal**
-- **US-SELL-030** — NfeInutilizacaoService — chama SEFAZ + persiste em `nfe_inutilizacoes` · **P0 fiscal**
-- **US-SELL-031** — Action FSM crítica (is_critical) exige role explícita (fail-secure) · **P1 governança**
-- **US-SELL-032** — Observer bloqueia UPDATE direto em current_stage_id (gateway obrigatório) · **P1 governança**
-- **US-SELL-033** — Processo seed "Venda Com Produção" canônico (9 stages + 12 actions + roles) · **P0 negócio**
-- **US-SELL-034** — Side-effect `CancelarVendaCascade` orquestra NFe + boleto + reserva + notificação · **P1 negócio**
-- **US-SELL-035** — UI timeline de transições FSM (drawer + page) · **P2 UX/auditoria**
-- **US-SELL-036** — FSM rollout — migrar 14 vendas legadas biz=1 via bulk-start-pipeline + canary 7d
-- **US-SELL-040** — Pest integration HTTP full do `SellPosController@store` (caminho B)
-- **US-SELL-041** — NFC-e "emitir agora" no fim do Create (paridade Bling)
-- **US-SELL-042** — Batch no handlePriceGroupChange — elimina N+1 em /products/list
-- **US-SELL-043** — Migrar CSS Cowork (.sells-cowork / vd-*) → tokens DS no Sells/Index
-- **US-SELL-045** — Bug: payload `totals` morto na rede — backend calcula/envia, frontend nunca lê
-- **US-SELL-046** — Bug: viewMode `grade-avancada` órfão — middleware roteia 6 clientes legacy pra UI deletada
-- **US-SELL-047** — Teste de isolamento multi-tenant REAL da tela Sells (ADR 0093) — gap mascarado por grep
-- **US-SELL-048** — Higiene dos snapshots-grep Sells: DELETE/REWRITE por it() (não quarentena) — gated no nº do nightly C1
-- **US-SELL-051** — Migrar dados históricos transaction_date (timezone/format) — afeta ROTA LIVRE
-- **US-SELL-052** — Fechar paridade Sells V2 vs Blade (configure-search · quick-add · preço-diferenciado)
-- **US-SELL-053** — FieldError por campo + auto-open details em erro
-- **US-SELL-058** — Redesenho do cadastro de venda em tela PARALELA (`/sells/create-v3`) — sem tocar na tela que a ROTA LIVRE opera
-- **US-SELL-059** — Editar venda existente (`/sells/{id}/edit`) — guards de prazo, devolução e tenant
-- **US-SELL-060** — Listar rascunhos de venda (`/sells/drafts`)
-- **US-SELL-061** — Listar cotações (`/sells/quotations`)
-- **US-SELL-062** — Listar vendas recorrentes e pausar/retomar (`/sells/subscriptions`)
-- **US-SELL-063** — Caixa do dia por forma de pagamento e por origem (`/vendas/caixa`)
-- **US-SELL-064** — Listar vendas de POS com rodapé de totais (`/pos`)
-- **US-SELL-065** — Cadastro de descontos com ver × editar (`/discount`)
-- **US-SELL-066** — Devolução de venda em React — lista e registro (`/sell-return`)
-- **US-SELL-067** — Orçamento guarda o custo do dia em cada linha (UC-FLX-33)
-- **US-SELL-068** — Orçamento aberto avisa que o custo mudou (UC-FLX-34)
-- **US-SELL-069** — Orçamento abaixo da margem mínima só vira venda com aprovação (UC-FLX-35)
-- **US-SELL-070** — Termômetro de acesso da proposta (UC-FLX-04) — **P2**
-- **US-SELL-071** — Pesquisa de satisfação depois da entrega (UC-FLX-25) — **P2**
-- **US-SELL-072** — Venda com nota ou pagamento trava itens e valores — **P1**
-- **US-SELL-073** — Volumes no protocolo de entrega (UC-FLX-23) — **P2**
-- **US-SELL-080** — A venda abre com cliente e produto do link (porta do "Renovar pacote" do Fisio)
-- **US-SELL-081** — Orçamento com medidas, reaberto na V3 (núcleo da gráfica, F1)
-- **US-SELL-082** — Venda V3 da gráfica aprovada vira uma OS da produção por item
-- **US-SELL-083** — Painel da produção na gaveta da venda e cartão do gerente (núcleo da gráfica V3, frente F3)
-- **US-SELL-084** — Pronto para faturar e receber, na gaveta da venda (núcleo da gráfica V3, frente F4)
-- **US-SELL-085** — Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
-- **US-SELL-086** — Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
-- **US-SELL-087** — Orçamento por m² na Venda V3 pelo cadastro de materiais da gráfica
-- **US-SELL-088** — A venda mostra a peça reservada e avisa; a empresa escolhe se recusa
-- **US-SELL-089** — Dois caixas gravando no mesmo instante não perdem a venda
+- **US-COPI-124** — Escopar delete do ContentReconciler por business_id (healable=false, Tier-0) _(`p0`)_
+- **US-COPI-125** — Adicionar kb_node_visibility + filtro ACL pre-retrieval no KbRagService (LGPD) _(`p0`)_
+- **US-COPI-126** — Propagar renames Copiloto→Jana / MemCofre→SRS nos ~112 PHP em Modules/ _(`p0`)_
+- **US-COPI-127** — Criar view cliente /copiloto/decisoes/{id}/revisao (LGPD Art.20) _(`p0`)_
+- **US-COPI-133** — Descongelar Jana-BI — context_recall 0,38→0,60 (régua jana:ragas-real-eval CT100) _(`p0` · @wagner · sprint CYCLE-BI-01)_
+- **US-COPI-154** — A chave do Claude de um cliente só enxerga a empresa dele _(`p0` · @claude)_
+- **US-COPI-079** — Demo Maiara real — Claude Code + /team-mcp + tela 360° _(`p1` · @wagner · sprint 2026-W19)_
+- **US-COPI-101** — Pages/Jana/Admin/Permissions — UI dedicada CRUD roles+scopes _(`p1` · sprint cycle-04)_
+- **US-COPI-105** — Jana Chat V2 — block renderer (4 kinds) + streaming + citations + atalhos _(`p1` · @wagner)_
+- **US-COPI-118** — Tokenizar cores cruas do card-de-prova Pro.tsx (fix ui:lint R1 pré-existente) _(`p1`)_
+- **US-COPI-128** — Health-check multi_tenant_isolation cego a C3 — ler information_schema + probe cross-tenant READ _(`p1`)_
+- **US-COPI-132** — Langfuse traces sem tag business_id (isolamento multi-tenant observability) _(`p1`)_
+- **US-COPI-134** — Régua ADR 0318 órfã — schedules staging (ragas-real-eval + recall-eval) sem runner no CT100 _(`p1` · @wagner)_
+- **US-COPI-135** — Desbloquear modelo frontier + fallback na Jana (gpt-4o-mini é o mais fraco do mercado) _(`p1`)_
+- **US-COPI-139** — Badalo do ratio negócio÷governança no brief-fetch (o alarme existe e nunca dispara) _(`p1`)_
+- **US-COPI-143** — Deprecar o `jana:drift-sentinel` tautológico (o "alarme de drift" mede gt-vs-gt, não a Jana) _(`p1`)_
+- **US-COPI-145** — Desbloquear modelo frontier no chat da Jana: ANTHROPIC_API_KEY em prod OU acesso gpt-4o no projeto OpenAI _(`p1` · @wagner)_
+- **US-COPI-151** — Jana propõe ação, usuário confirma no cartão, só então grava _(`p1`)_
+- **US-COPI-155** — Conectar meu Claude: o dono liga e desliga sozinho _(`p1` · @claude)_
+- **US-COPI-156** — Conexões de IA: quem ligou o Claude, uso e corte _(`p1` · @claude)_
+- **US-COPI-080** — Buffer fix — corrigir o que demo Maiara encontrar _(`p2` · @wagner · sprint 2026-W19)_
+- **US-COPI-090** — BRIEF-A3 — ADR 0096 superseding parcial 0091 (model real gpt-4o-mini) _(`p2` · @wagner · sprint 2026-W20)_
+- **US-COPI-091** — BRIEF-A4 — Investigar baixa adoção brief-first (2 triggers em 7d) _(`p2` · @wagner · sprint 2026-W20)_
+- **US-COPI-102** — Business switcher na sidebar do Chat (UI mid-conversa) _(`p2` · sprint cycle-04)_
+- **US-COPI-103** — Pest cross-tenant biz=99 hardcoded em HitTrackerServiceTest _(`p2` · sprint cycle-04)_
+- **US-COPI-104** — Smoke Browser MCP fresh (screenshot+console) para Chat Jana _(`p2` · sprint cycle-04)_
+- **US-COPI-119** — design:review Fase 2 — juiz LLM (R5/R8/R10 + nota holística + best_of_class) _(`p2`)_
+- **US-COPI-129** — Consertar jana:recall-eval (mock) — golden set estrutura_ok:false, 10 violações _(`p2`)_
+- **US-COPI-130** — Reranker BGE + Contextual Retrieval no docs_pipeline (context_recall 0.42 → âncora ~0.85) _(`p2`)_
+- **US-COPI-146** — Migrar Jana/Dashboard pro padrão PT-04 (sair do bundle CSS paralelo .sells-cowork) _(`p2`)_
+- **US-COPI-147** — Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 promessa que não pode virar trigger _(`p2`)_
+- **US-COPI-148** — Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memória _(`p2` · @wagner)_
+- **US-COPI-153** — Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2** _(`p2` · @maiara)_
+- **US-COPI-131** — Elevar tela Regras/Index a ≥70 (listar policies read-only + token roxo) _(`p3`)_
+- **US-COPI-001** — Iniciar conversa com a Jana
+- **US-COPI-002** — Enviar mensagem à Jana
+- **US-COPI-003** — Receber propostas estruturadas
+- **US-COPI-004** — Escolher proposta
+- **US-COPI-005** — Arquivar conversa
+- **US-COPI-010** — Listar metas ativas
+- **US-COPI-011** — Ver detalhe de meta + série temporal
+- **US-COPI-012** — Criar meta manualmente (sem chat)
+- **US-COPI-013** — Editar meta
+- **US-COPI-014** — Arquivar meta (soft delete)
+- **US-COPI-020** — Adicionar período a uma meta
+- **US-COPI-021** — Editar alvo de período
+- **US-COPI-030** — Apuração automática por job
+- **US-COPI-031** — Forçar reapuração manual
+- **US-COPI-040** — Ver/editar fonte da meta
+- **US-COPI-050** — Dashboard consolidado
+- **US-COPI-060** — Listar alertas pendentes
+- **US-COPI-061** — Configurar thresholds
+- **US-COPI-070** — Dashboard de custo IA
+- **US-COPI-071** — Definir orçamento mensal de IA
+- **US-COPI-072** — Bloquear chamada IA quando orçamento estourar
+- **US-COPI-073** — Listar conversas do business (admin)
+- **US-COPI-074** — Visualizar conversa em modo read-only (admin)
+- **US-COPI-075** — Card "Status do orçamento" no chat
+- **US-COPI-076** — ..081 · Cronograma Cycle 01 (semanas W19+W20)
+- **US-COPI-087** — Sprint 9c — Cross-encoder reranker (qwen3-reranker ou bge-reranker-v2-m3)
+- **US-COPI-095** — EPIC — Cockpit Saúde do Ecossistema
+- **US-COPI-106** — Jana V2 demo — tela navegável apresentável a 1 cliente piloto
+- **US-COPI-117** — Deploy Langfuse self-host CT 100 (ADR 0132)
 
 ## Financeiro
 
@@ -491,7 +282,6 @@
 - **US-FIN-089** — Boleto pago sem título aberto vira pendência visível — **P1** _(`p1`)_
 - **US-FIN-090** — Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** _(`p1`)_
 - **US-FIN-091** — Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** _(`p1`)_
-- **US-FIN-092** — Título de venda importado do sistema antigo aponta para a venda errada — **P1** _(`p1`)_
 - **US-FIN-109** — Conferir se cada venda, compra e despesa chegou à DRE — **P1** _(`p1`)_
 - **US-FIN-111** — O que falta lançar para analisar a DRE do ramo da empresa — **P1** _(`p1`)_
 - **US-FIN-018** — Boletos — Sheet Remessa/Retorno CNAB upload + processing _(`p2` · @wagner)_
@@ -531,63 +321,67 @@
 - **US-FIN-012** — Aging de inadimplência
 - **US-FIN-013** — Dashboard unificado de títulos (4 estados na mesma tela)
 
-## Infra
+## Sells
 
+
+### doing
+
+- **US-SELL-077** — Cancelar a venda devolve o estoque, tira a venda dos relatórios e cancela o título _(`p0` · @wagner)_
+- **US-SELL-054** — Offline-first no PDV — fila IndexedDB + reemissão ao reconectar _(`p1`)_
+- **US-SELL-075** — Maquininha integrada ao caixa (TEF): o valor vai para a máquina e a resposta preenche o pagamento _(`p1` · @wagner)_
+- **US-SELL-078** — O ICMS-ST entra no total da venda, pela mesma conta da NF-e _(`p1` · @wagner)_
+- **US-SELL-079** — Resgate de pontos de fidelidade no caixa React _(`p1` · @wagner)_
+- **US-SELL-071** — Pesquisa de satisfação depois da entrega (UC-FLX-25) — **P2** _(`p2` · @wagner)_
+- **US-SELL-076** — Cupom de desconto e promoção leve X pague Y no caixa novo _(`p2` · @wagner)_
 
 ### todo
 
-- **US-INFRA-054** — Religar o CT 100 e voltar a medir a qualidade das respostas da Jana (RAGAS) _(`p1` · @wagner)_
-- **US-INFRA-001** — GrowthBook self-hosted (feature flag system)
-- **US-INFRA-002** — Client Signal — entidade + canal estruturado
-- **US-INFRA-003** — APM full-stack — captura "lento aqui" automaticamente
-- **US-INFRA-004** — Detecção automática de desvio (cron diário)
-- **US-INFRA-005** — S5 ADS adiantado (Risk + Confidence + Policy core)
-- **US-INFRA-006** — Tool MCP `whats-active` — agregar sessões doing + paths tocados (Tier 1 ADR 0119)
-- **US-INFRA-007** — Skill Tier A `session-start-check` — alertar paths overlapping (ADR 0119)
-- **US-INFRA-008** — Feature Flag Control (2 canais: Artisan/MCP)
-- **US-INFRA-009** — Artisan command `feature:activate` via GrowthBook API ⚠️ **SUPERSEDED por US-INFRA-008**
-- **US-INFRA-011** — Rotacionar senha MySQL Hostinger u906587222_oimpresso - exposicao sessao 2026-05-20
-- **US-INFRA-012** — Resolver migration order legacy pra visual-regression.yml sair de INFRA-ONLY (ADR 0108)
-- **US-INFRA-013** — Implementar contract-test-gate GH Action (ADR 0207)
-- **US-INFRA-014** — Install Larastan + phpstan.neon.dist nível 5 baseline
-- **US-INFRA-015** — Workflow phpstan-gate.yml — CI ratchet contra baseline
-- **US-INFRA-016** — LogContextMiddleware global — business_id/user_id/request_id em todo log
-- **US-INFRA-017** — PHPStan custom rule NoMissingTenantScope (T-AP-2 Tier 0)
-- **US-INFRA-018** — PHPStan custom rule NoInventedModel (T-AP-1)
-- **US-INFRA-019** — PHPStan custom rule NoNopMutationController (T-AP-13)
-- **US-INFRA-020** — PHPStan custom rule NoSilentFallbackRule (R9 raiz)
-- **US-INFRA-021** — Catalogar AP-18 "Fallback default sem Log::warning" no LICOES_F3
-- **US-INFRA-022** — Install Laravel Wayfinder + Vite plugin + watch types
-- **US-INFRA-023** — Zod schemas em endpoints JSON não-Inertia
-- **US-INFRA-024** — PHPStan custom rule NoUntypedInertiaProps (R8 gate final)
-- **US-INFRA-025** — Catalogar AP-17 "Inertia props não tipadas" no LICOES_F3
-- **US-INFRA-026** — Convenção markdown TASK[owner](Px) em audits
-- **US-INFRA-027** — Hook audit-creates-tasks.ps1 (PostToolUse Write)
-- **US-INFRA-028** — Skill audit-to-backlog Tier B
-- **US-INFRA-029** — Workflow CI audit-orphan-check.yml — warning PR órfãos
-- **US-INFRA-030** — health-check audits_with_orphan_findings — auditoria periódica
-- **US-INFRA-031** — Resolver colisões de const/function globais em tests/Feature (bloqueia suíte Pest completa)
-- **US-INFRA-032** — Triar 11 hardcodes $businessId === N flagados pelo NoHardcodeBusinessIdInModulesTest (guard Tier 0 agora ativo)
-- **US-INFRA-033** — Suíte Pest no staging falha em massa por testes fazerem Schema::create/dropIfExists cru em tabelas compartilhadas (vs clone MySQL)
-- **US-INFRA-035** — Item 7 ADR 0271 — fusão 4 gates de cor → 1 (executar ≥2026-06-18)
-- **US-INFRA-036** — CSS hex drift fase 2 — tokenizar 61 valores hex crus restantes
-- **US-INFRA-037** — Roadmap redução de CSS manual (~28k → ~20k linhas)
-- **US-INFRA-038** — SDD: promover os 3 steps de continue-on-error a required (gate-required)
-- **US-INFRA-039** — SDD KL E2/E3 — aplicar os 27 renames classe A
-- **US-INFRA-040** — SDD — burn-down dos 237 corruptores SQLite
-- **US-INFRA-041** — Backup/DR de banco no deploy — mysqldump + cópia off-host + restore testado
-- **US-INFRA-042** — Rotacionar segredos do repo público (MEILI_MASTER_KEY + token DNS Hostinger + 12 do incidente)
-- **US-INFRA-043** — Sentinela tasks:unassigned — flag US todo sem cycle/owner (fecha furo do roadmap)
-- **US-INFRA-044** — Wire mcp:tasks:sync no CI (push de SPEC) — fecha drift SPEC↔DB
-- **US-INFRA-045** — Pipeline task→roadmap furada: cycle/epic não resolvem sem project: no SPEC + sem tool de atribuição
-- **US-INFRA-046** — ADR 0296 — emendar os 12 bloqueadores adversariais + 10 decisões antes de promover proposed→aceito
-- **US-INFRA-047** — Voz do Cliente — do sinal gravado ao loop fechado
-- **US-INFRA-048** — Ativar a documentação técnica e operacional ponta a ponta
-- **US-INFRA-049** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (felipe)
-- **US-INFRA-050** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (maiara)
-- **US-INFRA-051** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (luiz)
-- **US-INFRA-052** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (eliana)
-- **US-INFRA-053** — Token MCP novo (luiz) — o #22 foi revogado em 16/09
+- **US-SELL-009** — Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição) _(`p0` · @wagner)_
+- **US-SELL-015** — Modo "Grade Avançada" — toggle + layout densa base · **P0** _(`p0`)_
+- **US-SELL-027** — Schema discovery dinâmico Grade Avançada · **P0 (subida v2!)** _(`p0`)_
+- **US-SELL-040** — Pest integration HTTP full do `SellPosController@store` (caminho B) _(`p0` · @wagner)_
+- **US-SELL-051** — Migrar dados históricos transaction_date (timezone/format) — afeta ROTA LIVRE _(`p0`)_
+- **US-SELL-019** — Agrupamento drag-to-group por campo do grid · **P1 confirmado** _(`p1`)_
+- **US-SELL-023** — Status produção visível na lista (badge separado) · **P1 (subido!)** _(`p1`)_
+- **US-SELL-028** — Modules/OficinaAuto — schema com multi-placa (cavalo+reboque) · **P1 (emergente v3 — recalibrada)** _(`p1`)_
+- **US-SELL-041** — NFC-e "emitir agora" no fim do Create (paridade Bling) _(`p1` · @wagner)_
+- **US-SELL-042** — Batch no handlePriceGroupChange — elimina N+1 em /products/list _(`p1` · @wagner)_
+- **US-SELL-043** — Migrar CSS Cowork (.sells-cowork / vd-*) → tokens DS no Sells/Index _(`p1` · @wagner)_
+- **US-SELL-047** — Teste de isolamento multi-tenant REAL da tela Sells (ADR 0093) — gap mascarado por grep _(`p1`)_
+- **US-SELL-052** — Fechar paridade Sells V2 vs Blade (configure-search · quick-add · preço-diferenciado) _(`p1`)_
+- **US-SELL-055** — Pix QR no PDV + webhook auto-reconcile ligado à venda/caixa _(`p1`)_
+- **US-SELL-074** — Cliente aprova o orçamento pelo link público, e a aprovação vira pedido _(`p1` · @wagner)_
+- **US-SELL-020** — Especificação campo "Status" (financeiro vs produção vs fiscal — badges separados) · **P2 (rebaixado)** _(`p2`)_
+- **US-SELL-022** — Sub-linha de produtos por venda (expandir linha) · **P2 confirmado** _(`p2`)_
+- **US-SELL-026** — Impressão batch de vendas selecionadas (PDF consolidado) · **P2 (subido)** _(`p2`)_
+- **US-SELL-046** — Bug: viewMode `grade-avancada` órfão — middleware roteia 6 clientes legacy pra UI deletada _(`p2`)_
+- **US-SELL-048** — Higiene dos snapshots-grep Sells: DELETE/REWRITE por it() (não quarentena) — gated no nº do nightly C1 _(`p2`)_
+- **US-SELL-056** — Keyboard-first coeso no Create — hotkeys configuráveis + Enter-avança + F-key pagar _(`p2`)_
+- **US-SELL-057** — Skeleton de carregamento no Create + INP < 200ms _(`p2`)_
+- **US-SELL-025** — Botões agrupamento rápido (1-click) · **P3 confirmado** _(`p3`)_
+- **US-SELL-001** — Epic — Migrar /sells/create pra MWART
+- **US-SELL-008** — QA: audit + smoke biz=1 + canary Wagner 7d + rollback plan
+- **US-SELL-016** — Multiseleção + ações em lote (imprimir/exportar/agrupar) · **P0**
+- **US-SELL-017** — Totalizador rodapé (Qtd vendas + Σ R$ filtrado) · **P0**
+- **US-SELL-024** — Campo "venda agrupada" explícito · **P1 (subido!)**
+- **US-SELL-045** — Bug: payload `totals` morto na rede — backend calcula/envia, frontend nunca lê
+- **US-SELL-058** — Redesenho do cadastro de venda em tela PARALELA (`/sells/create-v3`) — sem tocar na tela que a ROTA LIVRE opera
+- **US-SELL-059** — Editar venda existente (`/sells/{id}/edit`) — guards de prazo, devolução e tenant
+- **US-SELL-060** — Listar rascunhos de venda (`/sells/drafts`)
+- **US-SELL-061** — Listar cotações (`/sells/quotations`)
+- **US-SELL-062** — Listar vendas recorrentes e pausar/retomar (`/sells/subscriptions`)
+- **US-SELL-063** — Caixa do dia por forma de pagamento e por origem (`/vendas/caixa`)
+- **US-SELL-064** — Listar vendas de POS com rodapé de totais (`/pos`)
+- **US-SELL-065** — Cadastro de descontos com ver × editar (`/discount`)
+- **US-SELL-066** — Devolução de venda em React — lista e registro (`/sell-return`)
+- **US-SELL-067** — Orçamento guarda o custo do dia em cada linha (UC-FLX-33)
+- **US-SELL-068** — Orçamento aberto avisa que o custo mudou (UC-FLX-34)
+- **US-SELL-069** — Orçamento abaixo da margem mínima só vira venda com aprovação (UC-FLX-35)
+- **US-SELL-070** — Termômetro de acesso da proposta (UC-FLX-04) — **P2**
+- **US-SELL-072** — Venda com nota ou pagamento trava itens e valores — **P1**
+- **US-SELL-073** — Volumes no protocolo de entrega (UC-FLX-23) — **P2**
+- **US-SELL-085** — Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
+- **US-SELL-086** — Venda V3 grava o plano de parcelas: um título a receber por parcela, com forma e conta de destino
 
 ## RecurringBilling
 
@@ -643,6 +437,63 @@
 - **US-RB-031** — Disparar régua quando cobrança falha
 - **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
 
+## Whatsapp
+
+
+### todo
+
+- **US-WA-078** — Fix banDetector falso positivo loggedOut/forbidden vira 'session_expired' _(`p1`)_
+- **US-WA-079** — Fix daemon SIGTERM revoga session (sock.logout → sock.end) preserva pareamento em restart _(`p1`)_
+- **US-WA-336** — Daemon reconecta sozinho e não perde entrega pendente quando reinicia _(`p1` · @wagner)_
+- **US-WA-337** — Build vencida do daemon aparece na tela e no aviso, com o motivo _(`p1` · @wagner)_
+- **US-WA-060** — Sync daemon-node source do CT 100 pra Modules/Whatsapp/daemon-node/ _(`p2` · @wagner · sprint CYCLE-05)_
+- **US-WA-089** — Re-parear channels Baileys Jana (id=8) + Suporte (id=10) após purge auth_state _(`p2` · @wagner)_
+- **US-WA-338** — Segredo do webhook troca por comando e sai dos logs; backup das sessões fora do servidor _(`p2` · @wagner)_
+- **US-WA-061** — Drift webhook legacy Z-API/Meta — observability + cutover plan _(`p3` · @wagner · sprint CYCLE-05)_
+- **US-WA-022** — ~~UX simplificada onboarding Baileys~~ [DEPRECATED 2026-05-27]
+- **US-WA-040** — Múltiplos números por business — driver + escopo de atendimento per-phone (Sprint 4)
+- **US-WA-044** — Permissions UI per-phone (multi-select atendentes em Settings/Edit)
+- **US-WA-046** — List messages (cardápio: orçar / acompanhar OS / segunda via)
+- **US-WA-050** — Voice transcription inbound (whisper.cpp local CT 100)
+- **US-WA-053** — UX /whatsapp/conversations — composer no rodapé + sidebar colapsável + responsivo monitor pequeno
+- **US-WA-055** — UX polish round 2 + skill `wagner-request-refiner`
+- **US-WA-056** — Omnichannel Fase 0 — schema polimórfico (channels + conversations + messages)
+- **US-WA-057** — Mover conversa pra outro número/canal (admin reclassifica)
+- **US-WA-062** — Busca local na conversa (Ctrl+F dentro da thread)
+- **US-WA-063** — Tags classificadoras com seed defaults + catálogo per-business
+- **US-WA-064** — Vincular Contact UltimatePOS a conversa + resolver @lid JID
+- **US-WA-066** — Polling fallback 5s SEMPRE + bloquear contato
+- **US-WA-091** — Remover legacy /whatsapp/conversations (URL deprecation)
+- **US-WA-093** — LID resolution custom + backfill (workaround pré-Baileys 7.x)
+- **US-WA-094** — Anti-cross-contact P0 (incident 2026-05-14)
+- **US-WA-095** — Caixa Unificada v4 redesign (em F1 PLAN)
+- **US-WA-306** — Broadcast cross-canal real (janela 24h Meta + opt-in LGPD)
+- **US-WA-315** — Fechar gaps #6 nonce / #9 failover / #10 circuit-breaker (channel-reliability whatsmeow)
+- **US-WA-316** — Customer 360 sidebar + inferência IA (ondas 2-5 voz-cliente)
+- **US-WA-317** — VoC: ContactProfile acumulativo (Gap#3) + auto-tag IA + dashboard (Gap#4)
+- **US-WA-318** — DNS de mídia WhatsApp não resolve → ~48k mídias pending desde ~12/jun
+- **US-WA-319** — Notificador reutilizável de aviso automático ao cliente por WhatsApp (texto + anexo)
+- **US-WA-320** — Aviso de venda do núcleo enviado pela API do WhatsApp em vez de link (flag)
+- **US-WA-321** — NF-e autorizada manda a DANFE ao cliente por WhatsApp (anexo por link assinado)
+- **US-WA-322** — Campanha por WhatsApp — disparo real com salvaguardas anti-ban (ADR 0268 fase 2)
+- **US-WA-323** — Campanha por WhatsApp — "Salvar e disparar" e cancelar na Caixa Unificada
+- **US-WA-324** — Bot de atendimento com menu — opção leva à fila, coleta o nome, depois humano
+- **US-WA-325** — Avisos de OS pronta e de instalação saem pelo canal vivo (notificador)
+- **US-WA-326** — Régua de relacionamento por WhatsApp — aniversário e recompra
+- **US-WA-327** — Tela de configurar o menu do bot por canal
+- **US-WA-328** — Tela de configurar a régua de relacionamento da empresa
+- **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
+- **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
+- **US-WA-331** — Saída padrão do canal, marcada na criação e na edição
+- **US-WA-332** — Conversa ligada ao cliente pelo telefone (DDD + 8 últimos dígitos)
+- **US-WA-333** — Assistente virtual no canal escolhido: quando fala, quando se cala e o que registra
+- **US-WA-334** — O dia a dia do atendimento funciona no canal em uso
+- **US-WA-335** — Atendimento e suporte completos, com cada função ligada pela empresa
+
+### backlog
+
+- **US-WA-311** — Triagem automática no inbox — score + prioridade P1-P4 pro operador (L1) _(`p2` · @wagner · sprint TBD)_
+
 ## Governance
 
 
@@ -696,10 +547,6 @@
 - **US-GOV-009** — Cron daily snapshot histórico 90d ⚰️ CANCELADA (ADR 0399)
 - **US-GOV-010** — Integração ADS Brain B disparar agents auto ❌ BACKLOG
 
-### superseded
-
-- **US-GOV-013** — Tornar o gate visual ADR 0108 (visual-regression) REAL — sair do stub _(`p2`)_
-
 ## Crm
 
 
@@ -727,7 +574,7 @@
 - **US-CRM-060** — MWART tela Lead Kanban (atual `crm::lead.index lead_view=kanban`) · **P1** · 12H
 - **US-CRM-061** — MWART tela Lead Show (drawer cockpit pattern V2 ADR 0110) · **P2** · 12H
 - **US-CRM-062** — MWART CrmDashboard com Recharts · **P2** · 10H
-- **US-CRM-077** — Pattern canon `officeimpresso_codigo` nos 3 importers de contacts (gap ADR 0200) · **P1** · 6H
+- **US-CRM-077** — Pattern canon `officeimpresso_codigo` nos 3 importers de contacts (gap ADR 0200) · **P1** · 6H _(@felipe)_
 - **US-CRM-092** — Funil de vendas em kanban — negócios por etapa (ADR 0441)
 - **US-CRM-094** — Chamado de garantia com SLA — prazo por tipo, fila, responsável e alerta
 - **US-CRM-096** — Captura de lead com origem e UTM — o lead entra no funil já com a origem
@@ -747,53 +594,6 @@
 - **US-CRM-111** — Primeiros 90 dias e saúde do cliente
 - **US-CRM-112** — Fila de migração do programa instalado
 - **US-CRM-113** — Relatórios de venda, ajuda da IA e guarda de dados
-
-## Fisio
-
-
-### todo
-
-- **US-FISIO-001** — Trio SDD da F1 e US no SPEC — **P0**
-- **US-FISIO-002** — Esqueleto `Modules/Fisio` (ativação por empresa, permissões, menu condicionado) — **P0**
-- **US-FISIO-003** — Schema, models e append-only de prontuário e ledger do jogo — **P0**
-- **US-FISIO-004** — Biblioteca semeada e revisada pela responsável técnica — **P0**
-- **US-FISIO-005** — Pacientes e prontuário conforme Res. COFFITO 414/2012 — **P0**
-- **US-FISIO-006** — Editor de programa, protocolos-modelo e aviso de contraindicação — **P0**
-- **US-FISIO-007** — Portal do paciente (link + PIN, consentimentos, check-in, telemonitoramento) — **P0**
-- **US-FISIO-008** — Jogo de constância (XP, nível, sequência, missões, pausa por dor) — **P1**
-- **US-FISIO-009** — Lembrete diário e envio do programa por WhatsApp (canal escolhido pela clínica) — **P0**
-- **US-FISIO-010** — Painel, evolução e fila de atenção — **P0**
-- **US-FISIO-011** — Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) — **P1**
-- **US-FISIO-012** — Fecha o loop da F1 — **P1**
-- **US-FISIO-013** — Schema da agenda: tipos, atendimentos, bloqueios, lista de espera e regras da clínica — **P0**
-- **US-FISIO-014** — Regras da agenda: conflito, status, falta, cancelamento e lista de espera — **P0**
-- **US-FISIO-015** — Tela Agenda da clínica e configuração do agendamento pelo app — **P0**
-- **US-FISIO-016** — Agenda no portal do paciente: marcar, minhas consultas, confirmar, cheguei — **P0**
-- **US-FISIO-017** — Confirmação da consulta pelo WhatsApp, com resposta de um toque — **P0**
-- **US-FISIO-020** — Pacote de sessões com saldo derivado de ledger append-only — **P0**
-- **US-FISIO-021** — Tela "Pacote e cobrança" da ficha do paciente — **P0**
-- **US-FISIO-022** — Vender e renovar pacote pela venda do núcleo — **P0**
-- **US-FISIO-023** — Fila fiscal do dia: NFS-e (CNPJ) e Receita Saúde (CPF) — **P0**
-- **US-FISIO-024** — Lote do Receita Saúde no layout oficial — **P1**
-- **US-FISIO-025** — Planos do produto Fisio no Superadmin — **P1**
-- **US-FISIO-050** — Primeira configuração da clínica (Onboarding, 5 passos) — **P1**
-- **US-FISIO-051** — Pré-anamnese no portal antes da primeira consulta — **P1**
-- **US-FISIO-060** — Laudo de avaliação biopsicossocial no modelo SES-SC — **P1**
-- **US-FISIO-061** — Dados sociais do paciente, todos opcionais — **P1**
-- **US-FISIO-062** — Relatório agregado para a associação — **P1**
-- **US-FISIO-063** — Exames e receitas por foto, com transcrição sugerida e conferida — **P1**
-- **US-FISIO-070** — Navegação do módulo e da ficha no padrão do oimpresso — **P0**
-- **US-FISIO-071** — Painel no padrão do protótipo, com "Prescrever" direto — **P1**
-- **US-FISIO-072** — Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
-- **US-FISIO-073** — Ficha do paciente: abas Evolução e Programa no padrão premium do protótipo — **P1**
-- **US-FISIO-074** — Portal do paciente no padrão premium do protótipo (Hoje, Check-in, Progresso, Jornada, Consultas, Crise) — **P1**
-- **US-FISIO-084** — Laudo biopsicossocial migra para o ServicoSocial — **P1**
-- **US-FISIO-085** — Declaração de comparecimento, também pela recepção — **P1**
-- **US-FISIO-086** — Receituário fisioterapêutico (com medicamento) — **P1**
-- **US-FISIO-087** — Atestado, solicitação de exames e encaminhamento — **P1**
-- **US-FISIO-088** — Modelos de documento editáveis pela clínica — **P2**
-- **US-FISIO-089** — Folha de acompanhamento anexada ao programa impresso — **P2**
-- **US-FISIO-090** — Documento da clínica assinado com o A1 ICP-Brasil e enviado pelo WhatsApp — **P1**
 
 ## OficinaAuto
 
@@ -885,49 +685,6 @@
 - **US-NFE-009** — Gerar SPED Fiscal/EFD ICMS-IPI mensal
 - **US-NFE-010** — Cadastrar regra tributária por NCM (motor)
 
-## Producao
-
-
-### doing
-
-- **US-PCP-028** — Prazo de entrega calculado pela fila (UC-FLX-06) — **P2** _(`p2` · @wagner)_
-- **US-PCP-034** — Custo do fabricado numa conta só, para Fabricação e Produção — **P2** _(`p2`)_
-
-### todo
-
-- **US-PCP-033** — Inspeção e não conformidade na etapa da OS — **P2** _(`p2`)_
-- **US-PCP-001** — Schema base + migrations (4 tabelas + triggers append-only) — **P0**
-- **US-PCP-002** — DECISÃO D1 — Pcp vs IProduction (renomeação ou módulo novo) — **P0 BLOCKER**
-- **US-PCP-003** — Models + global scopes `HasBusinessScope` — **P0**
-- **US-PCP-004** — CRUD `pcp_workstations` Inertia (Index/Create/Edit) — **P0**
-- **US-PCP-005** — CRUD `pcp_operations` Inertia — **P0**
-- **US-PCP-006** — FSM actions intermediárias (5 actions seed) — **P0**
-- **US-PCP-007** — Service `RegisterAppointment` (idempotent) — **P0**
-- **US-PCP-008** — Endpoint API JWT `POST /api/pcp/scan` — **P0**
-- **US-PCP-009** — PWA mobile shell + scanner QR (camera API) — **P0**
-- **US-PCP-010** — QR token na label OS + endpoint print extended — **P0**
-- **US-PCP-011** — Kanban shared infra adicionar agrupador configurável (8 agrupadores Delphi) — **P0**
-- **US-PCP-012** — Detect bottleneck (cron 15min) + alerta UI + Jana RAG context — **P1**
-- **US-PCP-013** — Capacidade dia/semana view agregada + dashboard card — **P1**
-- **US-PCP-014** — Performance operador (view + dashboard table com permission guard) — **P1**
-- **US-PCP-015** — `pcp_schedules` agendamento drag-drop calendário — **P2**
-- **US-PCP-016** — Integração BoM `MfgRecipe` (consumo automático ao concluir operação) — **P2**
-- **US-PCP-017** — Dashboard PCP Inertia (4 cards KPI + Kanban embed + heatmap) — **P1**
-- **US-PCP-018** — Broadcast Centrifugo (Kanban realtime + fila workstation) — **P2**
-- **US-PCP-019** — Smoke biz=4 ROTA LIVRE (canary 7d + cutover) — **P2**
-- **US-PCP-020** — Documentação RUNBOOK + Charter páginas — **P0**
-- **US-PCP-021** — A OS baixa o material apontado em cada etapa, pelo custo do lote que saiu (UC-FLX-37) — **P1**
-- **US-PCP-022** — A regra da compra (congela | vivo) vale para a OS aberta (UC-FLX-36) — **P1**
-- **US-PCP-023** — Romaneio de impressão peça a peça (UC-FLX-12) — **P2**
-- **US-PCP-024** — Simulador de aproveitamento de mídia na bobina (UC-FLX-13) — **P2**
-- **US-PCP-025** — Produção só libera com o sinal pago (UC-FLX-28) — **P2**
-- **US-PCP-026** — Etapas da OS vêm do roteiro do produto (UC-FLX-07) — **P1**
-- **US-PCP-027** — Refugo e retrabalho com motivo somam custo à OS (UC-FLX-16) — **P1**
-- **US-PCP-029** — Alocador decide quem e quando começa cada etapa (UC-FLX-10) — **P1**
-- **US-PCP-030** — Operadores por posto: só eles são responsáveis e começam a etapa (UC-FLX-08) — **P1**
-- **US-PCP-031** — Reserva o insumo na venda, baixa real na produção (UC-FLX-14) — **P1**
-- **US-PCP-032** — OS liberada sem material fica Aguardando material (D3) — **P1**
-
 ## Arquivos
 
 
@@ -998,8 +755,10 @@
 - **US-FISCAL-016** — Gerador SPED EFD-ICMS/IPI MVP — ✅ PR #8 Wave
 - **US-FISCAL-017** — SPED EFD-ICMS/IPI Bloco E + Bloco H — ✅ PR #9 Wave
 - **US-FISCAL-018** — Habilitar cockpit Fiscal Larissa biz=4 + canary 7d smoke
-- **US-FISCAL-019** — Cache Redis 60s KPIs + anti-DOS palette LIKE — ✅ Onda ESTABILIZAR
-- **US-FISCAL-020** — Integrar MotorTributarioService NfeBrasil — elimina 6 hardcodes Tier-0 SPED — ✅ Onda CONSOLIDAR
+
+### done (fase 1 — fallback safe entregue
+
+- **US-FISCAL-020** — Integrar MotorTributarioService NfeBrasil — elimina 6 hardcodes Tier-0 SPED — ✅ Onda CONSOLIDAR _(`p0` · @wagner)_
 
 ## Marketplaces
 
@@ -1033,6 +792,41 @@
 - **US-MKT-025** — Magalu Hub + Americanas drivers (4º + 5º marketplaces) — **P3** · 16h
 - **US-MKT-026** — Nuvemshop — conectar a loja (OAuth, token sem vencimento) — **P1** · 4h
 - **US-MKT-027** — Nuvemshop — receptor de notificações assinado + webhooks LGPD — **P1** · 4h
+
+## Infra
+
+
+### doing
+
+- **US-INFRA-048** — Ativar a documentação técnica e operacional ponta a ponta _(`p1` · @wagner)_
+
+### todo
+
+- **US-INFRA-022** — Install Laravel Wayfinder + Vite plugin + watch types _(`p0`)_
+- **US-INFRA-049** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (felipe) _(`p0` · @felipe)_
+- **US-INFRA-050** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (maiara) _(`p0` · @maiara)_
+- **US-INFRA-051** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (luiz) _(`p0` · @luiz)_
+- **US-INFRA-052** — Exportar OIMPRESSO_MCP_TOKEN no ambiente (eliana) _(`p0` · @eliana)_
+- **US-INFRA-053** — Token MCP novo (luiz) — o #22 foi revogado em 16/09 _(`p0` · @luiz)_
+- **US-INFRA-011** — Rotacionar senha MySQL Hostinger u906587222_oimpresso - exposicao sessao 2026-05-20 _(`p1` · @wagner)_
+- **US-INFRA-013** — Implementar contract-test-gate GH Action (ADR 0207) _(`p1` · sprint 2026-W22)_
+- **US-INFRA-018** — PHPStan custom rule NoInventedModel (T-AP-1) _(`p1`)_
+- **US-INFRA-029** — Workflow CI audit-orphan-check.yml — warning PR órfãos _(`p1`)_
+- **US-INFRA-041** — Backup/DR de banco no deploy — mysqldump + cópia off-host + restore testado _(`p1`)_
+- **US-INFRA-042** — Rotacionar segredos do repo público (MEILI_MASTER_KEY + token DNS Hostinger + 12 do incidente) _(`p1`)_
+- **US-INFRA-046** — ADR 0296 — emendar os 12 bloqueadores adversariais + 10 decisões antes de promover proposed→aceito _(`p1`)_
+- **US-INFRA-054** — Religar o CT 100 e voltar a medir a qualidade das respostas da Jana (RAGAS) _(`p1` · @wagner)_
+- **US-INFRA-004** — Detecção automática de desvio (cron diário) _(`p2` · @wagner)_
+- **US-INFRA-024** — PHPStan custom rule NoUntypedInertiaProps (R8 gate final) _(`p2`)_
+- **US-INFRA-025** — Catalogar AP-17 "Inertia props não tipadas" no LICOES_F3 _(`p2`)_
+- **US-INFRA-030** — health-check audits_with_orphan_findings — auditoria periódica _(`p2`)_
+- **US-INFRA-036** — CSS hex drift fase 2 — tokenizar 61 valores hex crus restantes _(`p2`)_
+- **US-INFRA-037** — Roadmap redução de CSS manual (~28k → ~20k linhas) _(`p2`)_
+- **US-INFRA-038** — SDD: promover os 3 steps de continue-on-error a required (gate-required) _(`p2`)_
+- **US-INFRA-039** — SDD KL E2/E3 — aplicar os 27 renames classe A _(`p2`)_
+- **US-INFRA-044** — Wire mcp:tasks:sync no CI (push de SPEC) — fecha drift SPEC↔DB _(`p2`)_
+- **US-INFRA-045** — Pipeline task→roadmap furada: cycle/epic não resolvem sem project: no SPEC + sem tool de atribuição _(`p2`)_
+- **US-INFRA-047** — Voz do Cliente — do sinal gravado ao loop fechado _(`p2` · @wagner)_
 
 ## Inventory
 
@@ -1125,6 +919,38 @@
 - **US-ESS-022** — Tarefa nova pela conversa da Jana
 - **US-ESS-023** — Folha gerencial com contracheque recalculado no servidor (Blade)
 
+## Producao
+
+
+### doing
+
+- **US-PCP-026** — Etapas da OS vêm do roteiro do produto (UC-FLX-07) — **P1** _(`p1` · @wagner)_
+- **US-PCP-028** — Prazo de entrega calculado pela fila (UC-FLX-06) — **P2** _(`p2` · @wagner)_
+- **US-PCP-034** — Custo do fabricado numa conta só, para Fabricação e Produção — **P2** _(`p2`)_
+
+### todo
+
+- **US-PCP-005** — CRUD `pcp_operations` Inertia — **P0** _(`p0`)_
+- **US-PCP-011** — Kanban shared infra adicionar agrupador configurável (8 agrupadores Delphi) — **P0** _(`p0`)_
+- **US-PCP-020** — Documentação RUNBOOK + Charter páginas — **P0** _(`p0`)_
+- **US-PCP-012** — Detect bottleneck (cron 15min) + alerta UI + Jana RAG context — **P1** _(`p1`)_
+- **US-PCP-013** — Capacidade dia/semana view agregada + dashboard card — **P1** _(`p1`)_
+- **US-PCP-014** — Performance operador (view + dashboard table com permission guard) — **P1** _(`p1`)_
+- **US-PCP-016** — Integração BoM `MfgRecipe` (consumo automático ao concluir operação) — **P2** _(`p2`)_
+- **US-PCP-018** — Broadcast Centrifugo (Kanban realtime + fila workstation) — **P2** _(`p2`)_
+- **US-PCP-019** — Smoke biz=4 ROTA LIVRE (canary 7d + cutover) — **P2** _(`p2`)_
+- **US-PCP-033** — Inspeção e não conformidade na etapa da OS — **P2** _(`p2`)_
+- **US-PCP-021** — A OS baixa o material apontado em cada etapa, pelo custo do lote que saiu (UC-FLX-37) — **P1**
+- **US-PCP-022** — A regra da compra (congela | vivo) vale para a OS aberta (UC-FLX-36) — **P1**
+- **US-PCP-023** — Romaneio de impressão peça a peça (UC-FLX-12) — **P2**
+- **US-PCP-024** — Simulador de aproveitamento de mídia na bobina (UC-FLX-13) — **P2**
+- **US-PCP-025** — Produção só libera com o sinal pago (UC-FLX-28) — **P2**
+- **US-PCP-027** — Refugo e retrabalho com motivo somam custo à OS (UC-FLX-16) — **P1**
+- **US-PCP-029** — Alocador decide quem e quando começa cada etapa (UC-FLX-10) — **P1**
+- **US-PCP-030** — Operadores por posto: só eles são responsáveis e começam a etapa (UC-FLX-08) — **P1**
+- **US-PCP-031** — Reserva o insumo na venda, baixa real na produção (UC-FLX-14) — **P1**
+- **US-PCP-032** — OS liberada sem material fica Aguardando material (D3) — **P1**
+
 ## Compras
 
 
@@ -1156,69 +982,6 @@
 ### wontfix
 
 - **US-COM-019** — ~~Eager-load `->with(['contact','location'])` em `listarCompras().paginate()`~~ → REFUTADA (2026-07-03) _(`p2`)_
-
-## Connector
-
-
-### todo
-
-- **US-CONN-013** — Documentar a API Connector em OpenAPI 3.0 sem expor dados reais _(`p0` · @[F])_
-- **US-CONN-021** — Webhooks de saída assinados por empresa (venda, pedido, cliente, estoque) _(`p1`)_
-- **US-CONN-001** — Auth Passport `auth:api` bloqueia anônimo
-- **US-CONN-002** — Sync Delphi via `/processa-dados-cliente`
-- **US-CONN-003** — Registrar WR Comercial via `/oimpresso/registrar`
-- **US-CONN-004** — Check-update via `/check-update`
-- **US-CONN-005** — REST CRUD `/contactapi`
-- **US-CONN-006** — REST CRUD `/product`
-- **US-CONN-007** — REST CRUD `/sell` (vendas)
-- **US-CONN-008** — REST `/business-location` (filiais)
-- **US-CONN-009** — REST `/taxonomy` + `/brand`
-- **US-CONN-010** — REST `/user`
-- **US-CONN-011** — Sync `salvar-cliente` + `salvar-equipamento/{business_id}`
-- **US-CONN-012** — CRM API (`crm/follow-ups`, `crm/leads`)
-
-### superseded
-
-- **US-CONN-014** — [EPIC] Migrar a tela Conector (API) de Blade para Inertia (MWART) _(`p2` · @[W])_
-- **US-CONN-016** — F2 — Dual render + feature flag + comando artisan _(`p2` · @[F])_
-- **US-CONN-017** — F2 — Mapa de paridade campo-a-campo _(`p2` · @[F])_
-- **US-CONN-018** — F3 — Tela Pages/Connector/Index.tsx _(`p2` · @[F])_
-- **US-CONN-019** — F4 — QA hardening + smoke real _(`p2` · @[W])_
-- **US-CONN-020** — F5 — Cutover e sunset do Blade _(`p3` · @[W])_
-
-## Forja
-
-
-### doing
-
-- **US-FORJA-009** — Pôr os testes da Forja numa lane de CI (41+ nunca executam) _(`p0` · @[W])_
-- **US-FORJA-006** — Sobreposição cockpit `/forja` × telas nativas (decisão [W] + código) _(`p1` · @[W])_
-
-### review
-
-- **US-FORJA-010** — Mesa de Aprovações — a superfície do funil de admissão _(`p0` · @[W])_
-- **US-FORJA-016** — Motor de decisão — o gerente escreve do jeito do dono _(`p1` · @[W])_
-
-### todo
-
-- **US-FORJA-030** — Desenvolvimento da empresa de software, do pedido do cliente à volta para ele _(`p1` · @[W])_
-- **US-TR-304** — Inbox — lista de não-lidas
-- **US-TR-305** — Inbox — marcar lido (individual + todas)
-- **US-TR-306** — Inbox — deep-link pra task/DetailSheet
-- **US-TR-307** — Operador não-técnico usa sem treino
-- **US-TR-310** — Triage — atribuir owner + prioridade inline
-- **US-TR-311** — Triage — mover cycle/epic
-
-### proposto
-
-- **US-FORJA-001** — Triagem em lote na tela Triage _(`p0` · @[W])_
-- **US-FORJA-002** — Política de expurgo (usar o `cancelled` que já existe) _(`p0` · @[W])_
-- **US-FORJA-005** — Rito de cycle — reativar ou aposentar (decisão [W], 0h de código) _(`p0` · @[W])_
-- **US-FORJA-011** — Redação de segredo na fronteira de ingest (`/api/cc/ingest`) — o daemon não volta sem ela _(`p0` · @[W])_
-- **US-FORJA-003** — Estender `mcp:tasks:unassigned` (idade + delta semanal) _(`p1` · @[W])_
-- **US-FORJA-004** — Ligar a superfície do alarme de `review` parado (o detector já existe) _(`p1` · @[W])_
-- **US-FORJA-008** — Requisitos da Forja no formato atual — **oportunístico** _(`p1` · @[W])_
-- **US-FORJA-007** — WIP por pessoa vs máximo declarado _(`p2` · @[W])_
 
 ## Mwart
 
@@ -1273,54 +1036,6 @@
 - **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
 - **US-PONTO-013** — Consertar as duas telas que nao persistem
 
-## DiagnosticoFibro
-
-
-### todo
-
-- **US-DFIB-001** — Esqueleto do sistema de qualidade em `qms/` — **P0**
-- **US-DFIB-002** — Gate `dfib-dispositivo-gate` em modo advisory — **P0**
-- **US-DFIB-003** — Módulo vazio com pacote próprio, desligado por padrão — **P0**
-- **US-DFIB-004** — Três modos por empresa com recusa automática — **P0**
-- **US-DFIB-005** — Só médico com CRM ativo, no login da clínica — **P0**
-- **US-DFIB-006** — Núcleo puro com contrato de entrada e saída versionado — **P0**
-- **US-DFIB-007** — Cálculo migrado do Fisio e suíte de casos de referência — **P0**
-- **US-DFIB-008** — Teste de arquitetura da fronteira do núcleo — **P0**
-- **US-DFIB-009** — Componente regulado que mostra a conta inteira — **P0**
-- **US-DFIB-010** — Tela de confirmação item a item — **P0**
-- **US-DFIB-011** — Registro dos diagnósticos diferenciais considerados — **P0**
-- **US-DFIB-012** — Nada vai ao prontuário nem ao paciente sem assinatura do médico — **P0**
-- **US-DFIB-013** — Registro auditável de sugestão × decisão, sem apagar — **P0**
-- **US-DFIB-014** — Cálculo ACR 2016 desligado no Fisio — **P0**
-- **US-DFIB-015** — Aviso ao paciente de que houve apoio de software — **P1**
-- **US-DFIB-016** — Ficha técnica para o comitê de IA da clínica (CFM 2.454) — **P1**
-- **US-DFIB-017** — Pré-preenchimento do laudo biopsicossocial sem pontuar IFBr-M — **P2**
-
-## Accounting
-
-
-### todo
-
-- **US-ACCO-012** — DEPRECATION Onda 2: UI freeze (sidebar hide + routes 410 Gone) _(`p0` · @claude)_
-- **US-ACCO-015** — DEPRECATION Onda 5: Drop Modules/Accounting/ + modules_statuses=false _(`p0` · @claude)_
-- **US-ACCO-011** — DEPRECATION Onda 1.3: Errata BRIEFING Accounting (claims falsos linhas 21+25) _(`p1` · @claude)_
-- **US-ACCO-014** — DEPRECATION Onda 4: View bridge tabelas (60d rollback window) _(`p1` · @claude)_
-- **US-ACCO-016** — DEPRECATION Onda 6: Drop tabelas (90d após Onda 5) — IRREVERSÍVEL _(`p2` · @wagner)_
-- **US-ACCO-001** — Listar Budget
-- **US-ACCO-002** — Listar Chart Of Account
-- **US-ACCO-003** — Criar Chart Of Account
-- **US-ACCO-004** — Ver detalhe de Chart Of Account
-- **US-ACCO-005** — Listar Core
-- **US-ACCO-006** — Listar Journal Entry
-- **US-ACCO-007** — Criar Journal Entry
-- **US-ACCO-008** — Ver detalhe de Journal Entry
-- **US-ACCO-009** — Listar Reconcile
-- **US-ACCO-010** — Listar Report
-
-### superseded
-
-- **US-ACCO-013** — DEPRECATION Onda 3: Migration accounts_legacy_map → fin_planos_conta (idempotente) _(`p1` · @claude)_
-
 ## Comissao
 
 
@@ -1368,6 +1083,27 @@
 - **US-KB-015** — Seis categorias e os manuais do Essenciais na `/kb` — ✅
 - **US-KB-016** — Níveis de acesso: equipe e interno — ✅ (desligado por empresa)
 
+## Accounting
+
+
+### todo
+
+- **US-ACCO-012** — DEPRECATION Onda 2: UI freeze (sidebar hide + routes 410 Gone) _(`p0` · @claude)_
+- **US-ACCO-015** — DEPRECATION Onda 5: Drop Modules/Accounting/ + modules_statuses=false _(`p0` · @claude)_
+- **US-ACCO-011** — DEPRECATION Onda 1.3: Errata BRIEFING Accounting (claims falsos linhas 21+25) _(`p1` · @claude)_
+- **US-ACCO-014** — DEPRECATION Onda 4: View bridge tabelas (60d rollback window) _(`p1` · @claude)_
+- **US-ACCO-016** — DEPRECATION Onda 6: Drop tabelas (90d após Onda 5) — IRREVERSÍVEL _(`p2` · @wagner)_
+- **US-ACCO-001** — Listar Budget
+- **US-ACCO-002** — Listar Chart Of Account
+- **US-ACCO-003** — Criar Chart Of Account
+- **US-ACCO-004** — Ver detalhe de Chart Of Account
+- **US-ACCO-005** — Listar Core
+- **US-ACCO-006** — Listar Journal Entry
+- **US-ACCO-007** — Criar Journal Entry
+- **US-ACCO-008** — Ver detalhe de Journal Entry
+- **US-ACCO-009** — Listar Reconcile
+- **US-ACCO-010** — Listar Report
+
 ## Autopecas
 
 
@@ -1394,21 +1130,69 @@
 
 ### todo
 
+- **US-PG-001** — [SEC P0] Encrypted cast config_json (drift ADR 0170 §G) + rewrap command + 3 Pest _(`p0`)_
+- **US-PG-002** — [SEC P0] HMAC validation 4 webhooks legacy (espelhar Pagarme/InterPix) + WebhookProcessor refactor + 8 Pest _(`p0`)_
+- **US-PG-010** — Refund uniforme nos 6 drivers (full+partial + Pix devolução generalizada) _(`p0`)_
+- **US-PG-009** — Executar smokes humano-limitados PaymentGateway Onda 5 (biz=1 + canary Larissa) _(`p1`)_
+- **US-PG-011** — Boleto híbrido (boleto + QR Pix no mesmo documento) _(`p1`)_
 - **US-PG-015** — Cadastro da credencial BB API e smoke na homologação do BB _(`p1` · @wagner)_
 - **US-PG-016** — Trocar os arquivos do Inter por um caminho guiado _(`p1` · @wagner)_
-- **US-PG-001** — [SEC P0] Encrypted cast config_json (drift ADR 0170 §G) + rewrap command + 3 Pest
-- **US-PG-002** — [SEC P0] HMAC validation 4 webhooks legacy (espelhar Pagarme/InterPix) + WebhookProcessor refactor + 8 Pest
+- **US-PG-005** — Registrar URL de webhook PIX no Inter (PUT /pix/v2/webhook) _(`p2` · @eliana)_
+- **US-PG-006** — Corrigir autenticação do webhook Inter (mTLS em vez de HMAC x-inter-signature) _(`p2` · @eliana)_
+- **US-PG-007** — Expor URL pública HTTPS do webhook Inter (deploy/proxy CT100) _(`p2` · @eliana)_
+- **US-PG-012** — Extrato/saldo bancário unificado + conciliação contábil _(`p2`)_
+- **US-PG-013** — Split de pagamento (múltiplos recebedores) — feature-wish até sinal de cliente _(`p2`)_
 - **US-PG-003** — [SEC P0] Throttle 120/min webhooks + timestamp window 5min + nonce-cache
 - **US-PG-004** — Doc mínimo: BRIEFING + CAPTERRA-FICHA + RUNBOOK-integrar-provider
-- **US-PG-005** — Registrar URL de webhook PIX no Inter (PUT /pix/v2/webhook)
-- **US-PG-006** — Corrigir autenticação do webhook Inter (mTLS em vez de HMAC x-inter-signature)
-- **US-PG-007** — Expor URL pública HTTPS do webhook Inter (deploy/proxy CT100)
 - **US-PG-008** — Linkage cobranca_id no webhook genérico + re-resolve do órfão
-- **US-PG-009** — Executar smokes humano-limitados PaymentGateway Onda 5 (biz=1 + canary Larissa)
-- **US-PG-010** — Refund uniforme nos 6 drivers (full+partial + Pix devolução generalizada)
-- **US-PG-011** — Boleto híbrido (boleto + QR Pix no mesmo documento)
-- **US-PG-012** — Extrato/saldo bancário unificado + conciliação contábil
-- **US-PG-013** — Split de pagamento (múltiplos recebedores) — feature-wish até sinal de cliente
+
+## Connector
+
+
+### todo
+
+- **US-CONN-013** — Documentar a API Connector em OpenAPI 3.0 sem expor dados reais _(`p0` · @[F])_
+- **US-CONN-021** — Webhooks de saída assinados por empresa (venda, pedido, cliente, estoque) _(`p1`)_
+- **US-CONN-001** — Auth Passport `auth:api` bloqueia anônimo
+- **US-CONN-002** — Sync Delphi via `/processa-dados-cliente`
+- **US-CONN-003** — Registrar WR Comercial via `/oimpresso/registrar`
+- **US-CONN-004** — Check-update via `/check-update`
+- **US-CONN-005** — REST CRUD `/contactapi`
+- **US-CONN-006** — REST CRUD `/product`
+- **US-CONN-007** — REST CRUD `/sell` (vendas)
+- **US-CONN-008** — REST `/business-location` (filiais)
+- **US-CONN-009** — REST `/taxonomy` + `/brand`
+- **US-CONN-010** — REST `/user`
+- **US-CONN-011** — Sync `salvar-cliente` + `salvar-equipamento/{business_id}`
+- **US-CONN-012** — CRM API (`crm/follow-ups`, `crm/leads`)
+
+## Forja
+
+
+### doing
+
+- **US-FORJA-009** — Pôr os testes da Forja numa lane de CI (41+ nunca executam) _(`p0` · @[W])_
+- **US-FORJA-006** — Sobreposição cockpit `/forja` × telas nativas (decisão [W] + código) _(`p1` · @[W])_
+
+### review
+
+- **US-FORJA-010** — Mesa de Aprovações — a superfície do funil de admissão _(`p0` · @[W])_
+- **US-FORJA-016** — Motor de decisão — o gerente escreve do jeito do dono _(`p1` · @[W])_
+
+### todo
+
+- **US-FORJA-030** — Desenvolvimento da empresa de software, do pedido do cliente à volta para ele _(`p1` · @[W])_
+
+### proposto
+
+- **US-FORJA-001** — Triagem em lote na tela Triage _(`p0` · @[W])_
+- **US-FORJA-002** — Política de expurgo (usar o `cancelled` que já existe) _(`p0` · @[W])_
+- **US-FORJA-005** — Rito de cycle — reativar ou aposentar (decisão [W], 0h de código) _(`p0` · @[W])_
+- **US-FORJA-011** — Redação de segredo na fronteira de ingest (`/api/cc/ingest`) — o daemon não volta sem ela _(`p0` · @[W])_
+- **US-FORJA-003** — Estender `mcp:tasks:unassigned` (idade + delta semanal) _(`p1` · @[W])_
+- **US-FORJA-004** — Ligar a superfície do alarme de `review` parado (o detector já existe) _(`p1` · @[W])_
+- **US-FORJA-008** — Requisitos da Forja no formato atual — **oportunístico** _(`p1` · @[W])_
+- **US-FORJA-007** — WIP por pessoa vs máximo declarado _(`p2` · @[W])_
 
 ## NFSe
 
@@ -1427,7 +1211,6 @@
 - **US-NFSE-021** — Dashboard de métricas NFSe (volume/erro/ISS pago) _(`p2` · @eliana)_
 - **US-NFSE-022** — Carta de correção (campo discriminação dos serviços) _(`p2` · @eliana)_
 - **US-NFSE-023** — Definir o prazo de guarda das notas fiscais (NFS-e e NF-e) de cada empresa cliente _(`p2` · @eliana)_
-- **US-NFSE-011** — Testes Pest end-to-end
 
 ## PontoWr2
 
@@ -1485,43 +1268,6 @@
 - **US-SUPER-009** — Pricing público (`/pricing`)
 - **US-SUPER-010** — Usuario 360 (visão consolidada do cliente)
 - **US-SUPER-011** — Visão geral da plataforma (`/superadmin`)
-
-## Medicina
-
-
-### todo
-
-- **US-MED-002** — Receita pela Memed embutida — **P0**
-- **US-MED-004** — Laudo médico da Lei 15.176 com ICP-Brasil — **P0**
-- **US-MED-006** — Kit de exames de diagnóstico diferencial e encaminhamento interno — **P1**
-- **US-MED-007** — Atestado e documentos com QR do ITI — **P1**
-- **US-MED-008** — Painel longitudinal da equipe — **P2**
-- **US-MED-009** — Telemedicina — **P2**
-- **US-MED-010** — Nota escrita por IA como rascunho — **P2**
-- **US-MED-011** — Alerta de baixa adesão ao exercício — **P2**
-- **US-MED-012** — Relatório de desfechos para operadoras — **P2**
-- **US-MED-013** — Integração RNDS/FHIR — **P2**
-- **US-MED-014** — Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
-
-## NucleoPaciente
-
-
-### todo
-
-- **US-NP-001** — Esqueleto do módulo, `np_auditoria` só de inclusão e contrato de adaptador — **P0**
-- **US-NP-002** — Adaptadores do Fisio e “Baixar meu histórico” em JSON — **P0**
-- **US-NP-003** — Adaptadores `Encounter`, `QuestionnaireResponse` + botão no portal — **P0**
-- **US-NP-004** — Convite gerado pelo destino (`np_convites`) — **P0**
-- **US-NP-005** — Tela de consentimento de envio (`np_consentimentos`) + exportação como `Consent` — **P0**
-- **US-NP-006** — Texto de revogação e de guarda antes de confirmar — **P1**
-- **US-NP-007** — Job `TransferenciaPorConsentimento` + `np_envios` + `np_recebimentos` — **P0**
-- **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
-- **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
-- **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
-
-### planned
-
-- **US-NP-018** — App do paciente, etapa 4: o associado entra pelo app, com um link só, e a associação vira cartão (ADR 0488) — **P0** _(`p0` · @wagner)_
 
 ## Associacoes
 
@@ -1619,24 +1365,6 @@
 - **US-TR-206** — Burndown chart _(`p2` · @wagner)_
 - **US-TR-302** — tasks-suggest-* (D2 AI-native) _(`p2` · @wagner)_
 
-## VozDoCliente
-
-
-### doing
-
-- **US-VOZDOCLIENTE-004** — O chamado: entidade única e contrato `AbrirChamado` _(`p1`)_
-- **US-VOZDOCLIENTE-005** — Botão para todos, chamado para a nossa fila de suporte _(`p1`)_
-- **US-VOZDOCLIENTE-009** — Chamados é o módulo da equipe: aceitar, acompanhar e fechar _(`p1` · @wagner)_
-
-### todo
-
-- **US-VOZDOCLIENTE-001** — Botão "Relatar" nas telas do app (porta de entrada da caixa) _(`p1` · @maiara · sprint 2026-W42)_
-- **US-VOZDOCLIENTE-002** — Habilitar o VozDoCliente na biz=1 por 7 dias _(`p1` · @wagner · sprint 2026-W43)_
-- **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
-- **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
-- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
-- **US-VOZDOCLIENTE-008** — A IA diagnostica em só leitura e abre a tarefa de defeito _(`p2`)_
-
 ## Woocommerce
 
 
@@ -1672,29 +1400,41 @@
 ## Nutricao
 
 
+### blocked
+
+- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0** _(`p0`)_
+
 ### todo
 
-- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
-- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
-- **US-NUT-007** — TBCA licenciada — **P2**
-- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
-- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
-- **US-NUT-010** — Importação de bioimpedância — **P2**
-- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
-- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
+- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0** _(`p0`)_
+
+### backlog
+
+- **US-NUT-007** — TBCA licenciada — **P2** _(`p2`)_
+- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2** _(`p2`)_
+- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2** _(`p2`)_
+- **US-NUT-010** — Importação de bioimpedância — **P2** _(`p2`)_
+- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2** _(`p2`)_
+- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2** _(`p2`)_
 
 ## EducacaoFisica
 
 
+### doing
+
+- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1** _(`p1`)_
+
 ### todo
 
-- **US-EF-004** — Bateria de testes com reavaliação — **P1**
-- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1**
-- **US-EF-006** — Wearables — **P2**
-- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2**
-- **US-EF-008** — Aula ao vivo — **P2**
-- **US-EF-009** — Câmera com IA só para contar repetições — **P2**
-- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2**
+- **US-EF-004** — Bateria de testes com reavaliação — **P1** _(`p1`)_
+
+### backlog
+
+- **US-EF-006** — Wearables — **P2** _(`p2`)_
+- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2** _(`p2`)_
+- **US-EF-008** — Aula ao vivo — **P2** _(`p2`)_
+- **US-EF-009** — Câmera com IA só para contar repetições — **P2** _(`p2`)_
+- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2** _(`p2`)_
 
 ## EvolutionAgent
 
@@ -1722,6 +1462,18 @@
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
 
+## Medicina
+
+
+### backlog
+
+- **US-MED-008** — Painel longitudinal da equipe — **P2** _(`p2`)_
+- **US-MED-009** — Telemedicina — **P2** _(`p2`)_
+- **US-MED-010** — Nota escrita por IA como rascunho — **P2** _(`p2`)_
+- **US-MED-011** — Alerta de baixa adesão ao exercício — **P2** _(`p2`)_
+- **US-MED-012** — Relatório de desfechos para operadoras — **P2** _(`p2`)_
+- **US-MED-013** — Integração RNDS/FHIR — **P2** _(`p2`)_
+
 ## NotificationTemplate
 
 
@@ -1746,18 +1498,6 @@
 - **US-REPA-007** — Da folha da OS entregue à cobrança do serviço _(`p2`)_
 - **US-REPA-004** — Listar e filtrar as ordens de serviço abertas _(`p3`)_
 
-## ServicoSocial
-
-
-### todo
-
-- **US-SS-004** — Checklist de direitos com encaminhamentos — **P1**
-- **US-SS-005** — Ficha socioeconômica compatível com o CadÚnico — **P1**
-- **US-SS-006** — IFBr-M digital com dois avaliadores — **P2**
-- **US-SS-007** — Simulador do grau da LC 142 — **P2**
-- **US-SS-008** — Dossiê para FCEE, INSS e Defensoria — **P2**
-- **US-SS-009** — Painel anônimo de funcionalidade para a associação — **P2**
-
 ## SRS
 
 
@@ -1769,17 +1509,6 @@
 - **US-SRS-004** — Search hybrid (FULLTEXT + chat)
 - **US-SRS-005** — Audit log SRS (validation runs)
 - **US-SRS-006** — Memcofre legacy prefix (compat layer)
-
-## Direitos
-
-
-### todo
-
-- **US-DIREITOS-008** — Lembretes agendados de perícia e prazo — **P1**
-- **US-DIREITOS-009** — Exportar o dossiê com consentimento — **P1**
-- **US-DIREITOS-010** — Leis por cidade e onde ser atendido — **P2**
-- **US-DIREITOS-011** — Documentos da Medicina no gerador — **P2**
-- **US-DIREITOS-012** — Diário de dor para a perícia — **P2**
 
 ## Estoque
 
@@ -1820,13 +1549,13 @@
 ## Psicologia
 
 
-### todo
+### backlog
 
-- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
-- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
-- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
-- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
-- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
+- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2** _(`p2`)_
+- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2** _(`p2`)_
+- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2** _(`p2`)_
+- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2** _(`p2`)_
+- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2** _(`p2`)_
 
 ## Relatorios
 
@@ -1845,13 +1574,27 @@
 ## TerapiaOcupacional
 
 
+### backlog
+
+- **US-TO-006** — COPM por parceria — **P2** _(`p2`)_
+- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2** _(`p2`)_
+- **US-TO-008** — Catálogo de tecnologia assistiva — **P2** _(`p2`)_
+- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2** _(`p2`)_
+- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2** _(`p2`)_
+
+## VozDoCliente
+
+
+### doing
+
+- **US-VOZDOCLIENTE-009** — Chamados é o módulo da equipe: aceitar, acompanhar e fechar _(`p1` · @wagner)_
+
 ### todo
 
-- **US-TO-006** — COPM por parceria — **P2**
-- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2**
-- **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
-- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
-- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
+- **US-VOZDOCLIENTE-006** — WhatsApp e formulário abrem chamado da empresa cliente _(`p1`)_
+- **US-VOZDOCLIENTE-007** — A IA responde dúvida de uso e pergunta "resolveu?" _(`p1`)_
+- **US-VOZDOCLIENTE-003** — Teste de 7 dias do VozDoCliente na ROTA LIVRE (biz=4) _(`p2` · @maiara · sprint 2026-W45)_
+- **US-VOZDOCLIENTE-008** — A IA diagnostica em só leitura e abre a tarefa de defeito _(`p2`)_
 
 ## Auditoria
 
@@ -1873,6 +1616,29 @@
 - **US-CONSULTA-003** — Criar BRIEFING.md após migração real `pendente`
 - **US-CONSULTA-004** — Cliente acompanha o status: aviso a cada mudança + portal atualizado `parcial`
 
+## Fisio
+
+
+### doing
+
+- **US-FISIO-024** — Lote do Receita Saúde no layout oficial — **P1** _(`p1` · @wagner)_
+- **US-FISIO-060** — Laudo de avaliação biopsicossocial no modelo SES-SC — **P1** _(`p1`)_
+- **US-FISIO-063** — Exames e receitas por foto, com transcrição sugerida e conferida — **P1** _(`p1`)_
+
+### todo
+
+- **US-FISIO-084** — Laudo biopsicossocial migra para o ServicoSocial — **P1** _(`p1`)_
+
+## ServicoSocial
+
+
+### backlog
+
+- **US-SS-006** — IFBr-M digital com dois avaliadores — **P2** _(`p2`)_
+- **US-SS-007** — Simulador do grau da LC 142 — **P2** _(`p2`)_
+- **US-SS-008** — Dossiê para FCEE, INSS e Defensoria — **P2** _(`p2`)_
+- **US-SS-009** — Painel anônimo de funcionalidade para a associação — **P2** _(`p2`)_
+
 ## Dashboard
 
 
@@ -1881,6 +1647,15 @@
 - **US-DASH-001** — Soft wrapper Inertia `/home` (F6 entrega 2026-05-21)
 - **US-DASH-002** — Charts ECharts em Inertia (backlog F1→F4 wave)
 - **US-DASH-003** — Widget registry pluggable em React (backlog ADR nova)
+
+## Direitos
+
+
+### backlog
+
+- **US-DIREITOS-010** — Leis por cidade e onde ser atendido — **P2** _(`p2`)_
+- **US-DIREITOS-011** — Documentos da Medicina no gerador — **P2** _(`p2`)_
+- **US-DIREITOS-012** — Diário de dor para a perícia — **P2** _(`p2`)_
 
 ## ADS
 
@@ -1893,10 +1668,10 @@
 ## Documentacao
 
 
-### todo
+### doing
 
-- **US-DOC-001** — Migrar a superfície `/documentacao` de Blade para Inertia/React
-- **US-DOC-002** — Tela do Programa (Trilha D) cruzando plano em git e tasks MCP
+- **US-DOC-001** — Migrar a superfície `/documentacao` de Blade para Inertia/React _(`p1` · @wagner)_
+- **US-DOC-002** — Tela do Programa (Trilha D) cruzando plano em git e tasks MCP _(`p1` · @wagner)_
 
 ## MemoriaAutonoma
 
@@ -1905,6 +1680,17 @@
 
 - **US-MEMORIAAUTONOMA-001** — MEM-MIGRACAO Auto-mem → git/MCP (22 candidatos pós-consolidação 2026-05-10) _(`p2` · @wagner)_
 - **US-MEMORIAAUTONOMA-002** — MEM-VERIFICAR 8 pendências stale detectadas pós-consolidação 2026-05-10 _(`p3` · @wagner)_
+
+## NucleoPaciente
+
+
+### doing
+
+- **US-NP-006** — Texto de revogação e de guarda antes de confirmar — **P1** _(`p1`)_
+
+### planned
+
+- **US-NP-018** — App do paciente, etapa 4: o associado entra pelo app, com um link só, e a associação vira cartão (ADR 0488) — **P0** _(`p0` · @wagner)_
 
 ## Admin
 

@@ -6,7 +6,7 @@
 //         com user dropdown + Superadmin accordion (rodapé). SidebarChat e
 //         SidebarTabs removidos — conv switcher migrou pra Pages/Copiloto/Chat.tsx.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import {
   ArrowRightLeft, Banknote, BarChart3, Bell, BookOpen, Bot, Box, Calculator, Calendar,
@@ -1659,7 +1659,7 @@ export function AnelDeUso({ respostas, franquia, parada = false, conversa = fals
   return (
     <>
     <a
-      className="sb-anel absolute right-4 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:static [.sb--rail_&]:translate-y-0"
+      className="sb-anel block size-5.5 shrink-0 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
       data-nivel={nivel}
       href="/ia/unica?lado=ajustes"
       aria-label={texto}
@@ -2244,7 +2244,7 @@ export function SidebarFooter({
   userMenuItems = [],
   vibe,
   onVibe,
-  recolhido = false,
+  acoes,
   menuPorRamo = null,
 }: {
   nome: string;
@@ -2253,8 +2253,9 @@ export function SidebarFooter({
   iniciais: string;
   /** Esta empresa está no menu por ramo (ADR 0515); nulo para quem não pode trocar. */
   menuPorRamo?: boolean | null;
-  /** Menu recolhido: só o avatar, com o anel de uso em cima. */
-  recolhido?: boolean;
+  /** Botões entre o menu da conta e o anel de uso (o megafone de "Reclamar ou sugerir"). Vem de fora
+   *  porque ele lê a página do Inertia, e este rodapé também é montado sem ela. */
+  acoes?: ReactNode;
   superadminItems: ShellMenuItem[];
   userMenuItems?: ShellMenuItem[];
   /** Vibes — quando ambos passados, exibe entrada "Modo de trabalho" no menu user. */
@@ -2262,7 +2263,8 @@ export function SidebarFooter({
   onVibe?: (v: Vibe) => void;
 }) {
   const [openUser, setOpenUser] = useState(false);
-  // Plano no lugar do cargo (o cargo segue no menu da conta) e o anel de uso (UC-SB-24).
+  // Uma linha só ([W] 2026-12-31): nome, megafone e anel. O plano e o número do mês ficam no cartão
+  // do anel e em Ajustes da Jana; o cargo segue no menu da conta (UC-SB-24).
   const plano = usePlanoDaJana();
 
   // Sprint 0 (2026-04-27): items superadmin migraram pro user dropdown
@@ -2275,7 +2277,6 @@ export function SidebarFooter({
       {/* User dropdown — agora inclui Superadmin entre Meu perfil e Disponível */}
       <div
         className="sb-user"
-        style={{ position: 'relative' }}
         // Escolheu uma tela: o menu da conta fecha (antes a recarga da página fechava).
         onClick={(e) => { if ((e.target as Element).closest('a[href]')) setOpenUser(false); }}
       >
@@ -2294,9 +2295,6 @@ export function SidebarFooter({
         <button
           className="sb-user-btn"
           type="button"
-          // Espaço para o anel, que fica fora do botão (link dentro de botão não vale). Inline porque
-          // o `.sb-user-btn` do cockpit.css está fora de @layer e venceria uma classe utilitária.
-          style={plano?.uso && !recolhido ? { paddingRight: 40 } : undefined}
           onClick={() => setOpenUser((v) => !v)}
           // Nome acessível explícito: sem ele o botão só tem nome quando `nome`/`cargo` vêm
           // preenchidos — com usuário sem nome (o tenant de teste, 2026-09-23) o axe acusa
@@ -2309,29 +2307,13 @@ export function SidebarFooter({
             {iniciais}
           </span>
           <div className="who">
-            {/* nome por extenso — o protótipo mostra "Wagner Rocha" (2026-09-11).
-                `nomeCurto` existia pro rodapé de 26px, que empilhava nome e cargo
-                na mesma linha; com o `.who` em coluna o nome inteiro cabe. */}
-            {/* Com a Jana, o plano vai na linha de baixo no lugar do cargo (UC-SB-24). Estilo inline:
-                as regras do `.who` no cockpit.css estão fora de @layer e venceriam uma utilitária. Cor --sb-text,
-                como no protótipo: o --sb-text-dim dava 3,64:1 e o axe do E2E da tela única reprovava a 1440 px. */}
-            <b title={nome} style={plano ? { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}>{nome}</b>
-            {plano ? (
-              <span className="sb-plano" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
-                {plano.pro ? 'Jana Pro' : 'Jana'}
-              </span>
-            ) : (
-              <small>{cargo}</small>
-            )}
-            {/* O limite de IA fica à vista, sem depender de passar o mouse: no celular não há mouse. */}
-            {plano?.uso && (
-              <span className="sb-ia" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
-                IA: {plano.uso.respostas.toLocaleString('pt-BR')} de {plano.uso.franquia.toLocaleString('pt-BR')}
-              </span>
-            )}
+            {/* Nome por extenso, como no protótipo; o que não couber vira reticências. */}
+            <b title={nome}>{nome}</b>
+            {!plano && <small>{cargo}</small>}
           </div>
-          <ChevronUp size={12} />
+          <ChevronUp size={12} className="shrink-0" />
         </button>
+        {acoes}
         {plano?.uso && <AnelDeUso respostas={plano.uso.respostas} franquia={plano.uso.franquia} parada={plano.uso.parada} conversa={plano.uso.conversa} pro={plano.pro} />}
       </div>
     </div>

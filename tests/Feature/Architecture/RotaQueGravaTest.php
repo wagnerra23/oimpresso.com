@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Routing\Route;
 use Symfony\Component\Process\Process;
+use Tests\Support\AbertasDeProposito;
 use Tests\Support\OQueMudou;
 
 /**
@@ -13,6 +14,8 @@ use Tests\Support\OQueMudou;
  * e é aceito: Tests\Support\OutraPessoaAntes o repete como outras pessoas antes de deixá-lo passar.
  *
  * rotas-que-gravam.json diz que teste prova cada rota; escreve-se com scripts/tests/rotas-que-gravam.php.
+ *
+ * O que é aberto por decisão está em Tests\Support\AbertasDeProposito, ação por ação e com o motivo.
  *
  * O log do GitHub é público: daqui sai só a contagem. O endereço da rota aberta fica no arquivo que RELATORIO_DAS_ROTAS
  * indicar, para rodar na sua máquina, e é defeito reservado.
@@ -71,18 +74,9 @@ it('quem não tem a permissão, ou aponta registro de outra empresa, é recusado
         $p->run(); // o vermelho destes testes é da fila deles
     }
 
-    $achados = [];
-    $provadas = [];
-    foreach (is_file($relatorio) ? file($relatorio) : [] as $linha) {
-        $l = json_decode($linha, true);
-        if (isset($l['gravou'])) {
-            $provadas[$l['rota']] = true;
-            $l['sem_permissao']['mudou'] !== [] && $achados[$l['rota'].' sem permissão'] = true;
-            foreach ($l['de_outra_empresa'] as $campo => $volta) {
-                $volta['mudou'] !== [] && $achados["{$l['rota']} {$campo}"] = true;
-            }
-        }
-    }
+    $linhas = array_values(array_filter(array_map(fn (string $l) => json_decode($l, true), is_file($relatorio) ? file($relatorio) : []), is_array(...)));
+    $provadas = array_flip(array_column(array_filter($linhas, fn (array $l): bool => isset($l['gravou'])), 'rota'));
+    $achados = AbertasDeProposito::abertas($linhas);
     getenv('RELATORIO_DAS_ROTAS') || @unlink($relatorio);
     $faltou = array_diff(array_keys($provas), array_keys($provadas));
     fwrite(STDOUT, sprintf("\nRotas que gravam: %d provadas em %d arquivos de teste, %d abertas, %d sem prova desta vez.\n", count($provadas), count($arquivos), count($achados), count($faltou)));
@@ -102,4 +96,48 @@ it('rota nova que grava em dinheiro, estoque ou nota tem um teste que grava por 
 
     expect(count($daqui))->toBeGreaterThan(300)
         ->and(count($novas))->toBe(0, count($novas).' rota(s) nova(s) que gravam sem teste que grave por elas. Escreva o teste e rode scripts/tests/rotas-que-gravam.php.');
+});
+
+it('a ação aberta de propósito existe, grava e tem o motivo escrito', function () {
+    $acoes = array_map(fn (Route $r): string => ltrim($r->getActionName(), '\\'), array_filter(app('router')->getRoutes()->getRoutes(), fn (Route $r): bool => ! in_array('GET', $r->methods(), true)));
+
+    foreach (AbertasDeProposito::LISTA as $acao => $excecao) {
+        expect($acoes)->toContain($acao)
+            ->and(strlen($excecao['porque']))->toBeGreaterThan(40)
+            // Registro de outra empresa só com a prova de que quem não é superadmin é recusado.
+            ->and($excecao['achado'] === AbertasDeProposito::SEM_PERMISSAO || isset($excecao['com'], $excecao['na_propria']))->toBeTrue();
+    }
+});
+
+it('a exceção só vale para a ação e o achado escritos, e com a recusa provada', function () {
+    $acao = (string) array_key_first(array_filter(AbertasDeProposito::LISTA, fn (array $e): bool => $e['na_propria'] ?? false));
+    $soDoDono = (string) array_key_first(array_filter(AbertasDeProposito::LISTA, fn (array $e): bool => ($e['na_propria'] ?? null) === false));
+    $paraTodos = (string) array_key_first(array_filter(AbertasDeProposito::LISTA, fn (array $e): bool => $e['achado'] === AbertasDeProposito::SEM_PERMISSAO));
+    $mudou = ['tabela' => 'linha nova'];
+    $abertas = fn (string $acao, array $troca = []): int => count(AbertasDeProposito::abertas([array_replace_recursive([
+        'rota' => 'POST exemplo', 'acao' => $acao, 'gravou' => ['tabela'], 'superadmin' => true,
+        'sem_permissao' => ['mudou' => []], 'de_outra_empresa' => ['{id}' => ['mudou' => $mudou]],
+        'sem_superadmin' => ['na_propria' => $acao === $soDoDono ? [] : $mudou, 'de_outra' => ['{id}' => []]],
+    ], $troca)]));
+
+    expect($abertas($acao))->toBe(0)
+        ->and($abertas($soDoDono))->toBe(0)
+        ->and($abertas('App\\Http\\Controllers\\OutroController@update'))->toBe(1)
+        // Quem só tria gravou no registro da 99.
+        ->and($abertas($acao, ['sem_superadmin' => ['de_outra' => ['{id}' => $mudou]]]))->toBe(1)
+        // Quem gravou não era superadmin.
+        ->and($abertas($acao, ['superadmin' => false]))->toBe(1)
+        // O mesmo controller, outro achado.
+        ->and($abertas($acao, ['sem_permissao' => ['mudou' => $mudou]]))->toBe(1)
+        ->and($abertas($acao, ['de_outra_empresa' => ['outro_id' => ['mudou' => $mudou]]]))->toBe(1)
+        // Quem só tria passou a decidir.
+        ->and($abertas($soDoDono, ['sem_superadmin' => ['na_propria' => $mudou]]))->toBe(1)
+        // Aberta a todo usuário não é aberta a registro de outra empresa.
+        ->and($abertas($paraTodos, ['sem_permissao' => ['mudou' => $mudou]]))->toBe(1)
+        ->and(array_keys(AbertasDeProposito::abertas([['rota' => 'POST exemplo', 'acao' => $paraTodos, 'gravou' => ['tabela'], 'sem_permissao' => ['mudou' => $mudou], 'de_outra_empresa' => ['outro_id' => ['mudou' => $mudou]]]])))->toBe(['POST exemplo outro_id']);
+
+    // Sem gravar na própria empresa, a recusa na outra não prova nada.
+    $semControle = ['rota' => 'POST exemplo', 'acao' => $acao, 'gravou' => ['tabela'], 'superadmin' => true, 'sem_permissao' => ['mudou' => []],
+        'de_outra_empresa' => ['{id}' => ['mudou' => $mudou]], 'sem_superadmin' => ['na_propria' => [], 'de_outra' => ['{id}' => []]]];
+    expect(AbertasDeProposito::abertas([$semControle]))->toHaveCount(1);
 });

@@ -4,7 +4,7 @@ casos: Jana Alertas · desvios de meta · conta server-side · aba da área · /
 irmaos: Alertas.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-alertas.md (runbook) · governance/design/contracts/jana-alertas.contract.json (contrato visual)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-09-04"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /ia/alertas (aba Alertas da Jana)
@@ -22,12 +22,11 @@ last_run: "2026-09-04"
 ## UC-ALERTA-00 — A aba existe na barra da área e leva a `/ia/alertas`
 Status: 🧪 (`AlertasContratoTest` — aguarda run verde na lane MySQL)
 
-**Persona:** Larissa abre a área Jana e vê **Alertas** como 3ª aba (Painel · Conversa · Alertas ·
+**Persona:** Larissa abre a área Jana e vê **Alertas** como 2ª aba (Conversa · Alertas · Ações ·
 Memória), sem digitar URL.
 
 **Aceite:** Dado usuário com `jana.access` · Quando abre `/ia/alertas` · Então o `shell.menu` do grupo
-`ia` traz o ghost `{key: alertas, label: Alertas, href: /ia/alertas}` na 3ª posição, entre `copiloto`
-e `memorias`, e a página responde 200 com o componente `Jana/Alertas`.
+`ia` traz o ghost `{key: alertas, label: Alertas, href: /ia/alertas}` na 2ª posição, depois de `copiloto`, e a página responde 200 com o componente `Jana/Alertas`.
 
 **Regressão que defende:** ghost removido "por limpeza" — a tela seguiria respondendo 200 e ninguém
 a alcançaria (o defeito que tirou o ghost `metas` em 2026-05-23 era o inverso: aba pra Blade).
@@ -85,3 +84,7 @@ A tela mudou (`Alertas.tsx` ganhou a prop `caption` do `shared/DataTable`), acor
 teste está na allowlist da lane (`jana-pest.yml:194`) e o filtro dela casa
 `resources/js/Pages/Jana/**`, então não houve skip-as-pass. O `UC-ALRT-*` de copy/ordem é o
 que poderia quebrar — a mudança **acrescenta** texto ao `.tsx` que o contrato lê — e passou.
+
+## Revalidação — 2026-12-31
+
+A aba "Painel" saiu da barra, com a tela, e a gaveta Configurar perdeu a seção "Análises no painel". A lista de alertas não mudou.

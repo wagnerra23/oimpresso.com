@@ -1,6 +1,6 @@
 // O canal Chamados da Jana (ADR 0509, UC-VOZ-36 e UC-VOZ-39): o que espera a decisão do dono da plataforma.
 // Duas esperas: começar um chamado que outra pessoa aceitou, e dar por pronto o que foi resolvido.
-// Aprovar conclui o chamado e responde a quem relatou; não publica nada.
+// Aprovar não publica nada. Com PR, quem relatou só recebe a resposta quando a correção entra no ar (UC-VOZ-42).
 // Âncora de design: prototipo-ui/cowork/Wagner/jana-unica-page.jsx (canal `cham`).
 
 import { Link } from '@inertiajs/react';
@@ -23,7 +23,9 @@ interface Decisao {
   relato: string;
   quem_fez: string | null;
   entrega: Partial<Record<'causa' | 'mudanca' | 'testes' | 'risco' | 'link', string>>;
-  /** O texto que quem relatou recebe ao aprovar. */
+  /** Tem PR: o chamado só conclui, e a pessoa só é avisada, com a correção no ar. */
+  espera_publicar?: boolean;
+  /** O texto que quem relatou recebe. */
   resposta: string;
 }
 
@@ -63,9 +65,12 @@ function Cartao({ d, decidir }: { d: Decisao; decidir: (acao: string, texto: str
               <dd className="whitespace-pre-line break-words">{d.entrega[k]}</dd>
             </div>
           ))}
+          {d.entrega.link?.startsWith('https://') && (
+            <div><a className="underline underline-offset-4" href={d.entrega.link} target="_blank" rel="noreferrer">Ver a mudança no GitHub</a></div>
+          )}
           {Object.keys(d.entrega).length === 0 && <p>{quem} marcou como pronto, sem dizer o que mudou. Peça ajuste se quiser saber mais.</p>}
           <div>
-            <dt className="text-xs text-muted-foreground">Quem relatou recebe</dt>
+            <dt className="text-xs text-muted-foreground">{d.espera_publicar ? 'Quem relatou recebe, quando entrar no ar' : 'Quem relatou recebe'}</dt>
             <dd className="whitespace-pre-line break-words">{d.resposta}</dd>
           </div>
         </dl>
@@ -101,7 +106,7 @@ function Cartao({ d, decidir }: { d: Decisao; decidir: (acao: string, texto: str
   );
 }
 
-export default function ChamadosNaConversa({ onQuantas }: { onQuantas: (n: number) => void }) {
+export default function ChamadosNaConversa({ onQuantas, escolhido = null }: { onQuantas: (n: number) => void; /** O chamado tocado na lista de assuntos: vem primeiro. */ escolhido?: number | null }) {
   const [lista, setLista] = useState<Decisao[] | null>(null);
   const [feitas, setFeitas] = useState<string[]>([]);
   const [erro, setErro] = useState(false);
@@ -135,7 +140,7 @@ export default function ChamadosNaConversa({ onQuantas }: { onQuantas: (n: numbe
       ) : lista.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum chamado espera a sua decisão.</p>
       ) : (
-        lista.map((d) => <Cartao key={`${d.id}-${d.etapa}`} d={d} decidir={decidir(d)} />)
+        [...lista].sort((a, b) => Number(b.id === escolhido) - Number(a.id === escolhido)).map((d) => <Cartao key={`${d.id}-${d.etapa}`} d={d} decidir={decidir(d)} />)
       )}
     </Stack>
   );

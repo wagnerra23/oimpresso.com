@@ -35,7 +35,7 @@ class SellsCockpitAggregator
      *
      * Aqui o recorte é RELATIVO: os N maiores LTV ENTRE os inativos. Funciona em
      * qualquer vertical sem número mágico por tenant, e é exatamente o que o
-     * `JanaDrillDrawer` declara ao usuário em "De onde vem esse número".
+     * Painel da Jana declarava ao usuário (a tela saiu em 2026-12-31).
      */
     private const CHURN_DIAS_INATIVO = 90;
 
@@ -106,13 +106,16 @@ class SellsCockpitAggregator
         }
 
         // Delta revenue hoje vs ontem.
-        $revToday = \App\Transaction::where('business_id', $businessId)
+        $doDia = \App\Transaction::where('business_id', $businessId)
             ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
             ->whereDate('transaction_date', $today)
-            ->sum('final_total');
+            ->selectRaw("COALESCE(source, 'balcao') as origem, payment_status, COUNT(*) as c, SUM(final_total) as s")
+            ->groupBy('origem', 'payment_status')
+            ->toBase()->get();
+        $revToday = (float) $doDia->sum('s');
         $revYesterday = \App\Transaction::where('business_id', $businessId)
             ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
@@ -196,13 +199,20 @@ class SellsCockpitAggregator
             'deltaTicketVsLastWeek' => $deltaTicketVsLastWeek,
             'topSeller' => $topSeller,
             'pixHojeTotal' => $pixHojeTotal,
-            'faturadoHojeTotal' => (float) $revToday,
+            'faturadoHojeTotal' => $revToday,
+            // UC-SIDX-42 — os cartões do dia não dependem do filtro nem da página da lista.
+            'hoje' => [
+                'vendas' => (int) $doDia->sum('c'),
+                'pagas' => (int) $doDia->where('payment_status', 'paid')->sum('c'),
+                'pagasTotal' => (float) $doDia->where('payment_status', 'paid')->sum('s'),
+                'porOrigem' => array_map(fn (string $o): float => (float) $doDia->where('origem', $o)->sum('s'), ['balcao' => 'balcao', 'oficina' => 'oficina', 'online' => 'online']),
+            ],
         ];
     }
 
     /**
      * Pré-agregações que o antigo `JanaCockpitV2` computava no frontend a partir de `rows`
-     * (componente removido em 2026-08-10; hoje quem consome é `_components/JanaCockpit`).
+     * (componente removido em 2026-08-10; o Painel saiu em 2026-12-31 e quem consome hoje é o `AcaoHitlService`).
      *
      * Pré-computar server-side elimina dependência do componente ser embutido em uma tela
      * que já tenha os rows filtrados carregados (necessário pra `/ia/dashboard` standalone).

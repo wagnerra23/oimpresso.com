@@ -177,7 +177,7 @@ function tuProps(Request $req): array
     return $p->getValue($r);
 }
 
-it('UC-JUNICA-01 · vale para toda empresa, sem chave (decisão [W] 2026-12-17); sem empresa, volta ao Painel', function () {
+it('UC-JUNICA-01 · vale para toda empresa, sem chave (decisão [W] 2026-12-17); sem empresa, a tela não abre', function () {
     expect(TelaUnicaController::ligada(98))->toBeTrue()
         ->and(TelaUnicaController::ligada(99))->toBeTrue()
         ->and(TelaUnicaController::ligada(0))->toBeFalse();

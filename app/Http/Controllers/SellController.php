@@ -1559,6 +1559,8 @@ class SellController extends Controller
         ];
         if ($listaPos) { // UC-POS-09: contagem por situação, forma e tipo de serviço no rodapé
             $totals += app(\App\Services\Sells\ListaDoPos::class)->resumo($q, (int) $business_id);
+        } elseif (! $somenteRascunhos) { // UC-SIDX-43: "A receber" e "Notas fiscais" dizem o filtro inteiro, e não a página
+            $totals['cartoes'] = app(\App\Services\Sells\CartoesDoFiltro::class)->ler((int) $business_id, $q);
         }
 
         // total_paid via subquery — coluna não existe em transactions (UltimatePOS pattern).
@@ -3940,6 +3942,7 @@ class SellController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $is_quotation = request()->input('is_quotation', 0);
+            \App\Http\Middleware\ConfereLeitura::exigir(auth()->user(), $is_quotation == 1 ? 'orcamentos' : 'rascunhos'); // UC-SEGU-41
 
             $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
 

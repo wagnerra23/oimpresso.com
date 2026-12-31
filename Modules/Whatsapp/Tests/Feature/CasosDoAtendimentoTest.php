@@ -625,6 +625,50 @@ it('UC-CXU-57 · a conversa vira chamado com número, e o cliente só é avisado
     expect(($this->saidas)($outra))->toBe(['O chamado '.$r2['numero'].' foi concluído. O logo voltou.']);
 });
 
+it('UC-VOZ-43 · a pergunta sobre o chamado sai na conversa, e a resposta do cliente volta para ele', function () {
+    config(['envio_cliente.trava_ligada' => false]);
+    $dono = ($this->entrar)([...ATD_TUDO, 'superadmin']);
+    $triagem = app(\Modules\VozDoCliente\Services\TriarChamado::class);
+    $c = ($this->conversa)();
+    $lid = ($this->ler)($c)->customer_external_id;
+    ($this->clienteEscreve)($lid, 'relatório trava');
+    $id = $this->postJson(route('atendimento.conversa.chamado', $c), ['texto' => 'Relatório trava '.Str::random(6)])->assertOk()->json('id');
+    // Outro cliente com o mesmo chamado: não é perguntado, e o que ele escreve não vira resposta.
+    $outra = ($this->conversa)();
+    ($this->clienteEscreve)(($this->ler)($outra)->customer_external_id, 'aqui também');
+    DB::table('whatsapp_atendimentos')->where('conversation_id', $outra)->update(['chamado_id' => $id]);
+    $vez = fn () => DB::table('voz_sinais')->where('id', $id)->value('vez');
+    $respostas = fn () => DB::table('voz_sinal_movimentos')->where('sinal_id', $id)->where('acao', 'respondeu')->orderBy('id')->pluck('motivo')->all();
+
+    // Empresa que não ligou o aviso, ou canal que não entrega: nada sai e nada fica marcado.
+    expect(fn () => $triagem->perguntar($id, 'Em qual relatório?', $dono))->toThrow(DomainException::class);
+    ($this->ligar)('aviso_do_chamado');
+    $this->daemonOk = false;
+    expect(fn () => $triagem->perguntar($id, 'Em qual relatório?', $dono))->toThrow(DomainException::class)->and($vez())->toBeNull();
+    $this->daemonOk = true;
+    ($this->clienteEscreve)($lid, 'alguém aí?');
+    expect($respostas())->toBe([]); // ninguém perguntou ainda
+
+    $triagem->perguntar($id, 'Em qual relatório?', $dono);
+    expect(($this->saidas)($c))->toBe(["Sobre o chamado CHAM-{$id}: Em qual relatório?"])->and(($this->saidas)($outra))->toBe([])->and($vez())->toBe('pessoa');
+    expect(fn () => $triagem->perguntar($id, 'De novo?', $dono))->toThrow(DomainException::class);
+
+    ($this->clienteEscreve)(($this->ler)($outra)->customer_external_id, 'oi');
+    expect($vez())->toBe('pessoa');
+    ($this->clienteEscreve)($lid, 'no de vendas');
+    ($this->clienteEscreve)($lid, 'por vendedor');
+    expect($vez())->toBe('equipe')->and($respostas())->toBe(['no de vendas', 'por vendedor']);
+    $this->travel(11)->minutes();
+    ($this->clienteEscreve)($lid, 'e o boleto de hoje?');
+    expect($respostas())->toHaveCount(2);
+
+    // [T0] outra empresa não responde por este chamado; e quem pede para ser esquecido some da resposta também.
+    $chamados = app(\App\Contracts\Chamados\ChamadoDoAtendimento::class);
+    expect($chamados->responder($this->outra->id, $id, 'invasor'))->toBeFalse();
+    $chamados->esquecerPessoa($this->biz->id, [$id]);
+    expect(array_unique($respostas()))->toBe(['Texto removido a pedido da pessoa.']);
+});
+
 it('UC-CXU-58 · quem está em treinamento não manda nada ao cliente sem o supervisor', function () {
     Storage::fake('public');
     ($this->ligar)('aprovacao', 'agendar');

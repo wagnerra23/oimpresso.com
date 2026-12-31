@@ -4,8 +4,16 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
+
+> ℹ️ **`last_run` → 2026-12-31 (G-6).** Entra o UC-JUNICA-100, e o UC-JUNICA-94 ganha o teste da troca de chamado (tela branca no Chrome novo). Os outros UCs não foram reexecutados.
+
+> ℹ️ **`last_run` 2026-12-30 → 2026-12-31 (G-6).** O Painel antigo saiu: entra o UC-JUNICA-99 e chegam os casos das metas (UC-JPAIN-*). Os outros casos não foram reexecutados: a data registra *trio reconciliado com a tela nesta data*.
+
+> ℹ️ **2026-12-30 (UC-JUNICA-94).** Chamados e as decisões passadas de quem responde por uma área entram na lista.
+
+> ℹ️ **2026-12-30 (UC-JUNICA-93).** A lista passa para o lado da conversa, com divisa. O UC-JUNICA-24 foi reescrito no que isso mudou: no computador, Esc não fecha mais a lista.
 
 > ℹ️ **2026-12-30 (UC-JUNICA-89 e 90).** O histórico vira a lista de assuntos por dia, com estado em cada linha. UC-JUNICA-21, 55 e 69 reescritos no que a forma nova mudou (o protótipo vem primeiro na forma), com os testes deles.
 
@@ -31,7 +39,7 @@ last_run: "2026-12-30"
 Status: 🧪 (`TelaUnicaTest`)
 
 **Aceite:** Em toda empresa, sem chave desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"), `/ia` leva à
-tela única; sem empresa na sessão, `/ia/unica` volta ao Painel; e `/ia?classico=1` abre o Painel antigo.
+tela única; sem empresa na sessão, `/ia/unica` responde 404; e `/ia?classico=1` leva à mesma tela (UC-JUNICA-99).
 
 **Regressão que defende:** empresa sem a chave cair numa tela que ainda não foi conferida.
 
@@ -214,9 +222,9 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnic
 **Aceite:** Abrir Tarefas, Ajustes, Metas ou um registro leva o foco ao título do painel (no computador, ao abrir um registro,
 o foco vai à aba à vista na barra de cima, que é o que se vê). Esc fecha o painel, também com o foco na aba, e devolve
 o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não tira o foco de onde ele está. O mesmo
-vale para as conversas: abrir leva o foco à busca, e Esc fecha e devolve o foco ao botão. As conversas abrem por cima da
-conversa nos dois tamanhos e, enquanto estão abertas, a conversa sai do Tab e do leitor de tela; na tela estreita o
-mesmo vale para o painel.
+vale para as conversas: abrir leva o foco à busca. No computador a lista fica ao lado da conversa, que segue no Tab, e só
+fecha pelo botão ou por Alt+Shift+C (UC-JUNICA-93). Na tela estreita a lista e o painel abrem por cima: Esc fecha e
+devolve o foco ao botão, e a conversa sai do Tab e do leitor de tela enquanto isso.
 
 ## UC-JUNICA-25 — A faixa avisa quando a IA não está respondendo
 Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
@@ -1059,8 +1067,8 @@ Status: 🧪 (`Modules/Jana/Tests/Feature/MenuTelaUnicaContratoTest.php`, os `UC
 **Aceite:** No menu lateral, o botão "Conversar com Jana" e o item "Jana" do dropdown levam a `/ia/unica`, para o dono,
 o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown não tem mais "Conversar"
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
-(`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
-`/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
+(`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). As abas das telas antigas não têm mais "Painel",
+e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
 o superadmin. A mesa da equipe não é aba da Jana, nem para quem a abre: a porta é o botão "Aprovar" da Equipe (ADR 0509). Decisão [W] 2026-12-17 sobre a
 tabela item → destino.
 
@@ -1203,6 +1211,16 @@ você" quando não há · E com tarefa andando segue "Trabalhando em N tarefas" 
 
 **Regressão que defende:** a barra dizia "Sem tarefas agora" ao lado do botão "Tarefas 142" ([W] 2026-12-31).
 
+## UC-JUNICA-100 — O chamado que espera o dono aparece na saudação e no topo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-100 …`)
+
+**Aceite:** Para o dono da plataforma, com a lista de assuntos fechada, a saudação diz "1 chamado espera a sua decisão." (ou
+quantos) com o botão que abre o canal Chamados, e a frase ao lado do nome da Jana diz "Esperando você" · E sem nenhum
+esperando, as duas seguem dizendo "Nada" · E quem não tem o canal nem pergunta ao servidor.
+
+**Regressão que defende:** a Jana dizia "Nada precisa de você agora" com um chamado parado à espera da aprovação; ele só
+aparecia para quem abrisse a lista de conversas (ensaio de 2026-12-31).
+
 ## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
 
@@ -1291,6 +1309,32 @@ Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, o `UC-JUNICA-92 …`)
 
 **Aceite:** No +, "Pedir uma conferência" abre um campo (até 80 letras) e entrega o pedido à conversa, que é por onde a
 tarefa da Jana nasce (UC-JUNICA-44). Pedido vazio não vai. Só o dono pede, e só com a Jana respondendo.
+
+## UC-JUNICA-93 — A lista fica ao lado da conversa, na largura que a pessoa quer
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-93 …`, e `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`)
+
+**Aceite:** No computador a lista abre ao lado da conversa, com 248 px, e continua aberta depois de escolher uma linha e
+na próxima visita. A divisa arrasta de 200 a 480 px e também anda pelo teclado (setas, Home e End); duplo clique volta a
+248 px, e a largura fica guardada no navegador. A lista cede antes de apertar a conversa. Com o painel aberto e sem lugar
+para os três, ela passa por cima, até 320 px. No celular ela cobre a conversa, nasce fechada, e escolher uma linha
+mostra a conversa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`, `#sp`).
+
+**Regressão que defende:** a lista fechar a cada escolha, ou apertar a conversa até não dar para ler.
+
+## UC-JUNICA-94 — [T0] Chamados na lista, e a lista de quem responde por uma área
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-94 …`, `ResponsavelPorAreaTest` e `ConversaContratoTest`)
+
+**Aceite:** O chamado que a pessoa abriu entra na lista quando a equipe pergunta ou responde, na hora em que falou:
+"Seu chamado 83 foi respondido" (Nova até abrir, depois Concluída) ou "A equipe tem uma pergunta sobre o chamado 85"
+(Esperando você, até responder). Tocar mostra na conversa o que ela escreveu e o que a equipe disse, e marca só aquele como
+lido; Responder e "Ainda não resolveu" abrem a janela Reclamar ou sugerir. Recebido e em andamento não entram. O dono da
+plataforma vê também os chamados que esperam a decisão dele: o resolvido é "Pronta para conferir", o que pede para começar é
+Nova, e tocar abre o canal Chamados com ele em primeiro. Quem responde por uma área vê, além do que espera, o que ela mesma
+decidiu ou adiou nos últimos 7 dias, só para ler: trazer de volta é do dono. Cada um recebe só o seu, na empresa da sessão.
+Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`chamados()`).
+
+**Regressão que defende:** abrir um chamado apagar o aviso dos outros, e quem responde ver decisão do dono, de outra área
+ou de outra empresa.
 
 ## UC-JUNICA-88 — Configuração da Jana fica em Ajustes, não na faixa do alto
 Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-38`)
@@ -1413,3 +1457,67 @@ conversa) seguem com o botão deles. Vale na conversa e em Tarefas. Fonte: pedid
 
 **Regressão que defende:** a cobrança com sete parcelas iguais mostrar quatro botões "Título de R$ …" idênticos e
 "Mais 3", sem dizer qual é qual; ou a lista mostrar título a quem não pode vê-lo.
+
+## Casos que vieram do Painel (2026-12-31)
+
+O Painel (`/ia?classico=1`) saiu. Estes casos medem as metas ao lado da conversa, que continuam vivos, e guardam o número que tinham lá.
+
+## UC-JUNICA-99 — O endereço do Painel antigo leva à tela única
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** `/ia`, com ou sem `?classico=1`, redireciona para `/ia/unica`, que abre. Sem `jana.access` a resposta é 403 antes de redirecionar. Sem empresa na sessão, `/ia/unica` responde 404: as duas rotas apontando uma para a outra fariam um laço. Os números do Painel estão na Visão geral (`/home`), e "Números do negócio", em Metas, abre ela. Fonte: decisão do [W], "1 painel deve se juntar junto com visão geral ou morrer".
+
+## UC-JPAIN-04 — O farol é do servidor, e "sem base para julgar" é cinza
+Status: 🧪 (`FarolServerSideTest`)
+
+**Aceite:** `ApuracaoService::farol()` decide a cor e a tela só lê o campo. Sem período, sem apuração, período que não começou ou de duração zero dão `cinza`, nunca vermelho.
+
+## UC-JPAIN-06 — Meta sem apuração não vira zero
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** O cartão mostra "Aguardando apuração…" e nenhum número no lugar.
+
+## UC-JPAIN-07 — Série curta declara ausência em vez de desenhar zero
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** Sem série, o cartão mostra "Sem histórico" e não desenha linha no zero.
+
+## UC-JPAIN-11 — A meta abre ali mesmo, e a gaveta não projeta o futuro
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** Tocar no cartão abre a gaveta da meta sem sair da conversa. "Situação" tem três números, todos do servidor (realizado, alvo e % do alvo), e a origem citada é `ApuracaoService::farol`.
+
+## UC-JPAIN-21 — O cartão lê "<valor> de <alvo>" e "<pct>% do alvo"
+Status: 🧪 (`janaMetaCardRodape.spec.tsx`)
+
+**Aceite:** Com apuração, o valor vem seguido do alvo e o rodapé diz a porcentagem do alvo. Sem apuração, só "alvo <X>", nunca "0% do alvo". A projeção aparece à direita só quando o servidor manda.
+
+## UC-JPAIN-22 — As metas chegam com origem, escopo, fonte e farol
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** A parte `metas` de `/ia/unica`, que chega depois, traz `origem`, `business_id`, `fonte` (driver, cadência e configuração) e `farol` de cada meta da empresa da sessão.
+
+## UC-JPAIN-23 — A gaveta mostra Identificação, Apurações gravadas e Fonte do número
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** As três seções existem, a fonte é só leitura, e sem apuração o texto é "Nenhuma apuração ainda — a meta entra no farol depois do primeiro job.".
+
+## UC-JPAIN-32 — A grade e o cartão de meta replicam a âncora
+Status: 🧪 (`janaGradeMetasReplica.spec.tsx`)
+
+**Aceite:** Grade por largura mínima (`Grid fit="sm" gap={2}`), cartão compacto e valor em mono 20/700, como `.jm-metas-grid` e `.jm-meta` em `prototipo-ui/cowork/Wagner/jana-merge.css`.
+
+## UC-JPAIN-35 — A meta criada pela gaveta nasce com alvo, e não com meio alvo
+Status: 🧪 (`MetaNasceComAlvoTest`)
+
+**Aceite:** Com alvo e janela, nascem a meta e o período, na mesma empresa. Alvo sem janela, janela sem alvo ou fim antes do início são recusados e nada é criado. A gaveta trava o botão sem alvo.
+
+## UC-JPAIN-36 — Link antigo de meta leva às Metas, e meta de outra empresa continua 404
+Status: 🧪 (`MetasControllerBaselineTest`)
+
+**Aceite:** Ver, editar e criar levam a `/ia/unica?lado=metas`; a fonte leva a `/ia`. A conferência da empresa vem antes do redirecionamento.
+
+## UC-JPAIN-37 — A gaveta mostra as 12 apurações mais recentes, em ordem crescente
+Status: 🧪 (`MetasControllerBaselineTest`)
+
+**Aceite:** Com mais de 12 apurações, entram as 12 últimas, da mais antiga para a mais nova.

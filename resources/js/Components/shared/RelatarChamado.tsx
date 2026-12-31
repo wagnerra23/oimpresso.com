@@ -235,7 +235,7 @@ export default function RelatarChamado() {
       // Só o caminho: a busca de uma lista carrega nome e documento de cliente.
       url_vista: window.location.pathname.slice(0, 500),
       tela: onde,
-      modulo: moduloDaTela(props.shell?.menu ?? [], window.location.pathname),
+      modulo: moduloDaTela(props.shell?.menu ?? [], window.location.pathname, window.location.search),
     };
     for (const [k, v] of Object.entries(dados)) if (v) corpo.append(k, v);
     f.fotos.forEach((x) => corpo.append('fotos[]', x.arquivo));

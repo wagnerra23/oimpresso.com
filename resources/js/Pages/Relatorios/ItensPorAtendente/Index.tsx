@@ -71,7 +71,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
   return (
     <>
       <div data-contract="header">
-        <PageHeader title="Atendentes" subtitle="O que cada atendente vendeu, item a item" />
+        <PageHeader title="Relatórios" suffix=" · Atendentes" subtitle="O que cada atendente vendeu, item a item" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
         <VariantesAtendentes atual="itens" filtros={filtros} />

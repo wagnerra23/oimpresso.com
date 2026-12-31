@@ -39,11 +39,15 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 | Aceitar, fechar com motivo e reabrir; o chamado acompanha o trabalho de mesmo número | entregue (2026-12-22, ADR 0507, UC-VOZ-21 a 25) |
 | Chamados em três abas (Entrada, Em andamento, Concluídos); Equipe e Manutenção separadas | entregue (2026-12-22, ADR 0509, UC-VOZ-03, UC-VOZ-40, UC-FORJA-03) |
 | Quem relatou recebe resposta, responde pergunta e diz "Ainda não resolveu", em "Meus chamados" | entregue (2026-12-22, UC-VOZ-26 a 29) |
+| Aprovado com PR, quem relatou só é avisado quando a correção entra no ar (`chamados:concluir-publicados`, a cada 10 min) | entregue (2026-12-31, UC-VOZ-42) |
+| O cartão da decisão traz o que era, o que muda, testes, risco e link do PR, informados pelo `tasks-update` | entregue (2026-12-31, UC-VOZ-36) |
 | Fotos e número do pedido no relato; repetidos recebem a mesma resposta | entregue (2026-12-22, UC-VOZ-30 a 32) |
 | O dono decide no canal Chamados da Jana | entregue (2026-12-22, UC-VOZ-36 e 39) |
-| Claude pegar chamados sozinho | não ligado: espera o ok do [W] |
+| Claude pegar chamados sozinho | liberado pelo [W] em 2026-12-31: agendamento na máquina dele pega só o que foi marcado para o Claude, abre PR e para na decisão. Ao aceitar, o padrão é a equipe, e a tela diz "Na fila" até alguém começar (UC-VOZ-21) |
 | Botão "Reclamar ou sugerir" para todo usuário logado, sem pacote nem permissão | entregue (2026-12-11, ADR 0495 onda 1, US-VOZDOCLIENTE-005) |
 | Contrato `AbrirChamado`: única porta de escrita do chamado, empresa explícita | entregue (2026-12-11, US-VOZDOCLIENTE-004); WhatsApp e formulário passam a usar na onda 2 |
+| Pergunta e resposta pela conversa do WhatsApp em que o chamado foi aberto | entregue (2026-12-31, UC-VOZ-43); vale na empresa que ligou o aviso do chamado |
+| Entrada em ordem de espera, e o aceite já escolhe a pessoa da equipe | entregue (2026-12-31, UC-VOZ-04 e UC-VOZ-44) |
 | Roteamento ao módulo dono | não construído |
 | Contagem no brief diário | não construído |
 | Tools MCP | não construído |

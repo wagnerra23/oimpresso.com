@@ -73,6 +73,14 @@ afterEach(cleanup);
 
 describe('onde a página fica no menu', () => {
   const chaves = (url: string) => { const o = ondeEstou(MENU, url); return o && [o.lugar.chave, o.aba?.nome, o.filha?.nome]; };
+  it('UC-SHELL-22 · o fechamento marca o Caixa do turno; sem ele no menu da pessoa, o Caixa do dia', () => {
+    const dia = t('Caixa do dia', '/vendas/caixa', { tambem: ['/cash-register'] });
+    const turno = t('Caixa do turno', '/financeiro/caixa', { tambem: ['/cash-register/register-details', '/cash-register/close-register'] });
+    const aba = (telas: TelaDoMenu[], url: string) => ondeEstou({ ...MENU, grupos: [{ chave: 'financas', nome: 'Finanças', icone: 'wallet', cor: 145, lugares: [{ chave: 'caixa', nome: 'Caixa', icone: 'wallet', acoes: [], telas }] }] }, url)?.aba?.nome;
+    expect(['/cash-register/register-details', '/cash-register/close-register/5', '/cash-register', '/vendas/caixa'].map((u) => aba([turno, dia], u))).toEqual(['Caixa do turno', 'Caixa do turno', 'Caixa do dia', 'Caixa do dia']);
+    expect(aba([dia], '/cash-register/register-details')).toBe('Caixa do dia');
+  });
+
   it('UC-SHELL-22 · ganha o endereço mais específico, e a consulta decide entre telas do mesmo caminho', () => {
     expect(chaves('/sells/123')).toEqual(['vendas', 'Todas as vendas', undefined]);
     expect(chaves('/sells/quotations?status=1')).toEqual(['vendas', 'Orçamentos', undefined]);

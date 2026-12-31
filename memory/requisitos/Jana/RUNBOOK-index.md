@@ -5,12 +5,16 @@ title: "Jana — Runbook da tela Painel (/ia)"
 type: runbook
 module: Jana
 owner: W
-status: ativo
+status: arquivado
 date: "2026-05-05"
 last_validated: "2026-05-05"
 ---
 
 # RUNBOOK — Painel da Jana (`/ia`)
+
+> **A tela saiu em 2026-12-31** (decisão [W]: "1 painel deve se juntar junto com visão geral ou morrer"). `/ia` leva à
+> tela única: use o [RUNBOOK-tela-unica](RUNBOOK-tela-unica.md). Os números estão na Visão geral (`/home`). O texto
+> abaixo fica como registro e não descreve tela viva.
 
 > ### ⚠️ Renomeado na onda 3 da fusão (US-COPI-148, 2026-08-07)
 >
@@ -56,7 +60,7 @@ Painel read-only de leitura rápida do estado das **metas ativas** que o cliente
 - [ ] Módulo `Jana` instalado em `/manage-modules` (ADR 0024 — botão Install funcional)
 - [ ] Permissão `copiloto.access` atribuída ao role do usuário
 - [ ] Rotas registradas em [`Modules/Jana/Routes/web.php`](../../../Modules/Jana/Http/routes.php) — pelo menos `/ia` apontando pro Controller que renderiza `Jana/Dashboard`
-- [ ] Page Inertia em [`resources/js/Pages/Jana/Index.tsx`](../../../resources/js/Pages/Jana/Index.tsx) — módulo em **PascalCase** (`Jana`, não `copiloto`)
+- [ ] Page Inertia em `resources/js/Pages/Jana/Index.tsx` — módulo em **PascalCase** (`Jana`, não `copiloto`)
 - [ ] Skill irmã carregada: `copiloto-arch` (stack ADRs 0035-0053) — tela toca conceitos da Jana
 - [ ] Skill irmã `multi-tenant-patterns` se Controller filtrar por `business_id`
 - [ ] Seed: `php artisan module:seed Jana` popula 5 metas template + meta raiz Wagner ROI

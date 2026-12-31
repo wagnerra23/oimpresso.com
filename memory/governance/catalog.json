@@ -4997,6 +4997,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/CorrigirLigacaoMensalidadeCommand",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "CorrigirLigacaoMensalidadeCommand",
+      "desc": "financeiro:corrigir-ligacao-mensalidade --business=N faz a mensalidade importada apontar para a própria fatura, ou para nenhuma (US-FIN-058); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
+    },
+    {
       "id": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "component",
       "module": "Financeiro",
@@ -5142,6 +5149,13 @@
       "module": "Financeiro",
       "name": "RotinasController",
       "desc": "/financeiro/rotinas: lista, prévia e gravação das rotinas e consultas (US-FIN-100 a 105), cada uma desligada por empresa"
+    },
+    {
+      "id": "component:Financeiro/SoltarTituloImportadoCommand",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "SoltarTituloImportadoCommand",
+      "desc": "financeiro:soltar-titulo-importado --business=N tira do título importado a ligação com a venda errada (US-FIN-092); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
     },
     {
       "id": "component:Financeiro/TituloAutoService",
@@ -9211,6 +9225,13 @@
       "desc": "settings JSON per business cache 5min (Sprint 2 ADR 0121)"
     },
     {
+      "id": "component:VozDoCliente/Console/ConcluirPublicadosCommand",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Console/ConcluirPublicadosCommand",
+      "desc": "conclui e responde o chamado aprovado quando a correção entra no ar"
+    },
+    {
       "id": "component:VozDoCliente/Database/Migrations",
       "type": "component",
       "module": "VozDoCliente",
@@ -9272,6 +9293,13 @@
       "module": "VozDoCliente",
       "name": "Services/AbrirChamado",
       "desc": "porta de entrada do chamado"
+    },
+    {
+      "id": "component:VozDoCliente/Services/CorrecaoNoAr",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Services/CorrecaoNoAr",
+      "desc": "diz quais PRs estão no ar, pelo git do servidor"
     },
     {
       "id": "component:VozDoCliente/Services/TriarChamado",
@@ -17375,6 +17403,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/CorrigirLigacaoMensalidadeCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "hasComponent",
       "source": "contains"
@@ -17496,6 +17530,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/RotinasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/SoltarTituloImportadoCommand",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -22965,6 +23005,13 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "module:Officeimpresso",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Saber se a empresa-cliente tem contrato de mensalidade"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "module:RecurringBilling",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -23011,6 +23058,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "NFSe / NFe emissão"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Saber se a empresa-cliente tem contrato de mensalidade"
     },
     {
       "from": "module:PaymentGateway",
@@ -25332,6 +25386,12 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Console/ConcluirPublicadosCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Database/Migrations",
       "type": "hasComponent",
       "source": "contains"
@@ -25381,6 +25441,12 @@
     {
       "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Services/AbrirChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Services/CorrecaoNoAr",
       "type": "hasComponent",
       "source": "contains"
     },

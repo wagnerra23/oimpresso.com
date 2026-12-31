@@ -596,16 +596,15 @@
    Avatar 18px ultra-slim. Nome + cargo inline com "·". Tipografia IBM Plex Sans canon. */
 /* Sem border-top: a do rodapé é a do .sb-user-wrap (2 traços em prod, 2026-11-04). */
 .cockpit .sb-user {
-  padding: 4px 6px;
+  display: flex; align-items: center; gap: 4px;
   position: relative;
 }
 /* Wrap do rodapé — só existia regra pro rail (`.sb--rail .sb-user-wrap`), e sem
    a base o rodapé ficava sem padding e sem a borda que o separa do corpo.
-   Espelha `.sb-user` do protótipo (styles.css:414). Medido 2026-09-11:
-   protótipo 259x74 · vivo 259x35. */
+   Compacto, uma linha só ([W] 2026-12-31), como o `.sb-user` do protótipo. */
 .cockpit .sb-user-wrap {
   border-top: 1px solid var(--sb-border);
-  padding: 10px;
+  padding: 6px 12px 6px 8px;
   position: relative;
 }
 .cockpit .sb-user-btn {
@@ -614,10 +613,10 @@
   background: transparent;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
+  gap: 8px; padding: 4px 6px;
   border-radius: 5px;
   cursor: pointer;
+  flex: 1 1 auto; min-width: 0;
   width: 100%;
   color: inherit;
   font-family: var(--font-sans);
@@ -625,7 +624,7 @@
 }
 .cockpit .sb-user-btn:hover { background: var(--sb-hover); }
 .cockpit .sb-user-btn .avatar {
-  width: 32px; height: 32px;
+  width: 24px; height: 24px;
   border-radius: 50%;
   background: linear-gradient(135deg, oklch(0.65 0.12 30), oklch(0.55 0.15 10));
   color: #fff;
@@ -644,13 +643,11 @@
   border: 1.5px solid var(--sb-bg);
   border-radius: 50%;
 }
-/* Nome em cima, cargo embaixo — como o protótipo (`styles.css:455`). Era
-   flex-row com gap 5px, que punha "Wagner · Admin" na mesma linha e espremia
-   o rodapé em 35px contra os 74px do protótipo. Medido 2026-09-11. */
+/* Uma linha: com a Jana, só o nome; sem ela, "nome · cargo" ([W] 2026-12-31). */
 .cockpit .sb-user-btn .who {
   flex: 1 1 auto;
   min-width: 0;
-  text-align: left;
+  text-align: left; line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2513,6 +2510,7 @@
   display: none;
 }
 .cockpit .sb--rail .sb-user-btn {
+  flex: 0 0 auto;
   padding: 6px;
   background: transparent;
   width: 40px;
@@ -2527,7 +2525,7 @@
   border-radius: 50%;
   font-size: var(--fs-2);
 }
-/* Recolhido, o anel de uso da IA fica em cima do avatar (UC-SB-24). */
+/* Recolhido, o megafone e o anel de uso da IA ficam em cima do avatar (UC-SB-24). */
 .cockpit .sb--rail .sb-user { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; }
 .cockpit .sb--rail .sb-user-wrap { padding: 8px; display: grid; place-items: center; }
 

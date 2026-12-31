@@ -283,7 +283,7 @@ export default function EtiquetasIndex({ config, lojas = [] }: Props) {
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2 max-sm:flex-col-reverse">
               <Button
                 type="button"
                 variant="outline"

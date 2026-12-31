@@ -1829,6 +1829,10 @@
   padding:0 20px 20px;
 }
 .sells-cowork .vc-grid > .vc-card:nth-child(3) { grid-column: 1 / -1; }
+@media (max-width: 767px) { /* um quadro por linha, e a tabela das formas inteira na largura */
+  .sells-cowork .vc-grid { grid-template-columns:minmax(0,1fr); padding:0 16px 16px; }
+  .sells-cowork .vc-pay-table th, .sells-cowork .vc-pay-table td { padding:9px 8px; }
+}
 .sells-cowork .vc-card {
   background:var(--surface); border:1px solid var(--border-2); border-radius:8px;
   overflow:hidden;
@@ -2836,7 +2840,10 @@
 .sells-cowork .vendas-aplus .vd-views-menu.vd-tree {
   min-width: 280px;
   padding: 6px;
+  max-height: min(70vh, 420px); overflow-y: auto; line-height: 1.35;
 }
+/* Quem rola é o .main-body: com `overflow-y: auto` herdado do .os-page, a página de poucas linhas cortava o menu embaixo. */
+.sells-cowork .vendas-page.vendas-aplus { overflow: visible; }
 .sells-cowork .vendas-aplus .vd-tree-row {
   display: flex; align-items: center; gap: 6px;
   padding: 5px 8px; border-radius: 4px;

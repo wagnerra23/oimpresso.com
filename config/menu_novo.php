@@ -147,13 +147,15 @@ return [
         '/warranties/create' => '/units?aba=garantias',
         '/whatsapp/settings' => '/atendimento/canais',
     ],
+    // Destino em React que recebe quem vem de dentro de outra tela em React sem recarregar a página: salvar a compra abre a lista.
+    'antigas_em_react' => ['/compras'],
 
     'lugares' => [
         'jana' => ['nome' => 'Jana', 'icone' => 'sparkles', 'telas' => [
             ['Conversa', '/ia/unica', 'pede' => ['jana.access'], 'ou' => '/ia/conversa', 'busca' => ['conversas anteriores', 'assistente', 'ia']],
-            ['Painel', '/ia?classico=1', 'pede' => ['jana.access']],
-            ['Alertas', '/ia/alertas', 'pede' => ['jana.access']],
-            ['Ações', '/ia/acoes', 'pede' => ['jana.access']],
+            // [W] 2026-12-31: com a lista de assuntos, a Conversa fica sozinha e a faixa some. Estas abrem pela busca e pelo endereço.
+            ['Alertas', '/ia/alertas', 'pede' => ['jana.access'], 'fora' => true],
+            ['Ações', '/ia/acoes', 'pede' => ['jana.access'], 'fora' => true],
             // [W] 2026-12-30: decisão é tarefa, e o resto é configuração. A porta é Tarefas e Ajustes, na Conversa.
             ['Decisões', '/forja/motor', 'fora' => true],
             ['Memória', '/ia/memoria', 'pede' => ['jana.access'], 'fora' => true],
@@ -422,7 +424,8 @@ return [
             ['Nova OS', '/pos/create?sub_type=repair', 'pede' => ['sell.create|repair.create'], 'busca' => ['ordem de serviço']],
         ]],
         'caixa' => ['nome' => 'Caixa', 'icone' => 'wallet', 'telas' => [
-            ['Caixa do turno', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa']],
+            // O fechamento é do turno; sem o Caixa do turno no menu da pessoa, a marca fica no Caixa do dia, que tem o resto de /cash-register.
+            ['Caixa do turno', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa'], 'tambem' => ['/cash-register/register-details', '/cash-register/close-register']],
             ['Caixa do dia', '/vendas/caixa', 'junto' => '/sells', 'pede' => ['direct_sell.view|view_own_sell_only|view_commission_agent_sell'], 'tambem' => ['/cash-register']],
             ['Fechamento do dia', '/loja/fechamento'],
         ]],

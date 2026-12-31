@@ -477,6 +477,22 @@ it('UC-JUNICA-84 · Ajustes › Quem responde recebe o plano, as áreas e só ge
         ->and(array_column(app(ResponsaveisDoMotor::class)->paraTela(99, 7)['equipe'], 'id'))->toBe([30]);
 });
 
+it('UC-JUNICA-94 · [T0] quem responde recebe o que ela mesma adiou ou decidiu, e nada do dono, de outra área ou de outra empresa', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $decidida = ['status' => Tarefa::PARQUEADA, 'decidida_em' => now(), 'decidida_por' => 8];
+    $dela = rspCobranca();
+    expect(rspDecidir($dela, ['decisao' => 'parquear'], rspUsuario(8)))->toBeNull();
+    // Da mesma área, mas decidida pelo dono; de outra área, com o nome dela; e a mesma pessoa na 99.
+    rspTarefa('cobrar_cliente', 'rsp:dono', [], 98, ['decidida_por' => 1] + $decidida);
+    rspTarefa(rspAtraso()->acao_tipo, 'rsp:producao', [], 98, $decidida);
+    rspTarefa('cobrar_cliente', 'rsp:outra', [], 99, $decidida);
+
+    $dados = app(MotorController::class)->dadosDoResponsavel(rspReq('/ia/unica', 'GET', [], rspUsuario(8)));
+    expect(array_column($dados['decididas'], 'id'))->toBe([(int) $dela->id])
+        ->and($dados['decididas'][0]['status'])->toBe(Tarefa::PARQUEADA)
+        ->and($dados['propostas'])->toBe([]);
+});
+
 it('UC-JUNICA-85 · [T0] a Jana de quem responde traz só os cartões das áreas dele; o dono e quem não responde recebem null', function () {
     rspEscolher('financeiro', 8, rspDono());
     $cobranca = rspCobranca();

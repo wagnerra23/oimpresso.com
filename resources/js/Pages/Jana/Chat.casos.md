@@ -4,13 +4,16 @@ casos: Jana Conversa · histórico · teclado · acessibilidade · /ia/conversa
 irmaos: Chat.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-chat.md (runbook)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /ia/conversa (Chat da Jana)
 
 > **2026-12-17 (etapa 8 da tela única, UC-JUNICA-70):** `/ia/conversa` e `/ia/conversas/{id}` levam à tela única; esta tela
 > abre com `?classico=1`, e trocar de conversa nela manda `classico=1` para não sair dela. Os casos abaixo seguem iguais.
+
+> **Revalidação 2026-12-31 (saída do Painel).** Lidos contra o diff: a tela só deixou de ligar a seção "Análises no
+> painel" da gaveta Configurar, que nenhum caso daqui mede. Os testes não foram reexecutados nesta máquina.
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
 

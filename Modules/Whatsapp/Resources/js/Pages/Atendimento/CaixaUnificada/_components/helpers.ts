@@ -446,8 +446,9 @@ export const SLA_META: Record<Exclude<SlaState, null>, { label: string; pill: st
 export interface CustomerContext {
   linked: boolean;
   sells_count: number;
-  ltv: number;
-  saldo_aberto: number;
+  /** null: a pessoa não lê valores (UC-SEGU-41). */
+  ltv: number | null;
+  saldo_aberto: number | null;
 }
 
 /** Formata BRL pt-BR sem centavos (valores agregados): 1420 → "R$ 1.420". */

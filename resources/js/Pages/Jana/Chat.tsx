@@ -21,7 +21,6 @@ import { JanaAreaHeader } from './_components/JanaAreaHeader';
 import JanaConfigDrawer from './_components/JanaConfigDrawer';
 import { JanaPlanoBadge } from './_components/JanaPlanoBadge';
 import { useJanaPro } from './_components/useJanaPro';
-import { useJanaConfig } from './_components/useJanaConfig';
 import {
   AvatarRef,
   BusinessOpt,
@@ -253,9 +252,8 @@ export default function Chat({
   sugestoesPendentes = [],
   janaContext,
 }: Props) {
-  // Config da Jana — mesmo hook e mesmo drawer do Painel (onda 4 da paridade).
+  // Config da Jana — o mesmo drawer das outras telas da área (onda 4 da paridade).
   const [configAberto, setConfigAberto] = useState(false);
-  const { config, alternarAnalise } = useJanaConfig();
   // Tier do pacote (`jana_pro_module`), não estado do cliente — ver JanaPlanoBadge.
   const pro = useJanaPro();
 
@@ -308,11 +306,8 @@ export default function Chat({
           2026-05-18). Espelha app.jsx Header function do protótipo Cockpit.
           Componente compartilhado com Dashboard.tsx. Gate F1.5:
           memory/requisitos/Jana/Chat-header-tabs-visual-comparison.md */}
-      {/* Onda 4 da paridade da área Jana: o "Configurar" existia SÓ no Painel — na
-          Conversa e na Memória o header não tinha ação nenhuma, embora a âncora
-          (`jana-merge.jsx` §JmConfigDrawer) o ponha no header da ÁREA, não de uma
-          aba. Drawer e hook já eram reusáveis (`useJanaConfig` mora fora do
-          componente de propósito, pra não quebrar react-refresh); só faltava montar. */}
+      {/* Onda 4 da paridade: a âncora (`jana-merge.jsx` §JmConfigDrawer) põe o "Configurar" no
+          header da ÁREA, não de uma aba. */}
       <JanaAreaHeader
         active="chat"
         businessName={janaContext?.businessName}
@@ -348,8 +343,6 @@ export default function Chat({
       <JanaConfigDrawer
         open={configAberto}
         onClose={() => setConfigAberto(false)}
-        config={config}
-        onAlternarAnalise={alternarAnalise}
       />
 
       {/* Master/detail interno — UI-0011 (sidebar single-pane) migrou conv

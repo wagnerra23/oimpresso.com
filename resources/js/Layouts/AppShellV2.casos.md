@@ -68,12 +68,14 @@ last_run: "2026-12-31"
 - **Persona:** qualquer pessoa que usa o sistema, de qualquer empresa.
 - **Aceite:** Dada a prop compartilhada `shell.voz_do_cliente` · Então ela é verdadeira para todo usuário logado com
   empresa na sessão, sem depender de pacote nem de permissão (ADR 0495, US-VOZDOCLIENTE-005) · Só é falsa sem empresa
-  ou com o módulo desinstalado (sem a rota `voz-do-cliente.sinal.store`) · O botão fica fixo no pé da barra lateral,
-  acima do usuário, em toda tela (na barra recolhida, só o ícone) · Com a barra lateral escondida (desktop), vira um
+  ou com o módulo desinstalado (sem a rota `voz-do-cliente.sinal.store`) · O botão é um megafone no rodapé da barra
+  lateral, ao lado do anel de uso da IA, em toda tela (na barra recolhida, em cima do avatar), com o nome na dica e para o
+  leitor de tela, e o número de novidades em cima · Com a barra lateral escondida (desktop), vira um
   ícone flutuante no canto inferior **esquerdo** · Nunca flutua no canto inferior direito, onde ficam as ações da tela.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-05`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-05`.
 - **Regressão que defende:** cliente sem caminho para reclamar. Até 2026-12-11 o botão dependia de pacote e de
   permissão, e em produção nenhuma empresa o via.
+- **Histórico:** até 2026-12-31 era uma linha "Reclamar ou sugerir" acima do usuário; virou megafone a pedido de [W].
 - **Histórico:** até 2026-12-11 o botão ficava à direita da topbar e, nas telas sem topbar, flutuava no canto
   inferior direito — em cima das opções da venda (ROTA LIVRE reclamou). Foi fixado na barra lateral.
 - **Histórico:** antes de 2026-12-11 o aceite exigia `vozdocliente_module` no pacote e `vozdocliente.reportar`;
@@ -230,8 +232,8 @@ last_run: "2026-12-31"
 
 ## UC-SHELL-38 · Configuração não é aba do lugar 🧪
 - **Aceite:** Dado uma tela marcada `fora` em `config/menu_novo.php` · Então ela não é aba nem está em "Mais" · E a busca a acha, o
-  lugar dela fica marcado no lado e o endereço abre como antes · E a faixa some quando sobra uma aba só. Na Jana ficam Conversa,
-  Painel, Alertas e Ações; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar.
+  lugar dela fica marcado no lado e o endereço abre como antes · E a faixa some quando sobra uma aba só. Na Jana fica só a Conversa,
+  sem faixa: Painel, Alertas e Ações abrem pela busca e pelo endereço; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-38`.
 
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)

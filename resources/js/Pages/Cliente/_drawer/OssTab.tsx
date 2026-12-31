@@ -72,6 +72,8 @@ export interface OssTabProps {
     delete_document?: boolean;
     edit_note?: boolean;
   };
+  /** UC-SEGU-41 — false: sem Extrato, Vendas, Pagamentos, Assinaturas nem Pontos (o servidor recusa essas leituras). */
+  verValores?: boolean;
   /**
    * G-17 (2026-12-16) — números do resumo do Extrato (vêm da linha do cliente na lista).
    * Ausente = zeros; a lista de lançamentos busca sozinha.
@@ -100,17 +102,22 @@ const SUB_TABS: Array<{ key: OssSubTabKey; label: string }> = [
   { key: 'auditoria', label: 'Auditoria' },
 ];
 
+const SEM_VALORES: OssSubTabKey[] = ['documents', 'persons', 'auditoria'];
+
 export default function OssTab({
   contact,
-  activeSubTab,
+  activeSubTab: pedida,
   onSubTabChange,
   onDocumentsCountChange,
   permissions = {},
+  verValores = true,
   resumo,
 }: OssTabProps) {
+  const abas = verValores ? SUB_TABS : SUB_TABS.filter((t) => SEM_VALORES.includes(t.key));
+  const activeSubTab = pedida && !abas.some((t) => t.key === pedida) ? 'documents' : pedida;
   // Estado interno = fallback quando OssTab roda sem controle externo. Quando o
   // pai passa `activeSubTab` (Index.tsx via chip header), ELE manda na renderização.
-  const [internalActive, setInternalActive] = useState<OssSubTabKey>('ledger');
+  const [internalActive, setInternalActive] = useState<OssSubTabKey>(verValores ? 'ledger' : 'documents');
   const active = activeSubTab ?? internalActive;
 
   const selectSubTab = (key: OssSubTabKey) => {
@@ -137,7 +144,7 @@ export default function OssTab({
         aria-label="Sub-abas operacionais"
         role="tablist"
       >
-        {SUB_TABS.map((t) => {
+        {abas.map((t) => {
           const isActive = active === t.key;
           return (
             <button

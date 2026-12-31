@@ -1618,7 +1618,7 @@ Decisão de [W] em 24/12/2026.
 
 > owner: — · priority: p0 · estimate: 2h · type: bug
 
-**Implementado em:** `Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php` · `Modules/Officeimpresso/Services/SituacaoPagamento.php`
+**Implementado em:** `Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php` · `Modules/Officeimpresso/Services/SituacaoPagamento.php` · `Modules/PaymentGateway/Services/CobrancaDoTesteComContrato.php` · `Modules/PaymentGateway/Jobs/CancelarCobrancaDoTesteJob.php` · `Modules/PaymentGateway/Console/Commands/TesteEContratoCommand.php`
 
 **Testado em:** `Modules/Officeimpresso/Tests/Feature/MensalidadeUmaCobrancaSoTest.php`
 
@@ -1629,6 +1629,8 @@ Decisão de [W] em 24/12/2026.
 **Aceite:**
 - [x] Com contrato ativo, pausado ou em atraso na empresa das mensalidades ou na operadora, achado pelo CNPJ, o comando do fim do teste pula o cliente e diz por quê. UC-EMP-29 e UC-EMP-31.
 - [x] Sem contrato, com contrato cancelado ou de outro CNPJ, nada muda. UC-EMP-30.
+- [x] O contrato que nasce depois da cobrança do teste cancela no banco a que está aberta; paga depois de cancelada vira pagamento sem destino; já paga não muda e a equipe é avisada (decisão [W] 2026-12-31). UC-EMP-32 a UC-EMP-37.
+- [x] `paymentgateway:teste-e-contrato` conta, sem mudar nada, os clientes com as duas. UC-EMP-38.
 
 ### Demais casos de cobrança recorrente — onde já estão
 

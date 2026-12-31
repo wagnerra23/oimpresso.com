@@ -74,11 +74,12 @@ export function artefatosNovos(p: Partial<PartesDoDono>): number {
   return (p.artefatos ?? []).filter((a) => a.novo).length;
 }
 
-export function estadoDaJana(p: Partial<PartesDoDono>): { ligado: boolean; texto: string } | null {
+/** `chamados`: quantos esperam a decisão do dono da plataforma no canal Chamados (UC-JUNICA-100). */
+export function estadoDaJana(p: Partial<PartesDoDono>, chamados = 0): { ligado: boolean; texto: string } | null {
   if (!chegou(p)) return null;
   if (p.emPausa) return { ligado: false, texto: 'Em pausa' };
   const n = (p.trabalhos ?? []).filter((t) => t.estado === 'trabalhando').length;
   // Sem nada andando, quem espera é a Jana: "Sem tarefas agora" ao lado de "Tarefas 142" dizia o contrário do botão.
-  if (n === 0) return { ligado: true, texto: totalParaDecidir(p) > 0 ? 'Esperando você' : 'Nada esperando você' };
+  if (n === 0) return { ligado: true, texto: totalParaDecidir(p) + chamados > 0 ? 'Esperando você' : 'Nada esperando você' };
   return { ligado: true, texto: n === 1 ? 'Trabalhando em 1 tarefa' : `Trabalhando em ${n} tarefas` };
 }

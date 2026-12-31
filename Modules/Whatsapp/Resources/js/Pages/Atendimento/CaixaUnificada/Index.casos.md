@@ -513,7 +513,7 @@ last_run: "2026-12-30"
 
 ## UC-CXU-57 · A conversa vira chamado
 - **Persona:** suporte que achou um defeito.
-- **Aceite:** Quando abro o chamado pela conversa · Então ele nasce com número e a situação aparece ao lado · O cliente só é avisado do fim se a empresa ligou, e depois que a versão com o conserto foi publicada.
+- **Aceite:** Quando abro o chamado pela conversa · Então ele nasce com número e a situação aparece ao lado · O cliente só é avisado do fim se a empresa ligou, e depois que a versão com o conserto foi publicada. Com o mesmo aviso ligado, a pergunta da equipe sai na conversa e a resposta volta para o chamado (UC-VOZ-43).
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-57 · …` e `tests/js/caixa-unificada-atendimento-completo.test.tsx`.
 - **Regressão que defende:** o atendente copiava o relato para outra tela.
 - **Status: 🧪** — MySQL local 2026-12-24.

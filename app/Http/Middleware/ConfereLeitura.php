@@ -30,16 +30,36 @@ final class ConfereLeitura
         'produtos' => ['product.view', 'product.create', 'sell.create', 'direct_sell.access', 'purchase.create'],
         'contatos' => ['customer.view', 'customer.view_own', 'supplier.view', 'supplier.view_own'],
         'leads' => ['crm.access_all_leads', 'crm.access_own_leads'],
+        'rascunhos' => ['draft.view_all', 'draft.view_own'],
+        'orcamentos' => ['quotation.view_all', 'quotation.view_own'],
+        // Papel e link da venda: abrem para quem tem qualquer tela de venda, entrega, devolução ou reparo.
+        'vendas' => ['sell.view', 'sell.create', 'sell.update', 'sell.payments', 'direct_sell.view', 'direct_sell.access', 'direct_sell.update',
+            'view_own_sell_only', 'view_commission_agent_sell', 'draft.view_all', 'draft.view_own', 'quotation.view_all', 'quotation.view_own',
+            'so.view_all', 'so.view_own', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping',
+            'access_sell_return', 'access_own_sell_return', 'repair.view', 'repair.view_own', 'repair.create', 'repair.update'],
+        // Quanto o contato deve, comprou e pagou. Ver o cadastro dele não basta: é o que separa o atendimento de quem vende ou cobra.
+        'devido' => ['sell.view', 'sell.create', 'sell.update', 'sell.payments', 'direct_sell.view', 'direct_sell.access', 'direct_sell.update',
+            'view_own_sell_only', 'view_commission_agent_sell', 'purchase.view', 'view_own_purchase', 'purchase.create', 'purchase.update',
+            'purchase.payments', 'account.access'],
     ];
 
     public function handle(Request $request, Closure $next, string $leitura): mixed
     {
-        $pessoa = $request->user();
-        if ($pessoa instanceof User && self::vale($pessoa) && ! $pessoa->canAny(self::LEITURAS[$leitura])) {
-            abort(403, 'Unauthorized action.');
-        }
+        self::exigir($request->user(), $leitura);
 
         return $next($request);
+    }
+
+    /** Para o endereço que serve duas listas e só sabe qual depois de ler o pedido. */
+    public static function exigir(mixed $pessoa, string $leitura): void
+    {
+        abort_unless(self::le($pessoa, $leitura), 403, 'Unauthorized action.');
+    }
+
+    /** Para a tela que abre do mesmo jeito e só deixa o valor de fora. */
+    public static function le(mixed $pessoa, string $leitura): bool
+    {
+        return ! $pessoa instanceof User || ! self::vale($pessoa) || $pessoa->canAny(self::LEITURAS[$leitura]);
     }
 
     /** A regra está ligada para esta pessoa? O usuário central do programa de mesa atende todas as empresas e fica de fora. */
