@@ -23,20 +23,20 @@
       "detail": {
         "coverage_pct": 94.3,
         "specs_total": 74,
-        "us_total": 1780,
+        "us_total": 1791,
         "anchor_coverage_pct": 94.3,
         "by_state": {
           "sem_campo": 80,
           "placeholder": 21,
-          "pendente": 592,
-          "parcial": 169,
-          "anchored_ok": 917,
+          "pendente": 587,
+          "parcial": 170,
+          "anchored_ok": 932,
           "anchored_dead": 1,
           "anchored_zombie": 0
         },
-        "fields_total": 1707,
+        "fields_total": 1718,
         "fields_placeholder": 21,
-        "fields_grammar_ok": 1058,
+        "fields_grammar_ok": 1057,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -45,7 +45,7 @@
         "req_teste_vermelho_total": 0,
         "req_sem_lane_total": 20,
         "behavior_known": false,
-        "servido_total": 47,
+        "servido_total": 46,
         "nao_servido_total": 186,
         "servido_ledger": true,
         "anchor_stale_on": false,
@@ -62,7 +62,7 @@
           "covers": 0
         },
         "v1_files": 12,
-        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object][object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
+        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object][object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
       },
       "stream": "SA"
     },
