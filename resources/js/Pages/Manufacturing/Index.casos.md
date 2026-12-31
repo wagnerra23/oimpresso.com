@@ -6,7 +6,7 @@ por_que: comportamento é durável — o contrato de teste nasce junto com a tel
 fonte: handoff "PROTÓTIPO OFICIAL - FABRICAÇÃO V1" §4.5 + §15.1 — os UC abaixo DERIVAM dele
 related_us: [US-MANU-004, US-MANU-008, US-MANU-009]
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
 
 > ℹ️ **`last_run` 2026-11-25 → 2026-12-14 (G-6): a tela mudou em 2026-11-26 só na forma (#11490).**
@@ -131,7 +131,7 @@ last_run: "2026-12-30"
 
 ## UC-OP-06 · O intervalo de datas aplica ao escolher, sem botão
 - **Persona:** Eliana (produção) — filtra o mês e quer ver a lista mudar, como já acontece com
-  Local e "Só finalizadas".
+  Loja e "Só finalizadas".
 - **Aceite:** Dado a lista de ordens · Quando escolho De **e** Até (datas completas) · Então a
   lista recarrega sozinha por partial reload (`only: productions, summary, kpis, filters`), sem clicar
   em nada. Só uma das duas preenchida **não** aplica; apagar as duas volta a lista inteira;
