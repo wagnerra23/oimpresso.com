@@ -76,6 +76,9 @@ Sidebar é **PRETA (dark-fixo)** nos dois temas — [UI-0023](../../../memory/re
 - 🚫 **Não** navegar do shell com `window.location` nem criar lista de rotas React. O caminho é
   `Lib/navegar-no-shell.ts` (UC-SHELL-10/11): tenta trocar só a página filha e, se a resposta não for
   Inertia, abre com carga completa.
+- 🚫 **Não** gravar nada no GET de uma tela do menu: o mouse parado no item já a pede (UC-SHELL-40). A que precisar gravar
+  ao abrir entra em `GRAVA_AO_ABRIR`, no mesmo arquivo. Quem escuta `router.on('before')` para segurar a saída ignora `visit.prefetch`.
+- 🚫 **Não** dar prazo nem chave escrita à mão ao menu que o navegador guarda (UC-SHELL-39): a chave é o conteúdo.
 - 🚫 **Não** criar uma tela "resumo" para o painel ao lado da conversa. A moldura ao lado
   (`?lado=1`, UC-SHELL-09) é a **mesma** rota e o mesmo controlador: o shell só deixa de desenhar o
   menu, a barra de cima, os painéis e os botões flutuantes. Funções, regras e testes são os da tela.

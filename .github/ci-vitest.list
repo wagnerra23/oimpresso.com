@@ -351,3 +351,5 @@ tests/js/campos-da-busca.test.tsx
 tests/js/visao-geral-analises.test.tsx
 # Comportamento React — Visão geral, trocar loja ou período recarrega tudo que depende deles (UC-DASH-27)
 tests/js/visao-geral-recarga-por-loja.test.tsx
+# Comportamento React — Menu: só desce quando muda e a tela vem antes do clique (UC-SHELL-39, UC-SHELL-40)
+tests/js/shell-adiantar.test.tsx

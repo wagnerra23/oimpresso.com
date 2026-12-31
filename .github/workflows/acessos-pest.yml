@@ -210,6 +210,7 @@ on:
       - 'database/factories/UserFactory.php'
       # App instalável do sistema inteiro: sem estes caminhos o teste nasceria mudo.
       - 'app/Support/Shell/AppInstalavel.php'
+      - 'app/Support/Shell/PropUmaVez.php'
       - 'public/app.webmanifest'
       - 'resources/views/layouts/partials/app-instalavel.blade.php'
       - 'resources/views/layouts/inertia.blade.php'
@@ -380,6 +381,7 @@ jobs:
               - 'database/factories/UserFactory.php'
               # App instalável do sistema inteiro: sem estes caminhos o teste nasceria mudo.
               - 'app/Support/Shell/AppInstalavel.php'
+              - 'app/Support/Shell/PropUmaVez.php'
               - 'public/app.webmanifest'
               - 'resources/views/layouts/partials/app-instalavel.blade.php'
               - 'resources/views/layouts/inertia.blade.php'

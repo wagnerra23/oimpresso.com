@@ -81,7 +81,7 @@ export function useRascunhoAoSair(registros: RegistroAberto[], conversaId: numbe
     window.addEventListener('beforeunload', aoFechar);
     const remover = router.on('before', (evento) => {
       const visita = evento.detail.visit;
-      if (String(visita.method).toLowerCase() !== 'get' || sabidos.current.length === 0) return;
+      if (String(visita.method).toLowerCase() !== 'get' || visita.prefetch || sabidos.current.length === 0) return;
       if (!saiDaConversa(new URL(String(visita.url), window.location.origin), atual.current.conversaId)) return;
       if (!window.confirm(frasePraSair(sabidos.current))) {
         evento.preventDefault();
