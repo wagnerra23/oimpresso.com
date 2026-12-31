@@ -6,20 +6,22 @@ namespace Modules\Financeiro\Console\Commands;
 
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Illuminate\Console\Command;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * US-FIN-092: o título do sistema antigo deixa de contar como recebimento de uma venda que não é a dele.
+ * US-FIN-092: o título do sistema antigo deixa de contar como pagamento de uma venda, compra ou despesa que não é a dele.
  *
- * Na carga de 2026-06-07 o `origem_id` do título recebeu a linha do arquivo, e não a venda. Quando o número coincide
- * com o id de uma venda da empresa, ela mostra como pago um dinheiro de anos antes dela.
+ * Na carga de 2026-06-07 o `origem_id` do título recebeu a linha do arquivo. Quando o número coincide com o id de uma
+ * venda da empresa, ela mostra como pago um dinheiro de anos antes dela. Vale também para a despesa antiga: a regra das
+ * telas soma os títulos de qualquer origem que tenham o número da venda.
  *
  *   (padrão)  simula: mostra o pago de cada venda antes e depois. Não grava nada.
  *   --apply   grava. Só depois da simulação aprovada (Regra Mestre de valor).
  *
- * Alvo: título da empresa com `legacy_id` (só o importado tem), origem `venda`, a receber, cujo `origem_id` é o id de
- * uma venda dela. O título passa a `origem = manual` sem `origem_id`, como o importador atual já grava. Valor, baixa,
+ * Alvo: título da empresa com `legacy_id` (só o importado tem) e origem venda, compra ou despesa, cujo `origem_id` é o id
+ * de uma dessas contas dela. O título passa a `origem = manual` sem `origem_id`, como o importador atual já grava. Valor, baixa,
  * situação e cliente não mudam, e a ligação antiga vai para `metadata.ligacao_desfeita`.
  *
  * Fica de fora, para olhar à mão, o título que pode ser mesmo da venda: mesmo cliente, ou com baixa de um pagamento
@@ -31,11 +33,14 @@ use Illuminate\Support\Facades\DB;
  */
 class SoltarTituloImportadoCommand extends Command
 {
+    /** origem do título => lado em que a regra das telas o soma */
+    private const LADOS = ['venda' => 'receber', 'compra' => 'pagar', 'despesa' => 'pagar'];
+
     protected $signature = 'financeiro:soltar-titulo-importado
         {--business= : business_id (obrigatório — Tier 0)}
         {--apply : grava (padrão: só simula)}';
 
-    protected $description = 'US-FIN-092: título importado deixa de contar como recebimento de venda alheia (simula por padrão)';
+    protected $description = 'US-FIN-092: título importado deixa de contar como pagamento de venda alheia (simula por padrão)';
 
     public function handle(PagamentoDaVendaPeloFinanceiro $regra): int
     {
@@ -60,7 +65,7 @@ class SoltarTituloImportadoCommand extends Command
         $vendas = $alvo->pluck('venda_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
         $nucleo = $this->pagoNaVenda($vendas);
         $antes = $regra->pagos($businessId, $nucleo);
-        $depois = $this->pagoPrevisto($businessId, $nucleo, $alvo->pluck('id')->all());
+        $depois = $this->pagoPrevisto($businessId, $nucleo, $alvo);
 
         $linhas = $this->linhas($alvo, $antes, $depois);
         $this->table(['venda', 'data', 'total', 'pago antes', 'pago depois', 'falta antes', 'falta depois', 'situação gravada', 'pelos pagamentos'], array_map(fn ($l) => [
@@ -70,9 +75,9 @@ class SoltarTituloImportadoCommand extends Command
 
         $this->line(sprintf('%d título(s) a soltar, em %d venda(s) · %d a conferir à mão, sem mudar', $alvo->count(), count($vendas), $aConferir->count()));
         $this->line('Pago somado — antes: '.self::reais(array_sum($antes)).' · depois: '.self::reais(array_sum($depois)));
-        $this->line(sprintf('Situação gravada diferente dos pagamentos: %d venda(s). Este comando não a altera.', count(array_filter($linhas, fn ($l) => $l['gravada'] !== $l['calculada']))));
+        $this->line(sprintf('Situação gravada diferente dos pagamentos: %d venda(s). Este comando não a altera.', count(array_filter($linhas, fn ($l) => $l['calculada'] !== '—' && $l['gravada'] !== $l['calculada']))));
         if ($aConferir->isNotEmpty()) {
-            $this->warn('A conferir (título · venda): '.$aConferir->map(fn ($t) => "{$t->id} · {$t->invoice_no}")->implode(', '));
+            $this->warn('A conferir (título · venda): '.$aConferir->map(fn ($t) => "{$t->id} · {$t->numero}")->implode(', '));
         }
         if (! $aplicar) {
             $this->line('Para gravar: repita com --apply, depois de aprovada a simulação.');
@@ -102,15 +107,15 @@ class SoltarTituloImportadoCommand extends Command
         return self::SUCCESS;
     }
 
-    /** Títulos importados cujo `origem_id` coincide com uma venda da mesma empresa. */
+    /** Títulos importados cujo `origem_id` coincide com uma venda, compra ou despesa da mesma empresa. */
     private function ligados(int $businessId): Collection
     {
         return DB::table('fin_titulos as t')
             ->join('transactions as v', fn ($j) => $j->on('v.id', '=', 't.origem_id')->on('v.business_id', '=', 't.business_id'))
             ->where('t.business_id', $businessId)->whereNotNull('t.legacy_id')->whereNull('t.deleted_at')
-            ->where('t.origem', 'venda')->where('t.tipo', 'receber')->where('v.type', 'sell')
+            ->where(self::doLadoCerto(...))->whereIn('v.type', ['sell', 'purchase', 'expense'])
             ->orderBy('v.transaction_date')->orderBy('t.id')
-            ->selectRaw('t.id, t.origem_id, t.metadata, v.id AS venda_id, v.invoice_no, v.transaction_date, v.final_total, v.payment_status,
+            ->selectRaw('t.id, t.origem, t.origem_id, t.metadata, v.id AS venda_id, v.type, v.status, COALESCE(NULLIF(v.invoice_no, \'\'), NULLIF(v.ref_no, \'\'), CONCAT(\'#\', v.id)) AS numero, v.transaction_date, v.final_total, v.payment_status,
                 (t.cliente_id IS NOT NULL AND t.cliente_id = v.contact_id) AS mesmo_cliente,
                 EXISTS (SELECT 1 FROM fin_titulo_baixas b JOIN transaction_payments tp ON tp.id = b.transaction_payment_id
                     WHERE b.titulo_id = t.id AND b.business_id = t.business_id AND tp.transaction_id = v.id) AS baixa_da_venda')
@@ -130,24 +135,26 @@ class SoltarTituloImportadoCommand extends Command
     }
 
     /**
-     * O pago depois, sem usar a regra das telas: o maior entre os pagamentos da venda e o que entrou nos títulos que ficam nela.
+     * O pago depois, sem usar a regra das telas: o maior entre os pagamentos da conta e o que entrou nos títulos que
+     * ficam nela. Na despesa os dois somam, porque o pago em Despesas não vira baixa (ADR 0482 D1).
      *
      * @param  array<int, int>  $nucleo
-     * @param  list<int>  $soltos
      * @return array<int, int>
      */
-    private function pagoPrevisto(int $businessId, array $nucleo, array $soltos): array
+    private function pagoPrevisto(int $businessId, array $nucleo, Collection $alvo): array
     {
         $noFinanceiro = DB::table('fin_titulos as t')->join('fin_titulo_baixas as b', fn ($j) => $j->on('b.titulo_id', '=', 't.id')->on('b.business_id', '=', 't.business_id'))
-            ->where('t.business_id', $businessId)->where('t.origem', 'venda')->where('t.tipo', 'receber')->whereNull('t.deleted_at')
-            ->whereIn('t.origem_id', array_keys($nucleo))->whereNotIn('t.id', $soltos)
+            ->where('t.business_id', $businessId)->where(self::doLadoCerto(...))->whereNull('t.deleted_at')
+            ->whereIn('t.origem_id', array_keys($nucleo))->whereNotIn('t.id', $alvo->pluck('id')->all())
             ->whereNotIn('b.meio_pagamento', ['compensacao', 'perda'])
             // Baixa de pagamento apagado na venda não é dinheiro.
             ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereExists(fn ($e) => $e->selectRaw('1')->from('transaction_payments as tp')
                 ->whereColumn('tp.id', 'b.transaction_payment_id')))
             ->groupBy('t.origem_id')->selectRaw('t.origem_id, SUM(b.valor_baixa) AS pago')->pluck('pago', 'origem_id');
+        $despesas = $alvo->where('type', 'expense')->pluck('venda_id')->flip();
         foreach ($noFinanceiro as $venda => $pago) {
-            $nucleo[(int) $venda] = max($nucleo[(int) $venda], self::centavos($pago));
+            $doNucleo = $nucleo[(int) $venda];
+            $nucleo[(int) $venda] = $despesas->has($venda) ? $doNucleo + self::centavos($pago) : max($doNucleo, self::centavos($pago));
         }
 
         return $nucleo;
@@ -165,13 +172,15 @@ class SoltarTituloImportadoCommand extends Command
             $total = self::centavos($t->final_total);
 
             return [
-                'numero' => (string) $t->invoice_no,
+                'numero' => (string) $t->numero,
                 'data' => substr((string) $t->transaction_date, 0, 10),
                 'total' => $total,
                 'antes' => $antes[$id],
                 'depois' => $depois[$id],
-                'gravada' => (string) $t->payment_status,
-                'calculada' => $depois[$id] >= $total ? 'paid' : ($depois[$id] > 0 ? 'partial' : 'due'),
+                'gravada' => (string) ($t->payment_status ?? '—'),
+                // Orçamento e rascunho não têm situação de pagamento.
+                'calculada' => $t->type === 'sell' && $t->status !== 'final' ? '—'
+                    : ($depois[$id] >= $total ? 'paid' : ($depois[$id] > 0 ? 'partial' : 'due')),
             ];
         })->all());
     }
@@ -181,7 +190,7 @@ class SoltarTituloImportadoCommand extends Command
     {
         $metadata = (array) json_decode((string) ($titulo->metadata ?? '{}'), true);
         $metadata['ligacao_desfeita'] = [
-            'origem' => 'venda',
+            'origem' => (string) $titulo->origem,
             'origem_id' => (int) $titulo->origem_id,
             'em' => now()->toIso8601String(),
             'por' => 'financeiro:soltar-titulo-importado',
@@ -189,8 +198,15 @@ class SoltarTituloImportadoCommand extends Command
         ];
 
         return DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $titulo->id)
-            ->where('origem', 'venda')->where('origem_id', $titulo->origem_id)->whereNotNull('legacy_id')
+            ->where('origem', $titulo->origem)->where('origem_id', $titulo->origem_id)->whereNotNull('legacy_id')
             ->update(['origem' => 'manual', 'origem_id' => null, 'metadata' => json_encode($metadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => now()]);
+    }
+
+    private static function doLadoCerto(Builder $q): void
+    {
+        foreach (self::LADOS as $origem => $tipo) {
+            $q->orWhere(fn (Builder $o) => $o->where('t.origem', $origem)->where('t.tipo', $tipo));
+        }
     }
 
     private static function centavos(mixed $valor): int

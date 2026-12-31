@@ -2503,9 +2503,9 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 **Aceite:**
 - [x] A gaveta da nota e a folha da OS não mostram título importado (UC-FNFE-97).
-- [ ] Contagem, por empresa, dos títulos importados cujo `origem_id` coincide com uma venda existente. O comando a dá na simulação.
+- [x] Contagem, por empresa, medida em produção em 2026-12-31, só leitura: empresa 1, 109 títulos (24 de venda e 85 de despesa); empresa 164, 1 título do mesmo cliente da venda, que fica para conferir à mão; empresa 199, nenhum. Não há colisão nova pela frente: o maior número da carga já ficou abaixo do próximo id de venda.
 - [x] Decisão [W] 2026-12-31: tirar a ligação falsa dos dados (`origem = 'manual'` e `origem_id` nulo, como o importador atual já grava), com simulação antes.
-- [x] Comando `financeiro:soltar-titulo-importado --business=N`: simula por padrão; com `--apply` grava, guarda a ligação antiga em `metadata.ligacao_desfeita` e desfaz tudo se a regra das telas não der o mesmo da simulação. Título do mesmo cliente da venda, ou com baixa de um pagamento dela, fica de fora para conferir à mão. Teste: `SoltarTituloImportadoContratoTest`.
+- [x] Comando `financeiro:soltar-titulo-importado --business=N`: simula por padrão; com `--apply` grava, guarda a ligação antiga em `metadata.ligacao_desfeita` e desfaz tudo se a regra das telas não der o mesmo da simulação. Pega também a despesa importada: a regra das telas soma títulos de qualquer origem com o número da venda, e uma conta a pagar antiga aparecia como recebimento. Título do mesmo cliente da venda, ou com baixa de um pagamento dela, fica de fora para conferir à mão. Teste: `SoltarTituloImportadoContratoTest`.
 - [ ] Simulação em produção aprovada pelo [W], depois `--apply`.
 - [ ] A situação gravada (`payment_status`) da venda marcada como paga sem pagamento: o comando lista e não altera.
 - [x] Multi-tenant Tier 0: `business_id` explícito (ADR 0093), com teste de outra empresa.

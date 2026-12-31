@@ -27,13 +27,13 @@ beforeEach(function () {
 });
 
 /** Título com uma baixa antiga, ligado à venda. `legado: false` é o título criado no próprio sistema. */
-function stiTitulo(int $biz, int $vendaId, float $valor, int $userId, bool $legado = true, ?int $cliente = null, ?int $pagamento = null): int
+function stiTitulo(int $biz, int $vendaId, float $valor, int $userId, bool $legado = true, ?int $cliente = null, ?int $pagamento = null, string $origem = 'venda'): int
 {
     $id = (int) DB::table('fin_titulos')->insertGetId([
         'business_id' => $biz, 'numero' => 'ZZ-STI-'.Str::random(10), 'legacy_id' => $legado ? 'ZZSTI'.Str::random(8) : null,
-        'tipo' => 'receber', 'status' => 'quitado', 'valor_total' => $valor, 'valor_aberto' => 0, 'moeda' => 'BRL',
+        'tipo' => $origem === 'venda' ? 'receber' : 'pagar', 'status' => 'quitado', 'valor_total' => $valor, 'valor_aberto' => 0, 'moeda' => 'BRL',
         'emissao' => '2016-04-01', 'vencimento' => '2016-04-20', 'competencia_mes' => '2016-04', 'cliente_id' => $cliente,
-        'origem' => 'venda', 'origem_id' => $vendaId, 'parcela_numero' => null, 'created_by' => $userId,
+        'origem' => $origem, 'origem_id' => $vendaId, 'parcela_numero' => null, 'created_by' => $userId,
         'metadata' => json_encode(['raw_csv_line' => $vendaId]), 'created_at' => now(), 'updated_at' => now(),
     ]);
     DB::table('fin_titulo_baixas')->insert(['business_id' => $biz, 'titulo_id' => $id, 'valor_baixa' => $valor, 'data_baixa' => '2016-04-27',
@@ -88,6 +88,24 @@ it('com --apply a venda deixa de herdar o recebimento e o título antigo fica in
     // O título da própria venda e a situação dela não mudam.
     expect(stiLinha((int) $doSistema['id']))->toBe($doSistema);
     expect($this->situacao($venda))->toBe('due');
+});
+
+it('solta também a despesa antiga que a venda contava como recebimento, e a despesa paga segue paga', function () {
+    $venda = $this->transacao('sell', 20);
+    $naVenda = stiTitulo($this->biz, (int) $venda->id, 333.33, $this->eu->id, origem: 'despesa');
+    $despesa = $this->transacao('expense', 80);
+    DB::table('transaction_payments')->insert(['business_id' => $this->biz, 'transaction_id' => $despesa->id, 'amount' => 50, 'method' => 'cash',
+        'paid_on' => now(), 'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    $naDespesa = stiTitulo($this->biz, (int) $despesa->id, 12.34, $this->eu->id, origem: 'despesa');
+    expect(stiPagoNaTela($this->biz, $venda, 0))->toBe(333.33)->and(stiPagoNaTela($this->biz, $despesa, 50))->toBe(62.34);
+
+    expect(Artisan::call('financeiro:soltar-titulo-importado', ['--business' => $this->biz, '--apply' => true]))->toBe(0);
+
+    expect(stiPagoNaTela($this->biz, $venda, 0))->toBe(0.0)->and(stiPagoNaTela($this->biz, $despesa, 50))->toBe(50.0);
+    foreach ([$naVenda, $naDespesa] as $id) {
+        expect(stiLinha($id)['origem'])->toBe('manual');
+        expect(json_decode((string) stiLinha($id)['metadata'], true)['ligacao_desfeita']['origem'])->toBe('despesa');
+    }
 });
 
 it('não toca no título que pode ser da venda nem no de outra empresa', function () {
