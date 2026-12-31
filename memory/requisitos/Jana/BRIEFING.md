@@ -34,7 +34,7 @@ Atualização manual em 2026-12-16 (o destilador não rodou desde 2026-10-14): a
 
 Atualização manual em 2026-12-30: na tela única, o botão Tarefas segue contando as decisões em aberto e ganhou uma bolinha quando o motor marcou alguma para hoje (UC-JUNICA-87). Os títulos repetidos de uma cobrança ficam num botão só, "Ver os N títulos", com a lista ao lado (UC-JUNICA-97).
 
-Atualização manual em 2026-12-30 (faixa do alto): com o menu por ramo, Memória, Metas, Conectar meu Claude e Jana Pro deixaram de ser abas e ficam em Ajustes da tela única; Decisões fica em Tarefas, e a mesa da equipe, no botão "Aprovar" da Equipe. As telas seguem abrindo pelo endereço e pela busca.
+Atualização manual em 2026-12-30 (faixa do alto): com o menu por ramo, Memória, Metas, Conectar meu Claude e Jana Pro deixaram de ser abas e ficam em Ajustes da tela única; Decisões fica em Tarefas, e a mesa da equipe, no botão "Aprovar" da Equipe. As telas seguem abrindo pelo endereço e pela busca. Desde 2026-12-31, com a lista de assuntos, Painel, Alertas e Ações também saíram: a Conversa fica sozinha, sem faixa.
 
 ## Proveniência (destilado de)
 
