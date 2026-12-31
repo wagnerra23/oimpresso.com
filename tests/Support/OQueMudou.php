@@ -11,7 +11,7 @@ namespace Tests\Support;
 final class OQueMudou
 {
     /** O teste, o apoio dele e a fila: mexeu neles, roda tudo. */
-    private const TUDO = '#^(tests/Support/(OutraPessoaAntes|FotoDoBanco|OQueMudou|WithSeededTenant)\.php|tests/Feature/Architecture/RotaQueGrava|tests/TestCase\.php|\.github/workflows/testes-que-avisam)#m';
+    private const TUDO = '#^(tests/Support/(OutraPessoaAntes|AbertasDeProposito|FotoDoBanco|OQueMudou|WithSeededTenant)\.php|tests/Feature/Architecture/RotaQueGrava|tests/TestCase\.php|\.github/workflows/testes-que-avisam)#m';
 
     private static function texto(): ?string
     {

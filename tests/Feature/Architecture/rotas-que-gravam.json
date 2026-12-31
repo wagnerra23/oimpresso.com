@@ -1207,6 +1207,30 @@
         "arquivo": "tests/Feature/Sells/JornadaLojaDeRoupaTest.php",
         "teste": "it UC-VREM-09 · loja de roupa: da grade à compra, venda, troca, remarcação e fechamento do caixa"
     },
+    "POST voz-do-cliente/sinal": {
+        "arquivo": "tests/Feature/VozDoCliente/ConversaContratoTest.php",
+        "teste": "UC-VOZ-37 o mesmo texto aberto é o mesmo chamado, e depois de concluído abre outro"
+    },
+    "POST voz-do-cliente/{id}/aceitar": {
+        "arquivo": "tests/Feature/VozDoCliente/ConversaContratoTest.php",
+        "teste": "UC-VOZ-34 concluir leva a tarefa junto, e desfazer o aceite só antes de alguém começar"
+    },
+    "POST voz-do-cliente/{id}/decidir": {
+        "arquivo": "tests/Feature/VozDoCliente/ConversaContratoTest.php",
+        "teste": "UC-VOZ-36 o canal Chamados da Jana: aprovar conclui, ajuste volta para quem faz, recusar avisa quem relatou"
+    },
+    "POST voz-do-cliente/{id}/fechar": {
+        "arquivo": "tests/Feature/VozDoCliente/ConversaContratoTest.php",
+        "teste": "UC-VOZ-34 concluir leva a tarefa junto, e desfazer o aceite só antes de alguém começar"
+    },
+    "POST voz-do-cliente/{id}/perguntar": {
+        "arquivo": "tests/Feature/VozDoCliente/ConversaContratoTest.php",
+        "teste": "UC-VOZ-29 a equipe pergunta, a pessoa responde, e o chamado não sai do lugar"
+    },
+    "POST voz-do-cliente/{id}/reabrir": {
+        "arquivo": "tests/Feature/VozDoCliente/ConversaContratoTest.php",
+        "teste": "UC-VOZ-34 concluir leva a tarefa junto, e desfazer o aceite só antes de alguém começar"
+    },
     "POST warranties": {
         "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
         "teste": "it UC-PCADAP-22 · drawer de garantia cria e edita; a lista devolve o prazo cru pro drawer; a do vizinho não muda [T0]"
