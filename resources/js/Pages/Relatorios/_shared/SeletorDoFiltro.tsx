@@ -16,7 +16,7 @@ type Props = {
 
 export function SeletorDoFiltro({ rotulo, todos, opcoes, valor, escolher }: Props) {
   return (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
+    <CampoFiltro rotulo={rotulo} largura={valor ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={valor || TODOS} onValueChange={v => escolher(v === TODOS ? '' : v)}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>

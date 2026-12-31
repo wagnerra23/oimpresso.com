@@ -70,6 +70,7 @@ test('impressão', async ({ page }) => {
   await page.setViewportSize({ width: 1050, height: 740 });
   for (const [n, r] of TELAS.filter(([n]) => n !== '02-contagem')) {
     await abrir(page, r);
+    await page.waitForTimeout(300);
     await page.pdf({ path: `${PASTA}/imp-${n}.pdf`, preferCSSPageSize: true, printBackground: true });
   }
 });

@@ -131,6 +131,16 @@ class PreviaRelatoriosSeeder extends Seeder
             }
             $daLoja = array_values(array_filter($mesas, fn (int $m, int $k) => $lojas[$k % 2] === (int) $v->location_id, ARRAY_FILTER_USE_BOTH));
             DB::table('transactions')->where('id', $v->id)->update(['res_table_id' => $daLoja[$i % 3], 'res_waiter_id' => $gente[$i % 2], 'discount_type' => 'percentage', 'discount_amount' => $i % 5 === 0 ? 10 : 0]);
+            if ($i % 5 === 0) {
+                // 10% sobre a venda: o imposto, o total e o que foi pago acompanham.
+                $antes = DB::table('transactions')->where('id', $v->id)->first(['total_before_tax', 'tax_id', 'final_total']);
+                $liquido = round((float) $antes->total_before_tax * .9, 2);
+                $imposto = round($liquido * (float) DB::table('tax_rates')->where('id', $antes->tax_id)->value('amount') / 100, 2);
+                DB::table('transactions')->where('id', $v->id)->update(['tax_amount' => $imposto, 'final_total' => $liquido + $imposto]);
+                foreach (DB::table('transaction_payments')->where('transaction_id', $v->id)->get(['id', 'amount']) as $pago) {
+                    DB::table('transaction_payments')->where('id', $pago->id)->update(['amount' => round((float) $pago->amount * ($liquido + $imposto) / (float) $antes->final_total, 2)]);
+                }
+            }
             DB::table('transaction_sell_lines')->where('transaction_id', $v->id)->update(['res_service_staff_id' => $gente[$i % 2]]);
         }
         // Devolução em algumas vendas, com a peça voltando para o mesmo lote.

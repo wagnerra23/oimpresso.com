@@ -216,11 +216,17 @@ function FechamentoCaixaIndex({ caixa, contagem, fechar_url, historico_url, moed
               </table>
             </Quadro>
           ) : null}
-          {caixa.observacao ? (
-            <Quadro titulo="Observação do fechamento" contrato="observacao">
-              <p className="whitespace-pre-line border-t px-[10px] py-2 text-[12.5px] max-sm:px-1.5">{caixa.observacao}</p>
-            </Quadro>
-          ) : null}
+          {/* Ao lado das cédulas, na tela e no papel: sem isto a folha saía com metade em branco. */}
+          <Stack gap={4} className="min-w-0">
+            {caixa.observacao ? (
+              <Quadro titulo="Observação do fechamento" contrato="observacao">
+                <p className="whitespace-pre-line border-t px-[10px] py-2 text-[12.5px] max-sm:px-1.5">{caixa.observacao}</p>
+              </Quadro>
+            ) : null}
+            {caixa.marcas.length > 0 ? <Quadro titulo="Por marca" contrato="marcas">{itens(caixa.marcas, 'Marca', false, true)}</Quadro> : null}
+            {caixa.tipos_de_servico && caixa.tipos_de_servico.length > 0
+              ? <Quadro titulo="Por tipo de serviço" contrato="tipos-de-servico">{itens(caixa.tipos_de_servico, 'Tipo', false, false)}</Quadro> : null}
+          </Stack>
         </div>
 
         <Quadro titulo="Produtos vendidos" contrato="produtos">
@@ -238,12 +244,6 @@ function FechamentoCaixaIndex({ caixa, contagem, fechar_url, historico_url, moed
             </table>
           ) : null}
         </Quadro>
-
-        <div className="grid items-start gap-4 lg:grid-cols-2 print:grid-cols-2">
-          {caixa.marcas.length > 0 ? <Quadro titulo="Por marca" contrato="marcas">{itens(caixa.marcas, 'Marca', false, true)}</Quadro> : null}
-          {caixa.tipos_de_servico && caixa.tipos_de_servico.length > 0
-            ? <Quadro titulo="Por tipo de serviço" contrato="tipos-de-servico">{itens(caixa.tipos_de_servico, 'Tipo', false, false)}</Quadro> : null}
-        </div>
       </Stack>
     </>
   );

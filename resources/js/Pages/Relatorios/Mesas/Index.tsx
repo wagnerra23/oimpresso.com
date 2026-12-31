@@ -52,7 +52,7 @@ function MesasIndex({ linhas, periodo, paginacao, filtros, locais, moeda }: Prop
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
-          <CampoFiltro rotulo="Local" largura="w-52">
+          <CampoFiltro rotulo="Local" largura={filtros.location_id ? 'w-52' : 'w-52 print:hidden'}>
             <Select value={filtros.location_id || TODOS} onValueChange={v => navegar({ location_id: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>
               <SelectContent>

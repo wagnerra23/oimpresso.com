@@ -15,6 +15,7 @@ import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { SeletorDoFiltro } from '../_shared/SeletorDoFiltro';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { DicaDeRolagem } from '../_shared/DicaDeRolagem';
 
 type Filtros = { location_id: string; start_date: string; end_date: string; q: string };
 type Linha = { id: number; data: string; ref: string; local: string; tipo: string; total: number | null; recuperado: number | null; motivo: string; por: string };
@@ -112,6 +113,7 @@ function AjustesIndex({ totais, por_motivo, linhas, ve_lista, abre_ajuste, pagin
 
         {ve_lista ? (
           <>
+            <DicaDeRolagem />
             <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
               <table className="w-full text-[12.5px]">
                 <caption className="sr-only">Ajustes de estoque, página {paginacao.atual}</caption>
@@ -119,9 +121,10 @@ function AjustesIndex({ totais, por_motivo, linhas, ve_lista, abre_ajuste, pagin
                   <tr>
                     <th scope="col" className={`${th} text-left`}>Data</th>
                     <th scope="col" className={`${th} text-left`}>Ref.</th>
+                    {totais ? <th scope="col" className={`${th} text-right sm:hidden`}>Total</th> : null}
                     <th scope="col" className={`${th} text-left`}>Local</th>
                     <th scope="col" className={`${th} text-left`}>Tipo</th>
-                    {totais ? <th scope="col" className={`${th} text-right`}>Total</th> : null}
+                    {totais ? <th scope="col" className={`${th} text-right max-sm:hidden`}>Total</th> : null}
                     {totais ? <th scope="col" className={`${th} text-right`}>Recuperado</th> : null}
                     <th scope="col" className={`${th} text-left`}>Motivo</th>
                     <th scope="col" className={`${th} text-left`}>Lançado por</th>
@@ -138,9 +141,11 @@ function AjustesIndex({ totais, por_motivo, linhas, ve_lista, abre_ajuste, pagin
                           ? <button type="button" className="text-primary underline-offset-2 hover:underline" title={`Ver o ajuste ${l.ref}`} onClick={() => setAberto(l.id)}>{l.ref || 'Ver'}</button>
                           : l.ref}
                       </td>
+                      {/* No celular o total vem junto do documento; no computador, depois do tipo. */}
+                      {totais ? <td className={`${num} sm:hidden`}>{dinheiro(l.total)}</td> : null}
                       <td className={`${td} min-w-24`}>{l.local}</td>
                       <td className={td}>{l.tipo}</td>
-                      {totais ? <td className={num}>{dinheiro(l.total)}</td> : null}
+                      {totais ? <td className={`${num} max-sm:hidden`}>{dinheiro(l.total)}</td> : null}
                       {totais ? <td className={num}>{dinheiro(l.recuperado)}</td> : null}
                       <td className={`${td} min-w-64`}>{l.motivo}</td>
                       <td className={`${td} min-w-32`}>{l.por}</td>

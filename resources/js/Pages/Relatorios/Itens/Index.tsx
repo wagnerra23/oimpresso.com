@@ -16,6 +16,7 @@ import { RelatoriosTotalDoPeriodo } from '../_shared/RelatoriosTotalDoPeriodo';
 import { SeletorDeFabricacao, SeletorDoFiltro } from '../_shared/SeletorDoFiltro';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { DicaDeRolagem } from '../_shared/DicaDeRolagem';
 
 type Opcao = { id: number; nome: string };
 type Filtros = {
@@ -59,11 +60,12 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
       preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'total_periodo', 'paginacao', 'filtros'],
     });
 
-  const th = 'px-[8px] py-[7px] font-semibold';
-  const td = 'px-[8px] py-[5px]';
+  const th = 'px-[8px] py-[7px] font-semibold max-sm:px-1.5';
+  const td = 'px-[8px] py-[5px] max-sm:px-1.5';
   const num = `${td} text-right font-mono text-xs tabular-nums whitespace-nowrap`;
-  const miudo = 'block text-[11px] text-muted-foreground';
-  const colunas = ve_custo ? 9 : 8;
+  /** Embaixo do principal na tela; na mesma linha no papel, para caber mais por folha. */
+  const miudo = 'block text-[11px] text-muted-foreground print:inline print:before:content-["_·_"]';
+  const colunas = ve_custo ? 10 : 9;
 
   return (
     <>
@@ -82,20 +84,25 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
         </Inline>
 
         <Inline justify="between" align="center" wrap gap={2}>
-          <Deferred data="total_periodo" fallback={<RelatoriosTotalDoPeriodo rotulo="Total das saídas" valor={null} />}>
-            <RelatoriosTotalDoPeriodo rotulo="Total das saídas" valor={dinheiro(total_periodo ?? 0)} dica={ve_custo ? 'Vendas a preço de venda e as outras saídas a custo, em todas as páginas' : 'Só as vendas, em todas as páginas'} />
-          </Deferred>
+          {/* A folha com parte da lista soma só as linhas que estão nela, no pé. */}
+          <div className={paginacao.ultima > 1 ? 'print:hidden' : undefined}>
+            <Deferred data="total_periodo" fallback={<RelatoriosTotalDoPeriodo rotulo="Total das saídas" valor={null} />}>
+              <RelatoriosTotalDoPeriodo rotulo="Total das saídas" valor={dinheiro(total_periodo ?? 0)} dica={ve_custo ? 'Vendas a preço de venda e as outras saídas a custo, em todas as páginas' : 'Só as vendas, em todas as páginas'} />
+            </Deferred>
+          </div>
           <RelatoriosAcoes url={URL} filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
 
+        <DicaDeRolagem />
         <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Itens, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={`${th} text-left`}>Produto</th>
+                <th scope="col" className={`${th} text-right sm:hidden`}>Saiu</th>
                 <th scope="col" className={`${th} text-left`}>Compra</th>
                 <th scope="col" className={`${th} text-left`}>Fornecedor</th>
                 {ve_custo ? <th scope="col" className={`${th} text-right`}>Preço de compra</th> : null}
@@ -111,10 +118,12 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
                 <LinhaVazia colSpan={colunas} texto="Nenhum item saiu no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.compra}-${l.saida}-${l.sku}-${i}`} className="border-t align-top">
-                  <td className={`${td} min-w-44`}>
+                  <td className={`${td} min-w-44 max-sm:min-w-24`}>
                     {l.produto}<span className={miudo}>{l.sku}</span>
                     {l.descricao ? <span className={miudo}>{l.descricao}</span> : null}
                   </td>
+                  {/* No celular, quanto saiu e por quanto vem junto do nome; no computador, no fim da linha. */}
+                  <td className={`${num} sm:hidden`}>{dinheiro(l.subtotal)}<span className={miudo}>{qtd(l.quantidade, l.unidade)}</span></td>
                   <td className={`${td} whitespace-nowrap`}>
                     {l.compra_id
                       ? <a href={`/purchases/${l.compra_id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a compra ${l.compra}`}>{l.compra}</a>
@@ -140,7 +149,9 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={colunas - 3} className={`${th} text-left`}>Total desta página</th>
+                <th scope="row" className={`${th} text-left`}>Total desta página</th>
+                <td className={`${num} sm:hidden`}>{dinheiro(rodape.subtotal)}</td>
+                <td colSpan={colunas - 5} />
                 <td className={num}>{rodape.por_unidade.map(r => qtd(r.quantidade, r.unidade)).join(', ') || '0'}</td>
                 <td />
                 <td className={num} data-testid="rit-rodape-subtotal">{dinheiro(rodape.subtotal)}</td>

@@ -18,6 +18,7 @@ import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { SeletorDeFabricacao, SeletorDoFiltro } from '../_shared/SeletorDoFiltro';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { DicaDeRolagem } from '../_shared/DicaDeRolagem';
 
 type Opcao = { id: number; nome: string };
 type Faixa = { valor: string; nome: string };
@@ -33,15 +34,18 @@ type Linha = {
 /** A partir de quantos dias o lote ganha o selo de "vence em". */
 const AVISO_EM_DIAS = 30;
 
+/** No celular o selo desce para baixo da data, e a coluna cabe na tela. */
+const selo = 'ml-2 align-middle text-[10.5px] max-sm:ml-0 max-sm:flex max-sm:w-fit';
+
 /** Selo com texto (não só cor) para vencido e para o que vence em até 30 dias. */
 function SeloDaValidade({ dias }: { dias: number | null }) {
   if (dias === null || dias > AVISO_EM_DIAS) return null;
   if (dias < 0) {
     const n = Math.abs(dias);
-    return <Badge variant="danger" className="ml-2 align-middle text-[10.5px]">vencido há {n} {n === 1 ? 'dia' : 'dias'}</Badge>;
+    return <Badge variant="danger" className={selo}>vencido há {n} {n === 1 ? 'dia' : 'dias'}</Badge>;
   }
-  if (dias === 0) return <Badge variant="danger" className="ml-2 align-middle text-[10.5px]">vence hoje</Badge>;
-  return <Badge variant="warning" className="ml-2 align-middle text-[10.5px]">vence em {dias} {dias === 1 ? 'dia' : 'dias'}</Badge>;
+  if (dias === 0) return <Badge variant="danger" className={selo}>vence hoje</Badge>;
+  return <Badge variant="warning" className={selo}>vence em {dias} {dias === 1 ? 'dia' : 'dias'}</Badge>;
 }
 type Props = {
   linhas: Linha[];
@@ -72,7 +76,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
+    <CampoFiltro rotulo={rotulo} largura={filtros[campo] ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v, ...(campo === 'category_id' ? { sub_category_id: '' } : {}) })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -83,7 +87,9 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
     </CampoFiltro>
   );
 
-  const th = 'px-[10px] py-[7px] text-left font-semibold';
+  const th = 'px-[10px] py-[7px] text-left font-semibold max-sm:px-1.5';
+  const td = 'px-[10px] py-[5px] max-sm:px-1.5';
+  const num = `${td} text-right font-mono text-xs tabular-nums whitespace-nowrap`;
 
   return (
     <>
@@ -99,7 +105,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
           {mostra_fabricacao ? <SeletorDeFabricacao valor={filtros.only_mfg_products} escolher={only_mfg_products => navegar({ only_mfg_products })} /> : null}
-          <CampoFiltro rotulo="Ver estoque" largura="w-52">
+          <CampoFiltro rotulo="Ver estoque" largura={filtros.exp_date_filter ? 'w-52' : 'w-52 print:hidden'}>
             <Select value={filtros.exp_date_filter || TODOS} onValueChange={v => navegar({ exp_date_filter: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Ver estoque"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -117,17 +123,18 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
 
         <EstadoDaConsulta {...consulta} />
 
+        <DicaDeRolagem />
         <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Validade de estoque, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={th}>Produto</th>
-                <th scope="col" className={th}>SKU</th>
-                <th scope="col" className={th}>Local</th>
-                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Saldo</th>
-                <th scope="col" className={th}>Lote</th>
+                <th scope="col" className={`${th} max-sm:hidden`}>SKU</th>
+                <th scope="col" className={`${th} max-sm:hidden`}>Local</th>
+                <th scope="col" className={`${th.replace('text-left', 'text-right')}`}>Saldo</th>
                 <th scope="col" className={th}>Validade</th>
+                <th scope="col" className={th}>Lote</th>
                 <th scope="col" className={th}>Fabricação</th>
               </tr>
             </thead>
@@ -136,20 +143,22 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
                 <LinhaVazia colSpan={7} texto="Nenhum lote com saldo." dica="Tire algum filtro ou escolha outra faixa de validade." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${l.validade}-${i}`} className={l.dias_para_vencer !== null && l.dias_para_vencer < 0 ? 'border-t bg-destructive/10' : 'border-t'}>
-                  <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
-                  <td className="min-w-24 px-[10px] py-[5px]">{l.local}</td>
-                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.saldo, l.unidade)}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.lote}</td>
-                  <td className="px-[10px] py-[5px] whitespace-nowrap" data-testid="rvl-validade">{l.validade}<SeloDaValidade dias={l.dias_para_vencer} /></td>
-                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.fabricacao === '--' ? '—' : l.fabricacao}</td>
+                  {/* No celular o local vai embaixo do nome (que já traz o SKU), e o saldo e a validade ficam à vista. */}
+                  <td className={`${td} min-w-48 max-sm:min-w-28`}>{l.produto}<span className="block text-[11px] text-muted-foreground sm:hidden">{l.local}</span></td>
+                  <td className={`${td} font-mono text-xs whitespace-nowrap max-sm:hidden`}>{l.sku}</td>
+                  <td className={`${td} min-w-24 max-sm:hidden`}>{l.local}</td>
+                  <td className={num}>{qtd(l.saldo, l.unidade)}</td>
+                  <td className={`${td} whitespace-nowrap`} data-testid="rvl-validade">{l.validade}<SeloDaValidade dias={l.dias_para_vencer} /></td>
+                  <td className={`${td} font-mono text-xs whitespace-nowrap`}>{l.lote}</td>
+                  <td className={`${td} whitespace-nowrap`}>{l.fabricacao === '--' ? '—' : l.fabricacao}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={3} className="px-[10px] py-[7px] text-left">Total desta página</th>
-                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums" data-testid="rvl-rodape-saldo">
+                <th scope="row" className={th}>Total desta página</th>
+                <td colSpan={2} className="max-sm:hidden" />
+                <td className={num} data-testid="rvl-rodape-saldo">
                   {rodape.por_unidade.map(r => qtd(r.saldo, r.unidade)).join(', ') || '0'}
                 </td>
                 <td colSpan={3} />

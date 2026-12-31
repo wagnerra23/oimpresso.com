@@ -17,6 +17,7 @@ import { VariantesAtendentes } from '../_shared/VariantesAtendentes';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { DicaDeRolagem } from '../_shared/DicaDeRolagem';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { service_staff_id: string; location_id: string; start_date: string; end_date: string };
@@ -52,7 +53,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: 'service_staff_id' | 'location_id') => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
+    <CampoFiltro rotulo={rotulo} largura={filtros[campo] ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -63,8 +64,9 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
     </CampoFiltro>
   );
 
-  const th = 'px-[10px] py-[7px] font-semibold';
-  const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
+  const th = 'px-[10px] py-[7px] font-semibold max-sm:px-1.5';
+  const td = 'px-[10px] py-[5px] max-sm:px-1.5';
+  const num = `${td} text-right font-mono text-xs tabular-nums whitespace-nowrap`;
 
   return (
     <>
@@ -86,6 +88,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
 
         <EstadoDaConsulta {...consulta} />
 
+        <DicaDeRolagem />
         <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Itens vendidos por atendente, página {paginacao.atual}</caption>
@@ -93,43 +96,48 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
               <tr>
                 <th scope="col" className={`${th} text-left`}>Data</th>
                 <th scope="col" className={`${th} text-left`}>Venda</th>
-                <th scope="col" className={`${th} text-left`}>Atendente</th>
+                <th scope="col" className={`${th} text-left max-sm:hidden`}>Atendente</th>
                 <th scope="col" className={`${th} text-left`}>Produto</th>
+                <th scope="col" className={`${th} text-right sm:hidden`}>Total</th>
                 <th scope="col" className={`${th} text-right`}>Qtd.</th>
                 <th scope="col" className={`${th} text-right`}>Preço</th>
                 <th scope="col" className={`${th} text-right`}>Desconto</th>
                 <th scope="col" className={`${th} text-right`}>Imposto</th>
                 <th scope="col" className={`${th} text-right whitespace-nowrap`}>Preço c/ imposto</th>
-                <th scope="col" className={`${th} text-right`}>Total</th>
+                <th scope="col" className={`${th} text-right max-sm:hidden`}>Total</th>
               </tr>
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <LinhaVazia colSpan={10} texto="Nenhum item vendido por atendente no período." />
+                <LinhaVazia colSpan={11} texto="Nenhum item vendido por atendente no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${i}`} className="border-t">
-                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs"><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
-                  <td className="min-w-28 px-[10px] py-[5px]">{l.atendente}</td>
-                  <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
+                  <td className={`${td} whitespace-nowrap`}>{l.data}</td>
+                  <td className={`${td} font-mono text-xs`}><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
+                  <td className={`${td} min-w-28 max-sm:hidden`}>{l.atendente}</td>
+                  {/* No celular o atendente vai em cima do produto, com o total ao lado. */}
+                  <td className={`${td} min-w-48 max-sm:min-w-24`}><span className="block font-medium sm:hidden">{l.atendente}</span>{l.produto}</td>
+                  <td className={`${num} sm:hidden`}>{dinheiro(l.total)}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>
                   <td className={num}>{dinheiro(l.preco)}</td>
                   <td className={num}>{dinheiro(l.desconto)}</td>
                   <td className={num}>{dinheiro(l.imposto)}</td>
                   <td className={num}>{dinheiro(l.preco_com_imposto)}</td>
-                  <td className={num}>{dinheiro(l.total)}</td>
+                  <td className={`${num} max-sm:hidden`}>{dinheiro(l.total)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={4} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                <th scope="row" colSpan={3} className={`${th} text-left`}>Total desta página</th>
+                <td className="max-sm:hidden" />
+                <td className={`${num} sm:hidden`}>{dinheiro(rodape.total)}</td>
                 <td className={num}>{rodape.por_unidade.map(r => qtd(r.quantidade, r.unidade)).join(', ') || '0'}</td>
                 <td className={num}>{dinheiro(rodape.preco)}</td>
                 <td className={num}>{dinheiro(rodape.desconto)}</td>
                 <td className={num}>{dinheiro(rodape.imposto)}</td>
                 <td className={num}>{dinheiro(rodape.preco_com_imposto)}</td>
-                <td className={num} data-testid="ria-rodape-total">{dinheiro(rodape.total)}</td>
+                <td className={`${num} max-sm:hidden`} data-testid="ria-rodape-total">{dinheiro(rodape.total)}</td>
               </tr>
             </tfoot>
           </table>
