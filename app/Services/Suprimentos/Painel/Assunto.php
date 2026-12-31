@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * empresa, que nasce desligada, e diz o que mostra (`colunas`, `linhas`, `numeros`) e o que faz (`campos`, `gravar`,
  * `acoes`, `agir`). O controller confere empresa, filial, permissão e tipo de cada campo antes de chamar.
  *
- * Tipos de coluna: texto, qtd, dinheiro, custo (só com `view_purchase_price`), pct, data, selo ([texto, tom]),
+ * Tipos de coluna: texto, qtd, dinheiro, custo (só com `view_purchase_price`), total (de uma compra: também quem paga), pct, data, selo ([texto, tom]),
  * conversa ([celular, texto]: abre o WhatsApp com o texto pronto, e quem envia é a pessoa), abrir ([rótulo, endereço]: outra tela).
  * Tipos de campo: texto, area, numero, dinheiro, data, hora, escolha, produto, fornecedor, cliente, local, sim, itens.
  */

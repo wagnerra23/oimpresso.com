@@ -138,7 +138,7 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
     /** @param string $canal por onde pediram o cancelamento (`app` ou `tela`): fica no log da cobrança */
     public function cancelar(int $businessId, int $cobrancaId, string $motivo = 'Cancelada pelo app', ?int $userId = null, string $canal = 'app'): void
     {
-        $cobranca = $this->cobranca($businessId, $cobrancaId);
+        $cobranca = $this->cobranca($businessId, $cobrancaId, true);
         if ($cobranca->getAttribute('status') === 'paga') {
             throw new FalhaCobranca('nao_cancelavel', 'Cobrança já paga não pode ser cancelada.');
         }
@@ -149,10 +149,14 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
             $this->gateway->cancelar($cobranca, $motivo);
         } catch (CobrancaJaPagaException $e) {
             throw new FalhaCobranca('nao_cancelavel', 'Cobrança já paga não pode ser cancelada.', $e);
+        } catch (EmissaoSemRespostaException $e) {
+            throw new FalhaCobranca('provedor_indisponivel', 'Este pedido ainda está sem resposta do banco. Tente de novo em alguns minutos.', $e);
         } catch (PaymentGatewayException $e) {
-            throw new FalhaCobranca('provedor_indisponivel', $e instanceof GatewayUnavailableException && $e->recusado()
-                ? 'O banco recusou o cancelamento. A cobrança continua valendo.'
-                : 'O banco não respondeu. Tente de novo em instantes.', $e);
+            throw new FalhaCobranca('provedor_indisponivel', match (true) {
+                $e instanceof GatewayUnavailableException && $e->recusado() => 'O banco recusou o cancelamento. A cobrança continua valendo.',
+                $e->getCode() >= 400 && $e->getCode() < 500 => 'O banco não aceitou o pedido. A chave do banco pode ter mudado: confira no painel do banco.',
+                default => 'O banco não respondeu. Tente de novo em instantes.',
+            }, $e);
         }
 
         // Quem cancelou e por quê (UC-COB-15). O motivo é texto do usuário: fica no log da
@@ -161,16 +165,16 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
             ->performedOn($cobranca)
             ->causedBy($userId !== null ? \App\User::query()->find($userId) : null)
             ->withProperties(['motivo' => $motivo, 'canal' => $canal])
-            ->log('cancelada'); // a empresa vem da cobrança (ActivityCauserKindObserver)
+            ->log($cobranca->getAttribute('status') === 'erro' ? 'conferida: não existe no banco' : 'cancelada'); // a empresa vem da cobrança (ActivityCauserKindObserver)
     }
 
-    private function cobranca(int $businessId, int $cobrancaId): Cobranca
+    /** `$comSemResposta`: o cartão cujo pedido ficou sem resposta também se cancela, depois de conferido no banco. */
+    private function cobranca(int $businessId, int $cobrancaId, bool $comSemResposta = false): Cobranca
     {
         $c = Cobranca::query()->withoutGlobalScopes() // SUPERADMIN: API sem sessão; business_id explícito abaixo.
             ->where('business_id', $businessId)
-            ->where('status', '!=', 'erro')
             ->find($cobrancaId);
-        if (! $c) {
+        if (! $c || ($c->getAttribute('status') === 'erro' && ! ($comSemResposta && CobrancaVivaDaDivida::podeEstarViva($c)))) {
             throw new FalhaCobranca('nao_encontrado', 'Cobrança não encontrada.');
         }
 

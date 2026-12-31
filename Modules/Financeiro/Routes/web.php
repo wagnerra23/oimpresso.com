@@ -223,7 +223,7 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // US-RB-062 — "Enviar ao cliente": 2ª via por WhatsApp ou e-mail, pelo drawer.
         Route::post('/cobranca/{id}/enviar', [CobrancaController::class, 'enviar'])
             ->whereNumber('id')->name('cobranca.enviar');
-        // UC-COB-33 e 34 — consultar e cancelar o boleto direto no banco, pelo detalhe.
+        // UC-COB-26, 33 e 34 — consultar o boleto do C6 e cancelar qualquer cobrança direto no banco, pelo detalhe.
         Route::post('/cobranca/{id}/consultar-no-banco', [CobrancaNoBancoController::class, 'consultar'])
             ->whereNumber('id')->name('cobranca.consultar-no-banco');
         Route::post('/cobranca/{id}/cancelar-no-banco', [CobrancaNoBancoController::class, 'cancelar'])

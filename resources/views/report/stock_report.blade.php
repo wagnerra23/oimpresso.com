@@ -61,7 +61,7 @@
             @endcomponent
         </div>
     </div>
-    @can('view_product_stock_value')
+    @if(app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque())
     <div class="row">
         <div class="col-md-12">
             @component('components.widget', ['class' => 'box-solid'])
@@ -82,7 +82,7 @@
             @endcomponent
         </div>
     </div>
-    @endcan
+    @endif
     <div class="row">
         <div class="col-md-12">
             @component('components.widget', ['class' => 'box-solid'])

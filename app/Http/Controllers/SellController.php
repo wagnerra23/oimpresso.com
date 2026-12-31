@@ -45,6 +45,9 @@ class SellController extends Controller
 {
     use \App\Http\Controllers\Concerns\OpcoesReparo;
 
+    /** O que o detalhe da venda abre. Compra, ajuste e transferência têm a tela deles, com a permissão deles (UC-EST-94). */
+    private const ABRE_NA_VENDA = ['sell', 'sales_order', 'sell_return'];
+
     /**
      * All Utils instance.
      */
@@ -1004,6 +1007,15 @@ class SellController extends Controller
             }
         }
 
+        // US-FIN-117: o que veio do Financeiro, com o que foi desfeito de lá, tem linha e nome próprios.
+        $doFinanceiro = fn ($q) => $q->from('cash_register_transactions as o')->whereNotNull('o.fin_baixa_id')
+            ->where(fn ($w) => $w->whereColumn('o.id', 'crt.id')->orWhereColumn('o.id', 'crt.desfaz_linha_id'))->selectRaw('1');
+        $recebidoNoFinanceiro = $m2(\DB::table('cash_register_transactions as crt')->where('crt.cash_register_id', $reg->id)->whereExists($doFinanceiro)
+            ->whereIn('crt.transaction_type', ['sell', 'refund'])->selectRaw("SUM(IF(crt.transaction_type = 'sell', crt.amount, -1 * crt.amount)) as v")->value('v'));
+        // [nome, nome quando o valor é negativo]: o pagamento desfeito volta com o sinal trocado.
+        $nomeFinanceiro = ['sell' => ['Recebido no Financeiro', 'Recebido no Financeiro'], 'expense' => ['Pago no Financeiro', 'Pagamento desfeito no Financeiro'],
+            'refund' => ['Recebimento desfeito no Financeiro', 'Recebimento desfeito no Financeiro']];
+
         $tipos = ['initial' => 'Abertura', 'sell' => 'Venda', 'expense' => 'Despesa', 'refund' => 'Devolução', 'sangria' => 'Sangria', 'suprimento' => 'Suprimento'];
         $movimentos = \DB::table('cash_register_transactions as crt')
             ->join('cash_registers as cr', 'cr.id', '=', 'crt.cash_register_id')
@@ -1014,14 +1026,18 @@ class SellController extends Controller
             ->where('cr.id', $reg->id)
             ->orderBy('crt.id', 'desc')
             ->limit(200)
-            ->get(['crt.id', 'crt.created_at', 'crt.transaction_type', 'crt.pay_method', 'crt.type', 'crt.amount', 'crt.transaction_id', 't.invoice_no'])
+            ->select(['crt.id', 'crt.created_at', 'crt.transaction_type', 'crt.pay_method', 'crt.type', 'crt.amount', 'crt.transaction_id', 't.invoice_no'])
+            ->selectRaw('EXISTS(SELECT 1 FROM cash_register_transactions o WHERE o.fin_baixa_id IS NOT NULL AND (o.id = crt.id OR o.id = crt.desfaz_linha_id)) as do_financeiro')
+            ->get()
             ->map(fn ($r) => [
                 'id' => (int) $r->id,
                 'hora' => $r->created_at ? \Carbon::parse($r->created_at)->format('H:i') : '',
                 'tipo' => (string) $r->transaction_type,
-                'tipoLabel' => $r->transaction_id === null && in_array($r->transaction_type, ['sell', 'refund'], true)
+                'tipoLabel' => $r->do_financeiro
+                    ? $nomeFinanceiro[$r->transaction_type][$r->amount < 0 ? 1 : 0]
+                    : ($r->transaction_id === null && in_array($r->transaction_type, ['sell', 'refund'], true)
                     ? ($r->transaction_type === 'sell' ? 'Vale, sinal ou crédito' : 'Devolução de vale, sinal ou crédito')
-                    : ($tipos[$r->transaction_type] ?? (string) $r->transaction_type),
+                    : ($tipos[$r->transaction_type] ?? (string) $r->transaction_type)),
                 'formaLabel' => $rotulo($r->pay_method),
                 'sentido' => (string) $r->type, // credit = entra · debit = sai
                 'valor' => $m2($r->amount),
@@ -1035,7 +1051,8 @@ class SellController extends Controller
             'local' => $d->location_name,
             'trocoInicial' => $m2($d->cash_in_hand),
             'totalVendas' => $m2($d->total_sale),
-            'semVenda' => $m2($d->total_sem_venda),
+            'semVenda' => $m2((float) $d->total_sem_venda - $recebidoNoFinanceiro),
+            'doFinanceiro' => $recebidoNoFinanceiro,
             // UC-VLOJ-800: o pé da tabela é a soma das linhas (totalVendas já vem sem a devolução, e ela saía duas vezes).
             'somaVendas' => $m2(array_sum(array_column($porForma, 'vendas'))),
             'somaDevolucoes' => $m2(array_sum(array_column($porForma, 'devolucoes'))),
@@ -2995,6 +3012,7 @@ class SellController extends Controller
                             ->pluck('name', 'id');
         $query = Transaction::where('business_id', $business_id)
                     ->where('id', $id)
+                    ->whereIn('type', self::ABRE_NA_VENDA)
                     ->with(['contact', 'delivery_person_user', 'sell_lines' => function ($q) {
                         $q->whereNull('parent_sell_line_id');
                     }, 'sell_lines.product', 'sell_lines.product.unit', 'sell_lines.product.second_unit', 'sell_lines.variations', 'sell_lines.variations.product_variation', 'payment_lines', 'sell_lines.modifiers', 'sell_lines.lot_details', 'tax', 'sell_lines.sub_unit', 'table', 'service_staff', 'sell_lines.service_staff', 'types_of_service', 'sell_lines.warranties', 'media']);

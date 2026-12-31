@@ -17,6 +17,8 @@ export interface Campo {
   padrao?: unknown;
   dica?: string;
   opcoes?: { id: number | string; texto: string }[];
+  /** Só em 'pares': o que vem depois da caixa. Com '%', a tela soma e diz se fecha em 100. */
+  sufixo?: string;
 }
 
 export function CampoDaRotina({ campo, valor, onChange }: { campo: Campo; valor: unknown; onChange: (v: unknown) => void }) {
@@ -109,20 +111,29 @@ function Item({ id, texto, marcado, onChange }: { id: string; texto: string; mar
 }
 
 function Pares({ campo, valor, onChange }: { campo: Campo; valor: Record<string, string>; onChange: (v: unknown) => void }) {
+  const opcoes = campo.opcoes ?? [];
+  const soma = opcoes.reduce((s, o) => s + (Number(valor[o.id]) || 0), 0);
+  const fecha = Math.abs(soma - 100) < 0.005;
   return (
     <Stack asChild gap={2} className="col-span-full">
       <fieldset>
         <legend className="mb-1 text-sm font-medium">{campo.rotulo}</legend>
-        {(campo.opcoes ?? []).length === 0 && <span className="text-sm text-muted-foreground">Nada cadastrado ainda.</span>}
+        {opcoes.length === 0 && <span className="text-sm text-muted-foreground">Nada cadastrado ainda.</span>}
         <Stack gap={1} className="max-h-80 overflow-y-auto">
-          {campo.opcoes?.map((o) => (
-            <Inline key={o.id} justify="between" gap={3} className="text-sm">
-              <label htmlFor={`rot-${campo.nome}-${o.id}`}>{o.texto}</label>
-              <Input id={`rot-${campo.nome}-${o.id}`} type="number" step="0.01" min="0" className="h-8 w-32 text-right" value={valor[o.id] ?? ''}
+          {opcoes.map((o) => (
+            <Inline key={o.id} justify="between" align="center" gap={3} className="w-full max-w-xl text-sm">
+              <label htmlFor={`rot-${campo.nome}-${o.id}`} className="min-w-0 flex-1">{o.texto}</label>
+              <Input id={`rot-${campo.nome}-${o.id}`} type="number" step="0.01" min="0" className="h-8 w-32 shrink-0 text-right" value={valor[o.id] ?? ''}
                 onChange={(e) => onChange({ ...valor, [o.id]: e.target.value })} />
+              {campo.sufixo && <span className="w-4 shrink-0 text-muted-foreground" aria-hidden>{campo.sufixo}</span>}
             </Inline>
           ))}
         </Stack>
+        {campo.sufixo === '%' && opcoes.length > 0 && (
+          <p className={`text-sm ${fecha ? 'text-muted-foreground' : 'text-warning-fg'}`} role="status">
+            Soma: {soma.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%{fecha ? '.' : '. Precisa fechar em 100%.'}
+          </p>
+        )}
       </fieldset>
     </Stack>
   );

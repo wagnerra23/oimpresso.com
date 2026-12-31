@@ -23,6 +23,8 @@ export interface PaymentRow {
   ref_no: string | null;
   transaction_id: number | null;
   transaction_type: 'sell' | 'purchase' | 'opening_balance' | 'expense' | null;
+  /** Pagamento de compra, e a pessoa pode ver compras. Quem decide é o servidor. */
+  abre_compra?: boolean;
   cheque_number: string | null;
   card_transaction_number: string | null;
   bank_account_number: string | null; // PII — backend já mascara
@@ -217,9 +219,17 @@ export default function PaymentsTab({ contactId, payments: paymentsProp, canView
                     {!p.transaction_type && '—'}
                   </td>
                   <td className="px-4 py-2.5 text-right">
-                    {canViewSell && p.transaction_id && (
+                    {/* Saldo de abertura, despesa e devolução não têm tela aqui: sem botão (UC-CSHW-05). */}
+                    {canViewSell && p.transaction_id && p.transaction_type === 'sell' && (
                       <Button variant="ghost" size="sm" asChild>
                         <Link href={`/sells/${p.transaction_id}`} aria-label={`Ver venda ${p.invoice_no}`}>
+                          <ExternalLink size={14} />
+                        </Link>
+                      </Button>
+                    )}
+                    {p.abre_compra && p.transaction_id && (
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link href={`/purchases/${p.transaction_id}`} aria-label={`Ver compra ${p.ref_no ?? p.transaction_id}`}>
                           <ExternalLink size={14} />
                         </Link>
                       </Button>

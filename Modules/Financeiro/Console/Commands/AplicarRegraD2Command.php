@@ -7,6 +7,7 @@ namespace Modules\Financeiro\Console\Commands;
 use App\Tenancy\ContextoEmpresa;
 use App\Transaction;
 use Illuminate\Console\Command;
+use Modules\Financeiro\Services\Recursos\PagasSemConta;
 use Modules\Financeiro\Services\RegrasDreDaEmpresa;
 use Modules\Financeiro\Services\Simulacao\SimuladorRegrasDre;
 use Modules\Financeiro\Services\TituloAutoService;
@@ -21,7 +22,8 @@ use Modules\Financeiro\Services\TituloAutoService;
  *   --desligar  desliga a chave (as próximas vendas pagas voltam a cancelar o título); o que já foi
  *               regularizado fica como está.
  *
- * O conjunto de transações é o MESMO do financeiro:simular-regras-dre (SimuladorRegrasDre::transacoesD2).
+ * O conjunto de transações é o MESMO do financeiro:simular-regras-dre (SimuladorRegrasDre::transacoesD2), menos as que um
+ * fechamento de caixa lançado já conta: essas ficam como estão, e a tabela diz quantas são.
  * Valores saem só no terminal.
  */
 class AplicarRegraD2Command extends Command
@@ -72,6 +74,9 @@ class AplicarRegraD2Command extends Command
         $falhas = 0;
         foreach (SimuladorRegrasDre::meses($de, $ate) as $mes) {
             $txs = $contexto->comEmpresa($businessId, fn () => $simulador->transacoesD2($businessId, $mes));
+            // O fechamento do caixa lançado já conta estas na DRE: com conta própria, a venda entraria duas vezes (US-FIN-115).
+            $noCaixa = PagasSemConta::noCaixaLancado($businessId, $txs->pluck('id')->map(fn ($id) => (int) $id)->all());
+            $txs = $txs->reject(fn (object $t) => in_array((int) $t->id, $noCaixa, true));
             $vendas = $txs->where('type', 'sell');
             $compras = $txs->where('type', 'purchase');
 
@@ -92,10 +97,11 @@ class AplicarRegraD2Command extends Command
                 number_format((float) $vendas->sum('final_total'), 2, ',', '.'),
                 $compras->count(),
                 number_format((float) $compras->sum('final_total'), 2, ',', '.'),
+                count($noCaixa),
             ];
         }
 
-        $this->table(['mês', 'vendas pagas', 'valor das vendas', 'compras pagas', 'valor das compras'], $linhas);
+        $this->table(['mês', 'vendas pagas', 'valor das vendas', 'compras pagas', 'valor das compras', 'já no caixa lançado, ficam como estão'], $linhas);
 
         if (! $aplicar) {
             $this->line('Para aplicar (liga a chave e regulariza): repita com --apply no lugar de --dry-run.');

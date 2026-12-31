@@ -66,4 +66,9 @@ it('UC-NFTR-98 · o simulador da tela mostra 2027 e não muda preço nem custo',
     expect($r['muda'])->toBeTrue()->and($r['pago_hoje'])->toEqual(1000)->and($r['margem_hoje'])->not->toBeNull()
         ->and($r['sobra_no_mesmo_preco'])->toBeGreaterThan(0)
         ->and((array) DB::table('variations')->where('id', $p->variationId())->first())->toBe($antes);
+
+    // UC-EST-95: a sobra e a margem dizem o custo; a prévia do imposto continua.
+    app(App\Services\Suprimentos\RegrasDeSuprimentos::class)->definir((int) $biz, 'custo_so_para_quem_ve', true);
+    $semCusto = $this->getJson("/nfe-brasil/tributacao/simular?product_id={$p->productId}&quantidade=1&valor_unitario=1000&uf_destino=SC")->assertOk();
+    expect($semCusto->json('reforma'))->toBeNull()->and($semCusto->json('tributos'))->not->toBeEmpty();
 });
