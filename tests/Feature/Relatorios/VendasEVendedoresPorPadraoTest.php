@@ -290,6 +290,14 @@ test('UC-COM-07 valor — as quatro listas do vendedor batem com a conta direta 
     $vendas = $lista('/sells', ['created_by' => $vendedor->id], $colunasVenda, 0);
     expect(array_map(fn ($l) => [vppNumero($l['final_total']), vppNumero($l['total_paid']), vppNumero($l['total_remaining'])], $vendas))->toBe([[300.0, 150.0, 150.0]]);
     expect($vendas[0]['DT_RowAttr']['data-href'])->toMatch('/\/sells\/\d+$/');
+    // UC-COM-11: a lista diz qual venda teve devolução, o mesmo dado do sinal da clássica.
+    expect((int) $vendas[0]['return_exists'])->toBe(0);
+    $devolvida = (int) \Illuminate\Support\Str::afterLast($vendas[0]['DT_RowAttr']['data-href'], '/');
+    $devolucao = DB::table('transactions')->insertGetId(['business_id' => $this->business->id, 'location_id' => $loja, 'type' => 'sell_return', 'status' => 'final', 'payment_status' => 'due', 'return_parent_id' => $devolvida,
+        'transaction_date' => '2031-06-20 09:00:00', 'final_total' => 1, 'total_before_tax' => 1, 'invoice_no' => 'VPP-CN', 'created_by' => $vendedor->id, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $comDevolucao = $lista('/sells', ['created_by' => $vendedor->id], $colunasVenda, 0)[0];
+    expect((int) $comDevolucao['return_exists'])->toBe(1)->and($comDevolucao['invoice_no'])->toContain(__('lang_v1.some_qty_returned_from_sell'));
+    DB::table('transactions')->where('id', $devolucao)->delete(); // o resto do teste confere os totais sem ela
 
     $comissao = $lista('/sells', ['commission_agent' => $vendedor->id], $colunasVenda, 0);
     expect(array_map(fn ($l) => vppNumero($l['final_total']), $comissao))->toBe([80.0]);

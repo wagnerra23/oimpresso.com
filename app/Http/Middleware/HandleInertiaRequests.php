@@ -149,10 +149,10 @@ class HandleInertiaRequests extends Middleware
             'shell' => [
                 // Menu lazy: só computa quando a página precisa
                 'menu'    => fn () => $user ? $menus->build($request) : [],
-                // Menu por ramo (ADR 0511): nulo com a chave da empresa desligada. `menu` segue igual, porque
-                // telas leem abas e permissões dele e o menu anterior fica a um clique.
+                // Menu por ramo (ADR 0511): nulo só na empresa que a equipe devolveu ao anterior (ADR 0515). `menu` segue
+                // igual, porque as telas leem abas e permissões dele.
                 'menu_novo' => fn () => $user ? $menus->porRamo($request) : null,
-                // Situação da chave, só para quem pode ligar (o superadmin, também dentro da conta que ele abriu).
+                // O menu novo está valendo aqui? Só para quem pode trocar (o superadmin, também dentro da conta que ele abriu).
                 'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
                     ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
                     : null,
@@ -562,6 +562,26 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Os números que o menu por ramo mostra ao lado do lugar, também na tela antiga (ADR 0511).
+     *
+     * @return array{jana: int, atendimento: int}
+     */
+    public function numerosDoMenu(Request $request, int $businessId): array
+    {
+        return ['jana' => $this->decisoesEsperando($request), 'atendimento' => $this->conversasNaoLidas($businessId)];
+    }
+
+    /** Mensagens não lidas do Atendimento, só desta empresa; 0 sem o módulo Whatsapp (schema da ADR 0135). */
+    protected function conversasNaoLidas(int $businessId): int
+    {
+        try {
+            return (int) \DB::table('conversations')->where('business_id', $businessId)->sum('unread_count');
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
      * Counts reais pros atalhos da Sidebar (US-WA-083).
      *
      * Retorna 3 inteiros pra UI render badge no `SidebarShortcuts`:
@@ -580,18 +600,7 @@ class HandleInertiaRequests extends Middleware
      */
     protected function sidebarCounts(int $businessId, int $userId): array
     {
-        $counts = ['atendimento' => 0, 'tarefas' => 0, 'chat' => 0];
-
-        try {
-            // Atendimento: soma unread de Conversations omnichannel.
-            // Schema novo (ADR 0135) — `conversations` table.
-            // Se módulo Whatsapp não instalado (sem tabela), try/catch vira 0.
-            $counts['atendimento'] = (int) \DB::table('conversations')
-                ->where('business_id', $businessId)
-                ->sum('unread_count');
-        } catch (\Throwable $e) {
-            // Tabela ausente / módulo desinstalado — fica 0.
-        }
+        $counts = ['atendimento' => $this->conversasNaoLidas($businessId), 'tarefas' => 0, 'chat' => 0];
 
         try {
             // Tarefas: mapping user_id → actor.slug → tasks.owner.

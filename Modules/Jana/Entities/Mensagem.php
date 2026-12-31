@@ -27,8 +27,8 @@ class Mensagem extends Model
     /** @var array<string, string> `motor`: fontes, redigido_por e para_ia da resposta do motor (UC-MOTOR-417) */
     protected $casts = ['motor' => 'array'];
 
-    /** A tela da conversa não usa: não vai ao navegador. */
-    protected $hidden = ['motor', 'falhou'];
+    /** A tela da conversa não usa: não vai ao navegador. Os tokens são custo de IA (UC-JPERM-04). */
+    protected $hidden = ['motor', 'falhou', 'tokens_in', 'tokens_out'];
 
     public const UPDATED_AT = null;
 

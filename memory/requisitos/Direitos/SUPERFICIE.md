@@ -27,6 +27,7 @@ module: Direitos
 ## Middleware
 
 - [DireitosLiberado.php](../../../Modules/Direitos/Http/Middleware/DireitosLiberado.php)
+- [MenuParaQuemEntrou.php](../../../Modules/Direitos/Http/Middleware/MenuParaQuemEntrou.php)
 
 ## Services
 

@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
 // Mesmo rótulo de filtro e mesma barra de período (Dia/Semana/Mês + De/Até) da família Relatórios.
+import { AvisoSoAsProprias } from '../../Relatorios/_shared/AvisoSoAsProprias';
 import { CampoFiltro } from '../../Relatorios/_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../../Relatorios/_shared/PeriodoRelatorio';
 import { RelatoriosAcoes } from '../../Relatorios/_shared/RelatoriosAcoes';
@@ -27,6 +28,7 @@ type Props = {
   moeda: { simbolo: string; casas: number };
   /** Ausente = servidor antigo: o bloco de regras não aparece. */
   regras?: Regras;
+  so_as_proprias?: boolean;
   pode_mudar_regras?: boolean;
 };
 type Venda = { total_sell_exc_tax: number; total_sell_return_exc_tax: number; total_sell: number };
@@ -64,7 +66,7 @@ function Filtro({ rotulo, todos, opcoes, valor, mudar }: { rotulo: string; todos
   );
 }
 
-function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, moeda, regras, pode_mudar_regras }: Props) {
+function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, moeda, regras, pode_mudar_regras, so_as_proprias }: Props) {
   const [vendedor, setVendedor] = useState('');
   const [local, setLocal] = useState('');
   const [inicio, setInicio] = useState(periodo.inicio);
@@ -116,8 +118,9 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
         <PageHeader title="Comissão por vendedor" subtitle="Vendas, devoluções, comissão e despesas do período" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
+        <AvisoSoAsProprias ligado={so_as_proprias} />
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
-          <Filtro rotulo="Vendedor" todos="Todos os usuários" opcoes={vendedores} valor={vendedor} mudar={setVendedor} />
+          <Filtro rotulo="Vendedor" todos={so_as_proprias ? 'Eu e minha equipe' : 'Todos os usuários'} opcoes={vendedores} valor={vendedor} mudar={setVendedor} />
           <Filtro rotulo="Loja" todos="Todas as lojas" opcoes={locais} valor={local} mudar={setLocal} />
           <PeriodoRelatorio inicio={inicio} fim={fim} onChange={(i, f) => { setInicio(i); setFim(f); }} aceitaVazio />
         </Inline>

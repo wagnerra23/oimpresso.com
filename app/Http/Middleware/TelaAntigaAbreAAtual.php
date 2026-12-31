@@ -15,8 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Tela antiga ou repetida abre a atual (`config/menu_novo.php`, `antigas` · ADR 0511).
  *
- * Só na empresa com o menu por ramo ligado, só em abertura de página, e depois de a tela antiga responder: quem não
- * podia abri-la continua barrado por ela, e quem não tem a atual no menu fica na antiga. `?classico=1` abre a antiga.
+ * Só onde vale o menu por ramo, só em abertura de página, e depois de a tela antiga responder: quem não
+ * podia abri-la continua barrado por ela, e quem não tem a atual no menu fica na antiga.
+ * Link que pede a tela clássica (`?classico` ou `?legacy`, os dois nomes que as telas usam, com ou sem valor) abre a antiga.
  */
 class TelaAntigaAbreAAtual
 {
@@ -25,7 +26,7 @@ class TelaAntigaAbreAAtual
         $resposta = $next($request);
 
         $antiga = '/'.trim($request->path(), '/');
-        if (! $request->isMethod('GET') || ! isset(config('menu_novo.antigas')[$antiga]) || $request->boolean('classico')) {
+        if (! $request->isMethod('GET') || ! isset(config('menu_novo.antigas')[$antiga]) || $request->hasAny(['classico', 'legacy'])) {
             return $resposta;
         }
         $visita = $request->hasHeader('X-Inertia');

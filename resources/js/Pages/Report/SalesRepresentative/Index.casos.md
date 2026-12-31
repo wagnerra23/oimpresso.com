@@ -110,6 +110,30 @@ last_run: "2026-12-31"
 - **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
+## UC-COM-10 · Totais só da pessoa e da equipe, quando a empresa liga a regra · `must` `[T0]` `[valor]`
+- **Aceite:** Dado a regra de UC-RVP-09 ligada · Então o filtro só oferece a pessoa e a equipe · E vendas, devoluções (pela venda devolvida) e despesas somam só as delas ·
+  E a comissão de outra pessoa é recusada · E quem abre todas as despesas continua vendo o total delas.
+- **Origem:** achado do avaliador na leitura do segundo pacote dos relatórios (2026-12-28). Nasce desligada: ligar é decisão de cada empresa, com o sim de [W].
+- **Teste:** `tests/Feature/Relatorios/SoAsPropriasNosRelatoriosTest.php` e `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-11 · A lista mostra a venda que teve devolução · `should`
+- **Medido antes:** a clássica põe um sinal ao lado do número da venda com devolução; a tela nova não punha (visto em 2026-12-31).
+- **Aceite:** Dado uma venda com devolução nas listas de vendas · Então o número leva o sinal "Venda com devolução", e no arquivo sai "(com devolução)".
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx` e `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-12 · A aba já aberta não esvazia a lista · `should`
+- **Medido antes:** clicar de novo em "Vendas adicionadas" deixava "Nenhuma venda no período", com vendas no total (visto nas fotos de 2026-12-31).
+- **Aceite:** Dado a lista carregada · Quando clico na aba que já está aberta · Então as linhas continuam.
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-13 · No celular, o total vem logo depois da venda · `should`
+- **Aceite:** Dado uma tela de 360 · Então data, documento e total aparecem sem arrastar, na linha e no total da página.
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## Backlog
 - [BACKLOG] Travar o vendedor no usuário logado quando ele não for gestor — decisão [W] (a Blade não faz).
 - [BACKLOG] Comissão pela regra, com o valor a pagar (pedido de 2026-10-27, US-COMM-016) `[V0]` — Dado um vendedor com vendas no mês, itens com regra de produto de 2% e um item sem regra · Quando abro o relatório do mês · Então ele mostra o total a pagar ao vendedor pela regra da US-COMM-015 e o detalhe por venda e item: base, regra aplicada e comissão; o item sem regra aparece com zero, e o detalhe sai em CSV. Fica atrás da flag `SELLS_COMISSAO_POR_REGRA`; com ela desligada o relatório não muda. O número é calculado na leitura: congelar o que foi pago e estornar são das US-COMM-002 e 003. **Depende do [W]:** nos modelos de Fluxos dele (UC-FLX-05), a comissão nasce no faturamento, lançada sobre o valor faturado; a US-COMM-015 calcula sobre o preço sem imposto, e este caso calcula na leitura. Qual base e qual momento valem é decisão dele. Pedido da CyberStudio, que hoje calcula a comissão à mão a partir do relatório de produtos vendidos.

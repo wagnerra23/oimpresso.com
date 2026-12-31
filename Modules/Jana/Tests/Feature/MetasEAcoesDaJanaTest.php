@@ -3,13 +3,19 @@
 declare(strict_types=1);
 
 use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Modules\Jana\Entities\AcaoAprovacao;
 use Modules\Jana\Entities\Meta;
 use Modules\Jana\Entities\MetaFonte;
 use Modules\Jana\Services\AcaoHitlService;
 use Spatie\Permission\Models\Permission;
 
-uses(Tests\TestCase::class);
+// Abrir a tela única cria a conversa do dia; sem desfazer, ela sobra para os outros testes da empresa 98.
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+afterEach(function () {
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+});
 
 /**
  * Metas (ao lado da conversa, `TelaUnica.casos.md`) e ações sugeridas (`Acoes.casos.md`) da Jana.

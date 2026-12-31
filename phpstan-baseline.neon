@@ -14445,31 +14445,7 @@ parameters:
 			path: app/Http/Controllers/BusinessLocationController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:getCloseRegister\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/CashRegisterController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:getRegisterDetails\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/CashRegisterController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/CashRegisterController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:postCloseRegister\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\RedirectResponse\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Http/Controllers/CashRegisterController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\CashRegisterController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/CashRegisterController.php

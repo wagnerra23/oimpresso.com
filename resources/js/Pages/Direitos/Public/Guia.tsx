@@ -4,12 +4,13 @@
 //   stories: US-DIREITOS-001, US-DIREITOS-002 (UC-DRG-01..03)
 //   permissao: pública (sem login, sem pacote)
 //
-// Guia "Meus direitos com fibromialgia" + checklist (gratuitos · ADR 0461). Fora do AppShellV2: abre para
-// associada, paciente e público. As respostas do checklist ficam só no navegador — nada é enviado nem
+// Guia "Meus direitos com fibromialgia" + checklist (gratuitos · ADR 0461). Fora do AppShellV2 para associada, paciente
+// e público; quem entrou no sistema abre pelo menu e segue dentro dele. As respostas do checklist ficam só no navegador — nada é enviado nem
 // guardado; a regra é a mesma do servidor (ChecklistDireitos), espelhada em _components/checklist.ts.
 import { Head } from '@inertiajs/react';
-import { useState } from 'react';
+import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { BookOpen, ExternalLink, ListChecks, Scale } from 'lucide-react';
+import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
 import { Inline, Stack } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
@@ -24,8 +25,14 @@ interface Props {
   aviso: string;
   versao: { guia: string; checklist: string };
   premium: boolean;
+  /** A pessoa entrou no sistema: a página abre dentro dele, com o menu. */
+  no_sistema?: boolean;
 }
 
+/** Só quem está no sistema carrega o menu; a página pública segue leve. */
+const Sistema = lazy(() => import('@/Layouts/AppShellV2'));
+
+const RESUMO = 'O que diz a lei, os caminhos no INSS e os documentos de cada pedido. Responda o checklist para ver o que pode se aplicar a você.';
 const CARTAO = 'rounded-lg border border-border bg-card p-4';
 const ROTULO = 'text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground';
 
@@ -66,29 +73,38 @@ function SimNao({ pergunta, valor, onChange }: { pergunta: Pergunta; valor: bool
   );
 }
 
-export default function Guia({ secoes, perguntas, direitos, links, aviso, versao, premium }: Props) {
+export default function Guia({ secoes, perguntas, direitos, links, aviso, versao, premium, no_sistema = false }: Props) {
   const [respostas, setRespostas] = useState<Respostas>({});
   const aplicaveis = avaliar(direitos, respostas);
   const respondidas = Object.values(respostas).filter((v) => v !== undefined).length;
   const tituloDaSecao = (chave: string) => secoes.find((s) => s.chave === chave)?.titulo ?? '';
 
+  const dossie = premium && (
+    <Button asChild variant="outline" className="self-start">
+      <a href="/meus-direitos">Abrir o dossiê dos pacientes</a>
+    </Button>
+  );
+  // Dentro do sistema o menu já está na tela: o cabeçalho é o das outras telas, e o `<main>` é o do shell.
+  const Corpo = no_sistema ? 'div' : 'main';
+
   return (
-    <div className="min-h-screen bg-background text-foreground" data-screen-label="Meus direitos">
+    <div className={cn('bg-background text-foreground', !no_sistema && 'min-h-screen')} data-screen-label="Meus direitos">
       <Head title="Meus direitos com fibromialgia" />
-      <Stack gap={6} className="mx-auto max-w-3xl px-4 py-6" asChild><main>
-        <Stack gap={2} asChild><header data-contract="cabecalho">
-          <p className={ROTULO}>Guia gratuito</p>
-          <h1 className="text-2xl font-semibold">Meus direitos com fibromialgia</h1>
-          <p className="text-sm text-muted-foreground">
-            O que diz a lei, os caminhos no INSS e os documentos de cada pedido. Responda o checklist para ver o que pode se aplicar a você.
-          </p>
-          <Aviso texto={aviso} />
-          {premium && (
-            <Button asChild variant="outline" className="self-start">
-              <a href="/meus-direitos">Abrir o dossiê dos pacientes</a>
-            </Button>
-          )}
-        </header></Stack>
+      {no_sistema && (
+        <div data-contract="cabecalho">
+          <PageHeader title="Direitos" suffix=" · Guia de direitos" subtitle={RESUMO} actions={dossie || undefined} />
+        </div>
+      )}
+      <Stack gap={6} className={cn('max-w-3xl px-4 py-6', no_sistema ? 'md:px-6' : 'mx-auto')} asChild><Corpo>
+        {no_sistema ? <Aviso texto={aviso} /> : (
+          <Stack gap={2} asChild><header data-contract="cabecalho">
+            <p className={ROTULO}>Guia gratuito</p>
+            <h1 className="text-2xl font-semibold">Meus direitos com fibromialgia</h1>
+            <p className="text-sm text-muted-foreground">{RESUMO}</p>
+            <Aviso texto={aviso} />
+            {dossie}
+          </header></Stack>
+        )}
 
         <section aria-labelledby="checklist-titulo" data-contract="checklist" className={CARTAO}>
           <Inline gap={2} align="center" asChild><h2 id="checklist-titulo" className="text-lg font-semibold">
@@ -152,7 +168,13 @@ export default function Guia({ secoes, perguntas, direitos, links, aviso, versao
           <Aviso texto={aviso} />
           <p className="text-xs text-muted-foreground">Guia versão {versao.guia} · checklist versão {versao.checklist}</p>
         </footer></Stack>
-      </main></Stack>
+      </Corpo></Stack>
     </div>
   );
 }
+
+// O Inertia chama esta função duas vezes: com as props, para saber se devolve um elemento, e com a página, para desenhar.
+Guia.layout = (x: Props | ReactElement<Props>) => {
+  const pagina = x as ReactElement<Props>;
+  return (pagina.props ?? (x as Props)).no_sistema ? <Suspense fallback={null}><Sistema>{pagina}</Sistema></Suspense> : <>{pagina}</>;
+};

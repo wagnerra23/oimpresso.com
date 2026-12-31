@@ -28,6 +28,7 @@ class SaleProcessStage extends Model
         'regras_ao_entrar' => 'array',
     ];
 
+    /** @return BelongsTo<SaleProcess, $this> */
     public function process(): BelongsTo
     {
         return $this->belongsTo(SaleProcess::class, 'process_id');

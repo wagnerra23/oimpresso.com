@@ -77,7 +77,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
+    <CampoFiltro rotulo={rotulo} largura={filtros[campo] ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v, ...(campo === 'category_id' ? { sub_category_id: '' } : {}) })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -153,7 +153,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, resumo, most
             <span id="estoque-busca-dica" className="text-[11px] text-muted-foreground print:hidden">Enter para buscar em todas as páginas</span>
           </CampoFiltro>
           {mostra_fabricacao ? (
-            <CampoFiltro rotulo="Fabricação" largura="w-52">
+            <CampoFiltro rotulo="Fabricação" largura={filtros.only_mfg_products === '1' ? 'w-52' : 'w-52 print:hidden'}>
               <Select value={filtros.only_mfg_products === '1' ? '1' : TODOS} onValueChange={v => navegar({ only_mfg_products: v === TODOS ? '' : v })}>
                 <SelectTrigger aria-label="Fabricação"><SelectValue /></SelectTrigger>
                 <SelectContent>

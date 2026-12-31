@@ -3133,7 +3133,7 @@ class TransactionUtil extends Util
      * @param  int  $transaction_id
      * @return array
      */
-    public function getSellTotals($business_id, $start_date = null, $end_date = null, $location_id = null, $created_by = null, $permitted_locations = null)
+    public function getSellTotals($business_id, $start_date = null, $end_date = null, $location_id = null, $created_by = null, $permitted_locations = null, ?callable $limite = null)
     {
         $query = Transaction::where('transactions.business_id', $business_id)
                     ->where('transactions.type', 'sell')
@@ -3173,6 +3173,9 @@ class TransactionUtil extends Util
 
         if (! empty($created_by)) {
             $query->where('transactions.created_by', $created_by);
+        }
+        if ($limite !== null) {
+            $limite($query);
         }
 
         $sell_details = $query->first();
@@ -3563,6 +3566,10 @@ class TransactionUtil extends Util
 
         if (! empty($filters['expense_for'])) {
             $query->where('transactions.expense_for', $filters['expense_for']);
+        }
+
+        if (isset($filters['expense_for_pessoas'])) {
+            $query->whereIn('transactions.expense_for', $filters['expense_for_pessoas']);
         }
 
         if (! empty($filters['category'])) {
@@ -5253,9 +5260,13 @@ class TransactionUtil extends Util
         $end_date = null,
         $location_id = null,
         $created_by = null,
-        $permitted_locations = null
+        $permitted_locations = null,
+        ?callable $limite = null
         ) {
         $query = Transaction::where('transactions.business_id', $business_id);
+        if ($limite !== null) {
+            $limite($query);
+        }
 
         //Check for permitted locations of a user
         if(!empty($permitted_locations)) {

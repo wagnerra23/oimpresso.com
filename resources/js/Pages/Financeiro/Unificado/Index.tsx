@@ -2954,11 +2954,11 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
               Total saída: <b className="fin-num-neg">{brl(footerSummary.saida)}</b>
             </span>
             <span className="spacer" />
-            <span><kbd>⌘K</kbd> comandos</span>
-            <span><kbd>/</kbd> buscar</span>
-            <span><kbd>J</kbd>/<kbd>K</kbd> navegar</span>
-            <span><kbd>␣</kbd> dar baixa</span>
-            <span><kbd>B</kbd> favoritar</span>
+            <span data-dica-teclado><kbd>⌘K</kbd> comandos</span>
+            <span data-dica-teclado><kbd>/</kbd> buscar</span>
+            <span data-dica-teclado><kbd>J</kbd>/<kbd>K</kbd> navegar</span>
+            <span data-dica-teclado><kbd>␣</kbd> dar baixa</span>
+            <span data-dica-teclado><kbd>B</kbd> favoritar</span>
             <FinTroubleButton onClick={() => setTroubleOpen(true)} />
             {favs.count > 0 && (
               <span>{favs.count} favorito{favs.count === 1 ? '' : 's'} ★</span>

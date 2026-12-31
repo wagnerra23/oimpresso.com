@@ -55,7 +55,7 @@ it('UC-VLOJ-237 · o ajuste guarda o motivo e o relatório soma por motivo, só 
     $this->flushHeaders();
     $this->get('/stock-adjustments?location_id='.$loja)->assertInertia(fn ($p) => $p->where('rows', fn ($l) => collect($l)->firstWhere('id', $id)['motivo'] === 'Furto')->etc());
     $this->get('/stock-adjustments/create')->assertInertia(fn ($p) => $p->where('motivos.uso_interno', 'Uso interno')->etc());
-    $this->get('/reports/stock-adjustment-report')->assertOk()->assertSee('Total por motivo');
+    $this->get('/reports/stock-adjustment-report?classico=1')->assertOk()->assertSee('Total por motivo');
 
     // Empresa vizinha: não soma nada disto, nem pedindo a loja alheia.
     CaixaDaLoja::entrar($this, $this->usuarioComPermissoes([...$papel, 'access_all_locations'], $this->seededSupportClientTenant()));
