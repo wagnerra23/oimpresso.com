@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-30 (G-6, data UTC): o número da venda e o saldo com dois caixas juntos (UC-VNUM-03 e 04, novos), já com as mudanças de #13648 e #13572 na tela. Prova: lanes sells-pest e simultaneas-mariadb-pest do #13662. -->

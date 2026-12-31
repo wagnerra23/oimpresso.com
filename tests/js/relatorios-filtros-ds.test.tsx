@@ -78,9 +78,9 @@ describe('PeriodoRelatorio', () => {
 
 describe('CampoFiltro', () => {
   it('mostra o rótulo em cima do controle', () => {
-    render(<CampoFiltro rotulo="Local"><button type="button">Todos os locais</button></CampoFiltro>);
-    const rotulo = screen.getByText('Local');
+    render(<CampoFiltro rotulo="Loja"><button type="button">Todas as lojas</button></CampoFiltro>);
+    const rotulo = screen.getByText('Loja');
     expect(rotulo.className).toContain('uppercase');
-    expect(rotulo.nextElementSibling?.textContent).toBe('Todos os locais');
+    expect(rotulo.nextElementSibling?.textContent).toBe('Todas as lojas');
   });
 });

@@ -14,7 +14,7 @@ const VENDAS: ColunaDaLista[] = [
   { rotulo: 'Data', dado: 'transaction_date', nome: 'transaction_date' },
   { rotulo: 'Venda', dado: 'invoice_no', nome: 'transactions.invoice_no', tipo: 'venda', busca: true },
   { rotulo: 'Cliente', dado: 'conatct_name', nome: 'conatct_name', busca: true },
-  { rotulo: 'Local', dado: 'business_location', nome: 'bl.name', busca: true },
+  { rotulo: 'Loja', dado: 'business_location', nome: 'bl.name', busca: true },
   { rotulo: 'Situação', dado: 'payment_status', nome: 'payment_status', tipo: 'situacao' },
   { rotulo: 'Total', dado: 'final_total', nome: 'final_total', tipo: 'dinheiro' },
   { rotulo: 'Pago', dado: 'total_paid', nome: 'total_paid', tipo: 'dinheiro' },
@@ -22,15 +22,15 @@ const VENDAS: ColunaDaLista[] = [
 ];
 
 export const LISTAS: Record<QualLista, { rotulo: string; url: string; filtroDoVendedor: string; ordem: number; vazio: string; dica: string; arquivo: string; colunas: ColunaDaLista[] }> = {
-  vendas: { rotulo: 'Vendas adicionadas', url: '/sells', filtroDoVendedor: 'created_by', ordem: 0, vazio: 'Nenhuma venda no período.', dica: 'Venda, cliente ou local', arquivo: 'vendas-adicionadas', colunas: VENDAS },
-  comissao: { rotulo: 'Vendas com comissão', url: '/sells', filtroDoVendedor: 'commission_agent', ordem: 0, vazio: 'Nenhuma venda com comissão no período.', dica: 'Venda, cliente ou local', arquivo: 'vendas-com-comissao', colunas: VENDAS },
+  vendas: { rotulo: 'Vendas adicionadas', url: '/sells', filtroDoVendedor: 'created_by', ordem: 0, vazio: 'Nenhuma venda no período.', dica: 'Venda, cliente ou loja', arquivo: 'vendas-adicionadas', colunas: VENDAS },
+  comissao: { rotulo: 'Vendas com comissão', url: '/sells', filtroDoVendedor: 'commission_agent', ordem: 0, vazio: 'Nenhuma venda com comissão no período.', dica: 'Venda, cliente ou loja', arquivo: 'vendas-com-comissao', colunas: VENDAS },
   despesas: {
-    rotulo: 'Despesas', url: '/expenses', filtroDoVendedor: 'expense_for', ordem: 0, vazio: 'Nenhuma despesa no período.', dica: 'Ref., categoria ou local', arquivo: 'despesas-do-vendedor',
+    rotulo: 'Despesas', url: '/expenses', filtroDoVendedor: 'expense_for', ordem: 0, vazio: 'Nenhuma despesa no período.', dica: 'Ref., categoria ou loja', arquivo: 'despesas-do-vendedor',
     colunas: [
       { rotulo: 'Data', dado: 'transaction_date', nome: 'transaction_date' },
       { rotulo: 'Ref.', dado: 'ref_no', nome: 'ref_no', busca: true },
       { rotulo: 'Categoria', dado: 'category', nome: 'ec.name', busca: true },
-      { rotulo: 'Local', dado: 'location_name', nome: 'bl.name', busca: true },
+      { rotulo: 'Loja', dado: 'location_name', nome: 'bl.name', busca: true },
       { rotulo: 'Situação', dado: 'payment_status', nome: 'payment_status', tipo: 'situacao' },
       { rotulo: 'Total', dado: 'final_total', nome: 'final_total', tipo: 'dinheiro' },
       { rotulo: 'Despesa de', dado: 'expense_for', nome: 'expense_for' },

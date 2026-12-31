@@ -2036,7 +2036,7 @@ class SellController extends Controller
             'total_paid'       => 'Pago',
             'due_amount'       => 'A receber',
             'payment_status'   => 'Status pagamento',
-            'location_name'    => 'Localização',
+            'location_name'    => 'Loja',
         ];
         $requestedCols = (array) $request->input('columns', array_keys($allColumns));
         $columns = array_values(array_intersect($requestedCols, array_keys($allColumns)));

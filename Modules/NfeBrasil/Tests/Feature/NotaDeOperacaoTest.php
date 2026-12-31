@@ -169,7 +169,7 @@ it('UC-FNFE-116 · transferência vai para a filial da mesma empresa que tem CNP
         'cod_municipio' => '4218707', 'cep' => '88701000', 'created_at' => now(), 'updated_at' => now()]);
     $n = ndoXml($this, ['operacao' => 'transferencia', 'local_destino' => $filial] + ndoItem($this));
     expect((string) $n->det->prod->CFOP)->toBe('5152')->and((string) $n->dest->CNPJ)->toBe('11222333000262')->and((string) $n->dest->IE)->toBe('251040860');
-    expect(fn () => ndoXml($this, ['operacao' => 'transferencia', 'local_destino' => 0] + ndoItem($this)))->toThrow(RuntimeException::class, 'filial');
+    expect(fn () => ndoXml($this, ['operacao' => 'transferencia', 'local_destino' => 0] + ndoItem($this)))->toThrow(RuntimeException::class, 'Escolha uma loja');
 });
 
 it('UC-FNFE-117 · complemento de preço e de ICMS levam só a diferença, com o CFOP da nota original', function () {

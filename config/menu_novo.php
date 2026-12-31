@@ -618,7 +618,7 @@ return [
         ]],
         'configuracoes' => ['nome' => 'Configurações', 'icone' => 'settings', 'telas' => [
             ['Empresa', '/business/settings', 'busca' => ['logo', 'logotipo', 'cnpj', 'dados da empresa', 'lote']],
-            ['Locais', '/business-location', 'busca' => ['filial', 'loja', 'endereço']],
+            ['Lojas', '/business-location', 'busca' => ['filial', 'loja', 'endereço']],
             ['Regras da loja', '/loja/regras'],
             ['Notas e recibos', '/invoice-schemes', 'tambem' => ['/invoice-layouts'], 'busca' => ['modelo de recibo', 'cupom', 'numeração']],
             ['Avisos', '/notification-templates', 'busca' => ['modelo de mensagem', 'email para o cliente']],

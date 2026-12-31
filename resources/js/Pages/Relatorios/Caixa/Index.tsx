@@ -100,7 +100,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
               <tr>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Abertura</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Fechamento</th>
-                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Local</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Loja</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Usuário</th>
                 {colunasDeForma.map(f => <th key={f.chave} scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">{f.rotulo}</th>)}
                 <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total</th>

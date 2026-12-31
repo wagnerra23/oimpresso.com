@@ -72,7 +72,7 @@ class UpdateApiSettingsRequest extends FormRequest
     {
         return [
             'woocommerce_app_url.url' => 'A URL da loja Woocommerce precisa ser uma URL válida.',
-            'location_id.exists' => 'O local escolhido não é desta empresa.',
+            'location_id.exists' => 'A loja escolhida não é desta empresa.',
             'default_selling_price_group.exists' => 'O grupo de preço escolhido não é desta empresa.',
         ];
     }

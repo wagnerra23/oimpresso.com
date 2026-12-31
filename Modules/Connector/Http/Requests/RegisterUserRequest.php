@@ -35,7 +35,7 @@ class RegisterUserRequest extends FormRequest
             'user_type' => ['required', 'string'],
             'password' => ['nullable', 'required_if:allow_login,1,true', 'string', $this->senhaNova()],
             'role' => ['exclude_unless:user_type,user', 'required', 'integer', $this->papelPermitido()],
-            'location_permissions' => [$this->daEmpresa('business_locations', 'Filial não encontrada nesta empresa.')],
+            'location_permissions' => [$this->daEmpresa('business_locations', 'Loja não encontrada nesta empresa.')],
             'selected_contact_ids' => [$this->daEmpresa('contacts', 'Contato não encontrado nesta empresa.')],
         ];
     }

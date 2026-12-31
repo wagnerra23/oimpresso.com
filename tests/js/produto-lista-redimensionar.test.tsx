@@ -47,8 +47,8 @@ const CONTEXTO = { empresa: 'Empresa de teste', grupos_de_preco: 1, emite_nota: 
  */
 // O Tipo também estava ligado na medição; desde o UC-PIDX-46 ele nasce desligado e é ligado aqui.
 const COM_IMPOSTO = { ...visibilidadePadrao(colunasOpcionais({})), tipo: true, imposto: true };
-const PADRAO = ['Ação', 'Imagem', 'Produto', 'Locais', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Tipo', 'Categoria', 'Marca', 'Imposto', 'SKU'];
-const COM_ALCA = ['Produto', 'Locais', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Tipo', 'Categoria', 'Marca', 'Imposto'];
+const PADRAO = ['Ação', 'Imagem', 'Produto', 'Lojas', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Tipo', 'Categoria', 'Marca', 'Imposto', 'SKU'];
+const COM_ALCA = ['Produto', 'Lojas', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Tipo', 'Categoria', 'Marca', 'Imposto'];
 const SEM_ALCA = ['Ação', 'Imagem', 'SKU'];
 
 /**
@@ -125,7 +125,7 @@ describe('UC-PIDX-16 · arrastar a borda da coluna', () => {
   it('encolher Locais além do piso para em 48', () => {
     render(<Lista visiveis={COM_IMPOSTO} />);
 
-    arrastar('Locais', 150, 984, 784);
+    arrastar('Lojas', 150, 984, 784);
 
     expect(larguras()[3]).toBe('48px');
   });
@@ -157,7 +157,7 @@ describe('UC-PIDX-16 · arrastar a borda da coluna', () => {
     const padrao = COM_IMPOSTO;
     const { rerender } = render(<Lista visiveis={padrao} />);
     arrastar('Produto', 300, 784, 834);
-    arrastar('Locais', 150, 984, 784);
+    arrastar('Lojas', 150, 984, 784);
 
     rerender(<Lista visiveis={padrao} carregando />);
     expect(document.querySelector('table')).toBeNull();

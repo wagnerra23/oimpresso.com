@@ -161,7 +161,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
 
           <Fld label="Categoria"><Sel value={f.cat} onChange={(v) => setF((s) => ({ ...s, cat: v, sub: "" }))} options={CATEGORIES} vazio="Selecione…" /></Fld>
           <Fld label="Subcategoria"><Sel value={f.sub} onChange={set("sub")} options={SUBCATEGORIES[f.cat] || []} vazio="Selecione…" /></Fld>
-          <Fld label="Locais do negócio" dica="Em branco, o produto aparece em todos os locais.">
+          <Fld label="Lojas" dica="Em branco, o produto aparece em todas as lojas.">
             <div className="pb-tags">
               {LOCATIONS.map((l) => (
                 <button key={l.id} className="pb-tag" style={{ opacity: f.locs.includes(l.id) ? 1 : 0.4 }} onClick={() => toggleLoc(l.id)}>
@@ -203,7 +203,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
 
         <h4 style={{ margin: "16px 0 8px", fontSize: 11, letterSpacing: ".06em", textTransform: "uppercase", color: "var(--text-mute)" }}>Detalhes de prateleira</h4>
         <table className="pb-tbl">
-          <thead><tr><th>Local</th><th>Prateleira</th><th>Fileira</th><th>Posição</th></tr></thead>
+          <thead><tr><th>Loja</th><th>Prateleira</th><th>Fileira</th><th>Posição</th></tr></thead>
           <tbody>
             {LOCATIONS.map((l) => {
               const r = f.racks[l.id] || {};
@@ -402,7 +402,7 @@ function Historico({ produto, avisar }) {
       <Widget titulo={<><Ic name="clock" size={13} /> Histórico de estoque</>} nota={p.name}>
         <div className="pb-grid">
           <Fld label="Produto"><Sel value={pid} onChange={(v) => { setPid(v); const np = PRODUCTS.find((x) => x.id === Number(v)); setVarSku(np.variations[0].sku); }} options={PRODUCTS.map((x) => ({ id: x.id, name: x.name + " — " + x.sku }))} /></Fld>
-          <Fld label="Local do negócio"><Sel value={loc} onChange={setLoc} options={LOCATIONS} /></Fld>
+          <Fld label="Loja"><Sel value={loc} onChange={setLoc} options={LOCATIONS} /></Fld>
           <Fld label="Variação"><Sel value={varSku} onChange={setVarSku} options={p.variations.map((x) => ({ id: x.sku, name: x.name + " (" + x.sku + ")" }))} /></Fld>
         </div>
         {PeriodBar && <div style={{ marginTop: 12 }}><PeriodBar label="Período" value={periodo} onChange={setPeriodo} /></div>}
@@ -537,7 +537,7 @@ function Massa({ onSair, avisar }) {
   return (
     <>
       <Widget titulo={<><Ic name="pencil" size={13} /> Edição em massa</>} nota={linhas.length + " produtos"}>
-        <p className="pb-help" style={{ marginBottom: 10 }}>Categoria, subcategoria, marca, imposto e locais mudam por produto; preços por variação. Busque outro produto pra somar à lista.</p>
+        <p className="pb-help" style={{ marginBottom: 10 }}>Categoria, subcategoria, marca, imposto e lojas mudam por produto; preços por variação. Busque outro produto pra somar à lista.</p>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}>
           <input placeholder="Buscar produto pra editar…" style={{ font: "inherit", fontSize: 12.5, height: 30, padding: "0 9px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--surface)", color: "var(--text)", width: 320 }}
             onKeyDown={(e) => {
@@ -553,7 +553,7 @@ function Massa({ onSair, avisar }) {
         {linhas.map((l) => (
           <div key={l.id} style={{ border: "1px solid var(--border)", borderRadius: 10, marginBottom: 12, overflowX: "auto" }}>
             <table className="pb-tbl">
-              <thead><tr><th>Produto</th><th>Categoria</th><th>Subcategoria</th><th>Marca</th><th>Imposto</th><th>Locais</th></tr></thead>
+              <thead><tr><th>Produto</th><th>Categoria</th><th>Subcategoria</th><th>Marca</th><th>Imposto</th><th>Lojas</th></tr></thead>
               <tbody>
                 <tr>
                   <td><b>{l.name}</b><small>{l.sku}</small></td>

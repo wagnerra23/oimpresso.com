@@ -45,7 +45,7 @@
       "obrigatoria": true,
       "copy": [
         "Configuração da empresa",
-        "Locais comerciais",
+        "Lojas",
         "Configurações da fatura",
         "Código de barras",
         "Modelos de notificação",
@@ -82,7 +82,7 @@
     },
     { "id": "locais", "seletor": ".cfg-page .hrm-tabela, .cfg-page .os-table",
       "componente": "DataTablePro",
-      "colunas": ["Nome", "ID do local", "Ponto de referência", "Cidade", "CEP", "UF", "Tabela de preço", "Numeração", "Layouts (PDV · venda)", "Ações"],
+      "colunas": ["Nome", "ID da loja", "Ponto de referência", "Cidade", "CEP", "UF", "Tabela de preço", "Numeração", "Layouts (PDV · venda)", "Ações"],
       "acoesLinha": [
         { "id": "editar", "copy": "Editar", "perm": "business_settings.access" },
         { "id": "recibo", "copy": "Recibo", "perm": "business_settings.access + can_access_this_location" },
@@ -91,7 +91,7 @@
       "drawer": {
         "componente": "Drawer",
         "secoes": ["Identificação", "Endereço", "Contato", "Documento e preço", "Campos personalizados", "Formas de pagamento no PDV"],
-        "identificacao": ["Nome", "ID do local", "Razão social", "Nome fantasia", "CNPJ", "Inscrição estadual", "Inscrição municipal"],
+        "identificacao": ["Nome", "ID da loja", "Razão social", "Nome fantasia", "CNPJ", "Inscrição estadual", "Inscrição municipal"],
         "formasPagamento": { "seletor": ".cfg-pagtos", "colunas": ["Forma de pagamento", "Aceita", "Conta padrão"], "campo": "default_payment_accounts", "regra": "coluna Conta padrão só com contas (módulo account); cadastro novo liga todas as formas, sem conta" },
         "obrigatorios": ["Nome", "Cidade", "CEP", "Estado", "País", "Numeração no PDV", "Numeração na venda", "Layout no PDV", "Layout na venda"]
       },
@@ -131,7 +131,7 @@
   },
   "permissoes": {
     "_fonte": "nomes literais lidos no main 2026-08-22 (tree 6a8e45998ee5)",
-    "business_settings.access": ["Configuração da empresa", "Locais comerciais", "Recibo do local (+ can_access_this_location)"],
+    "business_settings.access": ["Configuração da empresa", "Lojas", "Recibo da loja (+ can_access_this_location)"],
     "invoice_settings.access": ["Esquemas de numeração", "Layouts da fatura — sem separar ver × editar"],
     "barcode_settings.access": ["Código de barras"],
     "access_printers": ["Impressoras de recibos"],

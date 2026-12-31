@@ -146,14 +146,14 @@ describe('UC-PCAD-22 · Novo produto', () => {
     expect(p.local_padrao_id).toBe(1)
   })
 
-  it('"+ Adicionar local de estoque" acrescenta o próximo local livre; sem local livre, o botão desliga', () => {
+  it('"+ Adicionar loja" acrescenta o próximo local livre; sem local livre, o botão desliga', () => {
     novo()
-    const botao = screen.getByRole('button', { name: '+ Adicionar local de estoque' })
+    const botao = screen.getByRole('button', { name: '+ Adicionar loja' })
     fireEvent.click(botao)
     expect(screen.getByLabelText('Prateleira, Depósito')).toBeTruthy()
     expect((botao as HTMLButtonElement).disabled).toBe(true)
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Local padrão: Depósito' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Loja padrão: Depósito' }))
     const p = salvar()
     expect(Object.keys(p.product_racks as object)).toEqual(['1', '2'])
     expect(p.local_padrao_id).toBe(2)
@@ -250,7 +250,7 @@ describe('UC-PEDIT-21 · Em estoque e tirar local sem saldo', () => {
     expect(screen.getByLabelText('Em estoque, Depósito').textContent).toBe('12,50')
     const botao = screen.getByRole('button', { name: 'Tirar este endereço do produto: Depósito' }) as HTMLButtonElement
     expect(botao.disabled).toBe(true)
-    expect(botao.title).toBe('Este local tem saldo do produto. O endereço só sai depois de transferir ou ajustar o estoque.')
+    expect(botao.title).toBe('Esta loja tem saldo do produto. O endereço só sai depois de transferir ou ajustar o estoque.')
     fireEvent.click(botao)
     expect(salvar()).not.toHaveProperty('product_racks_remover')
   })

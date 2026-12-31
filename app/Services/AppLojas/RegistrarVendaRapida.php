@@ -207,7 +207,7 @@ final class RegistrarVendaRapida
         foreach ($itens as $i => $item) {
             $v = $vars->get((int) $item['variacao_id']);
             if ($v === null) {
-                $erros["itens.{$i}.variacao_id"] = 'Produto não está disponível para venda neste local.';
+                $erros["itens.{$i}.variacao_id"] = 'Produto não está disponível para venda nesta loja.';
                 continue;
             }
             $qtd = self::quantidadeInteira($item['quantidade']);

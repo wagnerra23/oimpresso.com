@@ -4,13 +4,15 @@ casos: Equipe · tokens MCP do time · /team-mcp/team
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente das lanes PHP / Pest (Unit) e PHP / Pest (Forja · MySQL)"
+last_run: "2026-12-31"
+last_run_ci: "UC-EQP-01 a 09 com veredito pass em scripts/casos-test-results.json (gerado em 2026-12-31)"
 ---
 
 # Casos de uso — /team-mcp/team
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (Pest escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
+
+> **Revalidação 2026-12-31 (G-6).** Desde 2026-12-22 a tela mudou só no `layout`: o título virou "Acesso ao MCP" e a trilha, "Manutenção › Acesso ao MCP" (#12994, #13314). No controller, a montagem do `.dxt` foi para `PacoteClaudeDesktop` (#13231), e a conferência do business continua antes de emitir o token. UC-EQP-01 a 09 reconferidos contra a tela, o controller e os testes: seguem valendo.
 
 > Os UC derivam do **contrato** — [`Index.charter.md`](Index.charter.md) (lei: Restrições Tier 0, Anti-hooks, Métricas) + [SPEC do TeamMcp](../../../../../../../memory/requisitos/TeamMcp/SPEC.md) (US-TEAM-002/003) + [SDD do hub](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md) (CU-TEAM-01/02/09) + [ADR 0057](../../../../../../../memory/decisions/0057-tela-team-admin-regras-governanca-tokens-mcp.md) + [ADR 0093](../../../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) — **nunca** do `.tsx`. O `TeamController` só confirma o comportamento. A tela nasceu Inertia: não há Blade nem Delphi para comparar ([SDD §0.2](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md)).
 >
@@ -72,7 +74,7 @@ Antes, `r.json()` rodava sem olhar `r.ok`: um 403/419/500 voltava HTML, o parse 
 ## Backlog (sem id — vira UC quando ganhar teste que o cite)
 
 - [BACKLOG] **Status do token no drill-down** (Ativo · Expira em Nd · Expirado · Revogado) e **"Nunca usado"** para `last_used_at` nulo — charter §Goals + §Métricas. É derivação de front sobre campos que o backend já entrega; a prova natural é E2E.
-- [BACKLOG] **Quota diária/mensal em BRL e export CSV** — charter §Goals. Contrato em uma fonte só (charter), sem teste neste PR.
+- [BACKLOG] **Quota diária/mensal em BRL e export CSV** — charter §Goals. Contrato em uma fonte só (charter), sem teste neste PR. ⚠️ Lido em 2026-12-31: `exportCsv` e os KPIs do topo leem `mcp_audit_log` sem filtro de business, então o CSV traz e-mail e uso de usuários de todos os businesses. O charter não diz se isso é de propósito: decisão [W] antes de virar UC.
 - [BACKLOG] **Gerar `.dxt` com o token embutido** — charter §Goals. Mesmo motivo.
 - AlertDialog nas ações destrutivas e DS **não são UC**: o juiz é gate e a ratificação visual é [W] (mesma decisão do SDD §6.5).
 

@@ -41,7 +41,7 @@ Listar e filtrar Ordens de Serviço por status, cliente, equipe e local — pont
   — decisão [W] 2026-10-02 *"A tela ganha as abas"* (rota `rep-folhas` do protótipo). Filtro do
   backend (parâmetro `recorte` no mesmo endpoint): concluída = status com `is_completed_status`;
   entrega vencida = pendente com prazo de entrega num dia anterior a hoje (UC-JSIDX-07)
-- 3 dropdowns de filtro em `Select` do DS (local, status, cliente) + botão "Limpar" (não mexe na aba)
+- 3 dropdowns de filtro em `Select` do DS (loja, status, cliente) + botão "Limpar" (não mexe na aba)
 - Busca a lista via `fetch` no endpoint DataTables legacy (`datatable_url`) e renderiza em
   `<table>` React própria, lendo só campos escalares do payload (`id` para o link da OS e
   `status_nome` para o status; `status` é o HTML do Blade — UC-JSIDX-11)

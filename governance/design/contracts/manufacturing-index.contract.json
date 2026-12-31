@@ -36,11 +36,11 @@
     {
       "id": "filtros",
       "copy": [
-        "Local",
+        "Loja",
         "De",
         "Até",
         "Só finalizadas",
-        "Todos os locais"
+        "Todas as lojas"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "copy": [
         "Data",
         "Referência",
-        "Local",
+        "Loja",
         "Produto",
         "Qtd",
         "Custo total",

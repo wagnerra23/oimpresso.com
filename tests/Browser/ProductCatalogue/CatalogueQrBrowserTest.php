@@ -122,13 +122,13 @@ function cqrEsperarSemQr($page): void
 it('UC-CQR-13 · sem local escolhido, gerar fica bloqueado e a tela diz por quê', function () {
     $page = cqrAbrirTela();
 
-    $page->assertSee('Escolha o local comercial primeiro.');
+    $page->assertSee('Escolha a loja primeiro.');
     expect($page->script(CQR_JS_GERAR_DESLIGADO))->toBeTrue();
     expect((int) $page->script(CQR_JS_QRS))->toBe(0);
 
     cqrEscolherLocal($page);
 
-    $page->assertDontSee('Escolha o local comercial primeiro.');
+    $page->assertDontSee('Escolha a loja primeiro.');
     expect($page->script(CQR_JS_GERAR_DESLIGADO))->toBeFalse();
 });
 
@@ -182,12 +182,12 @@ it('UC-CQR-12 · copiar leva para a área de transferência o mesmo link do QR',
     expect((string) $page->script('window.__cqrCopiado'))->toBe((string) $page->script(CQR_JS_LINK));
 });
 
-it('UC-CQR-16 · sem local comercial, o vazio leva para Locais comerciais', function () {
+it('UC-CQR-16 · sem local comercial, o vazio leva para Lojas', function () {
     DB::table('business_locations')->where('business_id', CQR_BIZ)->update(['is_active' => 0]);
 
     $page = cqrAbrirTela('cabecalho');
 
-    $page->assertSee('Nenhum local comercial cadastrado.');
+    $page->assertSee('Nenhuma loja cadastrada.');
     expect($page->script("!!document.querySelector('[data-contract=\"formulario\"]')"))->toBeFalse();
     expect($page->script("!!document.querySelector('a[href=\"/business-location\"]')"))->toBeTrue();
     $page->assertNoAccessibilityIssues(level: 1);

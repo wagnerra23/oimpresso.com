@@ -5,7 +5,7 @@ irmaos: StockHistory.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — a movimentação que o Kardex audita não muda quando a tela vira aba.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Histórico de estoque (Kardex)

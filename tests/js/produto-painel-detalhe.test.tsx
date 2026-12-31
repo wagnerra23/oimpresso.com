@@ -471,13 +471,13 @@ describe('UC-PIDX-33 · quantidade vendida por local na aba Estoque', () => {
   });
   const tabela = (painel: ReturnType<typeof within>) => {
     fireEvent.click(painel.getByRole('tab', { name: 'Estoque' }));
-    return within(painel.getByRole('table', { name: 'Estoque por local' }));
+    return within(painel.getByRole('table', { name: 'Estoque por loja' }));
   };
 
   it('a tabela tem a coluna "Vendido", antes de "Situação"', () => {
     const { painel } = abrir(detalhe({ estoque: [linha('Matriz', 7, 4)] }));
     const cabecalho = tabela(painel).getAllByRole('columnheader').map((c) => c.textContent);
-    expect(cabecalho).toEqual(['Local', 'Saldo', 'Alerta', 'Vendido', 'Situação']);
+    expect(cabecalho).toEqual(['Loja', 'Saldo', 'Alerta', 'Vendido', 'Situação']);
   });
 
   it('cada local mostra o vendido que o servidor mandou para ele, com a unidade', () => {
@@ -652,7 +652,7 @@ describe('UC-PIDX-21 · produto que não controla estoque', () => {
     expect(painel.getByRole('heading', { name: 'Detalhes de estoque' })).toBeTruthy();
     expect(painel.getByText('Este produto não gerencia estoque.')).toBeTruthy();
     // Nada de saldo, indicadores ou histórico: o servidor não manda estoque desse produto.
-    expect(painel.queryByRole('table', { name: 'Estoque por local' })).toBeNull();
+    expect(painel.queryByRole('table', { name: 'Estoque por loja' })).toBeNull();
     expect(painel.queryByRole('button', { name: 'Abrir histórico de estoque' })).toBeNull();
   });
 

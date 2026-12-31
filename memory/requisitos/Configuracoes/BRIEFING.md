@@ -1,7 +1,7 @@
 ---
 module: Configuracoes
 status: em-construcao
-status_nota: "Telas de configuração do núcleo (Impressoras, Código de barras, Locais) migrando de Blade para React, uma por vez, atrás de flag."
+status_nota: "Telas de configuração do núcleo (Impressoras, Código de barras, Lojas) migrando de Blade para React, uma por vez, atrás de flag."
 updated_at: "2026-10-07"
 owner: W
 related_adrs:
@@ -22,7 +22,7 @@ lifecycle: ativo
 |---|---|---|---|---|---|
 | Impressoras | `/printers` | `PrinterController` | `access_printers` | `useV2ConfiguracoesImpressoras` | `RUNBOOK-impressoras.md` |
 | Código de barras | `/barcodes` | `BarcodeController` | `barcode_settings.access` | `useV2ConfiguracoesCodigoBarras` | `RUNBOOK-codigo-barras.md` |
-| Locais comerciais | `/business-location` | `BusinessLocationController` | `business_settings.access` | `useV2ConfiguracoesLocais` | `RUNBOOK-locais.md` |
+| Lojas | `/business-location` | `BusinessLocationController` | `business_settings.access` | `useV2ConfiguracoesLocais` | `RUNBOOK-locais.md` |
 | Impostos | `/tax-rates` | `TaxRateController` | `tax_rate.view`/`.create`/`.update`/`.delete` | `useV2ConfiguracoesImpostos` | `RUNBOOK-impostos.md` |
 | Tipos de serviço | `/types-of-service` | `TypesOfServiceController` | `access_types_of_service` | `useV2ConfiguracoesTiposServico` | `RUNBOOK-tipos-servico.md` |
 | Esquemas de fatura | `/invoice-schemes` | `InvoiceSchemeController` | `invoice_settings.access` | `useV2ConfiguracoesEsquemasFatura` | `RUNBOOK-esquemas-fatura.md` |

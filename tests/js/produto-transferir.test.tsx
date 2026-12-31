@@ -1,4 +1,4 @@
-// "Transferir entre locais" do menu da linha da lista de produtos (UC-PIDX-52) e os botões
+// "Transferir entre lojas" do menu da linha da lista de produtos (UC-PIDX-52) e os botões
 // "Adicionar" que ele cria na transferência de estoque (UC-TRCRT-07).
 //
 // O que o servidor sugere (produto da empresa, variações, sem kit nem produto sem estoque) é provado em
@@ -50,12 +50,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('UC-PIDX-52 · "Transferir entre locais" no menu da linha', () => {
+describe('UC-PIDX-52 · "Transferir entre lojas" no menu da linha', () => {
   it('aparece no grupo de "Dados fiscais" e escolhe a ação "transferir"', () => {
     const { aoEscolher, itens } = itensDoMenu(LINHA);
     const lista = itens();
-    expect(lista.indexOf('Transferir entre locais')).toBe(lista.indexOf('Dados fiscais (NCM/CEST)') - 1);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Transferir entre locais' }));
+    expect(lista.indexOf('Transferir entre lojas')).toBe(lista.indexOf('Dados fiscais (NCM/CEST)') - 1);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Transferir entre lojas' }));
     expect(aoEscolher).toHaveBeenCalledWith('transferir', LINHA);
   });
 
@@ -69,7 +69,7 @@ describe('UC-PIDX-52 · "Transferir entre locais" no menu da linha', () => {
     for (const [linha, permissoes] of casos) {
       const lista = itensDoMenu(linha, permissoes).itens();
       expect(lista.length).toBeGreaterThan(0);
-      expect(lista).not.toContain('Transferir entre locais');
+      expect(lista).not.toContain('Transferir entre lojas');
       cleanup();
     }
   });

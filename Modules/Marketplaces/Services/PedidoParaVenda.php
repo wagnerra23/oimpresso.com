@@ -199,7 +199,7 @@ class PedidoParaVenda
                     ? BusinessLocation::query()->where('business_id', $businessId)->where('id', $conta->location_id)->first()
                     : null;
                 if ($local === null) {
-                    return 'conta sem local de venda escolhido';
+                    return 'conta sem loja de venda escolhida';
                 }
                 $naoVende = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($businessId, (int) $local->id); // US-ESTOQUE-020
                 if ($naoVende !== null) {
