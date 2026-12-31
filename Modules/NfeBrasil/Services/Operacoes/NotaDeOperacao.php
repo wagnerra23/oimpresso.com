@@ -140,6 +140,8 @@ final class NotaDeOperacao
 
         $config = NfeBusinessConfig::where('business_id', $businessId)->first();
         $normal = $emitente['crt'] !== null ? $emitente['crt'] === 3 : in_array($config?->regime, ['lucro_presumido', 'lucro_real'], true);
+        // R-NFE-049: acima do sublimite (CRT 2) o ICMS vai com CST; o PIS e a COFINS seguem os do Simples.
+        $usaCst = $normal || $this->nfe->crtDaNota($business, $emitente['emit']) === 2;
         $cfop = $op['cfop'] === null ? null : CatalogoDeOperacoes::cfop($op['cfop'], $op['entrada'], $mesmaUf, $fabricado);
         // As contas da importação e da Zona Franca são da lei, não da natureza cadastrada.
         $natureza = $cfop === null || in_array($chave, ['importacao', 'zona_franca'], true) ? null : NfeOperacaoFiscal::where('business_id', $businessId)->where('ativa', true)->whereNotNull('config_tela')
@@ -161,7 +163,7 @@ final class NotaDeOperacao
             unset($det);
         }
         if ($natureza === null) {
-            $itens = $op['imposto'] ? $itens : self::semImposto($itens, $normal, (string) $op['cst'], $op['csosn'], $op['pc']);
+            $itens = $op['imposto'] ? $itens : self::semImposto($itens, $usaCst, (string) $op['cst'], $op['csosn'], $op['pc'] ?? ($normal ? '08' : '49'));
             $itens = $op['ibs'] ? $itens : self::semIbsCbs($itens, $op['classe']);
         }
         if ($chave === 'importacao') {
@@ -191,12 +193,11 @@ final class NotaDeOperacao
      * @param array{dets:list<array<string,mixed>>,total:array<string,float>} $itens
      * @return array{dets:list<array<string,mixed>>,total:array<string,float>}
      */
-    private static function semImposto(array $itens, bool $normal, string $cst, string $csosn = '400', ?string $pc = null): array
+    private static function semImposto(array $itens, bool $usaCst, string $cst, string $csosn, string $pc): array
     {
-        $pc ??= $normal ? '08' : '49'; // sem incidência no regime normal; outras saídas no Simples
         foreach ($itens['dets'] as &$det) {
             $det = [
-                'icms'   => ['cst_csosn' => $normal ? $cst : $csosn, 'orig' => $det['icms']['orig'] ?? 0, 'vbc' => 0.0, 'picms' => 0.0, 'vicms' => 0.0, 'pred_bc' => 0.0, 'st' => null],
+                'icms'   => ['cst_csosn' => $usaCst ? $cst : $csosn, 'orig' => $det['icms']['orig'] ?? 0, 'vbc' => 0.0, 'picms' => 0.0, 'vicms' => 0.0, 'pred_bc' => 0.0, 'st' => null],
                 'pis'    => ['cst' => $pc, 'vbc' => 0.0, 'ppis' => 0.0, 'vpis' => 0.0],
                 'cofins' => ['cst' => $pc, 'vbc' => 0.0, 'pcofins' => 0.0, 'vcofins' => 0.0],
                 'ipi'    => null, 'difal' => null, 'cbenef' => null,

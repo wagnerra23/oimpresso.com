@@ -8,6 +8,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Empresa acima do sublimite do Simples (CRT 2) — 2026-12-31
+
+- A empresa com CRT 2 e CST cadastrado emite com o CST, a base e o ICMS do regime normal. Antes a nota de venda não montava, e a
+  devolução ao fornecedor, a nota sem venda e o rascunho saíam com CSOSN (rejeição 591).
+- CRT 1, 3 e 4 não mudam. CRT 2 com só CSOSN cadastrado sai como antes, com o aviso da conferência da Tributação.
+- Prova: `NfeSimplesOutroEstadoTest`, `NfeAcimaDoSublimiteTest`.
+
 ### Imposto antigo aposentado — 2026-12-28
 
 - O imposto do UltimatePOS (`tax_rates`) sai do produto, da venda, da compra, da despesa, das configurações e do menu. Só aparece

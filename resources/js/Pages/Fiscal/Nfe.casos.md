@@ -256,6 +256,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-136 | Empresa do Simples e do MEI vende para pessoa física de outro estado, com o CFOP de fora e sem DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-137 | O DIFAL continua no regime normal e no estado que cobra do Simples | `[must]` `[fiscal]` | R-NFE-037 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-138 | Item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20, exceção 10 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-139 | Acima do sublimite a nota leva CST, base e imposto; só com CSOSN sai como antes | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NfeSimplesOutroEstadoTest` · `NfeAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-140 | A nota da cobrança recorrente para outro estado segue a conta da venda | `[must]` `[fiscal]` | R-NFE-050 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-141 | O código da cidade na nota é sempre do estado, mesmo com linha errada na tabela | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
@@ -810,6 +811,14 @@ Status: 🧪 (`NfeSimplesOutroEstadoTest`)
 **Quando** sai a NF-e **Então** o item não leva o grupo `ICMSUFDest`, a nota passa no leiaute oficial e o vNF não muda.
 
 Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-139 · Empresa acima do sublimite do Simples · `must`
+
+**Dado** uma empresa com CRT 2 **Quando** sai a nota **Então** o ICMS vai com o CST e a alíquota da tributação cadastrada, e o
+DIFAL é o do regime normal (1.000,00 de SC para o PR: ICMS 120,00 e DIFAL 75,00). A base do ICMS é 1.000,00. Se ela só tem CSOSN, a nota sai como antes, e a conferência da Tributação avisa que falta o CST (rejeição 591 onde o estado a aplica).
+**E** a devolução ao fornecedor repete o CST e o ICMS da nota dele, a remessa sem venda leva o CST da operação, e a natureza com base reduzida calcula sobre a base reduzida.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest` · `NfeAcimaDoSublimiteTest`)
 
 ## UC-FNFE-140 · A nota da cobrança recorrente para outro estado · `must`
 

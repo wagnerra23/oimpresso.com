@@ -265,12 +265,12 @@ class NfeService
 
         // R-NFE-050: para fora do estado, a fatura segue a mesma conta da venda (CFOP, DIFAL e indicador de IE do
         // cadastro). Entra só onde a nota de antes era recusada: CFOP da Configuração padrão (rejeição 733) ou empresa
-        // do regime normal, sem o grupo do DIFAL (rejeição 694).
+        // que recolhe o ICMS fora do Simples, sem o grupo do DIFAL (rejeição 694).
         $crt = $this->crtDaNota($business, []);
         $trocaCfop = $tributo->cfop_do_padrao && self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, false, $crt) !== $tributo->cfop;
-        $faltaDifal = $crt === 3 && ! in_array($tributo->cst, ['40', '41'], true);
-        // O Simples acima do sublimite (CRT 2) fica como está: a nota dele tem conta própria.
-        if ($crt !== 2 && $ufDestino !== $ufOrigem && ($trocaCfop || $faltaDifal)) {
+        $faltaDifal = Tributacao\CoerenciaFiscalDoItem::usaCst($crt) && ! in_array($tributo->cst, ['40', '41'], true);
+        $cstNoLugarDoCsosn = $crt === 2 && $tributo->cst !== null && $tributo->csosn !== null; // R-NFE-049, rejeição 591
+        if ($cstNoLugarDoCsosn || ($ufDestino !== $ufOrigem && ($trocaCfop || $faltaDifal))) {
             $dadosNfe = $this->faturaPelaContaDaVenda($contact, (float) $invoice->valor, $ncmDefault, $motor, $businessId, $ufOrigem, $crt, $dadosNfe) + $dadosNfe;
         }
 
@@ -1042,8 +1042,7 @@ class NfeService
      * R-NFE-048 · a venda a cliente de outra UF leva o CFOP interestadual par do que está na Configuração padrão.
      *
      * A Configuração padrão guarda um CFOP só, em geral 5102, e a nota para fora do estado saía com ele: a SEFAZ
-     * recusa CFOP iniciado em 5 com idDest 2 (rejeição 733). O MEI só tem o 6102 (NT 2024.001, regra N12a-90, rejeição 337).
-     * Os pares são os do Anexo II do Convênio s/nº de 1970;
+     * recusa CFOP iniciado em 5 com idDest 2 (rejeição 733). O MEI só tem o 6102 (NT 2024.001, regra N12a-90). Os pares são os do Anexo II do Convênio s/nº de 1970;
      * não contribuinte tem código próprio (6107 e 6108). CFOP fora da lista (o de ST é do contador), ou
      * escolhido na regra ou na operação, sai como está.
      */
@@ -1107,6 +1106,8 @@ class NfeService
         if (strlen($ncmDefault) !== 8) {
             throw new NcmPadraoAusenteException($businessId);
         }
+        // R-NFE-049: acima do sublimite (CRT 2) o ICMS sai do DAS e segue as normas das demais empresas (LC 123/2006, art. 20).
+        $crtEmitente ??= $crtDaNota === 2 ? 2 : null;
 
         // 1. vProd por item, em centavos
         $itens = [];
@@ -1200,7 +1201,7 @@ class NfeService
             };
 
             // P-155: no local do regime normal (CRT 3) vale o CST da regra; sem CRT, como antes.
-            $codigoIcms = $crtEmitente === 3
+            $codigoIcms = Tributacao\CoerenciaFiscalDoItem::usaCst($crtEmitente)
                 ? ($tributo->cst ?? $tributo->csosn ?? '102')
                 : ($tributo->csosn ?? $tributo->cst ?? '102');
 
@@ -1379,7 +1380,7 @@ class NfeService
         if ($tributo->base_icms !== null) {
             return $tributo->base_icms;
         }
-        $regimeNormal = $crtEmitente === null ? $tributo->csosn === null : $crtEmitente === 3;
+        $regimeNormal = $crtEmitente === null ? $tributo->csosn === null : Tributacao\CoerenciaFiscalDoItem::usaCst($crtEmitente);
         $regimeNormalTributado = $regimeNormal
             && in_array((string) $tributo->cst, ['00', '10', '51', '90'], true)
             && $tributo->aliquota_icms > 0;
@@ -3313,8 +3314,8 @@ class NfeService
 
         if ($semClassicos) {
             // nada de ICMS/PIS/COFINS: segue para IPI, DIFAL, referências e IBS/CBS
-        } elseif ($crt === 3) {
-            // Regime Normal — CST
+        } elseif ($crt === 3 || ($crt === 2 && strlen($cstCsosn) === 2)) {
+            // Regime Normal e Simples acima do sublimite — CST
             $stdICMS         = new \stdClass();
             $stdICMS->item   = $item;
             $stdICMS->orig   = $orig;

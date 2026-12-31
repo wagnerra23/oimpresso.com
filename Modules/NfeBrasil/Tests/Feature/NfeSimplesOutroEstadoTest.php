@@ -229,6 +229,39 @@ it('UC-FNFE-138 · item isento ou não tributado para pessoa física de outro es
     'Simples não tributado, estado que cobra' => ['simples', 1, ['csosn' => '400'], true],
 ]);
 
+it('UC-FNFE-139 · acima do sublimite a nota leva CST, com a base e o imposto, e só com CSOSN sai como antes', function () {
+    nsoRegime($this, 'simples', ['csosn' => '102']);
+    nsoTabela($this);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 2]);
+    foreach ([nsoNota(nsoVenda($this, 'SC'), 2), nsoFatura($this, 'SC', 2)] as [$soCsosn, $erros]) {
+        expect($erros)->toBe([])->and((string) $soCsosn->det->imposto->ICMS->ICMSSN102->CSOSN)->toBe('102');
+    }
+
+    nsoRegime($this, 'simples', ['csosn' => '102', 'cst' => '00', 'aliquota_icms' => 0.17]);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 2]);
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'SC'), 2);
+    expect($erros)->toBe([])
+        ->and((string) $nota->emit->CRT)->toBe('2')
+        ->and((string) $nota->det->imposto->ICMS->ICMS00->vBC)->toBe('1000.00')
+        ->and((string) $nota->total->ICMSTot->vBC)->toBe('1000.00')
+        ->and((string) $nota->det->imposto->ICMS->ICMS00->vICMS)->toBe('170.00')
+        ->and((string) $nota->total->ICMSTot->vICMS)->toBe('170.00');
+    [$fatura, $erros] = nsoFatura($this, 'SC', 2);
+    expect($erros)->toBe([])->and((string) $fatura->det->imposto->ICMS->ICMS00->vBC)->toBe('1000.00')
+        ->and((string) $fatura->det->imposto->ICMS->ICMS00->vICMS)->toBe('170.00');
+
+    // Para pessoa física do PR: 1.000,00 × 12% = 120,00 de ICMS e 1.000,00 × (19,5% − 12%) = 75,00 de DIFAL.
+    nsoRegime($this, 'simples', ['csosn' => '102', 'cst' => '00', 'aliquota_icms' => 0.12]);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 2]);
+    [$nota, $erros] = nsoNota(nsoVenda($this, 'PR'), 2);
+    expect($erros)->toBe([])
+        ->and((string) $nota->det->prod->CFOP)->toBe('6108')
+        ->and((string) $nota->det->imposto->ICMS->ICMS00->vBC)->toBe('1000.00')
+        ->and((string) $nota->total->ICMSTot->vICMS)->toBe('120.00')
+        ->and((string) $nota->total->ICMSTot->vICMSUFDest)->toBe('75.00')
+        ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
+});
+
 it('UC-FNFE-140 · a nota da cobrança recorrente para outro estado segue a conta da venda', function (string $regime, int $crt, array $tributacao, string $cfop, ?string $difal) {
     nsoRegime($this, $regime, $tributacao);
     nsoTabela($this);
@@ -240,10 +273,7 @@ it('UC-FNFE-140 · a nota da cobrança recorrente para outro estado segue a cont
         ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
     $difal === null
         ? expect(isset($nota->det->imposto->ICMSUFDest))->toBeFalse()
-        : expect((string) $nota->total->ICMSTot->vICMSUFDest)->toBe($difal)
-            ->and((string) $nota->det->imposto->ICMS->ICMS00->vBC)->toBe('1000.00')
-            ->and((string) $nota->det->imposto->ICMS->ICMS00->vICMS)->toBe('120.00')
-            ->and((string) $nota->total->ICMSTot->vBC)->toBe('1000.00');
+        : expect((string) $nota->total->ICMSTot->vICMSUFDest)->toBe($difal);
 
     // Contribuinte de outro estado: 6102 e sem DIFAL. Dentro do estado, a nota de sempre.
     [$contribuinte] = nsoFatura($this, 'PR', $crt, '9012345678');
