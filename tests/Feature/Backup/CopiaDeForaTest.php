@@ -17,7 +17,7 @@ uses(DatabaseTransactions::class);
 
 beforeEach(function () {
     $this->anotacao = sys_get_temp_dir().'/copia-de-fora-'.uniqid().'/anotacao.txt';
-    config(['backup.copia_de_fora' => $this->anotacao, 'constants.administrator_usernames' => 'plataforma.teste']);
+    config(['backup.copia_de_fora' => $this->anotacao, 'backup.whatsmeow_de_fora' => $this->anotacao.'.whatsapp', 'constants.administrator_usernames' => 'plataforma.teste']);
     Cache::flush();
     Notification::fake();
     Permission::firstOrCreate(['name' => 'backup', 'guard_name' => 'web']);
@@ -31,6 +31,7 @@ beforeEach(function () {
 
 afterEach(function () {
     @unlink($this->anotacao);
+    @unlink($this->anotacao.'.whatsapp');
     @rmdir(dirname($this->anotacao));
 });
 
@@ -51,6 +52,19 @@ it('UC-BKP-16 · sem nada anotado, o primeiro dia só começa a conta, e o dia s
     Notification::assertNothingSent();
 
     $this->travel(27)->hours();
+    $this->artisan('backup:de-fora')->assertFailed();
+    Notification::assertSentToTimes($this->equipe, AvisoDaLojaNotification::class, 1);
+});
+
+it('US-WA-338 · a cópia das sessões do WhatsApp que parou de chegar avisa a equipe; sem instalar, não acusa', function () {
+    ($this->levar)(3);
+    $this->artisan('backup:de-fora')->assertSuccessful();
+
+    touch($this->anotacao.'.whatsapp', now()->subHours(5)->getTimestamp());
+    $this->artisan('backup:de-fora')->assertSuccessful();
+    Notification::assertNothingSent();
+
+    touch($this->anotacao.'.whatsapp', now()->subHours(29)->getTimestamp());
     $this->artisan('backup:de-fora')->assertFailed();
     Notification::assertSentToTimes($this->equipe, AvisoDaLojaNotification::class, 1);
 });

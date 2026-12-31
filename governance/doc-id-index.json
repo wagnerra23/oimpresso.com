@@ -3288,6 +3288,7 @@
     "requisitos-whatsapp-runbooks-migrar-1-para-n-numeros": "memory/requisitos/Whatsapp/runbooks/migrar-1-para-n-numeros.md",
     "requisitos-whatsapp-runbooks-onboarding-meta-cloud-embedded-signup": "memory/requisitos/Whatsapp/runbooks/onboarding-meta-cloud-embedded-signup.md",
     "requisitos-whatsapp-runbooks-restore-auth-state": "memory/requisitos/Whatsapp/runbooks/restore-auth-state.md",
+    "requisitos-whatsapp-runbooks-trocar-segredo-webhook": "memory/requisitos/Whatsapp/runbooks/trocar-segredo-webhook.md",
     "requisitos-whatsapp-runbooks-whatsmeow-daemon-deploy-ct100": "memory/requisitos/Whatsapp/runbooks/whatsmeow-daemon-deploy-ct100.md",
     "requisitos-whatsapp-settings-visual-comparison": "memory/requisitos/Whatsapp/Settings-visual-comparison.md",
     "requisitos-whatsapp-spec": "memory/requisitos/Whatsapp/SPEC.md",
@@ -4966,13 +4967,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4960,
-    "resolved": 3324,
+    "total": 4961,
+    "resolved": 3325,
     "unstamped": 1636,
     "collisions": 0,
     "by_source": {
       "unstamped": 1636,
-      "stamped": 1329,
+      "stamped": 1330,
       "derived-adr": 519,
       "derived-handoffs": 648,
       "derived-sessions": 828
