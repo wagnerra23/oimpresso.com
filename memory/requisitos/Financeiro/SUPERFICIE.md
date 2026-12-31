@@ -635,6 +635,7 @@ module: Financeiro
 - [SCOPE.md](../../../memory/requisitos/Financeiro/SCOPE.md)
 - [cores.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/cores.ts)
 - [filtro.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/filtro.ts)
+- [Index.review.md](../../../resources/js/Pages/Financeiro/Cobranca/Index.review.md)
 - [arquivos-inter-hoje.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/arquivos-inter-hoje.ts)
 - [cobranca-shared.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-shared.ts)
 - [cobranca-textos.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-textos.ts)
