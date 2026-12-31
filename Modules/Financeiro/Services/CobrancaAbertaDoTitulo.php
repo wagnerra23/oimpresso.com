@@ -54,10 +54,48 @@ final class CobrancaAbertaDoTitulo
         return $this->daDivida($businessId, $tituloId, ['paga']);
     }
 
-    /** @return Collection<int, Cobranca> os pedidos de cartão da mesma dívida que podem ter saído sem a resposta voltar (US-FIN-107) */
+    /** @return Collection<int, Cobranca> os pedidos de cartão da mesma dívida que podem ter saído sem a resposta voltar (US-FIN-107), também os das contas que este grupo juntou */
     public function cartoesSemResposta(int $businessId, int $tituloId): Collection
     {
-        return $this->daDivida($businessId, $tituloId, ['pending', 'erro'])->filter(fn (Cobranca $c) => CobrancaVivaDaDivida::podeEstarViva($c))->values();
+        return $this->cartoes($businessId, $tituloId, ['pending', 'erro'])->filter(fn (Cobranca $c) => CobrancaVivaDaDivida::podeEstarViva($c))->values();
+    }
+
+    /** @return Collection<int, Cobranca> os cartões que o cliente ainda pode pagar por esta conta e pelas que este grupo juntou: `abertas()` não olha para dentro do grupo */
+    public function cartoesVivos(int $businessId, int $tituloId): Collection
+    {
+        return $this->cartoes($businessId, $tituloId, self::PAGAVEL);
+    }
+
+    /** @return Collection<int, Cobranca> o que o cliente ainda pode pagar pelas contas que este grupo juntou */
+    public function abertasDoGrupo(int $businessId, int $tituloId): Collection
+    {
+        return collect($this->doGrupo($businessId, $tituloId))->flatMap(fn (int $id) => $this->abertas($businessId, $id))->unique('id')->values();
+    }
+
+    /** @param list<string> $status @return Collection<int, Cobranca> */
+    private function cartoes(int $businessId, int $tituloId, array $status): Collection
+    {
+        // SUPERADMIN: idem. Empresa que nunca cobrou no cartão sai aqui, sem abrir a família da conta.
+        if (! Schema::hasTable('cobrancas') || Cobranca::withoutGlobalScopes()->where('business_id', $businessId)->where('tipo', 'card')->whereIn('status', $status)->where('idempotency_key', 'like', 'fintitulo-%-cartao%')->doesntExist()) {
+            return new Collection;
+        }
+
+        return collect([$tituloId, ...$this->doGrupo($businessId, $tituloId)])->flatMap(fn (int $id) => $this->daDivida($businessId, $id, $status))
+            ->filter(fn (Cobranca $c) => $c->tipo === 'card')->unique('id')->values();
+    }
+
+    /** @return list<int> as contas que foram juntadas nesta, ou na conta de onde esta saiu, até o fim (um grupo pode juntar outro) */
+    private function doGrupo(int $businessId, int $tituloId): array
+    {
+        $vistos = [];
+        for ($fila = [$tituloId]; $fila !== [] && count($vistos) < 500; $fila = $novos) {
+            $novos = collect($fila)->flatMap(fn (int $id) => $this->familia($businessId, $id))
+                ->flatMap(fn (Titulo $t) => AgrupamentoDeTitulos::parcelasDe($businessId, $t->getAttribute('origem_chave')))
+                ->map(fn (object $p) => (int) $p->id)->unique()->diff($vistos)->values()->all();
+            $vistos = [...$vistos, ...$novos];
+        }
+
+        return $vistos;
     }
 
     /**
@@ -187,7 +225,7 @@ final class CobrancaAbertaDoTitulo
     {
         // SUPERADMIN: idem; o business_id de quem chama filtra as três consultas.
         $base = fn () => Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
-            ->select(['id', 'status', 'origem', 'origem_id', 'titulo_pai_id']);
+            ->select(['id', 'status', 'origem', 'origem_id', 'origem_chave', 'titulo_pai_id']);
         $topo = $base()->find($tituloId);
         $familia = new Collection;
         for ($n = 0; $topo !== null && $n <= self::NIVEIS && ! $familia->contains('id', $topo->getKey()); $n++) {

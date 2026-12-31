@@ -157,3 +157,17 @@ it('UC-VLOJ-169 · o menu mostra cada tela só com a chave da empresa e a permis
     Lojas::entrar($this, $this->usuarioComPermissoes(['purchase.view', 'sell.view'], $this->seededTenant()));
     expect($menu())->toBe([]);
 });
+
+it('UC-EST-95 · quem não vê o custo recebe a sugestão sem ele, e a transferência nasce com o do servidor', function () {
+    app(App\Services\Suprimentos\RegrasDeSuprimentos::class)->definir($this->biz, 'custo_so_para_quem_ve', true);
+    Lojas::entrar($this, $this->gerente);
+    foreach (['remanejar' => '', 'recolher' => '&destino='.$this->centro] as $aba => $mais) {
+        $sugestao = ($this->tela)($aba, $mais);
+        expect($sugestao)->not->toBeEmpty()->and(collect($sugestao)->pluck('linhas')->flatten(1)->pluck('custo')->unique()->values()->all())->toBe([null]);
+    }
+    $id = ($this->gerar)(collect(($this->tela)('remanejar'))->firstWhere('origem.id', $this->a));
+    expect((float) DB::table('transactions')->where('id', $id)->value('final_total'))->toBe(30.0);
+
+    Lojas::entrar($this, $this->usuarioComPermissoes(['access_all_locations', 'purchase.create', 'view_purchase_price'], $this->seededTenant()));
+    expect(($this->tela)('remanejar')[0]['linhas'][0]['custo'])->toEqual(10);
+});

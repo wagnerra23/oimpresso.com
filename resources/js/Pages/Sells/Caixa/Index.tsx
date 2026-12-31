@@ -77,6 +77,8 @@ interface Turno {
   totalVendas: number;
   /** Vale-presente, sinal e crédito: não é venda e fica fora das formas, em linha própria (UC-VLOJ-716 e 800). */
   semVenda?: number;
+  /** Conta recebida em dinheiro no Financeiro com este caixa aberto, menos o que foi desfeito (UC-SCAIXA-26). */
+  doFinanceiro?: number;
   /** Soma das linhas da tabela, sem descontar a devolução das vendas (UC-VLOJ-800). */
   somaVendas?: number;
   somaDevolucoes?: number;
@@ -646,6 +648,13 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
             <tr>
               <td>Fora das vendas: vale-presente, sinal e crédito</td>
               <td className="vc-num">{fmtBRL(turno.semVenda ?? 0)}</td>
+              <td colSpan={2} />
+            </tr>
+          )}
+          {(turno.doFinanceiro ?? 0) !== 0 && (
+            <tr>
+              <td>Fora das vendas: recebido no Financeiro</td>
+              <td className="vc-num">{fmtBRL(turno.doFinanceiro ?? 0)}</td>
               <td colSpan={2} />
             </tr>
           )}

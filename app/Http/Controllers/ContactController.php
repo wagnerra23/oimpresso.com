@@ -212,11 +212,15 @@ class ContactController extends Controller
         $business_id = request()->session()->get('user.business_id');
         $this->exigirAcessoAoContato(\App\Contact::where('business_id', $business_id)->findOrFail($id));
 
+        // A mesma porta do detalhe da compra (PurchaseController::show).
+        $abreCompra = auth()->user()->can('purchase.view') || auth()->user()->can('view_own_purchase');
         $payments = TransactionPayment::leftJoin('transactions as t', 'transaction_payments.transaction_id', '=', 't.id')
             ->leftJoin('transaction_payments as parent_payment', 'transaction_payments.parent_id', '=', 'parent_payment.id')
             ->where('transaction_payments.business_id', $business_id)
             ->whereNull('transaction_payments.parent_id')
             ->where('transaction_payments.payment_for', $id)
+            // Compra paga de uma vez: o pagamento é o total dela.
+            ->when(! app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veTotal((int) $business_id), fn ($q) => $q->where(fn ($w) => $w->whereNull('t.type')->orWhereNotIn('t.type', \App\Services\Estoque\CustoSoParaQuemVe::DOCUMENTOS)))
             ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
             ->select(
                 'transaction_payments.id',
@@ -250,6 +254,7 @@ class ContactController extends Controller
                 'ref_no' => $p->ref_no,
                 'transaction_id' => $p->transaction_id !== null ? (int) $p->transaction_id : null,
                 'transaction_type' => $p->transaction_type,
+                'abre_compra' => $abreCompra && $p->getAttribute('transaction_type') === 'purchase',
                 'cheque_number' => $p->cheque_number,
                 'card_transaction_number' => $p->card_transaction_number,
                 // PII (ADR 0093 §LGPD): nunca devolver número de conta em claro.
@@ -2929,6 +2934,13 @@ class ContactController extends Controller
         return ['success' => true, 'msg' => 'Cadastro restaurado.'];
     }
 
+    /** O extrato do fornecedor traz o total de cada compra (regra `custo_so_para_quem_ve`, UC-EST-94). */
+    private function exigirVerTotalDaCompra(Contact $contact): void
+    {
+        abort_if($contact->type !== 'customer' && ! app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veTotal((int) $contact->business_id), 403,
+            'O extrato do fornecedor mostra o valor de cada compra, e o seu acesso não mostra esse valor.');
+    }
+
     /**
      * Ver cliente ou fornecedor (todos ou só os próprios) — a mesma regra do getLedger e das
      * abas JSON da ficha. Anexos e anotações do contato seguem quem o vê (legado:
@@ -3524,6 +3536,11 @@ class ContactController extends Controller
             }
         }
 
+        $this->exigirVerTotalDaCompra($contact);
+        // O extrato com itens traz o preço de cada um: para quem não vê o custo do fornecedor, sai sem eles.
+        if ($format == 'format_3' && $contact->type !== 'customer' && ! app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) $business_id)) {
+            $format = 'format_1';
+        }
         $line_details = $format == 'format_3' ? true : false;
 
         $ledger_details = $this->transactionUtil->getLedgerDetails($contact_id, $start_date, $end_date, $format, $location_id, $line_details);
@@ -3660,6 +3677,7 @@ class ContactController extends Controller
             abort(404);
         }
         $this->exigirAcessoAoContato($contact);
+        $this->exigirVerTotalDaCompra($contact);
 
         try {
             $business_id = request()->session()->get('business.id');
@@ -3798,7 +3816,9 @@ class ContactController extends Controller
             $query->where('t.location_id', request()->location_id);
         }
 
+        $ve_custo = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) $business_id);
         $product_stocks = Datatables::of($query)
+                            ->blacklist($ve_custo ? ['password'] : ['stock_price'])
                             ->editColumn('product_name', function ($row) {
                                 $name = $row->product_name;
                                 if ($row->product_type == 'variable') {
@@ -3831,7 +3851,10 @@ class ContactController extends Controller
 
                                 return '<span data-is_quantity="true" class="display_currency" data-currency_symbol=false  data-orig-value="'.$total_quantity_transfered.'" data-unit="'.$row->product_unit.'" >'.$total_quantity_transfered.'</span> '.$row->product_unit;
                             })
-                            ->editColumn('stock_price', function ($row) {
+                            ->editColumn('stock_price', function ($row) use ($ve_custo) {
+                                if (! $ve_custo) {
+                                    return '—';
+                                }
                                 $stock_price = 0;
                                 if ($row->stock_price) {
                                     $stock_price = (float) $row->stock_price;
@@ -3955,6 +3978,8 @@ class ContactController extends Controller
             ->with(['child_payments' => fn ($q) => \App\Services\Acesso\LojasPermitidas::de() === null ? $q
                 : $q->whereHas('transaction', \App\Services\Acesso\LojasPermitidas::limite()), 'child_payments.transaction'])
             ->where('transaction_payments.payment_for', $contact_id)
+            // Compra paga de uma vez: o pagamento é o total dela.
+            ->when(! app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veTotal((int) $business_id), fn ($q) => $q->where(fn ($w) => $w->whereNull('t.type')->orWhereNotIn('t.type', \App\Services\Estoque\CustoSoParaQuemVe::DOCUMENTOS)))
             ->tap(\App\Services\Acesso\LojasPermitidas::limite('t.location_id'))
                 ->select(
                     'transaction_payments.id',

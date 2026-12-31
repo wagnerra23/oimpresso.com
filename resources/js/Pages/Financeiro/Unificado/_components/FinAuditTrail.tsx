@@ -18,6 +18,8 @@ export interface FinAuditEntry {
   who: string;
   action: string;
   event?: string | null;
+  /** Frase pronta do servidor (receber, desfazer com o motivo); quando vem, vale no lugar da mudança de campo. */
+  texto?: string | null;
   diff?: { field: string; from: unknown; to: unknown };
 }
 
@@ -82,9 +84,11 @@ function acaoLegivel(action: string): string {
 
 interface FinAuditTrailProps {
   tituloId: number;
+  /** Muda quando a conta muda (situação, valor): o histórico é lido de novo com a gaveta aberta. */
+  versao?: string;
 }
 
-export function FinAuditTrail({ tituloId }: FinAuditTrailProps) {
+export function FinAuditTrail({ tituloId, versao }: FinAuditTrailProps) {
   const [estado, setEstado] = useState<Estado>({ fase: 'carregando' });
 
   useEffect(() => {
@@ -105,7 +109,7 @@ export function FinAuditTrail({ tituloId }: FinAuditTrailProps) {
       }
     })();
     return () => { cancelado = true; };
-  }, [tituloId]);
+  }, [tituloId, versao]);
 
   return (
     <div className="fin-audit" data-contract="historico-titulo">
@@ -135,14 +139,14 @@ export function FinAuditTrail({ tituloId }: FinAuditTrailProps) {
       {estado.fase === 'ok' && estado.entries.length > 0 && (
         <ul className="fin-audit-list">
           {estado.entries.map((e) => {
-            const mudanca = descreverMudanca(e.diff);
+            const mudanca = e.texto || descreverMudanca(e.diff);
             return (
               <li key={e.id} className="fin-audit-row">
                 <span className="fin-audit-ic" aria-hidden>·</span>
                 <div className="fin-audit-body">
                   <header>
                     <b>{e.who}</b>
-                    <span className="fin-audit-action">{acaoLegivel(e.action)}</span>
+                    {!e.texto && <span className="fin-audit-action">{acaoLegivel(e.action)}</span>}
                     {e.when && <time dateTime={e.when_iso ?? undefined}>{e.when}</time>}
                   </header>
                   {mudanca && <p>{mudanca}</p>}

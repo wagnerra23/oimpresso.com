@@ -54,13 +54,19 @@ final class TrilhaDaCompra extends Assunto
 
     public function linhas(Contexto $c): iterable
     {
+        $regra = app(\App\Services\Estoque\CustoSoParaQuemVe::class);
+        // O texto dos itens leva o preço de cada um; o total, o da compra.
+        $some = [...($regra->ve($c->empresa, $c->usuario) ? [] : ['itens']), ...($regra->veTotal($c->empresa, $c->usuario) ? [] : ['final_total', 'total'])];
+
         return DB::table('compras_trilha as r')->leftJoin('users as u', 'u.id', '=', 'r.created_by')->where('r.business_id', $c->empresa)->orderByDesc('r.id')->limit(5000)
-            ->selectRaw('r.*, '.Listas::pessoa().' as quem')->get()->map(function ($r) {
+            ->selectRaw('r.*, '.Listas::pessoa().' as quem')->get()->map(function ($r) use ($some) {
                 $d = json_decode((string) $r->dados, true) ?? [];
+                $oculto = array_intersect_key(self::CAMPO + ['total' => 'total'], array_intersect_key($d, array_flip($some)));
+                $d = array_diff_key($d, $oculto);
                 $mudou = array_map(fn ($k) => (self::CAMPO[$k] ?? $k).' de '.($d[$k][0] ?? 'vazio').' para '.($d[$k][1] ?? 'vazio'), array_keys(array_filter($d, 'is_array')));
 
                 return ['id' => $r->id, 'quando' => date('d/m/Y H:i', (int) strtotime($r->created_at)), 'quem' => $r->quem ?: 'Sistema', 'fez' => self::FEITO[$r->acao] ?? $r->acao, 'documento' => $r->documento,
-                    'detalhe' => $mudou !== [] ? implode('; ', $mudou) : ($d['motivo'] ?? (isset($d['cotacao']) ? "da cotação {$d['cotacao']}, " : '').(isset($d['total']) ? 'total '.Listas::br($d['total'], 2) : ''))];
+                    'detalhe' => $mudou !== [] || $oculto !== [] ? implode('; ', [...$mudou, ...array_map(fn ($o) => "mudou {$o}", array_values($oculto))]) : ($d['motivo'] ?? (isset($d['cotacao']) ? "da cotação {$d['cotacao']}, " : '').(isset($d['total']) ? 'total '.Listas::br($d['total'], 2) : ''))];
             });
     }
 }

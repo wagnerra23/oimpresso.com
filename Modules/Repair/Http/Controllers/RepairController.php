@@ -656,6 +656,7 @@ class RepairController extends Controller
 
         $sell = Transaction::where('transactions.business_id', $business_id)
                     ->where('transactions.id', $id)
+                    ->where('transactions.type', 'sell')
                     ->leftJoin(
                         'repair_statuses AS rs',
                         'transactions.repair_status_id',
@@ -708,6 +709,7 @@ class RepairController extends Controller
                         'device.name as repair_device'
                     )
                     ->first();
+        abort_if($sell === null, 404);
 
         foreach ($sell->sell_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
@@ -1056,6 +1058,7 @@ class RepairController extends Controller
                 $business_id = $request->session()->get('user.business_id');
 
                 $transaction = Transaction::where('business_id', $business_id)
+                                ->where('type', 'sell')
                                 ->where('id', $transaction_id)
                                 ->with(['location'])
                                 ->first();

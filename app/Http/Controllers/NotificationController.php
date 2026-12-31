@@ -57,6 +57,7 @@ class NotificationController extends Controller
             $transaction = Transaction::where('business_id', $business_id)
                             ->with(['contact'])
                             ->find($id);
+            $this->exigirVerTotalDaCompra($transaction, $template_for);
 
             $contact = $transaction->contact;
         }
@@ -89,6 +90,17 @@ class NotificationController extends Controller
                 ->with(compact('notification_template', 'transaction', 'tags', 'template_name', 'contact', 'start_date', 'end_date', 'ledger_format', 'location_id'));
     }
 
+    /** A mensagem de uma compra leva o total dela, e a do pedido, o preço de cada item (regra `custo_so_para_quem_ve`, UC-EST-94). */
+    private function exigirVerTotalDaCompra(?Transaction $transaction, string $modelo): void
+    {
+        if ($transaction === null || ! in_array((string) $transaction->getAttribute('type'), \App\Services\Estoque\CustoSoParaQuemVe::DOCUMENTOS, true)) {
+            return;
+        }
+        $regra = app(\App\Services\Estoque\CustoSoParaQuemVe::class);
+        abort_unless($modelo === 'purchase_order' ? $regra->ve((int) $transaction->business_id) : $regra->veTotal((int) $transaction->business_id), 403,
+            'Esta mensagem leva o valor da compra, e o seu acesso não mostra esse valor.');
+    }
+
     /**
      * Sends notifications to customer and supplier
      *
@@ -103,6 +115,10 @@ class NotificationController extends Controller
         $notAllowed = $this->notificationUtil->notAllowedInDemo();
         if (! empty($notAllowed)) {
             return $notAllowed;
+        }
+
+        if ($request->input('template_for') != 'new_booking' && ! empty($request->input('transaction_id'))) {
+            $this->exigirVerTotalDaCompra(Transaction::where('business_id', request()->session()->get('business.id'))->find($request->input('transaction_id')), (string) $request->input('template_for'));
         }
 
         try {

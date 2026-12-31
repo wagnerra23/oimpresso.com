@@ -123,7 +123,7 @@ final class SobrasDaOrdem extends Assunto
             $this->recusar('Parte desta ordem já saiu do estoque: o custo dela não muda mais. Guarde a sobra com valor zero.');
         }
         if ($valor >= (float) $o->final_total) {
-            $this->recusar('A sobra não pode valer mais do que a ordem inteira custou ('.Listas::br($o->final_total, 2).').');
+            $this->recusar('A sobra não pode valer mais do que a ordem inteira custou'.(app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($c->empresa, $c->usuario) ? ' ('.Listas::br($o->final_total, 2).')' : '').'.');
         }
         $extra = [];
         if ($this->retalhos->ligada($c->empresa)) {

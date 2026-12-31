@@ -358,7 +358,7 @@ const FILTER_APPROVAL: { id: ApprovalStatusId; label: string; hue: number }[] = 
   { id: 'pendente',     label: '⏳ Pendente',  hue: 60  },
   { id: 'aprovado',     label: '✓ Aprovado',   hue: 145 },
   { id: 'rejeitado',    label: '✗ Rejeitado',  hue: 25  },
-  { id: 'sem_workflow', label: 'Sem workflow', hue: 220 },
+  { id: 'sem_workflow', label: 'Não pede aprovação', hue: 220 },
 ];
 
 function countByApproval(id: ApprovalStatusId, all: Lancamento[]): number {
@@ -562,14 +562,14 @@ function StatusPill({ s, parcial = false }: { s: LancamentoStatus; parcial?: boo
 function ApprovalPill({ s }: { s: 'pendente' | 'aprovado' | 'rejeitado' | null }) {
   if (!s) return null;
   const map = {
-    pendente:  { cls: 'bg-warning-soft text-warning-fg border-warning/20', icon: '⏳', label: 'Aprov?' },
-    aprovado:  { cls: 'bg-success-soft text-success-fg border-success/20', icon: '✓', label: 'Aprov.' },
-    rejeitado: { cls: 'bg-destructive-soft text-destructive-fg border-destructive/20', icon: '✗', label: 'Rejeit.' },
+    pendente:  { cls: 'bg-warning-soft text-warning-fg border-warning/20', icon: '⏳', label: 'Falta aprovar' },
+    aprovado:  { cls: 'bg-success-soft text-success-fg border-success/20', icon: '✓', label: 'Aprovado' },
+    rejeitado: { cls: 'bg-destructive-soft text-destructive-fg border-destructive/20', icon: '✗', label: 'Rejeitado' },
   }[s];
   return (
     <span
       className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[10.5px] font-medium ${map.cls}`}
-      title={`Workflow aprovação: ${map.label}`}
+      title={`Aprovação: ${map.label}`}
     >
       <span>{map.icon}</span>
       <span>{map.label}</span>
@@ -1252,7 +1252,8 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
         )}
       </td>
       {/* 2026-06-04: data da baixa (liquidação) — pedido Wagner. */}
-      <td className="px-2 text-[11.5px] text-muted-foreground whitespace-nowrap">
+      {/* Em tela menor ela sai: a data já aparece no vencimento e no fim da linha, e o Valor e o botão precisam caber. */}
+      <td className="hidden 2xl:table-cell px-2 text-[11.5px] text-muted-foreground whitespace-nowrap">
         {row.liquidacao ? row.liquidacao : <span className="text-muted-foreground">—</span>}
       </td>
       <td className="px-2"><div className="flex items-center gap-1.5"><StatusPill s={row.status} parcial={falta !== null} /><ApprovalPill s={row.aprovacao_status} /></div></td>
@@ -1504,7 +1505,8 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
         const row = lancamentos.find((l) => l.id === selectedId);
         if (row && (row.status === 'aberto' || row.status === 'atrasado' || row.status === 'vencendo')) {
           e.preventDefault();
-          openBaixa(selectedId);
+          // Conta esperando aprovação: o botão está apagado, e o atalho não abre o que ele não abre.
+          if (!semAprovacaoParaPagar(row)) openBaixa(selectedId);
           return;
         }
       }
@@ -2013,7 +2015,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                 <th className="px-2 py-2 text-left font-medium">Categoria</th>
                 <th className="px-2 py-2 text-left font-medium">Forma</th>
                 <th className="px-2 py-2 text-left font-medium">Conta</th>
-                <th className="px-2 py-2 text-left font-medium">Baixa</th>
+                <th className="hidden 2xl:table-cell px-2 py-2 text-left font-medium">Baixa</th>
                 <SortableHeader k="status" label="Status" filters={filters} aplicar={aplicar} className="px-2 py-2 text-left font-medium" />
                 <SortableHeader k="valor" label="Valor" filters={filters} aplicar={aplicar} className="px-2 py-2 text-right font-medium" alignRight />
                 <th className="pl-2 pr-4 py-2 w-[110px] text-right font-medium"></th>
@@ -2593,7 +2595,7 @@ function FinanceiroUnificado({ kpis, lancamentos: gravados, pagination, filters,
                   })()}
 
                   <div className="border-t border-border pt-4">
-                    <FinAuditTrail tituloId={selected.id} />
+                    <FinAuditTrail tituloId={selected.id} versao={`${selected.status}|${selected.valor}|${selected.valor_aberto ?? ''}|${selected.aprovacao_status ?? ''}`} />
                   </div>
 
                   <div className="border-t border-border pt-4">

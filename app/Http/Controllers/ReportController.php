@@ -450,6 +450,7 @@ class ReportController extends Controller
         if ($permitted_locations != 'all') {
             $contacts->whereIn('t.location_id', $permitted_locations);
         }
+        $contacts->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t')); // US-FIN-102
 
         if (! empty($filtros['customer_group_id'] ?? null)) {
             $contacts->where('contacts.customer_group_id', $filtros['customer_group_id']);
@@ -491,6 +492,7 @@ class ReportController extends Controller
                 \App\Transaction::where('transactions.business_id', $business_id)->where('transactions.type', $tipo)
                     ->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final'))
                     ->when($permitidas != 'all', fn ($q) => $q->whereIn('transactions.location_id', $permitidas))
+                    ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql())
                     ->when(! empty($filtros['location_id'] ?? null), fn ($q) => $q->where('transactions.location_id', $filtros['location_id']))
                     ->when(! empty($filtros['contact_id'] ?? null), fn ($q) => $q->where('transactions.contact_id', $filtros['contact_id']))
                     ->when(! empty($filtros['start_date'] ?? null) && ! empty($filtros['end_date'] ?? null), fn ($q) => $q
@@ -645,7 +647,7 @@ class ReportController extends Controller
 
             // Colunas de valor só para quem pode ver o valor do estoque — a Blade já as escondia na tela
             // (@can('view_product_stock_value')), mas o JSON as entregava a qualquer um com stock_report.view.
-            $ver_valor = auth()->user()->can('view_product_stock_value');
+            $ver_valor = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque();
 
             $datatable = Datatables::of($products)
                 ->editColumn('stock', function ($row) {
@@ -797,7 +799,7 @@ class ReportController extends Controller
             'only_mfg_products' => $show_manufacturing_data && ($request->query('only_mfg') === 'true' || $request->query('only_mfg_products') === '1') ? '1' : '',
         ], fn ($v) => $v !== '');
         $verPreco = auth()->user()->can('access_default_selling_price');
-        $verValor = auth()->user()->can('view_product_stock_value');
+        $verValor = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque();
 
         // Busca por nome ou SKU no servidor (vale em todas as páginas) e ordem por coluna (whitelist).
         [$ordem, $direcao] = $this->ordemPedida($request, ['sku', 'produto'], 'sku', 'asc');
@@ -2726,8 +2728,10 @@ class ReportController extends Controller
 
         if ($request->ajax()) {
             $query = $this->consultaComprasPorProduto($business_id, $request->only(self::FILTROS_COMPRAS_PRODUTO));
+            $ve_custo = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) $business_id);
 
             return Datatables::of($query)
+                ->blacklist($ve_custo ? ['password'] : ['purchase_lines.purchase_price_inc_tax', 'unit_purchase_price', 'subtotal'])
                 ->editColumn('product_name', function ($row) {
                     $product_name = $row->product_name;
                     if ($row->product_type == 'variable') {
@@ -2746,14 +2750,18 @@ class ReportController extends Controller
                  ->editColumn('quantity_adjusted', function ($row) {
                      return '<span data-is_quantity="true" class="display_currency quantity_adjusted" data-currency_symbol=false data-orig-value="'.(float) $row->quantity_adjusted.'" data-unit="'.$row->unit.'" >'.(float) $row->quantity_adjusted.'</span> '.$row->unit;
                  })
-                 ->editColumn('subtotal', function ($row) {
+                 ->editColumn('subtotal', function ($row) use ($ve_custo) {
+                     if (! $ve_custo) {
+                         return '—';
+                     }
+
                      return '<span class="row_subtotal"  
                      data-orig-value="'.$row->subtotal.'">'.
                      $this->transactionUtil->num_f($row->subtotal, true).'</span>';
                  })
                 ->editColumn('transaction_date', '{{@format_date($transaction_date)}}')
-                ->editColumn('unit_purchase_price', function ($row) {
-                    return $this->transactionUtil->num_f($row->unit_purchase_price, true);
+                ->editColumn('unit_purchase_price', function ($row) use ($ve_custo) {
+                    return ! $ve_custo ? '—' : $this->transactionUtil->num_f($row->unit_purchase_price, true);
                 })
                 ->editColumn('supplier', '@if(!empty($supplier_business_name)) {{$supplier_business_name}},<br>@endif {{$supplier}}')
                 ->rawColumns(['ref_no', 'unit_purchase_price', 'subtotal', 'purchase_qty', 'quantity_adjusted', 'supplier'])
@@ -2860,6 +2868,7 @@ class ReportController extends Controller
         $filtros['start_date'] = $this->dataIsoOu((string) $request->query('start_date', ''), '');
         $filtros['end_date'] = $this->dataIsoOu((string) $request->query('end_date', ''), '');
 
+        $ve_custo = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($business_id);
         // A busca faz as vezes do campo "Buscar produto" da clássica.
         $consulta = $this->comBusca($this->consultaComprasPorProduto($business_id, $filtros), $request, ['p.name', 'v.sub_sku', 'c.name', 'c.supplier_business_name', 't.ref_no'])
             ->orderBy('t.ref_no', 'desc')->orderBy('purchase_lines.id', 'desc')->toBase();
@@ -2873,8 +2882,8 @@ class ReportController extends Controller
             'data' => (string) $this->productUtil->format_date($r->transaction_date),
             'quantidade' => (float) $r->purchase_qty,
             'ajustado' => (float) $r->quantity_adjusted,
-            'preco_unitario' => (float) $r->unit_purchase_price,
-            'subtotal' => (float) $r->subtotal,
+            'preco_unitario' => $ve_custo ? (float) $r->unit_purchase_price : null,
+            'subtotal' => $ve_custo ? (float) $r->subtotal : null,
             'unidade' => (string) ($r->unit ?? ''),
         ];
 
@@ -2884,7 +2893,7 @@ class ReportController extends Controller
                 ['Produto', 'SKU', 'Fornecedor', 'Ref.', 'Data', 'Qtd.', 'Ajustado', 'Preço unit.', 'Subtotal'],
                 $consulta->get()->map($linha)->map(fn (array $l) => [
                     $l['produto'], $l['sku'], $l['fornecedor'], $l['compra'], $l['data'], $this->quantidadeComoNaTela($l['quantidade'], $l['unidade']),
-                    $this->quantidadeComoNaTela($l['ajustado'], $l['unidade']), $this->dinheiroComoNaTela($l['preco_unitario'], $request), $this->dinheiroComoNaTela($l['subtotal'], $request),
+                    $this->quantidadeComoNaTela($l['ajustado'], $l['unidade']), ...array_map(fn (?float $v) => $v === null ? '' : $this->dinheiroComoNaTela($v, $request), [$l['preco_unitario'], $l['subtotal']]),
                 ]));
         }
 
@@ -2899,7 +2908,7 @@ class ReportController extends Controller
         return Inertia::render('Relatorios/ComprasProduto/Index', [
             'linhas' => $linhas,
             // Como o rodapé da Blade: só as linhas desta página.
-            'rodape' => ['subtotal' => (float) $linhas->sum('subtotal'), 'por_unidade' => $porUnidade],
+            'rodape' => ['subtotal' => $ve_custo ? (float) $linhas->sum('subtotal') : null, 'por_unidade' => $porUnidade],
             'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'supplier_id' => (string) ($filtros['supplier_id'] ?? ''),
@@ -5321,6 +5330,7 @@ class ReportController extends Controller
                     'customers.supplier_business_name as customer_business_name',
                     'transaction_sell_lines_purchase_lines.quantity as quantity',
                     'SL.unit_price_inc_tax as selling_price',
+                    'sale.type as saida',
                     'SAL.unit_price as stock_adjustment_price',
                     'transaction_sell_lines_purchase_lines.stock_adjustment_line_id',
                     'transaction_sell_lines_purchase_lines.sell_line_id',
@@ -5376,7 +5386,11 @@ class ReportController extends Controller
                 $query->where('purchase.type', 'production_purchase');
             }
 
+            $ve_custo = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) $business_id);
+
             return Datatables::of($query)
+                ->blacklist($ve_custo ? ['password'] : ['PL.purchase_price_inc_tax', 'purchase_price', 'stock_adjustment_price', 'selling_price'])
+                ->removeColumn(...($ve_custo ? [] : ['stock_adjustment_price']))
                 ->editColumn('product_name', function ($row) {
                     $product_name = $row->product_name;
                     if ($row->product_type == 'variable') {
@@ -5395,8 +5409,8 @@ class ReportController extends Controller
 
                     return $html;
                 })
-                ->editColumn('purchase_price', function ($row) {
-                    return '<span 
+                ->editColumn('purchase_price', function ($row) use ($ve_custo) {
+                    return ! $ve_custo ? '—' : '<span 
                     class="purchase_price" data-orig-value="'.$row->purchase_price.'">'.
                     $this->transactionUtil->num_f($row->purchase_price, true).'</span>';
                 })
@@ -5419,14 +5433,21 @@ class ReportController extends Controller
 
                     return $html;
                 })
-                 ->editColumn('selling_price', function ($row) {
+                 ->editColumn('selling_price', function ($row) use ($ve_custo) {
+                     // No ajuste, na transferência e na fabricação, este preço é o de compra.
+                     if (! $ve_custo && $row->saida !== 'sell') {
+                         return '—';
+                     }
                      $selling_price = ! empty($row->sell_line_id) ? $row->selling_price : $row->stock_adjustment_price;
 
                      return '<span class="row_selling_price" data-orig-value="'.$selling_price.
                       '">'.$this->transactionUtil->num_f($selling_price, true).'</span>';
                  })
 
-                 ->addColumn('subtotal', function ($row) {
+                 ->addColumn('subtotal', function ($row) use ($ve_custo) {
+                     if (! $ve_custo && $row->saida !== 'sell') {
+                         return '—';
+                     }
                      $selling_price = ! empty($row->sell_line_id) ? $row->selling_price : $row->stock_adjustment_price;
                      $subtotal = $selling_price * $row->quantity;
 
@@ -5638,7 +5659,7 @@ class ReportController extends Controller
         // view_product_stock_value (stock_report.blade.php, bloco @can). O endpoint não conferia nenhuma das duas.
         // Único chamador: get_stock_value() em public/js/report.js, só na página de estoque; sem handler global de erro,
         // o 403 é silencioso para quem não tem a 2ª permissão (os campos nem existem na tela dele).
-        if (! auth()->user()->can('stock_report.view') || ! auth()->user()->can('view_product_stock_value')) {
+        if (! auth()->user()->can('stock_report.view') || ! app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque()) {
             abort(403, 'Unauthorized action.');
         }
 
