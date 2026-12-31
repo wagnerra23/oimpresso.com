@@ -63,8 +63,9 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
   const th = 'px-[8px] py-[7px] font-semibold max-sm:px-1.5';
   const td = 'px-[8px] py-[5px] max-sm:px-1.5';
   const num = `${td} text-right font-mono text-xs tabular-nums whitespace-nowrap`;
-  /** Embaixo do principal na tela; na mesma linha no papel, para caber mais por folha. */
-  const miudo = 'block text-[11px] text-muted-foreground print:inline print:whitespace-nowrap print:before:content-["_·_"]';
+  const miudo = 'block text-[11px] text-muted-foreground';
+  /** Embaixo na tela; no papel, ao lado do anterior, para a linha ocupar duas alturas e não três. */
+  const aoLadoNoPapel = 'block print:inline print:before:content-["_·_"]';
   const colunas = ve_custo ? 10 : 9;
 
   return (
@@ -128,13 +129,12 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
                     {l.compra_id
                       ? <a href={`/purchases/${l.compra_id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a compra ${l.compra}`}>{l.compra}</a>
                       : l.compra || '—'}
-                    <span className={miudo}>{l.compra_em}</span>
-                    {mostra_lote && l.lote ? <span className={miudo}>lote {l.lote}</span> : null}
+                    <span className={miudo}>{l.compra_em}{mostra_lote && l.lote ? <span className={aoLadoNoPapel}>lote {l.lote}</span> : null}</span>
                   </td>
                   <td className={`${td} min-w-32`}>{l.fornecedor || '—'}</td>
                   {ve_custo ? <td className={num}>{dinheiro(l.custo)}</td> : null}
                   <td className={`${td} whitespace-nowrap`}>
-                    {l.baixa ? <>{l.saida}<span className={miudo}>{l.baixa}</span></> : <LinkDaVenda id={l.venda_id ?? undefined} numero={l.saida} />}
+                    {l.baixa ? <>{l.saida}<span className={`text-[11px] text-muted-foreground ${aoLadoNoPapel}`}>{l.baixa}</span></> : <LinkDaVenda id={l.venda_id ?? undefined} numero={l.saida} />}
                     <span className={miudo}>{l.saida_em}</span>
                   </td>
                   <td className={`${td} min-w-52`}>{l.cliente || (l.baixa ? '—' : 'Sem cliente')}<span className={miudo}>{l.local}</span></td>

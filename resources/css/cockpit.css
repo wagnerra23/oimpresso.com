@@ -2665,10 +2665,10 @@
   .cockpit:has([data-contract='acoes-do-relatorio']) .main-body { display: block; height: auto; overflow: visible; }
   .cockpit:has([data-contract='acoes-do-relatorio']),
   .cockpit:has([data-contract='acoes-do-relatorio']) :is(.main, .main-body, .main-body *) { background: none; --text: black; color: black; box-shadow: none; }
-  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] { overflow: visible; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] { overflow: visible; } .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='header'] > * > div { padding-top: 0; min-height: 0; }
   .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table :is(th, td) { min-width: 0; padding: 2.5px 4px; font-size: 7pt; }
   .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table :is(th, td:not(.tabular-nums)) { white-space: normal; }
-  .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > div table :is(th, td) { padding-block: 3px; }
+  .cockpit:has([data-contract='acoes-do-relatorio']) :is([data-contract='tabela'] > div, section) table :is(th, td) { padding-block: 3px; }
   /* Botão de ordenar não se repete no cabeçalho das outras folhas; como texto, sim. */
   .cockpit:has([data-contract='acoes-do-relatorio']) thead button { display: contents; } .cockpit:has([data-contract='acoes-do-relatorio']) thead button svg { display: none; }
   .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table td * { font-size: inherit; }
@@ -2676,7 +2676,7 @@
   .cockpit:has([data-contract='acoes-do-relatorio']) tfoot { display: table-row-group; }
   .cockpit:has([data-contract='acoes-do-relatorio']) :is(tr, [data-contract='resultado']) { break-inside: avoid; }
   .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] > table .text-right + :not(.text-right) { padding-left: 14px; } /* folga entre o número e o texto seguinte */
-  .cockpit div:has(> [data-contract='acoes-do-relatorio']:only-child) { display: none; }
+  .cockpit div:has(> [data-contract='acoes-do-relatorio']:only-child) { display: none; } .cockpit:has([data-contract='acoes-do-relatorio']) div:has(> [data-contract='tabela']) { gap: 10px; }
   body:has([data-contract='acoes-do-relatorio']) { page: relatorio; } @page relatorio { size: A4 landscape; margin: 10mm; }
   body:has([data-contract='gaveta']) { page: fechamento; } @page fechamento { size: A4 portrait; margin: 12mm 10mm; } /* o turno cabe numa folha só */
 }
