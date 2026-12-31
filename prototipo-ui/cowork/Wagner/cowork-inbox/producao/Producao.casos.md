@@ -55,6 +55,8 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 | UC-PCV-57 | Tarefas de uma OS e tarefas avulsas na mesma lista | Gestor · Balcão | Tarefas · Ficha | should | ✅ |
 | UC-PCV-58 | Quem não coordena vê só o que é dele: Meu dia, as OS em que tem etapa, sem valor em dinheiro | Operador | Meu dia · Quadro · Tarefas | must | ✅ |
 | UC-PCV-59 | Distribuir a semana: o sistema propõe quem faz e quando, com o motivo, e o gestor confirma | Gestor | Pessoas | should | ✅ |
+| UC-PCV-60 | Abrir a tarefa: situação, prazo, quem faz, prioridade, a OS dela e os comentários | Gestor · Operador | Tarefas | should | ✅ |
+| UC-PCV-61 | Ver as tarefas por prazo ou por OS, buscar, e saber qual atrasa a OS | Gestor · Balcão | Tarefas | should | ✅ |
 | UC-PCV-10 | A OS é um projeto: etapas, responsável, máquina, previsto × apontado | Gestor · Balcão | Ficha | must | ✅ |
 | UC-PCV-51 | Tarefas da OS com responsável e prazo, e as duas datas da OS | Gestor · Balcão | Ficha · Painel · Quadro | should | ✅ |
 | UC-PCV-11 | A arte aprovada fica travada e anda com a OS | Balcão · Operador | Ficha · Apontamento | must | ✅ |
@@ -158,7 +160,7 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 
 ### UC-PCV-57 · Tarefas em um lugar · `should` · ✅
 - **Aceite:** Quando crio uma tarefa · Então escolho se ela é de uma OS ou avulsa, com responsável opcional e prazo · E a de uma OS aparece também na ficha e no cartão do quadro · E a lista separa atrasadas, para hoje, próximas e concluídas · E concluir pode ser desfeito.
-- **No sistema:** hoje a tarefa (`essentials_to_dos`) não guarda a OS; falta esse vínculo. Empresa sem o módulo Produção segue com Tarefas e Calendário como estão.
+- **No sistema:** a tarefa (`essentials_to_dos`) já guarda a OS (US-ESS-024, 2026-12-31). Falta mostrá-la na Produção e na ficha da OS. Empresa sem o módulo Produção segue com Tarefas e Calendário como estão.
 - **Teste:** a tarefa criada na ficha da OS aparece em Tarefas e em Pessoas no dia do prazo; tarefa de outra empresa não aparece nem pelo endereço direto.
 
 ### UC-PCV-58 · A visão do operador · `must` · ✅
@@ -175,6 +177,20 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 - **Teste:** nenhuma pessoa nem máquina com dois trabalhos na mesma hora; nada fora da jornada; nenhuma etapa antes da anterior; confirmar duas vezes programa uma só; se outra pessoa programou a etapa depois da prévia, a confirmação recusa essa etapa e mostra qual; prévia e confirmação só alcançam OS da própria empresa.
 - **Medido no desenho (2026-12-31):** de 10 etapas sem dia, 5 distribuídas e 5 de fora com motivo; 0 choque, 0 fora da jornada, 0 fora do prazo.
 - **No sistema falta:** a jornada e os setores de cada pessoa no cadastro. O posto já tem operadores (`pcp_posto_operadores`) e a gravação já existe (`AlocacaoDaEtapa`), uma etapa por vez.
+
+### UC-PCV-60 · Abrir a tarefa · `should` · ✅
+- **Aceite:** Quando toco no nome da tarefa · Então ela abre ao lado da lista, com a situação (a fazer, em andamento, parada, concluída), o prazo, quem faz (uma ou mais pessoas), a prioridade, a OS com as duas datas, a descrição e os comentários · E "Parada" pede o motivo, que fica como comentário · E a lista mostra "Em andamento", "Parada", "Urgente" e quantos comentários há.
+- **Quem não coordena:** muda a situação e comenta nas tarefas dele; prazo, pessoas e prioridade são só leitura.
+- **Regra:** nenhum campo novo. São os que `essentials_to_dos` já tem, com os quatro valores de situação e os quatro de prioridade.
+- **Teste:** "Parada" sem motivo não grava; quem não tem `essentials.edit_todos` recebe recusa na rota ao mudar o prazo; a tarefa de outra empresa não abre pelo endereço.
+- **No sistema falta:** o gestor da Produção que não é administrador só recebe as tarefas que criou ou que são dele (`TodoService::scopedQueryForUser`); a aba precisa mostrar a ele as das OS que ele coordena e as sem responsável. O operador também não recebe hoje a tarefa sem responsável que o UC-PCV-58 deixa assumir.
+- **No sistema falta:** mudar só o prazo, só a pessoa ou só a prioridade. Hoje só a situação grava sozinha (`only_status`); o resto passa pelo formulário inteiro.
+
+### UC-PCV-61 · Por prazo ou por OS · `should` · ✅
+- **Aceite:** Quando escolho "Por prazo" · Então vejo atrasadas, para hoje e próximas, e no mesmo dia a urgente vem antes · Quando escolho "Por OS" · Então cada OS mostra as tarefas em aberto dela, quantas já foram concluídas e a data que o cliente espera, da que vence antes para a que vence depois, e as sem OS ficam no fim · E a busca acha pelo nome, pelo número da OS ou pelo cliente, com ou sem acento.
+- **Aviso:** a tarefa em aberto que vence depois da data da produção da OS diz isso na linha: do jeito que está, ela atrasa a OS.
+- **Concluídas:** ficam recolhidas. Concluir mostra "Desfazer".
+- **Teste:** a tarefa com prazo no mesmo dia da produção não recebe o aviso; a do dia seguinte recebe; a concluída, não.
 
 ### UC-PCV-11 · Arte aprovada travada · `must` · ✅
 - **Aceite:** Dado a arte aprovada às 16:40 · Quando alguém troca o arquivo da arte · Então a OS volta para "aguardando aprovação" e um novo link é enviado · E o operador, no celular, abre sempre a versão aprovada.
