@@ -117,7 +117,7 @@ Como user com permission `purchase.create`, quero clicar "+ Nova compra" no cock
 **Status:** done, desligada por empresa (`php artisan suprimentos:regras`, regra `compra_pela_nota`)
 **Persona:** user com permission `purchase.create`
 **Implementado em:** `Modules/Compras/Services/PreencherCompraPelaNota.php` · `Modules/Compras/Http/Controllers/CompraPelaNotaController.php` · `resources/js/Pages/Purchase/_components/NotaDoFornecedor.tsx`
-**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` (UC-EST-50 a 58) · `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-24)
+**Testado em:** `tests/Feature/Estoque/CompraPelaNotaTest.php` (UC-EST-50 a 58) · `tests/Feature/Estoque/EditarCompraDaNotaCustoTest.php` (UC-PUREDT-22) · `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-24)
 
 Como ficou (2026-12-24, ADR `proposals/2026-10-06-entrada-xml-compra.md`): a nota preenche a tela Nova compra e quem grava é o `PurchaseController@store`; não existe um segundo caminho de gravação. Item sem produto não trava (D-20). O imposto que a empresa recupera sai do custo só onde a regra `impostos_fora_do_custo` está ligada. A entrada por XML da loja usa a mesma conta de imposto (`ImpostoNoCusto`, UC-VLOJ-813).
 
