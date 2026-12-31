@@ -8343,6 +8343,13 @@
       "desc": "custo da OS aberta: abertura × hoje dos insumos apontados e a previsão pela regra ops da compra (congela | vivo), JSON só com producao.desempenho.ver (US-PCP-022 · UC-FLX-36)"
     },
     {
+      "id": "component:Producao/OrdemDaTarefaService",
+      "type": "component",
+      "module": "Producao",
+      "name": "OrdemDaTarefaService",
+      "desc": "implementa app/Contracts/Producao/OrdemDaTarefa.php (US-ESS-024): diz quais OS das 4 fontes a pessoa pode ligar a uma tarefa do Essentials, com o gate da lista geral; só leitura, sem valor"
+    },
+    {
       "id": "component:Producao/OrdemFichaController",
       "type": "component",
       "module": "Producao",
@@ -23731,6 +23738,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/OrdemCustoController + PrevisaoCustoDaOrdem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/OrdemDaTarefaService",
       "type": "hasComponent",
       "source": "contains"
     },
