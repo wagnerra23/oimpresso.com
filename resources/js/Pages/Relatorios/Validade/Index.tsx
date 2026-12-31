@@ -35,7 +35,7 @@ type Linha = {
 const AVISO_EM_DIAS = 30;
 
 /** No celular o selo desce para baixo da data, e a coluna cabe na tela. */
-const selo = 'ml-2 align-middle text-[10.5px] max-sm:ml-0 max-sm:flex max-sm:w-fit';
+const selo = 'ml-2 align-middle text-[10.5px] max-sm:ml-0 max-sm:flex max-sm:w-fit max-sm:px-1.5 max-sm:text-[10px]';
 
 /** Selo com texto (não só cor) para vencido e para o que vence em até 30 dias. */
 function SeloDaValidade({ dias }: { dias: number | null }) {
@@ -144,7 +144,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${l.validade}-${i}`} className={l.dias_para_vencer !== null && l.dias_para_vencer < 0 ? 'border-t bg-destructive/10' : 'border-t'}>
                   {/* No celular o local vai embaixo do nome (que já traz o SKU), e o saldo e a validade ficam à vista. */}
-                  <td className={`${td} min-w-48 max-sm:min-w-28`}>{l.produto}<span className="block text-[11px] text-muted-foreground sm:hidden">{l.local}</span></td>
+                  <td className={`${td} min-w-48 max-sm:min-w-[6.5rem]`}>{l.produto}<span className="block text-[11px] text-muted-foreground sm:hidden">{l.local}</span></td>
                   <td className={`${td} font-mono text-xs whitespace-nowrap max-sm:hidden`}>{l.sku}</td>
                   <td className={`${td} min-w-24 max-sm:hidden`}>{l.local}</td>
                   <td className={num}>{qtd(l.saldo, l.unidade)}</td>

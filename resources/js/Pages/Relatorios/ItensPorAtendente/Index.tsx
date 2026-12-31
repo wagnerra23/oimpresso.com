@@ -116,7 +116,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
                   <td className={`${td} font-mono text-xs`}><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
                   <td className={`${td} min-w-28 max-sm:hidden`}>{l.atendente}</td>
                   {/* No celular o atendente vai em cima do produto, com o total ao lado. */}
-                  <td className={`${td} min-w-48 max-sm:min-w-24`}><span className="block font-medium sm:hidden">{l.atendente}</span>{l.produto}</td>
+                  <td className={`${td} min-w-48 max-sm:min-w-20`}><span className="block font-medium sm:hidden">{l.atendente}</span>{l.produto}</td>
                   <td className={`${num} sm:hidden`}>{dinheiro(l.total)}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>
                   <td className={num}>{dinheiro(l.preco)}</td>

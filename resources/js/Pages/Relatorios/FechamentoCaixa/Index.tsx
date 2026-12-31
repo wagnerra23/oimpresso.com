@@ -39,15 +39,16 @@ type Props = {
   moeda: { simbolo: string; casas: number };
 };
 
-const th = 'px-[10px] py-[7px] font-semibold max-sm:px-1.5 max-[23.75rem]:px-1';
-const td = 'px-[10px] py-[5px] max-sm:px-1.5 max-[23.75rem]:px-1';
-const num = `${td} text-right font-mono text-xs tabular-nums whitespace-nowrap max-sm:text-[11px] max-[23.75rem]:text-[10px]`;
+const th = 'px-[10px] py-[7px] font-semibold max-sm:px-1.5 max-[23.75rem]:px-1 print:px-1 print:py-0.5 print:text-[6.5pt]';
+const espaco = 'px-[10px] py-[5px] max-sm:px-1.5 max-[23.75rem]:px-1 print:px-1 print:py-0.5';
+const td = `${espaco} print:text-[8pt]`;
+const num = `${espaco} text-right font-mono text-xs tabular-nums whitespace-nowrap max-sm:text-[11px] max-[23.75rem]:text-[10px] print:text-[7.5pt]`;
 const cabecalho = 'bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground max-[23.75rem]:text-[9px]';
 
 function Quadro({ titulo, contrato, children }: { titulo: string; contrato: string; children: ReactNode }) {
   return (
     <section data-contract={contrato} className="overflow-x-auto rounded-lg border bg-card break-inside-avoid-page">
-      <h2 className="px-[10px] py-2 text-[13px] font-semibold max-sm:px-1.5">{titulo}</h2>
+      <h2 className="px-[10px] py-2 text-[13px] font-semibold max-sm:px-1.5 print:px-1 print:py-1 print:text-[9pt]">{titulo}</h2>
       {children}
     </section>
   );

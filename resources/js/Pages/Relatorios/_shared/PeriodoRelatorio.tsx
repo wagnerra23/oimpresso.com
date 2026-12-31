@@ -10,8 +10,9 @@ import { ATALHOS, ajustarIntervalo, atalhoAtivo, dataCompleta, janelaDoAtalho } 
 
 const rotuloDS = 'text-[10.5px] font-semibold uppercase leading-none tracking-[.06em] text-[var(--text-mute)]';
 
+const largura = 'w-[152px] max-sm:w-[calc(50%-6px)]';
 /** Data vazia não vai para o papel. */
-const campoDaData = (data: string) => `w-[152px] max-sm:w-[calc(50%-6px)]${data ? '' : ' print:hidden'}`;
+const campoDaData = (data: string) => (data ? largura : `${largura} print:hidden`);
 /** No papel sai escrita, dia/mês/ano: o campo do navegador traz o ícone e a ordem do computador de quem imprime. */
 const noPapel = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -83,12 +84,12 @@ export function PeriodoRelatorio({
       <Stack gap={1} className={campoDaData(inicio)}>
         <span className={rotuloDS}>{nome ? `${nome} de` : 'De'}</span>
         <span className="hidden text-[12.5px] print:block">{noPapel(inicio)}</span>
-        <Input type="date" data-so-na-tela aria-label={nome ? `${nome}, início` : 'Início'} value={rascunho.inicio} onChange={(e) => mudar('inicio', e.target.value)} />
+        <Input type="date" className="print:hidden" aria-label={nome ? `${nome}, início` : 'Início'} value={rascunho.inicio} onChange={(e) => mudar('inicio', e.target.value)} />
       </Stack>
       <Stack gap={1} className={campoDaData(fim)}>
         <span className={rotuloDS}>{nome ? `${nome} até` : 'Até'}</span>
         <span className="hidden text-[12.5px] print:block">{noPapel(fim)}</span>
-        <Input type="date" data-so-na-tela aria-label={nome ? `${nome}, fim` : 'Fim'} value={rascunho.fim} onChange={(e) => mudar('fim', e.target.value)} />
+        <Input type="date" className="print:hidden" aria-label={nome ? `${nome}, fim` : 'Fim'} value={rascunho.fim} onChange={(e) => mudar('fim', e.target.value)} />
       </Stack>
     </Inline>
   );

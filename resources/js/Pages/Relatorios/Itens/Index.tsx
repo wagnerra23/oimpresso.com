@@ -64,7 +64,7 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
   const td = 'px-[8px] py-[5px] max-sm:px-1.5';
   const num = `${td} text-right font-mono text-xs tabular-nums whitespace-nowrap`;
   /** Embaixo do principal na tela; na mesma linha no papel, para caber mais por folha. */
-  const miudo = 'block text-[11px] text-muted-foreground print:inline print:before:content-["_·_"]';
+  const miudo = 'block text-[11px] text-muted-foreground print:inline print:whitespace-nowrap print:before:content-["_·_"]';
   const colunas = ve_custo ? 10 : 9;
 
   return (
