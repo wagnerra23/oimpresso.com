@@ -1,22 +1,24 @@
-pc 1-pode-sair: quadro 389 a 543 de 900; confirmar visível e ligado; sobra 0
-   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 Confirmar e emitir Cancelar
-pc 1b-pode-sair-nfce: quadro 389 a 543 de 900; confirmar visível e ligado; sobra 0
-   texto: Confira a NFC-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 Confirmar e emitir Cancelar
-pc 2-sem-ncm-padrao: quadro 389 a 515 de 900; confirmar visível e desligado; sobra 0
-   texto: Confira a NF-e antes de enviar Empresa sem NCM padrão configurado. Escolha o NCM padrão da empresa para emitir. Escolher NCM padrão Confirmar e emitir Cancelar
-   botão: Escolher NCM padrão -> http://127.0.0.1:8000/nfe-brasil/tributacao/config-default#ncm_default
-pc 3-sem-certificado: quadro 389 a 583 de 900; confirmar visível e desligado; sobra 0
-   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo. Enviar o certificado Confirmar e emitir Cancelar
-   botão: Enviar o certificado -> /fiscal/config?tab=cert
-pc 4a-agrupada-com-desconto: quadro 389 a 563 de 900; confirmar visível e ligado; sobra 0
-   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 100,00 Nota de teste, sem valor fiscal. Pix R$ 90,00 Desconto concedido R$ 10,00 Confirmar e emitir Cancelar
-pc 4b-agrupada-com-desconto: quadro 389 a 563 de 900; confirmar visível e ligado; sobra 0
-   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 50,00 Nota de teste, sem valor fiscal. Pix R$ 45,00 Desconto concedido R$ 5,00 Confirmar e emitir Cancelar
-pc 5-escuro-sem-certificado: quadro 389 a 583 de 900; confirmar visível e desligado; sobra 0
-   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo. Enviar o certificado Confirmar e emitir Cancelar
-   botão: Enviar o certificado -> /fiscal/config?tab=cert
-pc 6-a-prazo-com-vencimentos: quadro 405 a 619 de 900; confirmar visível e ligado; sobra 0
-   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 300,00 Nota de teste, sem valor fiscal. A prazo R$ 300,00 Vence em 30/01/2027 R$ 100,00 Vence em 01/03/2027 R$ 100,00 Vence em 31/03/2027 R$ 100,00 Confirmar e emitir Cancelar
-pc 7-cliente-sem-cpf: quadro 413 a 627 de 900; confirmar visível e desligado; sobra 0
-   texto: Confira a NF-e antes de enviar Para Cliente Fictício sem CPF, total de R$ 90,00 Nota de teste, sem valor fiscal. A prazo R$ 90,00 Vence em 31/12/2026 R$ 90,00 O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo. Abrir o cadastro do cliente Confirmar e emitir Cancelar
-   botão: Abrir o cadastro do cliente -> /contacts/19
+pc r1-sem-certificado: janela 490 a 950 de 1440, 135 a 317 de 900; sobra 0
+   texto: Retransmitir NF-e 501 A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo. Voltar Enviar o certificado
+   botão: Voltar 62 x 44 -> null
+   botão: Enviar o certificado 145 x 44 -> /fiscal/config?tab=cert
+pc r2-sem-ncm-padrao: janela 490 a 950 de 1440, 135 a 317 de 900; sobra 0
+   texto: Retransmitir NF-e 501 Empresa sem NCM padrão configurado. Escolha o NCM padrão da empresa para emitir. Voltar Escolher NCM padrão
+   botão: Voltar 62 x 44 -> null
+   botão: Escolher NCM padrão 156 x 44 -> http://127.0.0.1:8000/nfe-brasil/tributacao/config-default#ncm_default
+pc r3-cliente-sem-cpf: janela 490 a 950 de 1440, 135 a 317 de 900; sobra 0
+   texto: Retransmitir NF-e 502 O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo. Voltar Abrir o cadastro do cliente
+   botão: Voltar 62 x 44 -> null
+   botão: Abrir o cadastro do cliente 187 x 44 -> /contacts/19
+pc r4-gaveta-das-notas-fiscais: janela 490 a 950 de 1440, 135 a 317 de 900; sobra 0
+   texto: Retransmitir NF-e 501 A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo. Voltar Enviar o certificado
+   botão: Voltar 62 x 44 -> null
+   botão: Enviar o certificado 145 x 44 -> /fiscal/config?tab=cert
+pc r5-linha-das-notas-fiscais: janela 490 a 950 de 1440, 135 a 317 de 900; sobra 0
+   texto: Retransmitir NF-e 502 O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo. Voltar Abrir o cadastro do cliente
+   botão: Voltar 62 x 44 -> null
+   botão: Abrir o cadastro do cliente 187 x 44 -> /contacts/19
+pc r6-escuro-cliente-sem-cpf: janela 490 a 950 de 1440, 135 a 317 de 900; sobra 0
+   texto: Retransmitir NF-e 502 O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo. Voltar Abrir o cadastro do cliente
+   botão: Voltar 62 x 44 -> null
+   botão: Abrir o cadastro do cliente 187 x 44 -> /contacts/19
