@@ -32,21 +32,21 @@ const CASOS: Array<{ nome: string; situacao: string; venda: string; nota: 'NF-e'
 for (const [onde, width, height] of [['pc', 1440, 900], ['cel', 390, 844]] as const) {
   test(`prévia da nota em ${onde}`, async ({ page }) => {
     const linhas: string[] = [];
-    const diz = (t: string) => { linhas.push(t); console.log(t); writeFileSync(`${PASTA}/medidas-${onde}.txt`, linhas.join('\n')); };
+    const diz = (t: string) => { linhas.push(t); console.log(t); writeFileSync(`${PASTA}/medidas-${onde}${process.env.FOTO_V3 ? '-v3' : ''}.txt`, linhas.join('\n')); };
     // Ninguém emite nas fotos: o pedido de emissão nem sai do navegador.
     await page.route('**/transactions/*/emitir', (r) => r.abort());
     page.on('pageerror', (e) => diz(`ERRO ${e.message.slice(0, 200)}`));
     await page.setViewportSize({ width, height });
     for (const { nome, situacao, venda, nota, escuro = false, v3 = false } of CASOS) {
-      const base = v3 ? 'http://127.0.0.1:8001' : 'http://127.0.0.1:8000';
+      if (v3 !== (process.env.FOTO_V3 === '1')) continue;
       try {
         estado(situacao);
-        await page.goto(`${base}/_visreg-login/${DONA}?to=/sells`);
+        await page.goto(`/_visreg-login/${DONA}?to=/sells`);
         // O aviso de cookies sai antes de a gaveta abrir: depois ele fica atrás dela.
         const cookies = page.getByRole('button', { name: 'Só essenciais' });
         if (await cookies.waitFor({ timeout: 2500 }).then(() => true, () => false)) { await cookies.click(); await expect(cookies).toBeHidden(); }
         await page.evaluate((e) => localStorage.setItem('oi.theme', e ? 'dark' : 'light'), escuro);
-        await page.goto(`${base}/sells?open=${idDa(venda)}&aba=fiscal`);
+        await page.goto(`/sells?open=${idDa(venda)}&aba=fiscal`);
         const emitir = page.getByRole('button', { name: `Emitir ${nota}`, exact: true });
         await emitir.waitFor({ timeout: 30_000 });
         await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
