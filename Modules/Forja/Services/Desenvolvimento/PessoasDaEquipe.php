@@ -89,6 +89,13 @@ final class PessoasDaEquipe implements PapeisDaEquipe
         return ! Recursos::ligado('papeis') || in_array($papel, $this->todas()->get($quem->id)['papeis'] ?? [], true);
     }
 
+    public function quemFaz(): array
+    {
+        return $this->todas()
+            ->filter(static fn (array $p): bool => $p['dono'] || ! Recursos::ligado('papeis') || in_array('fazer', $p['papeis'], true))
+            ->pluck('nome', 'usuario')->all();
+    }
+
     public function exigir(User $quem, string $papel): void
     {
         if (! $this->pode($quem, $papel)) {

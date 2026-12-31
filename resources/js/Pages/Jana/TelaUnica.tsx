@@ -223,7 +223,6 @@ export default function TelaUnica(daTela: Props) {
   const esperando = totalParaDecidir(props);
   const paraHoje = totalParaHoje(props);
   const bolinha = <span data-contract="unica-para-hoje" aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />;
-  const estado = estadoDaJana(props);
 
   const lembrarDeOnde = () => {
     if (!lado && !ficha && document.activeElement instanceof HTMLElement) voltaFoco.current = document.activeElement;
@@ -372,6 +371,8 @@ export default function TelaUnica(daTela: Props) {
   // Os chamados na lista (UC-JUNICA-94). O canal só existe para o dono da plataforma.
   const canal = props.assuntosLigados ? props.assuntos?.find((a) => !a.meu && a.nome === 'Chamados') : undefined;
   const chamados = useChamados({ listaAberta: historico, decide: !!canal, mudou: chamadosEsperando });
+  const esperamNoCanal = canal ? chamados.aDecidir.length : 0;
+  const estado = estadoDaJana(props, esperamNoCanal);
   const [chamadoAberto, setChamadoAberto] = useState<number | null>(null);
   const chamadoAqui = props.assunto ? undefined : chamados.meus.find((c) => c.id === chamadoAberto);
   const linhas = linhasDaLista({
@@ -776,7 +777,7 @@ export default function TelaUnica(daTela: Props) {
                         {/* Em Tudo, todas as decisões; num assunto, só as dele (UC-JUNICA-59), sem a abertura do dia. */}
                         {donoAqui && (
                           <>
-                            <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} escolhida={escolhida} />
+                            <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} escolhida={escolhida} chamados={canal ? { quantos: esperamNoCanal, abrir: () => escolherConversa(String(canal.conversa_id)) } : undefined} />
                             {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                           </>
                         )}

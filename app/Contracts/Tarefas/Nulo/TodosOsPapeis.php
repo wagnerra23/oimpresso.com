@@ -14,4 +14,9 @@ final class TodosOsPapeis implements PapeisDaEquipe
     {
         return true;
     }
+
+    public function quemFaz(): array
+    {
+        return [];
+    }
 }

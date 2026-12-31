@@ -421,6 +421,49 @@ describe('UC-JUNICA-90: a lista na tela', () => {
       expect(estado(linha('cd:91:comecar'))).toBe('esperando');
     });
 
+    it('UC-JUNICA-94: trocar de um chamado para outro não derruba a tela no navegador em que a rolagem devolve promessa', async () => {
+      const antes = HTMLElement.prototype.scrollIntoView;
+      HTMLElement.prototype.scrollIntoView = vi.fn(() => Promise.resolve()) as never;
+      try {
+        casca.shell = { voz_do_cliente: true, voz_novidades: 0 };
+        servidor({ '/voz-do-cliente/meus': { chamados: [chamado(83, { nova: false }), chamado(84, { nova: false, resposta: 'A outra resposta.' })] } });
+        const r = abrirLista({ ehDono: false });
+        fireEvent.click(await chegar('ch:83'));
+        fireEvent.click(linha('ch:84'));
+        expect(document.querySelector('[data-contract="jana-chamado-na-conversa"]')?.textContent).toContain('A outra resposta.');
+        expect(() => r.unmount()).not.toThrow();
+      } finally {
+        HTMLElement.prototype.scrollIntoView = antes;
+      }
+    });
+
+    const doCanal = { ...comoDono, propostas: [], objetivos: [], assuntos: [{ id: 7, nome: 'Chamados', meu: false, conversa_id: 70 }] };
+    const topo = () => document.querySelector('[data-contract="unica-estado"]')?.textContent;
+
+    it('UC-JUNICA-100: com a lista fechada, a saudação e o topo contam o chamado que espera, e o botão leva a ele', async () => {
+      servidor({ '/voz-do-cliente/decisoes': { decisoes: [{ id: 91, etapa: 'comecar', titulo: 'Busca por CNPJ', chegou_em: em(29) }] } });
+      render(<TelaUnica {...(base as never)} {...(doCanal as never)} />);
+      const ver = await screen.findByRole('button', { name: 'Ver o chamado' });
+      const fala = document.querySelector('[data-contract="jana-fala"]')?.textContent;
+      expect(fala).toContain('1 chamado espera a sua decisão.');
+      expect(fala).not.toContain('Nada precisa de você');
+      expect(topo()).toBe('Esperando você');
+      fireEvent.click(ver);
+      expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '70' }, expect.anything());
+    });
+
+    it('UC-JUNICA-100: sem chamado esperando segue "Nada", e quem não tem o canal nem pergunta', async () => {
+      servidor({ '/voz-do-cliente/decisoes': { decisoes: [] } });
+      const r = render(<TelaUnica {...(base as never)} {...(doCanal as never)} />);
+      await vi.waitFor(() => expect(caminhos.map(([u]) => u)).toContain('/voz-do-cliente/decisoes'));
+      expect(document.querySelector('[data-contract="jana-fala"]')?.textContent).toContain('Nada precisa de você agora.');
+      expect(topo()).toBe('Nada esperando você');
+      r.unmount();
+      caminhos.length = 0;
+      render(<TelaUnica {...(base as never)} {...({ ...doCanal, assuntos: [] } as never)} />);
+      expect(caminhos.map(([u]) => u)).not.toContain('/voz-do-cliente/decisoes');
+    });
+
     it('UC-JUNICA-94: quem responde por uma área vê o que ela adiou e aprovou, e tocar mostra na conversa', () => {
       abrirLista({
         ehDono: false,

@@ -22,6 +22,8 @@ export interface Chamado {
   autor: string | null;
   /** O relato tem usuário: dá para perguntar e a resposta chega a alguém. */
   tem_quem_ouca: boolean;
+  /** Veio do WhatsApp e a pessoa recebe por lá (UC-VOZ-43). */
+  pelo_whatsapp?: boolean;
   /** Aprovado, com a correção ainda fora do ar. */
   espera_publicar?: boolean;
   texto: string;

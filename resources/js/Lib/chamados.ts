@@ -101,13 +101,24 @@ export interface ItemComEnderecos { label: string; href?: string; ghosts?: Array
 
 const caminho = (href?: string) => (href && !/^\/?#/.test(href) ? new URL(href, window.location.origin).pathname.replace(/\/+$/, '') : '');
 
+/** Endereços do menu que o servidor leva para outro: a tela abre no novo. */
+const LEVA_PARA: Record<string, string> = { '/contacts': '/cliente' };
+
+/** Atalho com filtro (`/cliente?type=supplier`) só é dono da tela quando ela está com aquele filtro. */
+const comOFiltro = (href: string | undefined, busca: string) => {
+  const atual = new URLSearchParams(busca);
+  return [...new URL(href ?? '', window.location.origin).searchParams].every(([k, v]) => atual.get(k) === v);
+};
+
 /** O item do menu dono da tela: o endereço mais específico que contém o atual. */
-export function moduloDaTela(menu: ItemComEnderecos[], atual: string): string | null {
+export function moduloDaTela(menu: ItemComEnderecos[], atual: string, busca = ''): string | null {
   let melhor = { tamanho: 0, label: null as string | null };
   for (const item of menu) {
-    for (const href of [item.href, ...(item.ghosts ?? []).map((g) => g.href), ...(item.children ?? []).map((c) => c.href)]) {
-      const c = caminho(href);
-      if (c.length > melhor.tamanho && (atual === c || atual.startsWith(`${c}/`))) melhor = { tamanho: c.length, label: item.label };
+    for (const [i, href] of [item.href, ...(item.ghosts ?? []).map((g) => g.href), ...(item.children ?? []).map((c) => c.href)].entries()) {
+      const c = LEVA_PARA[caminho(href)] ?? caminho(href);
+      // Atalho com outro filtro perde o empate, mas ainda serve quando é o único com esse endereço.
+      const tamanho = c.length - (i > 0 && !comOFiltro(href, busca) ? 0.5 : 0);
+      if (tamanho > melhor.tamanho && (atual === c || atual.startsWith(`${c}/`))) melhor = { tamanho, label: item.label };
     }
   }
   return melhor.label?.slice(0, 40) ?? null;
