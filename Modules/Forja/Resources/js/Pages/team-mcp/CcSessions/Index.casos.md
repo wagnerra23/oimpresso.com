@@ -4,8 +4,8 @@ casos: Sessões CC · feed + thread · /team-mcp/cc-sessions
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente das lanes PHP / Pest (Unit) e PHP / Pest (Forja · MySQL)"
+last_run: "2026-12-31"
+last_run_ci: "UC-CCS-01 a 08 com veredito pass em scripts/casos-test-results.json (gerado em 2026-12-31)"
 ---
 
 # Casos de uso — /team-mcp/cc-sessions
