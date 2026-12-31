@@ -115,6 +115,10 @@ class PreviaRelatoriosSeeder extends Seeder
             }
         }
         $this->fechamentosEAtendentes($biz, $lojas, $gente, $clientes);
+        // Quem tem só a permissão do relatório, sem nenhuma de venda.
+        DB::table('users')->insert(['id' => 9500, 'surname' => '', 'first_name' => 'Rita', 'last_name' => 'Modelo', 'username' => 'previa_rita', 'password' => bcrypt(bin2hex(random_bytes(8))), 'business_id' => $biz, 'is_cmmsn_agnt' => 0, 'cmmsn_percent' => 0] + $ag);
+        $permissoes = array_map(fn (string $p) => \Spatie\Permission\Models\Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']), ['sales_representative.view', 'access_all_locations']);
+        \App\User::findOrFail(9500)->givePermissionTo($permissoes);
     }
 
     /** Caixa com contagem, vendas com mesa, atendente e devolução, lotes com validade e baixas por ajuste. */

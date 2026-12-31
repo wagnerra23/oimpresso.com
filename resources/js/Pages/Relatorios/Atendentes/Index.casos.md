@@ -32,9 +32,20 @@ last_run: "2026-12-31"
 - **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
+## UC-RAT-05 · Sem nenhuma permissão de venda, a tela abre com o aviso · `must` `[T0]`
+- **Aceite:** Dado quem tem só a permissão do relatório · Então a tela abre com o aviso de que o acesso não inclui as vendas, sem lista, sem total por atendente e sem exportar ·
+  E o arquivo é 403 · E com qualquer permissão que abre a lista de Vendas, vejo as mesmas vendas que ela mostra.
+- **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php` e `tests/js/relatorios-itens-ajustes-atendentes.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## UC-RAT-04 · Só as próprias vendas, para quem só vê as próprias · `must` `[T0]`
-- **Aceite:** Dado quem na lista de Vendas só vê as que criou · Então aqui também, na lista e no total por atendente. · E quem lá só vê as pagas, as a receber, as parciais ou as vencidas recebe o mesmo recorte.
+- **Aceite:** Dado quem na lista de Vendas só vê as que criou · Então aqui também, na lista e no total por atendente · E quem lá só vê as pagas, as a receber, as parciais ou as vencidas recebe o mesmo recorte.
 - **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RAT-06 · No celular, o total vem perto do atendente · `should`
+- **Aceite:** Dado uma tela de 360 · Então venda, atendente e total aparecem sem arrastar, nas duas leituras, e o total da página também.
+- **Teste:** `tests/js/relatorios-itens-ajustes-atendentes.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
 ## Backlog

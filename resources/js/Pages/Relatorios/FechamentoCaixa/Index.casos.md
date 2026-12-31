@@ -67,3 +67,8 @@ last_run: "2026-12-31"
   diferença, fechar pede a observação · E dois cliques mandam um pedido só.
 - **Teste:** `tests/js/fechamento-de-caixa.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-FCH-09 · O turno cabe numa folha · `should`
+- **Aceite:** Quando imprimo um fechamento comum · Então ele sai em pé, numa folha só, com observação e marcas ao lado das cédulas.
+- **Teste:** `tests/js/fechamento-de-caixa.test.tsx` (a ordem dos quadros); a folha é vista na foto.
+- **Status: ⬜**: vira 🧪 com o run da lane.

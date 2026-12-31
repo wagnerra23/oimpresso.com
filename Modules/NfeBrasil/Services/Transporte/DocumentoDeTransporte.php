@@ -18,6 +18,7 @@ use Modules\NfeBrasil\Models\NfeMdfe;
 use Modules\NfeBrasil\Models\NfeTransporteEvento;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Support\AmbienteDoEmitente;
+use Modules\NfeBrasil\Support\LojaEmissora;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use NFePHP\Common\Certificate;
 use NFePHP\CTe\Tools as ToolsCte;
@@ -265,7 +266,7 @@ abstract class DocumentoDeTransporte
         $v = fn (string $tag): string => trim((string) $emit->getElementsByTagName($tag)->item(0)?->textContent);
         $config = (string) json_encode($this->leiaute() + ['atualizacao' => now()->format('Y-m-d H:i:s'), 'tpAmb' => $ambiente, 'razaosocial' => $v('xNome'),
             'cnpj' => $v('CNPJ'), 'siglaUF' => $v('UF')], JSON_UNESCAPED_UNICODE);
-        $cert = $this->certificados->carregarParaSefaz($businessId);
+        $cert = $this->certificados->carregarParaSefaz($businessId, LojaEmissora::doCnpj($businessId, $v('CNPJ')));
 
         return $this->toolsFactory !== null ? ($this->toolsFactory)($config, $cert)
             : $this->novoTools($config, Certificate::readPfx($cert['pfx_binary'], $cert['senha']));

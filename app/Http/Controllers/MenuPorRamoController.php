@@ -11,7 +11,7 @@ use App\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Liga e desliga o menu por ramo (ADR 0511) na empresa aberta. Só o superadmin: a chave não é da empresa cliente. */
+/** Devolve a empresa aberta ao menu anterior, e desfaz (ADR 0515). Só o superadmin: a pessoa da empresa não vê a opção. */
 class MenuPorRamoController extends Controller
 {
     public function definir(Request $request, FuncoesDaEmpresa $funcoes): RedirectResponse
@@ -19,9 +19,9 @@ class MenuPorRamoController extends Controller
         abort_unless(self::podeLigar($request), 403);
         $ligar = $request->validate(['ligar' => ['required', 'boolean']])['ligar'];
         $empresa = (int) $request->session()->get('user.business_id');
-        $funcoes->definir($empresa, MenuPorRamo::AREA, MenuPorRamo::FUNCAO, (bool) $ligar, [], (int) self::quem($request)?->id);
+        $funcoes->definir($empresa, MenuPorRamo::AREA, MenuPorRamo::VOLTA, ! $ligar, [], (int) self::quem($request)?->id);
 
-        return back()->with('success', $ligar ? 'Menu por ramo ligado nesta empresa.' : 'Menu por ramo desligado nesta empresa.');
+        return back()->with('success', $ligar ? 'Esta empresa voltou ao menu novo.' : 'Esta empresa voltou ao menu anterior.');
     }
 
     public static function podeLigar(Request $request): bool

@@ -94,5 +94,10 @@ last_run: "2026-12-31"
 - **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
+## UC-RLT-10 · No celular, o estoque vem perto do nome · `should`
+- **Aceite:** Dado uma tela de 360 · Então produto, lote e estoque aparecem sem arrastar, e o total da página também · E o SKU vai embaixo do nome.
+- **Teste:** `tests/js/relatorios-itens-ajustes-atendentes.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## Backlog
 - [BACKLOG] Tempo relativo até o vencimento, como a Blade.

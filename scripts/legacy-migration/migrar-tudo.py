@@ -26,6 +26,9 @@ Uso:
     python migrar-tudo.py --target local --target-business 164 \\
         --skip-contas --skip-empresas  # já rodadas em sessão anterior
 
+    # Duas empresas do Delphi, uma empresa no oimpresso com uma loja para cada
+    python migrar-tudo.py --target local --target-business 98 --alias MeuBanco --lojas 1:10,2:11
+
     # Filtro temporal (para todos os steps que aceitam)
     python migrar-tudo.py --target dry-run --target-business 164 \\
         --start-date 2024-12-01 --end-date 2024-12-31
@@ -46,6 +49,9 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, conferir_lojas, mapa_de_lojas, texto_do_mapa  # noqa: E402
+
 TUNNEL_PORT = 33069
 SSH_HOST = "u906587222@148.135.133.115"
 SSH_PORT = "65002"
@@ -108,13 +114,17 @@ def run_script(name: str, args: list[str], env: dict) -> int:
     return r.returncode
 
 
-def achar_local(business_id: int, pedido: int | None, env: dict) -> int | None:
-    """Local de estoque da empresa. None quando não dá para saber: nunca usar o local de outra."""
+def conectar(env: dict):
     import pymysql.cursors
-    con = pymysql.connect(
+    return pymysql.connect(
         host=env["MYSQL_HOST"], port=int(env["MYSQL_PORT"]), user=env["MYSQL_USER"],
         password=env["MYSQL_PASSWORD"], database=env["MYSQL_DATABASE"], charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor)
+
+
+def achar_local(business_id: int, pedido: int | None, env: dict) -> int | None:
+    """Local de estoque da empresa. None quando não dá para saber: nunca usar o local de outra."""
+    con = conectar(env)
     try:
         with con.cursor() as cur:
             cur.execute("SELECT id FROM business_locations WHERE business_id=%s AND deleted_at IS NULL", (business_id,))
@@ -126,12 +136,21 @@ def achar_local(business_id: int, pedido: int | None, env: dict) -> int | None:
     return locais[0] if len(locais) == 1 else None
 
 
+def args_lojas(args) -> list[str]:
+    return ["--lojas", texto_do_mapa(args.lojas)] if args.lojas else []
+
+
+def args_abertas(args) -> list[str]:
+    return ["--abertas-sem-produto", args.abertas_sem_produto] if args.abertas_sem_produto != "bloquear" else []
+
+
 def complementos(args, base: list[str], datas: list[str], limite: list[str], local: int | None) -> list[tuple]:
     """Passos depois da carga principal, na ordem: [(script, argumentos, grava só de verdade?)].
 
     - contatos: v1 grava officeimpresso_codigo, que tipos e mensagem usam; a mensagem limpa o que a v2 truncou;
     - estoque vem depois de enrich-produtos, que também grava saldo: vale o de PRODUTO_ESTOQUE;
     - compras vem por último: precisa de contatos e produtos.
+    Com --lojas, o mapa vai no lugar do local único.
     O passo marcado True não tem modo de teste e é pulado no dry-run.
     """
     passos: list[tuple] = []
@@ -142,14 +161,14 @@ def complementos(args, base: list[str], datas: list[str], limite: list[str], loc
             ("enrich-tipos.py", base, True),
             # Não aceita --target: usa o MySQL que este script passou pelo ambiente.
             ("enrich-mensagem-venda.py", base[:4] + ["--confirm"], True),
-            ("enrich-produtos.py", base + ["--location-id", str(local)], True),
+            ("enrich-produtos.py", base + (args_lojas(args) or ["--location-id", str(local)]), True),
             ("enrich-produtos-completo.py", base + ["--nomes-tabela", ""], True),
         ]
-    no_local = ["--location-default", str(local)] if local else []
+    no_local = args_lojas(args) or (["--location-default", str(local)] if local else [])
     if not args.skip_estoque:
         passos.append(("import-estoque.py", base + limite + no_local, False))
     if not args.skip_compras:
-        passos.append(("import-compras.py", base + datas + limite + no_local, False))
+        passos.append(("import-compras.py", base + datas + limite + no_local + args_abertas(args), False))
     return passos
 
 
@@ -176,6 +195,12 @@ def main() -> int:
     parser.add_argument("--skip-compras", action="store_true")
     parser.add_argument("--location-id", type=int,
                         help="Local do estoque e das compras (obrigatório se a empresa tem mais de um)")
+    parser.add_argument("--lojas", type=mapa_de_lojas,
+                        help=AJUDA_LOJAS + ". Vale para vendas, itens, financeiro, notas, estoque e compras, no "
+                             "lugar do --location-id; clientes, produtos e contas são um cadastro só")
+    parser.add_argument("--abertas-sem-produto", choices=["bloquear", "texto"], default="bloquear",
+                        help="compra ABERTA com item sem produto no Delphi: bloquear tudo (padrão) ou trazer a "
+                             "nota como pendente e o item só como texto")
     parser.add_argument("--reset-placeholders", action="store_true", default=True,
                         help="default True — soft-delete placeholders biz alvo (Wagner '2 a')")
     parser.add_argument("--only-ativo", action="store_true", default=True,
@@ -189,6 +214,9 @@ def main() -> int:
 
     if args.target == "prod" and not args.confirm:
         print("❌ --target prod requer --confirm explícito", file=sys.stderr)
+        return 2
+    if args.lojas and args.location_id is not None:
+        print("❌ use --lojas ou --location-id, não os dois", file=sys.stderr)
         return 2
 
     env: dict = {}
@@ -244,10 +272,23 @@ def main() -> int:
         def limit_arg() -> list[str]:
             return ["--limit", str(args.limit)] if args.limit > 0 else []
 
+        # A loja errada para tudo antes do primeiro passo, que já grava.
+        if args.lojas and args.target != "dry-run":
+            con = conectar(env)
+            try:
+                with con.cursor() as cur:
+                    conferir_lojas(cur, args.target_business, args.lojas)
+            except LojaRecusada as e:
+                print(f"❌ {e}. Nada foi migrado.", file=sys.stderr)
+                return 5
+            finally:
+                con.close()
+
         # 0) Antes de gravar qualquer coisa: nota de compra ABERTA com item sem produto no Delphi
         #    para a migração inteira (decisão [W] 2026-12-15). Resolve-se no Delphi e roda de novo.
+        #    Com --abertas-sem-produto texto, só lista e segue.
         if not args.skip_compras:
-            rc = run_script("import-compras.py", base_args() + ["--so-conferir"], env)
+            rc = run_script("import-compras.py", base_args() + ["--so-conferir"] + args_lojas(args) + args_abertas(args), env)
             if rc != 0:
                 print("❌ Há notas de compra abertas com item sem produto no Delphi: resolva lá e rode de novo. "
                       "Nada foi migrado.", file=sys.stderr)
@@ -274,7 +315,7 @@ def main() -> int:
 
         # Local do estoque e das compras: conferido cedo, antes da parte demorada
         local = None
-        if args.target != "dry-run" and not (args.skip_enrich and args.skip_estoque and args.skip_compras):
+        if args.target != "dry-run" and not args.lojas and not (args.skip_enrich and args.skip_estoque and args.skip_compras):
             local = achar_local(args.target_business, args.location_id, env)
             if local is None:
                 print("❌ informe --location-id com um local desta empresa (estoque e compras)", file=sys.stderr)
@@ -290,7 +331,7 @@ def main() -> int:
         # 4) Produtos → products + variations (sem filtro de data — catálogo é global)
         if not args.skip_produtos:
             # Inativos vão junto: venda e compra antigas apontam para eles e perderiam o item.
-            rc = run_script("import-produtos.py", base_args() + ["--incluir-inativos"], env)
+            rc = run_script("import-produtos.py", base_args() + ["--incluir-inativos"] + args_lojas(args), env)
             if rc != 0:
                 print(f"❌ produtos falhou rc={rc}", file=sys.stderr)
                 return rc
@@ -304,14 +345,14 @@ def main() -> int:
 
         # 5) Vendas → transactions (ref_no=CODPEDIDO — usado por financeiro/nfe/itens lookups)
         if not args.skip_vendas:
-            rc = run_script("import-vendas.py", base_args() + date_args() + limit_arg(), env)
+            rc = run_script("import-vendas.py", base_args() + date_args() + limit_arg() + args_lojas(args), env)
             if rc != 0:
                 print(f"❌ vendas falhou rc={rc}", file=sys.stderr)
                 return rc
 
         # 6) Venda itens → transaction_sell_lines (precisa de vendas + produtos)
         if not args.skip_venda_itens:
-            rc = run_script("import-venda-itens.py", base_args() + date_args() + limit_arg(), env)
+            rc = run_script("import-venda-itens.py", base_args() + date_args() + limit_arg() + args_lojas(args), env)
             if rc != 0:
                 print(f"❌ venda-itens falhou rc={rc}", file=sys.stderr)
                 return rc
@@ -325,14 +366,14 @@ def main() -> int:
 
         # 7) Financeiro → fin_titulos + fin_titulo_baixas
         if not args.skip_financeiro:
-            rc = run_script("import-financeiro.py", base_args() + date_args() + limit_arg(), env)
+            rc = run_script("import-financeiro.py", base_args() + date_args() + limit_arg() + args_lojas(args), env)
             if rc != 0:
                 print(f"❌ financeiro falhou rc={rc}", file=sys.stderr)
                 return rc
 
         # 8) Notas Fiscais → nfe_emissoes
         if not args.skip_notas_fiscais:
-            cmd = base_args() + date_args() + limit_arg()
+            cmd = base_args() + date_args() + limit_arg() + args_lojas(args)
             if args.include_rejeitadas:
                 cmd.append("--include-rejeitadas")
             rc = run_script("import-notas-fiscais.py", cmd, env)
@@ -355,7 +396,7 @@ def main() -> int:
 
         # 10) Conferência: a venda gravada bate com a do Delphi? (UC-MIG-POS-05). Só lê.
         if args.target != "dry-run" and not args.skip_conferencia:
-            rc = run_script("conferir-carga.py", base_args(), env)
+            rc = run_script("conferir-carga.py", base_args() + args_lojas(args), env)
             if rc != 0:
                 print(f"❌ A carga terminou, mas não confere com o Delphi (rc={rc}). Veja a lista antes de usar os dados.",
                       file=sys.stderr)

@@ -48,5 +48,10 @@ last_run: "2026-12-31"
 - **Teste:** `tests/js/relatorios-itens-ajustes-atendentes.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
+## UC-RIT-07 · No celular e no papel, o número diz do que é · `should`
+- **Aceite:** No celular, quanto saiu e por quanto vem ao lado do nome, na linha e no total da página · E a lista mais larga que a tela avisa que corre para o lado · No papel, com mais de uma página, a folha diz quais registros traz e não mostra o total de todas · E filtro vazio não sai.
+- **Teste:** `tests/js/relatorios-itens-ajustes-atendentes.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## Backlog
 - [BACKLOG] Ordenar clicando em qualquer coluna, como a Blade.

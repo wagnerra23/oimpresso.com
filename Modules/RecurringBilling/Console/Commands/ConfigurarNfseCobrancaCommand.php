@@ -30,8 +30,8 @@ class ConfigurarNfseCobrancaCommand extends Command
 {
     protected $signature = 'rb:configurar-nfse-cobranca
                             {business : business_id da empresa de cobrança}
-                            {--ibge=4218707 : código IBGE do município do prestador}
-                            {--cnae= : CNAE do serviço}
+                            {--ibge= : código IBGE do município do prestador (vazio = o já configurado; na primeira vez, 4218707)}
+                            {--cnae= : CNAE do serviço (vazio = o já gravado, como na NBS e na inscrição)}
                             {--lc116= : item da LC 116 (ex.: 1.05)}
                             {--ctrib= : cTribNac (6 dígitos, começa pelo item da LC 116)}
                             {--nbs= : NBS (9 dígitos; vazio se não informado)}
@@ -58,7 +58,10 @@ class ConfigurarNfseCobrancaCommand extends Command
         $lc116 = trim((string) $this->option('lc116'));
         $ctrib = preg_replace('/\D/', '', (string) $this->option('ctrib'));
         $nbs = preg_replace('/\D/', '', (string) $this->option('nbs'));
-        $ibge = preg_replace('/\D/', '', (string) $this->option('ibge'));
+        // Repetir o comando muda só o que foi informado: sem --ibge, vale o município já configurado.
+        // SUPERADMIN: comando de console; a empresa é a do argumento, já validada pelo pacote.
+        $ibge = preg_replace('/\D/', '', (string) ($this->option('ibge')
+            ?? NfseProviderConfig::withoutGlobalScopes()->where('business_id', $biz)->orderBy('id')->value('municipio_codigo_ibge') ?? '4218707'));
         $aliquota = $this->option('aliquota');
 
         $erros = [];
@@ -105,6 +108,12 @@ class ConfigurarNfseCobrancaCommand extends Command
             $this->error('A NFS-e desta empresa já está em produção; mude pela tela. Nada foi feito.');
 
             return self::FAILURE;
+        }
+
+        foreach (['prestador_im' => 'im', 'cnae' => 'cnae', 'nbs_default' => 'nbs'] as $campo => $opcao) {
+            if ($this->option($opcao) === null && $config !== null) {
+                $novo[$campo] = $config->{$campo};
+            }
         }
 
         // SUPERADMIN: leitura da empresa de origem (mesmo CNPJ) para copiar o regime fiscal.

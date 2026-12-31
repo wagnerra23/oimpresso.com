@@ -70,6 +70,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, lojas_da_carga, mapa_de_lojas  # noqa: E402
 
 try:
     import pymysql
@@ -164,6 +165,15 @@ def medir_sem_gravar(itens, produtos: set[str]) -> dict:
     return dict(m)
 
 
+def itens_das_lojas(linhas, nomes: list[str], lojas):
+    """Itens das vendas das empresas do mapa. Com o número repetido, a junção traz o item uma vez por venda:
+    fica a da empresa escrita no item; item que não diz a sua fica de fora e é listado."""
+    codigo, venda, da_venda, do_item = (nomes.index(c) for c in ("CODIGO", "CODVENDA", "EMPRESA_DA_VENDA", "EMPRESA_DO_ITEM"))
+    for r in lojas.linhas(linhas, nomes, "VENDA_PRODUTO", coluna="EMPRESA_DA_VENDA"):
+        if lojas.item_e_do_documento("VENDA_PRODUTO", r[codigo], r[venda], r[do_item], r[da_venda]):
+            yield r
+
+
 def ler_lista_de_vendas(caminho: str) -> set[int]:
     """Ids de venda: o CSV do conferir-carga (coluna 'transacao') ou um id por linha."""
     linhas = Path(caminho).read_text(encoding="utf-8").splitlines()
@@ -210,6 +220,7 @@ def main() -> int:
     parser.add_argument("--path-override", help="caminho do .FDB quando a máquina não tem o alias")
     parser.add_argument("--codempresa", type=int, default=None,
                         help="só os itens das vendas desta CODEMPRESA do Delphi (a do item vem vazia)")
+    parser.add_argument("--lojas", type=mapa_de_lojas, help=AJUDA_LOJAS)
     parser.add_argument("--target-business", type=int, required=True)
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--start-date", help="VENDA.DT_EMISSAO >= YYYY-MM-DD")
@@ -249,6 +260,12 @@ def main() -> int:
     if args.start_date or args.end_date:
         print(f"  Filtro VENDA.DT_EMISSAO: [{args.start_date or '-inf'} .. {args.end_date or '+inf'}]")
 
+    try:
+        lojas = lojas_da_carga(args, pymysql)
+    except LojaRecusada as e:
+        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+        return 2
+
     stats = {
         "lidos": 0, "inserts": 0, "skipped_no_transaction": 0,
         "skipped_no_product": 0, "transactions_processadas": 0, "errors": 0,
@@ -261,6 +278,7 @@ def main() -> int:
         print("\n[Dry-run — não abre MySQL; mede só pelo Firebird, como se toda venda fosse importada]")
 
     with firebird_connect(args.alias, password_override=args.firebird_password, path_override=args.path_override) as fb_con:
+        lojas.ler_repetidos(fb_con, "VENDA")
         # Lookups MySQL (pre-load CODVENDA→transaction_id + CODPRODUTO→(product_id, variation_id))
         transaction_lookup: dict[str, int] = {}
         product_lookup: dict[str, tuple[int, int]] = {}
@@ -289,14 +307,14 @@ def main() -> int:
                     )
                     cur.execute(
                         # Só venda: compra com o mesmo número não pode receber item de venda.
-                        "SELECT id, ref_no FROM transactions "
+                        f"SELECT id, ref_no{', location_id' if lojas else ''} FROM transactions "
                         "WHERE business_id=%s AND ref_no IS NOT NULL AND type='sell'" + so_vazias,
                         (args.target_business,),
                     )
                     for r in cur.fetchall():
                         if vendas_do_arquivo is not None and int(r["id"]) not in vendas_do_arquivo:
                             continue
-                        ref = str(r["ref_no"])
+                        ref = lojas.chave(r["ref_no"], r.get("location_id"))
                         transaction_lookup[ref] = int(r["id"])
                     if vendas_do_arquivo is not None:
                         alvo = set(transaction_lookup.values())
@@ -393,6 +411,9 @@ def main() -> int:
                 select_parts.append(f"VP.{c}")
             else:
                 select_parts.append(f"CAST(NULL AS VARCHAR(1)) AS {c}")
+        if lojas:
+            do_item = "VP.CODEMPRESA" if "CODEMPRESA" in vp_cols_existentes else "CAST(NULL AS VARCHAR(1))"
+            select_parts += ["V.CODEMPRESA AS EMPRESA_DA_VENDA", f"{do_item} AS EMPRESA_DO_ITEM"]
         select_clause = ", ".join(select_parts)
         sql = (
             f"SELECT {first_clause} {select_clause}, V.DT_EMISSAO "
@@ -407,13 +428,13 @@ def main() -> int:
         cur.execute(sql, tuple(params))
         col_names = [d[0] for d in cur.description]
 
-        linhas = cur
+        linhas = itens_das_lojas(cur, col_names, lojas) if lojas else cur
         if args.target == "dry-run" and not filtro:
             prod_cur = fb_con.cursor()
             prod_cur.execute("SELECT CODIGO FROM PRODUTO")
             produtos = {str(r[0] or "").strip() for r in prod_cur.fetchall()}
             prod_cur.close()
-            stats.update(medir_sem_gravar((dict(zip(col_names, r)) for r in cur), produtos))
+            stats.update(medir_sem_gravar((dict(zip(col_names, r)) for r in linhas), produtos))
             linhas = ()
 
         con = None
@@ -447,7 +468,7 @@ def main() -> int:
                 # Resolve transaction_id
                 # Só pelo código exato, como o Delphi liga (VENDA.CODIGO = VENDA_PRODUTO.CODVENDA).
                 # Tirar o "-N" e tentar de novo pendurava o item numa venda que não é a dele.
-                tx_id = transaction_lookup.get(codvenda)
+                tx_id = transaction_lookup.get(lojas.chave(codvenda, lojas.loja(item.get("EMPRESA_DA_VENDA"))))
                 if tx_id is None and filtro:
                     stats["fora_do_filtro"] += 1  # venda fora do filtro: não é visitada
                     continue
@@ -620,6 +641,7 @@ def main() -> int:
             if con:
                 con.close()
 
+    lojas.relatar(stats, args.output_dir, "venda-itens", args.target_business)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")

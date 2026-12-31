@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-RIT-01 a 06, UC-RAJ-01 a 05, UC-RAT-01 a 04, UC-RVL-06, UC-RVL-07, UC-RLT-08, UC-RLT-09, UC-RME-06, UC-RME-07, UC-RIA-05 e UC-RIA-06
+// Cobre UC-RIT-01 a 06, UC-RAJ-01 a 05, UC-RAT-01 a 05, UC-RVL-06, UC-RVL-07, UC-RLT-08, UC-RLT-09, UC-RME-06, UC-RME-07, UC-RIA-05 e UC-RIA-06
 // (casos.md de cada tela em resources/js/Pages/Relatorios).
 
 use App\User;
@@ -251,6 +251,22 @@ it('UC-RAT-04 · quem na lista de Vendas só vê as próprias, aqui também', fu
         riaEntrar($this, ['sales_representative.view', 'direct_sell.view', $permissao, 'access_all_locations']);
         expect(riaNova($this, '/reports/service-staff-report', RIA_JUNHO)['linhas'])->toHaveCount($n, $permissao)
             ->and(riaClassica($this, '/sells', ['list_for' => 'service_staff_report'] + RIA_JUNHO))->toHaveCount($n);
+    }
+});
+
+it('UC-RAT-05 · sem permissão de venda só o aviso; com qualquer uma, as mesmas vendas que a lista de Vendas mostra', function () {
+    riaLoja($this, 10);
+    riaEntrar($this, ['sales_representative.view', 'access_all_locations']);
+    $p = riaNova($this, '/reports/service-staff-report', RIA_JUNHO);
+    expect([$p['ve_lista'], $p['linhas'], $p['paginacao']['total']])->toBe([false, [], 0])
+        ->and(riaNova($this, '/reports/service-staff-report', RIA_JUNHO, 'por_atendente', 'Relatorios/Atendentes/Index')['por_atendente'])->toBe([]);
+    $this->flushHeaders()->get('/reports/service-staff-report?formato=csv')->assertForbidden();
+    $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/sells?list_for=service_staff_report')->assertForbidden();
+    foreach (\App\Transaction::ABRE_A_LISTA as $permissao) {
+        riaEntrar($this, ['sales_representative.view', $permissao, 'access_all_locations']);
+        $nova = riaNova($this, '/reports/service-staff-report', RIA_JUNHO);
+        expect($nova['ve_lista'])->toBeTrue($permissao)
+            ->and(count($nova['linhas']))->toBe(count(riaClassica($this, '/sells', ['list_for' => 'service_staff_report'] + RIA_JUNHO)), $permissao);
     }
 });
 

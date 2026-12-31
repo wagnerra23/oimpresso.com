@@ -10,7 +10,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: Rea
 import VendasPorGrupoIndex from '@/Pages/Relatorios/VendasPorGrupo/Index';
 import VendasProdutoIndex from '@/Pages/Relatorios/VendasProduto/Index';
 import { ListasDoVendedor } from '@/Pages/Report/SalesRepresentative/_components/ListasDoVendedor';
-import { csvDaLista, lerCelula, lerResposta, urlDaLista } from '@/Pages/Report/SalesRepresentative/_components/leituraDasListas';
+import { LISTAS, csvDaLista, lerCelula, lerResposta, urlDaLista } from '@/Pages/Report/SalesRepresentative/_components/leituraDasListas';
 
 const moeda = { simbolo: 'R$', casas: 2 };
 const opcoes = { clientes: [], grupos: [], locais: [], categorias: [], marcas: [] };
@@ -30,6 +30,15 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('Vendas por categoria e por marca', () => {
+  it('UC-RVG-06 e UC-RVP-09 · diz quais produtos entram no estoque e, com a regra ligada, de quem são as vendas', () => {
+    const tela = (proprias: boolean) => <VendasPorGrupoIndex por="categoria" linhas={[]} rodape={{ estoque: 0, quantidade: 0, subtotal: 0 }} paginacao={paginacao} filtros={filtros} moeda={moeda} {...opcoes} so_as_proprias={proprias} />;
+    const { rerender } = render(tela(false));
+    expect(document.querySelector('[data-contract="nota-do-estoque"]')!.textContent).toContain('vendidos com os filtros acima');
+    expect(document.querySelector('[data-contract="so-as-proprias"]')).toBeNull();
+    rerender(tela(true));
+    expect(screen.getByText('Aqui entram só as suas vendas e as da sua equipe.')).toBeTruthy();
+  });
+
   it('UC-RVG-05 · mostra o que o servidor mandou, exporta com o mesmo agrupamento e volta para a clássica', () => {
     render(<VendasPorGrupoIndex por="marca" linhas={[{ id: 3, nome: 'Marca 1', estoque: 17, quantidade: 7, subtotal: 205, no_rodape: true }]} rodape={{ estoque: 17, quantidade: 7, subtotal: 205 }} paginacao={paginacao} filtros={filtros} moeda={moeda} {...opcoes} />);
     expect(screen.getByRole('tab', { name: 'Por marca' }).getAttribute('aria-selected')).toBe('true');
@@ -106,6 +115,19 @@ describe('Listas do vendedor', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Vendas adicionadas' }));
     expect(screen.getByRole('link', { name: 'V-1' })).toBeTruthy();
     expect(screen.queryByText('Nenhuma venda no período.')).toBeNull();
+  });
+
+  it('UC-COM-13 · no celular o total vem logo depois da venda, na linha e no pé, e uma vez só', async () => {
+    vi.stubGlobal('fetch', responde({ data: [venda('V-1', 300)], recordsFiltered: 1 }));
+    render(<ListasDoVendedor {...props} comPagamentos={false} />);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'V-1' })).toBeTruthy());
+    const aVista = (seletor: string) => [...document.querySelector(`[data-contract="tabela"] ${seletor}`)!.children].filter(c => !c.className.includes('max-sm:hidden')).map(c => c.textContent);
+    const [, , cabeca] = aVista('thead tr');
+    const linha = aVista('tbody tr');
+    expect(cabeca).toBe('Total');
+    expect(linha[2]).toBe(props.dinheiro(300));
+    expect(linha).toHaveLength(LISTAS.vendas.colunas.length);
+    expect(aVista('tfoot tr').slice(0, 2)).toEqual(['Total desta página', props.dinheiro(300)]);
   });
 
   it('UC-COM-11 · a venda com devolução leva o sinal da clássica, na lista e no arquivo', async () => {

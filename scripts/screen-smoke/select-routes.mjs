@@ -48,7 +48,7 @@ export function alertasPorCliente(results, runId = 'local') {
   const juntar = (mapa, c, item) => { if (!mapa.has(c)) mapa.set(c, []); mapa.get(c).push(item); };
   for (const r of results) {
     const ruim = r.skipped ? 'NAO-EXERCIDA'
-      : (r.verdict === 'QUEBRADO' || r.verdict === 'SEM-SESSAO') ? r.verdict : null;
+      : ['QUEBRADO', 'SEM-SESSAO', 'MANUTENCAO'].includes(r.verdict) ? r.verdict : null;
     const limitado = !r.skipped && r.verdict === 'LIMITADO';
     for (const c of clientesDa(r)) {
       if (ruim) juntar(erros, c, `${r.label}=${ruim}`);

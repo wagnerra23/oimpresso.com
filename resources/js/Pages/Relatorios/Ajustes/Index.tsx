@@ -5,7 +5,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import DetalheAjusteDialog from '@/Pages/StockAdjustment/_components/DetalheAjusteDialog';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
@@ -73,14 +73,16 @@ function AjustesIndex({ totais, por_motivo, linhas, ve_lista, abre_ajuste, pagin
         <EstadoDaConsulta {...consulta} />
 
         {totais ? (
-          <dl data-contract="totais" className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:grid-cols-4">
-            {numeros.map(([rotulo, valor, id]) => (
-              <div key={id} className="rounded-lg border bg-card px-4 py-2.5">
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-mute)]">{rotulo}</dt>
-                <dd className="font-mono text-base font-semibold tabular-nums whitespace-nowrap" data-testid={`raj-${id}`}>{dinheiro(valor)}</dd>
-              </div>
-            ))}
-          </dl>
+          <Grid asChild cols={2} gap={3} className="lg:grid-cols-4 print:grid-cols-4">
+            <dl data-contract="totais">
+              {numeros.map(([rotulo, valor, id]) => (
+                <div key={id} className="rounded-lg border bg-card px-4 py-2.5">
+                  <dt className="text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-mute)]">{rotulo}</dt>
+                  <dd className="font-mono text-base font-semibold tabular-nums whitespace-nowrap" data-testid={`raj-${id}`}>{dinheiro(valor)}</dd>
+                </div>
+              ))}
+            </dl>
+          </Grid>
         ) : (
           <p data-contract="nota-do-custo" className="text-xs text-muted-foreground">Os valores aparecem para quem tem a permissão de ver preço de compra.</p>
         )}

@@ -32,7 +32,8 @@ As permissões do charter. Nada de schema.
 
 ## 4. Divergências declaradas
 
-- A clássica pede as vendas a `/sells`, que exige também permissão de venda; sem ela a lista dava erro. A Page abre com a permissão do relatório.
+- Nenhuma nos dados. As vendas são as que a lista de Vendas (`/sells`) mostra à pessoa. Quem não tem nenhuma permissão dela abre a tela com o aviso de acesso, onde a
+  clássica mostrava um erro da tabela; o arquivo é 403.
 
 ## 5. Falta para o cutover (F5 — decisão [W])
 

@@ -173,6 +173,20 @@ it('UC-FCH-05 · mesma permissão da clássica, e caixa de outra empresa não ab
     $this->flushHeaders()->get('/cash-register/register-details')->assertForbidden();
 });
 
+it('UC-FCH-05 · com o limite por loja ligado, o caixa de outra loja não abre nem fecha', function () {
+    $outra = fchTurno($this, null, EstoqueFixture::locationId($this->biz, '-FCH-B-'.uniqid()));
+    $minha = fchTurno($this);
+    $daLoja = CenarioDeLojas::daLoja($this->usuarioComPermissoes(['view_cash_register', 'close_cash_register'], $this->empresa), [$this->loja]);
+    app(\App\Services\Acesso\RegrasDaEmpresa::class)->salvar($this->biz, ['conferir_loja' => true]);
+    CenarioDeLojas::entrar($this, $daLoja);
+    expect(fchProps($this, "/cash-register/{$minha->id}")['caixa']['id'])->toBe($minha->id);
+    foreach (["/cash-register/{$outra->id}", "/cash-register/close-register/{$outra->id}"] as $url) {
+        expect($this->flushHeaders()->get($url)->status())->toBeIn([403, 404], $url);
+    }
+    $this->flushHeaders()->post('/cash-register/close-register', ['cash_register_id' => $outra->id, 'user_id' => $this->pessoa->id, 'closing_amount' => '1,00']);
+    expect($outra->fresh()->status)->toBe('open');
+});
+
 it('UC-FCH-06 · sem caixa aberto, a página diz isso em vez de dar erro', function () {
     foreach (['/cash-register/register-details', '/cash-register/close-register'] as $url) {
         expect(fchProps($this, $url))->toMatchArray(['caixa' => null, 'contagem' => null, 'fechar_url' => null]);

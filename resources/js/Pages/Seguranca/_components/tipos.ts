@@ -14,6 +14,7 @@ export interface Regras {
   conferir_leituras: boolean;
   conferir_loja: boolean;
   conferir_jana: boolean;
+  relatorios_so_as_proprias: boolean;
   varias_empresas: boolean;
   conferir_funcao_de_terceiros: boolean;
   separar_tarefas: boolean;
@@ -33,7 +34,7 @@ export interface Conexao { id: string; user_id: number; pessoa: string; canal: s
 export interface Entrada { id: number; created_at: string; usuario: string | null; resultado: string; canal: string; ip: string | null; aparelho: string | null; first_name: string | null; last_name: string | null }
 export interface Alerta { tipo: string; texto: string; quando: string }
 export interface Conferencia { nota: number; itens: { chave: string; titulo: string; ok: boolean; detalhe: string }[] }
-export type QuemMudaria = Record<'conferir_leituras' | 'conferir_loja' | 'conferir_jana' | 'conferir_funcao_de_terceiros', { pessoa: string; muda: string }[]>;
+export type QuemMudaria = Record<'conferir_leituras' | 'conferir_loja' | 'conferir_jana' | 'relatorios_so_as_proprias' | 'conferir_funcao_de_terceiros', { pessoa: string; muda: string }[]>;
 export interface Resposta { success?: boolean; msg?: string; message?: string; confirmar?: string }
 
 export async function enviar<T extends Resposta>(url: string, metodo: 'GET' | 'POST' | 'PUT' | 'DELETE', corpo?: unknown): Promise<T> {

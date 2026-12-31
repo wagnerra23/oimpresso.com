@@ -59,3 +59,8 @@ last_run: "2026-12-31"
 - **Aceite:** Dado uma categoria com subcategoria · Então escolho a subcategoria, e onde há Fabricação, só os fabricados · E a busca por produto, SKU, lote ou local vale em todas as páginas · E os saldos são os da clássica com os mesmos filtros · E o CSV traz as linhas do filtro.
 - **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RVL-08 · No celular, o saldo e a validade vêm perto do nome · `should`
+- **Aceite:** Dado uma tela de 360 · Então produto, saldo e validade aparecem sem arrastar, e o total da página também · E o local vai embaixo do nome.
+- **Teste:** `tests/js/relatorios-itens-ajustes-atendentes.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

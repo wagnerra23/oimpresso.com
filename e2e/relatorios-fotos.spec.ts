@@ -15,8 +15,8 @@ const TELAS: Array<[string, string]> = [
   ['04-ajustes', '/reports/stock-adjustment-report'], ['05-validade', '/reports/stock-expiry'], ['06-lotes', '/reports/lot-report'], ['07-mesas', `/reports/table-report?${D}`],
   ['08-atendentes', `/reports/service-staff-report?${D}`], ['09-itens-atendente', `/reports/service-staff-line-orders?${D}`],
 ];
-async function abrir(page: Page, rota: string) {
-  await page.goto(`/_visreg-login/1?to=${encodeURIComponent(rota)}`);
+async function abrir(page: Page, rota: string, quem = 1) {
+  await page.goto(`/_visreg-login/${quem}?to=${encodeURIComponent(rota)}`);
   const cookies = page.getByRole('button', { name: 'Só essenciais' });
   if (await cookies.waitFor({ timeout: 1500 }).then(() => true, () => false)) { await cookies.click(); await expect(cookies).toBeHidden(); }
   await page.waitForLoadState('networkidle').catch(() => undefined);
@@ -64,6 +64,13 @@ test('contagem com diferença', async ({ page }) => {
     await page.waitForTimeout(400);
     await page.getByTestId('fc-diferenca-contada').scrollIntoViewIfNeeded();
     await foto(page, `${onde}-02b-contagem-com-diferenca`);
+  }
+});
+test('atendentes sem acesso às vendas', async ({ page }) => {
+  for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500], ['cmin', 360, 1400]] as const) {
+    await page.setViewportSize({ width, height });
+    await abrir(page, '/reports/service-staff-report', 9500);
+    await foto(page, `${onde}-12-atendentes-sem-acesso`);
   }
 });
 test('impressão', async ({ page }) => {

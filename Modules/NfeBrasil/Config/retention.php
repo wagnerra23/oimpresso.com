@@ -79,6 +79,7 @@ return [
         'nfe_eventos'                       => 3650,   // 10 anos (audit fiscal)
         'nfe_inutilizacoes'                 => 3650,   // 10 anos (numeração SEFAZ)
         'nfe_certificados'                  => 3650,   // 10 anos (evidência assinatura)
+        'nfe_certificados_lojas'            => 3650,   // 10 anos (o mesmo, da loja emissora)
         'nfe_fiscal_rules'                  => null,   // indefinido (regra)
         'nfe_business_configs'              => null,   // indefinido (config)
         'nfe_fiscal_rule_tax_rate_links'    => null,   // indefinido (link)
@@ -86,6 +87,7 @@ return [
         'nfe_dfe_itens'                     => 3650,   // 10 anos (entrada fiscal)
         'nfe_dfe_eventos'                   => 3650,   // 10 anos (audit fiscal)
         'nfe_dfe_nsu_state'                 => null,   // indefinido (checkpoint)
+        'nfe_dfe_nsu_lojas'                 => null,   // indefinido (checkpoint da loja)
         'nfse_emissoes'                     => 3650,   // 10 anos (ISSQN municipal)
         'nfse_eventos_cancelamento'         => 3650,   // 10 anos (audit fiscal)
     ],

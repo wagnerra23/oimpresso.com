@@ -13,10 +13,12 @@ vi.mock('@/Components/PageHeader', () => ({ PageHeader: ({ title }: { title: str
 import Ajustes from '@/Pages/Relatorios/Ajustes/Index';
 import Atendentes from '@/Pages/Relatorios/Atendentes/Index';
 import Itens from '@/Pages/Relatorios/Itens/Index';
+import Lotes from '@/Pages/Relatorios/Lotes/Index';
 import Validade from '@/Pages/Relatorios/Validade/Index';
 
 const paginacao = { atual: 1, ultima: 1, total: 1, por_pagina: 25 };
 const moeda = { simbolo: 'R$', casas: 2 };
+const reais = (v: string) => `${moeda.simbolo} ${v}`;
 const texto = (e: HTMLElement) => (e.textContent ?? '').replace(/\s+/g, ' ');
 
 beforeEach(() => get.mockReset());
@@ -54,6 +56,60 @@ describe('Itens', () => {
   });
 });
 
+describe('No celular e no papel', () => {
+  /** Colunas à vista num celular: as que não são só do computador, na ordem da tela. */
+  const noCelular = (linhaDaTabela: Element) => [...linhaDaTabela.children].filter(c => !/(^|\s)max-sm:hidden(\s|$)/.test(c.className)).map(c => texto(c as HTMLElement));
+  const lista = () => document.querySelector('[data-contract="tabela"] > table')!;
+
+  it('UC-RIT-07 · o valor vem junto do nome, e a folha diz que traz só uma parte', () => {
+    const { rerender } = render(<Itens {...itens} linhas={[linha]} paginacao={{ atual: 2, ultima: 11, total: 258, por_pagina: 25 }} />);
+    expect(noCelular(lista().querySelector('tbody tr')!)[1]).toBe(`${reais('80,00')}4,00 un`);
+    expect(noCelular(lista().querySelector('tfoot tr')!).slice(0, 2)).toEqual(['Total desta página', reais('80,00')]);
+    expect(texto(document.querySelector('[data-contract="parte-da-lista"]')!)).toBe('Parte da lista: registros 26 a 50 de 258, a página que estava aberta. A lista inteira sai em Exportar CSV.');
+    expect(screen.getByText(reais('1.234,50')).closest('.print\\:hidden')).not.toBeNull();
+    // Filtro vazio não vai para o papel; o preenchido vai escrito.
+    expect(screen.getByLabelText('Compra, início').parentElement!.closest('.print\\:hidden')).not.toBeNull();
+    expect(screen.getByLabelText('Saída, início').parentElement!.closest('.print\\:hidden')).toBeNull();
+    expect(screen.getByText('01/06/2031')).toBeTruthy();
+    rerender(<Itens {...itens} linhas={[linha]} />);
+    expect(document.querySelector('[data-contract="parte-da-lista"]')).toBeNull();
+    expect(screen.getByText(reais('1.234,50')).closest('.print\\:hidden')).toBeNull();
+  });
+
+  it('UC-RIT-07 · só a lista mais larga que a tela avisa que corre para o lado', () => {
+    const larga = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(700);
+    const { unmount } = render(<Itens {...itens} linhas={[linha]} />);
+    expect((document.querySelector('[data-contract="dica-de-rolagem"]') as HTMLElement).hidden).toBe(false);
+    unmount();
+    larga.mockRestore();
+    render(<Itens {...itens} linhas={[linha]} />);
+    expect((document.querySelector('[data-contract="dica-de-rolagem"]') as HTMLElement).hidden).toBe(true);
+  });
+
+  it('UC-RLT-10 · Lotes: produto, lote e estoque antes do resto', () => {
+    render(<Lotes linhas={[{ lote_ids: [1], sku: 'LN-1', produto: 'Lona', lote: 'L9', validade: '', vencido: false, estoque: 5, vendido: 2, ajustado: 1, unidade: 'un' }]} rodape={[{ unidade: 'un', estoque: 5, vendido: 2, ajustado: 1 }]}
+      podeRastrear={false} paginacao={paginacao} filtros={{ location_id: '', category_id: '', brand_id: '', unit_id: '' }} locais={[]} categorias={[]} marcas={[]} unidades={[]} />);
+    expect(noCelular(lista().querySelector('tbody tr')!)).toEqual(['LonaLN-1', 'L9', '5,00 un', '—', '2,00 un', '1,00 un']);
+    expect(noCelular(lista().querySelector('tfoot tr')!)).toEqual(['Total desta página', '5,00 un', '', '2,00 un', '1,00 un']);
+  });
+
+  it('UC-RVL-08 · Validade: produto, saldo e validade antes do resto', () => {
+    render(<Validade linhas={[{ produto: 'Lona (LN-1)', sku: 'LN-1', local: 'Centro', saldo: 5, unidade: 'un', lote: 'L9', validade: '01/06/2031', fabricacao: '--', dias_para_vencer: 90 }]} rodape={{ por_unidade: [{ unidade: 'un', saldo: 5 }] }} paginacao={paginacao}
+      filtros={{ location_id: '', category_id: '', brand_id: '', unit_id: '', exp_date_filter: '' }} locais={[]} categorias={[]} marcas={[]} unidades={[]} faixas={[]} />);
+    expect(noCelular(lista().querySelector('tbody tr')!)).toEqual(['Lona (LN-1)Centro', '5,00 un', '01/06/2031', 'L9', '—']);
+    expect(noCelular(lista().querySelector('tfoot tr')!).slice(0, 2)).toEqual(['Total desta página', '5,00 un']);
+  });
+
+  it('UC-RAT-06 · Atendentes: o total logo depois do nome, e no computador uma vez só', () => {
+    const v = { subtotal: 100, desconto: 10, imposto: 5, total: 95 };
+    render(<Atendentes ve_lista linhas={[{ id: 1, data: '05/06/2031 10:00', venda: 'V-1', atendente: 'Bia', local: 'Centro', ...v }]} rodape={v} paginacao={paginacao} filtros={{ service_staff_id: '', location_id: '', start_date: '', end_date: '' }} atendentes={[]} locais={[]} moeda={moeda} />);
+    const corpo = lista().querySelector('tbody tr')!;
+    expect(noCelular(corpo)).toEqual(['05/06/2031 10:00', 'V-1', 'Bia', reais('95,00'), 'Centro', reais('100,00'), reais('10,00'), reais('5,00')]);
+    expect([...corpo.children].filter(c => !/(^|\s)sm:hidden(\s|$)/.test(c.className)).map(c => texto(c as HTMLElement)).filter(t => t === reais('95,00'))).toHaveLength(1);
+    expect(noCelular(lista().querySelector('tfoot tr')!).slice(0, 2)).toEqual(['Total desta página', reais('95,00')]);
+  });
+});
+
 describe('Ajustes', () => {
   const ajustes = {
     totais: { normal: 0, anormal: 20, total: 20, recuperado: 5 }, por_motivo: [{ nome: 'Furto', ajustes: 1, pecas: 2, total: 20 }], ve_lista: true, abre_ajuste: true, paginacao, locais: [], moeda,
@@ -83,12 +139,22 @@ describe('Ajustes', () => {
 describe('Atendentes', () => {
   it('UC-RIA-06 · as duas leituras se ligam com os mesmos filtros, e a linha abre a venda', () => {
     const filtros = { service_staff_id: '3', location_id: '', start_date: '2031-06-01', end_date: '2031-06-30' };
-    render(<Atendentes linhas={[{ id: 7, data: '05/06/2031', venda: 'V-1', atendente: 'Ana', local: 'Centro', subtotal: 80, desconto: 8, imposto: 3, total: 75 }]}
+    render(<Atendentes ve_lista linhas={[{ id: 7, data: '05/06/2031', venda: 'V-1', atendente: 'Ana', local: 'Centro', subtotal: 80, desconto: 8, imposto: 3, total: 75 }]}
       rodape={{ subtotal: 80, desconto: 8, imposto: 3, total: 75 }} por_atendente={[{ id: 3, nome: 'Ana', vendas: 2, total: 400 }]} paginacao={paginacao} filtros={filtros} atendentes={[]} locais={[]} moeda={moeda} />);
     expect(screen.getByRole('link', { name: 'V-1' }).getAttribute('href')).toBe('/sells/7');
     expect(texto(screen.getByTestId('rat-rodape-desconto'))).toBe('R$ 8,00');
     fireEvent.click(screen.getByTestId('variante-itens'));
     expect(get).toHaveBeenCalledWith('/reports/service-staff-line-orders', { tela: 'nova', ...filtros });
+  });
+});
+
+describe('Atendentes sem acesso às vendas', () => {
+  it('UC-RAT-05 · mostra o aviso, sem lista e sem exportar', () => {
+    render(<Atendentes ve_lista={false} linhas={[]} rodape={{ subtotal: 0, desconto: 0, imposto: 0, total: 0 }} por_atendente={[]} paginacao={{ ...paginacao, total: 0 }}
+      filtros={{ service_staff_id: '', location_id: '', start_date: '', end_date: '' }} atendentes={[]} locais={[]} moeda={moeda} />);
+    expect(screen.getByText(/Seu acesso não inclui as vendas/)).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText('Exportar CSV')).toBeNull();
   });
 });
 

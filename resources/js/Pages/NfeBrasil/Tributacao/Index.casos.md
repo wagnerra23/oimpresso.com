@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
-last_run: "2026-12-24"
-last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run: "2026-12-31"
+last_run_ci: "2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), local. Anterior: 2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -114,6 +114,8 @@ last_run_ci: "2026-12-24: crédito do Simples, código do MEI e regra da reforma
 | UC-NFTR-101 | Simples em 2027: as duas funções esperam a biblioteca nova da NF-e, e a nota sai como sempre | must `[fiscal]` | Ato Conjunto RFB/CGIBS 7/2026 · NT 2026.005 | `SimplesNaReformaTest` | 🧪 |
 | UC-NFTR-102 | Simples em 2027: a parte do IBS e da CBS no DAS sai pela faixa, e sem receita não inventa percentual | must `[fiscal]` | LC 214/2025, art. 517 | `SimplesNaReformaTest` | 🧪 |
 | UC-NFTR-103 | Cada mudança de regra aponta os produtos que ela pega, na data que a emissão obedece | must `[fiscal]` | `nfebrasil.pis_cofins_ate` · `nfebrasil.vnftot_desde` · tabela NCM do Siscomex | `MudancasDeRegraTest` | 🧪 |
+| UC-NFTR-104 | Acima do sublimite a natureza mostra o CST que vai na nota; a que ninguém conferiu não emite | must `[fiscal]` | LC 123/2006, art. 20 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` · `nfe-naturezas-editor` · `nfe-naturezas-lista` | 🧪 |
+| UC-NFTR-105 | Com lojas em regimes diferentes, a natureza mostra os códigos de todos, e os avisos seguem o regime da nota | must `[fiscal]` | R-NFE-049 · R-NFE-053 | `NaturezaAcimaDoSublimiteTest` · `nfe-naturezas-editor` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -1126,6 +1128,25 @@ e não mudam a nota. A nota com os campos novos vai num PR à parte, com a bibli
 
 - **Contrato:** `nfebrasil.pis_cofins_ate` · `nfebrasil.vnftot_desde` · tabela NCM do Siscomex
 - **Teste:** `MudancasDeRegraTest` — `UC-NFTR-103 · …`.
+- **Status:** 🧪
+
+## UC-NFTR-104 · Acima do sublimite a natureza mostra o CST que vai na nota must `[fiscal]`
+
+**Dado** uma natureza salva no Simples, com CSOSN 400 à vista **Quando** a empresa passa do sublimite **Então** a lista mostra a pendência e a
+nota por ela é recusada, dizendo para conferir o CST. **Quando** a pessoa escolhe o CST 50 e salva **Então** 1.000,00 sai com CST 50, PIS 49 e
+COFINS 49, sem valor. Com o CST 00 a 12%, sai ICMS 120,00 e o PIS e a COFINS continuam no DAS.
+
+- **Contrato:** LC 123/2006, art. 20 · R-NFE-049
+- **Teste:** `NaturezaAcimaDoSublimiteTest` · `nfe-naturezas-editor.test.tsx` · `nfe-naturezas-lista.test.tsx`
+- **Status:** 🧪
+
+## UC-NFTR-105 · Lojas em regimes diferentes must `[fiscal]`
+
+**Dado** uma empresa do Simples com uma loja em CRT 2 **Então** o editor mostra o CSOSN e o CST, a nota da empresa sai com o CSOSN e a da loja com
+o CST conferido. **E** quem cadastra CST em CRT 2 não recebe aviso para usar CSOSN.
+
+- **Contrato:** R-NFE-049 · R-NFE-053
+- **Teste:** `NaturezaAcimaDoSublimiteTest` · `nfe-naturezas-editor.test.tsx`
 - **Status:** 🧪
 
 ## Backlog — sem UC até ganhar teste

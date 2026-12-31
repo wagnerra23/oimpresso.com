@@ -26,7 +26,7 @@ final class OperacaoEspecial
      * @param array<string,string> $extra
      * @return array{dets:list<array<string,mixed>>,total:array<string,float>}
      */
-    public static function importacao(array $itens, array $pedidos, array $extra, bool $normal, bool $fabricado): array
+    public static function importacao(array $itens, array $pedidos, array $extra, bool $usaCst, bool $fabricado): array
     {
         $di = self::declaracao($extra);
         $soma = array_fill_keys(['v_ii', 'v_ipi', 'v_pis', 'v_cofins', 'v_outro', 'v_bc_icms', 'v_icms', 'v_ibs', 'v_cbs'], 0.0);
@@ -45,7 +45,7 @@ final class OperacaoEspecial
             $pct = fn (float $valor, float $sobre): float => $sobre > 0 ? round($valor / $sobre * 100, 4) : 0.0;
             $ibscbs = self::ibsCbs($det['ibscbs'] ?? [], round($aduaneiro + $ii + $despesas, 2)); // LC 214/2025, art. 69
             $det = [
-                'icms' => ['cst_csosn' => $normal ? '00' : '900', 'orig' => 1, 'vbc' => $base, 'picms' => $p, 'vicms' => $icms, 'pred_bc' => 0.0, 'st' => null],
+                'icms' => ['cst_csosn' => $usaCst ? '00' : '900', 'orig' => 1, 'vbc' => $base, 'picms' => $p, 'vicms' => $icms, 'pred_bc' => 0.0, 'st' => null],
                 'ipi' => $ipi > 0 ? ['c_enq' => '999', 'cst' => $fabricado ? '00' : '49', 'vbc' => $aduaneiro + $ii, 'pipi' => $pct($ipi, $aduaneiro + $ii), 'vipi' => $ipi] : null,
                 'ii' => ['vbc' => $aduaneiro, 'despesas' => $despesas, 'vii' => $ii],
                 'pis' => ['cst' => '98', 'vbc' => $aduaneiro, 'ppis' => $pct($pis, $aduaneiro), 'vpis' => $pis],

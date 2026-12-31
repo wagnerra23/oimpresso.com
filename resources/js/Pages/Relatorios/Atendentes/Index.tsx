@@ -37,7 +37,7 @@ type Props = {
 const URL = '/reports/service-staff-report';
 const VALORES = ['subtotal', 'desconto', 'imposto', 'total'] as const;
 
-function AtendentesIndex({ ve_lista = true, linhas, rodape, por_atendente, paginacao, filtros, atendentes, locais, moeda }: Props) {
+function AtendentesIndex({ ve_lista, linhas, rodape, por_atendente, paginacao, filtros, atendentes, locais, moeda }: Props) {
   const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 

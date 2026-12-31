@@ -347,7 +347,8 @@ it('UC-PCADAP-13 · /variation-templates, /selling-price-group e /warranties abr
     $user = pcadapUsuario($this->biz->id, ['variation.view', 'warranty.view', 'product.create', 'unit.view']);
 
     foreach (['/variation-templates' => 'variacoes', '/selling-price-group' => 'grupos', '/warranties' => 'garantias', '/units' => 'unidades'] as $rota => $aba) {
-        pcadapLogin($this, $user)->get($rota)->assertOk()
+        // No menu por ramo (ADR 0515) o endereço antigo leva a /units?aba=…, que é a mesma tela na mesma aba.
+        pcadapLogin($this, $user)->followingRedirects()->get($rota)->assertOk()
             ->assertInertia(fn (AssertableInertia $p) => $p->component('Produto/Cadastros/Index', false)->where('aba', $aba));
     }
 

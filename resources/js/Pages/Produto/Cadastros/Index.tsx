@@ -310,7 +310,7 @@ export default function CadastrosIndex({ aba: inicial, can, oficina, variacoes, 
               <Inline wrap gap={2} align="end" className="gap-[10px]" data-contract="produto-cadastros-barra">
                 <Input ref={buscaRef} className="max-w-[300px] flex-[1_1_260px]" value={busca} placeholder={cfg.busca} aria-label={cfg.busca}
                   onChange={(e) => setBusca(e.target.value)} />
-                <span className={cn(AJUDA, 'pb-2 whitespace-nowrap')}><kbd>/</kbd> foca · <kbd>⌘K</kbd> troca de tela</span>
+                <span data-dica-teclado className={cn(AJUDA, 'pb-2 whitespace-nowrap')}><kbd>/</kbd> foca · <kbd>⌘K</kbd> troca de tela</span>
                 {/* `extra` da AbaGrupos do protótipo: a tela de Atualizar preço (exporta/importa a planilha por grupo). */}
                 {aba === 'grupos' && pode.update && (
                   <Button asChild variant="outline" className={cn(SM, GHOST)}>

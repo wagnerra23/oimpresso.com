@@ -69,4 +69,11 @@ describe('UC-FCH-08 · contagem do caixa', () => {
     rerender(<FechamentoCaixa {...base} caixa={null} contagem={null} fechar_url={null} />);
     expect(screen.getByRole('link', { name: 'Abrir o caixa' }).getAttribute('href')).toBe('/vendas/caixa');
   });
+
+  it('UC-FCH-09 · observação e marcas ficam ao lado das cédulas, antes dos produtos', () => {
+    render(<FechamentoCaixa {...base} caixa={{ ...caixa, aberto: false, fechado_em: '30/12/2026 22:10', observacao: 'Faltou troco.', marcas: [{ nome: 'Marca Exemplo', quantidade: 1, total: 10 }], cedulas: [{ valor: 0.5, quantidade: 4, total: 2 }] }} contagem={null} fechar_url={null} />);
+    const quadros = [...document.querySelectorAll('section[data-contract]')].map(q => q.getAttribute('data-contract'));
+    expect(quadros).toEqual(['gaveta', 'formas', 'cedulas', 'observacao', 'marcas', 'produtos']);
+    expect(document.querySelector('[data-contract="cedulas"]')!.nextElementSibling!.contains(document.querySelector('[data-contract="marcas"]'))).toBe(true);
+  });
 });

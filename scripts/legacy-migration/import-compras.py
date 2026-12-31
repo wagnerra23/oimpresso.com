@@ -18,7 +18,12 @@ migração (decisão [W] 2026-12-15: "os produtos sem código devem ser resolvid
 A nota aberta ainda vai ser recebida, e o item só texto não entra no estoque; criar produto aqui
 geraria cadastro de lixo. O importador lista as pendências (tela e CSV no --output-dir), não grava
 nada e sai com código 6. Resolve-se no Delphi (vincular o item a um produto, ou faturar/cancelar a
-nota) e roda de novo. Nota já finalizada segue a regra 2A: é histórico.
+nota) e roda de novo. Nota já finalizada segue a regra 2A: é histórico. Esse é o padrão; com
+`--abertas-sem-produto texto`, escolhido pelo dono, a nota aberta entra como pending e o item sem
+produto fica só como texto, igual ao da finalizada.
+
+Com `--lojas 1:10,2:11` cada empresa do Delphi vira uma loja (lib/lojas.py), e a trava acima olha só
+as notas das empresas do mapa.
 
 UPSERT idempotente via (business_id, ref_no=NOTA_FISCAL_ENTRADA.CODIGO).
 purchase_lines re-criadas (DELETE + INSERT) por transaction_id pra
@@ -88,6 +93,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, Lojas, lojas_da_carga, mapa_de_lojas  # noqa: E402
 
 try:
     import pymysql
@@ -201,21 +207,25 @@ def itens_sao_de_nf_entrada(con) -> bool:
         cur.close()
 
 
-def ler_itens(con, cols_presentes: set[str], codigo) -> list[dict]:
-    """Itens de NF_ENTRADA_PRODUTOS de uma nota."""
+def ler_itens(con, cols_presentes: set[str], codigo, lojas: Lojas, codempresa=None) -> list[dict]:
+    """Itens de NF_ENTRADA_PRODUTOS de uma nota. Se o número dela se repete em outra empresa, só os da empresa dela."""
+    cols = NFEP_COLS + (["CODEMPRESA"] if lojas.repetido(codigo) else [])
     cur = con.cursor()
     try:
-        cur.execute(f"SELECT {build_adapted_select(cols_presentes, NFEP_COLS, alias='I')} "
+        cur.execute(f"SELECT {build_adapted_select(cols_presentes, cols, alias='I')} "
                     "FROM NF_ENTRADA_PRODUTOS I WHERE I.CODNF_ENTRADA = ?", (codigo,))
         nomes = [d[0] for d in cur.description]
-        return [dict(zip(nomes, r)) for r in cur.fetchall()]
+        itens = [dict(zip(nomes, r)) for r in cur.fetchall()]
+        return [i for i in itens if lojas.item_e_do_documento(
+            "NF_ENTRADA_PRODUTOS", i["CODIGO"], codigo, i.get("CODEMPRESA"), codempresa)]
     finally:
         cur.close()
 
 
-def notas_abertas_sem_produto(con) -> list[tuple] | None:
+def notas_abertas_sem_produto(con, lojas: Lojas) -> list[tuple] | None:
     """Itens de nota ABERTA cujo produto não existe no Delphi: (nota, item, código, descrição, quant).
 
+    Com --lojas, só as notas das empresas do mapa.
     None quando a NF_ENTRADA não tem DT_FATURAMENTO (não dá para saber o que está aberto).
     """
     try:
@@ -228,13 +238,13 @@ def notas_abertas_sem_produto(con) -> list[tuple] | None:
     cur = con.cursor()
     try:
         cur.execute(
-            "SELECT N.CODIGO, I.CODIGO, I.CODPRODUTO, I.DESCRICAO, I.QUANT "
+            f"SELECT N.CODIGO, I.CODIGO, I.CODPRODUTO, I.DESCRICAO, I.QUANT{', N.CODEMPRESA' if lojas else ''} "
             "FROM NF_ENTRADA N JOIN NF_ENTRADA_PRODUTOS I ON I.CODNF_ENTRADA = N.CODIGO "
             f"WHERE N.DT_FATURAMENTO IS NULL {nao_inativa}"
             "AND (I.CODPRODUTO IS NULL OR TRIM(I.CODPRODUTO) = '' "
             "OR NOT EXISTS (SELECT 1 FROM PRODUTO PR WHERE PR.CODIGO = I.CODPRODUTO)) "
             "ORDER BY N.CODIGO, I.CODIGO")
-        return [tuple(r) for r in cur.fetchall()]
+        return [tuple(r)[:5] for r in cur.fetchall() if not lojas or lojas.loja(r[5]) is not None]
     finally:
         cur.close()
 
@@ -499,7 +509,11 @@ def main() -> int:
     parser.add_argument("--end-date", help="NF_DT_EMISSAO <= YYYY-MM-DD")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=300)
-    parser.add_argument("--location-default", type=int, default=1, help="location_id alvo (NOT NULL)")
+    parser.add_argument("--location-default", type=int, default=1, help="location_id alvo (NOT NULL; não vale com --lojas)")
+    parser.add_argument("--lojas", type=mapa_de_lojas, help=AJUDA_LOJAS)
+    parser.add_argument("--abertas-sem-produto", choices=["bloquear", "texto"], default="bloquear",
+                        help="nota ABERTA com item sem produto no Delphi: bloquear a carga (padrão, decisão [W] "
+                             "2026-12-15) ou carregar a nota como pendente e o item só como texto")
     parser.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
     parser.add_argument("--mysql-port", type=int, default=int(os.environ.get("MYSQL_PORT", "3306")))
     parser.add_argument("--mysql-user", default=os.environ.get("MYSQL_USER", "root"))
@@ -542,6 +556,11 @@ def main() -> int:
         print(f"  Limit rows           : {args.limit}")
     if args.skip_lines:
         print(f"  Skip purchase_lines  : SIM (só cabeçalhos)")
+    try:
+        lojas = lojas_da_carga(args, pymysql)
+    except LojaRecusada as e:
+        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+        return 2
 
     stats = {
         "nfe_lidas": 0,
@@ -560,10 +579,18 @@ def main() -> int:
         "nfe_inativas": 0,
         "errors": 0,
     }
+    abertas_com_texto: set[str] = set()  # notas abertas com item só texto (--abertas-sem-produto texto)
+    itens_abertos_texto = 0
 
     # Antes de tocar qualquer banco do oimpresso: nota aberta com item sem produto bloqueia.
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_chk:
-        pendentes = notas_abertas_sem_produto(fb_chk)
+        try:
+            colunas = get_existing_cols(fb_chk, "NF_ENTRADA")
+        except Exception:  # versão sem NF_ENTRADA: a coluna da tabela antiga é conferida adiante
+            colunas = {"CODEMPRESA"}
+        if lojas.falta_coluna(colunas, "NF_ENTRADA"):
+            return 2
+        pendentes = notas_abertas_sem_produto(fb_chk, lojas)
     if pendentes is None:
         print("[AVISO] NF_ENTRADA sem DT_FATURAMENTO: não dá para conferir as notas abertas")
     elif pendentes:
@@ -576,6 +603,10 @@ def main() -> int:
                 f.write(";".join(str(x if x is not None else "").replace(";", ",").strip()
                                  for x in (nf, item, cod, desc, quant)) + "\n")
         notas = sorted({str(p[0]).strip() for p in pendentes})
+        if args.abertas_sem_produto == "texto":
+            print(f"[AVISO] {len(pendentes)} item(ns) sem produto em {len(notas)} nota(s) ABERTA(s) no Delphi: "
+                  f"entram só como texto (--abertas-sem-produto texto). Lista: {arq}")
+    if pendentes and args.abertas_sem_produto == "bloquear":
         print(f"[BLOQUEADO] {len(pendentes)} item(ns) sem produto em {len(notas)} nota(s) ABERTA(s) no Delphi.",
               file=sys.stderr)
         print("            Resolva no Delphi antes de migrar: vincule o item a um produto, ou fature/cancele "
@@ -587,7 +618,8 @@ def main() -> int:
         print(f"            Lista completa: {arq}", file=sys.stderr)
         return 6
     if args.so_conferir:
-        print("[OK] nenhuma nota aberta com item sem produto no Delphi")
+        if not pendentes:
+            print("[OK] nenhuma nota aberta com item sem produto no Delphi")
         return 0
 
     audit_records_nfe: list[dict] = []
@@ -750,6 +782,11 @@ def main() -> int:
 
         # Adapter NFE
         cols_existentes_nfe = get_existing_cols(fb_con, tabela)
+        if lojas.falta_coluna(cols_existentes_nfe, tabela):
+            return 2
+        lojas.ler_repetidos(fb_con, tabela)
+        if lojas and "CODEMPRESA" not in cols_canonicas:
+            cols_canonicas = [*cols_canonicas, "CODEMPRESA"]
         cols_ausentes_nfe = [c for c in cols_canonicas if c not in cols_existentes_nfe]
         print(f"[Adapter] {tabela} cols presentes: {len(cols_existentes_nfe)} · ausentes: {len(cols_ausentes_nfe)}")
         if cols_ausentes_nfe:
@@ -836,9 +873,11 @@ def main() -> int:
 
         try:
             batch_count = 0
-            for row_nfe in cur_nfe:
+            for row_nfe in lojas.linhas(cur_nfe, col_names_nfe, tabela):
                 stats["nfe_lidas"] += 1
                 nfe = dict(zip(col_names_nfe, row_nfe))
+                codempresa = nfe.get("CODEMPRESA")
+                loja = lojas.loja(codempresa) or args.location_default
 
                 if fonte == "nf_entrada":
                     tipo = (nfe.get("TIPO") or "").strip() or "(vazio)"
@@ -852,8 +891,10 @@ def main() -> int:
 
                 tx_data, tx_audit = map_nfe_to_transaction(
                     nfe, args.target_business, contact_lookup_cnpj, contact_lookup_name,
-                    args.created_by, args.location_default, contact_lookup_codigo,
+                    args.created_by, loja, contact_lookup_codigo,
                 )
+                if lojas:
+                    tx_audit["location_id"] = loja
 
                 if tx_audit["contact_match_kind"] == "codigo":
                     stats["nfe_com_contact_codigo"] = stats.get("nfe_com_contact_codigo", 0) + 1
@@ -882,11 +923,14 @@ def main() -> int:
 
                     # Em dry-run, cada item é classificado contra os códigos da PRODUTO do Delphi.
                     if not args.skip_lines:
-                        for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"]):
+                        for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"], lojas, codempresa):
                             stats["nfep_lidos"] += 1
                             _, line_audit = map_nfep_to_purchase_line(nfep, 0, product_lookup)
                             chave = {"ok": "nfep_inserts", "historico_texto": "nfep_historico_texto"}[line_audit["status"]]
                             stats[chave] += 1
+                            if chave == "nfep_historico_texto" and tx_data["status"] == "pending":
+                                abertas_com_texto.add(f"{tx_data['ref_no']}|{loja}")
+                                itens_abertos_texto += 1
                 else:
                     # contact_id é NOT NULL FK em transactions — skip se NULL
                     if tx_data["contact_id"] is None:
@@ -901,13 +945,16 @@ def main() -> int:
 
                     with con.cursor() as wcur:
                         # UPSERT transactions
+                        na_loja, da_loja = lojas.filtro(tx_data["ref_no"], loja)
                         wcur.execute(
-                            "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s AND type='purchase' LIMIT 1",
-                            (args.target_business, tx_data["ref_no"]),
+                            "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s AND type='purchase'"
+                            + na_loja + " LIMIT 1",
+                            (args.target_business, tx_data["ref_no"], *da_loja),
                         )
                         existing = wcur.fetchone()
                         adotar = False
-                        antigo = normalize_str(nfe.get("CODNOTA_FISCAL_ENTRADA")) or antigo_por_codigo.get(tx_data["ref_no"])
+                        antigo = normalize_str(nfe.get("CODNOTA_FISCAL_ENTRADA")) or (
+                            None if lojas.repetido(tx_data["ref_no"]) else antigo_por_codigo.get(tx_data["ref_no"]))
                         if not existing and fonte == "nf_entrada" and antigo:
                             wcur.execute(
                                 "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s AND type='purchase' LIMIT 1",
@@ -957,7 +1004,7 @@ def main() -> int:
                                 (transaction_id, args.target_business),
                             )
 
-                            for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"]):
+                            for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"], lojas, codempresa):
                                 stats["nfep_lidos"] += 1
                                 line_data, line_audit = map_nfep_to_purchase_line(
                                     nfep, transaction_id, product_lookup,
@@ -974,6 +1021,9 @@ def main() -> int:
                                          h["unidade"], h["valor_unitario"]),
                                     )
                                     stats["nfep_historico_texto"] += 1
+                                    if tx_data["status"] == "pending":
+                                        abertas_com_texto.add(f"{tx_data['ref_no']}|{loja}")
+                                        itens_abertos_texto += 1
                                     continue
 
                                 line_filtered = filter_to_schema(line_data, cols_reais_pl)
@@ -1009,7 +1059,7 @@ def main() -> int:
                         args.sync_type,
                         rows_processed=stats["nfe_inserts"] + stats["nfe_updates"],
                         lido_ate=lido_ate,
-                        completa=not args.limit and not stats["nfe_skipped_no_contact"],
+                        completa=not args.limit and not stats["nfe_skipped_no_contact"] and not lojas.fora,
                     )
                     con.commit()
                 except Exception as e:
@@ -1032,6 +1082,9 @@ def main() -> int:
             if con:
                 con.close()
 
+    lojas.relatar(stats, args.output_dir, "compras", args.target_business)
+    if args.abertas_sem_produto == "texto":
+        stats["abertas_com_item_texto"], stats["itens_texto_em_abertas"] = len(abertas_com_texto), itens_abertos_texto
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -1092,6 +1145,8 @@ def main() -> int:
     print(f"  NF_ENTRADA_PRODUTOS lid : {stats['nfep_lidos']}")
     print(f"  purchase_lines INSERT   : {stats['nfep_inserts']}")
     print(f"  só texto (sem produto)  : {stats['nfep_historico_texto']}")
+    if args.abertas_sem_produto == "texto":
+        print(f"    delas, em nota aberta : {itens_abertos_texto} item(ns) em {len(abertas_com_texto)} nota(s)")
     print(f"  NFE reaproveitada (tabela antiga): {stats['nfe_adotadas']}")
     print(f"  Errors                  : {stats['errors']}")
     print(f"\n[OK] Compras concluido (v{IMPORTER_VERSION}, target={args.target})")

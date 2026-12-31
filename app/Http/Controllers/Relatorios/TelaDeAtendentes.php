@@ -29,12 +29,16 @@ trait TelaDeAtendentes
         ];
         $quem = $request->user();
         $lojas = $quem->permitted_locations();
+        // A clássica pede estas vendas à lista de Vendas, que recusa quem não tem nenhuma permissão dela.
+        $ve_lista = $this->businessUtil->is_admin($quem) || $quem->hasAnyPermission(Transaction::ABRE_A_LISTA);
+        abort_if(! $ve_lista && $this->pediuCsv($request), 403, 'Unauthorized action.');
 
         $consulta = Transaction::query()->queAListaMostraPara($quem)
             ->join('business_locations as bl', fn ($j) => $j->on('transactions.location_id', '=', 'bl.id')->where('bl.business_id', $business_id))
             ->leftJoin('users as ss', 'transactions.res_waiter_id', '=', 'ss.id')
             ->where('transactions.business_id', $business_id)->where('transactions.type', 'sell')->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')->whereNotNull('transactions.res_waiter_id')
+            ->when(! $ve_lista, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($lojas !== 'all', fn ($q) => $q->whereIn('transactions.location_id', $lojas))
             ->when($filtros['service_staff_id'] !== '', fn ($q) => $q->where('transactions.res_waiter_id', $filtros['service_staff_id']))
             ->when($filtros['location_id'] !== '', fn ($q) => $q->where('transactions.location_id', $filtros['location_id']))
@@ -69,6 +73,7 @@ trait TelaDeAtendentes
         $opcoes = fn ($lista) => collect($lista)->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values();
 
         return Inertia::render('Relatorios/Atendentes/Index', [
+            've_lista' => $ve_lista,
             'linhas' => $linhas,
             // Como o rodapé da Blade: só as linhas desta página.
             'rodape' => collect(['subtotal', 'desconto', 'imposto', 'total'])->mapWithKeys(fn (string $c) => [$c => (float) $linhas->sum($c)]),

@@ -12,6 +12,8 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
+use App\Scopes\ScopeByBusiness;
+use Modules\NfeBrasil\Models\NfeCertificadoDaLoja;
 use Modules\NfeBrasil\Services\Manifestacao\DistribuicaoDfeService;
 use Modules\NfeBrasil\Services\Transporte\CteDoFrete;
 
@@ -33,20 +35,46 @@ class BuscarDfesRecebidosJob implements ShouldQueue
     public int $tries = 3;
     public array $backoff = [30, 60, 120];
 
+    /** Loja emissora com certificado próprio (R-NFE-053); null = a empresa. Tem valor padrão para o job que já estava na fila. */
+    public ?int $loja = null;
+
     public function __construct(
         public readonly int $businessId,
-    ) {}
+        ?int $loja = null,
+    ) {
+        $this->loja = $loja;
+    }
+
+    /** Uma busca para a empresa e uma para cada loja emissora com certificado próprio (R-NFE-053): a falha de um CNPJ não para o outro. */
+    public static function despacharTodos(int $businessId, bool $empresa = true): void
+    {
+        if ($empresa) {
+            self::dispatch($businessId);
+        }
+        foreach (self::lojas($businessId) as $loja) {
+            self::dispatch($businessId, $loja);
+        }
+    }
+
+    /** @return list<int> */
+    public static function lojas(int $businessId): array
+    {
+        return NfeCertificadoDaLoja::withoutGlobalScope(ScopeByBusiness::class) // SUPERADMIN: comando sem sessão; empresa explícita
+            ->where('business_id', $businessId)->where('ativo', true)->distinct()->pluck('location_id')->map(fn ($l) => (int) $l)->values()->all();
+    }
 
     public function handle(DistribuicaoDfeService $service): void
     {
-        $resultado = $service->puxarLote($this->businessId);
+        $resultado = $this->loja === null ? $service->puxarLote($this->businessId) : $service->puxarLote($this->businessId, loja: $this->loja);
 
         Log::info('BuscarDfesRecebidosJob: completou', [
             'business_id' => $this->businessId,
             'resultado'   => $resultado,
-        ]);
+        ] + ($this->loja === null ? [] : ['loja' => $this->loja]));
 
-        $this->buscarFretes();
+        if ($this->loja === null) {
+            $this->buscarFretes();
+        }
     }
 
     /** CT-e do frete, só na empresa que ligou. A falha dele não repete a busca das notas, que já terminou. */
@@ -74,7 +102,7 @@ class BuscarDfesRecebidosJob implements ShouldQueue
         // seguidas sem ninguém ver (#9833). Falha ao gravar o alerta não derruba o failed().
         try {
             $agora = now();
-            $chave = sprintf('%s:%d:%s', self::TIPO_ALERTA, $this->businessId, $agora->format('Y-m-d'));
+            $chave = sprintf('%s:%d:%s', self::TIPO_ALERTA, $this->businessId, $agora->format('Y-m-d')) . ($this->loja === null ? '' : ":loja{$this->loja}");
             $dados = [
                 'severidade' => 'high',
                 'titulo'     => 'A busca das notas recebidas na SEFAZ falhou',

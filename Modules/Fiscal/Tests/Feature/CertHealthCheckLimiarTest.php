@@ -26,6 +26,7 @@ const CERT_LIMIAR_BIZ = 98;
 
 beforeEach(function () {
     $this->criouTabelaCert = false;
+    $this->criouTabelaCertDaLoja = false;
 
     if (DB::connection()->getDriverName() === 'sqlite' && ! Schema::hasTable('nfe_certificados')) {
         Schema::create('nfe_certificados', function ($t) {
@@ -42,6 +43,20 @@ beforeEach(function () {
         $this->criouTabelaCert = true;
     }
 
+    // R-NFE-053: o comando lê também o certificado da loja emissora.
+    if (DB::connection()->getDriverName() === 'sqlite' && ! Schema::hasTable('nfe_certificados_lojas')) {
+        Schema::create('nfe_certificados_lojas', function ($t) {
+            $t->bigIncrements('id');
+            $t->unsignedBigInteger('business_id');
+            $t->unsignedBigInteger('location_id');
+            $t->date('valido_ate')->nullable();
+            $t->boolean('ativo')->default(true);
+            $t->softDeletes();
+            $t->timestamps();
+        });
+        $this->criouTabelaCertDaLoja = true;
+    }
+
     if (! Schema::hasTable('nfe_certificados')) {
         $this->markTestSkipped('nfe_certificados ausente');
     }
@@ -54,6 +69,9 @@ afterEach(function () {
     }
     if ($this->criouTabelaCert ?? false) {
         Schema::dropIfExists('nfe_certificados');
+    }
+    if ($this->criouTabelaCertDaLoja ?? false) {
+        Schema::dropIfExists('nfe_certificados_lojas');
     }
 });
 

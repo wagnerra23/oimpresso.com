@@ -12,18 +12,21 @@ export default function DecisoesDoResponsavel({
   dados,
   enviadas,
   onAbrirFicha,
+  escolhida = null,
 }: {
   dados: ParteDoResponsavel;
   /** Mensagens mandadas nesta visita: a abertura só aparece antes da primeira. */
   enviadas: number;
   onAbrirFicha: (r: RegistroLigado) => void;
+  /** A decisão tocada na lista de assuntos (UC-JUNICA-89). */
+  escolhida?: { id: number } | null;
 }) {
   const { auth } = usePage<{ auth?: { user?: { name?: string } | null } }>().props;
   const nome = (auth?.user?.name ?? '').trim().split(/\s+/)[0] ?? '';
   const total = dados.propostas.length;
   // A frase de abertura não muda enquanto a pessoa decide.
   const [inicio] = useState(() => aberturaDoResponsavel(nome, total));
-  const atual = dados.propostas[0];
+  const atual = dados.propostas.find((c) => c.id === escolhida?.id) ?? dados.propostas[0];
   const faltam = total - 1;
 
   return (

@@ -45,6 +45,7 @@ Mostrar quanto cada atendente vendeu no período, pedido a pedido.
 | R1 | Ver exige `sales_representative.view`, a mesma da Blade | `ReportController::getServiceStaffReport` |
 | R2 | Só vendas finalizadas do negócio da sessão e das lojas permitidas | `telaAtendentes` |
 | R3 | Quem na lista de Vendas só vê as próprias vê só as próprias aqui | `Transaction::queAListaMostraPara` |
+| R4 | Sem nenhuma permissão que abre a lista de Vendas, a tela abre com o aviso e o arquivo é 403 | `Transaction::ABRE_A_LISTA` |
 
 ## Refs
 
