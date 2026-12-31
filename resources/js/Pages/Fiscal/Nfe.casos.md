@@ -256,6 +256,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-136 | Empresa do Simples e do MEI vende para pessoa física de outro estado, com o CFOP de fora e sem DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-137 | O DIFAL continua no regime normal e no estado que cobra do Simples | `[must]` `[fiscal]` | R-NFE-037 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-138 | Item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20, exceção 10 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-139 | Acima do sublimite a nota leva CST, base e imposto; só com CSOSN sai como antes | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NfeSimplesOutroEstadoTest` · `NfeAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-140 | A nota da cobrança recorrente para outro estado segue a conta da venda | `[must]` `[fiscal]` | R-NFE-050 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-141 | O código da cidade na nota é sempre do estado, mesmo com linha errada na tabela | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
@@ -263,6 +264,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-145 | A prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -810,6 +812,22 @@ Status: 🧪 (`NfeSimplesOutroEstadoTest`)
 **Quando** sai a NF-e **Então** o item não leva o grupo `ICMSUFDest`, a nota passa no leiaute oficial e o vNF não muda.
 
 Status: 🧪 (`NfeSimplesOutroEstadoTest`)
+
+## UC-FNFE-139 · Empresa acima do sublimite do Simples · `must`
+
+**Dado** uma empresa com CRT 2 **Quando** sai a nota **Então** o ICMS vai com o CST e a alíquota da tributação cadastrada, e o
+DIFAL é o do regime normal (1.000,00 de SC para o PR: ICMS 120,00 e DIFAL 75,00). A base do ICMS é 1.000,00. Se ela só tem CSOSN, a nota sai como antes, e a conferência da Tributação avisa que falta o CST (rejeição 591 onde o estado a aplica).
+**E** a devolução ao fornecedor repete o CST e o ICMS da nota dele, a remessa sem venda leva o CST da operação, e a natureza com base reduzida calcula sobre a base reduzida.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest` · `NfeAcimaDoSublimiteTest`)
+
+## UC-FNFE-147 · Acima do sublimite, toda nota segue o que a tela mostra · `must`
+
+**Dado** uma empresa com CRT 2 **Quando** sai a remessa, a consignação, a importação ou a nota da cobrança recorrente **Então** o ICMS vai com
+o CST da natureza, da regra ou da Configuração padrão, o mesmo que a tela mostra.
+**E** a natureza que ninguém conferiu com o CST para a nota, com o motivo.
+
+Status: 🧪 (`NaturezaAcimaDoSublimiteTest` · `NfeSimplesOutroEstadoTest`)
 
 ## UC-FNFE-140 · A nota da cobrança recorrente para outro estado · `must`
 

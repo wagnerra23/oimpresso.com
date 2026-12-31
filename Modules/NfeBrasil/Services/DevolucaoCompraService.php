@@ -16,6 +16,7 @@ use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
 use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use Modules\NfeBrasil\Support\LojaEmissora;
 use RuntimeException;
 
 /**
@@ -234,6 +235,8 @@ class DevolucaoCompraService
         }
         $p = self::parametros($parametros);
         $sn = (bool) $regime['simples'];
+        // R-NFE-049: acima do sublimite (CRT 2) o ICMS vai com CST, como no regime normal (rejeição 591).
+        $comCsosn = ! Tributacao\CoerenciaFiscalDoItem::usaCst((int) $regime['crt']);
         $referencia = (string) ($contexto['referencia'] ?? DevolucaoService::REFERENCIA_ITEM);
 
         $chave = '';
@@ -336,11 +339,11 @@ class DevolucaoCompraService
             if ($temRet) {
                 $ucs['UC-10'] = true;
                 if ($p['st_modo'] === 'cst90') {
-                    $codDev = $sn ? '900' : '90';
+                    $codDev = $comCsosn ? '900' : '90';
                     $dv = ['modBC' => '3', 'modBCST' => '4', 'vBCST' => $fmt($P('vBCSTRet')), 'pICMSST' => (string) ($o['pST'] ?? '0'), 'vICMSST' => $fmt($P('vICMSSTRet'))];
                     $notasItem[] = "ST retido anteriormente destacado como ST (CST/CSOSN {$codDev}), conforme parâmetro da UF.";
                 } else {
-                    $codDev = $sn ? '500' : '60';
+                    $codDev = $comCsosn ? '500' : '60';
                     $dv = $copia(['vBCSTRet', 'pST', 'vICMSSubstituto', 'vICMSSTRet', 'vBCFCPSTRet', 'pFCPSTRet', 'vFCPSTRet']);
                     if ($p['st_modo'] === 'outro') {
                         $stRetOutras = $P('vICMSSTRet');
@@ -352,16 +355,16 @@ class DevolucaoCompraService
                     }
                 }
             } elseif ($origSn && $cod === '101') {
-                $codDev = $sn ? '900' : '90';
+                $codDev = $comCsosn ? '900' : '90';
                 $dv = ['modBC' => '3', 'vBC' => $fmt($vProd), 'pICMS' => (string) ($o['pCredSN'] ?? '0'), 'vICMS' => $fmt($P('vCredICMSSN'))];
                 $notasItem[] = 'Original com CSOSN 101: destaque limitado ao crédito permitido (' . ($o['pCredSN'] ?? '0') . '%), proporcional.';
                 $ucs['UC-02'] = true;
             } elseif ($origSn && in_array($cod, ['102', '103', '300', '400'], true)) {
-                $codDev = $sn ? '900' : '90';
+                $codDev = $comCsosn ? '900' : '90';
                 $dv = [];
                 $notasItem[] = "Original sem destaque de ICMS (CSOSN {$cod}): devolução sem base e sem valor.";
                 $ucs['UC-02'] = true;
-            } elseif ($sn) {
+            } elseif ($comCsosn) {
                 $codDev = '900';
                 $dv = $copia(self::TAGS_SN900);
                 if (self::c($o['vICMS'] ?? '') > 0) {
@@ -1023,7 +1026,7 @@ class DevolucaoCompraService
         $cnpjEmpresa = CnpjDoEmitente::resolver($businessId);
         $destino = $dom->getElementsByTagName('dest')->item(0);
         $cnpjDest = $destino instanceof DOMElement ? (string) preg_replace('/\D/', '', $this->texto($destino, 'CNPJ')) : '';
-        if ($cnpjEmpresa !== null && $cnpjDest !== $cnpjEmpresa) {
+        if ($cnpjEmpresa !== null && ! LojaEmissora::ehNosso($businessId, $cnpjDest)) {
             throw new RuntimeException('Esta nota foi emitida para outro CNPJ, não para esta empresa.');
         }
         $prot = $dom->getElementsByTagName('infProt')->item(0);
@@ -1422,7 +1425,7 @@ class DevolucaoCompraService
     {
         $a = [];
         if ($regime['simples'] && $t['v_icms'] > 0) {
-            $a[] = ['tipo' => 'info', 'titulo' => 'Destaque de ICMS por optante do Simples.', 'texto' => 'O ICMS de ' . self::dinheiro((int) round($t['v_icms'] * 100)) . ' em CSOSN 900 serve para o fornecedor estornar o débito. O texto complementar já traz a declaração.', 'uc' => 'UC-01'];
+            $a[] = ['tipo' => 'info', 'titulo' => 'Destaque de ICMS por optante do Simples.', 'texto' => 'O ICMS de ' . self::dinheiro((int) round($t['v_icms'] * 100)) . ' em ' . ((int) $regime['crt'] === 2 ? 'CST' : 'CSOSN 900') . ' serve para o fornecedor estornar o débito. O texto complementar já traz a declaração.', 'uc' => 'UC-01'];
         }
         if (isset($ucs['UC-10'])) {
             $a[] = ['tipo' => 'aviso', 'titulo' => 'ST retido anteriormente: tratamento depende da UF.', 'texto' => 'Escolha em "Regime e parâmetros" como o ST retido volta ao fornecedor. O padrão é outras despesas com texto complementar.', 'uc' => 'UC-10'];

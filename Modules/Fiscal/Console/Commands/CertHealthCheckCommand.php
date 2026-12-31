@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Mail;
 use Modules\Fiscal\Mail\CertificadoVencendoMail;
 use App\Scopes\ScopeByBusiness;
 use Modules\NfeBrasil\Models\NfeCertificado;
+use Modules\NfeBrasil\Models\NfeCertificadoDaLoja;
 
 /**
  * US-FISCAL-022 (cap #13 CAPTERRA-INVENTARIO Fiscal 2026-07-03) — Health-check
@@ -69,7 +70,9 @@ class CertHealthCheckCommand extends Command
             ->withoutGlobalScope(ScopeByBusiness::class)
             ->where('ativo', true)
             ->whereNotNull('valido_ate')
-            ->get();
+            ->get()
+            // R-NFE-053: o da loja emissora vence igual, e ninguém mais avisa.
+            ->concat(NfeCertificadoDaLoja::query()->withoutGlobalScope(ScopeByBusiness::class)->where('ativo', true)->get());
 
         $stats = [
             'certs_ativos'      => $certs->count(),

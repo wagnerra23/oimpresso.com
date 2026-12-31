@@ -11,10 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\NfeBrasil\Http\Requests\UpsertNaturezaRequest;
-use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeOperacaoFiscal;
 use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 use Modules\NfeBrasil\Services\Tributacao\ConferenciaNaturezaService;
+use Modules\NfeBrasil\Services\Tributacao\RegimesQueEmitem;
 
 /**
  * Naturezas de operação na Tributação — onda 3a (RUNBOOK-tributacao §Naturezas).
@@ -41,18 +41,19 @@ class NaturezaOperacaoController extends Controller
     public function index(Request $request): JsonResponse
     {
         $businessId = $this->liberado($request);
-        $regime = $this->regime($businessId);
+        $regimes = RegimesQueEmitem::da($businessId);
         $todas = $this->daEmpresa($businessId)->orderBy('nome')->get();
 
         return response()->json([
-            'regime'    => $regime,
+            'regime'    => $regimes[0],
+            'regimes'   => $regimes,
             'empresa'   => $this->empresa($businessId),
-            'naturezas' => $todas->map(function (NfeOperacaoFiscal $op) use ($todas, $regime) {
+            'naturezas' => $todas->map(function (NfeOperacaoFiscal $op) use ($todas, $regimes) {
                 $tela = $this->paraTela($op);
                 // Só confere o que a tela edita: a Venda e as do CSV não têm os campos da tela, e
                 // aparecer com "pendência" por isso seria acusar o que ninguém configurou aqui.
                 $alertas = $op->editavelPelaTela()
-                    ? $this->conferencia->conferir($tela, $regime, $this->outrasAtivas($todas, $op->id))
+                    ? [...$this->conferidas($tela, $regimes, $this->outrasAtivas($todas, $op->id)), ...$this->faltaVerOCst($tela, $regimes)]
                     : null;
 
                 return [
@@ -102,7 +103,7 @@ class NaturezaOperacaoController extends Controller
             return response()->json(['alertas' => $alertas], 422);
         }
 
-        $op = NfeOperacaoFiscal::create(array_merge($this->colunas($n), [
+        $op = NfeOperacaoFiscal::create(array_merge($this->colunas($n, $businessId), [
             'business_id' => $businessId,
             'slug'        => $this->slugLivre($businessId, (string) $n['nome']),
             'padrao'      => false,
@@ -146,7 +147,7 @@ class NaturezaOperacaoController extends Controller
             return response()->json(['alertas' => $alertas], 422);
         }
 
-        $op->update($this->colunas($n));
+        $op->update($this->colunas($n, $businessId));
         $this->registrar($request, $businessId, $op, 'natureza.updated');
 
         return response()->json(['id' => $op->id, 'alertas' => $alertas]);
@@ -192,21 +193,36 @@ class NaturezaOperacaoController extends Controller
         ];
     }
 
-    private function regime(int $businessId): string
-    {
-        return ConferenciaNaturezaService::regimeDaConfig(
-            NfeBusinessConfig::where('business_id', $businessId)->value('regime')
-        );
-    }
-
     /** @return list<array{nivel:string,secao:string,mensagem:string}> */
     private function alertas(array $n, int $businessId, ?int $proprioId): array
     {
-        return $this->conferencia->conferir(
-            $n,
-            $this->regime($businessId),
-            $this->outrasAtivas($this->daEmpresa($businessId)->get(), $proprioId),
-        );
+        return $this->conferidas($n, RegimesQueEmitem::da($businessId), $this->outrasAtivas($this->daEmpresa($businessId)->get(), $proprioId));
+    }
+
+    /**
+     * A conferência em cada regime com que a empresa emite, sem repetir o mesmo alerta.
+     *
+     * @param non-empty-list<string> $regimes
+     * @param list<string> $outras
+     * @return list<array{nivel:string,secao:string,mensagem:string}>
+     */
+    private function conferidas(array $n, array $regimes, array $outras): array
+    {
+        return array_values(array_unique(array_merge(...array_map(fn (string $r) => $this->conferencia->conferir($n, $r, $outras), $regimes)), SORT_REGULAR));
+    }
+
+    /**
+     * R-NFE-049: natureza salva antes do CRT 2 é recusada na nota até alguém ver o CST; na lista, é pendência.
+     *
+     * @param non-empty-list<string> $regimes
+     * @return list<array{nivel:string,secao:string,mensagem:string}>
+     */
+    private function faltaVerOCst(array $tela, array $regimes): array
+    {
+        return in_array(RegimesQueEmitem::SUBLIMITE, $regimes, true)
+            && ! in_array(RegimesQueEmitem::SUBLIMITE, (array) ($tela[RegimesQueEmitem::CONFERIDA_PARA] ?? []), true)
+            ? [['nivel' => ConferenciaNaturezaService::ERRO, 'secao' => 'icms', 'mensagem' => 'Confira o CST do ICMS e salve: a nota sai com ele.']]
+            : [];
     }
 
     /** @return list<string> */
@@ -217,7 +233,7 @@ class NaturezaOperacaoController extends Controller
     }
 
     /** Colunas gravadas a partir da natureza da tela. Nenhuma é lida pelo motor numa natureza editável. */
-    private function colunas(array $n): array
+    private function colunas(array $n, int $businessId): array
     {
         return [
             'nome'                   => trim((string) $n['nome']),
@@ -228,7 +244,8 @@ class NaturezaOperacaoController extends Controller
             'cfop'                   => ($n['cfop']['in'] ?? '') ?: null,
             'cfop_interestadual'     => ($n['cfop']['out'] ?? '') ?: null,
             'cfop_exterior'          => ($n['cfop']['ext'] ?? '') ?: null,
-            'config_tela'            => array_intersect_key($n, array_flip(['icms', 'ipi', 'pis', 'cofins', 'ibs'])),
+            'config_tela'            => array_intersect_key($n, array_flip(['icms', 'ipi', 'pis', 'cofins', 'ibs']))
+                + [RegimesQueEmitem::CONFERIDA_PARA => RegimesQueEmitem::da($businessId)],
         ];
     }
 

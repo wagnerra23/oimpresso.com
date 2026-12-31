@@ -18,6 +18,7 @@ use Modules\Arquivos\Entities\Arquivo;
  * (US-NFE-049, ADR 0116). Sucessor canônico de App\Manifesto (legacy órfão removido).
  *
  * Multi-tenant: business_id global scope via HasBusinessScope (ADR 0093).
+ * @property string|null $cnpj_destinatario a loja emissora que recebeu a nota (R-NFE-053); nulo = a empresa
  */
 class NfeDfeRecebido extends Model
 {
@@ -36,6 +37,7 @@ class NfeDfeRecebido extends Model
         'chave_44',
         'nsu',
         'cnpj_emitente',
+        'cnpj_destinatario',
         'nome_emitente',
         'valor_total',
         'num_protocolo',

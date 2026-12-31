@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 use Modules\NfeBrasil\Jobs\BuscarDfesRecebidosJob;
 use Modules\NfeBrasil\Models\NfeCertificado;
+use Modules\NfeBrasil\Models\NfeCertificadoDaLoja;
 
 /**
  * US-NFE-051 · Command despacha BuscarDfesRecebidosJob pra cada business com cert ativo.
@@ -41,19 +42,25 @@ class PuxarDfesRecebidosCommand extends Command
             ? [(int) $businessId]
             : NfeCertificado::where('ativo', true)->pluck('business_id')->all();
 
-        if (empty($businessIds)) {
+        // R-NFE-053: empresa em que só a loja tem certificado também busca, sem a parte da empresa.
+        $soLoja = $businessId ? [] : NfeCertificadoDaLoja::where('ativo', true)->distinct()->pluck('business_id')->diff($businessIds)->values()->all();
+
+        if (empty($businessIds) && $soLoja === []) {
             $this->info('Nenhum business com cert ativo.');
             return self::SUCCESS;
         }
 
-        foreach ($businessIds as $bid) {
-            $job = new BuscarDfesRecebidosJob($bid);
-            if ($sync) {
-                $job->handle(app(\Modules\NfeBrasil\Services\Manifestacao\DistribuicaoDfeService::class));
-                $this->line("  business={$bid} processado sync");
-            } else {
-                dispatch($job);
-                $this->line("  business={$bid} dispatched");
+        foreach ([...$businessIds, ...$soLoja] as $bid) {
+            foreach ([...(in_array($bid, $soLoja, true) ? [] : [null]), ...BuscarDfesRecebidosJob::lojas((int) $bid)] as $loja) {
+                $job = new BuscarDfesRecebidosJob($bid, $loja);
+                $qual = "  business={$bid}" . ($loja === null ? '' : " loja={$loja}");
+                if ($sync) {
+                    $job->handle(app(\Modules\NfeBrasil\Services\Manifestacao\DistribuicaoDfeService::class));
+                    $this->line("{$qual} processado sync");
+                } else {
+                    dispatch($job);
+                    $this->line("{$qual} dispatched");
+                }
             }
         }
 

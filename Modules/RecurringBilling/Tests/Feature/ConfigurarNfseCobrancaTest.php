@@ -73,6 +73,16 @@ it('grava a configuração em homologação e, rodando de novo, atualiza a mesma
         ->and(DB::table('nfse_provider_configs')->where('business_id', 99)->get())->toEqual($this->adversario);
 });
 
+it('repetir sem informar o município, o CNAE, a NBS e a inscrição mantém os que já estão gravados', function () {
+    expect(nfseCobRodar($this->biz, ['--ibge' => '4205407', '--nbs' => '115022000', '--im' => '12345', '--confirm' => true]))->toBe(0);
+    expect(Artisan::call('rb:configurar-nfse-cobranca', ['business' => $this->biz, '--lc116' => '1.05', '--ctrib' => '010501', '--aliquota' => '0.03', '--confirm' => true]))->toBe(0);
+    $linhas = DB::table('nfse_provider_configs')->where('business_id', $this->biz)->get();
+    expect($linhas)->toHaveCount(1)
+        ->and($linhas[0]->municipio_codigo_ibge)->toBe('4205407')->and($linhas[0]->cnae)->toBe('6203-1/00')
+        ->and($linhas[0]->nbs_default)->toBe('115022000')->and($linhas[0]->prestador_im)->toBe('12345')
+        ->and((float) $linhas[0]->aliquota_iss)->toBe(0.03);
+});
+
 it('recusa empresa sem o pacote de cobrança (o 99) e não grava nada', function () {
     $antes = DB::table('nfse_provider_configs')->where('business_id', 99)->get();
     expect(nfseCobRodar(99, ['--confirm' => true]))->toBe(1)

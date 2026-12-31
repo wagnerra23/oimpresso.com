@@ -24,6 +24,7 @@ use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use App\Scopes\ScopeByBusiness;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
+use Modules\NfeBrasil\Support\LojaEmissora;
 
 class NfseEmissaoService
 {
@@ -47,6 +48,7 @@ class NfseEmissaoService
      */
     public function montarPayload(array $data, int $businessId): NfseEmissaoPayload
     {
+        $this->recusarLojaDeOutroCnpj($businessId, ! empty($data['transaction_id']) ? (int) $data['transaction_id'] : null);
         $rpsNumero = now()->format('YmdHis') . str_pad(
             (string) ++self::$rpsCounter,
             4,
@@ -596,6 +598,15 @@ class NfseEmissaoService
         }
 
         return $payload->comCertificado(base64_encode($cert['pfx_binary']), (string) $cert['senha']);
+    }
+
+    /** A configuração da NFS-e é uma por empresa: a venda da loja emissora de outro CNPJ sairia no nome errado (R-NFE-053). */
+    private function recusarLojaDeOutroCnpj(int $businessId, ?int $transactionId): void
+    {
+        $loja = $transactionId === null ? null : \Illuminate\Support\Facades\DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->value('location_id');
+        if ($loja !== null && isset(LojaEmissora::todas($businessId)[(int) $loja]) && LojaEmissora::outroTitular($businessId, (int) $loja)) {
+            throw new NfseException('Esta venda é de uma loja com outro CNPJ, e a nota de serviço sai só pelo CNPJ da empresa. Emita pelo Emissor Nacional com o certificado da loja.', 'LOJA_DE_OUTRO_CNPJ');
+        }
     }
 
     private function getConfig(int $businessId): NfseProviderConfig

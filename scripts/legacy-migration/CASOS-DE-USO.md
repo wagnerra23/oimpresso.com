@@ -41,6 +41,7 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-CLI-01 | Carregar o cadastro de novo não duplica nem sobrescreve cliente | `test_repetir_a_carga.py::test_cadastro_repetido_nao_duplica_e_so_entra_o_novo` · `test_cadastro_que_entrou_por_outra_carga_e_achado_pelo_documento` | ✅ |
 | UC-MIG-CLI-02 | Quem entrou sem documento (`PES:<CODIGO>`) e ganhou CPF ou CNPJ no Delphi continua sendo o mesmo cliente, agora com o documento | `test_repetir_a_carga.py::test_quem_ganhou_documento_no_delphi_continua_sendo_o_mesmo_cliente` | ✅ |
 | UC-MIG-CLI-03 | Documento digitado diferente no oimpresso, ou cadastro já em dobro, só é avisado no relatório (`conferir:`): a carga não junta nem troca | `test_repetir_a_carga.py::test_documento_digitado_diferente_e_cadastro_ja_em_dobro_so_avisam` | ✅ |
+| UC-MIG-CLI-04 | Texto maior que a coluna é cortado no tamanho que o banco diz, e o valor inteiro vai para `cortados-*.csv` no `--output-dir`. Antes, o enriquecimento perdia a linha inteira de quem tinha rua ou segundo telefone comprido | `test_tamanhos.py` | ✅ |
 
 ## Cadastro de produto
 
@@ -85,6 +86,7 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-CMP-04 | Banco antigo, com os itens ligados à tabela antiga, continua lendo a tabela antiga | `test_import_compras.py::test_banco_com_itens_na_tabela_antiga_continua_lendo_a_antiga` | ✅ |
 | UC-MIG-CMP-05 | Nota **aberta** com todos os produtos cadastrados migra como `pending`, com os itens | `test_import_compras.py::test_nota_aberta_com_todos_os_produtos_migra_como_pendente` (#12526) | 🟡 |
 | UC-MIG-CMP-06 | Nota **aberta** (sem `DT_FATURAMENTO`, não inativa) com item sem código, ou com código que não existe na `PRODUTO`, **para a migração inteira** antes de gravar qualquer coisa. A lista completa vai para um CSV. Resolve-se no Delphi: vincular o produto, ou faturar ou cancelar a nota | `test_import_compras.py::test_nota_aberta_com_item_sem_produto_bloqueia_e_nao_grava_nada` · `test_so_conferir_nao_grava_e_diz_ok_quando_nao_ha_pendencia` · `test_migrar_tudo.py::test_nota_aberta_sem_produto_para_tudo_antes_de_gravar` (#12526) | 🟡 |
+| UC-MIG-CMP-12 | Com `--abertas-sem-produto texto`, escolhido pelo dono, a nota aberta entra como `pending` e o item sem produto fica só como texto. O padrão continua sendo o bloqueio (UC-MIG-CMP-06) | `test_import_compras.py::test_com_a_opcao_texto_a_nota_aberta_entra_pendente_e_o_item_fica_so_texto` · `test_migrar_tudo.py::test_abertas_sem_produto_so_e_repassada_quando_pedida` | ✅ |
 | UC-MIG-CMP-07 | Compra ligada ao produto errado (a descrição da nota não bate com o produto) vem como está, marcada "a conferir" (regra 4) | — (US-COM-035) | ❌ |
 | UC-MIG-CMP-08 | Um cartão da Jana por empresa resume as compras a conferir, e a Jana não corrige sozinha | — (US-COPI-153) | ❌ |
 | UC-MIG-CMP-09 | Nota que não é compra (cotação, solicitação, saída, transferência, devolução, remessa) **não soma como compra recebida** no estoque do Lucro/Prejuízo, nas compras a pagar e no relatório por fornecedor. Hoje entra como `purchase` e os relatórios somam sem olhar `sub_type`. **Falta a decisão do [W]:** fica fora de `purchase`, ou os relatórios passam a filtrar | — | ❌ |
@@ -117,6 +119,15 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-FIN-01 | O título do Financeiro se liga à transação pelo número exato **e pelo tipo certo** (a receber → venda; a pagar → compra), sem cortar o "-N". Hoje `import-financeiro.py` busca só pelo número e ainda tenta sem o sufixo. Antes de filtrar, confirmar de onde vem o `CODPEDIDO` do título a pagar | — | ❌ |
 | UC-MIG-NFE-01 | A NF-e se liga à venda pelo número exato e por `type='sell'`. Nota carregada antes da venda, ou presa a uma compra por carga antiga, é ligada na carga seguinte; a ligação feita no oimpresso não é trocada | `test_repetir_a_carga.py::test_nota_liga_so_na_venda_de_numero_exato_e_se_liga_quando_a_venda_chega` | ✅ |
 | UC-MIG-NFE-02 | Venda com mais de uma nota traz todas. O banco aceita uma ligada por venda: fica a autorizada, e o resumo lista as que entraram sem ligação | `test_repetir_a_carga.py::test_venda_com_mais_de_uma_nota_traz_todas_e_liga_a_autorizada` | ✅ |
+
+## Duas empresas do Delphi em duas lojas
+
+| UC | Regra | Teste | |
+|---|---|---|---|
+| UC-MIG-LOJ-01 | Com `--lojas 1:10,2:11`, venda, item, compra, nota e saldo vão para a loja da empresa do Delphi, e o cadastro de cliente e de produto é um só | `test_lojas.py::test_venda_vai_para_a_loja_da_empresa_e_numero_igual_nao_sobrescreve` · `test_produto_comum_tem_um_saldo_em_cada_loja` · `test_a_carga_inteira_duas_vezes_nao_repete_cliente_nem_produto` | ✅ |
+| UC-MIG-LOJ-02 | Registro sem empresa, ou de empresa fora do mapa, não é gravado: é contado e listado. Loja de outra empresa ou apagada recusa antes de gravar | `test_lojas.py::test_loja_de_outra_empresa_ou_apagada_recusa_antes_de_gravar` · `test_migrar_tudo.py::test_loja_errada_no_mapa_para_antes_do_primeiro_passo` | ✅ |
+| UC-MIG-LOJ-03 | Nota da segunda loja com modelo, série e número que a primeira já tem não troca a da primeira: fica de fora e é listada, porque o banco aceita um número por série na empresa | `test_lojas.py::test_nota_fiscal_fica_na_loja_e_numero_da_outra_loja_nao_e_trocado` | ✅ |
+| UC-MIG-LOJ-04 | O título do Financeiro mostra a loja | — (`fin_titulos` não tem onde guardar) | ❌ |
 
 ## Conferência e correção depois da carga
 

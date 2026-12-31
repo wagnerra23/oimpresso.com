@@ -85,3 +85,14 @@ it('UC-FNFE-43 · Simples (CSOSN 102) e CST sem ICMS seguem com base 0, como ant
     // CST tributado mas com alíquota zero na regra: sem base inventada.
     expect(montar40(motorFake40(null, '00', 0.0))['dets'][0]['icms']['vbc'])->toBe(0.0);
 });
+
+it('UC-FNFE-42 · Simples com CSOSN 900 e alíquota: a base acompanha o ICMS destacado; os outros CSOSN seguem sem base', function () {
+    // À mão: 1.000,00 × 17% = 170,00.
+    $r = montar40(motorFake40('900', null, 0.17));
+    $icms = $r['dets'][0]['icms'];
+    expect([$icms['cst_csosn'], $icms['vbc'], $icms['picms'], $icms['vicms']])->toBe(['900', 1000.0, 17.0, 170.0])
+        ->and([$r['total']['v_bc_icms'], $r['total']['v_icms']])->toBe([1000.0, 170.0]);
+
+    expect(montar40(motorFake40('900', null, 0.0))['dets'][0]['icms']['vbc'])->toBe(0.0) // sem alíquota, sem base
+        ->and(montar40(motorFake40('102', null, 0.0))['dets'][0]['icms']['vbc'])->toBe(0.0);
+});

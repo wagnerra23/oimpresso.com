@@ -43,6 +43,7 @@ try:
 except ImportError:
     pass
 
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, conferir_lojas, mapa_de_lojas, texto_do_mapa  # noqa: E402
 from lib.replica_em_memoria import DelphiSoLeitura, LeitorMySQL, Replica, igual_no_mysql, modulos_de_simulacao  # noqa: E402
 from lib.usuario import UsuarioForaDaEmpresa, usuario_da_empresa  # noqa: E402
 
@@ -76,11 +77,12 @@ QUADROS = [
 ]
 
 
-def passos(a, local: int) -> list[tuple[str, list[str]]]:
+def passos(a, local: int | None) -> list[tuple[str, list[str]]]:
     datas = [x for nome in ("start_date", "end_date") if getattr(a, nome)
              for x in ("--" + nome.replace("_", "-"), getattr(a, nome))]
     limite = ["--limit", str(a.limit)] if a.limit else []
-    no_local = ["--location-default", str(local)]
+    na_loja = ["--lojas", texto_do_mapa(a.lojas)] if a.lojas else []
+    no_local = na_loja or ["--location-default", str(local)]
     autor = ["--created-by", str(a.created_by)]
     lista = []
     if a.clientes in ("pessoas", "ambos"):
@@ -88,12 +90,12 @@ def passos(a, local: int) -> list[tuple[str, list[str]]]:
     if a.clientes in ("vendas", "ambos"):
         lista.append(("import-contacts-from-venda.py", datas + autor))
     return lista + [
-        ("import-produtos.py", ["--incluir-inativos", *autor]),
-        ("import-vendas.py", datas + limite + autor),
-        ("import-venda-itens.py", datas + limite),
+        ("import-produtos.py", ["--incluir-inativos", *autor, *na_loja]),
+        ("import-vendas.py", datas + limite + autor + na_loja),
+        ("import-venda-itens.py", datas + limite + na_loja),
         ("enrich-contacts.py", []),  # põe o código do Delphi no cadastro, que as compras usam
         ("import-estoque.py", limite + no_local),
-        ("import-compras.py", datas + limite + no_local + autor),
+        ("import-compras.py", datas + limite + no_local + autor + ["--abertas-sem-produto", a.abertas_sem_produto]),
     ]
 
 
@@ -110,8 +112,10 @@ def achar_local(replica: Replica, biz: int, pedido: int | None) -> int | None:
 def rodar(script: str, extra: list[str], a, falsos: dict, pasta: Path) -> tuple[int, dict]:
     """Roda o main() do importador com a cópia no lugar do MySQL. Devolve (código, o que ele contou)."""
     pasta.mkdir(parents=True, exist_ok=True)
-    args = [script, "--alias", a.alias, "--target-business", str(a.target_business), "--target", "local", *extra]
-    if script.startswith("import-"):
+    # O importador usa a conexão que já está aberta; o "-" do --path-override ele recusaria sem o caminho.
+    apelido = a.alias if a.alias != "-" else "simulacao"
+    args = [script, "--alias", apelido, "--target-business", str(a.target_business), "--target", "local", *extra]
+    if script.startswith("import-") or script == "enrich-contacts.py":
         args += ["--output-dir", str(pasta)]
     if a.codempresa and script in ("import-contacts-from-pessoas.py", "import-contacts-from-venda.py",
                                    "import-vendas.py", "import-venda-itens.py"):
@@ -161,6 +165,9 @@ def main() -> int:
                    help="de onde sai o cadastro: quem está nas vendas (como o migrar-tudo.py), PESSOAS, ou os dois")
     p.add_argument("--codempresa", type=int, help="só as vendas e os clientes desta empresa do Delphi")
     p.add_argument("--location-id", type=int, help="local do estoque e das compras (obrigatório com mais de um)")
+    p.add_argument("--lojas", type=mapa_de_lojas, help=AJUDA_LOJAS + " (no lugar do --location-id e do --codempresa)")
+    p.add_argument("--abertas-sem-produto", choices=["bloquear", "texto"], default="bloquear",
+                   help="compra aberta com item sem produto: para (padrão) ou o item entra só como texto")
     p.add_argument("--created-by", type=int, help="usuário que assinaria a carga")
     p.add_argument("--start-date", help="vendas e compras desde AAAA-MM-DD")
     p.add_argument("--end-date", help="vendas e compras até AAAA-MM-DD")
@@ -175,6 +182,8 @@ def main() -> int:
     a = p.parse_args()
     if a.alias == "-" and not a.path_override:
         p.error("informe --alias ou --path-override")
+    if a.lojas and (a.location_id is not None or a.codempresa is not None):
+        p.error("--lojas não combina com --location-id nem com --codempresa")
 
     import pymysql
     import pymysql.cursors
@@ -190,8 +199,13 @@ def main() -> int:
         replica = Replica(leitor)
         for _, tabela, _, _ in QUADROS:
             replica.copiar(tabela)
+        try:
+            conferir_lojas(replica.cursor(), biz, a.lojas or {})
+        except LojaRecusada as e:
+            print(f"[ERRO] {e}", file=sys.stderr)
+            return 5
         local = achar_local(replica, biz, a.location_id)
-        if local is None:
+        if local is None and not a.lojas:
             print("[ERRO] informe --location-id com um local desta empresa (estoque e compras)", file=sys.stderr)
             return 5
         try:
@@ -215,6 +229,10 @@ def main() -> int:
                 for chave, texto in AVISOS.get(script, {}).items():
                     if contas.get(chave):
                         avisos.append((texto, contas[chave]))
+                if contas.get("fora_do_mapa"):
+                    avisos.append((f"registro sem loja (CODEMPRESA vazia ou fora do --lojas) em {script}", contas["fora_do_mapa"]))
+                if contas.get("campos_cortados"):
+                    avisos.append((f"valor maior que a coluna, cortado (o inteiro está no CSV) em {script}", contas["campos_cortados"]))
                 if contas.get("errors"):
                     avisos.append((f"erro em {script}", contas["errors"]))
     finally:

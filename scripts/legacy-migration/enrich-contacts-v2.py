@@ -32,6 +32,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.tamanhos import Cortes  # noqa: E402
 import pymysql, pymysql.cursors
 
 
@@ -83,6 +84,7 @@ def main():
     p.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     p.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
     p.add_argument("--confirm", action="store_true")
+    p.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = p.parse_args()
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm", file=sys.stderr); return 2
@@ -136,6 +138,7 @@ def main():
         database=args.mysql_database, charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor, autocommit=False,
     )
+    cortes = Cortes(con, "contacts")
     stats = {"matched": 0, "updated": 0, "no_match": 0, "errors": 0}
     try:
         with con.cursor() as cur:
@@ -155,26 +158,20 @@ def main():
             stats["matched"] += 1
             try:
                 with con.cursor() as w:
+                    d = cortes.caber({
+                        "address_line_1": norm(pp.get("ENDERECO")),
+                        "numero": norm(pp.get("NUMERO")),
+                        "address_line_2": norm(pp.get("COMPLEMENTO")),
+                        "zip_code": norm(pp.get("CEP")),
+                        "city": norm(pp.get("CIDADE_NOME")),
+                        "city_code": norm(pp.get("CODCIDADE") or None),
+                        "pgto_padrao": map_pgto(pp.get("COND_DESC")),
+                        "custom_field1": norm(pp.get("MENSAGEM_PARA_VENDA")),
+                        "custom_field2": norm(f"grupo_delphi={pp.get('CODPESSOAS_GRUPO')}"),
+                    }, f"contato {c['id']}")
                     w.execute(
-                        "UPDATE contacts SET "
-                        " address_line_1=%s, numero=%s, address_line_2=%s, "
-                        " zip_code=%s, city=%s, city_code=%s, "
-                        " pgto_padrao=%s, "
-                        " custom_field1=%s, custom_field2=%s, "
-                        " updated_at=NOW() "
-                        "WHERE id=%s",
-                        (
-                            norm(pp.get("ENDERECO"), 191),
-                            norm(pp.get("NUMERO"), 30),
-                            norm(pp.get("COMPLEMENTO"), 191),
-                            norm(pp.get("CEP"), 20),
-                            norm(pp.get("CIDADE_NOME"), 100),
-                            norm(str(pp.get("CODCIDADE")) if pp.get("CODCIDADE") else None, 20),
-                            map_pgto(pp.get("COND_DESC")),
-                            norm(pp.get("MENSAGEM_PARA_VENDA"), 250),
-                            norm(f"grupo_delphi={pp.get('CODPESSOAS_GRUPO')}", 100),
-                            c['id'],
-                        ),
+                        f"UPDATE contacts SET {', '.join(f'{k}=%s' for k in d)}, updated_at=NOW() WHERE id=%s",
+                        (*d.values(), c['id']),
                     )
                     if w.rowcount > 0:
                         stats["updated"] += 1
@@ -195,6 +192,7 @@ def main():
     finally:
         con.close()
 
+    cortes.relatar(args.output_dir, "enrich-contacts-v2", args.target_business)
     print("\n== Relatório ==")
     for k, v in stats.items():
         print(f"  {k:12s}: {v}")

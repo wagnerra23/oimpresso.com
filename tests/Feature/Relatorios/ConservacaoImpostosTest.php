@@ -353,7 +353,7 @@ function cimpVendaComSt($teste, string $data): array
         mva: 0.40, base_st: 1400.0, valor_st: 132.0,
     )));
     $nfe = Mockery::mock(NfeService::class)->makePartial();
-    $nfe->shouldReceive('resolverEmitente')->andReturn(['uf' => 'SC']);
+    $nfe->shouldReceive('resolverEmitente')->andReturn(['uf' => 'SC', 'emit' => []]);
     $nfe->shouldReceive('internaDoDestino')->andReturn(0.18);
     app()->instance(NfeService::class, $nfe);
 

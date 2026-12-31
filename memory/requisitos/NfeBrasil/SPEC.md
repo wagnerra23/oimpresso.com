@@ -969,17 +969,25 @@ E no MEI (CRT 4) o 5102 vira sempre 6102, para contribuinte ou não
 **Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`, `cfopDaVendaParaFora`) · `Modules/NfeBrasil/Services/MotorTributarioService.php` (`simplesSemDifal`, `interestadualDoSenado`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
 
-### R-NFE-049 · Item isento ou não tributado para outra UF
+### R-NFE-049 · Item isento e empresa acima do sublimite
 
 ```gherkin
 Dado um item isento ou não tributado (CST 40 ou 41, CSOSN 103, 300 ou 400) sem alíquota, para não contribuinte de outra UF
 Quando emito a NF-e
 Então o item sai sem o grupo ICMSUFDest
+Dado uma empresa do Simples acima do sublimite (CRT 2)
+Quando emito a nota
+Então o item leva o CST da tributação cadastrada e o DIFAL do regime normal
+E com só CSOSN a nota sai como antes, com o aviso da conferência da Tributação
+Dado uma natureza salva quando a tela mostrava só o CSOSN
+Quando a empresa ou a loja emite em CRT 2 por ela
+Então a nota é recusada, dizendo para conferir o CST e salvar
+E, conferida, sai com o CST da tela e com o PIS e a COFINS do Simples
 ```
 
-**Contrato:** NT 2025.002, regra NA01-20, exceção 10.
-**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`).
-**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
+**Contrato:** NT 2025.002, regra NA01-20, exceção 10 · MOC, rejeição 591 (CSOSN só com CRT 1 ou 4) · LC 123/2006, art. 20 (impedida de recolher o ICMS no Simples, a empresa segue as normas das demais).
+**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`) · `Modules/NfeBrasil/Services/Tributacao/CoerenciaFiscalDoItem.php` (`usaCst`) · `Modules/NfeBrasil/Services/Tributacao/RegimesQueEmitem.php`.
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` · `NfeAcimaDoSublimiteTest.php` · `NaturezaAcimaDoSublimiteTest.php` (lane `nfebrasil-pest`).
 
 ### R-NFE-050 · A nota da cobrança recorrente para outra UF
 
@@ -1030,6 +1038,23 @@ E o ST que o caixa mostra é o da nota, também em peças
 **Implementação:** `Modules/NfeBrasil/Services/Venda/KitNaNota.php` · `Modules/NfeBrasil/Services/Funcoes/FuncoesDoFiscal.php` · `Modules/NfeBrasil/Services/DevolucaoService.php` (`partesNaNota`) · `app/Services/Sells/IcmsStDaVenda.php` (`pecasDoKit`).
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php` (lane `nfebrasil-pest`) · `tests/Feature/Sells/IcmsStNaVendaContratoTest.php` (UC-VST-07) · `tests/Feature/Produto/EditarProdutoNadaMudaTest.php` (UC-PEDIT-44).
 **Fora deste item:** o cadastro Novo e a cópia de produto não têm o campo (o kit nasce seguindo a empresa). Venda gravada com ST e ainda sem nota usa a escolha do dia da emissão: trocar a opção entre a venda e a nota pode mudar o ST dela.
+
+### R-NFE-053 · Loja de outro CNPJ emite com o certificado dela
+
+```gherkin
+Dado uma empresa com duas lojas de CNPJs de raízes diferentes, cada uma cadastrada como loja emissora
+Quando a loja vende, cancela, corrige, inutiliza, busca nota recebida ou responde ao fornecedor
+Então a SEFAZ é chamada com o CNPJ, o estado, o ambiente e o certificado da loja
+E sem o certificado dela a nota é recusada com o motivo, antes de gastar número
+E o certificado de outra raiz não entra na loja
+E a filial da mesma raiz segue com o certificado da empresa, e a empresa sem loja emissora não muda
+E a nota de serviço da venda dessa loja é recusada, porque a configuração da NFS-e é uma por empresa
+E repetir o cadastro da loja muda só o que foi informado, e a troca de ambiente com nota sem resposta da SEFAZ é recusada
+```
+
+**Contrato:** ADR ARQ-0007 (princípios 1, 2, 3, 6 e 7) · ADR 0093.
+**Implementação:** `Modules/NfeBrasil/Services/CertificadoService.php` (`carregarParaSefaz`, `salvar`) · `Modules/NfeBrasil/Support/LojaEmissora.php` · `Modules/NfeBrasil/Models/NfeCertificadoDaLoja.php` · comandos `nfe:loja-emissora` e `nfe:receber-certificado --loja`.
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeCertificadoDaLojaTest.php`.
 
 ### R-NFSE-004 · A NFS-e lê o certificado ativo da empresa pelo CertificadoService
 
@@ -2112,20 +2137,20 @@ Como empresa que compra de fornecedor, quero que a NF-e que chega pela SEFAZ e a
 
 ### US-NFE-078 · Empresas diferentes (CNPJs de raízes diferentes) emitindo no mesmo business — **P1**
 
-> owner: F · sprint: — · priority: p1 · estimate: 5d · status: todo · type: story
+> owner: F · sprint: — · priority: p1 · estimate: 5d · type: story
 > blocked_by: aprovação [W] da ADR ARQ-0007
 
-**Implementado em:** _pendente_ — fase 1 (ADR); código nas fases 2–7 da ADR ARQ-0007.
+**Implementado em:** _parcial_ · `Modules/NfeBrasil/Services/CertificadoService.php` · `Modules/NfeBrasil/Support/LojaEmissora.php` · `Modules/NfeBrasil/Models/NfeCertificadoDaLoja.php` (R-NFE-053). Faltam a mesma série em dois CNPJs, a tela e a homologação.
 
 Como grupo de empresas que trabalha num banco só (cadastros compartilhados, cada CNPJ com seu certificado e seu regime), quero que cada unidade emita a própria nota no mesmo business, para migrar do Delphi sem duplicar clientes e produtos.
 
 **Origem:** migração do cliente Sabor Brasil (Firebird v1525, 6 CNPJs, um no Simples e cinco no Regime Normal), 2026-10-30. Hoje o local emissor (R-NFE-031) troca CNPJ, IE e série, mas o certificado e o regime continuam os do business.
 
 **Aceite:**
-- [ ] Local emissor com certificado próprio assina com ele; sem certificado próprio usa o do business (como hoje)
-- [ ] Certificado cuja raiz de CNPJ não é a do local é recusado
-- [ ] Local com regime próprio sai com o CRT dele e o motor usa CST ou CSOSN conforme esse regime
+- [x] Local emissor com certificado próprio assina com ele; sem certificado próprio usa o do business, se a raiz do CNPJ for a mesma
+- [x] Certificado cuja raiz de CNPJ não é a do local é recusado
+- [x] Local com regime próprio sai com o CRT dele e o motor usa CST ou CSOSN conforme esse regime
 - [ ] Dois CNPJs diferentes podem usar a mesma série; cada CNPJ numera sozinho, sem pular nem repetir, e começa do número informado no cutover
-- [ ] Cancelamento, CC-e, inutilização, manifestação e DF-e usam o certificado do local da nota
-- [ ] Business sem local emissor emite exatamente como antes
+- [x] Cancelamento, CC-e, inutilização, manifestação e DF-e usam o certificado do local da nota
+- [x] Business sem local emissor emite exatamente como antes
 - [ ] Homologação SEFAZ com 2 CNPJs de raízes e regimes diferentes no mesmo business
