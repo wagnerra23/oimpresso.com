@@ -171,15 +171,21 @@ h1{font-size:var(--t3);font-weight:600}
 .feito svg{width:16px;height:16px}
 .ok{color:var(--pos)}
 
-/* a decisão é uma mensagem: sem caixa em volta; a única caixa é o texto que vai sair */
-.card{display:grid;gap:8px;max-width:620px}
+/* a decisão é uma mensagem com moldura: quem à esquerda, quanto à direita, o texto que vai sair e a resposta.
+   A caixa em volta entrou em 2026-12-31, pedido [W] ("melhorar o design dos cards"); antes era sem caixa. */
+.card{display:grid;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.card+.dim{margin-top:8px}
 .card.novo{animation:entra .3s var(--ease)}
 @keyframes entra{from{opacity:0;transform:translateY(8px)}}
 .hj{color:var(--neg);font-weight:500}
-.tit{display:flex;gap:18px;justify-content:space-between;align-items:baseline}
+.tit{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline}
 .tit h2,.tit b{font-size:var(--t4);font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .tit b{white-space:nowrap;flex:none}
-.msg{background:var(--bg-2);border-radius:8px;padding:10px 14px}
+.tit h2{flex:1 1 224px;overflow-wrap:anywhere}
+.msg{background:var(--bg-2);border-radius:8px;font-size:var(--t2)}
+.msg>.quem{padding:8px 14px;border-bottom:1px solid var(--border)}
+.msg>p{padding:12px 14px}
+.msg>textarea{width:calc(100% - 28px);margin:12px 14px}
 .quem{display:flex;align-items:center;gap:4px;font-size:var(--t1);color:var(--text-dim)}
 .quem select{border:0;background:none;min-height:26px;padding:0;color:var(--text);font-weight:500}
 textarea{display:block;width:100%;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;resize:vertical;font-size:16px}
@@ -292,7 +298,7 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .row strong{font-weight:500}
 .row.cl{flex-direction:column;align-items:stretch;gap:7px}
 /* tarefa urgente: a barra vermelha vem antes do texto */
-.card.urg{border-left:3px solid var(--neg);padding-left:12px}
+.card.urg{border-left:3px solid var(--neg);padding-left:14px}
 /* aviso só para saber: sem anel, porque não há nada para marcar */
 .t.so{grid-template-columns:minmax(0,1fr) auto}.t.so small{grid-column:1/-1}
 .row.cl>span:first-child{flex:none}
@@ -662,12 +668,12 @@ const cartao=()=>{const l=fila(),hj=l.filter(d=>d.h).length;if(assunto(as)?.av)r
  visto=atual;
  const quem=d.dest?\`\${d.pre} <select data-dest aria-label="Quem recebe">\${d.dest.map((x,i)=>\`<option value="\${i}"\${i===d.dx?' selected':''}>\${x}</option>\`).join('')}</select>\`:d.para;
  const esc1=(p,b)=>\`<p class="dim">\${p}</p><div class="bt">\${b}<button class="btn q" data-a="voltar">Voltar</button></div>\`,op=(k,x)=>\`<button class="btn" data-\${k}="\${x}">\${x}</button>\`;
- return \`<div class="m"><span class="av" aria-hidden="true">J</span><article class="card\${novo?' novo':''}\${d.u?' urg':''}" aria-labelledby="ct">
+ return \`<div class="m"><span class="av" aria-hidden="true">J</span><div><article class="card\${novo?' novo':''}\${d.u?' urg':''}" aria-labelledby="ct">
  <div class="tit"><h2 id="ct" tabindex="-1">\${d.t}</h2>\${d.v?\`<b>\${d.v}</b>\`:''}</div>\${!VIS&&comQuem(d)?\`<p class="dim"><small>\${d.meu?\`Estava com \${EQ[comQuem(d)]}. Você pegou para decidir.\`:\`Estava com \${EQ[comQuem(d)]}, que não respondeu desde ontem. Voltou para você.\`}</small></p>\`:''}<p>\${d.u?'<b class="hj">Urgente.</b> ':''}<span class="\${d.h?'hj':''}">\${d.q}.</span> \${d.w} <button class="lk" data-det="\${d.id}" aria-expanded="\${pn==='tarefas'&&sub==='dec|'+d.id}" aria-controls="lado">Ver detalhes</button></p>
  \${d.m?\`<div class="msg"><div class="quem">\${quem}</div>\${modo==='editar'?\`<textarea id="txt" rows="3" aria-label="Texto que vai ser usado">\${esc(d.m)}</textarea>\`:\`<p>\${esc(d.m)}</p>\`}</div>\`:''}
  \${modo==='nao'?esc1('Por que não? Assim eu aprendo.',(d.k==='cham'?['Não precisa mais','Não é assim que deve funcionar','Agora não']:['Já resolvi','Não é a hora','Não faça mais isso']).map(x=>op('nao',x)).join('')):modo==='ajuste'?\`<label class="dim" for="aj">O que falta ajustar?</label><textarea id="aj" rows="3"></textarea><div class="bt"><button class="btn p" data-a="ajsim">Pedir ajuste</button><button class="btn q" data-a="voltar">Voltar</button></div>\`:modo==='depois'?esc1('Quando trago de volta?',op('dp','Daqui a uma semana')+'<button class="btn q" data-a="nao">Não fazer</button>')
  :\`<div class="bt"><button class="btn p" data-a="sim" aria-keyshortcuts="Control+Enter">Sim, \${min(d.a)}</button>\${d.k==='cham'?\`<button class="btn" data-a="\${d.eq?'depois':'ajuste'}">\${d.eq?'Depois':'Pedir ajuste'}</button><button class="btn" data-a="nao">Recusar</button></div>\`:\`\${d.m?\`<button class="btn" data-a="editar">\${modo==='editar'?'Salvar texto':'Editar'}</button>\`:''}<button class="btn" data-a="depois">Depois</button></div>\`}\`}
- \${falta>0&&!modo?\`<p class="dim"><small>Depois desta, \${falta>1?'faltam':'falta'} \${falta}\${hj?' para hoje':''}.</small></p>\`:''}</article></div>\`;};
+ </article>\${falta>0&&!modo?\`<p class="dim"><small>Depois desta, \${falta>1?'faltam':'falta'} \${falta}\${hj?' para hoje':''}.</small></p>\`:''}</div></div>\`;};
 const registro=c=>{const t=c.ids.length>1?c.ids.length+' mensagens':DEC[c.ids[0]].t,k=DEC[c.ids[0]].k;
  const [i,x,b]=c.aj?[RELOGIO,\`Pedi ajuste: \${t}. Volta aqui quando ficar pronto\`,1]:c.x?[NADA,'Não vou fazer: '+t,1]:c.dp?[RELOGIO,\`\${t}: volta \${c.dp[0].toLowerCase()+c.dp.slice(1)}\`,1]:c.s==='indo'?[RELOGIO,\`\${t}: sai em alguns segundos\`,1]:c.s==='erro'?[ALERTA,\`\${t}: este número não tem WhatsApp\`,2]:[CHECK,c.ids.length>1?\`\${t} enviadas às \${c.h}\`:\`\${t}: \${FEITO[k]} às \${c.h}\`,k==='preco'?1:0];
  return \`<div class="feito" data-log="\${c.n}">\${i}<span>\${x}</span>\${b===2?\`<button class="lk" data-outro="\${c.n}">Usar outro contato</button>\`:b?\`<button class="lk" data-desfaz="\${c.n}">Desfazer</button>\`:'<span></span>'}</div>\`;};
@@ -686,7 +692,7 @@ const conversa=(foco,resp)=>{const n=fila().length,y=$('#th')?.scrollTop||0,ms=C
  <div class="comp">\${CHEGOU.length&&aviso?\`<button class="btn m1 chegou" data-a="chegou">Terminei uma tarefa. Ver</button>\`:''}\${menu?\`<div class="faz" id="faz" role="group" aria-label="O que você quer fazer?">\${FAZ.map(([a,b,i,k])=>\`<button data-faz="\${k}">\${ic(i)}<strong>\${a}</strong><small>\${b}</small></button>\`).join('')}</div>\`:''}<div class="in">
  <form id="f" class="campo"><button type="button" data-a="mais" aria-label="O que você quer fazer?" aria-expanded="\${menu}">\${ic(MAIS)}</button><input type="text" id="q" autocomplete="off" aria-label="Escreva para a Jana" placeholder="\${FORA?'A Jana não está respondendo agora':esc(dica())||'Pergunte ou peça algo'}" value="\${esc(rasc)}"\${FORA?' disabled':''}\${dica()?' aria-describedby="dq"':''}>\${dica()?\`<button type="button" class="dt" data-a="dica" tabindex="-1" aria-label="Usar a sugestão: \${esc(dica())}" title="Usar a sugestão"><span class="tc">Tab</span><span class="tq">Usar</span></button><span class="so-leitor" id="dq">Sugestão: \${esc(dica())} Aperte Tab para usar.</span>\`:''}\${DIT?\`<button type="button" data-a="ouvir" class="\${ouv==='idle'?'':'on'}" aria-label="\${ouv==='idle'?'Falar':'Parar de ouvir'}" title="Falar com a Jana">\${ic('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M6 11a6 6 0 0 0 12 0M12 17v4')}</button>\`:''}<button class="ir" aria-label="Enviar"\${FORA?' disabled':''}>\${ic(SOBE)}</button></form><p class="pe\${avisoVoz||ouv!=='idle'?' voz':''}" role="status">\${ouv==='starting'?'Abrindo o microfone…':ouv!=='idle'?'Ouvindo. Quando você parar de falar, eu respondo.':avisoVoz||'A Jana é uma IA e pode errar. Confira antes de aprovar.'}</p></div></div>\`;
  const th=$('#th');if(!foco){th.scrollTop=y;return;}
- const c=$('.card')?.parentNode||th.querySelector('.in').lastElementChild,e=$$('.m.eu').pop();
+ const c=$('.card')?.closest('.m')||th.querySelector('.in').lastElementChild,e=$$('.m.eu').pop();
  if(resp){const u=e||$$('.m').pop();th.scrollTop=u?u.offsetTop-12:0;}
  else{th.scrollTop=c.offsetHeight>th.clientHeight-80?c.offsetTop-12:c.offsetTop+c.offsetHeight-th.clientHeight+20;$('#ct')?.focus({preventScroll:true});}};
 
