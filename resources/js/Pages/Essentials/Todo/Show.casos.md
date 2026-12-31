@@ -67,6 +67,13 @@ Status: 🧪 sem veredito
 - **Teste:** `Modules/Essentials/Tests/Feature/TarefaLigadaAOsTest.php` — `UC-ETDS-07 · …`
 - **Regressão que defende:** US-ESS-024, ADR 0093.
 
+## UC-ETDS-08 · A tarefa no Calendário abre ela mesma `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** quem vê uma tarefa no Calendário e quer trabalhar nela.
+- **Aceite:** Dada uma tarefa minha no período · Quando o Calendário carrega · Então o evento aponta para `/essentials/todo/{id}`, que abre · E tarefa de outra empresa não vira evento.
+- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-ETDS-08 · …`
+- **Regressão que defende:** todo evento levava à lista, sem dizer qual tarefa era.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

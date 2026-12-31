@@ -75,6 +75,13 @@ Status: 🧪 sem veredito
 - **Teste:** `tests/js/essentials-os-da-tarefa.test.tsx` (Vitest do `Frontend / Vite build`) — `UC-ETDC-08 · …`
 - **Regressão que defende:** US-ESS-024.
 
+## UC-ETDC-09 · O Calendário leva à tela de criar tarefa, só para quem pode criar `[must]`
+Status: 🧪 sem veredito
+- **Persona:** quem está no Calendário e quer anotar uma tarefa.
+- **Aceite:** Dado o Calendário aberto · Quando tenho o pacote e `essentials.add_todos` · Então "Adicionar tarefa" é um link para `/essentials/todo/create` · E sem a permissão o botão não aparece.
+- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-ETDC-09 · …`
+- **Regressão que defende:** o botão abria a rota numa janela da Blade, mas ela responde uma página inteira (Inertia).
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

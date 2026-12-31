@@ -673,7 +673,7 @@ class DataController extends Controller
                     'title' => $todo->task,
                     'start' => $todo->date,
                     'end' => $todo->end_date,
-                    'url' => action([\Modules\Essentials\Http\Controllers\ToDoController::class, 'index']),
+                    'url' => action([\Modules\Essentials\Http\Controllers\ToDoController::class, 'show'], [$todo->id]),
                     'backgroundColor' => '#33006F',
                     'borderColor' => '#33006F',
                     'event_type' => 'todo',
