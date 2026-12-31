@@ -71,6 +71,9 @@ on:
     paths:
       - 'Modules/Officeimpresso/**'
       - 'Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php'
+      - 'Modules/PaymentGateway/Services/CobrancaDoTesteComContrato.php'
+      - 'Modules/PaymentGateway/Jobs/CancelarCobrancaDoTesteJob.php'
+      - 'Modules/PaymentGateway/Console/Commands/TesteEContratoCommand.php'
       - 'Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php'
       - 'Modules/Connector/Routes/api.php'
       - 'Modules/Connector/Config/config.php'
@@ -105,6 +108,9 @@ jobs:
             officeimpresso:
               - 'Modules/Officeimpresso/**'
               - 'Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php'
+              - 'Modules/PaymentGateway/Services/CobrancaDoTesteComContrato.php'
+              - 'Modules/PaymentGateway/Jobs/CancelarCobrancaDoTesteJob.php'
+              - 'Modules/PaymentGateway/Console/Commands/TesteEContratoCommand.php'
               - 'Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php'
               - 'Modules/Connector/Routes/api.php'
               - 'Modules/Connector/Config/config.php'

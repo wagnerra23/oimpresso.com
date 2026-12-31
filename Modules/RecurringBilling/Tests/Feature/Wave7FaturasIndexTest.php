@@ -133,6 +133,15 @@ beforeEach(function () {
         $t->softDeletes();
     });
 
+    // US-RB-086: contrato novo na empresa que cobra a mensalidade procura a empresa do cliente pelo CNPJ. Vazia = nenhuma.
+    $this->criouBusiness = ! Schema::hasTable('business');
+    if ($this->criouBusiness) {
+        Schema::create('business', function ($t) {
+            $t->increments('id');
+            $t->string('cnpj', 30)->nullable();
+        });
+    }
+
     // Bootstrap session biz=1 (canon ADR 0101) — necessário pro HasBusinessScope.
     session(['business' => ['id' => 1], 'user.business_id' => 1]);
 });
@@ -145,6 +154,9 @@ afterEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {
         foreach (['rb_invoices', 'rb_subscriptions', 'rb_plans', 'contacts'] as $t) {
             Schema::dropIfExists($t);
+        }
+        if ($this->criouBusiness ?? false) {
+            Schema::dropIfExists('business');
         }
     }
 });

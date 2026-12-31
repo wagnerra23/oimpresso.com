@@ -22979,6 +22979,13 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "module:Officeimpresso",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Saber se a empresa-cliente tem contrato de mensalidade"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "module:RecurringBilling",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -23025,6 +23032,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "NFSe / NFe emissão"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Saber se a empresa-cliente tem contrato de mensalidade"
     },
     {
       "from": "module:PaymentGateway",

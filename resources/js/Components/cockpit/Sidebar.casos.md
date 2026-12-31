@@ -230,21 +230,23 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados): vitest do sidebar e da caixa 87/
 - **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` e
   `Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php`.
 
-### UC-SB-24 · [T0] O rodapé mostra o plano da Jana, quanto a empresa usou de IA e o limite dela 🧪
-- **Aceite:** Dado a empresa com limite de IA (o do Jana Pro) · Então o rodapé mostra "Jana Pro" embaixo do nome, no lugar
-  do cargo (o cargo segue no menu da conta), a linha "IA: 7 de 1.000", à vista sem passar o mouse, e um anel depois da seta
-  que enche com o uso do mês contra o limite. A conta é uma só, a do servidor (UC-IALIM-01): conversa da Jana e as outras
+### UC-SB-24 · [T0] O rodapé é uma linha, e o anel mostra quanto a empresa usou de IA 🧪
+- **Aceite:** Dado a empresa com limite de IA (o do Jana Pro) · Então o rodapé tem uma linha só: avatar, nome, seta,
+  o megafone de "Reclamar ou sugerir" (UC-SHELL-05) e um anel. O plano e o número não aparecem escritos ali: ficam no
+  cartão do anel e em Ajustes da Jana. O cargo segue no menu da conta. O anel enche com o uso do mês contra o limite. A conta é uma só, a do servidor (UC-IALIM-01): conversa da Jana e as outras
   funções com IA. Abaixo de 90% o anel tem a cor da Jana, a partir de 90% fica laranja, e no limite fica vermelho e cheio.
   Ao passar o mouse ou focar o anel abre um cartão, como o de limites de uso do Claude: "Uso da IA · Jana Pro" com
   "Ver tudo →", "Mensal · respostas da IA" com a porcentagem, a barra na cor do anel e "7 de 1.000 · reinicia 1 jan"; no
   limite, também "A IA parou até 1 jan. O resto do sistema funciona normalmente."; Esc fecha. O nome do anel para o leitor
   de tela segue "Respostas da IA: 7 de 1.000 neste mês" ([W] 2026-12-18, "pode copiar").
-  Tocar no anel abre Ajustes da Jana, onde está o Plano, também no celular. Menu recolhido: o anel fica em cima do avatar e
-  o cartão abre ao lado. Empresa sem limite definido: só "Jana", sem anel. Sem a Jana, o cargo de antes. A conta fica
+  Tocar no anel abre Ajustes da Jana, onde está o Plano, também no celular. Menu recolhido: o anel e o megafone ficam em cima do avatar e
+  o cartão abre ao lado. Empresa sem limite definido: sem anel. Sem a Jana, o cargo ao lado do nome. A conta fica
   guardada 5 minutos por empresa (uma empresa nunca lê a de outra) e é refeita quando uma função com IA é usada.
 - **Origem:** pedido [W] 2026-12-17 (opção A da prévia "Menu: plano e anel de uso da Jana") e [W] 2026-12-24 ("Limite da ia
   deve ir junto no rodapé do sidebar").
 - **Muda em 2026-12-24:** a linha com o número à vista, o anel no menu recolhido e o aviso no limite.
+- **Muda em 2026-12-31:** saem do rodapé "Jana Pro" e "IA: 6 de 1.000", entra o megafone ao lado do anel e o rodapé fica
+  compacto (pedido [W]: "pode Tirar Jana Pro e 6 de 1.000, e colocar um megafone ao lado do circulo").
 - **Teste:** `tests/js/sidebar-anel-uso.test.tsx` (lane `cockpit-sidebar-jsdom-gate`) e
   `Modules/Jana/Tests/Feature/TelaUnicaTest.php` (UC-SB-24, empresas 98 e 99).
 
