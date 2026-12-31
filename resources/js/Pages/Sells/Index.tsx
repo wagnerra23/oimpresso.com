@@ -160,8 +160,9 @@ interface TotalsSummary {
   sum_final_total: number;
   sum_total_paid: number;
   sum_due: number;
-  /** UC-SIDX-43: prazos e notas do filtro inteiro. */
+  /** UC-SIDX-43 e 44: abas, prazos e notas do filtro inteiro. */
   cartoes?: {
+    abas: { todas: number; paga: number; pendente: number; faturada: number; cancelada: number };
     prazos: { em_dia: number; atrasando: number; estourado: number };
     por_atraso: { ate_30: number; ate_60: number; mais_de_60: number };
     notas: { autorizadas: number; processando: number; rejeitadas: number };
@@ -867,14 +868,16 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
     return acc;
   }, [rows]);
 
-  // Counts per pill (sobre rows server-loaded).
+  // Quantas vendas cada aba mostra ao ser aberta, no filtro inteiro (UC-SIDX-44); sem a resposta do servidor, conta as linhas.
+  const abas = totaisDasVendas?.cartoes?.abas;
   const countByPill = useCallback(
     (p: PillKey) => {
-      if (p === 'todas') return rows.length;
       if (p === 'rascunho') return draftsCount ?? 0;
+      if (abas) return abas[p];
+      if (p === 'todas') return rows.length;
       return rows.filter((r) => classifyPill(r) === p).length;
     },
-    [rows, draftsCount]
+    [rows, draftsCount, abas]
   );
 
   // SLA breakdown (counts) — alimenta o KPI A receber.
