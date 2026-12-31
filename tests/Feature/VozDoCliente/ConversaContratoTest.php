@@ -518,6 +518,12 @@ test('UC-VOZ-44 aceitar já entrega o chamado a uma pessoa da equipe', function 
     $la = $this->usuarioComPermissoes(['vozdocliente.triar'], $outra);
     $delas = convRelatar($this, ['texto' => 'Lá também não bate.'], $la, $outra);
     convSer($this, $la, $outra);
-    $this->get('/voz-do-cliente')->assertOk()->assertInertia(fn ($p) => $p->where('ajuda.equipe', []));
+    $ajuda = $this->withHeaders([
+        'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'VozDoCliente/Caixa', 'X-Inertia-Partial-Data' => 'ajuda',
+    ])->get('/voz-do-cliente')->assertOk()->json('props.ajuda');
+    expect($ajuda['equipe'])->toBe([]);
+    $this->flushHeaders();
     $this->from('/voz-do-cliente')->post("/voz-do-cliente/{$delas}/aceitar", ['titulo' => 'Corrigir o total', 'quem' => $login])->assertSessionHasErrors('quem');
 });
