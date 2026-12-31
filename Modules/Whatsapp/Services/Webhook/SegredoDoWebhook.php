@@ -173,9 +173,14 @@ class SegredoDoWebhook
         if ($chave->confirmado_em !== null || $instancia === '') {
             return;
         }
-        $canal = self::canais()->where('business_id', $chave->business_id)->find($chave->channel_id);
-        if ($canal?->whatsmeowUserName() === $instancia) {
-            $chave->update(['confirmado_em' => now()]);
+        try {
+            $canal = self::canais()->where('business_id', $chave->business_id)->find($chave->channel_id);
+            if ($canal?->whatsmeowUserName() === $instancia) {
+                $chave->update(['confirmado_em' => now()]);
+            }
+        } catch (\Throwable $e) {
+            // A assinatura já conferiu: não anotar não pode recusar a mensagem. A próxima entrega anota.
+            $this->avisar('confirmar', (int) $chave->business_id, $e);
         }
     }
 

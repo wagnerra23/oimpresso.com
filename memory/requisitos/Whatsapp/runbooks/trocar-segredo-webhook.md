@@ -53,4 +53,5 @@ tempo das retentativas do daemon). Rodar de novo dentro da janela não troca out
 | Comando termina com falha em algum canal | Rodar de novo. A chave anterior continua valendo e a execução seguinte termina com a mesma chave nova |
 | Mensagens com 401 depois de restaurar o banco do daemon ou de mudar `WUZAPI_GLOBAL_ENCRYPTION_KEY` | `--reconfirmar --aplicar`: regrava a chave atual no daemon, sem criar outra |
 | Canário vermelho logo após a troca | Conferir antes se o site está em deploy (rota vizinha). Não parar o daemon: a fila dele é em memória |
+| Canal que estava inativo na troca volta a ser usado | Rodar o comando com `--aplicar` logo depois de reativar: ele não tem chave, e sem o `?wh=` no `.env` as entregas dele dão 401 |
 | `APP_KEY` do app trocada | As chaves não abrem mais. Apagar as linhas de `whatsapp_webhook_segredos` pede migration ou comando próprio; falar com o [W] |

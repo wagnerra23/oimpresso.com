@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Whatsapp\Console\Commands\WebhookCanaryCommand;
 use Modules\Whatsapp\Entities\Channel;
+use Modules\Whatsapp\Entities\WebhookSegredo;
 use Modules\Whatsapp\Services\Drivers\WhatsmeowDriver;
 use Tests\Support\WithSeededTenant;
 
@@ -190,6 +191,18 @@ it('a chave de uma empresa não abre a outra, e o corte da URL de uma não ating
         ->and(($this->entregar)($this->outra->id, $vizinho->whatsmeowUserName(), $chave))->toBe(401)
         ->and(($this->entregar)($this->outra->id, $vizinho->whatsmeowUserName(), null, WH_338))->toBe(200)
         ->and(($this->entregar)($this->biz->id, $canal->whatsmeowUserName(), null, WH_338))->toBe(401);
+});
+
+it('falhar ao anotar a confirmação não recusa a entrega assinada', function () {
+    $canal = ($this->canal)($this->biz->id, 'tok');
+    ($this->comando)();
+    WebhookSegredo::updating(fn () => throw new RuntimeException('banco fora'));
+
+    try {
+        expect(($this->entregar)($this->biz->id, $canal->whatsmeowUserName(), $this->daemon->chave['tok']))->toBe(200);
+    } finally {
+        WebhookSegredo::flushEventListeners();
+    }
 });
 
 it('empresa com um canal ainda na URL antiga continua aceitando o ?wh=', function () {
