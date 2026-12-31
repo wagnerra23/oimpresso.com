@@ -1461,7 +1461,7 @@ Dado mais de 50 propostas em aberto e algumas marcadas para hoje (avisar agora o
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorResumoTest.php`)
 
 ## UC-MOTOR-546 · A cobrança chama a mensalidade pelo mês, não pelo código
-Dado um título cuja observação diz o mês da mensalidade ("MENSALIDADE REFERENTE AO MÊS DE 12-1/JUL/2026"), a cobrança e o lembrete dizem "Mensalidade de julho", com vencimento e valor. O mês vem só da observação, nunca do vencimento nem da competência. O ano aparece quando não é o do vencimento; duas do mesmo mês levam o número. Renegociação, parcelamento ou observação fora do formato seguem "Título N". O link de pagamento usa o mesmo nome.
+Dado um título cuja observação diz o mês da mensalidade ("MENSALIDADE REFERENTE AO MÊS DE 12-1/JUL/2026"), a cobrança e o lembrete dizem "Mensalidade de julho", com vencimento e valor. O mês vem só da observação, nunca do vencimento nem da competência. O ano aparece quando não é o do vencimento; duas do mesmo mês levam o número. Mês só em número ("… MÊS DE 2026-07", da carga de 2026) repete o vencimento e não prova o mês: fica "Mensalidade", com a data. Renegociação, parcelamento ou observação fora do formato seguem "Título N". O link de pagamento usa o mesmo nome.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/NomeDoTituloNaCobrancaTest.php`)
 
 ## UC-MOTOR-547 · Quem não cobra mensalidade não vê mudança no texto

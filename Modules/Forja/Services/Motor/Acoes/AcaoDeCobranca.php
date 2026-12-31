@@ -55,7 +55,7 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
                 } catch (\Throwable $e) {
                     return ['status' => 'nao_enviada', 'motivo' => 'Não deu para gerar o link de pagamento do título '.$x['numero'].': '.$e->getMessage(), 'canal' => self::CANAL];
                 }
-                $urls[] = (count($titulos) > 1 ? mb_lcfirst($x['nome']).': ' : '').url('/pagar/'.$link['token']);
+                $urls[] = (count($titulos) > 1 ? mb_lcfirst($x['nome_no_link']).': ' : '').url('/pagar/'.$link['token']);
             }
             $mensagem = str_replace(self::MARCA_LINK, implode(' | ', $urls), $mensagem);
         }
@@ -147,7 +147,7 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
      *
      * @param  list<int>  $ids
      * @param  string|null  $venceDesde  só os que vencem nesta data ou depois (AAAA-MM-DD)
-     * @return list<array{id: int, numero: string, nome: string, mensalidade: bool, vencimento: ?string, valor_aberto: float}>
+     * @return list<array{id: int, numero: string, nome: string, nome_no_link: string, mensalidade: bool, vencimento: ?string, valor_aberto: float}>
      */
     protected function titulosAbertos(int $businessId, array $ids, ?string $venceDesde = null): array
     {

@@ -119,7 +119,7 @@ it('UC-MOTOR-546 · o mês sai só da observação que diz com clareza que é a 
 })->with([
     'contrato e mês curto'   => ['MENSALIDADE REFERENTE AO MÊS DE 12-1/JUL/2026', '2026-07'],
     'só o mês'               => ['MENSALIDADE REFERENTE AO MÊS DE AGO/2026', '2026-08'],
-    'ano e mês em número'    => ['MENSALIDADE REFERENTE AO MÊS DE 2026-07', '2026-07'],
+    'mês só em número'       => ['MENSALIDADE REFERENTE AO MÊS DE 2026-07', null],
     'mês por extenso'        => ['REFERENTE A MENSALIDADE DO MÊS 1234/MARÇO/2026', '2026-03'],
     'março sem cedilha'      => ['Referente a mensalidade do mes 1234/marco/2026', '2026-03'],
     'sem a barra do ano'     => ['REFERENTE A MENSALIDADE DO MÊS 123/JAN2026', '2026-01'],
@@ -186,6 +186,22 @@ it('UC-MOTOR-546 · duas mensalidades do mesmo mês levam o número, para o clie
     expect(nomeTitPreparar([1, 2])['mensagem'])
         ->toContain('- Mensalidade de julho (título 12-1M-7), vencida em 10/08/2026: R$ 350,00')
         ->toContain('- Mensalidade de julho (título 34-1M-7), vencida em 10/08/2026: R$ 90,00');
+});
+
+it('UC-MOTOR-546 · mês só em número não é confiável: diz "Mensalidade" e o vencimento, sem inventar o mês', function () {
+    nomeTitGravar([
+        1 => ['RB-AUTO-1-2026-07', 'MENSALIDADE REFERENTE AO MÊS DE 2026-07', '2026-07-10', 350.00],
+        2 => ['RB-AUTO-1-2026-08', 'MENSALIDADE REFERENTE AO MÊS DE 2026-08', '2026-08-10', 350.00],
+    ]);
+    $p = nomeTitPreparar([1, 2]);
+
+    expect($p['mensagem'])->toContain('Constam em aberto as mensalidades abaixo:')
+        ->toContain('- Mensalidade, vencida em 10/07/2026: R$ 350,00')
+        ->toContain('- Mensalidade, vencida em 10/08/2026: R$ 350,00')
+        ->toContain('Total em aberto: R$ 700,00.')
+        ->not->toContain('RB-AUTO')->not->toContain('julho')
+        ->and(array_column($p['campos']['titulos'], 'nome_no_link'))
+        ->toBe(['Mensalidade com vencimento em 10/07/2026', 'Mensalidade com vencimento em 10/08/2026']);
 });
 
 it('UC-MOTOR-546 · o lembrete antes do vencimento usa o mesmo nome', function () {

@@ -10,7 +10,11 @@ namespace Modules\Forja\Services\Motor\Acoes;
  * O mês vem só do que está escrito na observação do título ("MENSALIDADE REFERENTE AO MÊS DE 12-1/JUL/2026",
  * "REFERENTE A MENSALIDADE DO MÊS 1234/JULHO/2026"). O vencimento e a competência não servem: a mensalidade de
  * maio pode vencer em junho, e título importado traz a competência do lote. Renegociação, parcelamento, nota
- * parcial ou qualquer texto fora desses dois formatos segue "Título N": na dúvida, não se inventa nome.
+ * parcial ou qualquer texto fora desses formatos segue "Título N": na dúvida, não se inventa nome.
+ *
+ * Mês só em número ("MENSALIDADE REFERENTE AO MÊS DE 2026-07") é da carga `wr2:backfill-recurring-2026`, que
+ * escreveu ali o mês do vencimento, e não o da mensalidade. É mensalidade, mas o mês não é confiável: fica
+ * "Mensalidade", e a data de vencimento diz qual é.
  *
  * Não lê a data de hoje: o texto aprovado pelo dono vale pelo hash e não pode mudar com a virada do ano.
  */
@@ -21,16 +25,20 @@ final class NomeDoTitulo
         'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
     ];
 
-    /** Mês de referência escrito na observação (AAAA-MM), ou null quando ela não é uma mensalidade clara. */
+    private const ABERTURA = '(?:mensalidade referente ao|referente [aà] mensalidade do) m[eê]s (?:de )?';
+
+    /** Mensalidade cujo mês a observação só traz em número: não dá para afirmar o mês. */
+    public static function ehMensalidadeSemMes(?string $observacao): bool
+    {
+        return preg_match('~^'.self::ABERTURA.'\d{4}-(?:0[1-9]|1[0-2])\.?$~u', mb_strtolower(trim((string) $observacao))) === 1;
+    }
+
+    /** Mês de referência escrito por nome na observação (AAAA-MM), ou null quando ela não diz com clareza. */
     public static function mesDaMensalidade(?string $observacao): ?string
     {
         $texto = mb_strtolower(trim((string) $observacao));
-        $abertura = '(?:mensalidade referente ao|referente [aà] mensalidade do) m[eê]s (?:de )?';
-        if (preg_match('~^'.$abertura.'(\d{4})-(0[1-9]|1[0-2])\.?$~u', $texto, $m) === 1) {
-            return $m[1].'-'.$m[2];
-        }
         // O número antes do mês é o do contrato ("1234/" ou "12-1/").
-        if (preg_match('~^'.$abertura.'(?:\d+(?:-\d+)?/)?(\p{L}+)/?(\d{4})\.?$~u', $texto, $m) !== 1) {
+        if (preg_match('~^'.self::ABERTURA.'(?:\d+(?:-\d+)?/)?(\p{L}+)/?(\d{4})\.?$~u', $texto, $m) !== 1) {
             return null;
         }
         $escrito = str_replace('ç', 'c', $m[1]);
@@ -45,32 +53,41 @@ final class NomeDoTitulo
     }
 
     /**
-     * Põe `nome` e `mensalidade` em cada título. O ano só aparece quando não é o do vencimento; duas
-     * mensalidades do mesmo mês levam o número junto, para o cliente saber qual é qual.
+     * Põe `nome`, `nome_no_link` e `mensalidade` em cada título. O ano só aparece quando não é o do vencimento;
+     * duas mensalidades iguais levam o número junto, para o cliente saber qual é qual. No link não há a data ao
+     * lado: a mensalidade sem mês diz o vencimento no próprio nome.
      *
      * @param  list<array{id: int, numero: string, observacoes: ?string, vencimento: ?string, valor_aberto: float}>  $titulos
-     * @return list<array{id: int, numero: string, nome: string, mensalidade: bool, vencimento: ?string, valor_aberto: float}>
+     * @return list<array{id: int, numero: string, nome: string, nome_no_link: string, mensalidade: bool, vencimento: ?string, valor_aberto: float}>
      */
     public static function nomear(array $titulos): array
     {
-        $meses = array_map(static fn (array $x): ?string => self::mesDaMensalidade($x['observacoes']), $titulos);
-        $vezes = array_count_values(array_filter($meses));
+        $nomes = array_map(static function (array $x): ?array {
+            $vence = (string) $x['vencimento'];
+            $mes = self::mesDaMensalidade($x['observacoes']);
+            if ($mes !== null) {
+                [$ano, $n] = explode('-', $mes);
+                $nome = 'Mensalidade de '.self::MESES[(int) $n].($ano !== substr($vence, 0, 4) ? ' de '.$ano : '');
+
+                return [$nome, $nome];
+            }
+
+            return self::ehMensalidadeSemMes($x['observacoes'])
+                ? ['Mensalidade', 'Mensalidade com vencimento em '.implode('/', array_reverse(explode('-', $vence)))]
+                : null;
+        }, $titulos);
+        $vezes = array_count_values(array_column(array_filter($nomes), 1));
 
         $saida = [];
         foreach ($titulos as $i => $x) {
-            $mes = $meses[$i];
-            $nome = 'Título '.$x['numero'];
-            if ($mes !== null) {
-                [$ano, $n] = explode('-', $mes);
-                $nome = 'Mensalidade de '.self::MESES[(int) $n]
-                    .($ano !== substr((string) $x['vencimento'], 0, 4) ? ' de '.$ano : '')
-                    .($vezes[$mes] > 1 ? ' (título '.$x['numero'].')' : '');
-            }
+            [$nome, $noLink] = $nomes[$i] ?? ['Título '.$x['numero'], 'Título '.$x['numero']];
+            $qual = ($vezes[$noLink] ?? 0) > 1 ? ' (título '.$x['numero'].')' : '';
             $saida[] = [
                 'id'           => $x['id'],
                 'numero'       => $x['numero'],
-                'nome'         => $nome,
-                'mensalidade'  => $mes !== null,
+                'nome'         => $nome.$qual,
+                'nome_no_link' => $noLink.$qual,
+                'mensalidade'  => $nomes[$i] !== null,
                 'vencimento'   => $x['vencimento'],
                 'valor_aberto' => $x['valor_aberto'],
             ];
