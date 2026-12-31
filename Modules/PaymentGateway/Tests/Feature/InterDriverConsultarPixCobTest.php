@@ -117,6 +117,17 @@ it('pix_cobv usa endpoint /pix/v2/cobv/{txid}', function () {
     Http::assertSent(fn ($req) => str_contains($req->url(), '/pix/v2/cobv/tx-cobv-1'));
 });
 
+it('UC-COB-37 · cancelar Pix tira a cobrança pela API Pix; boleto segue pela dele', function (string $tipo, string $metodo, string $caminho) {
+    Http::fake(array_merge(fakeOAuth(), ['*' => Http::response(['status' => 'REMOVIDA_PELO_USUARIO_RECEBEDOR'], 200)]));
+
+    (new InterDriver())->cancelar(cobrancaStub('tx-1', $tipo), interCredStub(), 'venda cancelada');
+
+    Http::assertSent(fn ($r) => $r->method() === $metodo && str_ends_with($r->url(), $caminho)
+        && ($tipo === 'boleto' || $r['status'] === 'REMOVIDA_PELO_USUARIO_RECEBEDOR'));
+})->with([
+    ['pix_cob', 'PATCH', '/pix/v2/cob/tx-1'], ['pix_cobv', 'PATCH', '/pix/v2/cobv/tx-1'], ['boleto', 'POST', '/cobranca/v3/cobrancas/tx-1/cancelar'],
+]);
+
 it('ATIVA → emitida (sem valor pago)', function () {
     Http::fake(array_merge(fakeOAuth(), [
         '*/pix/v2/cob/*' => Http::response(['status' => 'ATIVA', 'valor' => ['original' => '99.00']], 200),

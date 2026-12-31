@@ -52,6 +52,7 @@ Dois mecanismos, ambos só leitura. Nenhum grava marcação, intercorrência ou 
 |---|---|---|
 | `ALERT smoke-clientes cliente=wr2 … <rota>=QUEBRADO` | log do job, job vermelho | tela do Ponto não renderizou depois do deploy. **Regressão real para cliente pagante** |
 | `… <rota>=NAO-EXERCIDA` | idem | o smoke não conseguiu abrir a tela (login falhou). Não é regressão do Ponto, é falta de medição; o job fica vermelho de propósito para não virar verde vazio |
+| `… <rota>=MANUTENCAO` | idem | um deploy pôs produção em manutenção durante o smoke e ela não acabou no teto de espera. Falta de medição, não regressão |
 | `ALERT cliente=wr2: Ponto habilitado e tabela ponto_marcacoes ausente` | `storage/logs`, comando FAILURE | o schema do Ponto sumiu em produção |
 
 Sem canal externo (Slack/PagerDuty) por decisão do [W] em 2026-11-15, até a sessão de

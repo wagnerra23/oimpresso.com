@@ -40,7 +40,7 @@ it('UC-FROT-15 · caso 11 · a Norte vende menos que a Centro e dá mais resulta
     rfLigar($this, 'resultado_por_centro');
     [$linhas, $resumo] = rpQuadro($this, 'resultado-por-centro', $dados);
     // Limite: compra e despesa ficam juntas em "Gastos" (70.000 + 4.000 e 30.000 + 8.000).
-    expect($linhas)->toEqual(['Centro RP' => ['R$ 80.000,00', 'R$ 74.000,00', 'R$ 6.000,00'], 'Norte RP' => ['R$ 50.000,00', 'R$ 38.000,00', 'R$ 12.000,00'], 'Sem loja' => ['R$ 0,00', 'R$ 9.000,00', 'R$ -9.000,00']])
+    expect($linhas)->toEqual(['Centro RP' => ['R$ 80.000,00', 'R$ 74.000,00', 'R$ 6.000,00'], 'Norte RP' => ['R$ 50.000,00', 'R$ 38.000,00', 'R$ 12.000,00'], 'Sem loja' => ['R$ 0,00', 'R$ 9.000,00', '-R$ 9.000,00']])
         ->and($resumo)->toBe(['Receitas' => 'R$ 130.000,00', 'Gastos' => 'R$ 121.000,00', 'Resultado' => 'R$ 9.000,00'])
         ->and(rfPrevia($this, 'resultado-por-centro', $dados)->json('colunas'))->toBe(['Loja', 'Receitas', 'Gastos', 'Resultado']);
 });
@@ -78,7 +78,7 @@ it('UC-FROT-16 · caso 12 · o grupo tira os 5.000,00 que uma cobra da outra, av
     $p = rfPrevia($this, 'resultado-do-grupo', $dados)->assertOk();
     expect($p->json('linhas'))->toBe([
         [$nome($this->biz), 'R$ 50.000,00', 'R$ 35.000,00', 'R$ 15.000,00'], [$nome($this->viz), 'R$ 30.000,00', 'R$ 22.000,00', 'R$ 8.000,00'],
-        ['Tirado: o que uma cobra da outra', 'R$ -5.000,00', 'R$ -5.000,00', 'R$ 0,00']])
+        ['Tirado: o que uma cobra da outra', '-R$ 5.000,00', '-R$ 5.000,00', 'R$ 0,00']])
         ->and($p->json('resumo'))->toBe([['Grupo', 'Grupo RP'], ['Receitas', 'R$ 75.000,00'], ['Gastos', 'R$ 52.000,00'], ['Resultado', 'R$ 23.000,00']])
         ->and($p->json('avisos'))->toBe([])
         // Só o total da outra: nenhum lançamento dela.

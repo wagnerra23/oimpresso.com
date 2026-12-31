@@ -5,7 +5,7 @@ title: "Usuários e acesso — SPEC"
 type: spec
 module: User
 version: "1.0"
-last_updated: "2026-12-24"
+last_updated: "2026-12-30"
 anchor_format: "v1"
 owner: wagner
 status: ativo
@@ -98,6 +98,19 @@ O agente informa o motivo para acessar. A empresa que ligar a regra só recebe o
 
 **Aceite:** Sem motivo o acesso é recusado; com a regra ligada, só entra dentro do prazo autorizado, e cada acesso fica registrado.
 
+### US-USER-007 · Consertar função e permissão gravadas com o tipo de usuário errado — **P2**
+
+> owner: — · priority: p2 · status: done · type: story · origin: contagem em produção (2026-12-30)
+> blocked_by: —
+
+Linhas gravadas como `AppUser`, sem a barra de `App\User`, não valem para o sistema. O comando trabalha uma empresa por vez, simula por padrão, tira as repetidas e devolve só a permissão pedida por pessoa.
+
+**Implementado em:** `app/Console/Commands/AcessoVinculoQuebradoCommand.php`
+
+**Testado em:** `tests/Feature/Roles/AcessoVinculoQuebradoCommandTest.php`
+
+**Aceite:** Sem `--aplicar` nada é gravado; o que não foi pedido fica como está e aparece na lista; permissão da plataforma não volta por aqui; a outra empresa não muda; rodar de novo não faz nada.
+
 ## Referências
 
 - [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) · [ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md) · [ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
@@ -106,3 +119,4 @@ O agente informa o motivo para acessar. A empresa que ligar a regra só recebe o
 ## Histórico
 
 - 2026-12-24: criada com as seis histórias das telas de usuários, funções, perfil e segurança.
+- 2026-12-30: US-USER-007, conserto de vínculo de acesso gravado com o tipo errado.

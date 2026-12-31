@@ -121,6 +121,7 @@ class FinanceiroServiceProvider extends ServiceProvider
         \Modules\Financeiro\Services\Recursos\MesDoRecebido::vigiar(); // UC-FUNI-46
         \Modules\Financeiro\Services\Recursos\Trilha::vigiar();
         \Modules\Financeiro\Services\Recursos\SaldoPelaBaixa::vigiar(); // US-FIN-104
+        \Modules\Financeiro\Services\Recursos\GavetaDaBaixa::vigiar(); // US-FIN-117
         \Modules\Financeiro\Services\RateioService::vigiar(); // US-FIN-100: a divisão acompanha o valor
         \Modules\Financeiro\Services\Rotinas\Medicao::vigiar();
         \Modules\Financeiro\Services\Rotinas\Negativar::vigiar(); // US-FIN-107: paga a conta, sai a negativação
@@ -148,6 +149,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Financeiro\RecebimentoDeFora::class, \Modules\Financeiro\Services\Recursos\DesfazerBaixa::class);
         $this->app->bind(\App\Contracts\Financeiro\TitulosDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasDaLoja::class);
         $this->app->bind(\App\Contracts\Financeiro\ContasDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasReservadas::class);
+
+        $this->app->scoped(\Modules\Financeiro\Services\Recursos\GavetaDaBaixa::class); // US-FIN-117: guarda o aviso do pedido
 
         // US-FIN-079 — banco que paga título a pagar. Só é chamado por PagamentoBancoService,
         // atrás de FINANCEIRO_PAGAMENTO_BANCO_ENABLED e da aprovação do usuário.

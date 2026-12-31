@@ -42,10 +42,12 @@ export interface Cobranca {
   codigo_barras: string | null;
   /** UC-COB-12: há PDF do boleto para baixar/reimprimir (rota /financeiro/cobranca/{id}/boleto). */
   tem_boleto_pdf?: boolean;
-  /** UC-COB-33 e 34: boleto em aberto que dá para consultar e cancelar direto no banco. */
+  /** UC-COB-33: boleto em aberto que dá para consultar direto no banco. */
   no_banco?: boolean;
   /** US-RB-062: boleto/Pix em aberto com cliente cadastrado — o drawer oferece "Enviar ao cliente". */
   pode_enviar_ao_cliente?: boolean;
+  /** UC-COB-26: em aberto no banco, ou cartão que ficou sem resposta. Quem pode cancelar vem na prop `podeCancelarNoBanco`. */
+  pode_cancelar?: boolean;
   pix_emv: string | null;
   pix_qr_code_path: string | null;
   mandato_ciclo: string | null;

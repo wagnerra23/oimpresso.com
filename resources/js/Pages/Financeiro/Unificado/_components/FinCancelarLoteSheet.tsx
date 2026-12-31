@@ -33,6 +33,9 @@ export function FinCancelarLoteSheet<T extends LancamentoParaCancelar>({
   brl: (v: number) => string;
 }) {
   const { elegiveis, comPagamento, liquidados, total } = separarParaCancelar(selecionados);
+  const soma = (kind: string) => elegiveis.filter((l) => l.kind === kind).reduce((s, l) => s + (l.valor_aberto ?? l.valor ?? 0), 0);
+  // Entrada e saída não se somam: o total só vale quando tudo é do mesmo lado.
+  const dosDoisLados = elegiveis.some((l) => l.kind === 'receivable') && elegiveis.some((l) => l.kind === 'payable');
   const bloqueadoPorPagamento = elegiveis.length === 0 && comPagamento.length > 0;
   const explicacao = bloqueadoPorPagamento
     ? comPagamento.length === 1
@@ -48,7 +51,8 @@ export function FinCancelarLoteSheet<T extends LancamentoParaCancelar>({
         </SheetHeader>
         <div className="px-1 py-4 space-y-4">
           <div className="text-sm text-foreground">
-            Você está cancelando <b>{elegiveis.length}</b> título{elegiveis.length === 1 ? '' : 's'} totalizando <b>{brl(total)}</b>.
+            Você está cancelando <b>{elegiveis.length}</b> título{elegiveis.length === 1 ? '' : 's'}{' '}
+            {dosDoisLados ? <>com <b>{brl(soma('receivable'))}</b> a receber e <b>{brl(soma('payable'))}</b> a pagar</> : <>totalizando <b>{brl(total)}</b></>}.
           </div>
           {comPagamento.length > 0 && (
             <div className="text-[12px] text-foreground" data-testid="fin-cancelar-com-pagamento">

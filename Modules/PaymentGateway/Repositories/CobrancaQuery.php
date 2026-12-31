@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\BoletoNoBanco;
+use Modules\PaymentGateway\Services\CobrancaVivaDaDivida;
 
 /**
  * Repository de leitura pra Cobrança UI (F3 Tela 1 /financeiro/cobranca).
@@ -267,6 +268,10 @@ class CobrancaQuery
             'pode_enviar_ao_cliente' => in_array($c->tipo, ['boleto', 'pix_cob', 'pix_cobv'], true)
                 && in_array($c->status, ['emitida', 'vencida'], true)
                 && (int) $c->contact_id > 0,
+            // UC-COB-26: em aberto no banco, ou cartão que ficou sem resposta (o banco é perguntado antes). Boleto por arquivo não:
+            // nele o cancelamento só vale quando o arquivo chega ao banco. No banco que se consulta, segue o `no_banco` (UC-COB-34).
+            'pode_cancelar' => (in_array($c->status, ['emitida', 'vencida'], true) && $c->tipo !== 'pix_recv' && $c->credential !== null && ! str_ends_with((string) $c->credential->gateway_key, '_cnab')
+                && (! in_array($c->credential->gateway_key, BoletoNoBanco::GATEWAYS, true) || BoletoNoBanco::emAberto($c))) || CobrancaVivaDaDivida::podeEstarViva($c),
             'pix_emv' => $c->pix_emv,
             'pix_qr_code_path' => $c->pix_qr_code_path,
             'mandato_ciclo' => null,

@@ -186,7 +186,7 @@
       @if(round((float) ($register_details->total_sem_venda ?? 0), 2) != 0)
       {{-- UC-VLOJ-716: está na gaveta e nas formas acima, mas não é venda --}}
       <tr>
-        <td>Vale-presente, sinal e crédito (não é venda):</td>
+        <td>Vale-presente, sinal, crédito e recebido no Financeiro (não é venda):</td>
         <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sem_venda }}</span></td>
       </tr>
       @endif

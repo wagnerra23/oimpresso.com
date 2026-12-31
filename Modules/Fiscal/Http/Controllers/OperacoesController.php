@@ -27,6 +27,7 @@ class OperacoesController extends Controller
         $biz = $this->empresa();
         $q = trim((string) $request->query('q', ''));
         $como = '%' . addcslashes($q, '%_\\') . '%';
+        $veCusto = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($biz);
 
         return response()->json(match ((string) $request->query('tipo')) {
             'contato' => DB::table('contacts')->where('business_id', $biz)->whereNull('deleted_at')
@@ -37,7 +38,7 @@ class OperacoesController extends Controller
                 ->where('p.business_id', $biz)->where(fn ($w) => $w->where('p.name', 'like', $como)->orWhere('p.sku', 'like', $como))
                 ->groupBy('p.id', 'p.name', 'p.sku')->orderBy('p.name')->limit(10)
                 ->get(['p.id', 'p.name', 'p.sku', DB::raw('MIN(v.default_purchase_price) as custo')])
-                ->map(fn ($p) => ['id' => (int) $p->id, 'nome' => (string) $p->name, 'detalhe' => (string) $p->sku, 'valor' => round((float) $p->custo, 2)]),
+                ->map(fn ($p) => ['id' => (int) $p->id, 'nome' => (string) $p->name, 'detalhe' => (string) $p->sku, 'valor' => $veCusto ? round((float) $p->custo, 2) : null]),
             'nota' => NfeEmissao::where('business_id', $biz)->where('modelo', '55')->where('status', 'autorizada')
                 ->where(fn ($w) => $w->where('numero', (int) $q)->orWhere('chave_44', $q))
                 ->orderByDesc('id')->limit(5)->get()
@@ -104,7 +105,7 @@ class OperacoesController extends Controller
     /** @return array<string,mixed> */
     private function pedido(Request $request): array
     {
-        return $request->validate([
+        $pedido = $request->validate([
             'operacao'           => ['required', 'string', 'in:' . implode(',', array_keys(CatalogoDeOperacoes::OPERACOES))],
             'pedido'             => ['required', 'string', 'max:60'],
             'contact_id'         => ['nullable', 'integer'],
@@ -123,5 +124,12 @@ class OperacoesController extends Controller
             'itens.*.extra'      => ['nullable', 'array', 'max:20'],
             'itens.*.extra.*'    => ['nullable', 'string', 'max:60'],
         ]);
+        // Quem não vê o custo não recebe o valor sugerido: sem digitar um, a nota sairia com zero (UC-EST-95).
+        $semValor = collect((array) ($pedido['itens'] ?? []))->contains(fn (array $i) => ! empty($i['product_id']) && (float) ($i['quantidade'] ?? 0) > 0 && (float) ($i['valor'] ?? 0) <= 0);
+        if ($semValor && ! app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) session('user.business_id'))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['itens' => 'Digite o valor de cada produto da nota.']);
+        }
+
+        return $pedido;
     }
 }

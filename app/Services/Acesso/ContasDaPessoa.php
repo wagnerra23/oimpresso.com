@@ -29,6 +29,12 @@ final class ContasDaPessoa
         return $titulos !== null && $titulos->limitada($businessId, $quem);
     }
 
+    /** Vê a empresa inteira: todas as contas e, com a regra `conferir_loja` ligada, todas as lojas. */
+    public static function veAEmpresaInteira(User $quem): bool
+    {
+        return ! self::limitada((int) $quem->business_id, $quem) && LojasPermitidas::de($quem) === null;
+    }
+
     /**
      * Só para leitura que alguém vai ver. Regra do sistema (repasse, bloqueio, "já existe esta conta?") lê sem limite.
      *

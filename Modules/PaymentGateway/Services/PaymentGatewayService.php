@@ -363,7 +363,11 @@ class PaymentGatewayService implements PaymentGatewayContract
         if ($cobranca->status === 'pending' && $cobranca->updated_at?->gt(now()->subMinutes(CobrancaVivaDaDivida::MINUTOS_DO_PEDIDO))) {
             throw new EmissaoSemRespostaException($cobranca);
         }
-        $cred = $this->credentialForCobranca($cobranca);
+        // Pergunta a quem recebeu o pedido, e não ao banco que vai emitir agora: o Inter não sabe de uma página do Asaas.
+        $cred = PaymentGatewayCredential::withoutGlobalScopes()->where('business_id', $cobranca->business_id)->find($cobranca->payment_gateway_credential_id); // SUPERADMIN: idem; empresa da cobrança.
+        if ($cred === null) {
+            throw new EmissaoSemRespostaException($cobranca, false);
+        }
         $driver = $this->driverFor($cred);
         if (! $driver instanceof CartaoNaPaginaDriver) {
             return false;
@@ -390,6 +394,10 @@ class PaymentGatewayService implements PaymentGatewayContract
             if ($c->idempotency_key !== $input->idempotencyKey && $this->conferirCartaoSemResposta($c)) {
                 throw new DividaJaCobradaException($c->refresh());
             }
+        }
+        $viva = Container::getInstance()->make(CobrancaVivaDaDivida::class)->cartaoVivo($input->businessId, $input->origemType, $input->origemId);
+        if ($viva !== null && $viva->idempotency_key !== $input->idempotencyKey) {
+            throw new DividaJaCobradaException($viva);
         }
     }
 
@@ -457,6 +465,14 @@ class PaymentGatewayService implements PaymentGatewayContract
      */
     public function cancelar(object $cobranca, string $motivo): void
     {
+        if ($cobranca instanceof Cobranca && CobrancaVivaDaDivida::podeEstarViva($cobranca)) { // cartão sem resposta: só se cancela o que existe lá
+            if (! $this->conferirCartaoSemResposta($cobranca)) {
+                $cobranca->refresh();
+
+                return;
+            }
+            $cobranca->refresh();
+        }
         $cred = $this->credentialForCobranca($cobranca);
         $driver = $this->driverFor($cred);
 
@@ -467,7 +483,7 @@ class PaymentGatewayService implements PaymentGatewayContract
         // Já cancelada lá: o cliente não tem o que pagar, e não se pede de novo.
         if ($noBanco !== 'cancelada') {
             try {
-                $driver->cancelar($cobranca, $cred, $motivo);
+                self::ouvir(fn () => $driver->cancelar($cobranca, $cred, $motivo));
             } catch (GatewayUnavailableException $e) {
                 throw $this->pagouEnquantoCancelava($driver, $cobranca, $cred) ? new CobrancaJaPagaException($e) : $e;
             }
@@ -485,6 +501,9 @@ class PaymentGatewayService implements PaymentGatewayContract
             return self::ouvir(fn () => $driver->consultar($cobranca, $cred))->status;
         } catch (DriverNotSupportedException) {
             return null;
+        } catch (GatewayUnavailableException $e) {
+            // Não achada lá: quem decide é o cancelamento, que só solta a cobrança se o banco confirmar que ela não existe.
+            return $e->getCode() === 404 ? null : throw $e;
         }
     }
 

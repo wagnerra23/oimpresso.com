@@ -72,7 +72,7 @@ final class CustoDaTransferencia
     /** Sem a regra `custo_so_para_quem_ve`, todos recebem, como sempre foi. */
     public function veCusto(int $empresa): bool
     {
-        return ! $this->regras->ligada($empresa, 'custo_so_para_quem_ve') || (auth()->user()?->can('view_purchase_price') ?? false);
+        return app(CustoSoParaQuemVe::class)->ve($empresa);
     }
 
     /** O item que chegou sem custo, de quem não vê custo, recebe o do cadastro, e o total é refeito. Só mexe no pedido, não grava. */

@@ -235,6 +235,15 @@ it('UC-FNFE-120 · a tela busca, confere e emite só na empresa da sessão, com 
 
     $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view', 'fiscal.nfe.acoes']))->withSession($sessao);
     $this->getJson('/fiscal/nfe/operacoes?tipo=contato&q=Oficina de Teste')->assertOk()->assertJsonCount(2);
+
+    // UC-EST-95: o valor sugerido é o custo do cadastro; sem ver o custo, a pessoa o digita.
+    $sugerido = fn () => collect($this->getJson('/fiscal/nfe/operacoes?tipo=produto&q=')->assertOk()->json())->pluck('valor')->unique()->values()->all();
+    expect($sugerido())->not->toBe([null]);
+    app(App\Services\Suprimentos\RegrasDeSuprimentos::class)->definir($this->biz, 'custo_so_para_quem_ve', true);
+    expect($sugerido())->toBe([null]);
+    $semValor = $pedido;
+    $semValor['itens'][0]['valor'] = 0;
+    $this->postJson('/fiscal/acoes/operacoes/previa', $semValor)->assertStatus(422)->assertSee('Digite o valor de cada produto');
     $this->postJson('/fiscal/acoes/operacoes/previa', $pedido)->assertOk()
         ->assertJson(['tipo' => 'Saída', 'para' => 'Oficina de Teste Ltda', 'cfops' => ['5915'], 'total' => 100, 'icms' => 0, 'cobra' => false]);
     $this->postJson('/fiscal/acoes/operacoes/previa', ['contact_id' => 0] + $pedido)->assertStatus(422)->assertJson(['erro' => 'Escolha para quem vai a nota.']);

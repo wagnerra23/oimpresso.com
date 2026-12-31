@@ -6,11 +6,13 @@ namespace Modules\Financeiro\Services\Recursos;
 
 use App\Contracts\Financeiro\RecebimentoDeFora;
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\BaixaManual;
+use Modules\Financeiro\Services\EstornoDeBaixa;
 
 /**
  * Desfazer pela tela um recebimento ou pagamento dado por engano (US-FIN-104). Nasce a linha contrária e a conta volta a
@@ -44,12 +46,20 @@ final class DesfazerBaixa implements RecebimentoDeFora
             foreach ($baixas as $b) {
                 $this->baixa->estornar($businessId, (int) $b->id, $userId, 'Desfeita: '.$motivo);
             }
+            EstornoDeBaixa::historico($titulo->refresh(), User::findOrFail($userId),
+                ($titulo->tipo === 'receber' ? 'Recebimento desfeito' : 'Pagamento desfeito').'. Motivo: '.$motivo);
 
-            return $titulo->refresh();
+            return $titulo;
         });
         $this->baixa->acertarOrigem($businessId, (int) $titulo->id);
 
-        return $titulo;
+        if ($titulo->status !== 'cancelado' || $titulo->titulo_pai_id === null) {
+            return $titulo;
+        }
+
+        // SUPERADMIN: empresa explícita. O pedaço de um recebimento em partes voltou para a conta de onde saiu: é ela que está em
+        // aberto. Fora do alcance da pessoa (US-FIN-102), fica o pedaço, que ela já via.
+        return app(ContasDaLoja::class)->limitar(Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId), $businessId, User::find($userId))->find($titulo->titulo_pai_id) ?? $titulo;
     }
 
     /** @param \Illuminate\Support\Collection<int, TituloBaixa> $baixas */

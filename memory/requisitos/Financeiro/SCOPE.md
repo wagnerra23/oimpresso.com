@@ -22,7 +22,7 @@ contains:
   - "ExportacaoContabilController — US-FIN-077 arquivo de lançamentos da competência no leiaute do contador (Domínio 0000/6000/6100, Alterdata texto); de-para em fin_contabil_contas, pendência bloqueia o arquivo"
   - "RateioService — US-FIN-075 rateio do título em centros de custo (fin_centros_custo + fin_titulo_rateios): soma fecha valor_total em centavos inteiros; título sem rateio segue válido"
   - "CobrancaController — F3 PaymentGateway UI Tela 1 (substitui /financeiro/boletos com escopo expandido boleto+pix+pix_recv+card; ADR 0144 + 0170)"
-  - "CobrancaNoBancoController — UC-COB-32..34 detalhe da Cobrança direto no banco: 2ª via, consultar e cancelar o boleto do C6"
+  - "CobrancaNoBancoController — UC-COB-32..34 detalhe da Cobrança direto no banco: 2ª via e consultar no C6, cancelar em qualquer banco"
   - "ConciliacaoController — Onda 19 OFX MVP + scaffold Anexos/Aprovação"
   - "ContaBancariaController"
   - "CoworkSidebarController — endpoint JSON Mock Cowork (sidebar real via ShellMenuBuilder + 3 camadas habilitação, sem hardcode business_id; ADR 0093 Tier 0)"

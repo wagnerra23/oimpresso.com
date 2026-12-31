@@ -19,6 +19,6 @@ class DividaJaCobradaException extends IdempotencyConflictException
             'invoice' => 'na fatura da mensalidade',
             default => 'no título do Financeiro',
         };
-        parent::__construct("Esta dívida já tem uma cobrança em aberto, gerada {$onde}. Use a que existe, ou cancele antes de gerar outra.");
+        parent::__construct("Esta dívida já tem uma cobrança em aberto (#{$cobranca->getKey()}), gerada {$onde}. Use a que existe, ou cancele em Financeiro > Cobrança antes de gerar outra.");
     }
 }

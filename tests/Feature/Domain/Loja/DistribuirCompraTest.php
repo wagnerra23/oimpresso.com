@@ -109,3 +109,9 @@ it('UC-VLOJ-605 · seis cliques em dividir a compra geram uma transferência só
     $refs = array_map(fn () => $this->withHeader('X-Chave-De-Envio', 'clique-divisao')->postJson("/loja/distribuir-compra/{$this->compra}", $corpo)->assertOk()->json('transferencias.0'), range(1, 6));
     expect(array_unique($refs))->toHaveCount(1)->and(DB::table('loja_distribuicoes')->where('compra_id', $this->compra)->count())->toBe(1);
 });
+
+it('UC-EST-95 · quem não vê o custo divide a compra sem recebê-lo', function () {
+    expect(collect(($this->abrir)()['linhas'])->pluck('custo')->filter()->all())->not->toBeEmpty();
+    app(App\Services\Suprimentos\RegrasDeSuprimentos::class)->definir($this->biz, 'custo_so_para_quem_ve', true);
+    expect(collect(($this->abrir)()['linhas'])->pluck('custo')->unique()->values()->all())->toBe([null]);
+});
