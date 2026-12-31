@@ -22,11 +22,11 @@ test('lista do espelho abre autenticada com o seletor de mês', async ({ page })
 
   // Cabeçalho de MÓDULO (ADR 0418 / W9, PontoAreaHeader): h1 "Ponto" em toda tela da área;
   // a aba ativa diz a tela. Até 2026-09-29 este spec esperava h1 "Espelho", removido pelo #8118.
-  // Medido em produção (biz=1): h1 "Ponto".
-  await expect(page.getByRole('heading', { level: 1, name: /^Ponto$/ })).toBeVisible({ timeout: 15_000 });
+  // Com o menu por ramo (ADR 0511/0515) o h1 diz o lugar e a aba: "Ponto · Espelho".
+  await expect(page.getByRole('heading', { level: 1, name: /^Ponto\s*·\s*Espelho$/ })).toBeVisible({ timeout: 15_000 });
   // Aba ativa = a tela. Depende do pacote `ponto_module` no tenant (VisregPontoSubscriptionSeeder,
   // só no e2e-gate); sem ele o `PontoSubNav` não desenha abas e esta linha falha.
-  await expect(page.getByRole('tab', { name: /Espelho de ponto/, selected: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('tab', { name: /^Espelho/, selected: true })).toBeVisible({ timeout: 15_000 });
 
   // Seletor de mês de referência: rótulo associado por htmlFor, sempre presente.
   await expect(page.getByLabel(/Mês de referência/)).toBeVisible({ timeout: 15_000 });

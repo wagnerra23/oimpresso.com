@@ -555,3 +555,12 @@ expect($avisos)->toHaveCount(1)->and($avisos[0])->toContain('não bate')->toCont
 expect($linhas)->toEqual(['Receita líquida' => ['R$ 42.000,00', 'R$ 42.000,00', 'Igual'], 'Frete RP' => ['R$ 120,00', 'R$ 100,00', 'R$ 20,00']])
 expect($p->json('linhas'))->toContain(['Resultado operacional', 'R$ 5.000,00', 'R$ 5.300,00', 'R$ 300,00'])
 ->toContain(['Entrou depois de fechado: RP-TARDE Chegou depois', '', 'R$ 300,00', 'em 16/04/2031'])
+expect(screen.getByRole('row', { name: 'Sangria e suprimento -R$ 30,00' })).toBeTruthy();
+expect(screen.getByTestId('fc-diferenca').textContent?.replace(/\s+/g, ' ')).toContain('sobra R$ 0,50');
+expect(screen.getByTestId('fc-diferenca-contada').textContent?.replace(/\s+/g, ' ')).toContain('falta R$ 74,80');
+expect(screen.getByTestId('fc-esperado').textContent?.replace(/\s+/g, ' ')).toContain('R$ 1.175,10');
+expect(screen.getByText('R$ 1.234,50')).toBeTruthy();
+expect(texto(screen.getByTestId('raj-anormal'))).toBe('R$ 20,00');
+expect(texto(screen.getByTestId('rat-rodape-desconto'))).toBe('R$ 8,00');
+fireEvent.change(screen.getByLabelText('R$ 0,10'), { target: { value: '3' } });
+fireEvent.change(screen.getByLabelText('R$ 100,00'), { target: { value: '11' } });

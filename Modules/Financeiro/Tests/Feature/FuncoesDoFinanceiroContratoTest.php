@@ -132,7 +132,7 @@ it('US-FIN-099 · UC-SCAIXA-21 · sangria e suprimento mudam o esperado do caixa
     $d = app(\App\Utils\CashRegisterUtil::class)->getRegisterDetails($turno);
     expect((float) $d->total_movimento_caixa)->toBe(20.0)
         ->and(app(\Modules\Financeiro\Services\Recursos\MovimentoDoCaixa::class)->esperado($this->biz, $turno)['cash'])->toBe(12000);
-    $this->como()->get("/cash-register/close-register/{$turno}")->assertSee('value="120,00"', false);
+    $this->como()->withHeader('X-Requested-With', 'XMLHttpRequest')->get("/cash-register/close-register/{$turno}")->assertSee('value="120,00"', false);
 
     // Não há 200 na gaveta; zero e texto não passam; caixa de outra empresa não abre.
     $mover('sangria', 200)->assertSessionHasErrors('valor');

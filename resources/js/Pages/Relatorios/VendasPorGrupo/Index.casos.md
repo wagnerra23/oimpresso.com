@@ -49,5 +49,10 @@ last_run: "2026-12-28"
 - **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
+## UC-RVG-06 · A tela diz quais produtos entram no estoque · `should`
+- **Aceite:** Dado a leitura por categoria ou marca · Então a tela diz que o estoque soma só os produtos vendidos com os filtros escolhidos, não todos os do grupo.
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
 ## Backlog
 - [BACKLOG] Ordenar clicando em qualquer coluna, como a Blade.

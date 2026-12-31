@@ -151,7 +151,7 @@ test('UC-RIA-04 Tier 0 — endpoint com a permissão da página e só os locais 
         $this->actingAs($u);
         session(['user.business_id' => $this->business->id, 'user.id' => $u->id, 'business.id' => $this->business->id]);
 
-        $json = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        $json = $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
             ->get('/reports/service-staff-line-orders?'.http_build_query(['draw' => 1, 'start' => 0, 'length' => -1,
                 'columns' => [['data' => 'invoice_no', 'name' => 't.invoice_no', 'searchable' => 'true', 'orderable' => 'true', 'search' => ['value' => '', 'regex' => 'false']]],
                 'order' => [['column' => 0, 'dir' => 'asc']], 'search' => ['value' => '', 'regex' => 'false'], 'service_staff_id' => $atendente] + $this->periodo));

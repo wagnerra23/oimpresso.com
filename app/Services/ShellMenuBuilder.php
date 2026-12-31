@@ -65,8 +65,8 @@ class ShellMenuBuilder
     }
 
     /**
-     * Menu por ramo (ADR 0511), ou nulo para seguir o menu de `build()`: chave da empresa desligada, ou acesso
-     * pelo endereço com a marca, que já tem o próprio recorte.
+     * Menu por ramo (ADR 0511), ou nulo para seguir o menu de `build()`: empresa que a equipe devolveu ao menu anterior
+     * (ADR 0515), cliente no portal, ou acesso pelo endereço com a marca, que já tem o próprio recorte.
      *
      * @return array<string, mixed>|null
      */
@@ -74,7 +74,7 @@ class ShellMenuBuilder
     {
         $pessoa = $request->user();
         // Sem sessão é layout renderizado fora de um pedido (comando, job): segue o menu de sempre.
-        if (! $pessoa instanceof \App\User || ! $request->hasSession() || RecorteDaMarca::doHost($request->getHost()) !== null) {
+        if (! $pessoa instanceof \App\User || $pessoa->user_type === 'user_customer' || ! $request->hasSession() || RecorteDaMarca::doHost($request->getHost()) !== null) {
             return null;
         }
         // No primeiro pedido depois do login a sessão ainda não tem empresa.

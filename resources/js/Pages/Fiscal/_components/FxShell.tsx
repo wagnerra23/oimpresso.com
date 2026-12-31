@@ -156,7 +156,7 @@ export default function FxShell({
         {verInterno && <DebitosConhecidos route={route} />}
       </div>
 
-      <footer className="fx-shell-foot">
+      <footer className="fx-shell-foot" data-dica-teclado>
         <div className="fx-cheatsheet" role="region" aria-label="Atalhos de teclado">
           {cheats.map((it, i) => (
             <span key={i} className="fx-cs-item">
