@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
  *   --apply   grava. Só depois da simulação aprovada (Regra Mestre de valor).
  *
  * Alvo: título da empresa com `legacy_id` (só o importado tem) e origem venda, compra ou despesa, cujo `origem_id` é o id
- * de uma dessas contas dela. O título passa a `origem = manual` sem `origem_id`, como o importador atual já grava. Valor, baixa,
- * situação e cliente não mudam, e a ligação antiga vai para `metadata.ligacao_desfeita`.
+ * de uma dessas contas dela. Só o `origem_id` fica vazio. Valor, baixa, situação, cliente e origem não mudam (como
+ * `manual`, o título em aberto entraria nos totais de `ContasDaEmpresa`), e a ligação antiga vai para `metadata.ligacao_desfeita`.
  *
  * Fica de fora, para olhar à mão, o título que pode ser mesmo da venda: mesmo cliente, ou com baixa de um pagamento
  * dela (o TituloAutoService reaproveita o título que encontra ligado à venda).
@@ -185,7 +185,10 @@ class SoltarTituloImportadoCommand extends Command
         })->all());
     }
 
-    /** UPDATE direto, sem evento: o save() do modelo re-sincronizaria título e venda. */
+    /**
+     * UPDATE direto, sem evento: o save() do modelo re-sincronizaria título e venda. O `updated_at` fica como está, senão a
+     * conferência diária do dinheiro avisaria de uma "venda apagada"; a data da correção vai no `metadata`.
+     */
     private function soltar(int $businessId, object $titulo): int
     {
         $metadata = (array) json_decode((string) ($titulo->metadata ?? '{}'), true);
@@ -199,7 +202,7 @@ class SoltarTituloImportadoCommand extends Command
 
         return DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $titulo->id)
             ->where('origem', $titulo->origem)->where('origem_id', $titulo->origem_id)->whereNotNull('legacy_id')
-            ->update(['origem' => 'manual', 'origem_id' => null, 'metadata' => json_encode($metadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => now()]);
+            ->update(['origem_id' => null, 'metadata' => json_encode($metadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
     }
 
     private static function doLadoCerto(Builder $q): void

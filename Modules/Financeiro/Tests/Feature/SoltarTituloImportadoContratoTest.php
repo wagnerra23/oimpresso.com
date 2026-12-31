@@ -76,9 +76,9 @@ it('com --apply a venda deixa de herdar o recebimento e o título antigo fica in
     // Dois caminhos: a regra das telas, e a linha gravada.
     expect(stiPagoNaTela($this->biz, $venda, 0))->toBe(0.0);
     $depois = stiLinha($importado);
-    expect($depois['origem'])->toBe('manual')->and($depois['origem_id'])->toBeNull();
+    expect($depois['origem'])->toBe('venda')->and($depois['origem_id'])->toBeNull();
 
-    $mudam = array_flip(['origem', 'origem_id', 'metadata', 'updated_at']);
+    $mudam = array_flip(['origem_id', 'metadata']);
     expect(array_diff_key($depois, $mudam))->toBe(array_diff_key($antes, $mudam));
     $metadata = json_decode((string) $depois['metadata'], true);
     expect($metadata['raw_csv_line'])->toBe((int) $venda->id);
@@ -103,7 +103,7 @@ it('solta também a despesa antiga que a venda contava como recebimento, e a des
 
     expect(stiPagoNaTela($this->biz, $venda, 0))->toBe(0.0)->and(stiPagoNaTela($this->biz, $despesa, 50))->toBe(50.0);
     foreach ([$naVenda, $naDespesa] as $id) {
-        expect(stiLinha($id)['origem'])->toBe('manual');
+        expect(stiLinha($id)['origem'])->toBe('despesa')->and(stiLinha($id)['origem_id'])->toBeNull();
         expect(json_decode((string) stiLinha($id)['metadata'], true)['ligacao_desfeita']['origem'])->toBe('despesa');
     }
 });
@@ -153,6 +153,17 @@ it('se a regra das telas não der o mesmo da simulação, desfaz tudo', function
     expect(Artisan::call('financeiro:soltar-titulo-importado', ['--business' => $this->biz, '--apply' => true]))->toBe(1);
     expect(Artisan::output())->toContain('Nada foi gravado');
     expect(stiLinha($importado))->toBe($antes);
+});
+
+it('o título solto em aberto não entra nos totais do painel do dono', function () {
+    $venda = $this->transacao('sell', 20);
+    $aberto = stiTitulo($this->biz, (int) $venda->id, 490, $this->eu->id);
+    DB::table('fin_titulos')->where('id', $aberto)->update(['status' => 'aberto', 'valor_aberto' => 490]);
+    $total = fn () => app(\App\Services\Gestao\ContasDaEmpresa::class)->lancadoNoFinanceiro($this->biz, 'receber', \Carbon\CarbonImmutable::today());
+    $antes = $total();
+
+    expect(Artisan::call('financeiro:soltar-titulo-importado', ['--business' => $this->biz, '--apply' => true]))->toBe(0);
+    expect(stiLinha($aberto)['origem_id'])->toBeNull()->and($total())->toBe($antes);
 });
 
 it('rodar de novo não muda nada e --business é obrigatório', function () {
