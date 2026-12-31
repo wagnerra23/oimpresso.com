@@ -18,7 +18,7 @@ const LOCAIS = [
 const CORES = ["#111111", "oklch(0.55 0.15 295)", "#235EA9", "#EB3088"];
 const BIZ = 4;
 const INSTRUCOES = [
-  "Escolha o local comercial e a cor do QR code",
+  "Escolha a loja e a cor do QR code",
   "Defina título, subtítulo e se o logo do negócio aparece",
   "Clique em gerar QR code",
 ];
@@ -80,7 +80,7 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
   const link = local ? `/catalogue/${BIZ}/${local}` : "";
   const gerar = () => setGerado({ link, cor, titulo, subtitulo, logo: logo && logoCadastrado, local: LOCAIS.find((l) => String(l.id) === String(local)) });
 
-  const sub = "O QR que o cliente aponta no balcão e abre o seu catálogo no celular — um por local comercial.";
+  const sub = "O QR que o cliente aponta no balcão e abre o seu catálogo no celular — um por loja.";
   const locais = estado === "vazio" ? [] : LOCAIS;
   const cls = "os-page cqr-page" + (dense ? " dense" : "") + (toque === "tablet" ? " toque" : "");
 
@@ -89,7 +89,7 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
       <div className={cls} data-screen-label="Comercial · Catálogo QR">
         {PageHeader && <PageHeader title="Catálogo QR" subtitle="acesso negado" />}
         {Vazio && <Vazio variant="no-perm" title="Sua função não publica o catálogo."
-          description="O QR expõe produtos e preços de um local sem login. Publicar é decisão de quem responde pelo preço — não do balcão." />}
+          description="O QR expõe produtos e preços de uma loja sem login. Publicar é decisão de quem responde pelo preço — não do balcão." />}
       </div>
     );
   }
@@ -106,7 +106,7 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
       <div className={cls} data-screen-label="Comercial · Catálogo QR">
         {PageHeader && <PageHeader title="Catálogo QR" subtitle={sub} />}
         {Vazio && <Vazio variant="error" title="Não foi possível montar o QR."
-          description="A lista de locais comerciais não respondeu. Nenhum catálogo foi publicado — recarregue a tela." />}
+          description="A lista de lojas não respondeu. Nenhum catálogo foi publicado — recarregue a tela." />}
       </div>
     );
   }
@@ -114,9 +114,9 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
     return (
       <div className={cls} data-screen-label="Comercial · Catálogo QR">
         {PageHeader && <PageHeader title="Catálogo QR" subtitle={sub} />}
-        {Vazio && <Vazio variant="first" title="Nenhum local comercial cadastrado."
-          description="O catálogo é por local — é dele que saem preço e estoque. Cadastre o primeiro local em Configurações › Locais comerciais e volte aqui."
-          action={<Btn variant="primary" onClick={() => window.__selectRoute?.("cfg-locais")}>Abrir locais comerciais</Btn>} />}
+        {Vazio && <Vazio variant="first" title="Nenhuma loja cadastrada."
+          description="O catálogo é por loja — é dela que saem preço e estoque. Cadastre a primeira loja em Configurações › Lojas e volte aqui."
+          action={<Btn variant="primary" onClick={() => window.__selectRoute?.("cfg-locais")}>Abrir lojas</Btn>} />}
       </div>
     );
   }
@@ -134,7 +134,7 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
           <h2>Como o QR vai sair</h2>
           <div className="cqr-fields">
             <div className="cqr-fld-w">
-              <small className="cqr-lbl">Local comercial</small>
+              <small className="cqr-lbl">Loja</small>
               {Select
                 ? <Select value={local} onChange={(e) => { setLocal(e.target.value); setGerado(null); }}
                     options={[{ value: "", label: "Selecione…" }, ...locais.map((l) => ({ value: l.id, label: l.nome }))]} />
@@ -142,7 +142,7 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
                     <option value="">Selecione…</option>
                     {locais.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
                   </select>}
-              <em className="cqr-help">Cada local tem catálogo próprio — o preço e o estoque saem do local escolhido.</em>
+              <em className="cqr-help">Cada loja tem catálogo próprio — o preço e o estoque saem da loja escolhida.</em>
             </div>
 
             <div className="cqr-fld-w">
@@ -170,7 +170,7 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
 
           <div className="cqr-acoes">
             <Btn variant="primary" disabled={!local} onClick={gerar}><IcQr /> Gerar QR code</Btn>
-            {!local && <span className="cqr-req">Escolha o local comercial primeiro.</span>}
+            {!local && <span className="cqr-req">Escolha a loja primeiro.</span>}
           </div>
 
           <div className="cqr-instr" data-contract="instrucoes">
@@ -183,7 +183,7 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
           {!gerado
             ? (Vazio
               ? <Vazio variant="first" title="Nenhum QR gerado ainda."
-                  description="Escolha o local, ajuste título e cor, e clique em gerar — o QR aparece aqui pronto pra baixar e colar no balcão." />
+                  description="Escolha a loja, ajuste título e cor, e clique em gerar — o QR aparece aqui pronto pra baixar e colar no balcão." />
               : <p>Nenhum QR gerado ainda.</p>)
             : <>
               <div className="cqr-card">
@@ -202,7 +202,7 @@ function CatalogoQrPage({ estado = "dados", papel = "gerente", dense = false, to
               {StatusBadge && <div className="cqr-meta"><StatusBadge tone="neutral" label={gerado.local.nome} /><StatusBadge tone="success" label="256 × 256 px · PNG" /></div>}
               {Nota &&
                 <Nota tone="info" title="O catálogo é público">
-                  Quem tiver o link vê os produtos e os preços daquele local, sem login. Trocar de local muda o link — o QR antigo continua valendo pro local antigo.
+                  Quem tiver o link vê os produtos e os preços daquela loja, sem login. Trocar de loja muda o link — o QR antigo continua valendo pra loja antiga.
                 </Nota>}
             </>}
         </section>

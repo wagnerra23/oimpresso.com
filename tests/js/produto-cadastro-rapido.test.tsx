@@ -138,14 +138,14 @@ describe('UC-PIDX-14 · a janela', () => {
 
   it('com um local a janela não mostra o campo de locais', () => {
     abrir(UM_LOCAL);
-    expect(screen.queryByText('Locais do negócio *')).toBeNull();
+    expect(screen.queryByText('Lojas *')).toBeNull();
   });
 
   it('com dois locais: sem escolher não envia; escolhendo, o local vai no pedido', async () => {
     const { enviar } = abrir(DOIS_LOCAIS);
     digitarNome('Camiseta básica');
     salvar();
-    expect(await screen.findByText('Escolha ao menos um local do negócio.')).toBeTruthy();
+    expect(await screen.findByText('Escolha ao menos uma loja.')).toBeTruthy();
     expect(enviar).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Filial' }));

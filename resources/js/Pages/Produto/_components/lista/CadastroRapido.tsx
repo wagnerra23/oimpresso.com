@@ -174,7 +174,7 @@ export default function CadastroRapidoProduto({ aberto, aoFechar, unidades, cate
 
           {locais.length > 1 && (
             <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium">Locais do negócio *</legend>
+              <legend className="text-sm font-medium">Lojas *</legend>
               <Inline wrap gap={4}>
                 {locais.map((l) => (
                   <Inline key={l.id} gap={2}>

@@ -538,7 +538,7 @@ export interface ColunaOpcional {
 export function colunasOpcionais(rotulos: Record<string, string | null>, temAliquota = true): ColunaOpcional[] {
   const base: ColunaOpcional[] = [
     { id: 'imagem', rotulo: 'Imagem', padrao: true },
-    { id: 'locais', rotulo: 'Locais', padrao: true },
+    { id: 'locais', rotulo: 'Lojas', padrao: true },
     { id: 'compra', rotulo: 'Preço de compra un.', padrao: true },
     { id: 'venda', rotulo: 'Preço de venda', padrao: true },
     { id: 'estoque', rotulo: 'Estoque atual', padrao: true },
@@ -630,7 +630,7 @@ export function chipsDosFiltros(f: FiltrosLista, o: OpcoesLista): ChipDeFiltro[]
   if (f.unit_id) out.push({ chave: 'unit_id', rotulo: 'Unidade', valor: nome(o.unidades, f.unit_id) });
   if (f.tax_id) out.push({ chave: 'tax_id', rotulo: 'Alíquota de imposto', valor: nome(o.impostos, f.tax_id) });
   if (f.brand_id) out.push({ chave: 'brand_id', rotulo: 'Marca', valor: nome(o.marcas, f.brand_id) });
-  if (f.location_id) out.push({ chave: 'location_id', rotulo: 'Local', valor: nome(o.locais, f.location_id) });
+  if (f.location_id) out.push({ chave: 'location_id', rotulo: 'Loja', valor: nome(o.locais, f.location_id) });
   if (f.active_state) out.push({ chave: 'active_state', rotulo: 'Situação', valor: nome(SITUACOES, f.active_state) });
   if (f.natureza_fiscal) out.push({ chave: 'natureza_fiscal', rotulo: 'Mercadoria ou serviço', valor: nome(NATUREZAS_FISCAIS, f.natureza_fiscal) });
   if (f.repair_model_id) out.push({ chave: 'repair_model_id', rotulo: 'Modelo', valor: nome(o.modelos_dispositivo, f.repair_model_id) });
