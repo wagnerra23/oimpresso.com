@@ -78,7 +78,7 @@ describe('Lista do POS', () => {
   it('UC-POS-11 · a tabela tem as colunas da antiga e só mostra as dos módulos ligados', async () => {
     await abrir()
     const cabecalhos = within(screen.getByRole('table')).getAllByRole('columnheader').map((c) => c.textContent)
-    expect(cabecalhos).toEqual(['Ação', 'Data', 'Nº da fatura', 'Cliente', 'Contato', 'Local', 'Status do pagamento', 'Forma de pagamento', 'Valor total', 'Total pago', 'Saldo devedor',
+    expect(cabecalhos).toEqual(['Ação', 'Data', 'Nº da fatura', 'Cliente', 'Contato', 'Loja', 'Status do pagamento', 'Forma de pagamento', 'Valor total', 'Total pago', 'Saldo devedor',
       'Devolução a acertar', 'Status de envio', 'Itens', 'Tipo de serviço', 'Adicionado por', 'Observação da venda', 'Observação da equipe', 'Detalhes de envio'])
     const linhaDaTela = within(screen.getByRole('table')).getAllByRole('row')[1].textContent!.replace(/\u00a0/g, ' ')
     for (const trecho of ['24/12/2026 21:40', 'Com devolução', 'Assinatura', '48 99999-0000', 'Parcial vencido', reais(150), 'Embalado', 'Entregar pela lateral']) expect(linhaDaTela).toContain(trecho)

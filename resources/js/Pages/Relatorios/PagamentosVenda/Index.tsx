@@ -88,7 +88,7 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Cliente', 'Todos os clientes', clientes, 'supplier_id')}
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
           {filtro('Forma de pagamento', 'Todas as formas', formas, 'payment_types')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />

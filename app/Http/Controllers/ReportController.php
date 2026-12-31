@@ -839,7 +839,7 @@ class ReportController extends Controller
             $dinheiro = fn (?float $v) => $v === null ? '' : $this->dinheiroComoNaTela($v, $request);
 
             return $this->csvDoRelatorio('estoque', [
-                'SKU', 'Produto', 'Variação', 'Categoria', 'Local', ...($verPreco ? ['Preço de venda'] : []), 'Estoque',
+                'SKU', 'Produto', 'Variação', 'Categoria', 'Loja', ...($verPreco ? ['Preço de venda'] : []), 'Estoque',
                 ...($verValor ? ['Valor (compra)', 'Valor (venda)', 'Lucro potencial'] : []), 'Vendido', 'Transferido', 'Ajustado',
                 ...array_column($personalizados, 'rotulo'), ...($show_manufacturing_data ? ['Fabricado em estoque'] : []),
             ], $linhas->map(fn (array $l) => [
@@ -1985,7 +1985,7 @@ class ReportController extends Controller
         // Exportar: os mesmos caixas, os mesmos filtros e a mesma ordem, sem paginar.
         if ($this->pediuCsv($request)) {
             return $this->csvDoRelatorio('caixas',
-                ['Abertura', 'Fechamento', 'Local', 'Usuário', 'Comprovantes de cartão', 'Cheques', ...array_map(fn (string $f) => $rotulos[$f], self::FORMAS_DO_CAIXA), 'Total'],
+                ['Abertura', 'Fechamento', 'Loja', 'Usuário', 'Comprovantes de cartão', 'Cheques', ...array_map(fn (string $f) => $rotulos[$f], self::FORMAS_DO_CAIXA), 'Total'],
                 $consulta->get()->map($linha)->map(fn (array $l) => [
                     $l['aberto_em'], $l['aberto'] ? 'aberto' : $l['fechado_em'], $l['local'], $l['usuario'], $l['comprovantes_cartao'], $l['cheques'],
                     ...array_map(fn (string $f) => $this->dinheiroComoNaTela($l['valores'][$f], $request), self::FORMAS_DO_CAIXA), $this->dinheiroComoNaTela($l['total'], $request),

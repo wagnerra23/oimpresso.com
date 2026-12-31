@@ -72,7 +72,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Atendente', 'Todos os atendentes', atendentes, 'service_staff_id')}
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 

@@ -313,7 +313,7 @@ it('[T0][E0] destino de outra empresa, motivo desconhecido e perda em outro loca
     expect(fn () => ($this->devolver)(1.0, ['motivo' => 'qualquer']))
         ->toThrow(SellReturnExceedsSold::class, 'Motivo de devolução desconhecido');
     expect(fn () => ($this->devolver)(1.0, ['destino_tipo' => 'perda', 'destino_location_id' => $this->locAvarias]))
-        ->toThrow(SellReturnExceedsSold::class, 'local da venda');
+        ->toThrow(SellReturnExceedsSold::class, 'loja da venda');
 
     expect(ddvRetrato($this))->toBe($this->antes)
         ->and(DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->where('origem_transaction_id', $this->venda['transaction_id'])->count())->toBe(0)

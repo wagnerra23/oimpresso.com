@@ -149,7 +149,7 @@ final class CadastroDoEmitente
         $loja = DB::table('business_locations')->where('business_id', $businessId)->orderBy('id')->first(['id', 'state']);
         $daLoja = trim((string) ($loja->state ?? ''));
         if ($daLoja !== '' && Uf::sigla($daLoja) !== $uf) {
-            self::recusar('cep', "A loja principal está em {$daLoja} e este CEP é de {$uf}. Acerte o estado em Locais ou confira o CEP.");
+            self::recusar('cep', "A loja principal está em {$daLoja} e este CEP é de {$uf}. Acerte o estado em Lojas ou confira o CEP.");
         }
         if ($loja !== null && $daLoja !== $uf) {
             DB::table('business_locations')->where('id', $loja->id)->where('business_id', $businessId)->update(['state' => $uf]);

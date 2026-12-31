@@ -16,7 +16,7 @@ export const COL_HEADERS: Record<ColumnId, { label: string; width?: number; styl
   pipeline:   { label: 'Etapa', width: 128 },
   fiscal:     { label: 'Fiscal', width: 148 },
   payment:    { label: 'Pagamento', width: 128 },
-  location:   { label: 'Localização', width: 120 },
+  location:   { label: 'Loja', width: 120 },
   paid:       { label: 'Pago', width: 100 },
   due:        { label: 'A receber', width: 110 },
   total:      { label: 'Total', width: 110 },

@@ -115,7 +115,7 @@ final class RmaDaDevolucao
                 ];
             }
             if (count($locais) > 1) {
-                throw new SellReturnExceedsSold('Um RMA leva itens de um local só (mais os que estão em Perdas). Abra um RMA para cada local.');
+                throw new SellReturnExceedsSold('Um RMA leva itens de uma loja só (mais os que estão em Perdas). Abra um RMA para cada loja.');
             }
 
             $sequencial = 1 + (int) DevolucaoRma::withoutGlobalScope(ScopeByBusiness::class)
@@ -165,7 +165,7 @@ final class RmaDaDevolucao
                 ];
             }
             if (count($porLocal) > 1) {
-                throw new SellReturnExceedsSold("O {$rma->numero} tem itens de mais de um local. Fale com o suporte.");
+                throw new SellReturnExceedsSold("O {$rma->numero} tem itens de mais de uma loja. Fale com o suporte.");
             }
 
             $ajusteId = null;

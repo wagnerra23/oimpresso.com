@@ -42,8 +42,8 @@ class ContingenciaException extends RuntimeException
     {
         if ($daUf === null) {
             return new self(
-                'Não foi possível saber a UF do emitente (endereço do primeiro local da empresa), '
-                . 'então não dá para escolher a SEFAZ Virtual. Use EPEC ou corrija a UF do local.'
+                'Não foi possível saber a UF do emitente (endereço da primeira loja), '
+                . 'então não dá para escolher a SEFAZ Virtual. Use EPEC ou corrija a UF da loja.'
             );
         }
 

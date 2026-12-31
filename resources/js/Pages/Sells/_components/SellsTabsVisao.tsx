@@ -29,7 +29,7 @@ interface SellsTabsVisaoProps {
 const OPCOES: ReadonlyArray<{ key: SellsVisao; label: string; title: string }> = [
   { key: 'operacional', label: 'Operacional', title: 'Pipeline, fiscal, SLA, ações rápidas — visão do dia a dia' },
   { key: 'financeira', label: 'Financeira', title: 'Total, pago, a receber, comissão + multiseleção, totalizador, agrupamento' },
-  { key: 'producao', label: 'Produção', title: 'Localização, etapa da produção e produtos de cada venda' },
+  { key: 'producao', label: 'Produção', title: 'Loja, etapa da produção e produtos de cada venda' },
 ];
 
 export default function SellsTabsVisao({

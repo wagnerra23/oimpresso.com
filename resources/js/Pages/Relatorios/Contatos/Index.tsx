@@ -72,7 +72,7 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
           {filtro('Tipo de contato', 'Todos', TIPOS, 'contact_type')}
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Contato', 'Todos os contatos', contatos, 'contact_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} />
           <RelatoriosBusca rotulo="Buscar contato" dica="Nome ou razão social" valor={filtros.q} buscar={q => navegar({ q })} />

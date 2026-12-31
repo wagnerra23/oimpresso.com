@@ -81,7 +81,7 @@ export function colunasDoPos(empresa: ColunasDaEmpresa, envios: Record<string, s
     { rotulo: 'Nº da fatura', ordem: 'invoice_no', texto: (r) => r.invoice_no },
     { rotulo: 'Cliente', ordem: 'customer_name', texto: (r) => [r.customer_name, r.customer_secondary].filter(Boolean).join(', ') },
     { rotulo: 'Contato', texto: (r) => r.pos?.contato ?? '' },
-    { rotulo: 'Local', texto: (r) => r.location_name ?? '' },
+    { rotulo: 'Loja', texto: (r) => r.location_name ?? '' },
     { rotulo: 'Status do pagamento', ordem: 'payment_status', texto: (r) => SITUACOES_DO_POS[situacaoDe(r)] ?? situacaoDe(r) },
     { rotulo: 'Forma de pagamento', texto: (r) => r.pos?.forma ?? r.payment_method_label ?? '' },
     { rotulo: 'Valor total', ordem: 'final_total', numero: true, texto: (r) => brl.format(r.final_total) },

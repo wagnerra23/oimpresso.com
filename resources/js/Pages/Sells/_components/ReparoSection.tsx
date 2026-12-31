@@ -135,7 +135,7 @@ export default function ReparoSection({ opcoes, valor, onChange }: Props) {
             </p>
             {opcoes.osOrigem.pecasNaoEncontradas.length > 0 && (
               <p className="text-destructive">
-                Não entraram no carrinho (produto fora deste local ou indisponível):{' '}
+                Não entraram no carrinho (produto fora desta loja ou indisponível):{' '}
                 {opcoes.osOrigem.pecasNaoEncontradas.join(', ')}.
               </p>
             )}

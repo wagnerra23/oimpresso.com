@@ -36,7 +36,7 @@ const ABAS: [AbaLucro, ...AbaLucro[]] = [
   { valor: 'product', nome: 'Por produto', coluna: 'Produto' },
   { valor: 'category', nome: 'Por categoria', coluna: 'Categoria' },
   { valor: 'brand', nome: 'Por marca', coluna: 'Marca' },
-  { valor: 'location', nome: 'Por local', coluna: 'Local' },
+  { valor: 'location', nome: 'Por loja', coluna: 'Loja' },
   { valor: 'invoice', nome: 'Por venda', coluna: 'Venda' },
   { valor: 'date', nome: 'Por data', coluna: 'Data' },
   { valor: 'customer', nome: 'Por cliente', coluna: 'Cliente' },
@@ -70,11 +70,11 @@ function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda
         />
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          <CampoFiltro rotulo="Local" largura="w-52">
+          <CampoFiltro rotulo="Loja" largura="w-52">
             <Select value={filtros.location_id || TODOS} onValueChange={v => navegar({ location_id: v === TODOS ? '' : v })}>
-              <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Loja"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SafeSelectItem value={TODOS}>Todos os locais</SafeSelectItem>
+                <SafeSelectItem value={TODOS}>Todas as lojas</SafeSelectItem>
                 {locais.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
               </SelectContent>
             </Select>

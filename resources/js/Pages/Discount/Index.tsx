@@ -221,7 +221,7 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
     if (!form.nome.trim()) { setErro('Informe o nome do desconto.'); return; }
     const valor = parseDecimalPtBR(form.valor);
     if (form.valor.trim() === '' || Number.isNaN(valor)) { setErro('Informe o valor do desconto.'); return; }
-    if (form.localId === NENHUM) { setErro('Escolha o local.'); return; }
+    if (form.localId === NENHUM) { setErro('Escolha a loja.'); return; }
     if (!form.inicio || !form.fim) { setErro('Informe o começo e o fim do período.'); return; }
 
     // Mesmo corpo do formulário Blade (serialize): checkbox desmarcado NÃO vai.
@@ -304,7 +304,7 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
       id: 'produtos', header: 'Produtos', meta: { align: 'right', mono: true },
       cell: ({ row }) => <span title={row.original.produtos.map((p) => p.nome).join(', ')}>{row.original.produtos.length}</span>,
     },
-    { id: 'local', header: 'Local', cell: ({ row }) => row.original.local ?? 'Todos' },
+    { id: 'local', header: 'Loja', cell: ({ row }) => row.original.local ?? 'Todas' },
     {
       id: 'situacao', header: 'Situação',
       cell: ({ row }) => <Badge variant={row.original.ativo ? 'success' : 'neutral'}>{row.original.ativo ? 'Ativo' : 'Inativo'}</Badge>,
@@ -457,7 +457,7 @@ export default function DiscountIndex({ descontos, opcoes: op, formatoData, perm
               <Grid cols={2} gap={3}>
                 {campo('Marca', seletor('Marca', form.marcaId, (v) => setForm({ ...form, marcaId: v }), op?.marcas, 'Selecione'))}
                 {campo('Categoria', seletor('Categoria', form.categoriaId, (v) => setForm({ ...form, categoriaId: v }), op?.categorias, 'Selecione'))}
-                {campo('Local', seletor('Local', form.localId, (v) => setForm({ ...form, localId: v }), op?.locais, 'Selecione'), true)}
+                {campo('Loja', seletor('Loja', form.localId, (v) => setForm({ ...form, localId: v }), op?.locais, 'Selecione'), true)}
                 {campo('Prioridade', <Input value={form.prioridade} onChange={(e) => setForm({ ...form, prioridade: e.target.value })} inputMode="numeric" aria-label="Prioridade" />, true)}
                 {campo('Tipo de desconto', (
                   <Select value={form.tipo} onValueChange={(v) => setForm({ ...form, tipo: v })}>

@@ -190,7 +190,7 @@ function VendaCaixa({ avisar, Grade, Toolbar }) {
     { key: "aberto", label: "Aberto em", width: 148, mono: true, sortable: true },
     { key: "fechado", label: "Fechado em", width: 148, mono: true },
     { key: "quem", label: "Usuário", width: 160 },
-    { key: "loc", label: "Local", width: 130 },
+    { key: "loc", label: "Loja", width: 130 },
     { key: "inicial", label: "Valor inicial", width: 124, align: "right", mono: true },
     { key: "vendas", label: "Total de vendas", width: 146, align: "right", mono: true, sortable: true, sortValue: (r) => r._t.vendas },
     { key: "dinheiro", label: "Dinheiro em caixa", width: 156, align: "right", mono: true },
@@ -217,13 +217,13 @@ function VendaCaixa({ avisar, Grade, Toolbar }) {
       {visao === "turnos" && <>
       {Alert && <Alert tone="info" title="Turno de gaveta">A conferência do dia está na aba ao lado (espelho de <span className="mono">/vendas/caixa</span>, vivo). Aqui é o <span className="mono">/cash-register</span>: abrir turno, contar a gaveta e fechar — o pedaço que o vivo ainda deixa no legado.</Alert>}
       <Widget flush titulo={<><Ic name="cash" size={13} /> Caixa registradora</>} nota={rows.length + " turno(s)"}>
-        <Toolbar busca={busca} setBusca={setBusca} ph="Buscar por usuário ou local…" densa={densa} setDensa={setDensa}>
+        <Toolbar busca={busca} setBusca={setBusca} ph="Buscar por usuário ou loja…" densa={densa} setDensa={setDensa}>
           <button className="os-btn sm primary" disabled={turnos.some((t) => t.status === "aberto")} onClick={() => setAbrir({ inicial: "", loc: "Matriz", nota: "" })}>
             <Ic name="plus" size={12} /> Abrir caixa
           </button>
         </Toolbar>
         <Grade columns={cols} rows={linhas} densa={densa} altura={300} />
-        <div className="pb-pag"><span className="pb-help">Um turno aberto por usuário e local — o legado só deixa abrir outro depois de fechar o atual.</span></div>
+        <div className="pb-pag"><span className="pb-help">Um turno aberto por usuário e loja — o legado só deixa abrir outro depois de fechar o atual.</span></div>
       </Widget>
       </>}
 
@@ -238,7 +238,7 @@ function VendaCaixa({ avisar, Grade, Toolbar }) {
           </>}>
           <div className="pb-grid c2">
             <Fld label="Valor inicial" req><input className="num" value={abrir.inicial} onChange={(e) => setAbrir({ ...abrir, inicial: e.target.value })} placeholder="0,00" /></Fld>
-            <Fld label="Local do negócio" req><Sel value={abrir.loc} onChange={(v) => setAbrir({ ...abrir, loc: v })} options={(D().LOCAIS || []).map((l) => l.name)} /></Fld>
+            <Fld label="Loja" req><Sel value={abrir.loc} onChange={(v) => setAbrir({ ...abrir, loc: v })} options={(D().LOCAIS || []).map((l) => l.name)} /></Fld>
             <Fld label="Observação de abertura" span={2}><input value={abrir.nota} onChange={(e) => setAbrir({ ...abrir, nota: e.target.value })} placeholder="Ex.: troco conferido com o cofre" /></Fld>
           </div>
         </Modal>}
@@ -248,7 +248,7 @@ function VendaCaixa({ avisar, Grade, Toolbar }) {
           acoes={<button className="os-btn" onClick={() => setVer(null)}>Fechar</button>}>
           <div className="vc-detalhe">
             <div><span>Usuário</span><b>{ver.quem}</b></div>
-            <div><span>Local</span><b>{ver.loc}</b></div>
+            <div><span>Loja</span><b>{ver.loc}</b></div>
             <div><span>Aberto em</span><b className="mono">{ver.aberto}</b></div>
             <div><span>Fechado em</span><b className="mono">{ver.fechado || "—"}</b></div>
           </div>
@@ -414,7 +414,7 @@ function VendaEditarModal({ venda, onClose, avisar }) {
       <div className="pb-grid c3">
         <Fld label="Data da venda" req><input value={f.data || ""} onChange={(e) => setF({ ...f, data: e.target.value })} disabled={travada} /></Fld>
         <Fld label="Cliente" req><Sel value={f.cli} onChange={(v) => setF({ ...f, cli: v })} options={D().CLIENTES || []} /></Fld>
-        <Fld label="Local do negócio" req><Sel value={f.loc} onChange={(v) => setF({ ...f, loc: v })} options={(D().LOCAIS || []).map((l) => l.name)} /></Fld>
+        <Fld label="Loja" req><Sel value={f.loc} onChange={(v) => setF({ ...f, loc: v })} options={(D().LOCAIS || []).map((l) => l.name)} /></Fld>
         <Fld label="Vendedor"><Sel value={f.quem} onChange={(v) => setF({ ...f, quem: v })} options={D().VENDEDORES || []} /></Fld>
         <Fld label="Tipo de serviço"><Sel value={f.serv} onChange={(v) => setF({ ...f, serv: v })} options={D().SERVICOS || []} /></Fld>
         <Fld label="Forma de pagamento"><Sel value={f.forma} onChange={(v) => setF({ ...f, forma: v })} options={D().FORMAS || []} /></Fld>

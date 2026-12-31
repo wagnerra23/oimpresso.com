@@ -31,7 +31,7 @@ const CAT_DESPESA = [
 const DESPESAS0 = [
   { id: 1, data: "21/08/2026", venc: "21/08/2026", ref: "DSP-2026-0231", cat: "Insumos de produção", sub: "Tintas", loc: "Matriz", total: 1840, pago: 1840, imposto: 0, recorrencia: null, para: "Wagner Ramos", contato: "Coral Tintas", conta: "Banco do Brasil", quem: "Wagner Ramos", nota: "Tinta solvente CMYK — 4 galões." },
   { id: 2, data: "20/08/2026", venc: "20/08/2026", ref: "DSP-2026-0230", cat: "Frota", sub: "Combustível", loc: "Matriz", total: 420, pago: 420, imposto: 0, recorrencia: null, para: "Douglas (motoboy)", contato: "Posto Rota", conta: "Caixa balcão", quem: "Larissa Prado", nota: "" },
-  { id: 3, data: "18/08/2026", venc: "25/08/2026", ref: "DSP-2026-0229", cat: "Aluguel", sub: "Filial Centro", loc: "Filial Centro", total: 3200, pago: 0, imposto: 0, recorrencia: "a cada 1 mês · vence dia 25", para: "—", contato: "Imobiliária Central", conta: "Banco Inter", quem: "Eliana Souza", nota: "Aluguel da filial." },
+  { id: 3, data: "18/08/2026", venc: "25/08/2026", ref: "DSP-2026-0229", cat: "Aluguel", sub: "Filial Centro", loc: "Filial Centro", total: 3200, pago: 0, imposto: 0, recorrencia: "a cada 1 mês · vence dia 25", para: "—", contato: "Imobiliária Central", conta: "Banco Inter", quem: "Eliana Souza", nota: "Aluguel da loja." },
   { id: 4, data: "15/08/2026", venc: "19/08/2026", ref: "DSP-2026-0227", cat: "Energia e água", sub: "Energia", loc: "Matriz", total: 1980, pago: 1000, imposto: 178.2, recorrencia: "a cada 1 mês", para: "—", contato: "Elektro", conta: "Banco Inter", quem: "Eliana Souza", nota: "Parcelado em 2×." },
 ];
 // account/index vivo: a grade tem Tipo de conta (grupo) e Subtipo, "Detalhes da conta",
@@ -190,7 +190,7 @@ function FinanceiroLegadoPage({ view = "fin-receber" }) {
       { key: "recorrencia", label: "Detalhes de recorrência", width: 200 },
       { key: "cat", label: "Categoria de despesa", width: 176 },
       { key: "sub", label: "Subcategoria", width: 134 },
-      { key: "loc", label: "Local", width: 124 },
+      { key: "loc", label: "Loja", width: 124 },
       { key: "pg", label: "Status do pagamento", width: 152 },
       { key: "imposto", label: "Imposto", width: 112, align: "right", mono: true },
       { key: "total", label: "Valor total", width: 126, align: "right", mono: true },
@@ -223,7 +223,7 @@ function FinanceiroLegadoPage({ view = "fin-receber" }) {
         ]} />
         <Widget flush titulo={<><Ic name="receipt" size={13} /> Despesas</>} nota={rows.length + " de " + despesas.length}>
           <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar despesa, categoria ou contato…" densa={densa} setDensa={setDensa}>
-            <button className="os-btn sm primary" onClick={() => avisar("Nova despesa — categoria e local são obrigatórios.", "ok")}><Ic name="plus" size={12} /> Adicionar</button>
+            <button className="os-btn sm primary" onClick={() => avisar("Nova despesa — categoria e loja são obrigatórios.", "ok")}><Ic name="plus" size={12} /> Adicionar</button>
           </Toolbar>
           <Grade columns={cols} rows={linhas} densa={densa} altura={280} onRowClick={(r) => setSel({ k: "despesa", d: (r.cells || r)._d })} />
           <div className="pb-pag">
@@ -383,7 +383,7 @@ function FinanceiroLegadoPage({ view = "fin-receber" }) {
       const d = sel.d, falta = +(d.total - d.pago).toFixed(2);
       return <Painel aberto onClose={fechar} titulo={d.ref} sub={d.cat + " · " + d.sub} badge={bad("payment", situacao(d))}
         secoes={[
-          { t: "Despesa", c: <Def pares={[["Data", d.data], ["Vencimento", d.venc], ["Local", d.loc], ["Contato", d.contato], ["Despesa para", d.para], ["Conta de pagamento", d.conta]]} /> },
+          { t: "Despesa", c: <Def pares={[["Data", d.data], ["Vencimento", d.venc], ["Loja", d.loc], ["Contato", d.contato], ["Despesa para", d.para], ["Conta de pagamento", d.conta]]} /> },
           { t: "Valores", c: <Def pares={[["Valor total", brl(d.total)], ["Pago", brl(d.pago)], ["A pagar", falta ? brl(falta) : "—"], ["Em Contas a pagar", falta ? "sim, como título " + d.ref : "não — quitada"]]} /> },
           d.nota ? { t: "Observação", c: <p className="cu-nota">{d.nota}</p> } : null,
         ]}

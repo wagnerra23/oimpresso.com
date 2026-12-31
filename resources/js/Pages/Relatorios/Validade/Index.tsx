@@ -86,7 +86,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
@@ -110,7 +110,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
               <tr>
                 <th scope="col" className={th}>Produto</th>
                 <th scope="col" className={th}>SKU</th>
-                <th scope="col" className={th}>Local</th>
+                <th scope="col" className={th}>Loja</th>
                 <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Saldo</th>
                 <th scope="col" className={th}>Lote</th>
                 <th scope="col" className={th}>Validade</th>
