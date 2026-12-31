@@ -144,6 +144,8 @@ Fica diferente, de propósito ou fora desta tela: a tinta do texto (0,965 · 240
 
 Já eram diferentes antes desta mudança, e ficam: aviso da IA com 11 px (12,5 no protótipo); ícones de 16 px (18); no celular, campo de 343 × 50 com texto de 15 px (351 × 52 e 16 px). Depois do Tab no celular a tela mostra a frase inteira em duas linhas (57 px), porque o campo dela cresce com o texto; o do protótipo tem uma linha só.
 
+**Cartão da decisão, 2026-12-31** (pedido [W]: "melhorar o design dos cards"). Protótipo e tela mudaram juntos: caixa de 1 px, raio 12 e padding 16; título e valor no alto, 18 px; quem recebe em linha própria acima da mensagem, com divisa de 1 px; mensagem em `--fs-4`; registros à direita dos botões (só na tela: o protótipo os mostra em Ver detalhes); "faltam N" fora da caixa. Conferido só por foto do componente com dados fictícios (1000 px claro e escuro, 375 px escuro, sem rolagem lateral). Não medido com a sonda nem em produção.
+
 ## Para fechar este inventário
 
 Cada linha vira `igual` / `diferente` só com a sonda nos dois renders (skill `comparar-design-prod`). Até lá, "igualado" não pode ser afirmado.
