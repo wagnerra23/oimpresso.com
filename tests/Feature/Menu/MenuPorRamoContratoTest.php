@@ -337,7 +337,6 @@ it('UC-SHELL-38 · a mesa da equipe fica na Equipe, fora das abas, só para quem
 
 it('UC-SHELL-38 · tarefa não tem segundo lugar no menu: as telas do Essenciais saem do RH e a busca ainda acha', function () {
     ramoEntrar($this);
-    ramoLigar($this);
     $menu = ramoShell()['menu_novo'];
     $doEssenciais = ['/essentials/todo', '/essentials/reminder', '/essentials/messages', '/essentials/document'];
     $rh = collect($menu['grupos'])->firstWhere('chave', 'pessoas')['lugares'] ?? [];
