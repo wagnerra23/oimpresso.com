@@ -341,7 +341,8 @@ it('5b. em aberto no Asaas e o cancelamento recusado: pede uma vez, confere e re
         : Http::response(['id' => 'pay_recusa_cancelar', 'status' => 'PENDING'], 200));
 
     expect($erro)->toBeInstanceOf(RuntimeException::class)->and($erro->getMessage())->toContain('Asaas API retornou erro')->toContain('400')
-        ->and($pedidos)->toBe(['GET pay_recusa_cancelar', 'DELETE pay_recusa_cancelar', 'GET pay_recusa_cancelar']);
+        // Recusado, o driver vê se ela já não existe no Asaas (US-FIN-114), e o serviço, se foi paga nesse meio tempo.
+        ->and($pedidos)->toBe(['GET pay_recusa_cancelar', 'DELETE pay_recusa_cancelar', 'GET pay_recusa_cancelar', 'GET pay_recusa_cancelar']);
 });
 
 it('5c. já paga no Asaas: não pede o cancelamento (US-FIN-116)', function () {

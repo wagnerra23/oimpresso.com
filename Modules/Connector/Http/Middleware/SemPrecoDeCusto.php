@@ -10,6 +10,7 @@ use App\User;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /** Com a regra `conferir_leituras` ou `custo_so_para_quem_ve`, quem não vê preço de compra nas telas recebe esses campos vazios na API. */
 final class SemPrecoDeCusto
@@ -18,7 +19,8 @@ final class SemPrecoDeCusto
     {
         $resposta = $next($request);
         $u = $request->user();
-        if ($resposta instanceof JsonResponse && $u instanceof User && $this->esconde($u)) {
+        // Resposta sem nenhum desses campos não tem o que esvaziar: nem a regra nem a permissão são lidas.
+        if ($resposta instanceof JsonResponse && $u instanceof User && Str::contains((string) $resposta->getContent(), array_map(fn (string $c): string => '"'.$c.'"', CustoSoParaQuemVe::CAMPOS)) && $this->esconde($u)) {
             $dados = $resposta->getData();
             $this->esvaziar($dados);
             $resposta->setData($dados);
