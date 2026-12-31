@@ -101,6 +101,7 @@ Pedido de [W] em 2026-12-31: "leva os números do Painel para a Visão geral".
 
 | Data | Versão | Mudança |
 |---|---|---|
+| 2026-12-31 | 2.1.2 | Os gráficos contam o último dia do ano fiscal inteiro, como o cartão Vendas (UC-DASH-29). |
 | 2026-12-31 | 2.1.1 | Venda sem nada a receber sai de Vencimentos de venda e de Pendências (UC-DASH-26). |
 | 2026-12-31 | 2.1.1 | Trocar a loja ou o período recarrega também a variação, os gráficos e as pendências, e um filtro não apaga o outro (UC-DASH-27). O seletor de loja mostra a loja da URL (UC-DASH-28). |
 | 2026-12-31 | 2.1.0 | Os números do Painel da Jana entram na Visão geral (US-DASH-007). |

@@ -7,6 +7,7 @@ declare(strict_types=1);
 use App\Services\Dashboard\GradesDoPainelService;
 use App\Services\Dashboard\NumerosDaVisaoGeral;
 use App\Support\Plataforma\PlanoDaJana;
+use App\Utils\TransactionUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -226,4 +227,24 @@ it('UC-DASH-27 · a recarga parcial devolve variação, gráficos e pendências 
 
     expect($ver($this->loja))->toBe([200, 300.0, 1])
         ->and($ver($vazia))->toBe([null, 0.0, null]);
+});
+
+it('UC-DASH-29 · as vendas do último dia do ano fiscal entram nos gráficos, e a soma é a do cartão Vendas', function () {
+    $this->actingAs($this->quem);
+    $cliente = nvgCliente($this->quem->id, 'Cliente Um');
+    // Ano fixo: o caso não depende do dia em que o teste roda.
+    foreach (['2031-01-01 00:00:00' => 10, '2031-12-30 15:00:00' => 100, '2031-12-31 00:00:00' => 20, '2031-12-31 23:59:59' => 300,
+        '2030-12-31 23:59:59' => 7000, '2032-01-01 00:00:00' => 5000] as $quando => $valor) {
+        nvgVenda($this, $cliente, $valor, 0, 'paid', null, ['transaction_date' => $quando]);
+    }
+    $util = app(TransactionUtil::class);
+
+    $grafico = $util->getSellsCurrentFy(98, '2031-01-01', '2031-12-31')->where('location_id', $this->loja);
+    $cartao = $util->getSellTotals(98, '2031-01-01', '2031-12-31', $this->loja);
+
+    expect((float) $grafico->where('date', '2031-12-31')->sum('total_sells'))->toBe(320.0)
+        ->and((float) $grafico->where('yearmonth', '12-2031')->sum('total_sells'))->toBe(420.0)
+        // Os vizinhos de fora do ano ficam fora, e os dois caminhos dão o mesmo total.
+        ->and((float) $grafico->sum('total_sells'))->toBe(430.0)
+        ->and((float) $cartao['total_sell_inc_tax'])->toBe(430.0);
 });
