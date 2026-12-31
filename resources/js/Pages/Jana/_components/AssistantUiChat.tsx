@@ -40,6 +40,8 @@ import { Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
 import { graficosDoEvento, type GraficoDaResposta } from './graficosDaResposta';
+import { BotaoDaDica } from './unica/DicaDoCampo';
+import { DICA_DE_TUDO, ID_DA_DICA, useDicaDoCampo } from './unica/useDicaDoCampo';
 import { BotaoDeVoz, MenuDoMais, type AcaoDoMais } from './unica/VozEMaisDoCampo';
 import { lerEmVoz } from './unica/voz';
 
@@ -79,8 +81,8 @@ interface Props {
   mensagensIniciais: MensagemBackend[];
   /** Sugestões de prompt iniciais (quando conversa vazia) */
   sugestoesIniciais?: string[];
-  /** Tela única: as perguntas prontas do assunto aberto (UC-JUNICA-57); vazio = as de Tudo. */
-  perguntasProntas?: readonly string[];
+  /** Tela única: a dica dentro do campo (UC-JUNICA-41 e 57). Sem a prop, a de Tudo; `null`, nenhuma. */
+  dica?: string | null;
   /** Renderiza extras abaixo do Thread, antes do Composer (ex: cards) */
   /** Depois da última mensagem, dentro da rolagem (a abertura e a decisão, na tela única). Recebe
       quantas mensagens a pessoa mandou nesta visita (quem perguntou quer ler a resposta primeiro) e
@@ -183,38 +185,6 @@ export const SUGESTOES_RAPIDAS = [
   { Icone: Compass, label: 'Onde estou perdendo?' },
   { Icone: Target,  label: 'Quais ações hoje?'    },
 ] as const;
-
-// Os chips da tela única (âncora `jana-unica-page.jsx`, `.chips`): texto puro, acima do campo, e somem
-// depois que a pessoa fala (UC-JUNICA-41).
-export const SUGESTOES_TELA_UNICA = [
-  'Como está o caixa da semana?',
-  'Qual é a agenda de hoje?',
-  'Como estão as metas?',
-  'O que você fez à noite?',
-] as const;
-
-/**
- * Chips de uma linha da tela única: cada um manda a pergunta pelo mesmo `autoSend` do runtime.
- * Num assunto de partida vêm as perguntas dele (UC-JUNICA-57); fora disso, as de Tudo.
- */
-function ChipsDaTelaUnica({ perguntas }: { perguntas?: readonly string[] }) {
-  const lista = perguntas && perguntas.length > 0 ? perguntas : SUGESTOES_TELA_UNICA;
-  return (
-    <Inline gap={1} className="mb-2 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]" data-jana-chips-tela-unica>
-      {lista.map((pergunta) => (
-        <ThreadPrimitive.Suggestion
-          key={pergunta}
-          prompt={pergunta}
-          method="replace"
-          autoSend
-          className="min-h-[30px] flex-none whitespace-nowrap rounded-full border border-border px-3 py-[3px] text-[length:var(--fs-4)] text-muted-foreground transition hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-        >
-          {pergunta}
-        </ThreadPrimitive.Suggestion>
-      ))}
-    </Inline>
-  );
-}
 
 const SUGESTOES_DEFAULT = [
   'Qual o faturamento de hoje?',
@@ -494,7 +464,8 @@ function useAtalhoFocoComposer(alvoRef: RefObject<HTMLDivElement | null>) {
 
 type VozDoCampo = { onLinha: (t: string | null) => void; onPelaVoz: () => void };
 
-function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto: boolean; semResposta?: boolean; mais?: AcaoDoMais[]; voz?: VozDoCampo }) {
+function Composer({ compacto, semResposta = false, mais = [], voz, dica = null }: { compacto: boolean; semResposta?: boolean; mais?: AcaoDoMais[]; voz?: VozDoCampo; dica?: string | null }) {
+  const { vazio, aVista, aoTeclar, aoTocar } = useDicaDoCampo(dica);
   // No celular, focar sozinho abre o teclado por cima da decisão que a pessoa veio ver.
   const focar = !compacto || (typeof window !== 'undefined' && window.innerWidth >= 768);
   // Foco do campo = só a borda na cor de destaque, como o protótipo (`jana-tela-unica.html`,
@@ -517,13 +488,18 @@ function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto:
         autoFocus={focar && !semResposta}
         rows={1}
         disabled={semResposta}
-        placeholder={semResposta ? 'A Jana não está respondendo agora' : compacto ? 'Pergunte ou peça algo' : COMPOSER_PLACEHOLDER}
+        // Vazio, uma linha só: a dica comprida corta com reticências em vez de crescer o campo no celular.
+        maxRows={compacto && vazio ? 1 : undefined}
+        placeholder={semResposta ? 'A Jana não está respondendo agora' : compacto ? (aVista ?? 'Pergunte ou peça algo') : COMPOSER_PLACEHOLDER}
+        aria-describedby={aVista ? ID_DA_DICA : undefined}
+        onKeyDown={aoTeclar}
         className={
           compacto
-            ? 'min-h-9 max-h-[40vh] flex-1 resize-none bg-transparent px-2 py-1.5 text-[length:var(--fs-5)] leading-normal outline-none placeholder:text-muted-foreground'
+            ? 'min-h-9 max-h-[40vh] flex-1 resize-none bg-transparent px-2 py-1.5 text-[length:var(--fs-5)] leading-normal outline-none placeholder:text-muted-foreground placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap'
             : 'min-h-[40px] max-h-[40vh] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground'
         }
       />
+      {aVista && <BotaoDaDica dica={aVista} onUsar={aoTocar} />}
       {compacto && !semResposta && voz && <BotaoDeVoz {...voz} />}
       {semResposta ? (
         <Inline asChild gap={0} justify="center" className="h-9 w-9 rounded-lg bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40">
@@ -565,7 +541,7 @@ export function JanaAssistantUiChat({
   conversaId,
   mensagensIniciais,
   sugestoesIniciais,
-  perguntasProntas,
+  dica = DICA_DE_TUDO,
   fimDaConversa,
   registrosDaResposta,
   graficosDaResposta,
@@ -820,17 +796,17 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
-          {/* `relative`: o menu do "+" abre acima de tudo isto (chips incluídos), como o `.faz` sobre o `.comp` do protótipo. */}
+          {/* `relative`: o menu do "+" abre acima do campo, como o `.faz` sobre o `.comp` do protótipo. */}
           <div className={compacto ? 'relative mx-auto w-full max-w-[760px]' : undefined}>
-          {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica perguntas={perguntasProntas} />}
           <Composer
             compacto={compacto}
             semResposta={semResposta}
             mais={mais}
+            dica={compacto && !hasUserMessage && !semResposta ? dica : null}
             voz={voz ? { onLinha: setLinhaDaVoz, onPelaVoz: () => { pelaVoz.current = true; } } : undefined}
           />
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
-              aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
+              aparece é o `QuickPrompts`, como na âncora. Na tela única a dica fica dentro do campo. */}
           {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
           {compacto && (linhaDaVoz ?? linhaDoCampo) !== null && (
             <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-linha-voz>

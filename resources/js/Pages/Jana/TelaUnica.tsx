@@ -94,7 +94,7 @@ type Props = Partial<PartesDoDono> & {
   /** "Mandar foto de nota" no "+": só para quem lança conta a pagar (UC-JUNICA-65). */
   fotoDeNota?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
-  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
+  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; dica?: string | null; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
   /** A última conversa do assunto aberto, de um dia anterior (UC-JUNICA-75); vem depois da primeira pintura. */
   ultimaDoAssunto?: UltimaDoAssunto | null;
@@ -736,7 +736,7 @@ export default function TelaUnica(daTela: Props) {
                     pedidoDeFora={pedidoDeFora}
                     mensagensIniciais={mensagens}
                     compacto
-                    perguntasProntas={props.assunto?.perguntas}
+                    dica={props.assunto ? (props.assunto.dica ?? null) : undefined}
                     mais={mais}
                     voz
                     linhaDoCampo={linhaDaNota}

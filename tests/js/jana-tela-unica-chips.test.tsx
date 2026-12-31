@@ -1,11 +1,11 @@
-/** Chips e aviso do campo da tela única (UC-JUNICA-41) e as perguntas do assunto (UC-JUNICA-57). Contrato em Pages/Jana/TelaUnica.casos.md. */
+/** A dica dentro do campo da tela única e o aviso da IA (UC-JUNICA-41), e a dica do assunto (UC-JUNICA-57). Contrato em Pages/Jana/TelaUnica.casos.md. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({ router: { reload: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
-import { JanaAssistantUiChat, SUGESTOES_TELA_UNICA } from '@/Pages/Jana/_components/AssistantUiChat';
+import { JanaAssistantUiChat } from '@/Pages/Jana/_components/AssistantUiChat';
 
 function stream() {
   const corpo = [
@@ -27,7 +27,12 @@ function stream() {
 }
 
 const AVISO = 'A Jana é uma IA e pode errar. Confira antes de aprovar.';
-const chips = () => SUGESTOES_TELA_UNICA.map((q) => screen.queryByRole('button', { name: q }));
+const DICA = 'Como está o caixa da semana?';
+const PADRAO = 'Pergunte ou peça algo';
+const campo = () => screen.getByRole('textbox') as HTMLTextAreaElement;
+const botao = () => document.querySelector<HTMLButtonElement>('[data-jana-dica]');
+/** `false` = a tela segurou a tecla; `true` = o navegador segue com o foco. */
+const tab = (extra = {}) => fireEvent.keyDown(campo(), { key: 'Tab', ...extra });
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -38,47 +43,97 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('UC-JUNICA-41: chips e aviso do campo na tela única', () => {
-  it('UC-JUNICA-41: as quatro perguntas aparecem antes de a pessoa falar, com o aviso de que a IA pode errar', () => {
+describe('UC-JUNICA-41: a dica dentro do campo e o aviso da IA', () => {
+  it('UC-JUNICA-41: uma dica só, dentro do campo, sem perguntas acima dele', () => {
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto />);
-    expect(chips().every(Boolean)).toBe(true);
+    expect(campo().placeholder).toBe(DICA);
+    expect(document.getElementById(campo().getAttribute('aria-describedby')!)!.textContent).toBe(`Sugestão: ${DICA} Aperte Tab para usar.`);
+    expect(screen.queryByRole('button', { name: DICA })).toBeNull();
+    expect(screen.queryByText('Qual é a agenda de hoje?')).toBeNull();
     expect(screen.getByText(AVISO)).toBeTruthy();
     // Os chips do Chat da Jana ficam no Chat.
     expect(screen.queryByRole('button', { name: /Quem deve mais/ })).toBeNull();
   });
 
-  it('UC-JUNICA-41: tocar num chip manda a pergunta, e depois que a pessoa falou os chips somem', async () => {
+  it('UC-JUNICA-41: Tab preenche sem enviar; com o campo preenchido, Tab volta a mudar o foco', () => {
     const f = stream();
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto />);
-    fireEvent.click(screen.getByRole('button', { name: 'Como está o caixa da semana?' }));
+    expect(tab()).toBe(false);
+    expect(campo().value).toBe(DICA);
+    expect(document.activeElement).toBe(campo());
+    expect(f).not.toHaveBeenCalled();
+    expect(botao()).toBeNull();
+    expect(tab()).toBe(true);
+    // Apagou tudo: a dica volta.
+    fireEvent.change(campo(), { target: { value: '' } });
+    expect(campo().placeholder).toBe(DICA);
+    expect(botao()).toBeTruthy();
+  });
+
+  it('UC-JUNICA-41: o que a pessoa escreveu não é trocado pela dica, e Shift+Tab nunca preenche', () => {
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto />);
+    for (const extra of [{ shiftKey: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }]) expect(tab(extra)).toBe(true);
+    expect(campo().value).toBe('');
+    fireEvent.change(campo(), { target: { value: 'oi' } });
+    expect(tab()).toBe(true);
+    expect(campo().value).toBe('oi');
+  });
+
+  it('UC-JUNICA-41: o botão faz o mesmo que o Tab e fica fora da ordem do foco', () => {
+    const f = stream();
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto />);
+    expect(botao()!.tabIndex).toBe(-1);
+    expect(botao()!.getAttribute('aria-label')).toBe(`Usar a sugestão: ${DICA}`);
+    fireEvent.click(botao()!);
+    expect(campo().value).toBe(DICA);
+    expect(document.activeElement).toBe(campo());
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('UC-JUNICA-41: depois que a pessoa falou, a dica some e o Tab muda o foco', async () => {
+    const f = stream();
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto />);
+    tab();
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
     await waitFor(() => expect(f).toHaveBeenCalled());
-    expect(String(f.mock.calls[0]![1].body)).toContain('Como está o caixa da semana?');
-    await waitFor(() => expect(chips().some(Boolean)).toBe(false));
+    expect(String(f.mock.calls[0]![1].body)).toContain(DICA);
+    await waitFor(() => expect(campo().value).toBe(''));
+    expect(campo().placeholder).toBe(PADRAO);
+    expect(botao()).toBeNull();
+    expect(tab()).toBe(true);
     expect(screen.getByText(AVISO)).toBeTruthy();
   });
 
-  it('UC-JUNICA-41: conversa que já tem fala da pessoa abre sem chips', () => {
+  it('UC-JUNICA-41: conversa que já tem fala da pessoa, e a IA fora do ar, ficam sem dica', () => {
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[{ id: 1, role: 'user', content: 'Oi' } as never]} compacto />);
-    expect(chips().some(Boolean)).toBe(false);
+    expect(campo().placeholder).toBe(PADRAO);
+    expect(botao()).toBeNull();
+    cleanup();
+
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto semResposta />);
+    expect(campo().placeholder).toBe('A Jana não está respondendo agora');
+    expect(botao()).toBeNull();
   });
 
-  it('UC-JUNICA-41: com a IA fora não há chips', () => {
-    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto semResposta />);
-    expect(chips().some(Boolean)).toBe(false);
+  it('UC-JUNICA-41: o Chat da Jana (fora da tela única) não ganha a dica', () => {
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} />);
+    expect(botao()).toBeNull();
+    expect(tab()).toBe(true);
   });
 });
 
-describe('UC-JUNICA-57: perguntas prontas do assunto', () => {
-  it('UC-JUNICA-57: com as perguntas do assunto, os chips são elas e mandam a pergunta; lista vazia volta às de Tudo', async () => {
-    const f = stream();
-    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto perguntasProntas={['Quem está devendo?']} />);
-    expect(chips().some(Boolean)).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Quem está devendo?' }));
-    await waitFor(() => expect(f).toHaveBeenCalled());
-    expect(String(f.mock.calls[0]![1].body)).toContain('Quem está devendo?');
+describe('UC-JUNICA-57: a dica do assunto', () => {
+  it('UC-JUNICA-57: o assunto mostra a dica dele; assunto sem dica fica com o texto padrão e o Tab muda o foco', () => {
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto dica="O que pode atrasar?" />);
+    expect(campo().placeholder).toBe('O que pode atrasar?');
+    tab();
+    expect(campo().value).toBe('O que pode atrasar?');
     cleanup();
 
-    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto perguntasProntas={[]} />);
-    expect(chips().every(Boolean)).toBe(true);
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto dica={null} />);
+    expect(campo().placeholder).toBe(PADRAO);
+    expect(botao()).toBeNull();
+    expect(tab()).toBe(true);
+    expect(campo().value).toBe('');
   });
 });

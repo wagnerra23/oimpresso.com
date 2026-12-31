@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 25
+charter_version: 26
 permissao: jana.access
 ---
 
@@ -53,7 +53,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Ctrl+Enter aprova a decisão à vista, fora de campos e do painel ao lado (UC-JUNICA-42).
 - No campo, o dono escreve "pare" e "volte" para pausar e tirar da pausa; "aprova" escrito não aprova, manda tocar no Sim (UC-JUNICA-50).
 - No campo, um microfone quando o navegador tem ditado: a pausa na fala envia e a resposta é lida em voz alta. O "+" mostra só o que a Jana atende para a pessoa: orçamento (com a ferramenta dele) e lembrete (dono) (UC-JUNICA-51).
-- Acima do campo, quatro perguntas prontas até a pessoa falar; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
+- Dentro do campo, uma dica em texto apagado até a pessoa falar: o Tab preenche sem enviar, e sem perguntas prontas acima; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões estão em aberto, com uma bolinha quando alguma é para hoje (UC-JUNICA-87), e a frase do estado não contradiz esse número (UC-JUNICA-98).
 - No celular, a barra tem um ícone só, que abre Tarefas, Artefatos (quando há), Ajustes e Conversas.
 - No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
@@ -69,7 +69,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Ajustes, o dono escolhe em Quem responde uma pessoa da empresa para cada área das tarefas (financeiro, fiscal, produção, compras, comercial, pessoas). Pagamentos, preços, margem e metas ficam sempre com ele, e ele continua vendo tudo. Passar uma área para outra pessoa é do Jana Pro: sem ele, as escolhas aparecem travadas em "Você" (UC-JUNICA-84, ADR 0506).
 - Quem responde por uma área abre a Jana e decide ali, na conversa, uma decisão por vez, só das áreas dela, com o mesmo cartão do dono; não recebe nada da parte do dono (UC-JUNICA-85, ADR 0506).
 - O que está com alguém da equipe sai da conversa do dono e fica em Tarefas › Com a equipe; o dono pode pegar para decidir (grava no servidor: sai da pessoa, do aviso e do decidir dela), e o que fica um dia sem resposta volta para ele dizendo com quem estava (UC-JUNICA-86, ADR 0506).
-- Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
+- Num assunto de partida, a dica do campo é a daquele assunto; Cobrança, Contas e notas e o criado pela pessoa ficam sem dica (UC-JUNICA-57).
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
 - Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-75).
 - Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado (UC-JUNICA-54).
@@ -118,8 +118,8 @@ junto (foi o que aconteceu com Prontos → Artefatos).
   esperam a decisão dele; quem responde por uma área vê o que ela mesma decidiu ou adiou na semana (UC-JUNICA-94).
 - Os assuntos de partida vêm dos módulos que a empresa tem (Cobrança, Produção, Vendas, Contas e notas). Cada
   decisão cai no assunto do módulo dela.
-- Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as
-  perguntas prontas do assunto. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
+- Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e a
+  dica do assunto dentro do campo. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
 - Em Tudo entram as mensagens de hoje dos assuntos; a da pessoa que veio de um assunto leva um selo com o nome dele, e o selo abre o assunto (UC-JUNICA-63).
 - Só o assunto que a pessoa criou tem **Apagar assunto**. Apagar devolve as mensagens para Tudo e apaga a memória
   daquele assunto, depois de confirmar.

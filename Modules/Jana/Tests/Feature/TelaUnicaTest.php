@@ -366,7 +366,7 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
         ->and(AssuntosDaJana::ligada(0))->toBeFalse();
 
     $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
-    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'perguntas' => ['Quem está devendo?'], 'decisoes' => AssuntosDaJana::DECISOES['Cobrança']])
+    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'dica' => null, 'decisoes' => AssuntosDaJana::DECISOES['Cobrança']])
         ->and($props['assuntos'])->toBeInstanceOf(DeferProp::class)
         ->and(array_column(($props['assuntos'])(), 'nome'))->toBe(['Cobrança', 'Vendas', 'Contas e notas']);
 
@@ -481,20 +481,20 @@ it('UC-JUNICA-63 · [T0] em Tudo entram as mensagens de hoje dos assuntos da pes
         ->and($noAssunto->every(fn ($m) => ! array_key_exists('assunto', $m)))->toBeTrue();
 });
 
-it('UC-JUNICA-57 · cada assunto de partida traz as perguntas prontas dele; o criado pela pessoa, nenhuma', function () {
+it('UC-JUNICA-57 · cada assunto de partida traz a dica dele; Cobrança, Contas e notas e o criado pela pessoa, nenhuma', function () {
     $ass = app(AssuntosDaJana::class);
     $daPessoa = $ass->criar(98, 10, 'Instalações');
     $porNome = collect($ass->daPessoa(98, 10))->keyBy('nome');
 
-    expect($ass->daConversa(98, 10, $porNome['Cobrança']['conversa_id'])['perguntas'])->toBe(['Quem está devendo?'])
-        ->and($ass->daConversa(98, 10, $porNome['Vendas']['conversa_id'])['perguntas'])->toBe(['Faça um relatório das vendas do mês'])
-        ->and($ass->daConversa(98, 10, $porNome['Contas e notas']['conversa_id'])['perguntas'])->toBe(['Como está o caixa da semana?'])
-        ->and($ass->daConversa(98, 10, $daPessoa)['perguntas'])->toBe([])
+    expect($ass->daConversa(98, 10, $porNome['Cobrança']['conversa_id'])['dica'])->toBeNull()
+        ->and($ass->daConversa(98, 10, $porNome['Vendas']['conversa_id'])['dica'])->toBe('Faça um relatório das vendas do mês')
+        ->and($ass->daConversa(98, 10, $porNome['Contas e notas']['conversa_id'])['dica'])->toBeNull()
+        ->and($ass->daConversa(98, 10, $daPessoa)['dica'])->toBeNull()
         // Outra pessoa não abre o assunto desta.
         ->and($ass->daConversa(98, 11, $daPessoa))->toBeNull()
-        // Toda pergunta de partida tem um assunto de partida, e nenhuma cita cliente de exemplo.
-        ->and(array_diff(array_keys(AssuntosDaJana::PERGUNTAS), array_keys(AssuntosDaJana::DE_PARTIDA)))->toBe([])
-        ->and(implode(' ', array_merge(...array_values(AssuntosDaJana::PERGUNTAS))))->not->toContain('Bar do Zé');
+        // Toda dica tem um assunto de partida, e nenhuma cita cliente de exemplo.
+        ->and(array_diff(array_keys(AssuntosDaJana::DICAS), array_keys(AssuntosDaJana::DE_PARTIDA)))->toBe([])
+        ->and(implode(' ', AssuntosDaJana::DICAS))->not->toContain('Bar do Zé');
 });
 
 it('UC-JUNICA-59 · cada assunto de partida leva os tipos de decisão dele; o criado pela pessoa, nenhum; recado a uma pessoa só em Tudo', function () {
