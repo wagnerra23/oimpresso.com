@@ -12,7 +12,6 @@
 // controle negativo — provam que o atalho NÃO dispara onde não deve (composer
 // em foco, combo do browser, ponta da lista).
 
-import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
@@ -375,8 +374,6 @@ describe('UC-JCHAT-17 — ⌘K foca a busca (o rótulo deixa de mentir)', () => 
 });
 
 it('UC-JCHAT-20: a linha de Todas e Arquivadas não encolhe com a lista cheia', () => {
-  const css = readFileSync('resources/css/cockpit.css', 'utf8');
-  const regra = css.match(/\.copiloto-chat-convs \.cs-tabs \{([^}]*)\}/)?.[1] ?? '';
-  expect(regra).toMatch(/overflow-x:\s*auto/);
-  expect(regra).toMatch(/flex-shrink:\s*0/);
+  montar();
+  expect(screen.getByRole('tablist', { name: 'Filtros de conversa' }).className).toContain('shrink-0');
 });

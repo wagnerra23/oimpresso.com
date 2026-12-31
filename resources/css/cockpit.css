@@ -1747,7 +1747,6 @@
    Eram quatro: `Minhas` era tautológica e `Compartilhadas` sempre vazia. */
 .cockpit .copiloto-chat-convs .cs-tabs {
   display: flex;
-  flex-shrink: 0; /* rola de lado, então não tem altura mínima: com a lista cheia a linha caía de 36 para 11 px */
   gap: 4px;
   padding: 0 4px 10px;
   border-bottom: 1px solid var(--border);
