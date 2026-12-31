@@ -9,8 +9,10 @@
 // pergunta do cancelamento (só a nota × a venda junto, decisão [W] 2026-10-26).
 
 import { router } from '@inertiajs/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { btnProps } from '../_lib/botao-fiscal';
+import { recusaDaVisita, type Recusa } from '../_lib/recusa-da-nota';
+import RecusaDoRetransmitir from './RecusaDoRetransmitir';
 import { Button } from '@/Components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 
@@ -39,6 +41,8 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cceOpen, setCceOpen] = useState(false);
   const [retransmitOpen, setRetransmitOpen] = useState(false);
+  // Retransmitir recusado antes do envio: a janela troca a pergunta pelo motivo e pelo botão que resolve.
+  const [recusa, setRecusa] = useState<Recusa | null>(null);
   const [motivo, setMotivo] = useState('');
   // R-NFE-044 · decisão [W] 2026-10-26: ao cancelar, perguntar se a venda vai junto.
   const [escopo, setEscopo] = useState<'nota' | 'venda'>('nota');
@@ -71,6 +75,7 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
     setCancelOpen(false);
     setCceOpen(false);
     setRetransmitOpen(false);
+    setRecusa(null);
     setMotivo('');
     setEscopo('nota');
     setTextoCce('');
@@ -124,14 +129,22 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
     setBusy(true);
     router.post(`/fiscal/acoes/nfe/${nota.id}/retransmitir`, {}, {
       preserveScroll: true,
-      onFinish: () => {
-        setBusy(false);
+      preserveState: true,
+      onSuccess: (pagina) => {
+        const recusada = recusaDaVisita(pagina);
+        setRecusa(recusada);
+        if (recusada) return; // a nota segue como estava: a gaveta fica aberta, com o motivo na frente
         setRetransmitOpen(false);
         onClose();
       },
+      onFinish: () => setBusy(false),
     });
   };
 
+  const fecharRecusa = useCallback(() => {
+    setRecusa(null);
+    setRetransmitOpen(false);
+  }, []);
 
   const modais: ReactNode = nota ? (
     <>
@@ -200,7 +213,14 @@ export function useAcoesNota(nota: NotaParaAcao | null, onClose: () => void): Ac
       )}
 
       {/* Modal Retransmitir confirm (PR #6 Wave) */}
-      {retransmitOpen && (
+      {retransmitOpen && recusa && (
+        <RecusaDoRetransmitir
+          titulo={`Retransmitir ${nota.modelo === 65 ? 'NFC-e' : 'NF-e'} ${nota.num}`}
+          recusa={recusa}
+          onFechar={fecharRecusa}
+        />
+      )}
+      {retransmitOpen && !recusa && (
         <div className="fx-drawer-bg" onClick={() => !busy && setRetransmitOpen(false)}>
           <div
             role="dialog"
