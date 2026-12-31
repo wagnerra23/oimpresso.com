@@ -1,5 +1,6 @@
 /** A dica dentro do campo da tela única e o aviso da IA (UC-JUNICA-41), e a dica do assunto (UC-JUNICA-57). Contrato em Pages/Jana/TelaUnica.casos.md. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import axe from 'axe-core';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({ router: { reload: vi.fn() } }));
@@ -53,6 +54,13 @@ describe('UC-JUNICA-41: a dica dentro do campo e o aviso da IA', () => {
     expect(screen.getByText(AVISO)).toBeTruthy();
     // Os chips do Chat da Jana ficam no Chat.
     expect(screen.queryByRole('button', { name: /Quem deve mais/ })).toBeNull();
+  });
+
+  it('UC-JUNICA-41: o campo tem nome próprio, além da dica, para o leitor de tela', async () => {
+    const { container } = render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto />);
+    expect(screen.getByRole('textbox', { name: 'Escreva para a Jana' })).toBe(campo());
+    const r = await axe.run(container, { runOnly: { type: 'rule', values: ['label', 'label-title-only'] } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
   });
 
   it('UC-JUNICA-41: Tab preenche sem enviar; com o campo preenchido, Tab volta a mudar o foco', () => {

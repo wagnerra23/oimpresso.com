@@ -491,6 +491,7 @@ function Composer({ compacto, semResposta = false, mais = [], voz, dica = null }
         // Vazio, uma linha só: a dica comprida corta com reticências em vez de crescer o campo no celular.
         maxRows={compacto && vazio ? 1 : undefined}
         placeholder={semResposta ? 'A Jana não está respondendo agora' : compacto ? (aVista ?? 'Pergunte ou peça algo') : COMPOSER_PLACEHOLDER}
+        aria-label={compacto ? 'Escreva para a Jana' : undefined}
         aria-describedby={aVista ? ID_DA_DICA : undefined}
         onKeyDown={aoTeclar}
         className={

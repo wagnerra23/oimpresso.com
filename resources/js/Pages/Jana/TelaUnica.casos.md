@@ -555,7 +555,7 @@ Status: 🧪 (`tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-41 …`)
 nova, "Como está o caixa da semana?". O Tab preenche o campo com a dica, sem enviar, e o foco fica no campo. O botão
 "Tab" ao lado faz o mesmo; no celular ele diz "Usar". Com o campo já preenchido, sem dica, ou com Shift, Ctrl, Alt ou
 Meta, o Tab segue mudando o foco. Apagar o texto traz a dica de volta. Depois que a pessoa falou nesta conversa, ou com a
-IA fora, não há dica. O leitor de tela anuncia a dica e a tecla. Abaixo do campo, "A Jana é uma IA e pode errar. Confira
+IA fora, não há dica. O campo se chama "Escreva para a Jana" para o leitor de tela, que anuncia também a dica e a tecla. Abaixo do campo, "A Jana é uma IA e pode errar. Confira
 antes de aprovar.", que sai no celular e em tela baixa. O Chat da Jana (`/ia/conversa`) continua com os chips dele.
 Fonte: pedido do [W] em 2026-12-30 ("as dicas pode ficar aqui no tab, como no claude") e protótipo
 `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`dica` e `usaDica`).
