@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\MenuPorRamoController;
 use App\Services\ShellMenuBuilder;
+use App\Support\Shell\PropUmaVez;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -44,7 +45,19 @@ class HandleInertiaRequests extends Middleware
      */
     public function handle(Request $request, \Closure $next)
     {
-        return \App\Support\Shell\MolduraAoLado::cabecalhos($request, parent::handle($request, $next));
+        $resposta = \App\Support\Shell\MolduraAoLado::cabecalhos($request, parent::handle($request, $next));
+        // Tela adiantada pelo menu (UC-SHELL-40): ninguém a viu ainda, então o aviso de "salvo" ou de erro fica para o próximo pedido.
+        if (self::adiantada($request) && $request->hasSession()) {
+            $request->session()->reflash();
+        }
+
+        return $resposta;
+    }
+
+    /** O navegador pediu a tela antes do clique, porque o mouse parou no item do menu. */
+    private static function adiantada(Request $request): bool
+    {
+        return (bool) $request->header('X-Inertia') && $request->prefetch();
     }
 
     /**
@@ -64,7 +77,7 @@ class HandleInertiaRequests extends Middleware
 
         $menus = app(ShellMenuBuilder::class);
 
-        return array_merge(parent::share($request), [
+        $props = array_merge(parent::share($request), [
             // Marca da pele (US-ASSOC-017): 'vivafibro' depois da entrada VivaFibro; senão a do sistema.
             // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller. Em
             // app.vivafibro.com.br a marca vem do endereço (config uniafibro.apps), então sobrevive ao logout.
@@ -147,17 +160,18 @@ class HandleInertiaRequests extends Middleware
                 'slash'   => fn () => $session->get('slash'),
             ],
             'shell' => [
-                // Menu lazy: só computa quando a página precisa
-                'menu'    => fn () => $user ? $menus->build($request) : [],
+                // Menu lazy: só computa quando a página precisa. `menu`, `menu_novo` e `topnavs` só descem de novo
+                // quando mudam (UC-SHELL-39): eram quase todo o peso de cada troca de tela.
+                'menu'    => new PropUmaVez('menu', $request, fn () => $user ? $menus->build($request) : []),
                 // Menu por ramo (ADR 0511): nulo só na empresa que a equipe devolveu ao anterior (ADR 0515). `menu` segue
                 // igual, porque as telas leem abas e permissões dele.
-                'menu_novo' => fn () => $user ? $menus->porRamo($request) : null,
+                'menu_novo' => new PropUmaVez('menu_novo', $request, fn () => $user ? $menus->porRamo($request) : null),
                 // O menu novo está valendo aqui? Só para quem pode trocar (o superadmin, também dentro da conta que ele abriu).
                 'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
                     ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
                     : null,
                 // TopNavs por módulo (ADR arq/0011) — fonte independente da sidebar
-                'topnavs' => fn () => $user ? $menus->buildTopNavs($request) : (object) [],
+                'topnavs' => new PropUmaVez('topnavs', $request, fn () => $user ? $menus->buildTopNavs($request) : (object) []),
                 // Cockpit shell props (ADR UI-0008): business + user formatados pra
                 // AppShellV2 consumir direto via usePage().shell.cockpit. Lazy:
                 // só computa quando a página tem layout Cockpit, não impacta páginas
@@ -274,6 +288,12 @@ class HandleInertiaRequests extends Middleware
             // = o coletor nem é baixado no navegador. Só o mapa tarefa→telas desce.
             'usabilidade' => fn () => $this->usabilidadeShare($request),
         ]);
+
+        if (self::adiantada($request)) {
+            $props['flash'] = array_map(fn () => null, $props['flash']);
+        }
+
+        return $props;
     }
 
     /**

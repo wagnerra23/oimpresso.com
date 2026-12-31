@@ -304,3 +304,17 @@ last_run: "2026-12-31"
 ## UC-SHELL-37 · O número é o que a lista mostra, e abrir não apaga 🧪
 - **Então** o número conta só os avisos que a lista sabe mostrar; a lista vem de 20 em 20, com "Ver mais antigas"; e abrir o sino, o novo ou o das telas antigas, não marca nada como lido. No sino antigo quem marca é "Marcar todas como lidas".
 - **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-37`.
+
+## UC-SHELL-39 · O menu só desce quando muda · `[T0]` 🧪
+- **Dado** que já abri uma tela, **quando** vou para outra e o meu menu continua igual,
+- **Então** a resposta não traz de novo o menu, o menu por ramo nem as abas, e a tela nova os mostra do mesmo jeito. Se mudou a empresa, a pessoa, uma permissão, um módulo ou a contagem de pendentes, a parte que mudou vem inteira no clique seguinte.
+- **Como:** a chave é a impressão do conteúdo que o servidor acabou de montar (`App\Support\Shell\PropUmaVez`). Não há prazo nem lista do que invalida.
+- **Teste:** `tests/Feature/Menu/MenuUmaVezContratoTest.php` e `tests/js/shell-adiantar.test.tsx` — `UC-SHELL-39`.
+- **Regressão que defende:** menu de uma empresa ou permissão antiga ficando na tela por causa de cache.
+
+## UC-SHELL-40 · A tela começa a vir antes do clique 🧪
+- **Quando** o mouse para num item do menu, da trilha ou das abas do lugar (120 ms),
+- **Então** a tela é pedida, uma por vez, e o clique usa o que já veio ou o pedido que já saiu. Vale por 5 segundos e deixa de valer se algo for gravado. Se a pessoa clica num item e logo vai para outro, abre só o último.
+- **E** o mouse não pergunta sobre o que está sem salvar, não mostra erro, não conta como uso da tela e não gasta o aviso de "salvo".
+- **Limite:** a Jana (`/ia`) e o Atendimento (`/atendimento`) gravam ao abrir e só abrem no clique. No toque nada é adiantado. O contador de acessos por rota do servidor conta a tela adiantada.
+- **Teste:** `tests/js/shell-adiantar.test.tsx` e `tests/Feature/Menu/MenuUmaVezContratoTest.php` — `UC-SHELL-40`.

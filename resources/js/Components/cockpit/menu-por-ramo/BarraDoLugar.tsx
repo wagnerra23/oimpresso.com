@@ -2,7 +2,7 @@
 import type * as React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/Lib/utils';
-import { linkDoClique, navegarNoShell } from '@/Lib/navegar-no-shell';
+import { aoPassarNoShell, aoSairDoShell, linkDoClique, navegarNoShell } from '@/Lib/navegar-no-shell';
 import { Inline } from '@/Components/layout';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { AbasDoShell, SEM_ABAS_NO_SHELL, quantasCabem, repartir, type OndeEstou } from './menu';
@@ -64,7 +64,7 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
   return (
     // Os links seguem `<a href>`; o clique simples troca só a página filha, uma vez: a primeira linha pelo `aoAbrir`, a segunda aqui.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegação: quem recebe o clique (e o Enter) é o link
-    <div className="cockpit-lugar border-b border-border bg-background px-4 md:px-6" data-contract="barra-do-lugar" onClick={abrirNoClique}>
+    <div className="cockpit-lugar border-b border-border bg-background px-4 md:px-6" data-contract="barra-do-lugar" onClick={abrirNoClique} onPointerOver={aoPassarNoShell} onPointerLeave={aoSairDoShell}>
       <nav ref={barra} aria-label={`Telas de ${lugar.nome}`} className="relative">
         <div ref={regua} aria-hidden="true" className="pointer-events-none invisible absolute h-0 overflow-hidden whitespace-nowrap text-[13px] font-semibold">
           {ordem.map((t) => <span key={t.href} className={cn('inline-block px-[15px]', numeros[t.href] != null && 'pr-[45px]')}>{t.nome}</span>)}

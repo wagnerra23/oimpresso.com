@@ -72,7 +72,7 @@ export default function SincronizarLoja({ pode, ultimas }: { pode: PodeSincroniz
     // Sair pelo menu não recarrega a página, então o `beforeunload` não dispara: pergunta aqui.
     const soltar = router.on('before', (evento) => {
       const visita = evento.detail.visit;
-      if (visita.method !== 'get' || visita.only.length > 0) return;
+      if (visita.method !== 'get' || visita.prefetch || visita.only.length > 0) return;
       if (!window.confirm('A sincronização ainda está rodando. Sair mesmo assim?')) evento.preventDefault();
     });
     return () => {

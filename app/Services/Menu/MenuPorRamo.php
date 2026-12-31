@@ -35,6 +35,9 @@ final class MenuPorRamo
     /** @var array<string, true> endereço de `junto` que já tem lugar */
     private array $mostradas = [];
 
+    /** @var array<string, bool> exigência já conferida nesta montagem: a mesma guarda várias telas */
+    private array $conferidas = [];
+
     private User $pessoa;
 
     private int $empresa;
@@ -66,6 +69,7 @@ final class MenuPorRamo
         $this->empresa = $empresa;
         $this->lugarDoItem = [];
         $this->mostradas = [];
+        $this->conferidas = [];
         if ($espaco !== null) {
             // O menu do espaço tem tela própria que o módulo não publica (o Início da associação); a prova dela já foi feita lá.
             $bruto = [...$bruto, ...$hoje];
@@ -199,7 +203,7 @@ final class MenuPorRamo
     private function passa(array $pede): bool
     {
         foreach ($pede as $p) {
-            $ok = match (true) {
+            $ok = $this->conferidas[$p] ??= match (true) {
                 $p === 'administrador' => $this->pessoa->hasRole('Admin#'.$this->empresa),
                 str_starts_with($p, 'funcao:') => $this->funcaoLigada(substr($p, 7)),
                 str_starts_with($p, 'chave:') => $this->flags->isOn(substr($p, 6), ['business_id' => $this->empresa]),

@@ -31,7 +31,7 @@ export function useAvisoAlteracoes(sujo: boolean) {
     window.addEventListener('beforeunload', aoFechar);
     const remover = router.on('before', (evento) => {
       const visita = evento.detail.visit;
-      if (String(visita.method).toLowerCase() !== 'get') return;
+      if (String(visita.method).toLowerCase() !== 'get' || visita.prefetch) return;
       if (!sujoRef.current || liberadoRef.current) return;
       if (!window.confirm(TEXTO_SAIR_SEM_SALVAR)) {
         evento.preventDefault();

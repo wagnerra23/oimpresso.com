@@ -16,6 +16,7 @@
 // Só é carregado (import dinâmico em app.tsx) quando o servidor diz
 // `usabilidade.ligada` (config usabilidade.telemetria.ligada).
 
+import { ehAdiantamento } from '@/Lib/navegar-no-shell';
 import { REGRAS_DAS_TAREFAS, type RegraTarefa } from './tarefas';
 
 export const VERSAO_COLETOR = 1;
@@ -52,6 +53,8 @@ type Tentativa = {
 };
 
 type Desligar = () => void;
+
+type VisitaDoEvento = { method?: string; url?: unknown; prefetch?: boolean; async?: boolean; showProgress?: boolean; only?: string[] };
 
 /** Subconjunto do router do Inertia que o coletor usa (injetável no teste). */
 export type RouterLike = {
@@ -261,8 +264,9 @@ export function iniciarColetaUsabilidade(dep: Dependencias): Desligar {
   // ── Inertia ────────────────────────────────────────────────────────────
   desligar.push(
     dep.router.on('start', seguro((e: CustomEvent) => {
+      const visita = (e.detail as { visit?: VisitaDoEvento })?.visit;
+      if (ehAdiantamento(visita)) return; // o mouse parou no menu: não é uma visita da pessoa
       emVoo = true;
-      const visita = (e.detail as { visit?: { method?: string; url?: unknown } })?.visit;
       const metodo = String(visita?.method ?? 'get').toLowerCase();
       if (tentativa && metodo !== 'get' && tentativa.regra.conclui.test(caminho(visita?.url))) {
         submitPendente = true;
@@ -295,7 +299,8 @@ export function iniciarColetaUsabilidade(dep: Dependencias): Desligar {
     })),
   );
   desligar.push(
-    dep.router.on('finish', seguro(() => {
+    dep.router.on('finish', seguro((e: CustomEvent) => {
+      if (ehAdiantamento((e?.detail as { visit?: VisitaDoEvento } | undefined)?.visit)) return;
       emVoo = false;
       submitPendente = false;
       avaliarTela();

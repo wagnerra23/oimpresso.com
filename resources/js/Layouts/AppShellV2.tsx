@@ -86,7 +86,7 @@ const TOPNAV_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 import { useAutoModuleNav } from '@/Hooks/usePageProps';
-import { aoClicarNoShell, telaAbriuNoShell } from '@/Lib/navegar-no-shell';
+import { aoClicarNoShell, aoPassarNoShell, aoSairDoShell, telaAbriuNoShell } from '@/Lib/navegar-no-shell';
 import { avisarQueAtualizou } from '@/Lib/tela-ao-lado';
 import CommandPalette from '@/Components/CommandPalette';
 import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
@@ -725,7 +725,7 @@ export default function AppShellV2({
           /* Os links seguem `<a href>` (abrir em nova aba, sem JS); o clique simples troca só a
              página filha (UC-SHELL-10). */
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegação: quem recebe o clique (e o Enter) é o link
-          <aside className={`sb${renderSidebarMode === 'rail' ? ' sb--rail' : ''}`} data-contract="sb-modos" onClick={aoClicarNoShell}>
+          <aside className={`sb${renderSidebarMode === 'rail' ? ' sb--rail' : ''}`} data-contract="sb-modos" onClick={aoClicarNoShell} onPointerOver={aoPassarNoShell} onPointerLeave={aoSairDoShell}>
             {/* Sino (UC-SHELL-35) ao lado do nome da empresa; na barra recolhida, logo abaixo dele.
                 No celular com o menu por ramo ele fica na barra fixa do alto, não aqui. */}
             <div className="sb-top" data-contract="sb-topo" style={renderSidebarMode === 'rail' ? { gap: 6 } : { display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -825,7 +825,7 @@ export default function AppShellV2({
              visual no dashboard Clarity. Forms/listagens com dados de
              cliente seguem mascarados pelo mask-all default. */
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegação: quem recebe o clique (e o Enter) é o link
-          <header className="topbar" data-clarity-unmask="True" onClick={aoClicarNoShell}>
+          <header className="topbar" data-clarity-unmask="True" onClick={aoClicarNoShell} onPointerOver={aoPassarNoShell} onPointerLeave={aoSairDoShell}>
             <div className="bc">
               {crumb.map((part, i) => (
                 <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
