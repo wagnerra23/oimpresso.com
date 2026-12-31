@@ -75,7 +75,7 @@ test('consertos', async ({ page }) => {
 });
 test('alinhamento e outros ramos', async ({ page }) => {
   await page.setViewportSize(PC);
-  for (const [n, r] of [['compras', '/compras'], ['financeiro', '/financeiro/unificado'], ['fiscal', '/fiscal'], ['manifestacao', '/fiscal/dfe'], ['apoio', '/units'], ['conector', '/connector/api'], ['regras-de-compra', '/suprimentos/regras']]) { await abrir(page, PLATAFORMA, r); await foto(page, `alinha-${n}`); }
+  for (const [n, r] of [['compras', '/compras'], ['financeiro', '/financeiro/unificado'], ['fiscal', '/fiscal'], ['manifestacao', '/fiscal/dfe'], ['apoio', '/units'], ['conector', '/connector/client'], ['regras-de-compra', '/suprimentos/regras']]) { await abrir(page, PLATAFORMA, r); await foto(page, `alinha-${n}`); }
   for (const [n, quem, r] of [['grafica', 301, '/comunicacao-visual'], ['oficina', 302, '/oficina-auto/ordens-servico/board'], ['clinica', 304, '/clinica'], ['associacao', 97, '/associacoes/inicio']] as Array<[string, number, string]>) {
     await page.setViewportSize(PC); await abrir(page, quem, r); await foto(page, `ramo-${n}`);
     await page.setViewportSize(CEL); await abrir(page, quem, r); await foto(page, `ramo-${n}-cel`);

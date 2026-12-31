@@ -188,7 +188,7 @@ last_run: "2026-12-31"
 
 ## UC-SHELL-21 · Tela antiga abre a atual 🧪
 - **Aceite:** Dado uma empresa no menu por ramo · Quando abro uma tela antiga ou repetida · Então vou para a atual, com a consulta do
-  endereço · E quem não tem a atual no menu, ou pede `?classico=1`, fica na antiga · E na empresa devolvida ao menu anterior nada redireciona · E a
+  endereço · E quem não tem a atual no menu, ou pede a clássica (`?classico=1` ou `?legacy=1`), fica na antiga · E na empresa devolvida ao menu anterior nada redireciona · E a
   lista de artigos do Essenciais, que saiu do menu, abre a `/kb`.
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-21`.
 

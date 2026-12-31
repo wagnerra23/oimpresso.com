@@ -429,9 +429,23 @@ it('UC-SHELL-26 · o título da tela antiga sobe para a faixa com o nome da aba,
   tituloNaFaixa({ title: 'Configurações', suffix: ' · Impostos' });
   const naFaixa = document.querySelector('.cabecalho-antigo h1')!;
   expect(naFaixa.textContent).toBe('Configurações · Impostos ?');
+  expect(naFaixa.querySelector('.sai-no-celular')).toBeNull();
   expect(document.querySelectorAll('#ajuda')).toHaveLength(1);
   expect(document.querySelector('.content-header')!.className).toContain('secao-sem-titulo');
   expect(document.querySelector('.content-header h1.visible-print-block')?.textContent).toContain('Impostos');
+  document.body.innerHTML = '';
+});
+
+it('UC-SHELL-26 · na tela antiga, o nome que não cabe no celular fica só com a aba', async () => {
+  document.body.innerHTML = '<div class="cabecalho-antigo"><div><div></div></div></div><section class="content-header"><h1>Descontos</h1></section>';
+  const { tituloNaFaixa } = await import('@/Components/cockpit/menu-por-ramo/titulo-na-faixa');
+  tituloNaFaixa({ title: 'Promoções e fidelidade', suffix: ' · Descontos' });
+  const naFaixa = document.querySelector('.titulo-na-faixa')!;
+  expect(naFaixa.textContent?.trim()).toBe('Promoções e fidelidade · Descontos');
+  expect(naFaixa.querySelector('.sai-no-celular')?.textContent).toBe('Promoções e fidelidade · ');
+  expect(naFaixa.querySelector('.aba-do-titulo')?.textContent).toBe('Descontos');
+  // No papel sai o nome inteiro.
+  expect(document.querySelector('.visible-print-block.titulo-na-faixa')).toBeNull();
   document.body.innerHTML = '';
 });
 

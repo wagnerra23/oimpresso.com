@@ -232,7 +232,8 @@ final class MenuPorRamo
         $enderecos = function (array $chaves): array {
             $saida = [];
             foreach ($chaves as $chave) {
-                foreach ((array) config("menu_novo.lugares.{$chave}.telas") as $t) {
+                // Quem cria sem poder listar (a OS, por exemplo) só tem a ação, e ela também abre o ramo.
+                foreach ([...(array) config("menu_novo.lugares.{$chave}.telas"), ...(array) config("menu_novo.lugares.{$chave}.acoes")] as $t) {
                     foreach ([$t, ...($t['dentro'] ?? [])] as $x) {
                         if ($x[1] !== null) {
                             $saida[$x[1]] = $x;
@@ -388,7 +389,8 @@ final class MenuPorRamo
                 continue;
             }
             if ($telas === []) {
-                continue;
+                // O item do módulo só tem o botão de criar: sem isto ele sumia inteiro.
+                [$telas, $acoes] = [$acoes, []];
             }
             $partes = explode('/', trim((string) preg_replace('/[?#].*$/', '', $telas[0]['href']), '/'));
             $trecho = isset($partes[1], $sobras["{$partes[0]}/{$partes[1]}"]) ? "{$partes[0]}/{$partes[1]}" : $partes[0];

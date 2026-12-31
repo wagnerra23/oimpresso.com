@@ -592,7 +592,7 @@ return [
                 ['Vendas por produto', '/reports/product-sell-report', 'tambem' => ['/reports/product-sell-report-with-purchase', '/reports/product-sell-grouped-report', '/reports/product-sell-grouped-by']],
                 ['Vendedores', '/reports/sales-representative-report', 'busca' => ['vendas por vendedor', 'comissão']],
                 ['Mesas', '/reports/table-report'],
-                ['Atendentes', '/reports/service-staff-report'],
+                ['Atendentes', '/reports/service-staff-report', 'tambem' => ['/reports/service-staff-line-orders']],
             ]],
             ['Estoque', null, 'dentro' => [
                 ['Saldo', '/reports/stock-report', 'busca' => ['posição de estoque', 'estoque']],

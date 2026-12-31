@@ -112,6 +112,9 @@ export interface TituloDaTela {
   suffix?: string;
 }
 
+/** No celular, o nome comprido quebraria em duas linhas: fica só a tela, porque o lugar está na faixa de abas logo acima. */
+export const CABE_NO_CELULAR = 30;
+
 /**
  * Título pelo menu: "Banco · Contas bancárias". Um nome que já diz o outro fica sozinho ("Caixa do turno", "Clientes").
  * Nulo quando a página é uma tela de dentro da aba: a venda 123 não se chama "Todas as vendas".

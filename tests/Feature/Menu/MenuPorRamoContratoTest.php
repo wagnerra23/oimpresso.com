@@ -292,6 +292,26 @@ it('UC-SHELL-20 · o que o menu de hoje mostra a quem a rota barra não entra no
     ['job_sheet.view_all', '/pos/create?sub_type=repair', 'repair.create'],
 ]);
 
+it('UC-SHELL-20 · quem pode criar e não pode ver a lista segue com o botão de criar, em toda área', function () {
+    $acoes = collect(config('menu_novo.lugares'))->flatMap(fn (array $l) => array_map(fn (array $a) => [$l, $a], $l['acoes'] ?? []));
+    expect($acoes)->not->toBeEmpty();
+    foreach ($acoes as [$lugar, $acao]) {
+        // Como o módulo publica: o item abre a lista (que a rota barra) e o botão dele cria.
+        $publica = (string) (((array) ($acao['junto'] ?? []))[0] ?? $acao['prova'] ?? $acao[1]);
+        $hoje = [['label' => 'Módulo', 'href' => $lugar['telas'][0][1] ?? '#', 'group' => 'operar', 'primary' => ['label' => $acao[0], 'href' => $publica]]];
+        $permissoes = array_map(fn (string $p) => explode('|', $p)[0], (array) ($acao['pede'] ?? []));
+        expect(ramoEnderecosDoNovo(ramoMontar($this, ramoEntrar($this, $permissoes), $hoje)))->toHaveKey($acao[1]);
+    }
+    // Módulo que a config não lista e só publica o botão.
+    $so = ramoMontar($this, ramoEntrar($this, []), [['label' => 'Avulso', 'href' => '#', 'group' => 'operar', 'primary' => ['label' => 'Novo avulso', 'href' => '/avulso/novo']]]);
+    expect(ramoEnderecosDoNovo($so))->toHaveKey('/avulso/novo');
+
+    $os = ramoMontar($this, ramoEntrar($this, ['oficinaauto.access', 'oficinaauto.service_order.create']), [['label' => 'Oficina Auto', 'href' => '/oficina-auto/ordens-servico/board', 'group' => 'vender',
+        'primary' => ['label' => 'Nova OS', 'href' => '/oficina-auto/ordens-servico/create'], 'ghosts' => [['label' => 'Ordens de serviço', 'href' => '/oficina-auto/ordens-servico']]]]);
+    expect(ramoEnderecosDoNovo($os))->toBe(['/oficina-auto/ordens-servico/create' => ['os_da_oficina']])
+        ->and($os['grupos'][0]['lugares'][0]['nome'])->toBe('Nova OS');
+});
+
 it('UC-SHELL-38 · na faixa da Jana não há configuração nem decisão, e a busca ainda acha essas telas', function () {
     $pessoa = ramoEntrar($this);
     $lugares = collect(ramoShell()['menu_novo']['topo'])->keyBy('chave');
@@ -409,6 +429,29 @@ it('UC-SHELL-21 · tela antiga abre a atual, guardando a consulta; na empresa de
     expect($this->get('/warranties', ['X-Requested-With' => 'XMLHttpRequest'])->isRedirection())->toBeFalse();
     $volta = $this->get('/warranties?classico=1');
     expect((string) $volta->headers->get('Location'))->not->toContain('/units');
+});
+
+it('UC-SHELL-21 · link que pede a tela clássica chega nela, com qualquer um dos dois nomes que as telas usam', function () {
+    ramoEntrar($this);
+    // Contas de pagamento: depositar, transferir e cadastrar ainda moram na clássica.
+    $this->get('/account/account')->assertRedirect('/financeiro/contas-bancarias');
+    $this->get('/account/account?legacy=1')->assertOk()->assertViewIs('account.index');
+
+    $porta = app(\App\Http\Middleware\TelaAntigaAbreAAtual::class);
+    foreach (array_keys(config('menu_novo.antigas')) as $antiga) {
+        foreach (['classico=1', 'legacy=1', 'classico'] as $pedido) {
+            $resposta = $porta->handle(\Illuminate\Http\Request::create("{$antiga}?{$pedido}"), fn () => response('<html>antiga</html>'));
+            expect($resposta->getStatusCode())->toBe(200, "{$antiga}?{$pedido}");
+        }
+    }
+    // Um terceiro nome criado numa tela cairia na atual sem aviso: aqui ele aparece.
+    $links = (string) shell_exec('grep -rhoE '.escapeshellarg('"(/[a-z0-9/_-]+)\?[a-z_]+=1"').' --include=*.tsx '.escapeshellarg(resource_path('js/Pages')).' '.implode(' ', array_map('escapeshellarg', glob(base_path('Modules/*/Resources/js')) ?: [])));
+    foreach (array_filter(explode("\n", $links)) as $link) {
+        [$caminho, $nome] = explode('?', trim($link, '"'));
+        if (isset(config('menu_novo.antigas')[$caminho])) {
+            expect(substr($nome, 0, -2))->toBeIn(['classico', 'legacy'], $link);
+        }
+    }
 });
 
 it('UC-SHELL-21 · o aviso de "salvo" ou de erro atravessa a tela antiga e aparece na atual', function (array $aviso, string $onde) {

@@ -47,8 +47,8 @@ o menu anterior a um clique em cada navegador (itens 4 e 5). Dois menus conviven
 ## Consequências
 
 - Quem estava no menu anterior passa ao novo na próxima página que abrir, sem entrar de novo.
-- A tela antiga ou repetida abre a atual (item 6 da 0511) agora em toda empresa, só para quem tem a atual no menu. `?classico=1` ainda
-  abre a antiga.
+- A tela antiga ou repetida abre a atual (item 6 da 0511) agora em toda empresa, só para quem tem a atual no menu. O link que
+  pede a tela clássica (`?classico=1` ou `?legacy=1`) ainda abre a antiga.
 - O menu anterior continua no código para três casos: a empresa que a equipe devolveu, o portal da marca, que tem recorte próprio, e a
   tela antiga em que o arquivo do menu novo não carregar.
 - `/suprimentos/regras`, que a 0511 deixou fora, entra em Super Admin, só para o superadmin. `/kb/graph` segue fora: mostra dado de exemplo.

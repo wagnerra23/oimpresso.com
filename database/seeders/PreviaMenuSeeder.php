@@ -100,7 +100,7 @@ class PreviaMenuSeeder extends VisregEspacoAssociacaoSeeder
         }
         $pessoas = [];
         foreach ([['customer', 'Cliente de Balcão', 1], ['customer', 'Ana Fictícia', 0], ['customer', 'Bruna Fictícia', 0], ['customer', 'Carla Fictícia', 0], ['supplier', 'Confecção Fictícia', 0]] as $i => [$tipo, $nome, $padrao]) {
-            $pessoas[] = DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => $tipo, 'name' => $nome, 'contact_id' => 'LJ-'.($i + 1), 'mobile' => '', 'created_by' => $biz, 'is_default' => $padrao, 'is_customer' => $tipo === 'customer' ? 1 : 0] + $agora);
+            $pessoas[] = DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => $tipo, 'name' => $nome, 'contact_id' => 'LJ-'.($i + 1), 'mobile' => '', 'created_by' => $biz, 'is_default' => $padrao, 'is_supplier' => $tipo === 'supplier' ? 1 : 0, 'is_customer' => $tipo === 'customer' ? 1 : 0] + $agora);
         }
         foreach ([[1, 0, 1], [2, 4, 2], [3, 9, 1], [1, 12, 1], [2, 7, 1]] as $i => [$quem, $peca, $qtd]) {
             [$prod, $v, $preco] = $pecas[$peca];
