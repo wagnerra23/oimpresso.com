@@ -102,7 +102,7 @@ Pedido de [W] em 2026-12-31: "leva os números do Painel para a Visão geral".
 | Data | Versão | Mudança |
 |---|---|---|
 | 2026-12-31 | 2.1.1 | Venda sem nada a receber sai de Vencimentos de venda e de Pendências (UC-DASH-26). |
-| 2026-12-31 | 2.1.1 | Trocar a loja ou o período recarrega também a variação, os gráficos e as pendências, e um filtro não apaga o outro (UC-DASH-27). |
+| 2026-12-31 | 2.1.1 | Trocar a loja ou o período recarrega também a variação, os gráficos e as pendências, e um filtro não apaga o outro (UC-DASH-27). O seletor de loja mostra a loja da URL (UC-DASH-28). |
 | 2026-12-31 | 2.1.0 | Os números do Painel da Jana entram na Visão geral (US-DASH-007). |
 | 2026-08-28 | 2.0.0 | **Blade legado removido** ([W]: "a versão blade vai ter que sumir"). Saem `index.blade.php` (1.436 ln), 8 partials órfãos, `public/js/home.js` + `dist/js/home.js`, `indexLegacy()`, `__chartOptions()`, ramo `?legacy=1` e o banner. Preservados: 4 endpoints AJAX, `/calendar`, customer redirect, os 2 modais de `views/home/`, e Highcharts/`vendor.js` (5 consumidores PHP). |
 | 2026-05-21 | 1.0.0 | Ressuscitar módulo + US-DASH-001 Soft wrapper Inertia entregue (PR #1297). Charts e widgets pluggable preservados via `?legacy=1`. |

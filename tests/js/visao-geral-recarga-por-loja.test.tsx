@@ -1,4 +1,4 @@
-// UC-DASH-27 — trocar a loja ou o período na Visão geral troca TODOS os números que dependem deles.
+// UC-DASH-27 e UC-DASH-28 — trocar a loja ou o período na Visão geral troca TODOS os números que dependem deles.
 // O roteador, a recarga parcial e o `<Deferred>` são os de verdade. Só a rede é falsa: ela responde como o Laravel,
 // devolvendo apenas as props pedidas no cabeçalho, com um número diferente por loja e por período. Prop que a tela
 // esquece de pedir continua com o número antigo, e o teste fica vermelho.
@@ -168,5 +168,18 @@ describe('Visão geral · troca de loja e de período', () => {
 
     await responder();
     await waitFor(() => expect(carregando()).toEqual([]));
+  });
+
+  it('UC-DASH-28 · aberta por um endereço com loja, o seletor mostra essa loja, e dá para voltar a todas', async () => {
+    const seletor = screen.getByLabelText<HTMLSelectElement>('Loja');
+    expect(seletor.value).toBe('1');
+
+    fireEvent.change(seletor, { target: { value: '' } });
+    expect(seletor.value).toBe('');
+    await responder();
+
+    await waitFor(() => expect(numeros()).toEqual(daLoja(0, 5)));
+    expect(pedidos[0]!.url.searchParams.has('location_id')).toBe(false);
+    expect(seletor.value).toBe('');
   });
 });

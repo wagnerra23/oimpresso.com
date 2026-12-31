@@ -30,7 +30,7 @@ import AnalisesPainel, { type Analises } from './_components/AnalisesPainel';
 import GradesPainel, { type Aba, type LinhaDaGrade } from './_components/GradesPainel';
 import { hrefDaAba, type Filtros } from './_components/abaHref';
 import { Deferred, router } from '@inertiajs/react';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 
 interface Totals {
   total_sell: number;
@@ -239,8 +239,15 @@ function HomeIndex({
     location_id: parametros.get('location_id'),
   };
 
+  // O seletor segue a URL, que é quem o servidor usa: ao abrir por link, recarregar ou trocar de aba, ele mostra a
+  // loja dos números. O estado local só adianta a escolha enquanto a resposta não chega.
+  const lojaDaUrl = filtrosDaTela.location_id ?? '';
+  const [loja, setLoja] = useState(lojaDaUrl);
+  useEffect(() => setLoja(lojaDaUrl), [lojaDaUrl]);
+
   const trocaLoja = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value;
+    setLoja(id);
     router.visit(window.location.pathname, {
       data: {
         ...(id ? { location_id: id } : {}),
@@ -296,7 +303,7 @@ function HomeIndex({
               <select
                 id="dashboard_location"
                 onChange={trocaLoja}
-                defaultValue=""
+                value={loja}
                 className="h-9 rounded-lg border border-border bg-card px-3 text-[13px] text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
               >
                 <option value="">Todas as lojas</option>
