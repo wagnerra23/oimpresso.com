@@ -754,11 +754,6 @@ export default function AppShellV2({
                 <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
               )}
             </nav>
-            {/* "Reclamar ou sugerir" fixo no pé da barra (ADR 0105, UC-SHELL-05): o flutuante
-                no canto inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11). */}
-            <div style={{ padding: '4px 8px' }} data-contract="sb-reclamar">
-              <ReclamarOuSugerir variante="sidebar" compacto={renderSidebarMode === 'rail'} />
-            </div>
             <SidebarFooter
               nome={user.nome}
               email={user.email}
@@ -768,7 +763,9 @@ export default function AppShellV2({
               userMenuItems={userMenuItems}
               vibe={vibe}
               onVibe={setVibe}
-              recolhido={renderSidebarMode === 'rail'}
+              // "Reclamar ou sugerir" no rodapé (ADR 0105, UC-SHELL-05): o flutuante no canto
+              // inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11).
+              acoes={<ReclamarOuSugerir />}
               menuPorRamo={chaveDoMenu}
             />
             {/* Alça collapse/expand na borda direita — espelha .sb-collapse-handle

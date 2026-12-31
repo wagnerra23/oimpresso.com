@@ -414,9 +414,11 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
 }
 
 /* Rodapé usuário */
+/* Compacto, uma linha só ([W] 2026-12-31): nome, megafone e anel de uso. */
 .sb-user{
   border-top: 1px solid var(--sb-border);
-  padding: 10px;
+  padding: 6px 12px 6px 8px;
+  display: flex; align-items: center; gap: 4px;
   position: relative;
 }
 .sb-user-btn{
@@ -434,13 +436,13 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
   font: inherit;
 }
 .sb-user-btn:hover{ background: var(--sb-hover); }
-.sb-user-btn{ padding: 9px 10px; gap: 10px; }
+.sb-user-btn{ padding: 4px 6px; gap: 8px; flex: 1 1 auto; min-width: 0; }
 .sb-user-btn .avatar{
-  width: 32px; height: 32px;
+  width: 24px; height: 24px;
   border-radius: 50%;
   background: linear-gradient(135deg, oklch(0.65 0.12 30), oklch(0.55 0.15 10));
   color: #fff;
-  font-size: 11.5px;
+  font-size: 10px;
   font-weight: 700;
   display: grid; place-items: center;
   flex: 0 0 auto;
@@ -450,9 +452,9 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
   content: "";
   position: absolute;
   right: -1px; bottom: -1px;
-  width: 9px; height: 9px;
+  width: 6px; height: 6px;
   background: oklch(0.72 0.18 145);
-  border: 2px solid var(--sb-bg);
+  border: 1.5px solid var(--sb-bg);
   border-radius: 50%;
 }
 .sb-user-btn .who{ flex: 1 1 auto; min-width: 0; text-align: left; }
