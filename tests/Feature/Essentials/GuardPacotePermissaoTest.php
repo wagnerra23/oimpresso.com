@@ -117,7 +117,8 @@ it('UC-ETODO-06 · com a permissão, criar, editar e excluir passam (controle po
 });
 
 it('UC-ETDC-05 · o Calendário leva à tela de criar tarefa, só para quem pode criar', function () {
-    $link = 'href="'.url('/essentials/todo/create').'"';
+    // Com o espaço antes: o cabeçalho tem um atalho com `data-href` para o mesmo endereço, e não é ele que se mede.
+    $link = ' href="'.url('/essentials/todo/create').'"';
     $this->withoutVite();
 
     gppEntrar($this, $this->usuarioComPermissoes(['essentials.add_todos'], $this->tenant));
@@ -128,6 +129,8 @@ it('UC-ETDC-05 · o Calendário leva à tela de criar tarefa, só para quem pode
 });
 
 it('UC-ETDS-07 · [T0] a tarefa no Calendário abre ela mesma, e a de outra empresa não aparece', function () {
+    // O calendário só consulta módulo instalado; o banco do CI nasce sem essa marca.
+    DB::table('system')->updateOrInsert(['key' => 'essentials_version'], ['value' => '1']);
     $eu = $this->usuarioComPermissoes([], $this->tenant);
     $minha = gppTarefa($this->biz, $eu->id);
     $alheia = gppTarefa((int) $this->alheio->id, $eu->id);
