@@ -456,13 +456,14 @@ export default function DecisaoNaConversa({
   /** A decisão tocada na lista de assuntos (UC-JUNICA-89): vem antes da fila, até a próxima mensagem. */
   escolhida?: { id: number; vez: number } | null;
   /** Os do canal Chamados que esperam o dono da plataforma (UC-JUNICA-100). */
-  chamados?: { quantos: number; abrir: () => void };
+  chamados?: { quantos: number; /** O rascunho da semana espera o sim (UC-VOZ-45). */ novidade?: boolean; abrir: () => void };
 }) {
   const hoje = dono.propostas.filter(ehDeHoje);
   const depois = dono.propostas.filter((c) => !ehDeHoje(c));
   // A frase de abertura não muda enquanto a pessoa decide.
   const [inicio] = useState(() => ({ oi: saudacao(), frase: abertura(hoje.length, depois.length), nada: hoje.length + depois.length === 0 }));
   const quantosChamados = chamados?.quantos ?? 0;
+  const noCanal = [quantosChamados > 0 && fraseDosChamados(quantosChamados), chamados?.novidade && 'As novidades da semana esperam o seu sim.'].filter(Boolean).join(' ');
   const [verDepois, setVerDepois] = useState(false);
   const [abertaEm, setAbertaEm] = useState(0);
   // O último sim desta visita: a conversa diz o que a Jana aprendeu até a próxima mensagem.
@@ -484,12 +485,12 @@ export default function DecisaoNaConversa({
       {comAbertura && enviadas === 0 && (
         <Fala>
           <p>
-            {inicio.oi} {inicio.nada && quantosChamados > 0 ? fraseDosChamados(quantosChamados) : inicio.frase}
+            {inicio.oi} {inicio.nada && noCanal ? noCanal : inicio.frase}
           </p>
-          {!inicio.nada && quantosChamados > 0 && <p>{fraseDosChamados(quantosChamados)}</p>}
-          {quantosChamados > 0 && (
+          {!inicio.nada && noCanal && <p>{noCanal}</p>}
+          {noCanal && (
             <Button size="sm" variant="outline" className="self-start" onClick={chamados?.abrir}>
-              {quantosChamados === 1 ? 'Ver o chamado' : 'Ver os chamados'}
+              {quantosChamados === 0 ? 'Ver as novidades' : quantosChamados === 1 ? 'Ver o chamado' : 'Ver os chamados'}
             </Button>
           )}
           {/* -mt-1: 4px da fala até o resumo, como `.resumo{margin-top:4px}` do protótipo (a `Fala` separa por 8px). */}

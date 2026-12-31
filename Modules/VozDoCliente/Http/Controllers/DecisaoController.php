@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\VozDoCliente\Http\Controllers;
 
+use App\Contracts\Tarefas\AvisoDoSistema;
 use App\User;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -12,8 +13,8 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Entities\Mcp\McpTaskEvent;
+use Modules\Jana\Services\TaskRegistry\CorrecaoNoAr;
 use Modules\VozDoCliente\Entities\Sinal;
-use Modules\VozDoCliente\Services\CorrecaoNoAr;
 use Modules\VozDoCliente\Services\TriarChamado;
 
 /**
@@ -27,9 +28,9 @@ use Modules\VozDoCliente\Services\TriarChamado;
 class DecisaoController extends Controller
 {
     /** Campos da entrega que o cartão mostra. */
-    private const ENTREGA = ['causa', 'mudanca', 'testes', 'risco', 'link'];
+    private const ENTREGA = ['causa', 'mudanca', 'testes', 'risco', 'link', 'novidade'];
 
-    public function index(): JsonResponse
+    public function index(AvisoDoSistema $novidades): JsonResponse
     {
         $this->soODono();
 
@@ -71,7 +72,7 @@ class DecisaoController extends Controller
                 'resposta' => is_string($entrega['resposta'] ?? null) && trim($entrega['resposta']) !== ''
                     ? mb_substr(trim($entrega['resposta']), 0, 500) : TriarChamado::RESPOSTA_PADRAO,
             ];
-        })->values()]);
+        })->values(), 'novidade' => $novidades->esperandoODono()]);
     }
 
     public function decidir(Request $request, int $id, TriarChamado $triagem): JsonResponse

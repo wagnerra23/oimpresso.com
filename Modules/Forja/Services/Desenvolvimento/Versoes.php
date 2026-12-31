@@ -11,6 +11,7 @@ use DomainException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\CorrecaoNoAr;
 use Modules\Jana\Services\TaskRegistry\PessoaDaTarefa;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
@@ -202,7 +203,19 @@ final class Versoes implements LiberacaoPorEtapas
      */
     public function registrarSozinha(string $produto, string $commit, CarbonImmutable $quando): ?int
     {
-        return DB::transaction(function () use ($produto, $commit, $quando): ?int {
+        // Com o PR dito na entrega, quem manda é o que está no ar: a tarefa aprovada antes da publicação
+        // entra na versão em que a correção subiu, e não na que saiu logo depois do sim.
+        // Conta desde a primeira versão, para não levar o passado todo.
+        if (DB::table('forja_dev_versoes')->where('produto', $produto)->where('commit_sha', $commit)->exists()) {
+            return null;
+        }
+        $desde = DB::table('forja_dev_versoes')->where('produto', $produto)->min('publicada_em');
+        $comPr = $desde === null ? collect() : McpTask::where('status', 'done')->whereBetween('completed_at', [$desde, $quando])->whereNotNull('custom_fields')
+            ->whereNotIn('task_id', DB::table('forja_dev_versao_tarefas')->select('task_id'))->get()
+            ->mapWithKeys(fn (McpTask $t): array => [$t->task_id => CorrecaoNoAr::prDe($t)])->filter();
+        $noAr = $comPr->isEmpty() ? [] : app(CorrecaoNoAr::class)->prs();
+
+        return DB::transaction(function () use ($produto, $commit, $quando, $comPr, $noAr): ?int {
             $ultima = DB::table('forja_dev_versoes')->where('produto', $produto)->whereNotNull('publicada_em')
                 ->orderByDesc('publicada_em')->orderByDesc('id')->lockForUpdate()->first();
             if ($ultima?->commit_sha === $commit || DB::table('forja_dev_versoes')->where('produto', $produto)->where('commit_sha', $commit)->exists()) {
@@ -226,7 +239,8 @@ final class Versoes implements LiberacaoPorEtapas
             if ($ultima !== null) {
                 $saiu = McpTask::where('status', 'done')->where('completed_at', '>', $ultima->publicada_em)->where('completed_at', '<=', $quando)
                     ->whereExists(fn ($q) => $q->from('mcp_git_links')->whereColumn('mcp_git_links.task_id', 'mcp_tasks.task_id')->whereIn('action', ['pr_merged', 'fixes']))
-                    ->pluck('task_id');
+                    ->pluck('task_id')->diff($comPr->keys())
+                    ->merge($comPr->filter(fn (int $pr): bool => isset($noAr[$pr]))->keys())->unique()->values();
                 DB::table('forja_dev_versao_tarefas')->insertOrIgnore($saiu->map(fn (string $t): array => ['versao_id' => $id, 'task_id' => $t, 'created_at' => now(), 'updated_at' => now()])->all());
             }
 

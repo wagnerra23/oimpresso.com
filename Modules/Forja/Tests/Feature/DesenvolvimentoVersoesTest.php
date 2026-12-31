@@ -8,6 +8,7 @@ use App\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Testing\TestResponse;
 use Modules\Forja\Services\Desenvolvimento\Versoes;
 use Modules\Jana\Entities\Mcp\McpTask;
@@ -272,4 +273,156 @@ it('UC-DEV-61 — a equipe sabe em que versão está cada cliente', function () 
     $svc->vista((int) $this->cliente->id, 'instalado', '7.40');
     $svc->vista((int) $this->cliente->id, 'instalado', '7.41');
     expect($svc->porEmpresa()->where('business_id', $this->cliente->id)->pluck('numero')->all())->toBe(['7.41']);
+});
+
+/** O que o git do servidor responde: os PRs no ar. */
+function dvNoAr(int ...$prs): void
+{
+    Process::swap(new Illuminate\Process\Factory());
+    Process::fake(['*' => Process::result(implode("\n", array_map(fn (int $n): string => "fix: algo (#{$n})", $prs)) ?: 'docs: nada')]);
+}
+
+/** @return array<string, mixed> */
+function dvEntrega(int $pr, ?string $novidade): array
+{
+    return ['custom_fields' => ['entrega' => array_filter(['link' => "https://github.com/wagnerra23/oimpresso.com/pull/{$pr}", 'novidade' => $novidade])], 'status' => 'done', 'completed_at' => now()];
+}
+
+function dvRascunhos(): Illuminate\Support\Collection
+{
+    return DB::table('forja_dev_novidades as n')->join('forja_dev_novidade_tarefas as t', 't.novidade_id', '=', 'n.id')
+        ->where('t.task_id', 'like', 'DV-S%')->orderBy('n.id')->get(['n.*', 't.task_id']);
+}
+
+it('UC-DEV-176 — na segunda, o que já está no ar e tem linha para o cliente vira um rascunho só; o resto espera', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-01-04 09:00:00', 'America/Sao_Paulo'));
+    DB::table('forja_dev_novidades')->where('situacao', 'rascunho')->delete();
+    dvT('S1', dvEntrega(91001, 'O total do orçamento soma o frete') + ['type' => 'bug']);
+    dvT('S2', dvEntrega(91002, 'A busca aceita CNPJ')); // melhoria
+    dvT('S3', dvEntrega(91003, null));                   // mudança interna: sem linha
+    dvT('S4', dvEntrega(91004, 'Ainda não subiu'));
+    dvNoAr(91001, 91002, 91003);
+
+    // Desligado, não escreve nada.
+    Recursos::gravar('novidades', false);
+    Recursos::gravar('versoes', false);
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    expect(dvRascunhos())->toHaveCount(0);
+
+    Recursos::gravar('novidades', true);
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    $r = dvRascunhos();
+    expect($r->pluck('id')->unique())->toHaveCount(1)->and($r->pluck('task_id')->sort()->values()->all())->toBe(['DV-S1', 'DV-S2'])
+        ->and($r[0]->situacao)->toBe('rascunho')->and($r[0]->titulo)->toBe('O que mudou até 04/01')
+        ->and($r[0]->texto)->toBe("Novo:\n- A busca aceita CNPJ\n\nCorrigido:\n- O total do orçamento soma o frete");
+
+    // Subiu depois: com um rascunho aberto espera; publicado aquele, entra no próximo, sem repetir os de antes.
+    dvNoAr(91001, 91002, 91003, 91004);
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    expect(dvRascunhos()->pluck('id')->unique())->toHaveCount(1);
+    dvPainel(dvDono(), "/novidades/{$r[0]->id}/publicar")->assertOk();
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    expect(dvRascunhos()->where('id', '!=', $r[0]->id)->pluck('task_id')->values()->all())->toBe(['DV-S4']);
+});
+
+it('UC-DEV-176 — fora da segunda não escreve, e sem saber o que está no ar falha sem inventar', function () {
+    DB::table('forja_dev_novidades')->where('situacao', 'rascunho')->delete();
+    Recursos::gravar('versoes', false);
+    dvNoAr(91001);
+    $this->travelTo(CarbonImmutable::parse('2027-01-05 09:00:00', 'America/Sao_Paulo'));
+    dvT('S1', dvEntrega(91001, 'O total soma o frete'));
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    expect(dvRascunhos())->toHaveCount(0);
+
+    $this->travelTo(CarbonImmutable::parse('2027-01-11 09:00:00', 'America/Sao_Paulo'));
+    Process::swap(new Illuminate\Process\Factory());
+    Process::fake(['*' => Process::result('', 'fatal', 128)]);
+    $this->artisan('desenvolvimento:cuidar')->assertFailed();
+    expect(dvRascunhos())->toHaveCount(0);
+});
+
+it('UC-DEV-177 — o dono publica com o texto dele, uma vez só; outra pessoa é recusada na rota e o dispensado não volta', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-01-04 09:00:00', 'America/Sao_Paulo'));
+    DB::table('forja_dev_novidades')->where('situacao', 'rascunho')->delete();
+    Recursos::gravar('cliente_novidades', true);
+    Recursos::gravar('versoes', false);
+    $dono = dvDono();
+    $cliente = dvUser([], $this->cliente);
+    dvT('S1', dvEntrega(91001, 'Linha crua') + ['module' => null]);
+    dvNoAr(91001);
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+
+    $espera = dvSess($dono)->getJson('/voz-do-cliente/decisoes')->assertOk()->json('novidade');
+    expect($espera['texto'])->toBe("Novo:\n- Linha crua")->and($espera['no_cliente'])->toBeTrue();
+    $ajuste = ['titulo' => 'Novidades', 'texto' => 'Texto do dono'];
+    dvPainel(dvEquipe(), "/novidades/{$espera['id']}/publicar", $ajuste)->assertUnprocessable();
+    dvPainel(dvEquipe(), "/novidades/{$espera['id']}/dispensar")->assertUnprocessable();
+    expect(dvPainel($cliente, "/novidades/{$espera['id']}/publicar", $ajuste)->status())->not->toBe(200);
+    dvPainel($dono, "/novidades/{$espera['id']}/publicar", ['titulo' => '', 'texto' => 'x'])->assertUnprocessable();
+    expect(array_column(dvLer($cliente)['novidades'], 'id'))->not->toContain($espera['id']);
+
+    dvPainel($dono, "/novidades/{$espera['id']}/publicar", $ajuste)->assertOk();
+    dvPainel($dono, "/novidades/{$espera['id']}/publicar", ['titulo' => 'Outro', 'texto' => 'Outro'])->assertUnprocessable();
+    $lida = collect(dvLer($cliente)['novidades'])->firstWhere('id', $espera['id']);
+    expect([$lida['titulo'], $lida['texto']])->toBe(['Novidades', 'Texto do dono'])
+        ->and(dvSess($dono)->getJson('/voz-do-cliente/decisoes')->json('novidade'))->toBeNull();
+
+    dvT('S2', dvEntrega(91002, 'Outra linha'));
+    dvNoAr(91001, 91002);
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    $outra = dvSess($dono)->getJson('/voz-do-cliente/decisoes')->json('novidade.id');
+    dvPainel($dono, "/novidades/{$outra}/dispensar")->assertOk();
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    expect(dvSess($dono)->getJson('/voz-do-cliente/decisoes')->json('novidade'))->toBeNull()
+        ->and(array_column(dvLer($cliente)['novidades'], 'id'))->not->toContain($outra);
+});
+
+it('UC-DEV-178 — quem pediu acha a novidade em Meus chamados, também o igual juntado; outra pessoa e a chave desligada, não', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-01-04 09:00:00', 'America/Sao_Paulo'));
+    DB::table('forja_dev_novidades')->where('situacao', 'rascunho')->delete();
+    Recursos::gravar('versoes', false);
+    [$dono, $ana, $bia] = [dvDono(), dvUser([], $this->cliente), dvUser([], $this->cliente)];
+    $c = dvChamadoAceito($dono, $ana);
+    $igual = dvChamadoAceito($dono, $bia, 'A troca erra o estoque.');
+    DB::table('voz_sinais')->where('id', $igual)->update(['igual_a' => $c, 'triado_para_us' => null, 'status' => 'closed']);
+    McpTask::where('task_id', "CHAM-{$c}")->first()->forceFill(dvEntrega(91001, 'A troca acerta o estoque') + ['module' => 'Parte Que Ninguém Tem'])->save();
+    dvNoAr(91001);
+
+    // O chamado ainda está aberto: não é notícia.
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    expect(DB::table('forja_dev_novidade_tarefas')->where('task_id', "CHAM-{$c}")->exists())->toBeFalse();
+    DB::table('voz_sinais')->where('id', $c)->update(['status' => 'closed', 'resposta' => 'Pronto.']);
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    $n = (int) DB::table('forja_dev_novidade_tarefas')->where('task_id', "CHAM-{$c}")->value('novidade_id');
+    expect($n)->toBeGreaterThan(0);
+
+    $temLink = fn (User $quem, int $id): bool => (bool) collect(dvSess($quem)->getJson('/voz-do-cliente/meus')->assertOk()->json('chamados'))->firstWhere('id', $id)['na_novidade'];
+    Recursos::gravar('cliente_novidades', [(int) $this->cliente->id]);
+    expect($temLink($ana, $c))->toBeFalse(); // rascunho
+    dvPainel($dono, "/novidades/{$n}/publicar")->assertOk();
+    expect($temLink($ana, $c))->toBeTrue()->and($temLink($bia, $igual))->toBeTrue()
+        ->and(array_column(dvLer($ana)['novidades'], 'id'))->toContain($n)
+        // Quem não pediu e não usa a parte não recebe.
+        ->and(array_column(dvLer(dvUser([], $this->cliente))['novidades'], 'id'))->not->toContain($n);
+    Recursos::gravar('cliente_novidades', false);
+    expect($temLink($ana, $c))->toBeFalse();
+});
+
+it('UC-DEV-179 — a versão pega a correção pelo PR no ar, mesmo aprovada antes da versão anterior, e não leva o passado', function () {
+    $svc = app(Versoes::class);
+    $t0 = CarbonImmutable::parse('2027-01-10 10:00:00');
+    dvNoAr(92000);
+    dvT('V0', ['completed_at' => $t0->subDay()] + dvEntrega(92000, null)); // de antes da primeira versão
+    $svc->registrarSozinha('online', str_repeat('a', 40), $t0);
+
+    dvT('V1', ['completed_at' => $t0->addHour()] + dvEntrega(92001, null));
+    $b = $svc->registrarSozinha('online', str_repeat('b', 40), $t0->addHours(2));
+    expect(DB::table('forja_dev_versao_tarefas')->where('versao_id', $b)->count())->toBe(0); // aprovada, ainda fora do ar
+
+    dvNoAr(92000, 92001);
+    $c = $svc->registrarSozinha('online', str_repeat('c', 40), $t0->addHours(4));
+    expect(DB::table('forja_dev_versao_tarefas')->where('versao_id', $c)->pluck('task_id')->all())->toBe(['DV-V1']);
+    $d = $svc->registrarSozinha('online', str_repeat('d', 40), $t0->addHours(6));
+    expect(DB::table('forja_dev_versao_tarefas')->where('versao_id', $d)->count())->toBe(0);
 });

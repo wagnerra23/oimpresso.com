@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\VozDoCliente\Http\Controllers;
 
 use App\Contracts\Arquivos\AnexosDoApp;
+use App\Contracts\Tarefas\AvisoDoSistema;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
 use App\User;
 use Closure;
@@ -43,18 +44,19 @@ class MeusChamadosController extends Controller
     }
 
     /**
-     * O prazo prometido e a nota, só com as chaves ligadas para esta empresa (US-FORJA-030). O chamado
+     * O prazo prometido, a nota e se já saiu nas Novidades, só com as chaves ligadas para esta empresa (US-FORJA-030). O chamado
      * junto de outro lê a tarefa do original, sem dizer qual é.
      *
      * @param  Collection<int, Sinal>  $chamados
-     * @return array<int, array{prazo: ?string, avaliar: ?string, nota: ?int}>
+     * @return array<int, array{prazo: ?string, avaliar: ?string, nota: ?int, na_novidade: bool}>
      */
     private function doTrabalho(Collection $chamados): array
     {
         $prazo = Recursos::ligado('cliente_prazo', $this->empresa());
         $nota = Recursos::ligado('cliente_nota', $this->empresa());
-        $vazio = ['prazo' => null, 'avaliar' => null, 'nota' => null];
-        if (! $prazo && ! $nota) {
+        $novidade = Recursos::ligado('cliente_novidades', $this->empresa());
+        $vazio = ['prazo' => null, 'avaliar' => null, 'nota' => null, 'na_novidade' => false];
+        if (! $prazo && ! $nota && ! $novidade) {
             return $chamados->mapWithKeys(fn (Sinal $s): array => [$s->id => $vazio])->all();
         }
         // SUPERADMIN: o original pode ser de outra empresa; daqui só sai a data.
@@ -63,11 +65,15 @@ class MeusChamadosController extends Controller
         $datas = $prazo ? DB::table('mcp_task_extras')->whereIn('task_id', $tarefa->filter())->pluck('prazo_cliente', 'task_id') : collect();
         $prontas = $nota ? DB::table('mcp_tasks')->whereIn('task_id', $tarefa->filter())->where('status', 'done')->pluck('task_id')->flip() : collect();
         $dadas = $nota ? DB::table('forja_dev_avaliacoes')->where('user_id', (int) auth()->id())->whereIn('task_id', $prontas->keys())->pluck('nota', 'task_id') : collect();
+        /** @var User $eu */
+        $eu = auth()->user();
+        $publicadas = $novidade ? app(AvisoDoSistema::class)->publicadas($tarefa->filter()->values()->all(), $eu) : [];
 
         return $chamados->mapWithKeys(fn (Sinal $s): array => [$s->id => [
             'prazo'   => $s->status === Sinal::STATUS_FECHADO && $s->getAttribute('igual_a') === null ? null : ($datas[$tarefa[$s->id]] ?? null),
             'avaliar' => $s->status === Sinal::STATUS_FECHADO && $prontas->has($tarefa[$s->id]) ? $tarefa[$s->id] : null,
             'nota'    => isset($dadas[$tarefa[$s->id]]) ? (int) $dadas[$tarefa[$s->id]] : null,
+            'na_novidade' => $s->status === Sinal::STATUS_FECHADO && in_array($tarefa[$s->id], $publicadas, true),
         ]])->all();
     }
 

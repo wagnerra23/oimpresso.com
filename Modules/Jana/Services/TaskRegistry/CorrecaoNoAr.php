@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\VozDoCliente\Services;
+namespace Modules\Jana\Services\TaskRegistry;
 
 use Illuminate\Support\Facades\Process;
 use Modules\Jana\Entities\Mcp\McpTask;
 use RuntimeException;
 
 /**
- * A correção de um chamado já está no ar? Quem responde é o código que roda aqui: o merge de cada PR
+ * A correção de uma tarefa já está no ar? Quem responde é o código que roda aqui: o merge de cada PR
  * deixa "(#123)" no fim do título do commit, e o deploy leva o servidor até ele. Sem chave do GitHub.
  */
 class CorrecaoNoAr
