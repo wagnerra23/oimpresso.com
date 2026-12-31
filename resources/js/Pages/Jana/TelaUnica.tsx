@@ -59,7 +59,7 @@ import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
 import { lerNota, LINHAS_DA_NOTA } from './_components/unica/fotoDeNota';
-import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaDecidir, totalParaHoje, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, soDoAssunto, totalParaDecidir, totalParaHoje, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -160,24 +160,7 @@ export default function TelaUnica(daTela: Props) {
     if (comArtefatos && antes.some((id) => !agora.includes(id))) router.reload({ only: ['artefatos'] });
   }, [chaveMudancas, comArtefatos]);
   // As decisões que esta conversa mostra: todas em Tudo, só as do assunto num assunto (UC-JUNICA-59).
-  // O que está com a equipe sai da conversa do dono, até voltar ou ele pegar em Tarefas (UC-JUNICA-86).
-  const [pegadas, setPegadas] = useState<ReadonlySet<number>>(() => new Set());
-  const doDono = ehDono && chegou(props) ? paraODono(props, pegadas) : null;
-  // "Decidir eu mesmo" grava no servidor: a tarefa sai da pessoa da área (lista, aviso e decidir).
-  // Aqui ela já vem para o dono na hora; se o servidor recusar, volta para a equipe.
-  const pegar = (id: number) => {
-    setPegadas((s) => new Set(s).add(id));
-    router.post(`/forja/motor/${id}/pegar`, {}, {
-      preserveScroll: true,
-      preserveState: true,
-      onError: () =>
-        setPegadas((s) => {
-          const sem = new Set(s);
-          sem.delete(id);
-          return sem;
-        }),
-    });
-  };
+  const doDono = ehDono && chegou(props) ? props : null;
   // Canal Chamados (ADR 0507): só o superadmin o tem; as decisões vêm da tela de Chamados, não do motor.
   const noCanalChamados = props.assunto?.nome === 'Chamados' && !props.assunto.meu;
   const [chamadosEsperando, setChamadosEsperando] = useState<number | null>(null);
@@ -378,7 +361,6 @@ export default function TelaUnica(daTela: Props) {
   const chamadoAqui = props.assunto ? undefined : chamados.meus.find((c) => c.id === chamadoAberto);
   const linhas = linhasDaLista({
     dono: ehDono && chegou(props) ? props : null,
-    pegadas,
     doResponsavel: ehDono || !props.responsavel ? [] : [...props.responsavel.propostas, ...(props.responsavel.decididas ?? [])],
     chamados: chamados.meus,
     chamadosADecidir: canal ? chamados.aDecidir : [],
@@ -490,8 +472,6 @@ export default function TelaUnica(daTela: Props) {
       focarPedido={focarPedido}
       focoVez={focoVez}
       porCima={!cabe}
-      pegadas={pegadas}
-      onPegar={pegar}
     />
   );
   // Tarefas e Artefatos são só do dono nesta etapa (UC-JUNICA-54).

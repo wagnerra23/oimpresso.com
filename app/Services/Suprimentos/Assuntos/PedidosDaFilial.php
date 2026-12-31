@@ -22,12 +22,12 @@ final class PedidosDaFilial extends Assunto
 
     public function titulo(): string
     {
-        return 'Pedidos das filiais';
+        return 'Pedidos das lojas';
     }
 
     public function explica(): string
     {
-        return 'Uma filial pede mercadoria para outra. Quem atende gera a transferência com um toque.';
+        return 'Uma loja pede mercadoria para outra. Quem atende gera a transferência com um toque.';
     }
 
     public function permissaoDeMudar(): string
@@ -42,7 +42,7 @@ final class PedidosDaFilial extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['para' => ['rotulo' => 'Para qual filial', 'tipo' => 'local'], 'de' => ['rotulo' => 'Pedir para', 'tipo' => 'local', 'qualquer_filial' => true],
+        return ['para' => ['rotulo' => 'Para qual loja', 'tipo' => 'local'], 'de' => ['rotulo' => 'Pedir para', 'tipo' => 'local', 'qualquer_filial' => true],
             'itens' => ['rotulo' => 'Produtos', 'tipo' => 'itens', 'campos' => ['produto' => ['rotulo' => 'Produto', 'tipo' => 'produto'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001]]]];
     }
 
@@ -75,19 +75,19 @@ final class PedidosDaFilial extends Assunto
     public function gravar(Contexto $c, array $d): string
     {
         if ($d['para'] === $d['de']) {
-            $this->recusar('Escolha outra filial para atender.');
+            $this->recusar('Escolha outra loja para atender.');
         }
         DB::table('estoque_pedidos_filial')->insert(array_map(fn ($i) => ['business_id' => $c->empresa, 'para_local' => $d['para'], 'de_local' => $d['de'], 'variation_id' => $i['produto'], 'quantidade' => $i['quantidade'],
             'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()], $d['itens']));
 
-        return 'Pedido enviado para a outra filial.';
+        return 'Pedido enviado para a outra loja.';
     }
 
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         $x = $this->registro('estoque_pedidos_filial', $c, $id);
         if ($x->status !== 'aberto' || ! $c->podeFilial((int) $x->de_local)) {
-            $this->recusar('Este pedido já foi atendido ou é de outra filial.');
+            $this->recusar('Este pedido já foi atendido ou é de outra loja.');
         }
         if ($acao === 'recusar') {
             DB::table('estoque_pedidos_filial')->where('id', $x->id)->update(['status' => 'recusado', 'motivo' => $d['motivo'], 'updated_at' => now()]);
@@ -98,7 +98,7 @@ final class PedidosDaFilial extends Assunto
         if ($d['quantidade'] > $falta) {
             $this->recusar('Faltam só '.Listas::br($falta).' deste pedido.');
         }
-        $t = $this->movimento->transferir($c->empresa, (int) $x->de_local, (int) $x->para_local, [['variation_id' => (int) $x->variation_id, 'quantidade' => $d['quantidade']]], "Do pedido da filial {$x->id}", (int) $c->usuario->id);
+        $t = $this->movimento->transferir($c->empresa, (int) $x->de_local, (int) $x->para_local, [['variation_id' => (int) $x->variation_id, 'quantidade' => $d['quantidade']]], "Do pedido da loja {$x->id}", (int) $c->usuario->id);
         DB::table('estoque_pedidos_filial')->where('id', $x->id)->update(['atendida' => $x->atendida + $d['quantidade'], 'status' => $d['quantidade'] >= $falta ? 'atendido' : 'aberto', 'transfer_id' => $t->id, 'updated_at' => now()]);
 
         return "Transferência {$t->ref_no} criada, pendente.";

@@ -34,7 +34,7 @@ material é necessário — com o mesmo escopo e as mesmas datas que a Blade mos
 
 ## Goals
 
-- Lista das requisições (data, nº de referência, local, status, necessário até, quem adicionou) com os filtros de local
+- Lista das requisições (data, nº de referência, loja, status, necessário até, quem adicionou) com os filtros de loja
   e status da Blade.
 - O mesmo SQL da Blade (`PurchaseRequisitionController::consultaRequisicoes`) e as datas formatadas pela mesma expressão
   do `@format_datetime` (com o shift da ADR 0066).
@@ -43,7 +43,7 @@ material é necessário — com o mesmo escopo e as mesmas datas que a Blade mos
   protótipo; o comprador ainda escolhe o fornecedor ao gerar o pedido.
 - KPIs: requisições sem pedido ainda (`ordered`) e parcialmente pedidas (`partial`), contadas na lista.
 - Criar (com `purchase_requisition.create`).
-- Necessidade de compra (MRP, US-COM-030 · decisão coordenação 2026-10-26): acima da lista, por insumo e local, quanto
+- Necessidade de compra (MRP, US-COM-030 · decisão coordenação 2026-10-26): acima da lista, por insumo e loja, quanto
   comprar (reservado das OS e vendas + mínimo − saldo − a caminho, mais a parte do saldo em endereço bloqueado), o fornecedor da última compra e a data de pedir pelo
   prazo do fornecedor. Só mostra; o cálculo é do `NecessidadeDeCompra` e a data chega formatada. UC-REQC-07.
 

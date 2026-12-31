@@ -24,7 +24,7 @@ final class CentrosDaCompra extends Assunto
 
     public function explica(): string
     {
-        return 'Em que centro de custo cai a compra de cada categoria e filial. A regra mais específica vence.';
+        return 'Em que centro de custo cai a compra de cada categoria e loja. A regra mais específica vence.';
     }
 
     public function permissaoDeVer(): string
@@ -46,17 +46,17 @@ final class CentrosDaCompra extends Assunto
     {
         return ['centro' => ['rotulo' => 'Centro de custo', 'tipo' => 'escolha', 'opcoes' => Listas::centros($c->empresa), 'ajuda' => 'Os centros são os do Financeiro.'],
             'categoria' => ['rotulo' => 'Categoria', 'tipo' => 'escolha', 'livre' => true, 'opcoes' => Listas::categorias($c->empresa), 'ajuda' => 'Vazio vale para todas.'],
-            'filial' => ['rotulo' => 'Filial', 'tipo' => 'local', 'livre' => true, 'ajuda' => 'Vazio vale para todas.']];
+            'filial' => ['rotulo' => 'Loja', 'tipo' => 'local', 'livre' => true, 'ajuda' => 'Vazio vale para todas.']];
     }
 
     public function colunas(): array
     {
-        return ['categoria' => ['Categoria', 'texto'], 'filial' => ['Filial', 'texto'], 'centro' => ['Centro de custo', 'texto']];
+        return ['categoria' => ['Categoria', 'texto'], 'filial' => ['Loja', 'texto'], 'centro' => ['Centro de custo', 'texto']];
     }
 
     public function acoes(Contexto $c): array
     {
-        return ['tirar' => ['rotulo' => 'Tirar', 'confirma' => 'As compras dessa categoria e filial passam a seguir a próxima regra que servir.']];
+        return ['tirar' => ['rotulo' => 'Tirar', 'confirma' => 'As compras dessa categoria e loja passam a seguir a próxima regra que servir.']];
     }
 
     public function linhas(Contexto $c): iterable
@@ -71,7 +71,7 @@ final class CentrosDaCompra extends Assunto
     {
         $igual = ['business_id' => $c->empresa, 'category_id' => $d['categoria'], 'location_id' => $d['filial']];
         if (DB::table('compras_centro_regras')->where($igual)->exists()) {
-            $this->recusar('Já existe regra para essa categoria e filial. Tire a antiga antes.');
+            $this->recusar('Já existe regra para essa categoria e loja. Tire a antiga antes.');
         }
         DB::table('compras_centro_regras')->insert($igual + ['centro_custo_id' => $d['centro'], 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()]);
 

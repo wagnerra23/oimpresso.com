@@ -233,7 +233,8 @@ last_run: "2026-12-31"
 ## UC-SHELL-38 · Configuração não é aba do lugar 🧪
 - **Aceite:** Dado uma tela marcada `fora` em `config/menu_novo.php` · Então ela não é aba nem está em "Mais" · E a busca a acha, o
   lugar dela fica marcado no lado e o endereço abre como antes · E a faixa some quando sobra uma aba só. Na Jana fica só a Conversa,
-  sem faixa: Painel, Alertas e Ações abrem pela busca e pelo endereço; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar.
+  sem faixa: Painel, Alertas e Ações abrem pela busca e pelo endereço; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar. E tarefa tem um lugar só no menu,
+  as Tarefas da Jana: a lista, os lembretes, as mensagens e os documentos do Essenciais saíram do RH ([W] 2026-12-31).
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-38`.
 
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)

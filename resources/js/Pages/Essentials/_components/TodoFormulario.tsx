@@ -31,6 +31,8 @@ export interface CamposTodo {
   end_date: string;
   estimated_hours: string;
   description: string;
+  os_tipo: string | null;
+  os_id: number | null;
 }
 
 interface FormTodo {
@@ -50,13 +52,15 @@ interface Props {
   podeAtribuir: boolean;
   statuses: OpcaoTodo[];
   prioridades: OpcaoTodo[];
+  /** Campo da OS. Vem da página, que é dona da carga adiada das OS. */
+  campoOs?: ReactNode;
   autoFocus?: boolean;
   textoSalvar: string;
   enviar: () => void;
 }
 
 export default function TodoFormulario({
-  form, titulo, subtitulo, voltarHref, usuarios, podeAtribuir, statuses, prioridades, autoFocus, textoSalvar, enviar,
+  form, titulo, subtitulo, voltarHref, usuarios, podeAtribuir, statuses, prioridades, campoOs, autoFocus, textoSalvar, enviar,
 }: Props) {
   useAvisoAlteracoes(form.isDirty);
   const atalho = rotuloAtalhoSalvar();
@@ -118,6 +122,8 @@ export default function TodoFormulario({
                 />
                 <FieldError id="todo-task-erro">{form.errors.task}</FieldError>
               </Stack>
+
+              {campoOs}
 
               {podeAtribuir && usuarios.length > 0 && (
                 <SeletorUsuarios

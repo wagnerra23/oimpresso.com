@@ -119,7 +119,7 @@ type Acao = 'baixar' | 'transferir' | 'manutencao' | 'planos';
 const ACOES: { chave: Acao; rotulo: string }[] = [
   { chave: 'manutencao', rotulo: 'Lançar manutenção' },
   { chave: 'planos', rotulo: 'Planejar manutenção' },
-  { chave: 'transferir', rotulo: 'Mudar de filial' },
+  { chave: 'transferir', rotulo: 'Mudar de loja' },
   { chave: 'baixar', rotulo: 'Dar baixa' },
 ];
 
@@ -152,7 +152,7 @@ function Formulario({ acao, bem, filiais, motivos, verValor, onEnviar, onFechar 
         )}
         {acao === 'transferir' && (
           <>
-            <Escolha id="v-local" rotulo="Para a filial" opcoes={filiais.filter((f) => f.id !== bem.local_id).map((f) => ({ id: String(f.id), nome: f.nome }))} {...campo('local')} />
+            <Escolha id="v-local" rotulo="Para a loja" opcoes={filiais.filter((f) => f.id !== bem.local_id).map((f) => ({ id: String(f.id), nome: f.nome }))} {...campo('local')} />
             <Texto id="v-detalhe" rotulo="Observação" {...campo('detalhe')} />
           </>
         )}
@@ -186,9 +186,9 @@ function Formulario({ acao, bem, filiais, motivos, verValor, onEnviar, onFechar 
 function oQueHouve(e: Evento): string {
   switch (e.tipo) {
     case 'baixa': return [`Baixa de ${n(e.quantidade)}`, e.motivo?.toLowerCase(), e.valor !== null && `recebido ${reais(e.valor)}`, e.resultado !== null && (e.resultado < 0 ? `prejuízo de ${reais(-e.resultado)}` : `ganho de ${reais(e.resultado)}`)].filter(Boolean).join(', ');
-    case 'transferencia': return `Foi de ${e.de ?? 'sem filial'} para ${e.para}`;
+    case 'transferencia': return `Foi de ${e.de ?? 'sem loja'} para ${e.para}`;
     case 'manutencao': return `Manutenção${e.valor === null ? '' : ` de ${reais(e.valor)}`}`;
-    case 'conferencia': return e.de === e.para ? `Conferido em ${e.para}` : `Achado em ${e.para}; o cadastro diz ${e.de ?? 'sem filial'}`;
+    case 'conferencia': return e.de === e.para ? `Conferido em ${e.para}` : `Achado em ${e.para}; o cadastro diz ${e.de ?? 'sem loja'}`;
   }
 }
 
@@ -309,7 +309,7 @@ function Conferir({ filiais, faltam }: { filiais: VidaPageProps['filiais']; falt
     if (!codigo.trim()) return;
     try {
       const r = await pedir<{ nome: string; no_lugar: boolean }>('/asset/vida/conferir', { codigo: codigo.trim(), local: Number(local) || null });
-      setResposta({ texto: r.no_lugar ? `${r.nome}: no lugar certo` : `${r.nome}: está aqui, mas o cadastro diz outra filial`, erro: !r.no_lugar });
+      setResposta({ texto: r.no_lugar ? `${r.nome}: no lugar certo` : `${r.nome}: está aqui, mas o cadastro diz outra loja`, erro: !r.no_lugar });
       setCodigo('');
       router.reload({ only: ['bens'] });
     } catch (e) {
@@ -321,7 +321,7 @@ function Conferir({ filiais, faltam }: { filiais: VidaPageProps['filiais']; falt
       <CardContent className="p-4">
         <form onSubmit={(e) => { e.preventDefault(); void ler(); }}>
           <Inline wrap align="end" gap={3}>
-            <div className="w-56"><Escolha id="v-aqui" rotulo="Estou na filial" valor={local} onMudar={setLocal} opcoes={filiais.map((f) => ({ id: String(f.id), nome: f.nome }))} /></div>
+            <div className="w-56"><Escolha id="v-aqui" rotulo="Estou na loja" valor={local} onMudar={setLocal} opcoes={filiais.map((f) => ({ id: String(f.id), nome: f.nome }))} /></div>
             <Texto id="v-codigo" rotulo="Código da etiqueta" valor={codigo} onMudar={setCodigo} />
             <Button type="submit" variant="outline">Conferir</Button>
             <span className="pb-1.5 text-sm text-muted-foreground">{faltam === 0 ? 'Todos conferidos' : faltam === 1 ? 'Falta 1 bem' : `Faltam ${n(faltam)} bens`}</span>
@@ -366,7 +366,7 @@ function PatrimonioVida({ bens, bem, desde, filiais, motivos, pode_mudar, ver_va
       <PageHeader
         leading={<Icon name="package" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
         title="Vida do bem"
-        subtitle="Manutenção, mudança de filial, baixa e conferência pela etiqueta."
+        subtitle="Manutenção, mudança de loja, baixa e conferência pela etiqueta."
         actions={bem ? (
           <Button type="button" variant="outline" size="sm" onClick={() => router.visit('/asset/vida')}><ArrowLeft className="mr-1 h-4 w-4" /> Todos os bens</Button>
         ) : (

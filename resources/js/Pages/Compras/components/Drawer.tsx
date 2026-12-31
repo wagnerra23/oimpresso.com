@@ -320,7 +320,7 @@ function ResumoTab({
               <span className="mono">{fmtDate(compra.transaction_date)}</span>
             </div>
             <div className="f">
-              <label>Local</label>
+              <label>Loja</label>
               <span>{compra.location?.name ?? '—'}</span>
             </div>
             <div className="f">

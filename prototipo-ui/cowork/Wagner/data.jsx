@@ -171,6 +171,8 @@ const MENU = [
     { id: "pcv", icon: "layers", label: "Painel de produção", ghosts: [
       { id: "pcv-quadro",      icon: "grid",   label: "Quadro" },
       { id: "pcv-linha",       icon: "clock",  label: "Linha do tempo" },
+      { id: "pcv-pessoas",     icon: "users",  label: "Pessoas" },
+      { id: "pcv-tarefas",     icon: "list",   label: "Tarefas" },
       { id: "pcv-custo",       icon: "calc",   label: "Custo real × orçado" },
       { id: "pcv-instalacao",  icon: "truck",  label: "Instalação" },
       { id: "pcv-apontamento", icon: "phone",  label: "Apontamento" },

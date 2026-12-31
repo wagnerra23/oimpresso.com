@@ -9,7 +9,7 @@ import type { ConversaResumo } from '@/Components/cockpit/shared';
 import type { AssuntoDaJana } from './AssuntosNaLista';
 import { tituloDoAviso } from './tituloDoAviso';
 import type { Cartao, TrabalhoDoGerente } from './motor';
-import { comAEquipe, type PartesDoDono } from './partesDoDono';
+import type { PartesDoDono } from './partesDoDono';
 import { desfecho, jaVista } from './terminadas';
 import { tituloSemValor } from './tituloDoCartao';
 
@@ -78,8 +78,6 @@ export function estadoDoTrabalho(t: TrabalhoDoGerente, vistas: string[]): Estado
 export type Fontes = {
   /** Só para o dono; `null` enquanto não chegou e para quem não é o dono. */
   dono: PartesDoDono | null;
-  /** O que o dono pegou da equipe e o servidor ainda grava. */
-  pegadas?: ReadonlySet<number>;
   /** Os cartões de quem responde por uma área (UC-JUNICA-85). */
   doResponsavel?: Cartao[];
   /** Os chamados que a pessoa abriu e os que esperam o dono da plataforma (UC-JUNICA-94). */
@@ -92,11 +90,10 @@ export type Fontes = {
   vistas: string[];
 };
 
-export function linhasDaLista({ dono, pegadas, doResponsavel = [], chamados = [], chamadosADecidir = [], assuntos, recentes, abertas, vistas }: Fontes): Linha[] {
+export function linhasDaLista({ dono, doResponsavel = [], chamados = [], chamadosADecidir = [], assuntos, recentes, abertas, vistas }: Fontes): Linha[] {
   const linhas: Linha[] = [];
 
-  const minhas = (dono?.propostas ?? []).filter((c) => !comAEquipe(c) || pegadas?.has(c.id));
-  for (const c of [...minhas, ...(dono?.decididas ?? []), ...doResponsavel]) {
+  for (const c of [...(dono?.propostas ?? []), ...(dono?.decididas ?? []), ...doResponsavel]) {
     const a = assuntos.find((x) => x.decisoes?.includes(c.acao));
     const estado = estadoDaDecisao(c, abertas);
     const encerrada = estado === 'concluida' || estado === 'adiada';

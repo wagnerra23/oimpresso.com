@@ -244,9 +244,9 @@ export default function CadastroBemDrawer({ aberto, onClose, locais, categorias,
                     </small>
                   ) : null}
                 </Campo>
-                <Campo id="cb-local" rotulo="Local" erro={erros.localId}>
+                <Campo id="cb-local" rotulo="Loja" erro={erros.localId}>
                   <Opcoes id="cb-local" valor={f.localId} onChange={(v) => set('localId', v)}
-                    opcoes={locais} placeholder="Escolha o local" invalido={!!erros.localId} />
+                    opcoes={locais} placeholder="Escolha a loja" invalido={!!erros.localId} />
                 </Campo>
                 <Campo id="cb-modelo" rotulo="Série/Modelo">
                   <Input id="cb-modelo" value={f.modelo} onChange={(e) => set('modelo', e.target.value)} />

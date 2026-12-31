@@ -345,7 +345,8 @@ publicado junto diz de qual commit ela saiu.
 
 | Data | Vista | Estado |
 |---|---|---|
-| 2026-10-28 | 👁 [Produção — protótipo Wagner](https://claude.ai/artifact/4KoQ2nYs5XcRKp6hkAeZAc) | **viva** |
+| 2026-10-28 | 👁 [Produção — protótipo Wagner](https://claude.ai/artifact/4KoQ2nYs5XcRKp6hkAeZAc) | histórica |
+| 2026-12-31 | 👁 [Produção em um lugar só (desenho)](https://claude.ai/artifact/1mAxbiQ9yNSHyauesq7CZ9) | **viva** (rota `pcv`: as 5 abas do sistema, Custo e Instalação, mais Pessoas (com "Distribuir a semana") e Tarefas; retrato do commit `947ed967b7`, gerada com `--rota-inicial pcv --ocultar .rlt-aviso`) |
 
 **Recorte do cadastro de produto** (tema `prototipo-produto`). O mesmo protótipo inteiro, aberto na
 rota `prod-novo`, gerado do branch do PR #10362 (união do protótipo com os campos do artefato

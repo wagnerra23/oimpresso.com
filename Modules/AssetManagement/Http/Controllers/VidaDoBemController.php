@@ -101,7 +101,7 @@ class VidaDoBemController extends Controller
     public function conferir(Request $request): JsonResponse
     {
         $empresa = $this->empresa('asset.view');
-        $d = $request->validate(['codigo' => 'required|string|max:191', 'local' => 'required|integer'], ['local.required' => 'Escolha a filial em que você está.']);
+        $d = $request->validate(['codigo' => 'required|string|max:191', 'local' => 'required|integer'], ['local.required' => 'Escolha a loja em que você está.']);
         $this->filial($empresa, (int) $d['local']);
         try {
             $bem = $this->vida->conferir($empresa, trim($d['codigo']), (int) $d['local']);

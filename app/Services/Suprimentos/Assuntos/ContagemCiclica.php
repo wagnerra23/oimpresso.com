@@ -55,12 +55,12 @@ final class ContagemCiclica extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'quantos' => ['rotulo' => 'Quantos produtos', 'tipo' => 'numero', 'minimo' => 1, 'inicial' => 30]];
+        return ['local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'quantos' => ['rotulo' => 'Quantos produtos', 'tipo' => 'numero', 'minimo' => 1, 'inicial' => 30]];
     }
 
     public function colunas(): array
     {
-        return ['produto' => ['Produto', 'texto'], 'codigo' => ['Código', 'texto'], 'filial' => ['Filial', 'texto'], 'curva' => ['Curva', 'texto'], 'saldo' => ['Saldo', 'qtd'], 'ultima' => ['Contado em', 'data'], 'situacao' => ['Situação', 'selo']];
+        return ['produto' => ['Produto', 'texto'], 'codigo' => ['Código', 'texto'], 'filial' => ['Loja', 'texto'], 'curva' => ['Curva', 'texto'], 'saldo' => ['Saldo', 'qtd'], 'ultima' => ['Contado em', 'data'], 'situacao' => ['Situação', 'selo']];
     }
 
     public function numeros(Contexto $c): array
@@ -83,7 +83,7 @@ final class ContagemCiclica extends Assunto
     {
         $lista = $this->aContar($c->empresa, [$d['local']])->take((int) min(500, $d['quantos']));
         if ($lista->isEmpty()) {
-            $this->recusar('Nenhum produto com contagem vencida nesta filial.');
+            $this->recusar('Nenhum produto com contagem vencida nesta loja.');
         }
         try {
             $id = $this->contagem->abrir($c->empresa, $d['local'], (int) $c->usuario->id, 'Contagem rotativa '.now()->format('d/m/Y'), ['variacoes_alvo' => (string) json_encode($lista->pluck('variation_id')->all())]);

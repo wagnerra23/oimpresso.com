@@ -389,7 +389,7 @@ it('UC-MOTOR-545 · [T0] com a fila maior que a tela, tudo que é para hoje cheg
 it('UC-MOTOR-545 · a tela usa a lista do painel, sem consulta própria', function () {
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function dadosDaTela\(.*?\n    \}/s', $src, $m))->toBe(1);
-    expect($m[0])->toContain('$painel->propostas($businessId)')->not->toContain('Tarefa::PROPOSTA');
+    expect($m[0])->toContain('$painel->propostas($businessId, ')->not->toContain('Tarefa::PROPOSTA');
 });
 
 /** Vendas sintéticas (só o que o coletor de vendas lê). */

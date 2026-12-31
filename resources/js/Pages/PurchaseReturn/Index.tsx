@@ -337,7 +337,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   <span className="text-xs text-muted-foreground">
                     {detalhe.expedicao && !detalhe.expedicao.saiu
                       ? 'A mercadoria ainda não saiu: o estoque não muda. A devolução da compra é recalculada.'
-                      : 'A mercadoria volta ao estoque do local de onde saiu e a devolução da compra é recalculada.'}
+                      : 'A mercadoria volta ao estoque da loja de onde saiu e a devolução da compra é recalculada.'}
                     {detalhe.financeiro?.aplicada && !detalhe.financeiro.desfeita ? ' O acerto no Financeiro é desfeito.' : ''}
                   </span>
                 </Stack>
@@ -399,7 +399,7 @@ function PorCompra({ filtros, devolucoes, opcoes }: Pick<Props, 'filtros' | 'dev
     { id: 'data', header: 'Data', meta: { mono: true }, cell: ({ row: { original: d } }) => d.data ?? '—' },
     { id: 'ref', header: 'Nº de referência', meta: { mono: true }, cell: ({ row: { original: d } }) => <span className="font-medium">{d.ref}</span> },
     { id: 'origem', header: 'Compra de origem', meta: { mono: true }, cell: ({ row: { original: d } }) => d.compra_origem ?? '—' },
-    { id: 'local', header: 'Local', cell: ({ row: { original: d } }) => d.local },
+    { id: 'local', header: 'Loja', cell: ({ row: { original: d } }) => d.local },
     { id: 'fornecedor', header: 'Fornecedor', cell: ({ row: { original: d } }) => d.fornecedor || '—' },
     { id: 'pagamento', header: 'Status do pagamento', cell: ({ row: { original: d } }) => <Badge variant={TOM_PAGAMENTO[d.pagamento] ?? 'outline'}>{d.pagamento_rotulo}</Badge> },
     { id: 'total', header: 'Valor total', meta: { align: 'right', mono: true }, cell: ({ row: { original: d } }) => d.total_texto },
@@ -434,9 +434,9 @@ function PorCompra({ filtros, devolucoes, opcoes }: Pick<Props, 'filtros' | 'dev
         </div>
         <Deferred data="opcoes" fallback={null}>
           <Select value={filtros.location_id ?? TODOS} onValueChange={(v) => filtrarLocal(v === TODOS ? null : v)}>
-            <SelectTrigger className="w-48" aria-label="Local"><SelectValue placeholder="Local" /></SelectTrigger>
+            <SelectTrigger className="w-48" aria-label="Loja"><SelectValue placeholder="Loja" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value={TODOS}>Local: todos</SelectItem>
+              <SelectItem value={TODOS}>Loja: todas</SelectItem>
               {Object.entries(opcoes?.locais ?? {}).filter(([v]) => v !== '').map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
             </SelectContent>
           </Select>

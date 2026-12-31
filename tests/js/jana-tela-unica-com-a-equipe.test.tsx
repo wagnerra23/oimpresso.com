@@ -1,6 +1,5 @@
-// UC-JUNICA-86 — o dono vê o que está com a equipe (resources/js/Pages/Jana/TelaUnica.casos.md, ADR 0506).
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
+// UC-JUNICA-86 — a Jana mostra ao dono só o que é dele (resources/js/Pages/Jana/TelaUnica.casos.md, ADR 0516).
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', () => ({
@@ -11,7 +10,7 @@ vi.mock('@inertiajs/react', () => ({
 
 import TarefasDaJana from '@/Pages/Jana/_components/unica/TarefasDaJana';
 import DecisaoNaConversa from '@/Pages/Jana/_components/unica/DecisaoNaConversa';
-import { comAEquipe, paraODono, type PartesDoDono } from '@/Pages/Jana/_components/unica/partesDoDono';
+import type { PartesDoDono } from '@/Pages/Jana/_components/unica/partesDoDono';
 
 const cartao = (id: number, comQuem: { nome: string; voltou: boolean } | null = null) => ({
   id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
@@ -23,37 +22,17 @@ const cartao = (id: number, comQuem: { nome: string; voltou: boolean } | null = 
 const dono = (propostas: object[]) =>
   ({ propostas, decididas: [], objetivos: [{ chave: 'caixa', rotulo: 'Caixa', total: propostas.length, rs_em_jogo: 0 }], envioLigado: true, emPausa: false, motivosRecusa: [], trabalhos: [], rotinas: [] }) as unknown as PartesDoDono;
 
-const tres = () => dono([cartao(1), cartao(2, { nome: 'Eliana', voltou: false }), cartao(3, { nome: 'Rafael', voltou: true })]);
-
-describe('UC-JUNICA-86 · o dono vê o que está com a equipe', () => {
+describe('UC-JUNICA-86 · a Jana mostra ao dono só o que é dele', () => {
   afterEach(cleanup);
 
-  it('UC-JUNICA-86 · o que está com a equipe sai da conversa do dono; o que voltou e o que ele pegou ficam', () => {
-    expect(comAEquipe(cartao(2, { nome: 'Eliana', voltou: false }) as never)).toBe(true);
-    expect(comAEquipe(cartao(3, { nome: 'Rafael', voltou: true }) as never)).toBe(false);
-    expect(paraODono(tres(), new Set()).propostas.map((c) => c.id)).toEqual([1, 3]);
-    expect(paraODono(tres(), new Set([2])).propostas.map((c) => c.id)).toEqual([1, 2, 3]);
-  });
-
-  it('UC-JUNICA-86 · Tarefas tem "Com a equipe", e "Decidir eu mesmo" traz de volta para "Com você"', () => {
-    function Tela() {
-      const [pegadas, setPegadas] = useState<ReadonlySet<number>>(new Set());
-      return <TarefasDaJana dono={tres()} onAbrirFicha={() => undefined} pegadas={pegadas} onPegar={(id) => setPegadas((s) => new Set(s).add(id))} />;
-    }
-    render(<Tela />);
-    const equipe = screen.getByRole('region', { name: 'Com a equipe' });
-    expect(within(equipe).getByText('Cobrar cliente 2')).toBeTruthy();
-    expect(within(equipe).getByText('Com Eliana · volta para você se ficar um dia sem resposta')).toBeTruthy();
+  it('UC-JUNICA-86 · Tarefas tem "Com você" e "Com a Jana", sem a lista da equipe nem "Decidir eu mesmo"', () => {
+    render(<TarefasDaJana dono={dono([cartao(1), cartao(3, { nome: 'Rafael', voltou: true })])} onAbrirFicha={() => undefined} />);
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Com você', 'Com a Jana']);
     const comVoce = screen.getByRole('region', { name: 'Com você' });
-    expect(within(comVoce).queryByText('Cobrar cliente 2')).toBeNull();
+    expect(within(comVoce).getByText('Cobrar cliente 1')).toBeTruthy();
     expect(within(comVoce).getByText('Cobrar cliente 3')).toBeTruthy();
-    // O que está com a equipe não conta como "mais decisões que entram depois".
+    expect(screen.queryByText('Decidir eu mesmo')).toBeNull();
     expect(screen.queryByText(/decisões? entra/)).toBeNull();
-
-    fireEvent.click(within(equipe).getByText('Cobrar cliente 2'));
-    fireEvent.click(screen.getByRole('button', { name: 'Decidir eu mesmo' }));
-    expect(screen.queryByRole('region', { name: 'Com a equipe' })).toBeNull();
-    expect(within(screen.getByRole('region', { name: 'Com você' })).getByText('Cobrar cliente 2')).toBeTruthy();
   });
 
   it('UC-JUNICA-86 · o cartão na conversa diz com quem estava e por que chegou ao dono', () => {

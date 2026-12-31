@@ -50,6 +50,11 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 | UC-PCV-07 | O PCP move uma etapa à mão, e isso fica registrado | Gestor | Quadro | should | ✅ |
 | UC-PCV-08 | Linha do tempo por máquina com fim de turno, bloqueio por arte e estouro | Gestor | Linha | must | ✅ |
 | UC-PCV-09 | Gargalo previsto com sugestão de reprogramação aplicável e reversível | Gestor | Painel · Linha | should | ✅ |
+| UC-PCV-55 | A semana de cada pessoa: etapas, instalações, tarefas, férias e a folga de cada dia | Gestor | Pessoas | should | ✅ |
+| UC-PCV-56 | Trabalho marcado nas férias gera aviso, e passo para quem está livre | Gestor | Pessoas | should | ✅ |
+| UC-PCV-57 | Tarefas de uma OS e tarefas avulsas na mesma lista | Gestor · Balcão | Tarefas · Ficha | should | ✅ |
+| UC-PCV-58 | Quem não coordena vê só o que é dele: Meu dia, as OS em que tem etapa, sem valor em dinheiro | Operador | Meu dia · Quadro · Tarefas | must | ✅ |
+| UC-PCV-59 | Distribuir a semana: o sistema propõe quem faz e quando, com o motivo, e o gestor confirma | Gestor | Pessoas | should | ✅ |
 | UC-PCV-10 | A OS é um projeto: etapas, responsável, máquina, previsto × apontado | Gestor · Balcão | Ficha | must | ✅ |
 | UC-PCV-51 | Tarefas da OS com responsável e prazo, e as duas datas da OS | Gestor · Balcão | Ficha · Painel · Quadro | should | ✅ |
 | UC-PCV-11 | A arte aprovada fica travada e anda com a OS | Balcão · Operador | Ficha · Apontamento | must | ✅ |
@@ -139,6 +144,37 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 - **Aceite:** Dado uma OS que precisa de "separar as chapas" e "fechar o arquivo de corte" · Quando crio as duas tarefas com responsável e prazo · Então cada responsável é avisado no app (D-AVISO: WhatsApp só para o cliente) · E a aba Tarefas e o cartão do quadro mostram quantas faltam · E a tarefa vencida aparece como atrasada no Painel · E a ficha mostra a data da produção e a combinada com o cliente (decisão [W] de 2026-10-20).
 - **Regra:** falta de material não vira tarefa; segue o fluxo de Aguardando material (UC-PCMAT-02), que abre a compra.
 - **Teste:** duas tarefas na mesma OS, uma com prazo vencido e uma no prazo; o Painel lista só a vencida. Sem tarefa vencida, o widget não aparece.
+
+### UC-PCV-55 · A semana de cada pessoa · `should` · ✅
+- **Origem:** [W] 2026-12-31. As 5 abas do sistema (Painel, Quadro, Linha do tempo, Roteiros, Postos e cadastros) e a entrada no Painel ficam como estão; entram Pessoas e Tarefas. Custo real × orçado e Instalação seguem na barra, e Apontamento e Terminal ficam no botão "Telas do operador" ([W] 2026-12-31).
+- **Aceite:** Dado Diego com horário marcado além do turno e Paula com parte do dia livre · Quando abro Pessoas · Então vejo uma linha por pessoa e uma coluna por dia, com o que cada um tem marcado · E a célula do Diego diz "Passa do turno", com o atalho para reprogramar na Linha do tempo, e a da Paula diz quantas horas estão livres · E ando para a semana anterior e a próxima · E clicar em um trabalho abre a ficha da OS.
+- **Regra:** a aba só lê; cada módulo segue dono do que é seu. As horas são as já programadas contra o turno da empresa, e duas máquinas no mesmo horário contam uma vez. Não é produtividade individual (`producao.desempenho.ver`, LGPD Art. 7º). Férias aparecem sem o motivo da licença.
+- **No sistema:** o formato é o da Agenda de instalação (`/comunicacao-visual`), que hoje mostra só instalações e visitas. Faltam nela as etapas da fábrica, as tarefas e as férias.
+- **Teste:** dois blocos sobrepostos de 08h às 10h e de 09h às 11h somam 3 h, não 4. Empresas 98 e 99 com etapa no mesmo dia: a 98 só vê a dela.
+
+### UC-PCV-56 · Trabalho marcado nas férias · `should` · ✅
+- **Aceite:** Dado Rafa de férias e com uma instalação e uma tarefa no período · Quando abro Pessoas · Então um aviso no alto lista os dois trabalhos · E cada um tem o botão de passar para alguém livre do mesmo setor · E, ao passar, o trabalho sai da linha dele e entra na da outra pessoa · E a tarefa sem responsável também aparece no alto, para eu escolher quem faz.
+- **Teste:** pessoa com outra instalação no mesmo dia não é oferecida; sem ninguém livre, o aviso leva à OS.
+
+### UC-PCV-57 · Tarefas em um lugar · `should` · ✅
+- **Aceite:** Quando crio uma tarefa · Então escolho se ela é de uma OS ou avulsa, com responsável opcional e prazo · E a de uma OS aparece também na ficha e no cartão do quadro · E a lista separa atrasadas, para hoje, próximas e concluídas · E concluir pode ser desfeito.
+- **No sistema:** hoje a tarefa (`essentials_to_dos`) não guarda a OS; falta esse vínculo. Empresa sem o módulo Produção segue com Tarefas e Calendário como estão.
+- **Teste:** a tarefa criada na ficha da OS aparece em Tarefas e em Pessoas no dia do prazo; tarefa de outra empresa não aparece nem pelo endereço direto.
+
+### UC-PCV-58 · A visão do operador · `must` · ✅
+- **Aceite:** Dado Diego, da impressão, sem permissão de gestão · Quando abre a Produção · Então cai em "Meu dia", com as etapas dele na ordem da hora e a próxima destacada · E Quadro e Tarefas mostram só o que é dele · E ele não move cartão, não passa trabalho a outra pessoa e não vê custo, sinal nem histórico com valores na ficha · E pode assumir uma tarefa sem responsável.
+- **Regra:** o servidor filtra; a tela não recebe o que a pessoa não pode ver. Esconder o botão não basta.
+- **Teste:** com o usuário do Diego, pedir a etapa da Paula e o custo da OS direto pela rota é recusado; a resposta das abas não traz outro responsável.
+- **No sistema:** o "Meu dia" já existe em `/comunicacao-visual/dia`, só com instalações. É ele que passa a mostrar também as etapas da fábrica; não nasce outra tela.
+- **No desenho:** a faixa "Ver como" troca o papel e não existe no sistema.
+
+### UC-PCV-59 · Distribuir a semana · `should` · ✅
+- **Aceite:** Dado etapas sem dia marcado · Quando o gestor toca em "Distribuir a semana" · Então vê uma prévia dos próximos 5 dias úteis com quem faz, dia, hora e o motivo de cada escolha · E o que não coube aparece em "Ficam sem dia", com a razão · E nada muda até "Confirmar" · E "Desfazer" volta cada responsável ao que era.
+- **Regra, na ordem:** a OS que vence antes; a etapa anterior pronta; quem faz aquele setor e tem espaço na jornada; o dia mais cedo; no empate, quem é do setor. Férias, feriado e material a caminho empurram o dia. Arte sem aprovação, sinal não pago e falta de material sem compra deixam a etapa de fora. O que já tem hora marcada ou já começou não sai do lugar. Instalação segue na agenda dela.
+- **O gestor manda:** troca a pessoa entre as que fazem aquela etapa, ou tira a etapa; as seguintes da mesma OS são recalculadas. Escolha que passa do prazo é aceita, com o aviso.
+- **Teste:** nenhuma pessoa nem máquina com dois trabalhos na mesma hora; nada fora da jornada; nenhuma etapa antes da anterior; confirmar duas vezes programa uma só; se outra pessoa programou a etapa depois da prévia, a confirmação recusa essa etapa e mostra qual; prévia e confirmação só alcançam OS da própria empresa.
+- **Medido no desenho (2026-12-31):** de 10 etapas sem dia, 5 distribuídas e 5 de fora com motivo; 0 choque, 0 fora da jornada, 0 fora do prazo.
+- **No sistema falta:** a jornada e os setores de cada pessoa no cadastro. O posto já tem operadores (`pcp_posto_operadores`) e a gravação já existe (`AlocacaoDaEtapa`), uma etapa por vez.
 
 ### UC-PCV-11 · Arte aprovada travada · `must` · ✅
 - **Aceite:** Dado a arte aprovada às 16:40 · Quando alguém troca o arquivo da arte · Então a OS volta para "aguardando aprovação" e um novo link é enviado · E o operador, no celular, abre sempre a versão aprovada.

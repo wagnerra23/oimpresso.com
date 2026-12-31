@@ -199,11 +199,11 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
               <select> nativos: tema, foco e teclado iguais às outras listas (Purchase/Index). */}
           <Select value={filters.location_id ? String(filters.location_id) : '__todos__'}
                   onValueChange={(v) => aplicar({ location_id: v === '__todos__' ? '' : v })}>
-            <SelectTrigger variant="shadcn" size="sm" aria-label="Filtrar por local" className="text-[12.5px]">
-              <SelectValue placeholder="Todas as filiais" />
+            <SelectTrigger variant="shadcn" size="sm" aria-label="Filtrar por loja" className="text-[12.5px]">
+              <SelectValue placeholder="Todas as lojas" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__todos__">Todas as filiais</SelectItem>
+              <SelectItem value="__todos__">Todas as lojas</SelectItem>
               {business_locations.map(l => <SafeSelectItem key={l.id} value={String(l.id ?? '')}>{l.label}</SafeSelectItem>)}
             </SelectContent>
           </Select>
@@ -247,7 +247,7 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
           <div className="relative ml-auto">
             <Input
               ref={buscaRef}
-              placeholder="Buscar ref / filial…"
+              placeholder="Buscar ref / loja…"
               aria-label="Buscar na lista"
               aria-keyshortcuts="/"
               value={busca}
@@ -391,7 +391,7 @@ function StockTransferIndex({ rows, filters, business_locations, statuses, permi
             <AlertDialogDescription>
               A transferência {alvoExclusao?.ref_no} será excluída
               {alvoExclusao && mexeuNoSaldo(alvoExclusao.status)
-                ? ', e o saldo movido entre os locais volta ao estado anterior.'
+                ? ', e o saldo movido entre as lojas volta ao estado anterior.'
                 : alvoExclusao?.saiu_da_origem
                   ? ', e o que saiu da origem volta para o saldo dela.'
                   : '. Ela ainda não movimentou saldo.'}

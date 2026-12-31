@@ -8357,6 +8357,13 @@
       "desc": "custo da OS aberta: abertura × hoje dos insumos apontados e a previsão pela regra ops da compra (congela | vivo), JSON só com producao.desempenho.ver (US-PCP-022 · UC-FLX-36)"
     },
     {
+      "id": "component:Producao/OrdemDaTarefaService",
+      "type": "component",
+      "module": "Producao",
+      "name": "OrdemDaTarefaService",
+      "desc": "implementa app/Contracts/Producao/OrdemDaTarefa.php (US-ESS-024): diz quais OS das 4 fontes a pessoa pode ligar a uma tarefa do Essentials, com o gate da lista geral; só leitura, sem valor"
+    },
+    {
       "id": "component:Producao/OrdemFichaController",
       "type": "component",
       "module": "Producao",
@@ -8397,6 +8404,13 @@
       "module": "Producao",
       "name": "PainelController + PainelDaProducao + ArteDasOrdens",
       "desc": "painel da produção /producao/painel (thread 06 · UC-PCV-01..04, 29 · US-PCP-017): indicadores contados pelos cartões do Quadro, alertas com ação, fila de aprovação de arte (pedido mais recente de pcp_aprovacoes_arte), carga das máquinas hoje e eventos de pcp_eventos; só leitura, producao.access; é o destino do item Produção no menu"
+    },
+    {
+      "id": "component:Producao/PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
+      "type": "component",
+      "module": "Producao",
+      "name": "PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
+      "desc": "aba Pessoas /producao/pessoas (US-PCP-036 · UC-PCPES-01..06): a semana de cada um, horário e setor em pcp_pessoas, e Distribuir a semana (prévia sem gravar, confirmação com trava, desfazer por lote em pcp_eventos); lê instalações e visitas da Comunicação Visual e a ausência do RH pelo contrato LicencasDaEquipe"
     },
     {
       "id": "component:Producao/PostoOperadoresController + OperadoresDoPosto",
@@ -23762,6 +23776,12 @@
     },
     {
       "from": "module:Producao",
+      "to": "component:Producao/OrdemDaTarefaService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
       "to": "component:Producao/OrdemFichaController",
       "type": "hasComponent",
       "source": "contains"
@@ -23793,6 +23813,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
       "type": "hasComponent",
       "source": "contains"
     },

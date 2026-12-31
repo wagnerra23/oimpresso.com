@@ -50,7 +50,9 @@ export class Medidor {
   contextosPerdidos: string[] = [];
   voltas: string[] = [];
   private lembrados = new Map<string, { valor: string; tela: string }>();
-  errosConsole: string[] = [];
+  private errosLidos: { texto: string; onde: string }[] = [];
+  /** URL de cada 409 com `X-Inertia-Location`: o servidor mandando abrir outra tela, não um erro. */
+  private trocasDeTela: string[] = [];
   passos: Passo[] = [];
   travouEm: string | null = null;
   erro: string | null = null;
@@ -68,9 +70,12 @@ export class Medidor {
       // "Failed to load resource" não diz QUAL recurso: o endereço vem em location().url.
       // Sem ele o 404 da reimpressão (T6) ficou anônimo e só dava para deduzir a causa.
       const onde = m.text().startsWith('Failed to load resource') ? m.location().url : '';
-      this.errosConsole.push(`${m.text().slice(0, 240)}${onde ? ` — ${onde.slice(0, 200)}` : ''}`);
+      this.errosLidos.push({ texto: m.text(), onde });
     });
-    page.on('pageerror', (e) => this.errosConsole.push(`pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on('response', (r) => {
+      if (r.status() === 409 && r.headers()['x-inertia-location']) this.trocasDeTela.push(r.url());
+    });
+    page.on('pageerror', (e) => this.errosLidos.push({ texto: `pageerror: ${String(e.message)}`, onde: '' }));
     page.on('framenavigated', (f) => {
       if (f !== page.mainFrame() || this.t0 === 0) return;
       const caminho = new URL(f.url()).pathname;
@@ -80,6 +85,23 @@ export class Medidor {
         this.telas.push(caminho);
       }
     });
+  }
+
+  /**
+   * Erros de console, sem o 409 do `Inertia::location` (ex.: `/purchases` abre `/compras`), que o
+   * navegador escreve como falha. Cada troca de tela abate UM 409 da mesma URL: o 409 de recusa
+   * (gravação em andamento, por exemplo) continua contando. O par é feito aqui, no fim, porque a
+   * ordem entre a resposta e a linha do console não é garantida.
+   */
+  get errosConsole(): string[] {
+    const trocas = [...this.trocasDeTela];
+    return this.errosLidos
+      .filter(({ texto, onde }) => {
+        const i = /status of 409\b/.test(texto) ? trocas.indexOf(onde) : -1;
+        if (i >= 0) trocas.splice(i, 1);
+        return i < 0;
+      })
+      .map(({ texto, onde }) => `${texto.slice(0, 240)}${onde ? ` — ${onde.slice(0, 200)}` : ''}`);
   }
 
   /** Começa a contar (depois do login e da entrada do módulo — a entrada conta como tela 1). */
@@ -205,6 +227,7 @@ export class Medidor {
     const klm =
       this.cliques * 1.2 + this.campos.size * 1.35 + this.caracteres * 0.28 + this.teclas * 0.28 +
       Math.max(0, this.telas.length - 1) * 1.35;
+    const errosConsole = this.errosConsole;
     const base = {
       id: this.id,
       tarefa: this.titulo,
@@ -219,8 +242,8 @@ export class Medidor {
       caminho_de_telas: this.telas,
       tempo_maquina_s: segundos,
       tempo_humano_estimado_klm_s: Math.round(klm * 10) / 10,
-      erros_console: this.errosConsole.length,
-      erros_console_amostra: this.errosConsole.slice(0, 5),
+      erros_console: errosConsole.length,
+      erros_console_amostra: errosConsole.slice(0, 5),
       contornos: this.contornos,
       achados: this.achados,
       defeitos: this.defeitos,

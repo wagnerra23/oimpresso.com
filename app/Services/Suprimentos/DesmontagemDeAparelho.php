@@ -180,7 +180,7 @@ final class DesmontagemDeAparelho
     private function exigirNoEstoque(int $empresa, int $local, int $produto): void
     {
         if ($this->presa->livre($empresa, $local, $produto) + 0.00005 < 1) {
-            throw new DomainException('Este aparelho não está livre no estoque desta filial. Só se desmonta aparelho da empresa.');
+            throw new DomainException('Este aparelho não está livre no estoque desta loja. Só se desmonta aparelho da empresa.');
         }
     }
 

@@ -40,8 +40,8 @@ devido — com os mesmos números que a Blade mostra.
 
 ## Goals
 
-- Lista das devoluções (data, nº de referência, compra de origem, local, fornecedor, status do pagamento, total, devido)
-  com o filtro de local da Blade.
+- Lista das devoluções (data, nº de referência, compra de origem, loja, fornecedor, status do pagamento, total, devido)
+  com o filtro de loja da Blade.
 - O mesmo SQL da Blade (`PurchaseReturnController::consultaDevolucoes`) e o devido pela mesma conta da coluna
   `payment_due` (`final_total − pago`), formatados pelo `num_f`.
 - Contagem das devoluções por status de pagamento (contagem, não soma).

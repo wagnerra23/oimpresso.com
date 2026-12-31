@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $status
  * @property \Illuminate\Support\Carbon $inicio_previsto
  * @property \Illuminate\Support\Carbon $fim_previsto
+ * @property ?\Illuminate\Support\Carbon $programada_em nulo = horário só de previsão, ninguém pôs num dia (US-PCP-036)
  */
 class Programacao extends Model
 {
@@ -33,5 +34,5 @@ class Programacao extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['inicio_previsto' => 'datetime', 'fim_previsto' => 'datetime'];
+    protected $casts = ['inicio_previsto' => 'datetime', 'fim_previsto' => 'datetime', 'programada_em' => 'datetime'];
 }

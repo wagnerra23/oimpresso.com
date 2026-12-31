@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1129 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1130 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -24,7 +24,7 @@
 | [`Infra`](#infra) | 26 | 1 | 0 | 0 | 25 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
 | [`Officeimpresso`](#officeimpresso) | 25 | 0 | 0 | 0 | 25 |
-| [`Essentials`](#essentials) | 23 | 0 | 0 | 0 | 23 |
+| [`Essentials`](#essentials) | 24 | 0 | 0 | 0 | 24 |
 | [`Producao`](#producao) | 23 | 3 | 0 | 0 | 20 |
 | [`Compras`](#compras) | 20 | 2 | 0 | 0 | 17 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
@@ -918,6 +918,7 @@
 - **US-ESS-021** — Calendário da empresa para outros módulos
 - **US-ESS-022** — Tarefa nova pela conversa da Jana
 - **US-ESS-023** — Folha gerencial com contracheque recalculado no servidor (Blade)
+- **US-ESS-024** — Tarefa ligada a uma Ordem de Serviço
 
 ## Producao
 

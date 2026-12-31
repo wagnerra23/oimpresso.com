@@ -50,7 +50,7 @@ class CotacoesController extends Controller
         $d = $request->validate([
             'requisicao_id' => 'nullable|integer', 'location_id' => 'required_without:requisicao_id|nullable|integer', 'fornecedores' => 'required|array|min:1|max:20',
             'fornecedores.*' => 'integer', 'itens' => 'required_without:requisicao_id|array|max:200', 'itens.*.variation_id' => 'required|integer', 'itens.*.quantidade' => 'required|numeric|gt:0',
-        ], ['fornecedores.required' => 'Escolha ao menos um fornecedor.', 'itens.required_without' => 'Escolha ao menos um produto.', 'location_id.required_without' => 'Escolha a filial.',
+        ], ['fornecedores.required' => 'Escolha ao menos um fornecedor.', 'itens.required_without' => 'Escolha ao menos um produto.', 'location_id.required_without' => 'Escolha a loja.',
             'itens.*.quantidade.*' => 'Informe a quantidade de cada produto.']);
         $filial = empty($d['requisicao_id']) ? (int) $d['location_id']
             : (int) DB::table('transactions')->where('business_id', $empresa)->where('type', 'purchase_requisition')->where('id', $d['requisicao_id'])->value('location_id');

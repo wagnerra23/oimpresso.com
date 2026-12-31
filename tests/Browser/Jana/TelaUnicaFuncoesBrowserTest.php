@@ -26,8 +26,8 @@ declare(strict_types=1);
  *     Jana Pro (o tenant 98 não tem assinatura com ele) e a seção passa no axe.
  *   - UC-JUNICA-85: com o Jana Pro e o Financeiro passado a uma pessoa da equipe, ela entra na
  *     Jana e vê só a cobrança (não o atraso de OS, nem a tarefa do tenant 99), no axe.
- *   - UC-JUNICA-86: o dono vê a cobrança em Tarefas › Com a equipe; "Decidir eu mesmo" grava
- *     `com_o_dono_em` pelo POST real e a tarefa vai para a conversa dele.
+ *   - UC-JUNICA-86: a cobrança que está com outra pessoa não aparece na Jana do dono (ADR 0516);
+ *     depois de um dia sem resposta, volta dizendo com quem estava.
  *
  * Não cobre (precisam de um registro aberto ao lado, que o tenant vazio não tem): abas na barra,
  * tocar a aba à vista e "Esconder o painel". Seguem no vitest (UC-JUNICA-62 e a nota 85).
@@ -203,9 +203,9 @@ it('UC-JUNICA-84 · Ajustes › Quem responde abre no navegador, no axe, e sem o
     $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 });
 
-// ── Quem responde por uma área: a tela do responsável e o "Com a equipe" do dono ──────────────
+// ── Quem responde por uma área: a tela do responsável e a volta para o dono ─────────────────
 // ADR 0506 (UC-JUNICA-85 e 86). Os testes de jsdom e o ResponsavelPorAreaTest (sqlite) provam a
-// regra; estes abrem a tela de verdade, com o MySQL do CI, o login de cada um e o POST de pegar.
+// regra; estes abrem a tela de verdade, com o MySQL do CI, e o login de cada um.
 //
 // DADO (prefixo `jte`, apagado no fim de cada caso):
 //   - o plano do tenant 98 trocado por um com o Jana Pro (delegar é do Pro);
@@ -340,39 +340,25 @@ it('UC-JUNICA-85 · quem responde pelo Financeiro abre a Jana e vê só a cobran
     }
 });
 
-it('UC-JUNICA-86 · o dono vê a cobrança em Tarefas › Com a equipe; "Decidir eu mesmo" grava e a traz para a conversa dele', function () {
+it('UC-JUNICA-86 · a cobrança com outra pessoa não aparece na Jana do dono; depois de um dia, volta dizendo com quem estava', function () {
     $cobranca = jteMontar();
     // A conversa abre só o cartão de hoje (aviso imediato ou resumo: `ehDeHoje` em DecisaoNaConversa).
-    // Com o aviso "lista" do jteTarefa, a cobrança pegada ia para "Com você" e a nota
-    // "Você pegou para decidir." nunca aparecia na conversa (CI run 52379884194, linha 364).
     DB::table('forja_motor_tarefas')->where('id', $cobranca)->where('business_id', JTF_BIZ)->update(['aviso' => 'imediato']);
+    $tarefas = '[role="group"][aria-label="Abrir ao lado"] button[aria-label^="Tarefas"]';
 
     try {
         $page = jtfAbrir();
-        $page->click('[role="group"][aria-label="Abrir ao lado"] button[aria-label^="Tarefas"]');
-        jtfEsperar($page, 'section[aria-label="Com a equipe"]', 'A lista Com a equipe não apareceu em Tarefas.');
-
-        $equipe = 'document.querySelector(\'section[aria-label="Com a equipe"]\')';
-        expect($page->script($equipe.'.innerText'))->toContain(JTE_COBRANCA)
-            // Com o NOME da pessoa (UC-JUNICA-86: "com o nome da pessoa"), não com a área.
-            ->and($page->script($equipe.'.innerText'))->toContain('Com Rafaela · volta para você se ficar um dia sem resposta')
-            // O atraso de OS não foi passado para ninguém: não está com a equipe.
-            ->and($page->script($equipe.'.innerText'))->not->toContain(JTE_ATRASO);
+        $page->click($tarefas);
+        jtfEsperar($page, 'section[aria-label="Com você"]', 'A lista Com você não apareceu em Tarefas.');
+        expect(jteTexto($page))->toContain(JTE_ATRASO)
+            ->and(jteTexto($page))->not->toContain(JTE_COBRANCA)
+            ->and($page->script('!!document.querySelector(\'section[aria-label="Com a equipe"]\')'))->toBeFalse();
         $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 
-        // A linha abre e mostra o botão.
-        $page->click('section[aria-label="Com a equipe"] li > button');
-        $page->wait(0.2);
-        $page->script('[...document.querySelectorAll(\'section[aria-label="Com a equipe"] button\')].find((b) => b.textContent.trim() === "Decidir eu mesmo").click()');
-
-        jtfEsperar($page, '[data-contract="unica-topo"]', 'A tela sumiu depois de pegar a tarefa.');
-        for ($i = 0; $i < 40 && DB::table('forja_motor_tarefas')->where('id', $cobranca)->value('com_o_dono_em') === null; $i++) {
-            $page->wait(0.25);
-        }
-
-        expect(DB::table('forja_motor_tarefas')->where('id', $cobranca)->where('business_id', JTF_BIZ)->value('com_o_dono_em'))->not->toBeNull()
-            ->and($page->script('!!document.querySelector(\'section[aria-label="Com a equipe"]\')'))->toBeFalse()
-            ->and(jteTexto($page))->toContain('Você pegou para decidir.');
+        DB::table('forja_motor_tarefas')->where('id', $cobranca)->where('business_id', JTF_BIZ)->update(['created_at' => now()->subHours(25)]);
+        $page = jtfAbrir();
+        jtfEsperar($page, '[data-testid="jana-decisao-'.$cobranca.'"]', 'A cobrança que voltou não chegou à conversa do dono.');
+        expect(jteTexto($page))->toContain('Estava com Rafaela, que não respondeu desde ontem. Voltou para você.');
         $page->assertNoJavaScriptErrors();
     } finally {
         jteLimpar();

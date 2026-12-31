@@ -624,17 +624,17 @@ function PurchaseCreate({
         <CardContent className="px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <Label htmlFor="location_id">Filial *</Label>
+              <Label htmlFor="location_id">Loja *</Label>
               <Select
                 value={form.data.location_id || '__none__'}
                 onValueChange={(v) => form.setData('location_id', v === '__none__' ? '' : v)}
                 required
               >
-                <SelectTrigger id="location_id" aria-label="Filial" className="mt-1 w-full text-[13px]">
-                  <SelectValue placeholder="Selecione uma filial…" />
+                <SelectTrigger id="location_id" aria-label="Loja" className="mt-1 w-full text-[13px]">
+                  <SelectValue placeholder="Selecione uma loja…" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Selecione uma filial…</SelectItem>
+                  <SelectItem value="__none__">Selecione uma loja…</SelectItem>
                   {localOptions.map(([id, name]) => (
                     <SelectItem key={id} value={String(id)}>{name}</SelectItem>
                   ))}

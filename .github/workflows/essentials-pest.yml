@@ -50,6 +50,9 @@ on:
       - 'app/Services/Sells/RegrasDeComissao.php'
       - 'app/Http/Controllers/Gestao/**'
       - 'app/Contracts/Tarefas/**'
+      - 'app/Contracts/Producao/**'
+      - 'Modules/Producao/Services/OrdemDaTarefaService.php'
+      - 'Modules/Producao/Services/OrdensDeServico.php'
       - 'app/Http/Controllers/Api/App/TarefasController.php'
       - 'resources/js/Pages/Essentials/**'
       - 'database/schema/mysql-schema.sql'
@@ -89,6 +92,9 @@ jobs:
               - 'app/Services/Sells/RegrasDeComissao.php'
               - 'app/Http/Controllers/Gestao/**'
               - 'app/Contracts/Tarefas/**'
+              - 'app/Contracts/Producao/**'
+              - 'Modules/Producao/Services/OrdemDaTarefaService.php'
+              - 'Modules/Producao/Services/OrdensDeServico.php'
               - 'app/Http/Controllers/Api/App/TarefasController.php'
               - 'resources/js/Pages/Essentials/**'
               - 'database/schema/mysql-schema.sql'
@@ -167,6 +173,7 @@ jobs:
             Modules/Essentials/Tests/Feature/SecurityHardeningTest.php \
             Modules/Essentials/Tests/Feature/SettingsIndexContratoTest.php \
             Modules/Essentials/Tests/Feature/SmokeRoutesEssentialsTest.php \
+            Modules/Essentials/Tests/Feature/TarefaLigadaAOsTest.php \
             Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php \
             Modules/Essentials/Tests/Feature/TodoTest.php \
             Modules/Essentials/Tests/Feature/UsuarioRhHookTest.php \

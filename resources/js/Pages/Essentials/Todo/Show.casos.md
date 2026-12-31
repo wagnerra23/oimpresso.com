@@ -4,7 +4,7 @@ casos: Essentials · Detalhe da tarefa · /essentials/todo/{id}
 irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /essentials/todo/{id} · Detalhe da tarefa
@@ -59,6 +59,20 @@ Status: 🧪 sem veredito
 - **Aceite:** Dado uma tarefa criada por A no tenant 98 · Quando A envia um anexo por `POST /essentials/todo/upload-document` · Então ele grava em `media/` no disco `essentials_privado`, e não no `local`; A baixa por `GET /essentials/todo/anexo/{id}` e o colega C (nem criador nem atribuído) recebe 404. Anexo de tarefa de outro tenant é 404 mesmo para quem a criou.
 - **Teste:** `tests/Feature/Essentials/UploadPrivadoEssentialsTest.php` — `UC-ETDS-06 · …` (2 casos)
 - **Regressão que defende:** auditoria Essentials 2026-12-22 (A5). O anexo ia para `public/uploads/media` e a tela linkava a URL pública. Agora a tela linka a rota nova, que também serve o anexo antigo (fallback).
+
+## UC-ETDS-07 · O detalhe mostra a OS só para quem pode vê-la `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colaborador — vai da tarefa para a OS.
+- **Aceite:** Dada uma tarefa ligada a uma OS · Quando abro o detalhe · Então vejo o número com o caminho para a OS, sem valor. Sem permissão de ver a OS, a tela diz só que há uma ligação. Ligação que aponte para OS de outra empresa não mostra nada dela.
+- **Teste:** `Modules/Essentials/Tests/Feature/TarefaLigadaAOsTest.php` — `UC-ETDS-07 · …`
+- **Regressão que defende:** US-ESS-024, ADR 0093.
+
+## UC-ETDS-08 · A tarefa no Calendário abre ela mesma `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** quem vê uma tarefa no Calendário e quer trabalhar nela.
+- **Aceite:** Dada uma tarefa minha no período · Quando o Calendário carrega · Então o evento aponta para `/essentials/todo/{id}`, que abre · E tarefa de outra empresa não vira evento.
+- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-ETDS-08 · …`
+- **Regressão que defende:** todo evento levava à lista, sem dizer qual tarefa era.
 
 ---
 

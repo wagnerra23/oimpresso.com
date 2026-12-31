@@ -116,6 +116,35 @@ it('UC-ETODO-06 · com a permissão, criar, editar e excluir passam (controle po
     expect(DB::table('essentials_to_dos')->where('id', $tarefa)->exists())->toBeFalse();
 });
 
+it('UC-ETDC-09 · o Calendário leva à tela de criar tarefa, só para quem pode criar', function () {
+    // Com o espaço antes: o cabeçalho tem um atalho com `data-href` para o mesmo endereço, e não é ele que se mede.
+    $link = ' href="'.url('/essentials/todo/create').'"';
+    $this->withoutVite();
+
+    gppEntrar($this, $this->usuarioComPermissoes(['essentials.add_todos'], $this->tenant));
+    $this->get('/calendar')->assertOk()->assertSee($link, false);
+
+    gppEntrar($this, $this->usuarioComPermissoes([], $this->tenant));
+    $this->get('/calendar')->assertOk()->assertDontSee($link, false);
+});
+
+it('UC-ETDS-08 · [T0] a tarefa no Calendário abre ela mesma, e a de outra empresa não aparece', function () {
+    // O calendário só consulta módulo instalado; o banco do CI nasce sem essa marca.
+    DB::table('system')->updateOrInsert(['key' => 'essentials_version'], ['value' => '1']);
+    $eu = $this->usuarioComPermissoes([], $this->tenant);
+    $minha = gppTarefa($this->biz, $eu->id);
+    $alheia = gppTarefa((int) $this->alheio->id, $eu->id);
+    gppEntrar($this, $eu);
+
+    $eventos = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/calendar?'.http_build_query([
+        'start' => now()->subDay()->toDateString(), 'end' => now()->addDay()->toDateString(), 'events' => ['todo'],
+    ]))->assertOk()->json();
+    $enderecos = array_map(fn (array $e) => parse_url((string) $e['url'], PHP_URL_PATH), $eventos);
+
+    expect($enderecos)->toContain("/essentials/todo/{$minha}")->not->toContain("/essentials/todo/{$alheia}");
+    gppInertia($this, "/essentials/todo/{$minha}")->assertOk();
+});
+
 it('UC-ETODO-06 · o administrador da empresa, sem permissão explícita, cria tarefa', function () {
     $papel = Role::firstOrCreate(['name' => 'Admin#'.$this->biz, 'guard_name' => 'web'], ['business_id' => $this->biz]);
     $papel->syncPermissions([]); // dentro da transação: passa só pelo papel, via Gate::before

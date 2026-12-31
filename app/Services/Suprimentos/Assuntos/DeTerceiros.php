@@ -36,13 +36,13 @@ final class DeTerceiros extends Assunto
     {
         return ['dono' => ['rotulo' => 'De quem é', 'tipo' => 'escolha', 'opcoes' => DB::table('contacts')->where('business_id', $c->empresa)->where('contact_status', 'active')->whereNull('deleted_at')
             ->whereIn('type', ['customer', 'supplier', 'both'])->orderBy('name')->limit(3000)->selectRaw("id, COALESCE(NULLIF(supplier_business_name, ''), name) as nome")->pluck('nome', 'id')->all()],
-            'descricao' => ['rotulo' => 'O que é', 'tipo' => 'texto'], 'local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001],
+            'descricao' => ['rotulo' => 'O que é', 'tipo' => 'texto'], 'local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001],
             'entrou' => ['rotulo' => 'Chegou em', 'tipo' => 'data', 'inicial' => now()->toDateString()], 'devolver_ate' => ['rotulo' => 'Devolver até', 'tipo' => 'data', 'livre' => true]];
     }
 
     public function colunas(): array
     {
-        return ['dono' => ['De quem é', 'texto'], 'descricao' => ['Material', 'texto'], 'filial' => ['Filial', 'texto'], 'entrou' => ['Chegou', 'data'], 'quantidade' => ['Recebido', 'qtd'], 'usada' => ['Usado', 'qtd'],
+        return ['dono' => ['De quem é', 'texto'], 'descricao' => ['Material', 'texto'], 'filial' => ['Loja', 'texto'], 'entrou' => ['Chegou', 'data'], 'quantidade' => ['Recebido', 'qtd'], 'usada' => ['Usado', 'qtd'],
             'devolvida' => ['Devolvido', 'qtd'], 'resta' => ['Está conosco', 'qtd'], 'situacao' => ['Situação', 'selo']];
     }
 

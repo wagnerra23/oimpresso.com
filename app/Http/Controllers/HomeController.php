@@ -746,7 +746,11 @@ class HomeController extends Controller
             $event_types = array_merge($event_types, $module_event_type);
         }
 
-        return view('home.calendar')->with(compact('all_locations', 'users', 'event_types'));
+        // A mesma regra da rota /essentials/todo/create: pacote e permissão.
+        $pode_criar_tarefa = \Nwidart\Modules\Facades\Module::has('Essentials') && ($is_superadmin
+            || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module') && auth()->user()->can('essentials.add_todos')));
+
+        return view('home.calendar')->with(compact('all_locations', 'users', 'event_types', 'pode_criar_tarefa'));
     }
 
     public function showNotification($id)
