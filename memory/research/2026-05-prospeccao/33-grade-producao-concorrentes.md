@@ -128,6 +128,42 @@ Só as células ✅ e os 🟡 que pedem explicação. A lista de páginas está 
 - **Cyrious Control:** aprovação de arte sem login, estações de produção com quadros, apontamento por código de barras, consumo real × estimado, agenda de equipes e equipamentos, romaneio e frete, portal WebView. 🟡 na 12: certificação HP de JDF (2010) e exportação por relatório configurado à mão.
 - **printIQ:** job entra na produção ao aceitar o orçamento, módulo Approve, Capacity Planner, Data Capture (app, código de barras), módulo Gang (nesting), SignOff (entrega com fotos), IQconnect Automate (Esko, Enfocus Switch, FreeFlow, Prinergy), estimado × realizado, portal Job Track. 🟡 na 11: só via integração com o HP PrintOS.
 
+## Remedição de 2026-12-31: oimpresso e Mubisys
+
+> A grade acima é o retrato de 2026-09-29 e fica como está. De lá para cá nasceu o módulo Produção ([ADR 0431](../../decisions/0431-pcp-sai-do-desejo-modules-producao.md)). Só estas duas colunas foram refeitas; as outras oito não.
+>
+> **As colunas não medem a mesma coisa.** Mubisys: o que o site anuncia (home, `/producao` e `/comercial`, lidas em 2026-12-31), mantendo o que já constava em setembro por outras fontes. oimpresso: o que existe em `origin/main@5ad4418ae7`, conferido por arquivo, sem uso real: os pacotes `producao_module` e `comunicacao_visual_module` nascem desligados.
+
+| # | Função | Mubisys | oimpresso | Onde está no oimpresso |
+|---|---|---|---|---|
+| 1 | Orçamento vira OS | ✅ | ✅ | `OrcamentoViraOs`, `CriarOsDaVendaJob` |
+| 2 | Aprovação de arte online | ✅ (era 🟡) | ✅ | `AprovacaoArteController` (link por token), `VersaoDaArte` |
+| 3 | Arquivos na OS | ✅ | ✅ | `ArquivosDaOs` |
+| 4 | Roteiro de etapas no produto | ❌ | ✅ | `RoteiroDoProdutoService` |
+| 5 | Setor/etapa com responsável | ✅ | ✅ | `AlocacaoDaEtapa`, `OperadoresDoPosto` |
+| 6 | Quadro visual | ❌ | ✅ | `QuadroDaProducao` |
+| 7 | Agenda de máquina/capacidade | 🟡 (era ❌) | ✅ | `LinhaDaProducao` |
+| 8 | Alerta de atraso | 🟡 | ✅ | `AtencaoDoDia`, `InstalacaoEmRiscoSinal` |
+| 9 | Apontamento de tempo | ✅ | ✅ | `ApontamentoService` |
+| 10 | Apontamento por QR/celular | ✅ | ✅ | `ApontamentoController::qr`, `EtiquetaOsController` |
+| 11 | Coleta automática da máquina | ❌ | ❌ | só apontamento feito por pessoa |
+| 12 | Integração com RIP/JDF | ❌ | ❌ | |
+| 13 | Romaneio/aproveitamento de mídia | ✅ | ✅ | `RomaneioDeImpressao`, `AproveitamentoDeMidia` |
+| 14 | Baixa de material pela produção | ✅ | ✅ | `ConsumoMaterialService`, `BaixaDeMaterial` |
+| 15 | Custo real × orçado | ❌ | ✅ | `PosCalculoDaOs`, `LucroPorOs` |
+| 16 | Refugo/retrabalho | ❌ | ✅ | `RefugoService`, `OsDeRetrabalho` |
+| 17 | Agenda de instalação | ❌ | ✅ | `AgendaInstalacao`, `SugestaoDeAgenda` |
+| 18 | Campo com foto/assinatura | ❌ | ✅ | `ComprovanteInstalacao` |
+| 19 | Protocolo de entrega | ✅ | ✅ | `ProtocoloInstalacao`, `EntregasDaOs` |
+| 20 | Cliente acompanha o status | 🟡 | ✅ | `AndamentoDaOs` (link público) |
+| 21 | Pesquisa de satisfação | ✅ | 🔁 | só no atendimento do WhatsApp (`Csat`) |
+| 22 | Relatório de produtividade | 🟡 | ✅ | `NumerosDaProducao` |
+| | **Pontos (de 22)** | **12** | **19** | |
+
+**Fora das 22, e a favor do Mubisys:** o PCP dele anuncia distribuir os processos entre a equipe por prazo, jornada, profissão e habilidades, com prévia antes de aplicar. O oimpresso tem a gravação de uma etapa por vez e uma sugestão por máquina acima da capacidade; a distribuição da semana existe só no desenho (UC-PCV-59). O site também declara 1.800 empresas ativas e 14 mil usuários (números dele, sem fonte independente).
+
+**O que o desenho faz e o site do Mubisys não menciona:** o motivo de cada escolha, a lista do que ficou de fora com a razão, e considerar arte, sinal pago e material na distribuição.
+
 ## Limites desta pesquisa
 
 - **É marketing, não produto.** ❌ não prova ausência; só que o fornecedor não anuncia.
