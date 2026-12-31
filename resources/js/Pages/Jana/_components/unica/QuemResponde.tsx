@@ -2,7 +2,7 @@
 // (seção `qrs`): uma linha por área, com o que ela traz e a escolha de quem responde à direita.
 //
 // A regra é do motor (ADR 0506, `ResponsaveisDoMotor`): a pessoa escolhida vê e decide as tarefas da área
-// na conversa dela, e o dono continua vendo e decidindo tudo. Pagamento, preço, margem e metas ficam
+// na conversa dela, e elas voltam para o dono se ficarem um dia sem resposta (ADR 0516). Pagamento, preço, margem e metas ficam
 // sempre com o dono. Passar uma área para outra pessoa é do Jana Pro: sem ele, a escolha fica travada.
 
 import { router, usePage } from '@inertiajs/react';
@@ -41,7 +41,7 @@ export default function QuemResponde({ dados }: { dados: QuemRespondeDados }) {
         <span className="block text-[length:var(--fs-3)] text-muted-foreground">{resumoDeQuemResponde(dados)}</span>
       </summary>
       <p className="pb-2 text-[length:var(--fs-3)] text-muted-foreground">
-        A pessoa escolhida recebe as tarefas da área na conversa dela e decide. Você continua vendo e decidindo tudo.
+        A pessoa escolhida recebe as tarefas da área na Jana dela e decide. Elas saem da sua fila e voltam para você se ficarem sem resposta até o dia seguinte. Sua Jana mostra só o que é seu.
       </p>
       <ul className="divide-y divide-border pb-2">
         {dados.areas.map((a) => {

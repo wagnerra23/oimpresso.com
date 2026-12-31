@@ -13,11 +13,13 @@ use Illuminate\Validation\ValidationException;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
 use App\Contracts\Atendimento\AvisaUsuarioWhatsapp;
+use App\Contracts\Motor\TelaDoDono;
 use Carbon\CarbonImmutable;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
 use Modules\Forja\Services\Motor\Celular\AvisoAoResponsavel;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\PainelDoDono;
 use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -27,8 +29,8 @@ uses(Tests\TestCase::class);
  * Tarefa do motor com responsável por área (ADR 0506, UC-MOTOR-500 a 506).
  *
  * O dono escolhe quem responde por uma área; essa pessoa vê e decide só as tarefas da área, pelos
- * mesmos endpoints da tela do motor, do título do Financeiro e das telas do trabalho. O dono continua
- * vendo tudo, e o que é dele (pagamento, preço) não vai para ninguém.
+ * mesmos endpoints da tela do motor, do título do Financeiro e das telas do trabalho. O dono decide
+ * qualquer uma, mas a Jana dele não mostra o que está com outra pessoa (ADR 0516), e o que é dele (pagamento, preço) não vai para ninguém.
  *
  * Empresas 98 e 99 (nunca a 1 nem a 4), com usuários de mesmo id nas duas de propósito (ADR 0093).
  * Tabelas de origem sintéticas com as colunas lidas; as do motor pelas próprias migrations. Só roda no
@@ -385,7 +387,7 @@ it('UC-MOTOR-502 · quem responde pelo financeiro vê a cobrança dentro do tít
     expect((int) $recibo->user_id)->toBe(8)
         ->and(json_decode((string) $recibo->contexto, true)['aprovador'])->toBe('responsavel:8');
 
-    // O dono continua vendo tudo, e a aprovação dele segue com o papel de dono.
+    // O dono pode decidir qualquer uma, e a aprovação dele segue com o papel de dono.
     $outra = rspCobranca();
     expect(rspDecidir($outra, ['decisao' => 'aprovar', 'preparado_hash' => rspCartaoDoTitulo(1, rspDono())['cartao']['mensagem']['hash']], rspDono()))->toBeNull();
     $doDono = DB::table('jana_acao_aprovacoes')->where('id', $outra->refresh()->aprovacao_id)->first();
@@ -539,46 +541,76 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
     expect(app(ResponsaveisDoMotor::class)->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
 });
 
-it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da área (lista, decidir e aviso) e fica com o dono', function () {
+it('UC-JUNICA-86 · [T0] a Jana do dono não recebe nem conta o que está com outra pessoa; volta depois de um dia', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $cobranca = rspCobranca();
+    $atraso = rspAtraso();
+    rspCobranca(99);
+    $painel = app(PainelDoDono::class);
+    $ids = fn (?int $dono): array => $painel->propostas(98, soDoDono: $dono)->pluck('id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
+    $conta = fn (?int $dono): int => array_sum(array_column($painel->objetivos(98, $dono), 'total'));
+    $menu = fn (Autenticavel $u): int => app(TelaDoDono::class)->esperando(rspReq('/ia/unica', 'GET', [], $u));
+    $todas = [(int) $cobranca->id, (int) $atraso->id];
+    sort($todas);
+
+    // Só o atraso de produção é do dono: a lista, a conta do botão e o número do menu dizem o mesmo.
+    expect($ids(7))->toBe([(int) $atraso->id])
+        ->and($conta(7))->toBe(1)
+        ->and($menu(rspDono()))->toBe(1)
+        // /forja/motor segue com a empresa inteira.
+        ->and($ids(null))->toBe($todas)
+        ->and($conta(null))->toBe(2)
+        // Quem responde também é administrador: a área dele aparece na Jana dele.
+        ->and($ids(8))->toBe($todas)
+        ->and($menu(rspUsuario(8, ['Admin#98'])))->toBe(2);
+
+    // Um dia sem resposta: volta para o dono.
+    Carbon::setTestNow(Carbon::now()->addHours(ResponsaveisDoMotor::HORAS_ATE_VOLTAR));
+    expect($ids(7))->toBe($todas)->and($menu(rspDono()))->toBe(2);
+
+    // Sem o Pro, tudo é do dono.
+    Carbon::setTestNow(Carbon::now()->subHours(ResponsaveisDoMotor::HORAS_ATE_VOLTAR));
+    expect($ids(7))->toBe([(int) $atraso->id]);
+    rspPlano([99]);
+    expect($ids(7))->toBe($todas);
+});
+
+it('UC-JUNICA-86 · o que a pessoa da área decidiu fica na Jana dela, e a tela do dono pede só o que é dele', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $decidir = function (Tarefa $t, ?int $por): int {
+        Tarefa::query()->whereKey($t->id)->update(['status' => Tarefa::RECUSADA, 'decidida_em' => now(), 'decidida_por' => $por]);
+
+        return (int) $t->id;
+    };
+    $dela = $decidir(rspCobranca(), 8);
+    $doDono = $decidir(rspAtraso(), 7);
+    $sozinho = $decidir(rspCobranca(), null);
+    $equipe = app(ResponsaveisDoMotor::class)->pessoasDaEquipe(98, 7);
+    $ler = fn (array $menosDe): array => (new ReflectionMethod(MotorController::class, 'decididasDaSemana'))
+        ->invoke(null, 98, null, $menosDe)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+    expect($equipe)->toBe([8])
+        ->and($ler($equipe))->toEqualCanonicalizing([$doDono, $sozinho])
+        ->and($ler([]))->toEqualCanonicalizing([$dela, $doDono, $sozinho])
+        ->and((string) file_get_contents(base_path('Modules/Forja/Services/Motor/TelaDoDonoDoMotor.php')))->toContain('dadosDaTela($request, soDoDono: true)');
+});
+
+it('UC-JUNICA-86 · [T0] a que o dono já tinha pegado segue dele: fora da lista, do decidir e do aviso da pessoa da área', function () {
     Carbon::setTestNow(Carbon::parse('2026-12-21 11:00:00', 'UTC')); // 8h em Brasília (o app roda no fuso de Brasília: a hora vai em UTC): dentro da janela do resumo, 7h às 10h
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 11:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
     rspEscolher('financeiro', 8, rspDono());
     $cobranca = rspCobranca();
-    $daOutra = rspCobranca(99);
-    $pegar = function (Tarefa $t, Autenticavel $u, int $biz = 98): ?string {
-        try {
-            app(MotorController::class)->pegar(rspReq('/forja/motor/'.$t->id.'/pegar', 'POST', [], $u, $biz), (int) $t->id);
-        } catch (HttpExceptionInterface $e) {
-            return 'HTTP '.$e->getStatusCode();
-        }
-
-        return null;
-    };
     $paraOito = fn () => array_column(app(MotorController::class)->dadosDoResponsavel(rspReq('/ia/unica', 'GET', [], rspUsuario(8)))['propostas'] ?? [], 'id');
     expect($paraOito())->toBe([(int) $cobranca->id]);
 
-    // Quem responde não pega para si; só o dono.
-    expect($pegar($cobranca, rspUsuario(8)))->toBe('HTTP 403')
-        ->and($cobranca->fresh()->com_o_dono_em)->toBeNull();
-
-    expect($pegar($cobranca, rspDono()))->toBeNull();
+    Tarefa::query()->whereKey($cobranca->id)->update(['com_o_dono_em' => now()]);
     $pegada = $cobranca->fresh();
-    expect($pegada->com_o_dono_em)->not->toBeNull()
-        // Some da Jana da pessoa e ela não decide mais; o dono segue vendo com quem estava.
-        ->and($paraOito())->toBe([])
+    expect($paraOito())->toBe([])
         ->and(app(ResponsaveisDoMotor::class)->podeDecidir(98, rspUsuario(8), $pegada))->toBeFalse()
         ->and(app(ResponsaveisDoMotor::class)->podeDecidir(98, rspDono(), $pegada))->toBeTrue()
+        ->and(app(PainelDoDono::class)->propostas(98, soDoDono: 7)->pluck('id')->map(fn ($id): int => (int) $id)->all())->toBe([(int) $cobranca->id])
         ->and(app(ResponsaveisDoMotor::class)->comQuemEsta(98, [$pegada], Carbon::now()->addDays(2)))
         ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => false, 'pegou' => true]]);
-
-    // Pegar de novo não muda a hora; tarefa de outra empresa não muda.
-    $hora = (string) $pegada->com_o_dono_em;
-    Carbon::setTestNow(Carbon::parse('2026-12-21 12:00:00', 'UTC')); // uma hora depois, ainda na janela do resumo
-    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-21 12:00:00', 'UTC')); // o aviso lê CarbonImmutable::now(), que não segue o Carbon
-    $pegar($cobranca, rspDono());
-    $pegar($daOutra, rspDono());
-    expect((string) $cobranca->fresh()->com_o_dono_em)->toBe($hora)
-        ->and(Tarefa::query()->withoutGlobalScopes()->find($daOutra->id)->com_o_dono_em)->toBeNull(); // SUPERADMIN: conferir a outra empresa no teste
 
     // E não vai no aviso da manhã.
     $canal = new class implements AvisaUsuarioWhatsapp

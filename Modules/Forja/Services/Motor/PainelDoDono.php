@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Modules\Forja\Entities\Motor\Resumo;
 use Modules\Forja\Entities\Motor\Tarefa;
@@ -31,17 +32,30 @@ class PainelDoDono
     ];
 
     /**
+     * As decisões em aberto. Com `$soDoDono` (o usuário que olha), sem as que estão com outra pessoa: é o
+     * que a Jana mostra (ADR 0516). Sem ele, a empresa inteira: a lista de /forja/motor.
+     *
+     * @return Builder<Tarefa>
+     */
+    public function emAberto(int $businessId, ?int $soDoDono = null): Builder
+    {
+        $consulta = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('grupo', Tarefa::GRUPO_TRATADO);
+
+        return $soDoDono === null ? $consulta : app(ResponsaveisDoMotor::class)->soAsDoDono($consulta, $businessId, $soDoDono, now());
+    }
+
+    /**
      * Propostas do grupo tratado por objetivo, sempre os 5, na ordem da tela.
      * Controle e já decididas não contam (o dono não vê nem decide controle).
      *
      * @return list<array{chave: string, rotulo: string, total: int, hoje: int, rs_em_jogo: float}>
      */
-    public function objetivos(int $businessId): array
+    public function objetivos(int $businessId, ?int $soDoDono = null): array
     {
-        $contagens = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('status', Tarefa::PROPOSTA)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
+        $contagens = $this->emAberto($businessId, $soDoDono)
             ->groupBy('objetivo')
             // "Para hoje" é o que o motor marcou para avisar agora ou no resumo: acende a bolinha da barra da Jana.
             ->selectRaw("objetivo, COUNT(*) as total, SUM(rs_em_jogo) as rs, SUM(CASE WHEN aviso IN ('imediato', 'resumo') THEN 1 ELSE 0 END) as hoje")
@@ -71,12 +85,9 @@ class PainelDoDono
      *
      * @return Collection<int, Tarefa>
      */
-    public function propostas(int $businessId, int $limite = self::LIMITE_PROPOSTAS): Collection
+    public function propostas(int $businessId, int $limite = self::LIMITE_PROPOSTAS, ?int $soDoDono = null): Collection
     {
-        return Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('status', Tarefa::PROPOSTA)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
+        return $this->emAberto($businessId, $soDoDono)
             ->orderByRaw('CASE WHEN acao_tipo IN (?, ?) THEN 0 ELSE 1 END', [MensagemAPessoaAcao::ACAO, OrcamentoPelaConversaAcao::ACAO])
             ->orderByRaw("CASE WHEN aviso IN ('imediato', 'resumo') THEN 0 ELSE 1 END")
             ->orderByDesc('pontuacao')
