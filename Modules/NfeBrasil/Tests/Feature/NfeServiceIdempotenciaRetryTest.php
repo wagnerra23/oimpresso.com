@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\NfeService;
 
 uses(Tests\TestCase::class);
@@ -292,8 +293,8 @@ it('idempotência scoped por business_id — biz=1 NÃO reusa emissao de biz=99'
 // o NfeEmissao::create() seguinte (mesma transaction) violava a UNIQUE
 // (business_id, transaction_id). Fix: setar transaction_id=null na inutilização
 // (MySQL trata NULL como distinto), igual ao retransmitirInterno(). Aqui invocamos
-// emitirInterno() DE VERDADE — a guarda roda antes do cert/SEFAZ, então o efeito
-// colateral do fix acontece mesmo o fluxo parando depois por falta de certificado.
+// emitirInterno() DE VERDADE, com o certificado dublê: a nota antiga só é solta depois das
+// recusas (UC-FNFE-152), e o fluxo para antes de assinar, sem ir à SEFAZ.
 
 it('retry pós erro_envio inutiliza com transaction_id=null (libera a UNIQUE biz+tx)', function () {
     $emissaoId = DB::table('nfe_emissoes')->insertGetId([
@@ -311,14 +312,13 @@ it('retry pós erro_envio inutiliza com transaction_id=null (libera a UNIQUE biz
 
     session(['business.id' => NFE_IDEMP_BIZ]);
 
-    $service = app(NfeService::class);
+    $certificado = Mockery::mock(CertificadoService::class);
+    $certificado->shouldReceive('carregarParaSefaz')->andReturn(['pfx_binary' => 'x', 'senha' => 'x', 'valido_ate' => now()->addYear(), 'source' => 'teste']);
+    $service = new NfeService($certificado, fn () => throw new RuntimeException('o teste para antes de assinar'));
     $reflection = new ReflectionClass(NfeService::class);
     $method = $reflection->getMethod('emitirInterno');
     $method->setAccessible(true);
 
-    // A guarda de idempotência (nosso fix) roda ANTES do cert. O fluxo segue pra
-    // cert/SEFAZ e lança (sem certificado no ambiente de teste) — mas o efeito
-    // colateral do fix já ocorreu.
     try {
         $method->invoke(
             $service,
@@ -328,7 +328,7 @@ it('retry pós erro_envio inutiliza com transaction_id=null (libera a UNIQUE biz
             NFE_IDEMP_TX_ERRO_ENVIO
         );
     } catch (\Throwable) {
-        // esperado: para no cert/SEFAZ (sem certificado no teste)
+        // esperado: para antes de assinar, com a nota nova já criada
     }
 
     $antiga = NfeEmissao::withoutGlobalScopes()->find($emissaoId);
@@ -339,18 +339,8 @@ it('retry pós erro_envio inutiliza com transaction_id=null (libera a UNIQUE biz
     expect((array) $antiga->metadata)->toHaveKey('original_transaction_id');
     expect((int) $antiga->metadata['original_transaction_id'])->toBe(NFE_IDEMP_TX_ERRO_ENVIO);
 
-    // Prova concreta: novo registro com a MESMA transaction_id agora insere sem
-    // violar nfe_emissoes_biz_tx_unique (o antigo está com transaction_id=null).
-    $novoId = DB::table('nfe_emissoes')->insertGetId([
-        'business_id'    => NFE_IDEMP_BIZ,
-        'transaction_id' => NFE_IDEMP_TX_ERRO_ENVIO,
-        'modelo'         => '65',
-        'serie'          => '1',
-        'numero'         => 555006,
-        'status'         => 'enviando',
-        'valor_total'    => 90.00,
-        'created_at'     => now(),
-        'updated_at'     => now(),
-    ]);
-    expect((int) $novoId)->toBeGreaterThan(0);
+    // Prova concreta: a nota nova entrou com a MESMA transaction_id sem violar
+    // nfe_emissoes_biz_tx_unique (a antiga está com transaction_id=null).
+    $nova = NfeEmissao::withoutGlobalScopes()->where('business_id', NFE_IDEMP_BIZ)->where('transaction_id', NFE_IDEMP_TX_ERRO_ENVIO)->sole();
+    expect($nova->id)->not->toBe($emissaoId)->and($nova->status)->toBe('erro_envio')->and((int) $nova->numero)->not->toBe(555005);
 });
