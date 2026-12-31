@@ -10,7 +10,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: Rea
 import VendasPorGrupoIndex from '@/Pages/Relatorios/VendasPorGrupo/Index';
 import VendasProdutoIndex from '@/Pages/Relatorios/VendasProduto/Index';
 import { ListasDoVendedor } from '@/Pages/Report/SalesRepresentative/_components/ListasDoVendedor';
-import { csvDaLista, lerCelula, lerResposta, urlDaLista } from '@/Pages/Report/SalesRepresentative/_components/leituraDasListas';
+import { LISTAS, csvDaLista, lerCelula, lerResposta, urlDaLista } from '@/Pages/Report/SalesRepresentative/_components/leituraDasListas';
 
 const moeda = { simbolo: 'R$', casas: 2 };
 const opcoes = { clientes: [], grupos: [], locais: [], categorias: [], marcas: [] };
@@ -106,6 +106,28 @@ describe('Listas do vendedor', () => {
     await waitFor(() => expect(screen.getByText('Não deu para carregar a lista')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(cai).toHaveBeenCalledTimes(2));
+  });
+
+  it('UC-COM-12 · clicar na aba que já está aberta não esvazia a lista', async () => {
+    vi.stubGlobal('fetch', responde({ data: [venda('V-1', 300)], recordsFiltered: 1 }));
+    render(<ListasDoVendedor {...props} comPagamentos={false} />);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'V-1' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('tab', { name: 'Vendas adicionadas' }));
+    expect(screen.getByRole('link', { name: 'V-1' })).toBeTruthy();
+    expect(screen.queryByText('Nenhuma venda no período.')).toBeNull();
+  });
+
+  it('UC-COM-13 · no celular o total vem logo depois da venda, na linha e no pé, e uma vez só', async () => {
+    vi.stubGlobal('fetch', responde({ data: [venda('V-1', 300)], recordsFiltered: 1 }));
+    render(<ListasDoVendedor {...props} comPagamentos={false} />);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'V-1' })).toBeTruthy());
+    const aVista = (seletor: string) => [...document.querySelector(`[data-contract="tabela"] ${seletor}`)!.children].filter(c => !c.className.includes('max-sm:hidden')).map(c => c.textContent);
+    const [, , cabeca] = aVista('thead tr');
+    const linha = aVista('tbody tr');
+    expect(cabeca).toBe('Total');
+    expect(linha[2]).toBe(props.dinheiro(300));
+    expect(linha).toHaveLength(LISTAS.vendas.colunas.length);
+    expect(aVista('tfoot tr').slice(0, 2)).toEqual(['Total desta página', props.dinheiro(300)]);
   });
 
   it('UC-COM-11 · a venda com devolução leva o sinal da clássica, na lista e no arquivo', async () => {
