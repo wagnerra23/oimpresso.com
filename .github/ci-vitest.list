@@ -254,6 +254,7 @@ tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx
 tests/js/essentials-documents-tamanho.test.tsx
 tests/js/essentials-messages-polling-visibilidade.test.tsx
 tests/js/essentials-onda-f-usabilidade.test.tsx
+tests/js/essentials-os-da-tarefa.test.tsx
 # Comportamento React — Ponto, aprovações, redação de CPF/PIS, escalas, celular, sub-abas e onda F
 tests/js/ponto-aprovacoes-forma.test.tsx
 tests/js/ponto-aprovacoes-lote-dialogo.test.tsx

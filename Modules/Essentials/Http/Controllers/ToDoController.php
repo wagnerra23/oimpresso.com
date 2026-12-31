@@ -2,6 +2,7 @@
 
 namespace Modules\Essentials\Http\Controllers;
 
+use App\Contracts\Producao\OrdemDaTarefa;
 use App\Media;
 use App\User;
 use App\Utils\ModuleUtil;
@@ -171,6 +172,7 @@ class ToDoController extends Controller
 
         return Inertia::render('Essentials/Todo/Create', [
             'users'      => $users,
+            'ordens'     => Inertia::defer(fn () => app(OrdemDaTarefa::class)->abertas(auth()->user(), $businessId)),
             'statuses'   => $this->statusOptions(),
             'priorities' => $this->priorityOptions(),
             'can'        => $this->policies(),
@@ -250,6 +252,7 @@ class ToDoController extends Controller
                 'assigned_user_ids' => $todo->users->pluck('id')->all(),
             ]),
             'users'      => $users,
+            'ordens'     => Inertia::defer(fn () => app(OrdemDaTarefa::class)->abertas(auth()->user(), $businessId)),
             'statuses'   => $this->statusOptions(),
             'priorities' => $this->priorityOptions(),
             'can'        => $this->policies(),
@@ -628,7 +631,14 @@ class ToDoController extends Controller
 
     protected function toDetailShape(ToDo $t): array
     {
+        // A OS só sai para quem pode vê-la; ligada e sem acesso (ou apagada) vira `os_oculta` (US-ESS-024).
+        $os = $t->os_id !== null
+            ? app(OrdemDaTarefa::class)->achar(auth()->user(), (int) $t->business_id, (string) $t->os_tipo, (int) $t->os_id)
+            : null;
+
         return [
+            'os'              => $os,
+            'os_oculta'       => $t->os_id !== null && $os === null,
             'id'              => $t->id,
             'task_id'         => $t->task_id,
             'task'            => $t->task,

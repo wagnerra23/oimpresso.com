@@ -50,6 +50,7 @@ import {
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
+import type { OsLigada } from '../_components/OsDaTarefa';
 
 interface Option { value: string; label: string; }
 
@@ -68,6 +69,8 @@ interface TodoDetail {
   updated_at: string | null;
   assigned_by: { id: number | null; name: string | null };
   users: Array<{ id: number; name: string }>;
+  os: OsLigada | null;
+  os_oculta: boolean;
 }
 
 interface Comment {
@@ -322,6 +325,19 @@ export default function TodoShow({
                 )}
               </div>
             </div>
+            {(todo.os || todo.os_oculta) && (
+              <div className="md:col-span-3">
+                <div className="text-xs text-muted-foreground mb-0.5">Ordem de Serviço</div>
+                {todo.os ? (
+                  // <a>: a OS da Assistência técnica abre em página que não é Inertia.
+                  <a href={todo.os.href} className="font-medium text-primary underline-offset-4 hover:underline">
+                    {todo.os.cliente ? `${todo.os.numero} · ${todo.os.cliente}` : todo.os.numero}
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground">Ligada a uma OS que você não pode ver ou que foi apagada.</span>
+                )}
+              </div>
+            )}
             {todo.description && (
               <div className="md:col-span-3">
                 <div className="text-xs text-muted-foreground mb-0.5">Descrição</div>

@@ -34,6 +34,7 @@ class ToDo extends Model
     protected $casts = [
         'date'     => 'datetime',
         'end_date' => 'datetime',
+        'os_id'    => 'integer',
     ];
 
     /**
@@ -45,7 +46,7 @@ class ToDo extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'priority', 'date', 'end_date', 'created_by'])
+            ->logOnly(['status', 'priority', 'date', 'end_date', 'created_by', 'os_tipo', 'os_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('essentials.todo');
