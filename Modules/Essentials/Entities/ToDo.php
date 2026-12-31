@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
+/**
+ * @property ?string $os_tipo
+ * @property ?int $os_id
+ */
 class ToDo extends Model
 {
     use HasBusinessScope; // ADR 0093 — multi-tenant Tier 0 IRREVOGÁVEL (defesa-em-profundidade)
@@ -34,6 +38,7 @@ class ToDo extends Model
     protected $casts = [
         'date'     => 'datetime',
         'end_date' => 'datetime',
+        'os_id'    => 'integer',
     ];
 
     /**
@@ -45,7 +50,7 @@ class ToDo extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'priority', 'date', 'end_date', 'created_by'])
+            ->logOnly(['status', 'priority', 'date', 'end_date', 'created_by', 'os_tipo', 'os_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName('essentials.todo');

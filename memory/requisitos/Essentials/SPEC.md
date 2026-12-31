@@ -454,6 +454,28 @@ permissão. A regra fica só como registro; a autorização de presença é do S
 
 ---
 
+### US-ESS-024 · Tarefa ligada a uma Ordem de Serviço
+
+**Implementado em:** `Modules/Essentials/Http/Requests/Concerns/ValidaOsDaTarefa.php` · `Modules/Producao/Services/OrdemDaTarefaService.php` · `resources/js/Pages/Essentials/_components/OsDaTarefa.tsx`
+
+**Testado em:** `Modules/Essentials/Tests/Feature/TarefaLigadaAOsTest.php`
+
+**Como** quem coordena ou executa o trabalho
+**Quero** dizer de qual OS é a tarefa
+**Para** ver juntas as tarefas de um mesmo trabalho (decisão [W] 2026-12-31)
+
+**Regras:**
+- A OS pode ser da Oficina, da Assistência técnica, da Comunicação Visual ou da Produção: a tarefa guarda `os_tipo` + `os_id`, sem FK. Tarefa sem OS continua valendo.
+- Só liga a OS da mesma empresa e que a pessoa pode ver, pelo mesmo gate da lista geral de Ordens de Serviço. O valor da OS não sai pela tarefa.
+- O Essentials não lê tabela de OS: pergunta ao contrato `App\Contracts\Producao\OrdemDaTarefa`.
+- OS apagada não apaga a tarefa.
+
+**Fora desta US:** mostrar as tarefas na ficha da OS e as abas Tarefas e Pessoas da Produção.
+
+**DoD:** os casos de `TarefaLigadaAOsTest` verdes, com o Tier 0 e o controle positivo.
+
+---
+
 ## Cobertura de testes Pest (2026-05-16 Wave Massive)
 
 | Arquivo | Casos | Pré-req |

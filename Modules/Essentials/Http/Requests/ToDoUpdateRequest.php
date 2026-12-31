@@ -4,9 +4,12 @@ namespace Modules\Essentials\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Essentials\Http\Requests\Concerns\ValidaOsDaTarefa;
 
 class ToDoUpdateRequest extends FormRequest
 {
+    use ValidaOsDaTarefa;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -41,6 +44,6 @@ class ToDoUpdateRequest extends FormRequest
             'end_date'        => 'nullable',
             'estimated_hours' => 'nullable|string|max:32',
             'description'     => 'nullable|string',
-        ];
+        ] + $this->regrasDaOs();
     }
 }
