@@ -1008,10 +1008,7 @@ class SellController extends Controller
         }
 
         // US-FIN-117: o que veio do Financeiro, com o que foi desfeito de lá, tem linha e nome próprios.
-        $doFinanceiro = fn ($q) => $q->from('cash_register_transactions as o')->whereNotNull('o.fin_baixa_id')
-            ->where(fn ($w) => $w->whereColumn('o.id', 'crt.id')->orWhereColumn('o.id', 'crt.desfaz_linha_id'))->selectRaw('1');
-        $recebidoNoFinanceiro = $m2(\DB::table('cash_register_transactions as crt')->where('crt.cash_register_id', $reg->id)->whereExists($doFinanceiro)
-            ->whereIn('crt.transaction_type', ['sell', 'refund'])->selectRaw("SUM(IF(crt.transaction_type = 'sell', crt.amount, -1 * crt.amount)) as v")->value('v'));
+        $recebidoNoFinanceiro = \App\Services\Caixa\FechamentoDoCaixa::recebidoNoFinanceiro((int) $reg->id);
         // [nome, nome quando o valor é negativo]: o pagamento desfeito volta com o sinal trocado.
         $nomeFinanceiro = ['sell' => ['Recebido no Financeiro', 'Recebido no Financeiro'], 'expense' => ['Pago no Financeiro', 'Pagamento desfeito no Financeiro'],
             'refund' => ['Recebimento desfeito no Financeiro', 'Recebimento desfeito no Financeiro']];
