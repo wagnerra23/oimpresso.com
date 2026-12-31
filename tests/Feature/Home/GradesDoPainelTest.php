@@ -185,7 +185,7 @@ it('UC-DASH-11 · Tier 0 multi-tenant — a grade não devolve linha de outro bu
     expect(array_intersect($idsServidos, $outro->all()))->toBe([]);
 });
 
-it('UC-DASH-12 · PARIDADE com o endpoint legado — mesmo total de títulos de venda vencendo', function () {
+it('UC-DASH-12 · PARIDADE com o endpoint legado — os mesmos títulos de venda vencendo, menos os que não devem nada', function () {
     // Esta é a trava da duplicação que o Non-Goal do charter impõe: o service tem
     // query PRÓPRIA porque `/home/sales-payment-dues` devolve HTML, e não pode ser
     // tocado. Se um dos dois critérios derivar, este teste cai.
@@ -198,16 +198,18 @@ it('UC-DASH-12 · PARIDADE com o endpoint legado — mesmo total de títulos de 
 
     $legado->assertStatus(200);
 
-    $totalLegado = $legado->json('recordsTotal');
+    // O legado lista também a venda sem nada a receber; a grade, não (UC-DASH-26). A coluna 2 é o devido.
+    $totalLegado = $legado->json('data') === null ? null : collect($legado->json('data'))
+        ->filter(fn (array $linha): bool => round((float) strip_tags((string) $linha[2]), 2) > 0)->count();
 
     if ($totalLegado === null) {
-        $this->markTestSkipped('Endpoint legado não devolveu recordsTotal — nada a comparar.');
+        $this->markTestSkipped('Endpoint legado não devolveu as linhas — nada a comparar.');
     }
 
     $this->actingAs($user);
     $totalNovo = app(GradesDoPainelService::class)->linhas('venc-venda', $businessId)->total();
 
-    expect($totalNovo)->toBe((int) $totalLegado);
+    expect($totalNovo)->toBe($totalLegado);
 });
 
 it('UC-DASH-13 · Non-Goal GUARD — os 4 endpoints AJAX do Blade seguem respondendo', function () {

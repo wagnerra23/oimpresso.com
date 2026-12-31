@@ -435,6 +435,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/ManifestacaoContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/ManifestacaoControllerTest.php \
             Modules/NfeBrasil/Tests/Feature/MotorTributarioServiceTest.php \
+            Modules/NfeBrasil/Tests/Feature/NaturezaAcimaDoSublimiteTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaFiscalTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaLancamentoTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaOperacaoCamposTelaTest.php \
@@ -442,12 +443,14 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NaturezaTelaMotorTest.php \
             Modules/NfeBrasil/Tests/Feature/NcmOficialTest.php \
             Modules/NfeBrasil/Tests/Feature/NfceCscConfigTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeAcimaDoSublimiteTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeAliquotaPercentualTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBloqueioComSaidaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBonificacaoSemStTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBonificacaoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBrasilMultiTenantIsolationTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeCartaCorrecaoServiceTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeCertificadoDaLojaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeCestGtinNoXmlTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDestinatarioDaVendaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDestinatarioExternoCfopTest.php \
@@ -467,9 +470,6 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfeServiceIdempotenciaRetryTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceRetransmitirTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php \
-            Modules/NfeBrasil/Tests/Feature/NfeAcimaDoSublimiteTest.php \
-            Modules/NfeBrasil/Tests/Feature/NaturezaAcimaDoSublimiteTest.php \
-            Modules/NfeBrasil/Tests/Feature/NfeCertificadoDaLojaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeStDentroDoEstadoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeStatusContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseCertificadoPayloadTest.php \
