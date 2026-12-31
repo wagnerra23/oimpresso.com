@@ -934,6 +934,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os dois `UC-SH-31 …` (o aviso e a trava) · `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` — `UC-SH-31 …` (80,00 enviados numa parcela de 26,67 gravam 26,67).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SH-33 · O aviso da emissão automática diz a verdade da empresa `[T0]` `[must]`
+- **Persona:** quem confere a venda antes de emitir a nota.
+- **Aceite:** Dado a emissão automática ligada no sistema e desligada na empresa · Quando abro a ficha da venda · Então leio "Nota fiscal emitida manualmente: emissão automática desligada.", o mesmo que a tela Tributação · Dado as duas ligadas · Então leio "Emissão automática da nota ligada nesta empresa." · E a escolha de outra empresa não muda o aviso desta.
+- **Âncora de contrato:** `RecebimentoDaVenda::emissaoLigada()`, com as duas chaves que `EmitirNfceAoFinalizarVenda` exige.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-33 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SH-16 · Venda e título de outra empresa não aparecem `[T0]` `[must]`
 - **Aceite:** Dado uma venda de outra empresa · Quando peço o faturamento dela · Então 404 · E um título gravado na outra empresa com o id desta venda não vira a receber aqui. Controle positivo: a venda da própria empresa abre.
 - **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).

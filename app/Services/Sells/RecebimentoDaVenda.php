@@ -134,11 +134,15 @@ final class RecebimentoDaVenda
         ]];
     }
 
-    /** Alguma emissão automática do NfeBrasil ligada (as duas nascem desligadas e assim ficam). */
-    public static function emissaoLigada(): bool
+    /**
+     * A nota desta empresa sai sozinha ao fechar a venda? As mesmas duas chaves que `EmitirNfceAoFinalizarVenda` exige: a do
+     * sistema e a da empresa (Fiscal › Tributação). Só a do sistema dizia "ligada" a quem a tinha desligada (UC-SH-33).
+     */
+    public static function emissaoLigada(int $businessId): bool
     {
         return (bool) config('nfebrasil.auto_emission_on_sell_completed', false)
-            || (bool) config('nfebrasil.auto_emission_on_invoice_paid', false);
+            && Schema::hasColumn('nfe_business_configs', 'auto_emission_enabled')
+            && (bool) DB::table('nfe_business_configs')->where('business_id', $businessId)->value('auto_emission_enabled');
     }
 
     private static function reais(int $centavos): float

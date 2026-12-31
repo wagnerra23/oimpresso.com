@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services\Venda;
 
+use App\Contracts\Financeiro\RecebimentoDeFora;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use App\Support\BR\Cnpj;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Services\CobrancaNoFinanceiro;
 
 /**
  * O que a venda já sabe e a nota precisa dizer: como foi paga, o CPF do consumidor, o transporte e o canal.
@@ -31,12 +35,25 @@ final class DadosDaVendaNaNota
     /** Nome padrão das formas livres, o mesmo que a tela da venda mostra quando a empresa não deu nome. */
     private const NOME_PADRAO = ['custom_pay_1' => 'Pix', 'custom_pay_2' => 'Boleto', 'custom_pay_3' => 'Crediário'];
 
+    /** Meio gravado na baixa do Financeiro (`fin_titulo_baixas.meio_pagamento`). O Pix de cobrança emitida é o 17. */
+    private const DO_FINANCEIRO = [
+        'dinheiro' => '01', 'cheque' => '02', 'cartao_credito' => '03', 'cartao_debito' => '04', 'boleto' => '15',
+        'transferencia' => '18', 'pix' => '20', 'vale' => '21',
+    ];
+
+    /** O que o Financeiro grava e a SEFAZ não tem código: sai no 99, com o nome. */
+    private const NOME_NO_FINANCEIRO = ['retencao' => 'Imposto retido', 'desconto' => 'Desconto concedido', 'compensacao' => 'Compensação'];
+
     /** Formas em que a SEFAZ exige o grupo do cartão (rejeição 391); 2 = maquininha não integrada. */
     private const COM_GRUPO_CARTAO = ['03', '04', '17'];
 
     /**
      * Pagamentos da nota. A soma fecha com o total da nota mais o troco; o que ainda não foi pago sai a
      * prazo. Venda separada (mercadoria e serviço) leva a parte proporcional de cada forma.
+     *
+     * O recebido tem dois livros: o caixa da venda (`transaction_payments`) e a baixa feita no Financeiro, que não
+     * vira pagamento da venda. A nota lia só o primeiro, e a venda quitada no Financeiro saía "A prazo", com
+     * duplicata (UC-FNFE-149). O que está nos dois conta uma vez só (`comoFoiQuitada`).
      *
      * @return array{pag:list<array<string,mixed>>,troco:float}
      */
@@ -46,11 +63,50 @@ final class DadosDaVendaNaNota
             ->where('business_id', (int) $venda->business_id)
             ->where('transaction_id', (int) $venda->id)
             ->orderBy('id')
-            ->get(['method', 'amount', 'is_return', 'card_type', 'gateway']);
+            ->get(['method', 'amount', 'is_return', 'card_type', 'gateway', 'transaction_no']);
         $nomes = (array) (json_decode((string) DB::table('business')->where('id', (int) $venda->business_id)
             ->value('custom_labels'), true)['payments'] ?? []);
 
-        return self::montar($linhas->all(), $nomes, $totalDaNota, $separada ? (float) $venda->final_total : null);
+        $fora = app(PagamentoDaVendaPeloFinanceiro::class)->comoFoiQuitada((int) $venda->business_id, (int) $venda->id);
+        $todas = self::comOMeioDaCobranca((int) $venda->business_id, $linhas->all());
+        foreach ($fora['recebido'] as $r) {
+            $todas[] = (object) ['meio' => $r['meio'], 'amount' => $r['valor'] / 100, 'is_return' => 0, 'pelo_banco' => $r['pelo_banco']];
+        }
+
+        return self::montar($todas, $nomes, $totalDaNota, $separada ? (float) $venda->final_total : null, $fora['sem_dinheiro']);
+    }
+
+    /**
+     * O retorno do banco lança todo recebimento na venda como transferência. O que o cliente usou (boleto, Pix ou
+     * cartão) está na cobrança, e é isso que a nota diz.
+     *
+     * @param list<object> $linhas
+     * @return list<object>
+     */
+    private static function comOMeioDaCobranca(int $businessId, array $linhas): array
+    {
+        $marca = '/^(?:' . RecebimentoDeFora::MARCA_DA_COBRANCA . '|' . RecebimentoDeFora::MARCA_DA_PARCELA . ')(\d+)$/';
+        $cobrancaDe = [];
+        foreach ($linhas as $i => $l) {
+            if (preg_match($marca, (string) ($l->transaction_no ?? ''), $m)) {
+                $cobrancaDe[$i] = (int) $m[1];
+            }
+        }
+        if ($cobrancaDe === [] || ! Schema::hasTable('cobrancas')) {
+            return $linhas;
+        }
+        $cobrancas = DB::table('cobrancas')->where('business_id', $businessId)->whereIn('id', $cobrancaDe)
+            ->get(['id', 'tipo', 'forma_pagamento'])->keyBy('id');
+        foreach ($cobrancaDe as $i => $id) {
+            $c = $cobrancas[$id] ?? null;
+            $meio = $c === null ? 'outro' : app(CobrancaNoFinanceiro::class)->meioPagamento($c->tipo, $c->forma_pagamento);
+            if ($meio !== 'outro') {
+                $linhas[$i]->meio = $meio;
+                $linhas[$i]->pelo_banco = true;
+            }
+        }
+
+        return $linhas;
     }
 
     /**
@@ -59,9 +115,10 @@ final class DadosDaVendaNaNota
      * @param list<object> $linhas
      * @param array<string,string> $nomes
      * @param float|null $totalDaVenda informado só na venda separada, para o rateio
+     * @param array<string,int> $semDinheiro centavos que deixaram de ser devidos sem pagamento; cobrem só o que falta
      * @return array{pag:list<array<string,mixed>>,troco:float}
      */
-    public static function montar(array $linhas, array $nomes, float $totalDaNota, ?float $totalDaVenda = null): array
+    public static function montar(array $linhas, array $nomes, float $totalDaNota, ?float $totalDaVenda = null, array $semDinheiro = []): array
     {
         $alvo = (int) round($totalDaNota * 100);
         $porForma = [];
@@ -109,6 +166,17 @@ final class DadosDaVendaNaNota
             ], fn ($v) => $v !== null && $v !== '');
         }
         $falta = $alvo - array_sum($porForma) + $troco;
+        // Desconto dado na baixa, devolução e encontro de contas: ninguém pagou, mas também não é dívida nem duplicata.
+        foreach ($semDinheiro as $motivo => $cent) {
+            if ($totalDaVenda !== null && $totalDaVenda > 0) {
+                $cent = (int) round($cent * min(1, $alvo / round($totalDaVenda * 100)));
+            }
+            $cent = min($cent, $falta);
+            if ($cent > 0) {
+                $pag[] = ['indpag' => 0, 'tpag' => '99', 'xpag' => self::NOME_NO_FINANCEIRO[$motivo], 'vpag' => $cent / 100.0];
+                $falta -= $cent;
+            }
+        }
         if ($falta > 0) {
             $pag[] = ['indpag' => 1, 'tpag' => '99', 'xpag' => 'A prazo', 'vpag' => $falta / 100.0];
         }
@@ -124,6 +192,11 @@ final class DadosDaVendaNaNota
      */
     private static function forma(object $linha, array $nomes): array
     {
+        if (($meio = (string) ($linha->meio ?? '')) !== '') {
+            $codigo = $meio === 'pix' && $linha->pelo_banco ? '17' : (self::DO_FINANCEIRO[$meio] ?? null);
+
+            return $codigo === null ? ['99', self::NOME_NO_FINANCEIRO[$meio] ?? 'Outros'] : [$codigo, ''];
+        }
         $metodo = (string) $linha->method;
         $nome = trim((string) ($nomes[$metodo] ?? '')) ?: (self::NOME_PADRAO[$metodo] ?? '');
         $codigo = self::FORMAS[$metodo] ?? null;

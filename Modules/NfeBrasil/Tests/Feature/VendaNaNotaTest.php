@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\CertificadoService;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Tests\Support\EstoqueFixture;
@@ -37,6 +38,13 @@ beforeEach(function () {
     DB::table('business')->where('id', $this->biz)->update([
         'custom_labels' => json_encode(['payments' => ['custom_pay_4' => 'Vale troca', 'custom_pay_5' => 'Permuta']]),
     ]);
+    $this->actingAs(\App\User::findOrFail(EstoqueFixture::userId($this->biz)));
+    session(['user.business_id' => $this->biz, 'business.id' => $this->biz]);
+    $conta = (int) DB::table('accounts')->insertGetId(['business_id' => $this->biz, 'name' => 'Conta de Teste', 'account_number' => uniqid(),
+        'created_by' => EstoqueFixture::userId($this->biz), 'created_at' => now(), 'updated_at' => now()]);
+    $this->conta = (int) DB::table('fin_contas_bancarias')->insertGetId(['business_id' => $this->biz, 'account_id' => $conta,
+        'banco_codigo' => '077', 'carteira' => '112', 'beneficiario_documento' => '00000000000191', 'beneficiario_razao_social' => 'EMPRESA DE TESTE', // pii-allowlist (documento fictício)
+        'created_at' => now(), 'updated_at' => now()]);
 });
 
 /** @param array<string,mixed> $venda @param list<array<string,mixed>> $pagamentos */
@@ -70,6 +78,22 @@ function vnnCliente(object $t, array $campos): int
         'business_id' => $t->biz, 'created_by' => EstoqueFixture::userId($t->biz), 'type' => 'customer', 'name' => 'Cliente de Teste',
         'is_default' => 0, 'created_at' => now(), 'updated_at' => now(),
     ]);
+}
+
+/** O título da venda, criado pelo Financeiro como no dia a dia; em parcelas, uma por vencimento. */
+function vnnTitulo(object $t, Transaction $venda): \Modules\Financeiro\Models\Titulo
+{
+    $titulo = app(\Modules\Financeiro\Services\TituloAutoService::class)->sincronizarDeTransacao($venda);
+    expect($titulo)->not->toBeNull();
+
+    return $titulo;
+}
+
+/** Recebe no Financeiro pela mesma baixa da tela. Sem valor, recebe tudo o que está em aberto. */
+function vnnRecebe(object $t, \Modules\Financeiro\Models\Titulo $titulo, string $meio, ?float $valor = null, array $extra = []): \Modules\Financeiro\Models\TituloBaixa
+{
+    return DB::transaction(fn () => app(\Modules\Financeiro\Services\BaixaManual::class)
+        ->gravar($titulo->refresh(), $t->conta, $valor, $meio, now()->toDateString(), EstoqueFixture::userId($t->biz), '', $extra)['baixa']);
 }
 
 /** Emite de verdade até o XML e devolve o infNFe, conferido no esquema da NF-e. */
@@ -133,6 +157,169 @@ it('UC-FNFE-123 · a nota diz como a venda foi paga: dinheiro com troco, cartão
     expect(vnnPagos($n))->toBe(['01:30.00', '99:70.00'])
         ->and((string) $n->pag->detPag[1]->indPag)->toBe('1')
         ->and((string) $n->pag->detPag[1]->xPag)->toBe('A prazo');
+});
+
+it('UC-FNFE-149 · venda quitada no Financeiro sai na nota com o meio certo, à vista e sem duplicata', function (string $meio, string $codigo, string $modelo) {
+    FuncoesDoFiscal::definir($this->biz, ['parcelas']);
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    vnnRecebe($this, vnnTitulo($this, $venda), $meio);
+
+    $n = vnnNota($venda, $modelo);
+    expect(vnnPagos($n))->toBe(["{$codigo}:100.00"])
+        ->and((string) $n->pag->detPag->indPag)->toBe('0')
+        ->and(isset($n->cobr))->toBeFalse()
+        ->and(DB::table('transaction_payments')->where('transaction_id', $venda->id)->count())->toBe(0);
+})->with([
+    'dinheiro' => ['dinheiro', '01', '55'], 'Pix' => ['pix', '20', '55'], 'crédito' => ['cartao_credito', '03', '55'],
+    'débito' => ['cartao_debito', '04', '55'], 'boleto' => ['boleto', '15', '55'], 'transferência' => ['transferencia', '18', '55'],
+    'cheque' => ['cheque', '02', '55'], 'outro meio' => ['outro', '99', '55'],
+    'NFC-e em dinheiro' => ['dinheiro', '01', '65'], 'NFC-e no Pix' => ['pix', '20', '65'], 'NFC-e no débito' => ['cartao_debito', '04', '65'],
+]);
+
+it('UC-FNFE-149 · recebida em parte: o que entrou sai com o meio, só o que falta sai a prazo e vira duplicata', function () {
+    FuncoesDoFiscal::definir($this->biz, ['parcelas']);
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $titulo = vnnTitulo($this, $venda);
+    vnnRecebe($this, $titulo, 'pix', 30.0);
+
+    $n = vnnNota($venda, '55');
+    expect(vnnPagos($n))->toBe(['20:30.00', '99:70.00'])
+        ->and((string) $n->pag->detPag[1]->xPag)->toBe('A prazo')
+        ->and((string) $n->cobr->fat->vLiq)->toBe('70.00')
+        ->and(count($n->cobr->dup))->toBe(1)
+        ->and((string) $n->cobr->dup[0]->vDup)->toBe('70.00');
+
+    // Parte no caixa da venda e parte no Financeiro: cada uma conta uma vez.
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'partial'] + $this->comCpf);
+    $titulo = vnnTitulo($this, $venda);
+    \App\TransactionPayment::create(['transaction_id' => $venda->id, 'business_id' => $this->biz, 'amount' => 40, 'method' => 'cash', 'is_return' => 0,
+        'paid_on' => now(), 'created_by' => EstoqueFixture::userId($this->biz)]);
+    expect((float) $titulo->refresh()->valor_aberto)->toBe(60.0);
+    vnnRecebe($this, $titulo, 'boleto');
+    expect(vnnPagos($n = vnnNota($venda, '55')))->toBe(['01:40.00', '15:60.00'])->and(isset($n->cobr))->toBeFalse();
+});
+
+it('UC-FNFE-149 · parcelada com uma parcela paga: a paga sai à vista e as outras viram duplicata, cada uma com o seu dia', function () {
+    FuncoesDoFiscal::definir($this->biz, ['parcelas']);
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $base = ['business_id' => $this->biz, 'tipo' => 'receber', 'status' => 'aberto', 'moeda' => 'BRL', 'emissao' => now(), 'origem' => 'venda', 'origem_id' => $venda->id,
+        'parcela_total' => 3, 'competencia_mes' => now()->format('Y-m'), 'created_by' => EstoqueFixture::userId($this->biz), 'cliente_id' => $venda->contact_id];
+    $dias = [now()->addDays(10)->toDateString(), now()->addDays(40)->toDateString(), now()->addDays(70)->toDateString()];
+    $parcelas = [];
+    foreach ([33.34, 33.33, 33.33] as $i => $v) {
+        $parcelas[] = \Modules\Financeiro\Models\Titulo::create($base + ['numero' => 'VNN' . $venda->id . $i, 'parcela_numero' => $i + 1,
+            'valor_total' => $v, 'valor_aberto' => $v, 'vencimento' => $dias[$i]]);
+    }
+    vnnRecebe($this, $parcelas[0], 'dinheiro');
+
+    $n = vnnNota($venda, '55');
+    expect(vnnPagos($n))->toBe(['01:33.34', '99:66.66'])
+        ->and(array_map(fn ($d) => $d->dVenc . ':' . $d->vDup, iterator_to_array($n->cobr->dup, false)))->toBe(["{$dias[1]}:33.33", "{$dias[2]}:33.33"]);
+});
+
+it('UC-FNFE-149 · recebimento estornado no Financeiro volta a sair a prazo, inteiro ou em parte', function () {
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $titulo = vnnTitulo($this, $venda);
+    $toda = vnnRecebe($this, $titulo, 'dinheiro');
+    $baixas = app(\Modules\Financeiro\Services\BaixaManual::class);
+    DB::transaction(fn () => $baixas->estornar($this->biz, (int) $toda->id, EstoqueFixture::userId($this->biz), 'Desfeita: engano'));
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe(['99:100.00']);
+
+    vnnRecebe($this, $titulo, 'pix', 30.0);
+    $parte = vnnRecebe($this, $titulo, 'cartao_credito', 50.0);
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe(['20:30.00', '03:50.00', '99:20.00']);
+    DB::transaction(fn () => $baixas->estornar($this->biz, (int) $parte->id, EstoqueFixture::userId($this->biz), 'Desfeita: engano'));
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe(['20:30.00', '99:70.00']);
+});
+
+it('UC-FNFE-149 · multa e juros não entram na nota; desconto dado na baixa não vira dinheiro nem dívida', function () {
+    FuncoesDoFiscal::definir($this->biz, ['parcelas']);
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    vnnRecebe($this, vnnTitulo($this, $venda), 'pix', null, ['juros' => 3.0, 'multa' => 2.0]);
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe(['20:100.00']);
+
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    vnnRecebe($this, vnnTitulo($this, $venda), 'pix', null, ['desconto' => 10.0]);
+    $n = vnnNota($venda, '55');
+    expect(vnnPagos($n))->toBe(['20:90.00', '99:10.00'])
+        ->and((string) $n->pag->detPag[1]->xPag)->toBe('Desconto concedido')
+        ->and((string) $n->pag->detPag[1]->indPag)->toBe('0')
+        ->and(isset($n->cobr))->toBeFalse();
+});
+
+it('UC-FNFE-149 · cobrança paga pelo banco sai como boleto, Pix ou cartão, e não como transferência', function () {
+    $cobranca = fn (string $tipo, ?string $forma) => (int) DB::table('cobrancas')->insertGetId(array_intersect_key([
+        'business_id' => $this->biz, 'tipo' => $tipo, 'forma_pagamento' => $forma, 'status' => 'paga', 'valor_centavos' => 10000, 'vencimento' => now()->toDateString(),
+        'idempotency_key' => uniqid('vnn'), 'descricao' => 'Teste', 'created_at' => now(), 'updated_at' => now(),
+    ], array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('cobrancas'))));
+    $paga = fn (string $marca) => vnnPagos(vnnNota(vnnVenda($this, 100.0, $this->comCpf, [['method' => 'bank_transfer', 'amount' => 100, 'transaction_no' => $marca]]), '55'));
+
+    expect($paga('PG-COB-' . $cobranca('boleto', 'boleto')))->toBe(['15:100.00'])
+        ->and($paga('PG-TIT-' . $cobranca('boleto', 'pix')))->toBe(['17:100.00'])
+        ->and($paga('PG-COB-' . $cobranca('card', 'cartao')))->toBe(['03:100.00'])
+        // Transferência digitada na venda segue transferência; cobrança que não se acha também.
+        ->and($paga('DOC 123'))->toBe(['18:100.00'])
+        ->and($paga('PG-COB-999999999'))->toBe(['18:100.00']);
+
+    // O boleto do título lança na venda E no Financeiro: conta uma vez.
+    $id = $cobranca('boleto', 'boleto');
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $baixa = vnnRecebe($this, vnnTitulo($this, $venda), 'boleto');
+    DB::table('fin_titulo_baixas')->where('id', $baixa->id)->update(['cobranca_id' => $id]);
+    DB::table('transaction_payments')->insert(['transaction_id' => $venda->id, 'business_id' => $this->biz, 'amount' => 100, 'method' => 'bank_transfer', 'is_return' => 0,
+        'transaction_no' => "PG-TIT-{$id}", 'paid_on' => now(), 'created_by' => EstoqueFixture::userId($this->biz), 'created_at' => now(), 'updated_at' => now()]);
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe(['15:100.00']);
+});
+
+it('UC-FNFE-149 · vendas agrupadas: só agrupar segue a prazo; recebida a parcela do grupo, cada nota leva a sua parte', function () {
+    $a = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $b = vnnVenda($this, 50.0, ['payment_status' => 'due'] + $this->comCpf);
+    $grupo = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+        ->agrupar($this->biz, [(int) vnnTitulo($this, $a)->id, (int) vnnTitulo($this, $b)->id], EstoqueFixture::userId($this->biz));
+    expect(vnnPagos(vnnNota($a, '55')))->toBe(['99:100.00']);
+
+    $parcela = \Modules\Financeiro\Models\Titulo::findOrFail($grupo['titulo_id']);
+    // Em parte, a parcela do grupo só se recebe na ficha da cliente, com um pagamento sem venda.
+    $pagamento = \App\TransactionPayment::create(['business_id' => $this->biz, 'payment_for' => $a->contact_id, 'amount' => 30, 'method' => 'cash', 'is_return' => 0,
+        'paid_on' => now(), 'created_by' => EstoqueFixture::userId($this->biz)]);
+    app(\Modules\Financeiro\Services\TituloAutoService::class)->receber($pagamento, (int) $parcela->id);
+    expect(vnnPagos(vnnNota($a, '55')))->toBe(['01:20.00', '99:80.00'])
+        ->and(vnnPagos(vnnNota($b, '55')))->toBe(['01:10.00', '99:40.00']);
+    vnnRecebe($this, $parcela, 'pix');
+    expect(vnnPagos(vnnNota($a, '55')))->toBe(['01:20.00', '20:80.00'])
+        ->and(vnnPagos(vnnNota($b, '55')))->toBe(['01:10.00', '20:40.00']);
+});
+
+it('UC-FNFE-149 · parte abatida por devolução não é dinheiro nem dívida', function () {
+    FuncoesDoFiscal::definir($this->biz, ['parcelas']);
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $titulo = vnnTitulo($this, $venda);
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->biz, 'titulo_id' => $titulo->id, 'valor_baixa' => 30, 'data_baixa' => now(),
+        'meio_pagamento' => 'compensacao', 'idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'created_by' => EstoqueFixture::userId($this->biz)]);
+    $titulo->fill(['valor_aberto' => 70, 'status' => 'parcial'])->save();
+    expect(array_column(json_decode(json_encode(iterator_to_array(vnnNota($venda, '55')->pag->detPag, false)), true), 'xPag'))->toBe(['Compensação', 'A prazo']);
+
+    vnnRecebe($this, $titulo, 'pix');
+    $n = vnnNota($venda, '55');
+    expect(vnnPagos($n))->toBe(['20:70.00', '99:30.00'])->and(isset($n->cobr))->toBeFalse();
+});
+
+it('UC-FNFE-149 · perda não é recebimento, e a baixa de outra empresa não entra na nota', function () {
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $titulo = vnnTitulo($this, $venda);
+    $baixa = vnnRecebe($this, $titulo, 'dinheiro');
+    DB::table('fin_titulo_baixas')->where('id', $baixa->id)->update(['meio_pagamento' => 'perda']);
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe(['99:100.00']);
+
+    DB::table('fin_titulo_baixas')->where('id', $baixa->id)->update(['meio_pagamento' => 'dinheiro', 'business_id' => (int) $this->seededSupportClientTenant()->id]);
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe(['99:100.00']);
+});
+
+it('UC-FNFE-149 · venda separada: o recebido e o desconto do Financeiro entram na proporção da mercadoria', function () {
+    $l = fn (string $meio, float $v) => (object) ['meio' => $meio, 'amount' => $v, 'is_return' => 0, 'pelo_banco' => false];
+    // Venda de 300,00: 150,00 no Pix, 30,00 de desconto, 120,00 em aberto; a nota leva 100,00.
+    $r = DadosDaVendaNaNota::montar([$l('pix', 150)], [], 100.0, 300.0, ['desconto' => 3000]);
+    expect(array_map(fn ($p) => [$p['tpag'], $p['vpag'], $p['indpag']], $r['pag']))->toBe([['20', 50.0, 0], ['99', 10.0, 0], ['99', 40.0, 1]]);
 });
 
 it('UC-FNFE-99 · a soma dos pagamentos fecha sempre com o total da nota, inclusive na venda separada', function () {

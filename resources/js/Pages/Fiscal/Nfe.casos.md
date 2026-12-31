@@ -227,6 +227,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-97 | a gaveta mostra a cobrança da venda no Financeiro (título, vencimento, situação e valor), só da empresa; sem contas a receber, só que ela existe | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-drawer-detalhe.test.tsx` (4) | 🧪 |
 | UC-FNFE-98 | nota de teste (homologação) não entra no pacote do contador; a gaveta diz quantas ficaram fora | `[must]` `[T0]` | nota de homologação não tem valor fiscal (GLOSSARY do NfeBrasil) · US-NFE-073 | `EnviarXmlContadorTest` (3) · `ContabilidadeEnvioTest` (1) · `fiscal-nfe-contabil.test.tsx` (1) | 🧪 |
 | UC-FNFE-123 | A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-149 | O que o cliente pagou no Financeiro sai na nota com o meio certo, à vista e sem duplicata; só o que falta sai a prazo | `[must]` `[fiscal]` `[V0]` `[T0]` | leiaute 4.00 grupos Y e YA · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-99 | A soma dos pagamentos fecha sempre com o total da nota | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-100 | A NFC-e leva o CPF da venda ou do cadastro, só quando ele confere | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-101 | A NF-e leva o frete, a transportadora, o veículo e os volumes da venda | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
@@ -1381,6 +1382,20 @@ a data do envio anterior, pede o reenvio. Quem só vê a lista não baixa nem en
 botão "Eventos" leva à timeline e mostra o total que ela abre (eventos e faixas inutilizadas dos últimos 30
 dias, da empresa). A mesma gaveta serve ao Cockpit, cujo selo de procedência de `contabil` passa a "leitura
 real".
+
+## UC-FNFE-149 · O recebido no Financeiro sai na nota · `must`
+
+**Dado** uma venda de 100,00 a receber, sem pagamento na própria venda **Quando** ela é recebida inteira no Financeiro em dinheiro, Pix, cartão,
+boleto, transferência ou cheque **Então** a NF-e e a NFC-e saem com 100,00 naquele meio, à vista, e sem fatura nem duplicata.
+**E** recebidos 30,00 no Pix, a nota diz 30,00 no Pix e 70,00 a prazo, e a duplicata é de 70,00. Parcelada em três com a primeira paga, a primeira sai
+à vista e as outras duas são as duplicatas, cada uma com o seu vencimento.
+**E** recebimento desfeito volta a sair a prazo; multa e juros não entram; o desconto dado na baixa e o abatido por devolução saem com esse nome, sem
+virar dinheiro nem dívida; a perda segue a prazo.
+**E** a venda agrupada leva a sua parte do que entrou na parcela do grupo. O pagamento que está na venda e no Financeiro conta uma vez.
+**E** a cobrança paga pelo banco sai como boleto, Pix (17) ou cartão, e não como transferência.
+**E** a soma dos pagamentos é sempre o total da nota, e a baixa de outra empresa não entra. Nota já autorizada não muda.
+
+Status: 🧪 (`VendaNaNotaTest` — os `UC-FNFE-149 · …`, com a baixa de verdade do Financeiro e a nota conferida no esquema oficial)
 
 ## UC-FNFE-123 · A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo · `must`
 

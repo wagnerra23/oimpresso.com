@@ -60,7 +60,7 @@ final class ProntidaoDaVendaParaFaturar
         $itens[] = $this->natureza($businessId, $transactionId);
         $itens[] = $this->localComSerie($businessId, $venda->location_id !== null ? (int) $venda->location_id : null);
         $itens[] = $this->certificado($businessId);
-        $itens[] = $this->emissaoManual();
+        $itens[] = $this->emissaoManual($businessId);
 
         $faltam = count(array_filter($itens, fn (array $i) => ! $i['ok'] && ! $i['informativo']));
 
@@ -204,11 +204,11 @@ final class ProntidaoDaVendaParaFaturar
         return $this->item('certificado', true, 'Certificado A1 válido até '.$data->format('d/m/Y').'.');
     }
 
-    /** Aviso fixo enquanto as flags de emissão do NfeBrasil estiverem desligadas (e elas nascem desligadas). */
-    private function emissaoManual(): array
+    /** Aviso fixo: diz se a nota desta empresa sai sozinha ou é emitida à mão. Nasce desligada. */
+    private function emissaoManual(int $businessId): array
     {
-        return RecebimentoDaVenda::emissaoLigada()
-            ? $this->item('emissao_manual', true, 'Emissão automática da nota ligada no sistema.', null, null, true)
+        return RecebimentoDaVenda::emissaoLigada($businessId)
+            ? $this->item('emissao_manual', true, 'Emissão automática da nota ligada nesta empresa.', null, null, true)
             : $this->item('emissao_manual', true, 'Nota fiscal emitida manualmente: emissão automática desligada.', null, null, true);
     }
 

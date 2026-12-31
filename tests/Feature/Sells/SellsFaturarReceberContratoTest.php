@@ -145,7 +145,7 @@ it('UC-SH-10 · o checklist diz o que falta, cada linha com onde arrumar, e fica
     // A linha da nota manual está sempre lá, é aviso e não conta como falta.
     expect($i['emissao_manual']['texto'])->toBe('Nota fiscal emitida manualmente: emissão automática desligada.')
         ->and($i['emissao_manual']['informativo'])->toBeTrue()
-        ->and(RecebimentoDaVenda::emissaoLigada())->toBeFalse();
+        ->and(RecebimentoDaVenda::emissaoLigada($this->biz))->toBeFalse();
 
     // Arrumado: venda final, entregue, natureza decidida, certificado válido → pronto.
     DB::table('transactions')->where('id', $this->venda)->update(['status' => 'final', 'shipping_status' => 'delivered']);
@@ -167,6 +167,25 @@ it('UC-SH-10 · o checklist diz o que falta, cada linha com onde arrumar, e fica
         expect($item['ok'])->toBeTrue("linha {$item['chave']}")
             ->and($item['onde'])->toBeNull();
     }
+});
+
+it('UC-SH-33 [T0] · a emissão automática só aparece ligada com a chave do sistema e a desta empresa', function () {
+    if (! Schema::hasColumn('nfe_business_configs', 'auto_emission_enabled')) {
+        $this->markTestSkipped('Sem o módulo fiscal nesta lane.');
+    }
+    $empresa = fn (int $biz, bool $ligada) => DB::table('nfe_business_configs')->updateOrInsert(['business_id' => $biz],
+        ['regime' => 'simples', 'tributacao_default' => '{"ncm_default":"49111090"}', 'auto_emission_enabled' => $ligada, 'created_at' => now(), 'updated_at' => now()]);
+    $texto = fn () => sfrItens($this->prontidao->daVenda($this->biz, $this->venda))['emissao_manual']['texto'];
+    $desligada = 'Nota fiscal emitida manualmente: emissão automática desligada.';
+
+    config(['nfebrasil.auto_emission_on_sell_completed' => true]);
+    $empresa($this->biz, false);
+    $empresa($this->outra, true);
+    expect($texto())->toBe($desligada);
+    $empresa($this->biz, true);
+    expect($texto())->toBe('Emissão automática da nota ligada nesta empresa.');
+    config(['nfebrasil.auto_emission_on_sell_completed' => false]);
+    expect($texto())->toBe($desligada);
 });
 
 it('UC-SH-11 · a linha da produção só aparece com OS do PCP e fica pronta com todas as OS concluídas', function () {

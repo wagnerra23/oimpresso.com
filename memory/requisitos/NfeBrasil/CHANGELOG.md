@@ -33,6 +33,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
   matriz), e o XML do fornecedor emitido para a filial passa a ser aceito. Empresa sem loja emissora não muda.
 - Prova: `NfeCertificadoDaLojaTest`.
 
+### A nota enxerga o que foi pago no Financeiro (UC-FNFE-149) — 2026-12-31
+
+- A venda recebida no Financeiro sai na NF-e e na NFC-e com o meio certo, à vista e sem duplicata. Antes saía "A prazo" (tPag 99), com
+  duplicata, porque a nota só lia os pagamentos lançados na própria venda. Só o que ainda falta sai a prazo.
+- A cobrança paga pelo banco sai como boleto, Pix ou cartão. Antes saía como transferência.
+- O desconto dado na baixa e o abatido por devolução saem com o nome deles, e não como dívida.
+- Muda para todas as empresas, só nas notas novas. Total, imposto e nota já autorizada não mudam.
+- Prova: `VendaNaNotaTest`.
+
 ### Empresa acima do sublimite do Simples (CRT 2) — 2026-12-31
 
 - A empresa com CRT 2 e CST cadastrado emite com o CST, a base e o ICMS do regime normal. Antes a nota de venda não montava, e a
