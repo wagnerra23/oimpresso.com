@@ -148,6 +148,8 @@ in-memory com tenants fictícios 98 e 99. Os ✅ vêm do manifesto `scripts/caso
   da 99 · E uma OS que só existe na 99 dá 404 pelo link da 98.
 - **Histórico:** até 2026-11-17 este caso travava o contrário (as duas OS voltavam juntas). Decisão
   [W] 2026-11-17: "empresa na URL, celular só com série".
+- **Teste:** contrato em SQLite (`ConsultaOsIndexContratoTest`) + tabelas reais em MySQL
+  (`Modules/ConsultaOs/Tests/Feature/ConsultaOsTenantIsolationTest.php`, lane `Verticais · MySQL`).
 - **Status:** 🧪
 
 ## UC-COS-10 · Celular desligado na config é recusado · `must`
@@ -302,6 +304,8 @@ in-memory com tenants fictícios 98 e 99. Os ✅ vêm do manifesto `scripts/caso
   Então recebe 422 com erro no campo `serie` e o repositório não consulta · E com a série, pelo link
   da empresa certa, acha a OS · E o mesmo celular e série pelo link da outra empresa dá 404 · E um
   contato da 99 ligado por engano a uma OS da 98 não abre essa OS pelo link da 98.
+- **Teste:** contrato em SQLite (`ConsultaOsIndexContratoTest`) + tabelas reais em MySQL
+  (`Modules/ConsultaOs/Tests/Feature/ConsultaOsTenantIsolationTest.php`, lane `Verticais · MySQL`).
 - **Status:** 🧪
 
 ## UC-COS-61 · Sem código de empresa não há busca; código desconhecido dá 404 · `must` `[T0]`
