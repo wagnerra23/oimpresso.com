@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Modules\Officeimpresso\Services\SituacaoPagamento;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
+use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
+use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\RecurringBilling\Services\InvoiceGeneratorService;
 
 /**
@@ -85,4 +87,34 @@ it('UC-EMP-31 · contrato pausado ou em atraso conta, e o de uma empresa qualque
     ($this->contrato)('', 'active');
     DB::table('business')->where('id', $this->cliente)->update(['cnpj' => null]); // sem CNPJ não há como saber
     expect($tem())->toBeFalse();
+});
+
+it('UC-EMP-32 · contrato que nasce depois da cobrança do fim do teste: nenhuma outra cobrança do teste sai, nem no mês seguinte', function () {
+    $gateway = Mockery::mock(PaymentGatewayContract::class);
+    $gateway->shouldReceive('for')->andReturnSelf();
+    $gateway->shouldReceive('emitirPixAutomatico')->once()->andReturnUsing(function (EmitirCobrancaInput $i) {
+        $id = (int) DB::table('cobrancas')->insertGetId(['business_id' => $i->businessId, 'gateway_external_id' => 'rec-'.uniqid(), 'tipo' => 'pix_recv', 'status' => 'emitida', 'valor_centavos' => $i->valorCentavos,
+            'vencimento' => $i->vencimento->format('Y-m-d'), 'descricao' => 'Fim do teste', 'origem_type' => $i->origemType, 'origem_id' => $i->origemId, 'idempotency_key' => $i->idempotencyKey, 'created_at' => now(), 'updated_at' => now()]);
+
+        return new CobrancaEmitidaResult($id, 'rec', 'pix_recv', new DateTimeImmutable());
+    });
+    app()->instance(PaymentGatewayContract::class, $gateway);
+    $doTeste = fn () => DB::table('cobrancas')->where('origem_type', 'subscription_license')->where('origem_id', $this->sub);
+
+    $this->travelTo(today()->startOfMonth()->addDays(9)->setTime(8, 0));
+    DB::table('subscriptions')->where('id', $this->sub)->update(['trial_end_date' => now()->subDay()->toDateString()]);
+    $this->artisan('paymentgateway:emit-trial-expired')->assertExitCode(0);
+    expect($doTeste()->count())->toBe(1);
+
+    $contrato = ($this->contrato)($this->cnpj);
+    foreach ([1, 2] as $vez) {
+        app(InvoiceGeneratorService::class)->run($this->cobra, today()->toDateString(), somenteSubscriptions: [$contrato]);
+        $this->artisan('paymentgateway:emit-trial-expired')->assertExitCode(0);
+    }
+    $this->travelTo(now()->addMonthNoOverflow());
+    $this->artisan('paymentgateway:emit-trial-expired')->expectsOutputToContain("Sub #{$this->sub} biz={$this->cliente}: já paga a mensalidade por contrato — skip");
+
+    // A cobrança que saiu antes do contrato segue aberta: cancelar sozinha é decisão pendente, por isso não é afirmada aqui.
+    expect($doTeste()->count())->toBe(1)->and((int) $doTeste()->value('valor_centavos'))->toBe(10000)
+        ->and(DB::table('rb_invoices')->where('subscription_id', $contrato)->count())->toBe(1);
 });

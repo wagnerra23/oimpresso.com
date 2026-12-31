@@ -1,4 +1,4 @@
-/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 a 92). */
+/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 a 93). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -21,6 +21,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
 import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
 import { rotuloDoDia, estadoDaDecisao, estadoDoTrabalho, guardarAberta, lerAbertas, linhasDaLista, porDia } from '@/Pages/Jana/_components/unica/linhasDaLista';
+import { larguraQueCabe } from '@/Pages/Jana/_components/unica/useLarguraDaLista';
 import { guardarVista } from '@/Pages/Jana/_components/unica/terminadas';
 
 const AGORA = new Date(2026, 11, 30, 15, 0).getTime();
@@ -41,12 +42,16 @@ const conv = (id: string, p: object = {}) =>
 const dono = (p: object = {}) => ({ propostas: [], decididas: [], trabalhos: [], avisos: [], ...p }) as never;
 const fontes = (p: object = {}) => ({ dono: null, assuntos: [], recentes: [], abertas: new Set<string>(), vistas: [], ...p }) as never;
 
+// O espaço que a tela mede: o jsdom não tem layout.
+let espaco = 1200;
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   window.sessionStorage.clear();
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 1200);
+  espaco = 1200;
+  window.innerWidth = 1440;
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => espaco);
 });
 afterEach(() => {
   cleanup();
@@ -169,8 +174,7 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     abrirLista(comoDono);
     fireEvent.click(linha('d:2'));
     expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '24' }, expect.anything());
-    expect(document.querySelector('[data-contract="unica-historico"]')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    // A lista continua ao lado: só o botão fecha.
     expect(linha('d:2').querySelector('[data-estado="esperando"]')).toBeTruthy();
     expect(linha('d:1').querySelector('[data-estado="nova"]')).toBeTruthy();
   });
@@ -233,7 +237,8 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     expect(linhas()).toEqual(['c:1', 'c:2']);
     filtrar(/^Arquivadas/);
     expect(linhas()).toEqual(['c:3']);
-    fireEvent.click(document.querySelector('[data-linha="c:3"]')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    expect(linhas()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
     expect(linhas()).toEqual(['c:3']);
   });
@@ -251,6 +256,7 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     expect(screen.getByTestId('pedido').textContent).toBe('Confira para mim e traga os dados: notas de dezembro');
     expect(router.post).not.toHaveBeenCalled();
     cleanup();
+    window.localStorage.clear();
 
     abrirLista({ ehDono: false });
     fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
@@ -264,5 +270,77 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     abrirLista({ ehDono: false });
     expect(linha('c:2').querySelector('[data-titulo]')!.hasAttribute('data-corta')).toBe(true);
     expect(linha('c:1').querySelector('[data-titulo]')!.hasAttribute('data-corta')).toBe(false);
+  });
+
+  const caixa = () => document.querySelector('[data-contract="unica-historico"]') as HTMLElement | null;
+  const divisor = () => screen.queryByRole('separator', { name: 'Largura da lista' });
+
+  it('UC-JUNICA-93: a largura vai de 200 a 480 px e não aperta a conversa nem o painel', () => {
+    expect([100, 248, 900].map((px) => larguraQueCabe(px, 1400, false))).toEqual([200, 248, 480]);
+    expect(larguraQueCabe(480, 800, false)).toBe(380);
+    expect(larguraQueCabe(480, 1000, true)).toBe(340);
+    expect(larguraQueCabe(480, 600, false)).toBe(200);
+  });
+
+  it('UC-JUNICA-93: a lista abre ao lado com 248 px; setas, Home, End e duplo clique mudam, e fica guardado', () => {
+    abrirLista({ ehDono: false });
+    expect(caixa()!.style.width).toBe('248px');
+    const tecla = (key: string) => {
+      fireEvent.keyDown(divisor()!, { key });
+      return caixa()!.style.width;
+    };
+    expect(['ArrowRight', 'ArrowLeft', 'End', 'Home'].map(tecla)).toEqual(['264px', '248px', '480px', '200px']);
+    expect(divisor()!.getAttribute('aria-valuenow')).toBe('200');
+    fireEvent.doubleClick(divisor()!);
+    expect(caixa()!.style.width).toBe('248px');
+    tecla('End');
+    cleanup();
+    // Reabre como a pessoa deixou: aberta e na mesma largura, sem tirar o foco de onde ele está.
+    render(<TelaUnica {...(base as never)} ehDono={false} />);
+    expect(caixa()!.style.width).toBe('480px');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('UC-JUNICA-93: arrastar segue o ponteiro só enquanto puxa', () => {
+    abrirLista({ ehDono: false });
+    fireEvent.pointerMove(divisor()!, { clientX: 400 });
+    expect(caixa()!.style.width).toBe('248px');
+    fireEvent.pointerDown(divisor()!, { button: 0, pointerId: 1 });
+    fireEvent(divisor()!, new MouseEvent('pointermove', { bubbles: true, clientX: 320 }));
+    expect(caixa()!.style.width).toBe('320px');
+    fireEvent.lostPointerCapture(divisor()!);
+    fireEvent(divisor()!, new MouseEvent('pointermove', { bubbles: true, clientX: 420 }));
+    expect(caixa()!.style.width).toBe('320px');
+  });
+
+  it('UC-JUNICA-93: com o painel, a lista passa por cima só quando não cabem os três', () => {
+    espaco = 900;
+    abrirLista(comoDono);
+    expect(caixa()!.dataset.porCima).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    expect(caixa()!.dataset.porCima).toBe('true');
+    expect(divisor()).toBeNull();
+    cleanup();
+    window.localStorage.clear();
+    espaco = 1200;
+    abrirLista(comoDono);
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    expect(caixa()!.dataset.porCima).toBeUndefined();
+    expect(divisor()).toBeTruthy();
+  });
+
+  it('UC-JUNICA-93: no celular a lista cobre a conversa, nasce fechada, e escolher uma linha mostra a conversa', () => {
+    window.localStorage.setItem('oimpresso.jana.lista.aberta', '1');
+    espaco = 375;
+    window.innerWidth = 375;
+    render(<TelaUnica {...(base as never)} ehDono={false} />);
+    expect(caixa()).toBeNull();
+    fireEvent.keyDown(document.body, { code: 'KeyC', altKey: true, shiftKey: true });
+    expect(caixa()!.dataset.porCima).toBe('true');
+    fireEvent.click(linha('c:2'));
+    expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '2' }, expect.anything());
+    expect(caixa()).toBeNull();
+    // Fechar no celular não muda o que ficou guardado para a tela larga.
+    expect(window.localStorage.getItem('oimpresso.jana.lista.aberta')).toBe('1');
   });
 });
