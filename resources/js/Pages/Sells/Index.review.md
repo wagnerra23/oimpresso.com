@@ -21,3 +21,13 @@
 - **veredito:** LIMITADO
 - **screenshots:** 1440 + 1280 no artifact `screen-smoke-48160833723`
 - **decisão Wagner:** _aguardando — edite para `approved` | `rejected` | `iterate`_
+
+## Round 3 — 2026-12-31T08:51:15.401Z
+
+- **status:** pending-wagner
+- **run:** 52934363204 · rota `/sells`
+- **determinístico (4 sinais):** titulo=true conteudo=true shell=true · console-errors=0
+- **openai (gpt-4o-mini):** aviso — juízo visual indisponível · não chamada: conta OpenAI sem crédito (erro=credit_balance_exhausted)
+- **veredito:** AVISO
+- **screenshots:** 1440 + 1280 no artifact `screen-smoke-52934363204`
+- **decisão Wagner:** _aguardando — edite para `approved` | `rejected` | `iterate`_
