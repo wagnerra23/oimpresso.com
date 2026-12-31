@@ -1,10 +1,10 @@
-// producao-cv-trabalho.jsx — Calendário, Pessoas e Tarefas: o mesmo trabalho visto de três jeitos ([W] 2026-12-31).
+// producao-cv-trabalho.jsx — abas Pessoas e Tarefas da Produção, somadas às 5 que o sistema tem ([W] 2026-12-31).
 // Etapa, instalação, tarefa e entrega já têm dono e data cada uma no seu módulo. Aqui nada é copiado nem gravado de novo:
-// `itens()` lê AGENDA, INSTALACOES, OS e as tarefas, e as três vistas mostram a mesma lista. Clicar abre a ficha da OS.
+// `itens()` lê AGENDA, INSTALACOES, OS e as tarefas, e as vistas mostram a mesma lista. Clicar abre a ficha da OS.
 //   · a carga da pessoa é o horário já programado contra o turno da empresa. Não é produtividade (LGPD Art. 7º);
 //   · férias entram sem o motivo da licença, e só alertam quando a pessoa tem trabalho marcado no período;
 //   · a Jana segue pessoal: lá cada um vê só o que é dele (ADR 0516).
-// Casos: cowork-inbox/producao/Producao.casos.md, UC-PCV-55..57. Expõe window.PcvTrabalho. Depende de PCVD e PcvTarefas.
+// Casos: cowork-inbox/producao/Producao.casos.md, UC-PCV-55..58. Expõe window.PcvTrabalho. Depende de PCVD e PcvTarefas.
 (() => {
 const { useState } = React;
 const DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
@@ -19,7 +19,7 @@ const TIPOS = {
   entrega: { nome: "Entregas", um: "Entrega ao cliente", cor: "oklch(0.65 0.13 75)" },
   ausencia: { nome: "Férias e feriados", um: "Férias", cor: "oklch(0.58 0.04 250)" },
 };
-// Vêm do RH (férias aprovadas e feriados cadastrados). O calendário só lê.
+// Vêm do RH (férias aprovadas e feriados cadastrados). A aba Pessoas só lê.
 const FERIADOS = { "2026-10-12": "Nossa Senhora Aparecida", "2026-11-02": "Finados" };
 const FERIAS = [{ pessoa: "Rafa", de: "2026-10-19", ate: "2026-10-30" }];
 
@@ -29,7 +29,6 @@ const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, 
 const soma = (i, n) => { const d = dt(i); d.setDate(d.getDate() + n); return iso(d); };
 const segunda = (i) => soma(i, -((dt(i).getDay() + 6) % 7));
 const SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-const MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const hhmm = (h) => String(Math.floor(h)).padStart(2, "0") + ":" + String(Math.round((h % 1) * 60)).padStart(2, "0");
 const naFerias = (p, d) => FERIAS.find((f) => f.pessoa === p && f.de <= d && d <= f.ate);
 
@@ -49,9 +48,9 @@ function itens() {
   return out.sort((a, b) => (a.ini == null ? 99 : a.ini) - (b.ini == null ? 99 : b.ini));
 }
 
-// Trabalho marcado para quem estará de férias: o motivo de juntar Calendário e Pessoas. Um aviso por pessoa.
+// Trabalho marcado para quem estará de férias. Um aviso por pessoa.
 const conflitos = () => FERIAS.map((f) => ({ f, lst: itens().filter((x) => !x.feito && (x.inst || x.tar) && x.quem.includes(f.pessoa) && f.de <= x.dia && x.dia <= f.ate).sort((a, b) => a.dia.localeCompare(b.dia)) })).filter((c) => c.lst.length);
-function Conflitos({ onAbrir, resolver }) {
+function Conflitos({ onAbrir }) {
   const D = P(); const { Alert, Button } = DS(); const [feito, setFeito] = useState(null);
   const livres = (x, fora) => Object.keys(D.PESSOAS).filter((p) => p !== fora && D.PESSOAS[p] === D.PESSOAS[fora] && !x.quem.includes(p) && !naFerias(p, x.dia) && !D.INSTALACOES.some((i) => i !== x.inst && i.dia === x.dia && i.equipe.includes(p)));
   const trocar = (x, de, por) => {
@@ -61,8 +60,6 @@ function Conflitos({ onAbrir, resolver }) {
     setFeito("\"" + x.titulo + "\", de " + D.d2(x.dia) + ", passou de " + de + " para " + por + ". " + por + " foi avisado no app.");
   };
   if (!Alert) return null;
-  // No Calendário, uma linha só; quem resolve é a aba Pessoas.
-  if (resolver) return <>{conflitos().map(({ f, lst }) => <div key={f.pessoa} className="pcv-tb-aviso" role="status"><span>{f.pessoa} tem {lst.length === 1 ? "1 trabalho marcado" : lst.length + " trabalhos marcados"} nas férias, de {D.d2(f.de)} a {D.d2(f.ate)}.</span><button className="pcv-link" onClick={resolver}>Resolver em Pessoas</button></div>)}</>;
   return <>{conflitos().map(({ f, lst }) => <Alert key={f.pessoa} tone="warn" title={f.pessoa + " tem trabalho marcado nas férias (" + D.d2(f.de) + " a " + D.d2(f.ate) + ")"}>
       <ul className="pcv-tb-conf">{lst.map((x) => { const l = livres(x, f.pessoa); return <li key={x.k}><span><b className="mono">{D.d2(x.dia)}</b> {x.titulo}{x.os ? " · " + x.os : ""}{x.cliente ? " · " + x.cliente : ""}</span>
         {l.map((p) => <Button key={p} size="sm" onClick={() => trocar(x, f.pessoa, p)}>Passar para {p}</Button>)}
@@ -72,12 +69,11 @@ function Conflitos({ onAbrir, resolver }) {
 }
 
 // Uma linha de trabalho. Com OS, abre a ficha; sem OS (tarefa avulsa, férias), é só leitura.
-function Item({ x, onAbrir, comQuem }) {
-  const hoje = P().HOJE; const cli = comQuem && x.tipo === "etapa"; /* no calendário quem procura uma OS procura o cliente */ const atr = (x.tipo === "tarefa" || x.tipo === "entrega") && !x.feito && x.dia < hoje;
+function Item({ x, onAbrir, cliente }) {
+  const hoje = P().HOJE; const cli = cliente && x.tipo === "etapa"; /* na semana quem procura uma OS procura o cliente */ const atr = (x.tipo === "tarefa" || x.tipo === "entrega") && !x.feito && x.dia < hoje;
   const corpo = <>
     <span className="pcv-tb-i-t">{x.ini != null && <time className="mono">{hhmm(x.ini)}</time>}{cli ? x.cliente : x.titulo}</span>
     {cli ? <small><b className="mono">{x.os}</b> · {x.n > 1 ? x.n + " etapas" : x.titulo}</small> : (x.os || x.cliente) && <small>{x.os && <b className="mono">{x.os}</b>}{x.os && x.cliente ? " · " : ""}{x.cliente}</small>}
-    {comQuem && x.tipo !== "ausencia" && x.quem.length > 0 && <small>{x.quem.join(" e ")}</small>}
     {x.trava && <small className="pcv-late">Travada: {x.trava.split(":")[0]}</small>}
     {atr && <small className="pcv-late">Atrasada</small>}
   </>;
@@ -85,82 +81,52 @@ function Item({ x, onAbrir, comQuem }) {
   const nome = TIPOS[x.tipo].um + (x.feito ? " concluída" : "") + ": " + x.titulo + (x.os ? ", abrir " + x.os : "");
   return x.os ? <button className={c} style={st} onClick={() => onAbrir(x.os)} aria-label={nome} title={x.titulo + (x.trava ? " — " + x.trava : "")}>{corpo}</button> : <div className={c} style={st}>{corpo}</div>;
 }
-// No calendário, as etapas da mesma OS no mesmo dia viram uma linha só: a ordem delas fica na ficha e na Linha do tempo.
+// Na semana, as etapas da mesma OS no mesmo dia viram uma linha só: a ordem delas fica na ficha e na Linha do tempo.
 const juntar = (lst) => { const v = {}; return lst.reduce((a, x) => { if (x.tipo !== "etapa") return a.concat(x); const g = v[x.os]; if (g) { g.n++; g.quem = [...new Set(g.quem.concat(x.quem))]; g.trava = g.trava || x.trava; g.feito = g.feito && x.feito; return a; } return a.concat(v[x.os] = { ...x, n: 1 }); }, []); };
 
-// ── Calendário ──
-function Calendario({ onAbrir, eu, ir }) {
-  const D = P(); const { Segmented, Button, Select } = DS();
-  if (window.PcvEventos) window.PcvEventos.useEventos();
-  const [modo, setModo] = useState("semana"); const [ref, setRef] = useState(D.HOJE); const [filtro, setQuem] = useState(""); const quem = eu || filtro;
-  const [antes, setAntes] = useState(false);
-  const [fora, setFora] = useState([]); const [cheio, setCheio] = useState({});
-  const todos = itens().filter((x) => !fora.includes(x.tipo) && (!quem || x.quem.includes(quem)));
-  const doDia = (d) => juntar(todos.filter((x) => x.dia === d));
-  const andar = (n) => { if (modo === "semana") return setRef(soma(ref, 7 * n)); const d = dt(ref.slice(0, 8) + "01"); d.setMonth(d.getMonth() + n); setRef(iso(d)); };
-  const ini = segunda(modo === "semana" ? ref : ref.slice(0, 8) + "01");
-  const nDias = modo === "semana" ? 7 : (() => { const d = dt(ref); const fim = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); return (Math.floor(D.dias(ini, fim) / 7) + 1) * 7; })();
-  const dias = Array.from({ length: nDias }, (_, i) => soma(ini, i));
-  const titulo = modo === "mes" ? MES[dt(ref).getMonth()] + " de " + dt(ref).getFullYear() : D.d2(ini) + " a " + D.d2(soma(ini, 6));
-  const MAX = 6;
-  // No celular a semana de hoje abre em hoje; os dias que passaram ficam a um toque.
-  const passou = modo === "semana" && !antes ? dias.filter((d) => d < D.HOJE && ini === segunda(D.HOJE)) : [];
-  return (
-    <div className="pcv-body">
-      {!eu && <Conflitos onAbrir={onAbrir} resolver={() => ir("pessoas")} />}
-      <div className="pcv-bar pcv-tb-barra">
-        <Button size="sm" onClick={() => andar(-1)} aria-label={modo === "semana" ? "Semana anterior" : "Mês anterior"}>‹</Button>
-        <Button size="sm" onClick={() => setRef(D.HOJE)}>Hoje</Button>
-        <Button size="sm" onClick={() => andar(1)} aria-label={modo === "semana" ? "Próxima semana" : "Próximo mês"}>›</Button>
-        <h2 className="pcv-tb-tit" aria-live="polite">{titulo}</h2>
-        {Select && !eu && <div className="pcv-filtro-r"><Select aria-label="Pessoa" value={quem} onChange={(e) => setQuem(e.target.value)} options={[{ value: "", label: "Todas as pessoas" }, ...Object.keys(D.PESSOAS).map((p) => ({ value: p, label: p }))]} /></div>}
-        {Segmented && <Segmented size="sm" value={modo} onChange={setModo} options={[{ value: "semana", label: "Semana" }, { value: "mes", label: "Mês" }]} />}
-      </div>
-      <div className="pcv-tb-tipos" role="group" aria-label="O que aparece no calendário">{Object.keys(TIPOS).map((t) => { const on = !fora.includes(t); return <button key={t} aria-pressed={on} style={{ "--c": TIPOS[t].cor }} onClick={() => setFora(on ? [...fora, t] : fora.filter((y) => y !== t))}><span className="pcv-dot" />{TIPOS[t].nome}</button>; })}</div>
-      {passou.length > 0 && <button className="pcv-link pcv-tb-antes" onClick={() => setAntes(true)}>{"Ver os dias anteriores (" + passou.length + ")"}</button>}
-      <div className={"pcv-tb-cal is-" + modo}>
-        {dias.map((d) => { const l = doDia(d); const fer = !fora.includes("ausencia") && FERIADOS[d]; const n = dt(d).getDay(); const max = cheio[d] ? 99 : MAX;
-          return <section key={d} className={"pcv-tb-dia" + (d === D.HOJE ? " is-hoje" : "") + (n === 0 || n === 6 || fer ? " is-folga" : "") + (modo === "mes" && d.slice(0, 7) !== ref.slice(0, 7) ? " is-fora" : "") + (!l.length && !fer ? " is-vazio" : "") + (passou.includes(d) ? " is-passou" : "")} aria-label={SEM[n] + " " + D.d2(d)}>
-            <header>{modo === "mes" ? <button className="pcv-tb-num" aria-label={"Ver a semana de " + D.d2(d)} onClick={() => { setRef(d); setModo("semana"); }}><span className="pcv-tb-sm">{SEM[n]}</span> {dt(d).getDate()}</button> : <><span className="pcv-tb-sm">{SEM[n]}</span> <b>{D.d2(d)}</b>{d === D.HOJE && <em>hoje</em>}</>}</header>
-            {fer && <p className="pcv-tb-fer">Feriado: {fer}</p>}
-            {modo === "semana" ? <>{l.slice(0, max).map((x) => <Item key={x.k} x={x} onAbrir={onAbrir} comQuem />)}
-              {l.length > MAX && <button className="pcv-link" aria-expanded={!!cheio[d]} onClick={() => setCheio({ ...cheio, [d]: !cheio[d] })}>{cheio[d] ? "Mostrar menos" : "Mais " + (l.length - MAX)}</button>}
-              {!l.length && !fer && <span className="pcv-tb-nada">Livre</span>}</>
-              : <ul className="pcv-tb-cont">{Object.keys(TIPOS).map((t) => { const q = l.filter((x) => x.tipo === t); return q.length ? <li key={t} style={{ "--c": TIPOS[t].cor }}><span className="pcv-dot" />{t === "ausencia" ? q.map((x) => x.titulo).join(", ") : t === "etapa" ? q.length + " OS na fábrica" : q.length + " " + (q.length === 1 ? { instalacao: "instalação", tarefa: "tarefa", entrega: "entrega" }[t] : { instalacao: "instalações", tarefa: "tarefas", entrega: "entregas" }[t])}</li> : null; })}</ul>}
-          </section>; })}
-      </div>
-    </div>
-  );
-}
-
-// ── Pessoas ──
+// ── Pessoas ── a semana de cada um, no formato da Agenda de instalação que o sistema já tem (ComunicacaoVisual/Agenda.tsx):
+// uma linha por pessoa, uma coluna por dia e a folga em cada célula. Aqui entram também a fábrica, as tarefas e as férias.
 // Horas ocupadas = união dos horários marcados (duas máquinas ao mesmo tempo contam uma vez) + o que falta do que já começou.
 const ocupado = (lst) => { let t = 0, ate = 0; lst.filter((x) => x.ini != null && x.tipo !== "tarefa").sort((a, b) => a.ini - b.ini).forEach((x) => { const i = Math.max(x.ini, ate); if (x.fim > i) { t += x.fim - i; ate = x.fim; } }); return t + lst.reduce((s, x) => s + (x.resta || 0), 0); };
+const cargaDe = (l) => { const D = P(); const turno = D.TURNO.fim - D.TURNO.inicio; const h = ocupado(l); const fim = Math.max(0, ...l.filter((x) => x.fim).map((x) => x.fim));
+  return { h, fim, passa: fim > D.TURNO.fim, par: fim > D.TURNO.fim ? ["Passa do turno", "danger"] : h >= turno * 0.8 ? ["Dia cheio", "warning"] : [h ? D.h1(turno - h) + " h livres" : "Livre", "success"] }; };
 function Pessoas({ onAbrir, verTarefas, ir }) {
-  const D = P(); const { Progress, Select, Segmented } = DS();
+  const D = P(); const { Select, Button } = DS();
   if (window.PcvEventos) window.PcvEventos.useEventos();
-  const [dia, setDia] = useState("hoje");
-  const d = D.DIAS[dia].iso; const turno = D.TURNO.fim - D.TURNO.inicio; const todos = itens();
-  const sem = TF().todas().filter((t) => !t.resp && !t.feita);
-  const linhas = Object.keys(D.PESSOAS).map((p) => { const l = todos.filter((x) => x.quem.includes(p)); const h = ocupado(l.filter((x) => x.dia === d));
-    return { p, setor: D.PESSOAS[p], agenda: l.filter((x) => x.dia === d && x.tipo !== "tarefa" && x.tipo !== "ausencia"), tar: l.filter((x) => x.tipo === "tarefa" && !x.feito), h, pct: Math.round(h / turno * 100), fer: naFerias(p, d), prox: FERIAS.find((f) => f.pessoa === p && f.de > d), fim: Math.max(0, ...l.filter((x) => x.dia === d && x.fim).map((x) => x.fim)) }; })
-    .sort((a, b) => (a.fer ? 1 : 0) - (b.fer ? 1 : 0) || b.pct - a.pct); // quem precisa de ajuda primeiro, quem está de férias por último
-  const sit = (l) => l.fer ? ["De férias", "neutral"] : l.fim > D.TURNO.fim ? ["Passa do turno", "danger"] : l.pct >= 80 ? ["Dia cheio", "warning"] : l.h === 0 ? ["Livre", "success"] : ["Tem espaço", "success"];
+  const [ref, setRef] = useState(D.HOJE); const [sel, setSel] = useState(D.HOJE); const [cheio, setCheio] = useState({});
+  const ini = segunda(ref); const todos = itens().filter((x) => x.quem.length); const pessoas = Object.keys(D.PESSOAS);
+  // Sábado e domingo só ocupam coluna quando alguém tem trabalho neles.
+  const dias = Array.from({ length: 7 }, (_, i) => soma(ini, i)).filter((d, i) => i < 5 || todos.some((x) => x.dia === d && x.tipo !== "ausencia"));
+  const irPara = (r) => { setRef(r); setSel(segunda(r) === segunda(D.HOJE) ? D.HOJE : segunda(r)); };
+  const sem = TF().todas().filter((t) => !t.resp && !t.feita); const MAX = 3;
+  const linhas = pessoas.map((p) => ({ p, l: todos.filter((x) => x.quem.includes(p)) })).map((r) => ({ ...r, tar: r.l.filter((x) => x.tipo === "tarefa" && !x.feito), hoje: cargaDe(r.l.filter((x) => x.dia === D.HOJE)) }));
+  const util = (d) => { const n = dt(d).getDay(); return n > 0 && n < 6 && !FERIADOS[d]; };
   return (
     <div className="pcv-body">
       <Conflitos onAbrir={onAbrir} />
-      <div className="pcv-bar">
-        {Segmented && <Segmented size="sm" value={dia} onChange={setDia} options={[{ value: "hoje", label: D.DIAS.hoje.rotulo }, { value: "proximo", label: "Amanhã, sex 16/10" }]} />}
-        <span className="pcv-help">Horas já marcadas para cada pessoa no turno das {D.TURNO.rotulo}.</span>
-      </div>
       {sem.length > 0 && <section className="pcv-tb-sem" aria-label="Tarefas sem responsável"><h2>Sem responsável <b>{sem.length}</b></h2>
-        <ul>{sem.map((t) => <li key={t.id}><div><b>{t.titulo}</b><small>{t.os ? t.os + " · " : ""}prazo {D.d2(t.prazo)}</small></div><div className="pcv-filtro-r"><Select aria-label={"Responsável por " + t.titulo} value="" onChange={(e) => TF().passar(t, e.target.value)} options={[{ value: "", label: "Escolher quem faz" }, ...linhas.map((l) => ({ value: l.p, label: l.p + " · " + sit(l)[0].toLowerCase() }))]} /></div></li>)}</ul></section>}
-      <ul className="pcv-tb-pes">{linhas.map((l) => <li key={l.p}>
-        <div className="pcv-tb-quem"><b>{l.p}</b><small>{l.setor}</small>{B(sit(l))}</div>
-        <div className="pcv-tb-carga">{l.fer ? <small>até {D.d2(l.fer.ate)}</small> : <>{Progress && <Progress value={Math.min(100, l.pct)} size={6} tone={l.fim > D.TURNO.fim ? "danger" : "default"} label={D.h1(l.h) + " de " + turno + " h"} />}{l.fim > D.TURNO.fim && <><small>Termina {hhmm(l.fim)}, o turno fecha {hhmm(D.TURNO.fim)}</small><button className="pcv-link" onClick={() => ir("linha")}>Reprogramar</button></>}</>}{l.prox && <small>Férias de {D.d2(l.prox.de)} a {D.d2(l.prox.ate)}</small>}</div>
-        <div className="pcv-tb-faz">{l.agenda.map((x) => <Item key={x.k} x={x} onAbrir={onAbrir} />)}{!l.agenda.length && <span className="pcv-tb-nada">Nada marcado</span>}</div>
-        <div className="pcv-tb-ta">{l.tar.length ? <button className="pcv-link" onClick={() => verTarefas(l.p)}>{l.tar.length === 1 ? "1 tarefa" : l.tar.length + " tarefas"}</button> : <span className="pcv-tb-nada">Sem tarefa</span>}{l.tar.some((x) => x.dia < D.HOJE) && <small className="pcv-late">{l.tar.filter((x) => x.dia < D.HOJE).length} atrasada</small>}</div>
-      </li>)}</ul>
+        <ul>{sem.map((t) => <li key={t.id}><div><b>{t.titulo}</b><small>{t.os ? t.os + " · " : ""}prazo {D.d2(t.prazo)}</small></div><div className="pcv-filtro-r"><Select aria-label={"Responsável por " + t.titulo} value="" onChange={(e) => TF().passar(t, e.target.value)} options={[{ value: "", label: "Escolher quem faz" }, ...linhas.map((r) => ({ value: r.p, label: r.p + (naFerias(r.p, t.prazo) ? " · de férias" : " · hoje: " + r.hoje.par[0].toLowerCase()) }))]} /></div></li>)}</ul></section>}
+      <div className="pcv-bar">
+        <Button size="sm" onClick={() => irPara(soma(ini, -7))}>Semana anterior</Button>
+        <Button size="sm" onClick={() => irPara(D.HOJE)}>Hoje</Button>
+        <Button size="sm" onClick={() => irPara(soma(ini, 7))}>Próxima semana</Button>
+        <h2 className="pcv-tb-tit" aria-live="polite">{D.d2(ini)} a {D.d2(soma(ini, 6))}</h2>
+        <span className="pcv-help">Horas já marcadas contra o turno das {D.TURNO.rotulo}.</span>
+      </div>
+      <div className="pcv-tb-dias" role="group" aria-label="Dia">{dias.map((d) => <button key={d} aria-pressed={sel === d} onClick={() => setSel(d)}><small>{SEM[dt(d).getDay()]}</small>{D.d2(d)}</button>)}</div>
+      <table className="pcv-tb-sema" aria-label="A semana de cada pessoa">
+        <thead><tr><th scope="col">Pessoa</th>{dias.map((d) => <th key={d} scope="col" className={(d === D.HOJE ? "is-hoje" : d < D.HOJE && ini === segunda(D.HOJE) ? "is-passado" : "") + (d === sel ? "" : " is-outro")} aria-current={d === D.HOJE ? "date" : undefined}>{SEM[dt(d).getDay()]} <b>{D.d2(d)}</b>{d === D.HOJE && " · hoje"}{FERIADOS[d] && <small>Feriado</small>}</th>)}</tr></thead>
+        <tbody>{linhas.map((r) => <tr key={r.p}>
+          <th scope="row"><b>{r.p}</b><small>{D.PESSOAS[r.p]}</small>{r.tar.length > 0 && <button className="pcv-link" onClick={() => verTarefas(r.p)}>{r.tar.length === 1 ? "1 tarefa" : r.tar.length + " tarefas"}</button>}{r.tar.some((x) => x.dia < D.HOJE) && <small className="pcv-late">{r.tar.filter((x) => x.dia < D.HOJE).length} atrasada</small>}</th>
+          {dias.map((d) => { const crus = r.l.filter((x) => x.dia === d && x.tipo !== "ausencia"); const l = juntar(crus); const k = r.p + d; const fer = naFerias(r.p, d); const c = cargaDe(crus);
+            return <td key={d} className={(d === D.HOJE ? "is-hoje" : "") + (d === sel ? "" : " is-outro") + (util(d) ? "" : " is-folga")}><div>
+              {fer ? <span className="pcv-tb-nada">Férias</span> : d >= D.HOJE && (util(d) || crus.length > 0) ? B(c.par) : null}
+              {!fer && c.passa && d >= D.HOJE && <small className="pcv-late">Termina {hhmm(c.fim)} <button className="pcv-link" onClick={() => ir("linha")}>Reprogramar</button></small>}
+              {l.slice(0, cheio[k] ? 99 : MAX).map((x) => <Item key={x.k} x={x} onAbrir={onAbrir} cliente />)}
+              {l.length > MAX && <button className="pcv-link" aria-expanded={!!cheio[k]} onClick={() => setCheio({ ...cheio, [k]: !cheio[k] })}>{cheio[k] ? "Mostrar menos" : "Mais " + (l.length - MAX)}</button>}
+            </div></td>; })}
+        </tr>)}</tbody>
+      </table>
     </div>
   );
 }
@@ -225,5 +191,5 @@ function Tarefas({ onAbrir, quem: filtro, setQuem, eu }) {
   );
 }
 
-window.PcvTrabalho = { Calendario, Pessoas, MeuDia, Tarefas, itens };
+window.PcvTrabalho = { Pessoas, MeuDia, Tarefas, itens };
 })();

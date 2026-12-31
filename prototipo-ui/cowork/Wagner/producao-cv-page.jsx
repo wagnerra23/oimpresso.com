@@ -1,5 +1,5 @@
 // producao-cv-page.jsx — módulo Produção (comunicação visual): a OS como projeto.
-// Abas ([W] 2026-12-31): Quadro · Calendário · Pessoas · Tarefas. O resto abre pelo menu "Mais telas".
+// Abas ([W] 2026-12-31): as 5 do sistema, mais Pessoas e Tarefas. As vistas só do protótipo abrem pelo "…".
 // Vistas: Painel do gestor · Quadro por setor · Linha do tempo por máquina · Custo real × orçado ·
 // Instalação · Apontamento (celular) · Terminal (tablet preso à máquina) · Roteiros · Postos e cadastros. A ficha da OS (projeto) abre em drawer PT-02 de 760px.
 // Diferenciais sobre o Mubisys (grade 33-grade-producao-concorrentes.md): quadro + linha do tempo, custo real × orçado,
@@ -18,7 +18,6 @@ const Ic = ({ name, size = 14 }) => { const F = (window.I || {})[name]; return F
 const VAZIOS = {
   painel: { titulo: "Nenhuma OS em produção", texto: "Quando um orçamento é aprovado, ele vira OS com as etapas do roteiro da família. Comece por um orçamento aprovado.", novaOs: true },
   quadro: { titulo: "Nenhuma OS com etapa aberta", texto: "As OS entram aqui quando o roteiro gera as etapas.", novaOs: true },
-  calendario: { titulo: "Nada marcado ainda", texto: "Etapas, instalações, tarefas, entregas, férias e feriados aparecem aqui no dia de cada um." },
   pessoas: { titulo: "Ninguém na equipe ainda", texto: "Cadastre os operadores de cada posto para ver quem está com o quê." },
   tarefas: { titulo: "Nenhuma tarefa ainda", texto: "Crie uma tarefa solta ou ligada a uma OS." },
   linha: { titulo: "Nenhuma etapa programada", texto: "Quando uma OS entra na produção, as etapas dela aparecem aqui, em cada máquina." },
@@ -29,13 +28,17 @@ const VAZIOS = {
   roteiros: { titulo: "Nenhum roteiro ainda", texto: "Comece pela família que você mais produz." },
   postos: { titulo: "Nenhum posto cadastrado ainda", texto: "Os postos são as máquinas e bancadas que recebem as etapas das OS." },
 };
-// As quatro abas: o mesmo trabalho por situação, por dia, por pessoa e por fazer (producao-cv-trabalho.jsx).
-const ABAS = [{ key: "quadro", label: "Quadro" }, { key: "calendario", label: "Calendário" }, { key: "pessoas", label: "Pessoas" }, { key: "tarefas", label: "Tarefas" }];
+// As 5 abas que o sistema tem (ProducaoAbas.tsx), mais Pessoas e Tarefas ([W] 2026-12-31; producao-cv-trabalho.jsx).
+const ABAS = [
+  { key: "painel", label: "Painel" }, { key: "quadro", label: "Quadro" }, { key: "linha", label: "Linha do tempo" },
+  { key: "pessoas", label: "Pessoas" }, { key: "tarefas", label: "Tarefas" },
+  { key: "roteiros", label: "Roteiros" }, { key: "postos", label: "Postos e cadastros" },
+];
+// Vistas que no sistema não são aba da Produção: Custo está na ficha da OS, Instalação é da Comunicação Visual,
+// Apontamento é o celular do operador e o Terminal ainda não existe.
 const MAIS = [
-  { key: "painel", label: "Painel" }, { key: "linha", label: "Linha do tempo" },
   { key: "custo", label: "Custo real × orçado" }, { key: "instalacao", label: "Instalação" },
-  { key: "apontamento", label: "Apontamento" }, { key: "terminal", label: "Terminal" }, { key: "roteiros", label: "Roteiros" },
-  { key: "postos", label: "Postos e cadastros" },
+  { key: "apontamento", label: "Apontamento" }, { key: "terminal", label: "Terminal" },
 ];
 const VISTAS = [...ABAS, ...MAIS];
 const PRIO = { urgente: ["Urgente", "danger"], alta: ["Alta", "warning"], normal: ["Normal", "neutral"] };
@@ -484,7 +487,6 @@ function ProducaoCvPage({ view = "painel", estado = "dados" }) {
   const atrasadas = D.OS.filter((o) => D.atual(o).estado !== "pronto" && (D.atraso(o) === "atrasada" || D.atraso(o) === "vence hoje")).length;
   const corpoDados = vista === "painel" ? <Painel onAbrir={setAberta} ir={setVista} filtrar={filtrar} />
     : vista === "quadro" ? <Quadro onAbrir={setAberta} f={f} setF={setF} eu={eu} />
-    : vista === "calendario" && T.Calendario ? <T.Calendario onAbrir={setAberta} eu={eu} ir={setVista} />
     : vista === "pessoas" && eu && T.MeuDia ? <T.MeuDia onAbrir={setAberta} eu={eu} ir={setVista} />
     : vista === "pessoas" && T.Pessoas ? <T.Pessoas onAbrir={setAberta} ir={setVista} verTarefas={(p) => { setQuemTar(p); setVista("tarefas"); }} />
     : vista === "tarefas" && T.Tarefas ? <T.Tarefas onAbrir={setAberta} eu={eu} quem={quemTar} setQuem={setQuemTar} />
@@ -504,13 +506,13 @@ function ProducaoCvPage({ view = "painel", estado = "dados" }) {
   return (
     <div className="pcv-root" data-screen-label={"Produção · " + (VISTAS.find((v) => v.key === vista) || {}).label}>
       <div className="pcv-ver" role="group" aria-label="Exemplo do desenho: ver como">
-        <span>Ver como:</span>{[["", "Gestor"], ["Diego", "Diego (operador)"]].map(([k, l]) => <button key={k} aria-pressed={eu === k} onClick={() => { setEu(k); setAberta(null); setVista(k ? "pessoas" : "quadro"); }}>{l}</button>)}
+        <span>Ver como:</span>{[["", "Gestor"], ["Diego", "Diego (operador)"]].map(([k, l]) => <button key={k} aria-pressed={eu === k} onClick={() => { setEu(k); setAberta(null); setVista(k ? "pessoas" : "painel"); }}>{l}</button>)}
       </div>
-      {PageHeader && <div className="pcv-ph"><PageHeader title="Produção"
+      {PageHeader && <div className="pcv-ph"><PageHeader title="Produção" context="COMUNICAÇÃO VISUAL · OS COMO PROJETO"
         stats={estado === "dados" && !eu ? [{ label: "em produção", value: D.emProducao().length }, { label: "atrasadas ou vencendo", value: atrasadas, tone: atrasadas ? "danger" : undefined }] : undefined}
         actions={Button && !eu && <Button variant="primary" onClick={() => setNova(true)}><Ic name="plus" size={13} /> Nova OS do orçamento</Button>} /></div>}
       {TabBar && <div className="pcv-abas"><TabBar ariaLabel="Vistas da produção" active={vista} onChange={setVista} inset={24}
-        tabs={[...(eu ? [{ key: "pessoas", label: "Meu dia" }, ABAS[0], ABAS[1], ABAS[3]] : ABAS).map((a) => (a.key === "tarefas" && estado === "dados" && window.PcvTarefas ? { ...a, count: window.PcvTarefas.todas().filter((t) => !t.feita && (!eu || t.resp === eu)).length } : a)), ...MAIS.filter((m) => m.key === vista)]} />
+        tabs={[...(eu ? [{ key: "pessoas", label: "Meu dia" }, ...ABAS.filter((a) => a.key === "quadro" || a.key === "tarefas")] : ABAS).map((a) => (a.key === "tarefas" && estado === "dados" && window.PcvTarefas ? { ...a, count: window.PcvTarefas.todas().filter((t) => !t.feita && (!eu || t.resp === eu)).length } : a)), ...MAIS.filter((m) => m.key === vista)]} />
         {Kebab && <div className="pcv-mais"><Kebab label="Mais telas da produção" orientation="horizontal" items={MAIS.filter((m) => !eu || m.key === "apontamento").map((m) => ({ id: m.key, label: m.label, onSelect: () => setVista(m.key) }))} /></div>}</div>}
       {corpo}
       {aberta && O.FichaOs && <O.FichaOs id={aberta} semValor={!!eu} onClose={() => setAberta(null)} />}

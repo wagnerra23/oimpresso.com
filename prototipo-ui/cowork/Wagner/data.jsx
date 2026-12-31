@@ -168,13 +168,11 @@ const MENU = [
   // tem o módulo no pacote. O protótipo desenha uma empresa sem eles. (A Fisio fica em SAÚDE.)
   { group: "PRODUÇÃO", items: [
     // Produção (comunicação visual) — OS como projeto. Entra 1º: é a visão do PCP sobre as OS abaixo.
-    // [W] 2026-12-31: um lugar só, com a OS no centro. A porta é o Quadro; o Painel segue na rota `pcv`.
-    { id: "pcv-quadro", icon: "layers", label: "Produção", ghosts: [
-      { id: "pcv-calendario",  icon: "clock",  label: "Calendário" },
+    { id: "pcv", icon: "layers", label: "Painel de produção", ghosts: [
+      { id: "pcv-quadro",      icon: "grid",   label: "Quadro" },
+      { id: "pcv-linha",       icon: "clock",  label: "Linha do tempo" },
       { id: "pcv-pessoas",     icon: "users",  label: "Pessoas" },
       { id: "pcv-tarefas",     icon: "list",   label: "Tarefas" },
-      { id: "pcv",             icon: "layers", label: "Painel" },
-      { id: "pcv-linha",       icon: "clock",  label: "Linha do tempo" },
       { id: "pcv-custo",       icon: "calc",   label: "Custo real × orçado" },
       { id: "pcv-instalacao",  icon: "truck",  label: "Instalação" },
       { id: "pcv-apontamento", icon: "phone",  label: "Apontamento" },
@@ -398,7 +396,7 @@ const SIDEBAR_PAPEIS = {
   "larissa (balcão)": ["jana-unica","inbox","dash-legacy","clientes","produtos","crm","vendas","vestuario","venda-caixa","financeiro"],
   "eliana (financeiro)": ["jana-unica","dash-legacy","clientes","venda-caixa","financeiro","fin-extrato","recurring","fiscal","compras","relatorios","auditoria"],
   "daniela (gerente da oficina)": ["jana-unica","dash-legacy","clientes","oficinaauto","os","entregas","venda-caixa","financeiro","fiscal","compras"],
-  "técnico (produção)": ["jana-unica","pcv-quadro","os","repair","estoque","assets","ponto","kb"],
+  "técnico (produção)": ["jana-unica","pcv","os","repair","estoque","assets","ponto","kb"],
 };
 
 // ─── ATALHOS — padrão "G X" do contrato do vivo. Só os hubs de uso diário levam atalho. ───
