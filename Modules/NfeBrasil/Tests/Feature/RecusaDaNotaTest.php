@@ -7,6 +7,7 @@ declare(strict_types=1);
 use App\Transaction;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\NfeBrasil\Exceptions\AliquotaInternaNaoCadastradaException;
 use Modules\NfeBrasil\Exceptions\NcmObrigatorioException;
 use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
@@ -24,6 +25,14 @@ function rdnVenda(int $cliente = 5): Transaction
 }
 
 it('UC-VSHOW-45 · cada recusa do sistema diz o que falta, sem número de empresa nem palavra de programa, e leva à tela que resolve', function (Throwable $e, string $erro, string $texto, ?string $url) {
+    // A recusa da loja lê o nome dela; o banco em memória nasce sem a tabela.
+    if (! Schema::hasTable('business_locations')) {
+        Schema::create('business_locations', function ($t) {
+            $t->id();
+            $t->integer('business_id');
+            $t->string('name')->nullable();
+        });
+    }
     $r = RecusaDaNota::doSistema($e, rdnVenda());
     expect($r['error'])->toBe($erro)->and($r['message'])->toContain($texto)->and($r['acao']['url'])->toBe($url)->and($r['acao']['label'])->not->toBe('')
         ->and($r['message'])->not->toMatch('/Business|Transaction|fiscal_rule|contador|suporte|\bbiz\b|\/nfe-brasil|Exception/i');
