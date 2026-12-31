@@ -109,3 +109,12 @@ it('UC-FNFE-148 · o endereço de cada botão existe', function () {
         expect($rota->uri(), $nome)->toBe(ltrim($caminho, '/'));
     }
 });
+
+it('UC-FNFE-148 · todo código da lista de recusas existe na tabela oficial da SEFAZ', function () {
+    $ler = fn (string $arquivo): array => json_decode((string) file_get_contents(base_path($arquivo)), true, 512, JSON_THROW_ON_ERROR);
+    $oficiais = array_map(strval(...), array_column($ler(\Modules\Fiscal\Services\SefazCstatService::CAMINHO_TABELA), 'cod'));
+    $codigos = array_filter(array_map(strval(...), array_keys($ler('resources/dados/recusas-da-nota.json')['sefaz'])), ctype_digit(...));
+
+    expect(count($oficiais))->toBeGreaterThan(500)->and(count($codigos))->toBeGreaterThan(60)
+        ->and(array_values(array_diff($codigos, $oficiais)))->toBe([]);
+});

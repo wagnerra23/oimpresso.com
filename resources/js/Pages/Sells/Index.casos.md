@@ -11,6 +11,8 @@ last_run: "2026-12-31"
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: vencer hoje deixa de contar como vencida (UC-SIDX-24, novo). Na gaveta, a venda só de serviço oferece só NFS-e (UC-VSHOW-35, em `Show.casos.md`). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): na gaveta, o "Receber" da venda em parcelas propõe o valor da parcela que vai receber, com ou sem a chave `crediario`, diz qual parcela é (UC-SH-30) e trava com aviso o valor acima dela (UC-SH-31).
      Venda sem parcelas, multa e juros e a baixa do Financeiro não mudam. -->
+<!-- REVALIDAÇÃO 2026-12-31 (G-6), gaveta: a lista "Pronto para faturar" diz o mesmo que os botões de emitir (UC-SH-35, novo; UC-SH-10, 12, 13, 14 e 17 ajustados), quem decide a natureza é a empresa (UC-NFTR-32),
+     o topo e os botões cabem no celular (UC-SIDX-17), e a dica "Clique em Emitir" some com a prévia aberta (UC-VSHOW-46, em `Show.casos.md`). A lista de vendas, os filtros e os valores não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): "PIX hoje" e a coluna Pagamento contam também o que entrou só pelo Financeiro (UC-SH-25); a apresentação, a mensagem e o PDF do resumo dizem a empresa, quem vendeu e a forma pelo nome
      (UC-SH-26); "Criar OS" só para quem trabalha com OS (UC-SH-28); "Atendido por" alinhado na linha (UC-SH-29). Faturado, a receber, filtros e o texto dos UCs anteriores não mudam. -->
@@ -373,6 +375,7 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Como usa:** clica na linha; vê no alto o nº, o cliente e o total; logo abaixo a etapa; e troca entre Itens, Fiscal, Pagamento, Histórico e ✦ IA sem rolar a gaveta inteira.
 - **Aceite:** Dado uma venda com 2 itens no pipeline · Quando abro a gaveta · Então o cabeçalho mostra o nº e o cliente, e a gaveta continua se chamando "Venda <nº>" · E a trilha mostra as etapas do processo na ordem, sem a lateral de perda · E as abas são Itens(2) · Fiscal · Pagamento · Histórico · ✦ IA, abrindo em Itens com os itens em cartões · E cada item tem um lápis que abre a tela Editar da venda · Quando vou em Pagamento · Então vejo o saldo e os itens saem de vista · Quando vou em Histórico · Então vejo a linha do tempo do protótipo, do evento mais antigo pro mais novo.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/vendas-page.jsx` (`VendaDetailDrawer`) + `fsm-etapa.jsx` · eixo FORMA, [ADR UI-0029](../../../../memory/requisitos/_DesignSystem/adr/ui/0029-prototipo-soberano-sobre-adr-ui.md).
+- **No celular:** o nome do cliente e a data usam a largura toda, com o total e o "Editar" na linha de baixo · E os botões da gaveta têm altura de dedo (44 px) · No computador nada muda.
 - **Pelo link:** Dado `/sells?open=ID&aba=fiscal` · Quando a tela carrega · Então a venda abre na aba Fiscal · E, fechada e reaberta, volta a abrir em Itens · E aba que não existe abre em Itens.
 - **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os `UC-SIDX-17 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR (4/4 verdes no Vitest local em 2026-12-15); veredito pendente da lane.
@@ -879,7 +882,7 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 ## UC-SH-10 · O checklist diz o que falta para a nota, cada linha com onde arrumar `[must]`
 - **Persona:** dona da gráfica (Wagner) ou o balcão — abre a venda entregue e quer saber se já dá para emitir a nota.
 - **Como usa:** abre a venda na lista; na gaveta, vai na aba Fiscal, onde o bloco "Pronto para faturar" lista o que está certo e o que falta, antes das emissões.
-- **Aceite:** Dado um orçamento sem entrega e a empresa sem certificado A1 · Quando abro a gaveta · Então as linhas "venda finalizada", "entregue" e "certificado" aparecem como falta, cada uma com onde arrumar, e o resumo conta as faltas · E a linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece como aviso, sem contar como falta · Quando a venda está finalizada, entregue, com a natureza fiscal decidida e certificado no prazo · Então o bloco diz que está tudo certo e nenhuma linha traz onde arrumar.
+- **Aceite:** Dado um orçamento sem entrega e a empresa sem certificado A1 · Quando abro a gaveta · Então as linhas "venda finalizada" e "certificado" aparecem como falta, cada uma com onde arrumar, e o resumo conta as faltas · E a entrega aparece como aviso, sem contar, porque não impede a nota (UC-SH-35) · E a linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece como aviso, sem contar como falta · Quando a venda está finalizada, entregue, com a natureza fiscal decidida e certificado no prazo · Então o bloco diz "Tudo certo para emitir a nota." e nenhuma linha traz onde arrumar.
 - **Âncora de contrato:** pedido do núcleo da gráfica na V3, frente F4 (2026-12-13) · porte do `ProntidaoDoFaturamento` (US-COMVIS-027).
 - **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-10 …` (o checklist) · `tests/js/sells-sale-sheet-abas.test.tsx` — `UC-SH-10 …` (o lugar: só na aba Fiscal).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
@@ -899,13 +902,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-13 · Entregue vale pela entrega marcada ou pela etapa Entregue do processo `[must]`
-- **Aceite:** Dado a entrega "Enviada" · Então a linha "entregue" falta e diz onde marcar · Dado a entrega "Entregue" · Então fica pronta · Dado a venda sem entrega marcada mas na etapa `entregue` do processo · Então também fica pronta.
+- **Aceite:** Dado a entrega "Enviada" · Então a linha "entregue" vem como aviso e diz onde marcar, sem impedir a nota · Dado a entrega "Entregue" · Então fica pronta · Dado a venda sem entrega marcada mas na etapa `entregue` do processo · Então também fica pronta.
 - **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-13 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-14 · Natureza fiscal, local com série e certificado A1 dizem o que falta e onde `[must]`
-- **Aceite:** Dado o local da venda sem série desta empresa e sem série padrão · Então a linha do local falta e abre as séries de numeração · Dado um produto da venda com natureza pendente · Então a linha aponta o produto para o contador decidir · Dado o certificado A1 vencido (e um válido só em outra empresa) · Então a linha diz a data em que venceu e abre a configuração fiscal.
-- **Âncora de contrato:** `NaturezaFiscalService` (D-NATUREZA, o contador decide) · regra do local com série do `OsViraVenda`.
+- **Aceite:** Dado o local da venda sem série desta empresa e sem série padrão · Então a linha do local avisa e abre as séries de numeração · Dado um produto da venda com natureza pendente · Então a linha diz o nome do produto, que na nota ele vai como mercadoria, e que quem decide é a empresa, no cadastro do produto, sem nome de permissão · Dado o certificado A1 vencido (e um válido só em outra empresa) · Então a linha diz a data em que venceu e abre a configuração fiscal.
+- **Âncora de contrato:** `NaturezaFiscalService` (D-NATUREZA; quem decide é a empresa, UC-NFTR-32) · regra do local com série do `OsViraVenda`.
 - **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-14 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
@@ -941,6 +944,14 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-33 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SH-35 · A lista "Pronto para faturar" diz o mesmo que os botões de emitir `[must]` `[fiscal]`
+- **Persona:** quem abre a venda para emitir a nota e lê a lista antes de tocar no botão.
+- **Aceite:** Dado uma venda que a NF-e e a NFC-e aceitam, ainda não entregue e com produto sem natureza dita · Então leio "Tudo certo para emitir a nota.", e a entrega e a natureza vêm como aviso, sem a palavra "falta" · Dado a empresa sem certificado e sem NCM padrão · Então leio "Faltam 2 itens", com as duas de uma vez, cada uma com o botão que resolve, e nenhum dos dois botões deixa emitir · Dado o cliente sem CPF ou CNPJ · Então a NFC-e está certa e falta 1 item para a NF-e, na lista e na prévia · Dado só serviço · Então a lista responde pela NFS-e · E ver a lista não grava nota nem gasta número.
+- **Regressão que defende:** até 2026-12-31 a lista tinha conta própria e dizia "Faltam 2 itens para emitir a nota" com o botão ligado e a nota saindo. E a NF-e para cliente sem CPF ou CNPJ passava na prévia, gastava o número e falhava na assinatura como erro nosso.
+- **Âncora de contrato:** `App\Contracts\Fiscal\RecusasDoEmitir`, que a NF-e e a NFS-e respondem montando a nota como a emissão monta · `RecusaDaNota::de()`, a frase única das recusas · `ClienteDaNfe::exigir()`.
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — os oito `UC-SH-35 …` (lista e botões de verdade) · `Modules/NFSe/Tests/Feature/NfseSemAjudaTest.php` — `UC-SH-35 …` · `SellsFaturarReceberContratoTest.php` — `UC-SH-35 …` · `tests/js/sells-sale-sheet-abas.test.tsx` — `UC-SH-35 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SH-16 · Venda e título de outra empresa não aparecem `[T0]` `[must]`
 - **Aceite:** Dado uma venda de outra empresa · Quando peço o faturamento dela · Então 404 · E um título gravado na outra empresa com o id desta venda não vira a receber aqui. Controle positivo: a venda da própria empresa abre.
 - **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
@@ -948,8 +959,8 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-17 · Permissão e flag: quem não vê vendas não lê; o botão Receber segue o Financeiro; o bloco segue a V3 `[must]`
-- **Aceite:** Dado um usuário sem permissão de ver vendas · Então 403 · Dado quem só vê as próprias vendas · Então a venda de outro vendedor é 404 e a dele abre · Dado um vendedor sem acesso ao Financeiro · Então o botão "Receber" não aparece · E com a flag `useV3SellsGravar` desligada (padrão) o bloco não aparece; ligada, aparece.
-- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-17 …`.
+- **Aceite:** Dado um usuário sem permissão de ver vendas · Então 403 · Dado quem só vê as próprias vendas · Então a venda de outro vendedor é 404 e a dele abre · Dado um vendedor sem acesso ao Financeiro · Então o botão "Receber" não aparece · E com a flag `useV3SellsGravar` desligada (padrão) o bloco não aparece; ligada, aparece · E a lista só é montada para a aba Fiscal, e some na empresa sem o fiscal no pacote.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-17 …` · `tests/js/sells-sale-sheet-abas.test.tsx` — `UC-SH-17 …` (sem o fiscal no pacote).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-18 · Orçamento abre na Venda V3 pela gaveta `[must]`

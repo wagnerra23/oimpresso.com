@@ -591,6 +591,14 @@
         "arquivo": "Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php",
         "teste": "it UC-FCFG-07 · com as duas provas a troca acontece E vira evento com o motivo"
     },
+    "POST nfe-brasil/configuracao/lojas/{loja}": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/NfeCertificadoDaLojaTest.php",
+        "teste": "it UC-FCFG-39 · a empresa cadastra a loja que emite pela tela: nasce em teste, e produção pede a confirmação escrita"
+    },
+    "POST nfe-brasil/configuracao/lojas/{loja}/certificado": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/NfeCertificadoDaLojaTest.php",
+        "teste": "it UC-FCFG-39 · o certificado da loja entra pela tela só se for do CNPJ dela, e a tela diz o que falta"
+    },
     "POST nfe-brasil/transactions/{tx}/emitir": {
         "arquivo": "Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php",
         "teste": "it com a nota cancelada, o botão emite outra na mesma venda e a cancelada fica guardada"
@@ -602,6 +610,10 @@
     "POST nfe-brasil/tributacao/naturezas": {
         "arquivo": "Modules/NfeBrasil/Tests/Feature/NaturezaOperacaoTelaTest.php",
         "teste": "it UC-NFTR-46 · rota: salvar grava a forma da tela e um erro de conferência não grava nada"
+    },
+    "POST nfe-brasil/tributacao/naturezas-dos-produtos": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/EnvioAoContadorTest.php",
+        "teste": "it UC-NFTR-110 · a empresa diz o que é serviço e o que é mercadoria, em lote, com a fonte pronta"
     },
     "POST nfe-brasil/tributacao/regras": {
         "arquivo": "Modules/NfeBrasil/Tests/Feature/TributacaoAuditLogContratoTest.php",

@@ -16,7 +16,6 @@ import NotaDrawerV2 from '@/Pages/Fiscal/_components/NotaDrawerV2';
 import { sugestaoSefaz } from '@/Pages/Fiscal/_lib/jana-sugere';
 import { sefazLabel } from '@/Pages/Fiscal/_lib/sefaz-codes';
 
-import oficial from '../../vendor/nfephp-org/sped-nfe/storage/cstat.json';
 import recusas from '../../resources/dados/recusas-da-nota.json';
 
 const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
@@ -28,11 +27,10 @@ const nota = (mudar: Record<string, unknown>) => ({
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('UC-FNFE-148 · a recusa diz o que fazer e traz o botão', () => {
-  it('UC-FNFE-148 todo código da lista existe na tabela oficial, tem o que fazer e tem saída', () => {
-    const oficiais = new Set((oficial as Array<{ cod: string }>).map((c) => c.cod));
+  it('UC-FNFE-148 todo código da lista tem o que fazer e tem saída', () => {
+    // Que o código existe na tabela oficial, quem confere é o RecusaDaNotaTest: ela vem com as bibliotecas do PHP.
     const codigos = Object.keys(recusas.sefaz).filter((c) => /^\d+$/.test(c));
     expect(codigos.length).toBeGreaterThan(60);
-    expect(codigos.filter((c) => !oficiais.has(c))).toEqual([]);
     for (const c of codigos) {
       const s = sugestaoSefaz(Number(c), null, 65)!;
       expect(s.passos.length, c).toBeGreaterThan(0);

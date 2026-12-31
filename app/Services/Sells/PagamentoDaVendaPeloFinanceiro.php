@@ -697,8 +697,10 @@ final class PagamentoDaVendaPeloFinanceiro
      * Exemplo: 120,00 em 3 contas de 100,00 e um lado de 300,00 dá 40,00 a cada; em 33,33 + 33,33 + 33,34 e 55,00 de 100,00,
      * dá 18,33 + 18,33 + 18,34. Só as partes inteiras somariam 54,99.
      *
-     * @param  array<int, int>  $valores  item => centavos, na ordem do grupo
-     * @return array<int, int> item => centavos
+     * @template K of array-key
+     *
+     * @param  array<K, int>  $valores  item => centavos, na ordem do grupo
+     * @return array<K, int> item => centavos
      */
     private static function repartir(array $valores, int $parte, int $todo): array
     {

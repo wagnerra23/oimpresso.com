@@ -66,6 +66,9 @@ class NfeBrasilServiceProvider extends ServiceProvider
         // Cancelar a venda cancela a NF-e/NFC-e dela, e nota que não dá para cancelar recusa a venda.
         $this->app->tag([\Modules\NfeBrasil\Services\CancelamentoFiscalNfeBrasil::class], \App\Contracts\Fiscal\CancelamentoFiscalDaVenda::TAG);
 
+        // UC-SH-35 — a lista "Pronto para faturar" da gaveta diz o mesmo que os botões Emitir.
+        $this->app->tag([\Modules\NfeBrasil\Services\Venda\RecusasDoEmitirNfeBrasil::class], \App\Contracts\Fiscal\RecusasDoEmitir::TAG);
+
         // UC-FLX-31 · UC-PIDX-31 — a consulta de produto (núcleo) mostra e filtra a natureza fiscal.
         $this->app->bind(\App\Contracts\Fiscal\NaturezaDoProduto::class, \Modules\NfeBrasil\Services\Tributacao\NaturezaDoProdutoConsulta::class);
 

@@ -7,8 +7,11 @@ namespace Modules\NfeBrasil\Support;
 use App\Transaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException;
 use Modules\NfeBrasil\Exceptions\NcmObrigatorioException;
+use Modules\NfeBrasil\Exceptions\NcmPadraoAusenteException;
 use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
+use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Throwable;
 
@@ -19,6 +22,23 @@ use Throwable;
  */
 final class RecusaDaNota
 {
+    /**
+     * Qualquer recusa de antes do envio, a mesma para o Emitir, a prévia e a lista "Pronto para faturar".
+     *
+     * @return array{error:string,message:string,acao?:array<string,mixed>}
+     */
+    public static function de(Throwable $e, Transaction $venda): array
+    {
+        return match (true) {
+            // Onda 5: natureza que não serve para esta emissão — recusa explicada, não falha do servidor.
+            $e instanceof NaturezaDoLancamentoInvalidaException => ['error' => 'natureza_invalida', 'message' => $e->getMessage()],
+            $e instanceof VendaNaoFechadaException => ['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage(), 'acao' => OndeResolver::venda((int) $venda->id)],
+            // R-NFE-022: bloqueio de configuração, não falha do servidor. Devolve a saída de 1 clique.
+            $e instanceof NcmPadraoAusenteException => ['error' => NcmPadraoAusenteException::ERRO, 'message' => $e->getMessage(), 'acao' => $e->acao()],
+            default => self::doSistema($e, $venda),
+        };
+    }
+
     /** @return array{error:string,message:string,acao:array<string,mixed>} */
     public static function doSistema(Throwable $e, Transaction $venda): array
     {
@@ -51,6 +71,8 @@ final class RecusaDaNota
             $tem('natureza fiscal a decidir') => $r('natureza_pendente', 'Falta dizer se um produto desta venda é mercadoria ou serviço. Escolha e emita de novo.', OndeResolver::naturezaDosProdutos()),
             $tem('não tem parte mercadoria') => $r('sem_mercadoria', 'Esta venda só tem serviço: emita a NFS-e.', OndeResolver::venda((int) $venda->id)),
             $tem('como serviço \(ISS\)') => $r('tem_servico', 'Esta venda tem serviço, e serviço não entra na NF-e nem na NFC-e. Abra a venda e use Emitir NF-e + NFS-e, ou só a NFS-e se tudo for serviço.', OndeResolver::venda((int) $venda->id)),
+            $tem('sem cliente identificado para a NF-e') => $r('venda_sem_cliente', 'A NF-e pede o CPF ou CNPJ do cliente, e esta venda não diz quem é. Escolha o cliente na venda ou use a NFC-e.', OndeResolver::venda((int) $venda->id)),
+            $cliente > 0 && $tem('com CEP incompleto') => $r('cliente_incompleto', 'O CEP do cliente está incompleto no cadastro. Corrija e emita de novo.', OndeResolver::cliente($cliente)),
             $cliente > 0 && $tem('sem CPF/CNPJ v[aá]lido') => $r('cliente_sem_documento', 'O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo.', OndeResolver::cliente($cliente)),
             $tem('certificado de outro CNPJ|o da empresa é de outro CNPJ') => $r('loja_sem_certificado', $m, OndeResolver::lojas()),
             $tem('certificado|\.pfx|cert institucional|cert ativo|certificate') => $r('certificado_indisponivel', $tem('expirad|vencid')

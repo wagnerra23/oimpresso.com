@@ -49,6 +49,7 @@ final class CadastroDaLojaEmissora
         $doMomento = (int) ($linha->ambiente ?? $empresa->ambiente ?? 2);
         $novo = $ambiente ?? $doMomento;
         if ($linha->exists && $novo !== $doMomento) {
+            // SUPERADMIN: roda também pelo comando, sem sessão; empresa e loja explícitas.
             $pendentes = NfeEmissao::withoutGlobalScopes()->where('business_id', $businessId)->where('location_id', $lojaId)->whereIn('status', self::PENDENTES)->count();
             if ($pendentes > 0) {
                 throw new RuntimeException("A loja {$local->name} tem {$pendentes} nota(s) sem resposta da SEFAZ. Resolva antes de trocar o ambiente.");

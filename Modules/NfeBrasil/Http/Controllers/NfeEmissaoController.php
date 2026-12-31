@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Arquivos\Services\ArquivosService;
 use Modules\NfeBrasil\Events\NFCeAutorizada;
 use Modules\NfeBrasil\Events\NFeAutorizada;
+use Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException;
 use Modules\NfeBrasil\Exceptions\NcmPadraoAusenteException;
 use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Http\Requests\StoreEmissaoRequest;
@@ -26,6 +27,7 @@ use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
 use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
 use Modules\NfeBrasil\Services\Venda\AvisosAntesDeEmitir;
 use Modules\NfeBrasil\Services\Venda\ResumoDaPrevia;
+use Modules\NfeBrasil\Support\ClienteDaNfe;
 use Modules\NfeBrasil\Support\OndeResolver;
 use Modules\NfeBrasil\Support\RecusaDaNota;
 
@@ -269,18 +271,11 @@ class NfeEmissaoController extends Controller
      */
     private function recusa(\Throwable $e, Transaction $venda, string $modelo, string $onde, array $junto = []): JsonResponse
     {
-        // Onda 5: natureza que não serve para esta emissão — recusa explicada, não falha do servidor.
-        if ($e instanceof \Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException) {
-            return response()->json($junto + ['error' => 'natureza_invalida', 'message' => $e->getMessage()], 422);
+        $recusa = RecusaDaNota::de($e, $venda);
+        // Configuração que falta e venda aberta são explicadas na tela, e não vão ao log.
+        if ($e instanceof NaturezaDoLancamentoInvalidaException || $e instanceof VendaNaoFechadaException || $e instanceof NcmPadraoAusenteException) {
+            return response()->json($junto + $recusa, 422);
         }
-        if ($e instanceof VendaNaoFechadaException) {
-            return response()->json($junto + ['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage(), 'acao' => OndeResolver::venda((int) $venda->id)], 422);
-        }
-        // R-NFE-022: bloqueio de configuração, não falha do servidor. Devolve a saída de 1 clique.
-        if ($e instanceof NcmPadraoAusenteException) {
-            return response()->json($junto + ['error' => NcmPadraoAusenteException::ERRO, 'message' => $e->getMessage(), 'acao' => $e->acao()], 422);
-        }
-        $recusa = RecusaDaNota::doSistema($e, $venda);
         // Olhar a prévia de uma venda incompleta é uso normal; erro no log é o que impediu uma emissão ou o que ninguém previu.
         Log::log($onde === 'previa' && $recusa['error'] !== 'emissao_falhou' ? 'info' : 'error', "[NfeEmissao] {$onde} falhou", [
             'transaction_id' => $venda->id,
@@ -308,9 +303,10 @@ class NfeEmissaoController extends Controller
             return $this->recusa($e, $venda, $modelo, 'previa', ['xml' => null, 'avisos' => $avisos]);
         }
 
-        $previa = ['xml' => $xml, 'avisos' => $avisos, 'resumo' => ResumoDaPrevia::de($xml, $venda->contact?->name)];
-        // A nota se monta sem certificado, mas não sai: a prévia continua à vista e já traz o botão que resolve.
+        $previa = ['xml' => $xml, 'avisos' => $avisos, 'resumo' => ResumoDaPrevia::de($xml, $venda->contact()->value('name'))];
+        // A nota se monta sem o documento do cliente e sem certificado, mas não sai: a prévia continua à vista e já traz o botão que resolve.
         try {
+            ClienteDaNfe::exigir($venda, $modelo);
             $nfe->exigirCertificadoDaVenda($venda, $modelo);
         } catch (\Throwable $e) {
             return $this->recusa($e, $venda, $modelo, 'previa', $previa)->setStatusCode(200);

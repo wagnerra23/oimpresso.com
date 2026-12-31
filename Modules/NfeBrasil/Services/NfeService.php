@@ -41,6 +41,7 @@ use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
+use Modules\NfeBrasil\Support\ClienteDaNfe;
 use Modules\NfeBrasil\Support\LojaEmissora;
 use Modules\NfeBrasil\Support\NotaDeTeste;
 use Modules\RecurringBilling\Models\Invoice;
@@ -351,7 +352,13 @@ class NfeService
         ?string $cfop = null,
         ?int $operacaoId = null,
     ): NfeEmissao {
-        return $this->emitir((int) $tx->business_id, $this->dadosDaTransaction($tx, $modelo, $separada, $destinatarioExterno, $cfop, $operacaoId));
+        $dados = $this->dadosDaTransaction($tx, $modelo, $separada, $destinatarioExterno, $cfop, $operacaoId);
+        // O destinatário externo já foi conferido em destinatarioDaEmissao(); o cliente da venda, aqui, antes de reservar o número.
+        if ($destinatarioExterno === null) {
+            ClienteDaNfe::exigir($tx, $modelo);
+        }
+
+        return $this->emitir((int) $tx->business_id, $dados);
     }
 
     /**
@@ -375,8 +382,8 @@ class NfeService
         $businessId = (int) $tx->business_id;
         $business = DB::table('business')->where('id', $businessId)->first();
         $loja = $business === null ? null : $this->resolverEmitente($business, $tx->location_id ? (int) $tx->location_id : null, $modelo)['location_id'];
-        $ate = $this->certificadoService->carregarParaSefaz($businessId, $loja === null ? null : (int) $loja)['valido_ate'] ?? null;
-        if ($ate instanceof \DateTimeInterface && $ate->format('Y-m-d') < now()->toDateString()) {
+        $ate = $this->certificadoService->carregarParaSefaz($businessId, $loja === null ? null : (int) $loja)['valido_ate'];
+        if ($ate->format('Y-m-d') < now()->toDateString()) {
             throw new RuntimeException('Certificado expirado em ' . $ate->format('d/m/Y') . '.');
         }
     }
