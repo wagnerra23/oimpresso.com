@@ -77,7 +77,7 @@ export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagi
           )}
           {extremo('direita', 'Próximo', info.atual >= info.ultima, info.atual + 1)}
         </div>
-        <span aria-live="polite" className="ml-1 border-l border-[var(--border)] pl-3 text-[11.5px] leading-none whitespace-nowrap tabular-nums max-[380px]:border-l-0 max-[380px]:pl-0 text-[var(--text-mute)]">
+        <span aria-live="polite" className="ml-1 border-l border-[var(--border)] pl-3 text-[11.5px] leading-none whitespace-nowrap tabular-nums max-[23.75rem]:border-l-0 max-[23.75rem]:pl-0 text-[var(--text-mute)]">
           {de !== null && ate !== null ? (
             <>
               <b className="font-semibold text-[var(--text-dim)]">{de}–{ate}</b> de {info.total}

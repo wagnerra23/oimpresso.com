@@ -39,10 +39,10 @@ type Props = {
   moeda: { simbolo: string; casas: number };
 };
 
-const th = 'px-[10px] py-[7px] font-semibold max-sm:px-1.5 max-[380px]:px-1';
-const td = 'px-[10px] py-[5px] max-sm:px-1.5 max-[380px]:px-1';
-const num = `${td} text-right font-mono text-xs tabular-nums whitespace-nowrap max-sm:text-[11px] max-[380px]:text-[10px]`;
-const cabecalho = 'bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground max-[380px]:text-[9px]';
+const th = 'px-[10px] py-[7px] font-semibold max-sm:px-1.5 max-[23.75rem]:px-1';
+const td = 'px-[10px] py-[5px] max-sm:px-1.5 max-[23.75rem]:px-1';
+const num = `${td} text-right font-mono text-xs tabular-nums whitespace-nowrap max-sm:text-[11px] max-[23.75rem]:text-[10px]`;
+const cabecalho = 'bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground max-[23.75rem]:text-[9px]';
 
 function Quadro({ titulo, contrato, children }: { titulo: string; contrato: string; children: ReactNode }) {
   return (
