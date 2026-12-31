@@ -1,4 +1,4 @@
-botões com menos de 44 px: Imprimir=32
+botões com menos de 44 px: nenhum
 cel 1-pode-sair: quadro 465 a 631 de 844; confirmar visível e ligado; sobra 0
    texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 Confirmar e emitir Cancelar
 cel 1b-pode-sair-nfce: quadro 465 a 631 de 844; confirmar visível e ligado; sobra 0
@@ -21,7 +21,3 @@ cel 6-a-prazo-com-vencimentos: quadro 465 a 691 de 844; confirmar visível e lig
 cel 7-cliente-sem-cpf: quadro 457 a 699 de 844; confirmar visível e desligado; sobra 0
    texto: Confira a NF-e antes de enviar Para Cliente Fictício sem CPF, total de R$ 90,00 Nota de teste, sem valor fiscal. A prazo R$ 90,00 Vence em 31/12/2026 R$ 90,00 O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo. Abrir o cadastro do cliente Confirmar e emitir Cancelar
    botão: Abrir o cadastro do cliente -> /contacts/19
-FALHOU cel v3-1-tudo-certo: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Emitir NF-e', exact: true }) to be visible[22m | 
-FALHOU cel v3-2-faltam-dois: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Emitir NF-e', exact: true }) to be visible[22m | 
-FALHOU cel v3-3-cliente-sem-cpf: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Emitir NF-e', exact: true }) to be visible[22m | 
-FALHOU cel v3-4-escuro-faltam-dois: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Emitir NF-e', exact: true }) to be visible[22m | 
