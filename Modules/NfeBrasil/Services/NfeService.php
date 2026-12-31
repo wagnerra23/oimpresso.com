@@ -1373,7 +1373,8 @@ class NfeService
     /**
      * R-NFE-040 · base do ICMS que vai ao item. Com benefício (base reduzida, thread 25) é a do
      * motor. Sem ela, item do regime normal com CST tributado e alíquota leva a base do item —
-     * o vICMS é base × alíquota e a SEFAZ confere a conta. Simples e CST sem ICMS seguem 0.
+     * o vICMS é base × alíquota e a SEFAZ confere a conta. No Simples, só o CSOSN 900 destaca ICMS
+     * (devolução, venda de imobilizado): sem a base, saía valor de ICMS sobre base zero. O resto segue 0.
      * P-155: com o CRT do local, o regime é o dele, não a falta de CSOSN na regra.
      */
     private function baseIcmsDoItem(TributoCalculado $tributo, float $base, ?int $crtEmitente = null): float
@@ -1382,11 +1383,11 @@ class NfeService
             return $tributo->base_icms;
         }
         $regimeNormal = $crtEmitente === null ? $tributo->csosn === null : Tributacao\CoerenciaFiscalDoItem::usaCst($crtEmitente);
-        $regimeNormalTributado = $regimeNormal
-            && in_array((string) $tributo->cst, ['00', '10', '51', '90'], true)
-            && $tributo->aliquota_icms > 0;
+        $destaca = $regimeNormal
+            ? in_array((string) $tributo->cst, ['00', '10', '51', '90'], true)
+            : (string) $tributo->csosn === '900';
 
-        return $regimeNormalTributado ? round($base, 2) : 0.0;
+        return $destaca && $tributo->aliquota_icms > 0 ? round($base, 2) : 0.0;
     }
 
     /**
