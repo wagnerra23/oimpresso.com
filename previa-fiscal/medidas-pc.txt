@@ -15,3 +15,12 @@ pc 4b-agrupada-com-desconto: quadro 389 a 563 de 900; confirmar visível e ligad
 pc 5-escuro-sem-certificado: quadro 389 a 583 de 900; confirmar visível e desligado; sobra 0
    texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo. Enviar o certificado Confirmar e emitir Cancelar
    botão: Enviar o certificado -> /fiscal/config?tab=cert
+pc 6-a-prazo-com-vencimentos: quadro 405 a 619 de 900; confirmar visível e ligado; sobra 0
+   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 300,00 Nota de teste, sem valor fiscal. A prazo R$ 300,00 Vence em 30/01/2027 R$ 100,00 Vence em 01/03/2027 R$ 100,00 Vence em 31/03/2027 R$ 100,00 Confirmar e emitir Cancelar
+pc 7-cliente-sem-cpf: quadro 413 a 627 de 900; confirmar visível e desligado; sobra 0
+   texto: Confira a NF-e antes de enviar Para Cliente Fictício sem CPF, total de R$ 90,00 Nota de teste, sem valor fiscal. A prazo R$ 90,00 Vence em 31/12/2026 R$ 90,00 O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo. Abrir o cadastro do cliente Confirmar e emitir Cancelar
+   botão: Abrir o cadastro do cliente -> /contacts/19
+FALHOU pc v3-1-tudo-certo: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Emitir NF-e', exact: true }) to be visible[22m | 
+FALHOU pc v3-2-faltam-dois: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Emitir NF-e', exact: true }) to be visible[22m | 
+FALHOU pc v3-3-cliente-sem-cpf: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Emitir NF-e', exact: true }) to be visible[22m | 
+FALHOU pc v3-4-escuro-faltam-dois: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: 'Emitir NF-e', exact: true }) to be visible[22m | 
