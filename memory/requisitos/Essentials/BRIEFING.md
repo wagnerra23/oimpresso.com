@@ -88,6 +88,10 @@ Módulo estável — **zero feature nova**; a leva desde jun foi **hardening de 
 - Hoje as Tarefas da Jana só chegam ao dono e a quem responde por uma área; ela não mostra as tarefas deste módulo.
 - O Calendário abre a tarefa clicada e leva à tela de criar, só para quem pode criar (UC-ETDC-09, UC-ETDS-08).
 
+## Tarefas na Produção (2026-12-31)
+
+- A aba Tarefas da Produção (US-PCP-037) lê e muda as tarefas daqui pelo contrato `TarefasDaProducao` (`TarefasNaProducao`). Quem coordena a produção vê também as tarefas das OS que pode ver. Nada mudou nas telas deste módulo.
+
 ## Arquitetura
 
 - Controllers em `Modules/Essentials/Http/Controllers/` (conte com `ls`); `AttendanceController` e `ShiftController` saem no #13117, e as rotas antigas seguem como 301 para o Ponto ([SCOPE](SCOPE.md))

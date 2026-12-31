@@ -106,6 +106,7 @@ dataset('pctel_telas', [
     'Quadro'         => ['/producao/quadro', 'Producao/Quadro/Index'],
     'Linha do tempo' => ['/producao/linha', 'Producao/Linha/Index'],
     'Pessoas'        => ['/producao/pessoas', 'Producao/Pessoas/Index'],
+    'Tarefas'        => ['/producao/tarefas', 'Producao/Tarefas/Index'],
     'Roteiros'       => ['/producao/roteiros', 'Producao/Roteiros/Index'],
     'Postos'         => ['/producao/postos', 'Producao/Postos/Index'],
     'Apontamento'    => ['/producao/apontamento', 'Producao/Apontamento/Index'],

@@ -31,6 +31,20 @@ final class OrdemDaTarefaService implements OrdemDaTarefa
         return array_map(fn (array $os) => $this->resumo($os), array_values(array_filter($lista, fn (array $os) => $os['aberta'])));
     }
 
+    public function varias(User $user, int $businessId, array $pares): array
+    {
+        $porTipo = [];
+        foreach ($pares as [$tipo, $id]) {
+            $porTipo[$tipo][] = $id;
+        }
+        $achadas = [];
+        foreach ($this->ordens->varias($businessId, $this->pode($user, $businessId), (int) $user->id, $porTipo) as $os) {
+            $achadas[$os['tipo'].':'.$os['id']] = $this->resumo($os) + ['prazo' => $os['prazo'] !== null ? (string) $os['prazo'] : null];
+        }
+
+        return $achadas;
+    }
+
     /** @return array{oficina: bool, assistencia: bool, assistencia_so_minhas: bool, cv: bool, producao: bool, valor: bool} */
     private function pode(User $user, int $businessId): array
     {

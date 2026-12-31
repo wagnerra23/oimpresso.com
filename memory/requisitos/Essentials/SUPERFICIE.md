@@ -64,6 +64,7 @@ module: Essentials
 - [ReminderAuditService.php](../../../Modules/Essentials/Services/ReminderAuditService.php)
 - [SalesTargetFaixaValidator.php](../../../Modules/Essentials/Services/SalesTargetFaixaValidator.php)
 - [TarefasDoApp.php](../../../Modules/Essentials/Services/TarefasDoApp.php)
+- [TarefasNaProducao.php](../../../Modules/Essentials/Services/TarefasNaProducao.php)
 - [TodoService.php](../../../Modules/Essentials/Services/TodoService.php)
 
 ## Models / Entities

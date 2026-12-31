@@ -401,6 +401,7 @@ return [
             ['Quadro', '/producao/quadro'],
             ['Linha do tempo', '/producao/linha'],
             ['Pessoas', '/producao/pessoas'],
+            ['Tarefas', '/producao/tarefas'],
             ['Apontamento', '/producao/apontamento'],
             ['Todas as ordens', '/producao/ordens'],
             ['Lucro por OS', '/producao/relatorios/lucro-por-os'],

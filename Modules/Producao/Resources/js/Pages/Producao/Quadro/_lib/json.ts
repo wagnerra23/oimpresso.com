@@ -9,9 +9,9 @@ function xsrf(): string {
   return decodeURIComponent(document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
 }
 
-export async function json<T>(metodo: 'POST' | 'PUT', url: string, corpo: unknown): Promise<T> {
+export async function json<T>(metodo: 'GET' | 'POST' | 'PUT', url: string, corpo?: unknown): Promise<T> {
   const r = await fetch(url, {
-    method: metodo, credentials: 'same-origin', body: JSON.stringify(corpo),
+    method: metodo, credentials: 'same-origin', body: metodo === 'GET' ? undefined : JSON.stringify(corpo),
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': xsrf() },
   });
   const dados = await r.json().catch(() => ({}));

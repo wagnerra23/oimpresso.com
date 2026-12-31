@@ -46,6 +46,7 @@ module: Producao
 - [RelatorioLucroPorOsController.php](../../../Modules/Producao/Http/Controllers/RelatorioLucroPorOsController.php)
 - [RomaneioController.php](../../../Modules/Producao/Http/Controllers/RomaneioController.php)
 - [RoteirosController.php](../../../Modules/Producao/Http/Controllers/RoteirosController.php)
+- [TarefasController.php](../../../Modules/Producao/Http/Controllers/TarefasController.php)
 
 ## Requests (validação)
 
@@ -197,6 +198,7 @@ module: Producao
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/Index.tsx)
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.tsx)
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx)
+- [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Tarefas/Index.tsx)
 
 ## Componentes / apoio de tela
 
@@ -213,6 +215,10 @@ module: Producao
 - [EditorRoteiro.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/EditorRoteiro.tsx)
 - [ProdutosDoRoteiro.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/ProdutosDoRoteiro.tsx)
 - [RoteiroVazio.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/_components/RoteiroVazio.tsx)
+- [Campos.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Tarefas/_components/Campos.tsx)
+- [FichaDaTarefa.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Tarefas/_components/FichaDaTarefa.tsx)
+- [LinhaDaTarefa.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Tarefas/_components/LinhaDaTarefa.tsx)
+- [NovaTarefa.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Tarefas/_components/NovaTarefa.tsx)
 - [ErroAoCarregar.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/ErroAoCarregar.tsx)
 - [FichaDaOs.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.tsx)
 - [PainelDaFicha.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/_components/PainelDaFicha.tsx)
@@ -229,6 +235,7 @@ module: Producao
 - [Index.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/Index.charter.md)
 - [Index.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.charter.md)
 - [Index.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.charter.md)
+- [Index.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/Tarefas/Index.charter.md)
 - [FichaDaOs.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.charter.md)
 
 ## Casos (contrato UC)
@@ -242,6 +249,7 @@ module: Producao
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.casos.md)
+- [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Tarefas/Index.casos.md)
 - [FichaDaOs.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.casos.md)
 
 ## Testes (Pest)
@@ -259,6 +267,7 @@ module: Producao
 - [tipos.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Pessoas/_components/tipos.ts)
 - [json.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_lib/json.ts)
 - [tipos.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/_lib/tipos.ts)
+- [tipos.ts](../../../Modules/Producao/Resources/js/Pages/Producao/Tarefas/_components/tipos.ts)
 - [falhaDoDeferido.ts](../../../Modules/Producao/Resources/js/Pages/Producao/_lib/falhaDoDeferido.ts)
 - [ficha.ts](../../../Modules/Producao/Resources/js/Pages/Producao/_lib/ficha.ts)
 - [filtro.ts](../../../Modules/Producao/Resources/js/Pages/Producao/_lib/filtro.ts)

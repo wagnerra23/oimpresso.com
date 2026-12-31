@@ -2,7 +2,7 @@
 id: requisitos-pcp-briefing
 module: Producao
 status: em-construcao
-status_nota: "PCP construído desde a ADR 0431 (2026-10-15): tabelas pcp_*, 7 telas Inertia (6 abas + Ficha da OS) e contratos Pest; nasce desligado (pacote producao_module default false) e sem cliente piloto ligado"
+status_nota: "PCP construído desde a ADR 0431 (2026-10-15): tabelas pcp_*, 8 telas de aba e a Ficha da OS em Inertia e contratos Pest; nasce desligado (pacote producao_module default false) e sem cliente piloto ligado"
 updated_at: "2026-12-31"
 ---
 
@@ -49,6 +49,8 @@ donos da OS; as ordens deles aparecem no quadro da Produção.
 - **Pessoas e "Distribuir a semana" (2026-12-31, US-PCP-036):** aba nova com a semana de cada um. O gestor pede a
   prévia de quem faz e quando, troca ou tira, confirma e pode desfazer. Regra simples, uma OS por vez; não procura a
   melhor combinação. Horário e setor por pessoa são opcionais.
+- **Tarefas (2026-12-31, US-PCP-037):** aba nova com o que não é etapa de máquina, por prazo ou por OS. Conclui, assume,
+  comenta e troca prazo e responsável dali. A tarefa é a do Essentials; sem esse módulo no pacote, a aba explica.
 - **Requisitos:** o [SPEC](SPEC.md) teve as âncoras reconciliadas com o código em 2026-11-05
   (lote 6a). Operação (chaves, fila, comandos) no [RUNBOOK](RUNBOOK.md).
 - **Ligado para quem:** ninguém por padrão. O pacote `producao_module` nasce `default => false`

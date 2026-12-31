@@ -755,6 +755,25 @@ Como gestor da produção, quero que o sistema proponha quem faz e quando cada e
 
 Ainda não foi usada com uma empresa real; a regra só cresce depois de um piloto.
 
+### US-PCP-037 · Tarefas da produção, com ou sem OS — **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story
+
+Como quem coordena ou opera, quero ver e resolver na Produção o que não é etapa de máquina, para a OS não atrasar por algo esquecido.
+
+**Implementado em:** `Modules/Producao/Http/Controllers/TarefasController.php` · `Modules/Producao/Resources/js/Pages/Producao/Tarefas/Index.tsx` · `Modules/Essentials/Services/TarefasNaProducao.php` · `app/Contracts/Tarefas/TarefasDaProducao.php`
+
+**Testado em:** `Modules/Producao/Tests/Feature/ProducaoTarefasContratoTest.php` (UC-PCTAR-01..08, lane `verticais-pest.yml`) · `tests/js/producao-tarefas.test.tsx`
+
+**Origem:** pedido de [W] em 2026-12-31, depois do desenho UC-PCV-57, UC-PCV-60 e UC-PCV-61 (PR #13841).
+
+**Aceite:**
+- [x] Lista por prazo ou por OS, busca, aviso da tarefa que vence depois do prazo da OS (UC-PCTAR-01).
+- [x] Criar, concluir, desfazer, parar com motivo e comentar; clique duplo e reenvio gravam uma vez (UC-PCTAR-02..04).
+- [x] Prazo, prioridade e quem faz gravam sozinhos, só o campo mudado (UC-PCTAR-05).
+- [x] Quem opera vê as dele e as sem responsável, e assume; quem coordena vê também as das OS que pode ver (UC-PCTAR-06).
+- [x] A tarefa continua sendo a do Essentials (`essentials_to_dos`), lida e mudada pelo contrato `TarefasDaProducao`. Nenhuma coluna nova.
+
 ### Onda E do gerente · as 8 telas da Produção prontas para o ar (2026-12-14)
 
 Nenhuma tela nova: as 8 que já existiam (Painel, Quadro, Linha do tempo, Roteiros, Postos e cadastros, Apontamento,

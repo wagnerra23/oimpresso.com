@@ -4892,6 +4892,13 @@
       "desc": ""
     },
     {
+      "id": "component:Essentials/TarefasNaProducao",
+      "type": "component",
+      "module": "Essentials",
+      "name": "TarefasNaProducao",
+      "desc": "implementa App\\\\Contracts\\\\Tarefas\\\\TarefasDaProducao: as tarefas vistas e mudadas pela aba Tarefas da Produção, um campo por vez (US-PCP-037 · UC-PCTAR-01..08)"
+    },
+    {
       "id": "component:Essentials/ToDoController",
       "type": "component",
       "module": "Essentials",
@@ -8516,6 +8523,13 @@
       "module": "Producao",
       "name": "SinalDaOrdem",
       "desc": "regra 'produção só libera com o sinal pago' (US-PCP-025 · UC-FLX-28): o Liberar recusa abaixo do % mínimo da empresa e o pagamento gravado na venda libera a OS sozinho (liberar_pelo_sinal); só LÊ valor"
+    },
+    {
+      "id": "component:Producao/TarefasController",
+      "type": "component",
+      "module": "Producao",
+      "name": "TarefasController",
+      "desc": "aba Tarefas /producao/tarefas (US-PCP-037 · UC-PCTAR-01..08): o que não é etapa de máquina, com ou sem OS; a tarefa é a do Essentials, lida e mudada só pelo contrato app/Contracts/Tarefas/TarefasDaProducao; producao.access, e cada mudança com a permissão dela"
     },
     {
       "id": "component:ProductCatalogue/CatalogueQrService",
@@ -17215,6 +17229,12 @@
     },
     {
       "from": "module:Essentials",
+      "to": "component:Essentials/TarefasNaProducao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Essentials",
       "to": "component:Essentials/ToDoController",
       "type": "hasComponent",
       "source": "contains"
@@ -23895,6 +23915,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/SinalDaOrdem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/TarefasController",
       "type": "hasComponent",
       "source": "contains"
     },
