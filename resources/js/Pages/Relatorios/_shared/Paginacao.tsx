@@ -28,7 +28,8 @@ const borda =
 /** `arquivo`: a tela tem Exportar CSV, que traz a lista inteira. */
 export function Paginacao({ info, irPara, arquivo = true }: { info: PaginacaoInfo; irPara: (pagina: number) => void; arquivo?: boolean }) {
   if (info.ultima <= 1) {
-    return <p className="text-xs text-muted-foreground">{info.total} {info.total === 1 ? 'registro' : 'registros'}</p>;
+    // Na folha a lista está inteira: contar as linhas só abriria outra folha para uma frase.
+    return <p className="text-xs text-muted-foreground print:hidden">{info.total} {info.total === 1 ? 'registro' : 'registros'}</p>;
   }
 
   const ir = (p: number) => {
