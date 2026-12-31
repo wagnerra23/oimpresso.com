@@ -27,7 +27,6 @@ use Menu;
  *  - copiloto::copiloto.menu.dashboard
  *  - copiloto::copiloto.menu.metas
  *  - copiloto::copiloto.menu.alertas
- *  - copiloto::copiloto.menu.plataforma
  *  - copiloto::copiloto.menu.custos
  */
 class DataController extends Controller
@@ -331,20 +330,6 @@ class DataController extends Controller
                         // rota inexistente lança RouteNotFoundException — derrubaria o
                         // sidebar INTEIRO, não só este item. A entrada agora vive no
                         // ghost `custos` do DataController da Governança.
-
-                        // Plataforma (superadmin-only). O gate é o REAL — `can('jana.superadmin')`
-                        // é bypassado pelo `Gate::before` pra todo Admin#{biz} (P0 #6421), e o
-                        // link aparecia pra dono de empresa que depois tomava 403.
-                        if (self::podeVerPlataforma()) {
-                            $sub->url(
-                                route('jana.superadmin.metas'),
-                                __('copiloto::copiloto.menu.plataforma'),
-                                [
-                                    'icon'   => 'fa fas fa-building',
-                                    'active' => request()->segment(2) == 'superadmin',
-                                ]
-                            );
-                        }
                     },
                     [
                         'icon'     => 'fa fas fa-compass',
@@ -396,11 +381,6 @@ class DataController extends Controller
                             ...(self::podeVerDecisoes()
                                 ? [['key' => 'decisoes', 'label' => 'Decisões', 'href' => '/forja/motor']]
                                 : []),
-                            // Aprovações da equipe ([W] 2026-12-22: "um topo só"): a mesa vive na
-                            // Forja e usa estas mesmas abas (ForjaHub). Só quem abre a tela vê.
-                            ...(self::podeVerAprovacoes()
-                                ? [['key' => 'aprovacoes', 'label' => 'Aprovações', 'href' => '/forja/aprovacoes']]
-                                : []),
                             ['key' => 'copiloto',  'label' => 'Conversa', 'href' => '/ia/conversa'],
                             // Alertas — 3ª aba da âncora `jana-merge.jsx` §JmTabs (ordem:
                             // Painel · Conversa · Alertas · Ações · Memória · Plataforma).
@@ -420,12 +400,6 @@ class DataController extends Controller
                             // do ghost `kb` neste mesmo bloco em 2026-08-05 (ADR 0366). A key
                             // `memorias` fica: é o alvo do `mapActiveToGhostKey('memoria')`.
                             ['key' => 'memorias',  'label' => 'Memória',  'href' => '/ia/memoria'],
-                            // Plataforma — 6ª aba da âncora (`JmTabs`), só com `jana.superadmin`
-                            // REAL (2026-09-02; tela Inertia `Jana/Plataforma`). O spread vazio
-                            // some da lista pra quem não pode — o protótipo faz o mesmo (`can(...)`).
-                            ...(self::podeVerPlataforma()
-                                ? [['key' => 'plataforma', 'label' => 'Plataforma', 'href' => '/ia/superadmin/metas']]
-                                : []),
                             // Ghost 'kb' removido 2026-08-05 ([W]: "governança, KB, saem"):
                             // `/ia/kb` é `Route::redirect(…, '/kb', 302)` — apontava pro
                             // redirect de uma tela que é do Modules/KB e tem entrada própria.
@@ -503,24 +477,6 @@ class DataController extends Controller
     }
 
     /**
-     * Quem pode ver a aba/tela Plataforma — ESPELHA `SuperadminController::metas()`.
-     * Duas portas, e nenhuma é o `can()` sozinho: `hasPermissionTo` consulta o Spatie
-     * direto (imune ao `Gate::before`), e `user_type` é coluna, não ability.
-     */
-    public static function podeVerPlataforma(?\App\User $user = null): bool
-    {
-        $user ??= auth()->user();
-
-        try {
-            $temPermissaoReal = (bool) $user?->hasPermissionTo('jana.superadmin');
-        } catch (\Throwable $e) {
-            $temPermissaoReal = false; // permissão não cadastrada no guard ⇒ ninguém a tem
-        }
-
-        return $temPermissaoReal || in_array($user?->user_type, ['superadmin', 'user_oimpresso'], true);
-    }
-
-    /**
      * A aba "Decisões" aparece para este usuário? Só para o dono da empresa da sessão
      * (papel `Admin#<empresa>`) ou o superadmin, a mesma regra que o `MotorController`
      * repete ao abrir a tela. A pergunta é pela ROTA, não por classe da Forja: sem o
@@ -535,17 +491,5 @@ class DataController extends Controller
         }
 
         return $user->hasRole('Admin#' . $businessId) || $user->can('superadmin');
-    }
-
-    /**
-     * A aba "Aprovações" aparece para este usuário? É a mesma permissão que o
-     * `AprovacoesController` exige. `jana.mcp.usage.all` é permissão de PLATAFORMA
-     * (`McpScopesSeeder`, admin_only): o papel `Admin#<empresa>` sozinho não a tem,
-     * então o dono de uma empresa cliente não vê esta aba.
-     */
-    public static function podeVerAprovacoes(): bool
-    {
-        return \Illuminate\Support\Facades\Route::has('forja.aprovacoes.index')
-            && (bool) auth()->user()?->can('jana.mcp.usage.all');
     }
 }

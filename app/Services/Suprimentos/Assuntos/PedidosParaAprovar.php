@@ -51,7 +51,7 @@ final class PedidosParaAprovar extends Assunto
 
     public function colunas(): array
     {
-        return ['numero' => ['Pedido', 'texto'], 'data' => ['Data', 'data'], 'fornecedor' => ['Fornecedor', 'texto'], 'quem' => ['Quem pediu', 'texto'], 'valor' => ['Valor', 'dinheiro'],
+        return ['numero' => ['Pedido', 'texto'], 'data' => ['Data', 'data'], 'fornecedor' => ['Fornecedor', 'texto'], 'quem' => ['Quem pediu', 'texto'], 'valor' => ['Valor', 'total'],
             'nivel' => ['Quem aprova', 'texto'], 'situacao' => ['Situação', 'selo']];
     }
 

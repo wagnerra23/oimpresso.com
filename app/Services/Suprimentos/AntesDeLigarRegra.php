@@ -76,7 +76,7 @@ final class AntesDeLigarRegra
         if ($sem === []) {
             return $motivos;
         }
-        $nomes = implode(', ', array_slice($sem, 0, 5)).(count($sem) > 5 ? ' e mais '.(count($sem) - 5) : '');
+        $nomes = self::nomes($sem);
 
         return $motivos + ['custo_so_para_quem_ve' => (count($sem) === 1 ? "{$nomes} lançou" : "{$nomes} lançaram").' compra, pedido, devolução, estoque inicial, transferência, ajuste ou cotação nos últimos '.self::DIAS
             .' dias sem a permissão de ver preço de compra, e a regra esconderia o custo ou fecharia a tela. Dê antes a permissão a quem precisa dele.'];
@@ -136,7 +136,10 @@ final class AntesDeLigarRegra
     /** O que vale saber antes de ligar, sem impedir. @return array<string, string> */
     private function avisos(int $businessId): array
     {
+        $semLucro = $this->ativosSem($businessId, 'view_purchase_price', ['profit_loss_report.view', 'view_product_stock_value']);
+
         return array_filter([
+            'custo_so_para_quem_ve' => $semLucro === [] ? null : 'Deixam de ver lucro e valor do estoque, porque revelam o custo: '.self::nomes($semLucro).'.',
             'fechar_o_mes' => ($ate = app(FechamentoMensal::class)->daEmpresa($businessId)) === null ? null : 'A empresa fechou até '.Carbon::createFromFormat('!Ymd', (string) $ate)?->format('d/m/Y').': desligar solta esse fechamento.',
             'cambio_na_compra' => DB::table('business')->where('id', $businessId)->value('purchase_in_diff_currency') ? null : 'Esta empresa não compra em outra moeda: ligar não muda nada.',
             'compra_dentro_da_alcada' => app()->bound(Alcada::class) && app(Alcada::class)->config($businessId)['ativo'] ? null : 'A alçada de compras desta empresa está desligada: ligar não muda nada.',
@@ -156,8 +159,27 @@ final class AntesDeLigarRegra
             ->distinct()->pluck('created_by')
             ->merge(DB::table('compras_cotacoes')->where('business_id', $businessId)->where('created_at', '>=', $desde)->distinct()->pluck('created_by'))->unique();
 
-        return array_values(User::query()->where('business_id', $businessId)->whereIn('id', $quem)->where('allow_login', 1)->where('status', 'active')->with(['roles.permissions', 'permissions'])->get()
-            ->reject(fn (User $u) => $u->roles->contains('name', 'Admin#'.$businessId) || $u->getAllPermissions()->contains('name', 'view_purchase_price'))
+        return $this->ativosSem($businessId, 'view_purchase_price', [], $quem->all());
+    }
+
+    /** @param  list<string>  $nomes */
+    private static function nomes(array $nomes): string
+    {
+        return implode(', ', array_slice($nomes, 0, 5)).(count($nomes) > 5 ? ' e mais '.(count($nomes) - 5) : '');
+    }
+
+    /**
+     * Pessoas ativas sem uma permissão, e com alguma das outras quando pedidas.
+     *
+     * @param  list<string>  $masCom
+     * @param  array<int, mixed>|null  $entre
+     * @return list<string>
+     */
+    private function ativosSem(int $businessId, string $permissao, array $masCom = [], ?array $entre = null): array
+    {
+        return array_values(User::query()->where('business_id', $businessId)->when($entre !== null, fn ($q) => $q->whereIn('id', $entre))->where('allow_login', 1)->where('status', 'active')->with(['roles.permissions', 'permissions'])->get()
+            ->reject(fn (User $u) => $u->roles->contains('name', 'Admin#'.$businessId) || $u->getAllPermissions()->contains('name', $permissao)
+                || ($masCom !== [] && $u->getAllPermissions()->whereIn('name', $masCom)->isEmpty()))
             ->map(fn (User $u): string => trim("{$u->first_name} {$u->last_name}") ?: (string) $u->username)->all());
     }
 }

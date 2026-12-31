@@ -17,7 +17,7 @@ function rqAsaas(object $t): int
 {
     $core = (int) DB::table('fin_contas_bancarias')->where('id', $t->conta)->value('account_id');
     PaymentGatewayCredential::query()->create(['business_id' => $t->biz, 'gateway_key' => 'asaas', 'ambiente' => 'sandbox', 'config_json' => ['api_key' => 'x'], 'conta_bancaria_id' => $core, 'ativo' => true]);
-    $t->asaas = (object) ['pagamentos' => [], 'negativas' => [], 'some' => false, 'recusa' => null, 'pedidos' => []];
+    $t->asaas = (object) ['pagamentos' => [], 'negativas' => [], 'some' => false, 'recusa' => null, 'pedidos' => [], 'fora' => false];
     Http::swap(new HttpFactory(app('events'))); // o do cenário responde a tudo, e viria antes
     Http::preventStrayRequests();
     Http::fake(['*asaas.com/*' => function (Request $r) use ($t) {
@@ -32,7 +32,7 @@ function rqAsaas(object $t): int
             $total = (float) ($r['totalValue'] ?? $r['value']);
             $cada = floor($total * 100 / $n) / 100;
             foreach (range(1, $n) as $i) {
-                $a->pagamentos[$id = 'pay_'.uniqid()] = ['id' => $id, 'status' => 'PENDING', 'value' => $i === $n ? round($total - $cada * ($n - 1), 2) : $cada, 'billingType' => $r['billingType'], 'externalReference' => $r['externalReference'],
+                $a->pagamentos[$id = 'pay_'.uniqid()] = ['id' => $id, 'status' => 'PENDING', 'value' => $i === $n ? round($total - $cada * ($n - 1), 2) : $cada, 'billingType' => $r['billingType'], 'customer' => $r['customer'] ?? null, 'externalReference' => $r['externalReference'],
                     'invoiceUrl' => "https://sandbox.asaas.com/i/{$id}", 'pedido' => $r->data()] + ($n > 1 ? ['installment' => $parcelamento ??= 'ins_'.uniqid(), 'installmentNumber' => $i] : []);
                 $novo ??= $a->pagamentos[$id];
             }
@@ -47,8 +47,17 @@ function rqAsaas(object $t): int
             return Http::response(['errors' => [['code' => 'x', 'description' => $a->recusa]]], 400);
         }
 
+        // `fora`: 'conta' = a chave é de outra conta, e tudo parece não existir; 'cobranca' = a cobrança sumiu, e o cliente está lá.
+        if ($a->fora === 'conta' || ($a->fora === 'cobranca' && ! $tem('GET /customers/(\w+)'))) {
+            return Http::response(['errors' => [['code' => 'not_found']]], 404);
+        }
+
         return match (true) {
             $novo !== null => Http::response($novo),
+            // Já apagada no painel do Asaas, ou já paga: não se apaga.
+            $tem('DELETE /(payments|installments)/(\w+)') && collect($a->pagamentos)->filter(fn ($p, $id) => ($a->m[1] === 'payments' ? $id : ($p['installment'] ?? null)) === $a->m[2])
+                ->every(fn ($p) => ! empty($p['deleted']) || $p['status'] !== 'PENDING') => Http::response(['errors' => [['code' => 'invalid_action']]], 400),
+            $tem('GET /customers/(\w+)') => Http::response(['id' => $a->m[1]]),
             $tem('DELETE /(payments|installments)/(\w+)') => tap(Http::response(['deleted' => true]), function () use ($a) {
                 foreach ($a->pagamentos as $id => $p) {
                     if (($p[$a->m[1] === 'payments' ? 'id' : 'installment'] ?? null) === $a->m[2]) {

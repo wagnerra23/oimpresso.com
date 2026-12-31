@@ -24,6 +24,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Manufacturing\Concerns\LogsWithPiiRedactor;
+use Modules\Manufacturing\Support\OcultaCusto;
 use Modules\Manufacturing\Entities\MfgIngredientGroup;
 use Modules\Manufacturing\Entities\MfgRecipe;
 use Modules\Manufacturing\Http\Requests\StoreProductionRequest;
@@ -139,6 +140,7 @@ class ProductionController extends Controller
             }
 
             return Datatables::of($productions)
+                ->blacklist(OcultaCusto::podeVer() ? ['password'] : ['final_total'])
                 ->addColumn('action', function ($row) {
                     $html = '<button data-href="'.action([\Modules\Manufacturing\Http\Controllers\ProductionController::class, 'show'], $row->id).'" class="btn btn-info btn-xs btn-modal" data-container=".view_modal"><i class="fa fa-eye"></i> '.__('messages.view').'</button>';
                     if ($row->mfg_is_final == 0) {
@@ -151,7 +153,7 @@ class ProductionController extends Controller
                 })
                 ->editColumn(
                     'final_total',
-                    '<span class="display_currency final_total" data-currency_symbol="true" data-orig-value="{{$final_total}}">{{$final_total}}</span>'
+                    OcultaCusto::podeVer() ? '<span class="display_currency final_total" data-currency_symbol="true" data-orig-value="{{$final_total}}">{{$final_total}}</span>' : '—'
                 )
                 ->editColumn(
                     'quantity',
@@ -1221,9 +1223,9 @@ class ProductionController extends Controller
 
             $total_sold = $this->mfgUtil->getTotalSold($business_id, $location_id, $start_date, $end_date);
 
-            $output['total_production'] = $production_totals['total_production'];
-            // Lote 2.6 (UC-REPORT-07): sem `view_purchase_price` o custo do período vem nulo.
-            $output['total_production_cost'] = \Modules\Manufacturing\Support\OcultaCusto::podeVer() ? $production_totals['total_production_cost'] : null;
+            // Lote 2.6 (UC-REPORT-07): sem `view_purchase_price` o custo do período vem nulo. `total_production` é a soma do custo das ordens.
+            $output['total_production'] = OcultaCusto::podeVer() ? $production_totals['total_production'] : null;
+            $output['total_production_cost'] = OcultaCusto::podeVer() ? $production_totals['total_production_cost'] : null;
             $output['total_sold'] = $total_sold;
 
             return $output;

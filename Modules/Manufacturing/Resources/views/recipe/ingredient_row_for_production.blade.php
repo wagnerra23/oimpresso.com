@@ -1,7 +1,7 @@
 <tr>
 	<td>
 		{{$ingredient['full_name']}}
-		<input type="hidden" class="ingredient_price" value="{{$ingredient['dpp_inc_tax']}}">
+		<input type="hidden" class="ingredient_price" value="{{\Modules\Manufacturing\Support\OcultaCusto::podeVer() ? $ingredient['dpp_inc_tax'] : 0}}">
 		<input type="hidden" name="ingredients[{{$ingredient['id']}}][variation_id]"  class="ingredient_id" value="{{$ingredient['variation_id']}}">
 		<input type="hidden" class="unit_quantity" value="{{$ingredient['unit_quantity']}}">
 		<input type="hidden" name="ingredients[{{$ingredient['id']}}][mfg_ingredient_group_id]" value="{{$ingredient['mfg_ingredient_group_id']}}">
@@ -83,7 +83,11 @@
 		<span class="row_final_quantity">{{@format_quantity($ingredient['final_quantity'])}}</span> <span class="row_unit_text">{{$ingredient['unit']}}</span>
 	</td>
 	<td>
-		<span class="ingredient_total_price display_currency" data-currency_symbol="true">{{@num_format($ingredient['total_price'])}}</span>
-		<input type="hidden" class="total_price" value="{{$ingredient['total_price']}}">
+		@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())
+			<span class="ingredient_total_price display_currency" data-currency_symbol="true">{{@num_format($ingredient['total_price'])}}</span>
+			<input type="hidden" class="total_price" value="{{$ingredient['total_price']}}">
+		@else
+			—
+		@endif
 	</td>
-</tr>
+</tr>

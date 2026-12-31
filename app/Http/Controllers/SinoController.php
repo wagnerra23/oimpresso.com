@@ -8,7 +8,7 @@ use App\Services\Shell\Sino;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Sino do layout: quantas notificações a pessoa não leu, a lista e "marcar todas como lidas". */
+/** Sino do layout: quantas notificações a pessoa não leu, a lista em páginas e marcar como lida (uma ou todas). */
 class SinoController extends Controller
 {
     public function index(Request $request, Sino $sino): JsonResponse
@@ -19,12 +19,20 @@ class SinoController extends Controller
             return response()->json(['nao_lidas' => $sino->naoLidas($pessoa)]);
         }
 
-        return response()->json(['nao_lidas' => $sino->naoLidas($pessoa), 'itens' => $sino->itens($pessoa)]);
+        return response()->json(['nao_lidas' => $sino->naoLidas($pessoa)] + $sino->itens($pessoa, (int) $request->input('pagina', 1)));
     }
 
+    /** Com `id` marca só aquela notificação; sem `id`, todas. Sempre as da própria pessoa. */
     public function lerTudo(Request $request, Sino $sino): JsonResponse
     {
-        $sino->lerTudo($request->user());
+        $pessoa = $request->user();
+        $id = $request->input('id');
+        if (is_string($id) && $id !== '') {
+            $sino->ler($pessoa, $id);
+
+            return response()->json(['nao_lidas' => $sino->naoLidas($pessoa)]);
+        }
+        $sino->lerTudo($pessoa);
 
         return response()->json(['nao_lidas' => 0]);
     }

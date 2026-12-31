@@ -2708,7 +2708,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 **Implementado em:** `Modules/Financeiro/Services/NomesDaListaUnificada.php` · `Modules/Financeiro/Services/Rotinas/DevolverPix.php` · `Modules/Financeiro/Services/Recursos/ClientesPausados.php` · `Modules/Financeiro/Services/Recursos/ContasDaLoja.php` · `Modules/Financeiro/Services/Recursos/DivisaoDoRecebimento.php` · `Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php` · `Modules/Financeiro/Http/Middleware/ChaveDaEmpresa.php` · `Modules/Financeiro/Jobs/ExportarContasJob.php` · `Modules/Financeiro/Http/Controllers/ConciliacaoController.php`
 
-**Testado em:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `tests/js/financeiro-nomes-da-lista.test.tsx` · `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
+**Testado em:** `Modules/Financeiro/Tests/Feature/FiltroPorLojaTelasDaEmpresaTest.php` · `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` · `tests/js/financeiro-nomes-da-lista.test.tsx` · `Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php` · `Modules/Financeiro/Tests/Feature/ListaAvisoECorridaContratoTest.php` · `tests/js/financeiro-portal-do-contador.test.tsx`
 
 ⚠️ **REGRA MESTRE — VALOR**: nenhum valor gravado muda sozinho.
 
@@ -2730,6 +2730,8 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 - [x] Devolução, boleto e arquivo passam por fila depois de gravar; repetir não devolve nem emite de novo.
 - [x] Para todos: o total da Visão Unificada é o da lista filtrada inteira, e a Jana responde o total em aberto a receber e a pagar.
 - [x] A senha do contador só nasce pelo link enviado ao e-mail dele.
+- [x] A conferência das cobranças, a trilha de auditoria e a área do financeiro nas Decisões do dia são de quem vê a empresa inteira. A fatura do mês da frota junta as contas que a pessoa vê. Na integração, o relatório de lucro e as listas de contratos e faturas também são de quem vê a empresa inteira.
+- [x] Nas Ações e no Painel da Jana, no que vence da tela inicial e no relatório Clientes e fornecedores, a dívida é a que a pessoa vê.
 - [x] Multi-tenant Tier 0: chave, arquivo e contador só enxergam a própria empresa.
 
 ### US-FIN-104 · Números que batem com o dinheiro, desligados por empresa — **P1**
@@ -3035,6 +3037,89 @@ Além da permissão para abrir, a rotina que grava pede a da ação: lançar, re
 - [x] Com dezenas de milhares de linhas conciliadas a regra continua, e a linha que chega agora não perde a vez para as que esperam.
 - [x] Multi-tenant Tier 0: conta de outra empresa não conta.
 
+### US-FIN-115 · A venda paga conta no vendido e no recebido — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Recursos/PagasSemConta.php` · `Modules/Financeiro/Services/Rotinas/ResultadoRecebido.php` · `Modules/Financeiro/Console/Commands/AplicarRegraD2Command.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/VendaPagaNoResultadoContratoTest.php` · `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` (o aviso, nas seis formas de acertar a devolução)
+
+Com a regra D2 da [ADR 0482](../../decisions/0482-regras-contabeis-dos-relatorios-nenhum-valor-se-perde.md) desligada, que é como toda empresa nasce, pagar a venda em Vendas cancela a conta dela no Financeiro. A consulta "Resultado pelo que foi vendido e pelo que foi recebido" lê essa venda da própria venda, e ela conta nas duas colunas.
+
+⚠️ **REGRA MESTRE — VALOR**: nada gravado muda. Muda o número mostrado nesta consulta, na empresa que a tem ligada.
+
+| Venda de 100,00, com a D2 desligada ou ligada | Vendido e recebido |
+|---|---|
+| a prazo, paga em Vendas ou pela ficha do cliente | 100,00 e 100,00 |
+| paga na hora | 100,00 e 100,00 |
+| paga na hora, com o fechamento do caixa lançado | 100,00 e 100,00 |
+| a prazo de março, paga em abril | março 100,00; abril 0,00 e 100,00 |
+| compra de 80,00 paga em Compras | −80,00 e −80,00 |
+
+Venda de 100,00 com 30,00 devolvidos, com a D2 desligada ou ligada. A consulta diz, num aviso, o devolvido que o vendido não desconta:
+
+| O que virou a devolução | Vendido | Aviso |
+|---|---|---|
+| conta a pagar ("abater", "parcela" ou sem escolha) | 70,00 | não |
+| reembolso pago, crédito, vale ou "cobrar normalmente" | 100,00 | 30,00 |
+| reembolso pago em parte, 10,00 de 30,00 | 80,00 | 10,00 |
+
+**Fora desta US, porque é a D2 que resolve e ela liga por empresa, com simulação aprovada (D-G6):** a DRE, a base do DAS, o cartão Recebido de Lançamentos, o resultado por centro, por loja e do grupo seguem sem a venda paga. A consulta diz, num aviso, quanto a DRE do mês não mostra.
+
+`financeiro:aplicar-regra-d2 --apply` não dá conta própria à venda que um fechamento de caixa lançado já conta: a venda de 100,00 segue 100,00 na DRE daquele mês.
+
+**Aceite:**
+- [x] Venda a prazo paga em Vendas, pela ficha, na hora ou no Financeiro conta nas duas colunas, com a D2 desligada e ligada.
+- [x] A venda fica no mês dela e o dinheiro, no mês do pagamento.
+- [x] Lançar o fechamento do caixa não conta a venda de novo, aqui nem ao aplicar a D2.
+- [x] Venda desfeita, rascunho, bonificada, compra não recebida e outra empresa (Tier 0) ficam de fora.
+
+### US-FIN-117 · O dinheiro recebido ou pago no Financeiro passa pelo caixa aberto — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/Recursos/GavetaDaBaixa.php` · `app/Services/Sells/TurnoDoCaixa.php` · `database/migrations/2026_12_30_020000_add_fin_baixa_id_to_cash_register_transactions.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/GavetaDaBaixaContratoTest.php`
+
+Só na empresa com `gaveta_completa` ligada. Vale para todo recebimento e pagamento em dinheiro do Financeiro: Lançamentos, aplicativo, acordo, mensalidade de associação, consulta, honorário e doação. O que veio de venda ou compra já passava pelo caixa e não passa duas vezes.
+
+⚠️ **REGRA MESTRE — VALOR**: nada gravado muda; muda o esperado na gaveta a partir de ligar.
+
+| Caixa aberto com 50,00 de troco | Esperado |
+|---|---|
+| recebe 100,00 em dinheiro no Financeiro | 150,00 |
+| e paga 30,00 em dinheiro | 120,00 |
+| recebe 70,00 no Pix | 50,00 |
+| desfaz os 100,00 com o mesmo caixa aberto | 50,00 |
+| função desligada | 50,00 |
+| recebe 500,00 de sinal da OS, e ela vira venda no mesmo dia | 550,00 |
+| caixa do dia seguinte, ou de outra pessoa, quando essa OS vira venda | 50,00 |
+
+**Aceite:**
+- [x] Entra no caixa aberto de quem recebeu, com nome próprio, fora das vendas; o fechamento não o lança como receita outra vez.
+- [x] Caixa fechado não muda. Desfeito depois, sai do caixa aberto de quem desfaz, se houver.
+- [x] Mais de um caixa aberto: com o caixa por loja, o da loja da venda; sem ele, o primeiro aberto.
+- [x] O sinal que vira pagamento da venda não mexe em caixa nenhum; apagado na venda, sai só a parte dele.
+- [x] Sem caixa aberto, recebe do mesmo jeito e o aviso diz. O caixa de outra pessoa e outra empresa (Tier 0) não mudam.
+
+### US-FIN-118 · O motivo de desfazer no histórico, a alçada sem limite e a trilha em palavras — **P2**
+
+> owner: — · priority: p2 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/BaixaManual.php` · `Modules/Financeiro/Services/Recursos/DesfazerBaixa.php` · `Modules/Financeiro/Services/Rotinas/Alcada.php` · `Modules/Financeiro/Services/Rotinas/TrilhaFinanceira.php`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/HistoricoEAlcadaContratoTest.php` · `tests/js/financeiro-rotinas.test.tsx` · `tests/js/financeiro-unificado-usabilidade.test.tsx`
+
+Do percurso das telas em 29/12/2026. Nenhum valor muda.
+
+**Aceite:**
+- [x] O motivo aparece no histórico da conta que voltou a ficar em aberto; desfeito um pedaço, com o valor que voltou, e o aviso cita essa conta a quem a vê (US-FIN-102).
+- [x] "Tirar o limite" desfaz a alçada, com a permissão das regras da empresa; o que já esperava aprovação continua esperando, e a prévia avisa que quem lançou passa a poder aprovar.
+- [x] A trilha guarda o motivo e a rotina feita, e mostra em palavras. O que já foi guardado não é regravado.
+- [x] A busca de Lançamentos acha pelo número da compra; o cancelamento em lote separa receber de pagar; a tecla R respeita a aprovação.
+
 ### US-FIN-116 · Cobrança que o cliente já pagou não é cancelada — **P0**
 
 > owner: — · priority: p0 · status: done · type: story
@@ -3070,6 +3155,34 @@ O aviso de pagamento pode chegar depois do pagamento. Antes de cancelar, o siste
 - [x] Na venda cancelada, a cobrança paga vira alerta e a outra é cancelada.
 - [x] O pagamento que chega depois da venda cancelada vira pendência e alerta, uma vez só, também no boleto da conta e na cobrança já cancelada.
 - [x] Dar como perda a mensalidade que o cliente já pagou é recusado com esse motivo.
+
+### US-FIN-114 · A mesma dívida tem uma cobrança, e a que segura tem saída no computador — **P1**
+
+> owner: — · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Financeiro/Services/CobrancaAbertaDoTitulo.php` · `Modules/Financeiro/Services/CartaoParceladoDoTitulo.php` · `Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php` · `Modules/PaymentGateway/Services/PaymentGatewayService.php` · `Modules/PaymentGateway/Services/CobrancaDoAppGateway.php` · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · `Modules/Financeiro/Http/Controllers/CobrancaNoBancoController.php` · `resources/js/Pages/Financeiro/Cobranca/_components/AcoesNoBanco.tsx`
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/UmaDividaUmaCobrancaContratoTest.php` · `tests/js/cobranca-cancelar.test.tsx`
+
+⚠️ **REGRA MESTRE — VALOR**: nenhum valor já gravado muda. Uma dívida tem uma cobrança viva.
+
+| Situação | Resultado |
+|---|---|
+| Conta de 90,00 com cartão sem resposta do Asaas, 40,00 recebidos e boleto pedido para os 50,00 | uma cobrança viva; o boleto só sai depois de cancelar o cartão |
+| Conta de 90,00 com cartão vivo, juntada com outra de 10,00, e boleto pedido para o grupo | uma cobrança viva; o boleto do grupo só sai depois de cancelar o cartão |
+| Cartão de 90,00 sem resposta do Asaas e boleto pedido no Inter ou na Cora | uma cobrança viva; quem recebeu o pedido é perguntado antes |
+| Cobrança já apagada no painel do Asaas | cancela, depois de o Asaas confirmar que ela não existe |
+
+**Muda para todas as empresas:** o botão de cancelar da Cobrança no computador, que o C6 já tem (UC-COB-34), vale em qualquer banco, para quem tem a permissão de cancelar no banco, a mesma do aplicativo. O resto só vale para quem pediu cartão em parcelas.
+
+**Fica de fora:** boleto por arquivo não tem o botão, porque nele o cancelamento só vale quando o arquivo chega ao banco.
+
+**Aceite:**
+- [x] O restante de uma conta e o grupo que juntou contas respeitam o cartão que ficou na conta de antes.
+- [x] O cartão sem resposta segura a cobrança de qualquer banco, e só o Asaas dizendo que ele não existe solta.
+- [x] Cancelar pede permissão própria e motivo, e registra quem cancelou e por onde.
+- [x] Chave de outra conta, Asaas fora do ar, já paga ou com parcela viva não soltam, e a mensagem diz por quê.
+- [x] Multi-tenant Tier 0: cobrança de outra empresa responde 404 e o banco não é chamado.
 
 ### US-FIN-110 · ICMS-ST cobrado na venda não é receita na DRE, em todas as empresas — **P1**
 

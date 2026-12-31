@@ -344,7 +344,7 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 - **Aceite:** Dada uma compra gravada · Quando abro a edição · Então vejo o nome do fornecedor (a razão social, se o cadastro só tem
   ela), também quando ele está inativo, e nenhum campo pede número · E salvar sem mexer grava o mesmo fornecedor · E posso tirá-lo e
   buscar outro pelo nome, como na Nova compra · E sem fornecedor, ou com um de outra empresa, não salva e a tela diz por quê.
-  Pedido de compra e devolução abrem com o mesmo nome. A despesa de contato inativo abre com ele, e salvar não o apaga.
+  Pedido de compra e devolução abrem com o mesmo nome. A despesa de contato inativo ou excluído abre com ele, e salvar não o apaga.
 - **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php) ·
   [`purchase-editar-sem-perda.test.tsx`](../../../../tests/js/purchase-editar-sem-perda.test.tsx) ·
   [`VendaCompraEstoqueTest`](../../../../tests/Feature/SalvarSemMexer/VendaCompraEstoqueTest.php) (a tela aberta e salva de verdade)

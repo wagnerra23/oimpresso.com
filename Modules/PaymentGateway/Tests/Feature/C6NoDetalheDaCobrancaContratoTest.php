@@ -207,6 +207,20 @@ it('UC-COB-33 só o banco medido ganha os botões: o boleto do Inter não', func
     ($this->pedir)('consultar', [], null, (int) $inter->id)->assertStatus(422);
 });
 
+it('UC-COB-26 um botão de cancelar só: a lista o oferece no C6 enquanto o boleto está em aberto lá, e no Inter também', function () {
+    $inter = $this->f->cobranca($this->f->credencial('inter'), null, null, 10000);
+    $semNumero = $this->f->cobranca($this->cred, null, null, 10000, ['gateway_external_id' => null]);
+
+    expect(($this->linha)($this->boleto)['pode_cancelar'])->toBeTrue()
+        ->and(($this->linha)($inter)['pode_cancelar'])->toBeTrue()
+        ->and(($this->linha)($semNumero)['pode_cancelar'])->toBeFalse();
+
+    ($this->pedir)('cancelar', ['motivo' => 'cliente desistiu'], $this->quemCancela)->assertOk()->assertJsonPath('message', 'Boleto cancelado no banco.');
+    expect(($this->linha)($this->boleto)['pode_cancelar'])->toBeFalse();
+    ($this->pedir)('cancelar', ['motivo' => 'cliente desistiu'], $this->quemCancela)->assertStatus(422);
+    expect($this->pedidos->getArrayCopy())->toBe(['consultar', 'cancelar']);
+});
+
 it('UC-COB-35 a conferência automática nasce desligada', function () {
     expect(config('fiscal.c6_conferir_boletos'))->toBeFalse();
 });

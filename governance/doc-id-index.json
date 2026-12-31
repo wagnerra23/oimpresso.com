@@ -2773,7 +2773,6 @@
     "requisitos-jana-runbook-jana-pro-concierge": "memory/requisitos/Jana/RUNBOOK-jana-pro-concierge.md",
     "requisitos-jana-runbook-memoria": "memory/requisitos/Jana/RUNBOOK-memoria.md",
     "requisitos-jana-runbook-metas": "memory/requisitos/Jana/RUNBOOK-metas.md",
-    "requisitos-jana-runbook-plataforma": "memory/requisitos/Jana/RUNBOOK-plataforma.md",
     "requisitos-jana-runbook-pro": "memory/requisitos/Jana/RUNBOOK-pro.md",
     "requisitos-jana-runbook-ragas-canary": "memory/requisitos/Jana/RUNBOOK-ragas-canary.md",
     "requisitos-jana-runbook-tela-unica": "memory/requisitos/Jana/RUNBOOK-tela-unica.md",
@@ -4967,13 +4966,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4961,
-    "resolved": 3325,
+    "total": 4960,
+    "resolved": 3324,
     "unstamped": 1636,
     "collisions": 0,
     "by_source": {
       "unstamped": 1636,
-      "stamped": 1331,
+      "stamped": 1330,
       "derived-adr": 519,
       "derived-handoffs": 647,
       "derived-sessions": 828

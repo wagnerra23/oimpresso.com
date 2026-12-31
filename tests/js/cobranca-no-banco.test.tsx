@@ -17,7 +17,7 @@ import DrawerCobranca from '@/Pages/Financeiro/Cobranca/_components/DrawerCobran
 import type { Account, Cobranca } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 
 const COB = {
-  id: 42, tipo: 'boleto', status: 'emitida', gateway: 'c6', account_id: 7, no_banco: true,
+  id: 42, tipo: 'boleto', status: 'emitida', gateway: 'c6', account_id: 7, no_banco: true, pode_cancelar: true,
   contato: 'Pagador teste', contato_doc: null, valor: 100, vencimento: '2027-01-05',
   emitida_em: '2026-12-29T10:00:00-03:00', paga_em: null, cancelada_em: null,
   origem_type: null, origem_id: null, origem_label: null, nosso_numero: '10669074', linha_digitavel: null,
@@ -90,7 +90,7 @@ describe('Cobrança · ações no banco', () => {
     expect(screen.getByRole('button', { name: 'Consultar' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Cancelar boleto' })).toBeNull();
     cleanup();
-    abrir({ no_banco: false });
+    abrir({ no_banco: false, pode_cancelar: false });
     expect(screen.queryByRole('button', { name: 'Consultar' })).toBeNull();
   });
 

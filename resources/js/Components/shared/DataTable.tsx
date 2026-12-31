@@ -330,7 +330,7 @@ interface Props<T> {
    *
    * É obrigatório e não opcional-com-default de propósito. Um default genérico
    * ("Tabela de dados") daria a MESMA string às 8 tabelas do repo, e duas telas
-   * (`Arquivos/Index` e `Jana/Plataforma`) renderizam DUAS tabelas na mesma página —
+   * (como `Arquivos/Index`) renderizam DUAS tabelas na mesma página —
    * quem navega por tabela (NVDA `T`, lista de tabelas do JAWS, rotor do VoiceOver)
    * não teria como distingui-las. Exigir a prop faz o TypeScript cobrar um nome de
    * cada consumidor novo, que é o único jeito de isso não apodrecer.

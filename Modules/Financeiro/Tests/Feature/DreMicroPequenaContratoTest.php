@@ -75,8 +75,8 @@ it('UC-FROT-09 · caso 3 · vendido 5.000,00 de lucro, recebido 1.000,00 a menos
     }
     [$linhas, $resumo] = rpQuadro($this, 'resultado-recebido', ['mes' => '2031-04']);
     // À mão: 12.000 − 7.500 − 5.500 = −1.000.
-    expect($linhas)->toEqual(['Vendas RP' => ['R$ 19.500,00', 'R$ 12.000,00'], 'Material RP' => ['R$ -8.000,00', 'R$ -7.500,00'], 'Aluguel RP' => ['R$ -6.500,00', 'R$ -5.500,00']])
-        ->and($resumo)->toBe(['Resultado pelo vendido' => 'R$ 5.000,00', 'Resultado pelo recebido' => 'R$ -1.000,00']);
+    expect($linhas)->toEqual(['Vendas RP' => ['R$ 19.500,00', 'R$ 12.000,00'], 'Material RP' => ['-R$ 8.000,00', '-R$ 7.500,00'], 'Aluguel RP' => ['-R$ 6.500,00', '-R$ 5.500,00']])
+        ->and($resumo)->toBe(['Resultado pelo vendido' => 'R$ 5.000,00', 'Resultado pelo recebido' => '-R$ 1.000,00']);
 });
 
 it('UC-DRE-14 · caso 4 · a variação aponta a despesa, e PDF, Excel e CSV trazem o mês da tela', function () {

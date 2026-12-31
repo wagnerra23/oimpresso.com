@@ -28,7 +28,6 @@ return [
         'metas'      => 'Metas',
         'alertas'    => 'Alertas',
         'acoes'      => 'Ações',
-        'plataforma' => 'Plataforma',
         'custos'     => 'Custos de IA',
     ],
 ];

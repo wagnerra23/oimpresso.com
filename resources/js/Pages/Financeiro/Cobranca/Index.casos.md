@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+> ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-26 e 37 (cancelar pelo detalhe e o Pix do Inter).** O detalhe tem um botão de cancelar só, em qualquer banco. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-32..36 (C6 no detalhe e conta certa).** No `Index.tsx` muda só a permissão de cancelar, que passa para o detalhe. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-29 → 2026-12-30 (G-6): nascem UC-COB-27..31 (cancelar).** O `Index.tsx` não muda; a regra é do servidor e vale também para o aplicativo. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-24 → 2026-12-29 (G-6): nasce UC-COB-25.** O `Index.tsx` mudou no #13426 (UC-COB-24). Os demais UCs foram relidos, não reexecutados.
@@ -219,6 +220,10 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **Teste:** `Modules/Financeiro/Tests/Feature/ContaParaBoletoContratoTest.php` (MySQL) · `tests/js/cobranca-nova-valor-ptbr.test.tsx`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
+## UC-COB-26 · Cancelar a cobrança pelo computador, e não ficar preso a uma que já não existe `[must]`
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/UmaDividaUmaCobrancaContratoTest` · `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest` · `tests/js/cobranca-cancelar.test.tsx`)
+Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Quando quem tem a permissão de cancelar abre o detalhe, escreve o motivo e confirma · Então ela é cancelada no banco e o log guarda quem, por quê e que foi pela tela. É um botão só, em qualquer banco; no C6 vale também o UC-COB-34. Sem a permissão o botão não aparece e o envio responde 403. Se o banco não confirmar, nada muda e a mensagem diz por quê. Cobrança já apagada no painel do Asaas é solta depois de ele confirmar que não existe; com a chave de outra conta, fora do ar, já paga ou com parcela viva, não. Boleto por arquivo não mostra o botão. Cobrança de outra empresa responde 404.
+
 ## UC-COB-27 · Cobrança que o cliente já pagou não é cancelada `[must]`
 - **Origem:** US-FIN-116. O aviso do banco pode chegar depois do pagamento, e até lá a cobrança aparece em aberto aqui.
 - **Aceite:** Dado uma cobrança em aberto aqui e paga no banco · Quando alguém ou uma rotina a cancela, por qualquer porta · Então o sistema pergunta ao banco antes, recusa e nada muda. Em aberto lá também, cancela.
@@ -271,6 +276,11 @@ Pedido [W] 2026-12-24: a troca de arquivos fluida para quem usa ("Construir a te
 - **Origem:** QA do C6 em 2026-12-29. A lista mandava o id de `accounts` e a tela procurava em `fin_contas_bancarias`: a conta sumia ou aparecia outra, e o filtro por conta errava junto.
 - **Aceite:** Dado um boleto emitido por uma conta · Quando abro a Cobrança · Então a lista e o detalhe mostram essa conta, e o filtro por ela traz esse boleto. No "Revisar" da "Nova cobrança", o selo é o do banco da conta escolhida.
 - **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-no-banco.test.tsx`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-37 · Pix do Inter se cancela como Pix
+- **Aceite:** Dado uma cobrança Pix em aberto no Inter · Quando é cancelada · Então o pedido vai à API Pix, no endereço em que ela nasceu · E o boleto segue pelo dele.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/InterDriverConsultarPixCobTest.php`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
 ## Backlog de casos (sem id)

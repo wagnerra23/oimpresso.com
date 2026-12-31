@@ -28,6 +28,7 @@ use Modules\Financeiro\Services\MeioDePagarDoTitulo;
 use Modules\Financeiro\Services\RecebimentoComAcrescimo;
 use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
+use Modules\Financeiro\Services\Recursos\GavetaDaBaixa;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\ValorDoTituloPeloDono;
 
@@ -644,7 +645,7 @@ class FinanceiroLancamentoAcoesController extends Controller
             'created_by' => $user->id,
         ]);
         MesFechado::pagando(fn () => $t->fill(['valor_aberto' => '0.00', 'status' => 'quitado', 'updated_by' => $user->id])->save());
-        $this->historico($t, $user, $texto);
+        $this->historico($t, $user, $texto.app(GavetaDaBaixa::class)->aviso($bizId));
 
         return null;
     }

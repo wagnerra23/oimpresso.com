@@ -19,7 +19,6 @@ const JANA = {
     { key: 'alertas', label: 'Alertas', href: '/ia/alertas' },
     { key: 'acoes', label: 'Ações', href: '/ia/acoes' },
     { key: 'memorias', label: 'Memória', href: '/ia/memoria' },
-    { key: 'plataforma', label: 'Plataforma', href: '/ia/superadmin/metas' },
   ],
 };
 const VISAO = { label: 'Visão geral', href: '/home', group: 'landing' };
@@ -101,7 +100,7 @@ describe('UC-JPAIN-38 · barra de abas da Jana', () => {
 
     const abas = Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]'));
     expect(abas.map((a) => a.textContent?.trim())).toEqual([
-      'Painel', 'Decisões', 'Conversa', 'Alertas', 'Ações', 'Memória', 'Plataforma',
+      'Painel', 'Decisões', 'Conversa', 'Alertas', 'Ações', 'Memória',
     ]);
     expect(abas[1]?.getAttribute('href')).toBe('/forja/motor');
   });

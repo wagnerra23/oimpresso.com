@@ -515,7 +515,7 @@ class RecipeController extends Controller
 
         return json_encode([
             'ingredient_table' => $ingredient_table,
-            'recipe' => $recipe,
+            'recipe' => \Modules\Manufacturing\Support\OcultaCusto::podeVer() ? $recipe : \App\Services\Estoque\CustoSoParaQuemVe::tirar($recipe, [...\App\Services\Estoque\CustoSoParaQuemVe::CAMPOS, 'final_price', 'ingredients_cost']),
             'unit_html' => $unit_html,
             'is_sub_unit' => $is_sub_unit,
             'unit_name' => $unit_name,

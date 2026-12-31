@@ -41,8 +41,8 @@ last_run: "2026-12-25"
 
 ## UC-AUDI-04 · Só abre a trilha quem tem a permissão
 - **Persona:** dono do negócio — a trilha traz e-mail, celular e valores, então não é de todo usuário logado (SPEC US-AUDIT-010; ADR 0127 §princípio 5).
-- **Aceite:** Dado usuário sem `auditoria.view` · Quando abre `/auditoria` pela URL · Então **403**. Dado a permissão · Então a tela abre, com ou sem o pacote `auditoria_module` na empresa. Superadmin abre sem permissão, como no menu. (Até 2026-11-16 a leitura exigia também o pacote — #10646; a exigência saiu porque tirava a trilha do Admin de 10 das 12 empresas ativas, medido em 2026-11-09.)
-- **Teste:** `AuditoriaAcessoGateTest` ("UC-AUDI-04 · …").
+- **Aceite:** Dado usuário sem `auditoria.view` · Quando abre `/auditoria` pela URL · Então **403**. Dado a permissão · Então a tela abre, com ou sem o pacote `auditoria_module` na empresa. Superadmin abre sem permissão, como no menu. Lista, detalhe e planilha são de quem vê a empresa inteira (US-FIN-102). (Até 2026-11-16 a leitura exigia também o pacote — #10646; a exigência saiu porque tirava a trilha do Admin de 10 das 12 empresas ativas, medido em 2026-11-09.)
+- **Teste:** `AuditoriaAcessoGateTest` ("UC-AUDI-04 · …") e `FiltroPorLojaTelasDaEmpresaTest`.
 - **Status: 🧪**
 
 ## UC-AUDI-10 · Vejo o nome de quem fez a alteração, sem expor os dados dessa pessoa

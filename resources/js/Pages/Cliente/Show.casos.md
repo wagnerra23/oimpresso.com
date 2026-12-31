@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: Show está deprecated (drawer 760 substituiu, ADR 0179), mas os _show/*Tab são REUSADOS pelo drawer — o comportamento deles continua vivo.
 owner: wagner
-last_run: "2026-12-20"
+last_run: "2026-12-30"
 last_run_ci: "2026-12-20 (PR abas com teclado, screen-qa) — vitest EXECUTADO local: tests/js/cliente-show-abas-teclado.test.tsx 7 passed (UC-CSHW-04), também depois da troca do cabeçalho por <Inline>; contra o Show.tsx anterior 6 de 7 reprovam. Os testes de tela em tests/Feature/Cliente/Show procuram strings no .tsx e foram conferidos um a um. Pest da lane NÃO executado aqui (só CT 100/CI). ---- REGISTRO ANTERIOR: last_run 2026-12-18. UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP / Pest (Cliente · MySQL)"
 ---
 
@@ -56,6 +56,15 @@ last_run_ci: "2026-12-20 (PR abas com teclado, screen-qa) — vitest EXECUTADO l
 - **Teste:** `tests/js/cliente-show-abas-teclado.test.tsx` — `UC-CSHW-04` (7 casos; bite-test 2026-12-20: 6 de 7 reprovam no `Show.tsx` anterior).
 - **Deriva de:** gaps do scorecard 2026-07-05 (`a11y_wcag`, `internal_consistency`, `mobile_fit`) + PT-03 R1/R3 + WAI-ARIA APG "Tabs with automatic activation". Flags: nenhuma ligada; o teste roda com OficinaAuto desligado.
 - **Status: 🧪** — vitest passa local; ✅ com o manifesto regravado.
+
+---
+
+## UC-CSHW-05 · Na aba Pagamentos, o botão só aparece quando abre alguma coisa
+- **Persona:** quem confere os pagamentos de um contato que é cliente e fornecedor.
+- **Aceite:** Dado um pagamento de venda, de compra, de saldo de abertura, de despesa e de devolução · Quando abro a aba · Então o da venda leva à venda, para quem vê vendas; o da compra leva à tela da compra, para quem vê compras; e os outros não têm botão.
+- **Teste:** `tests/js/cliente-pagamentos-abrir.test.tsx` · `tests/Feature/Estoque/CustoPorOutraPortaTest.php` (a permissão e o endereço).
+- **Deriva de:** US-CRM-063 e US-ESTOQUE-014 (o endereço da venda abre só venda, UC-EST-94).
+- **Status: 🧪**
 
 ---
 

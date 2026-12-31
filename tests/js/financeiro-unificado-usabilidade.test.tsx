@@ -1,3 +1,4 @@
+// @covers-us US-FIN-118
 // UC-FUNI-12..16 · Financeiro/Unificado — a gaveta do título só mostra o que é verdade, e dar
 // baixa sempre passa por uma confirmação.
 //
@@ -125,6 +126,22 @@ describe('UC-FUNI-14 · Histórico do título vem do servidor', () => {
     expect(fetchMock).toHaveBeenCalledWith('/financeiro/unificado/42/audit', expect.anything());
     expect(screen.getByText('Situação: em aberto → quitado')).toBeTruthy();
     expect(screen.getByText('1 alteração')).toBeTruthy();
+  });
+
+  it('UC-FUNI-48 · o desfeito mostra a frase com o motivo, e a conta mudar de situação lê o histórico de novo', async () => {
+    const fetchMock = vi.fn(() => respostaJson({ entries: [{ id: 3, when: '30/12 10:00', who: 'Ana', action: 'alterou', event: null, texto: 'Recebimento desfeito. Motivo: conta errada' }], total: 1 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { rerender } = render(<FinAuditTrail tituloId={5} versao="recebido" />);
+    await screen.findByText('Recebimento desfeito. Motivo: conta errada');
+    expect(screen.queryByText('alterou')).toBeNull();
+    rerender(<FinAuditTrail tituloId={5} versao="aberto" />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it('UC-FUNI-49 · a tecla R não abre o pagamento de conta que espera aprovação', () => {
+    const src = fonteIndex();
+    const i = src.indexOf("if (e.key === 'r' && !inEditable && selectedId !== null)");
+    expect(src.slice(i, i + 700)).toContain('if (!semAprovacaoParaPagar(row)) openBaixa(selectedId);');
   });
 
   it('sem registro: "Nenhuma alteração registrada" e nenhum evento inventado', async () => {

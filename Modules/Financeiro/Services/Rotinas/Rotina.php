@@ -112,7 +112,7 @@ abstract class Rotina
 
     protected static function reais(int $centavos): string
     {
-        return 'R$ '.number_format($centavos / 100, 2, ',', '.');
+        return ($centavos < 0 ? '-' : '').'R$ '.number_format(abs($centavos) / 100, 2, ',', '.');
     }
 
     protected static function centavos(mixed $valor): int

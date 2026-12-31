@@ -48,8 +48,9 @@ class MinimoMaximoController extends Controller
             'podeRequisitar' => (bool) auth()->user()->can('purchase_requisition.create'),
             'produtos' => $aba === 'definir' ? $this->minimos->produtos($biz, (string) ($f['busca'] ?? '')) : [],
             'grade' => $aba === 'definir' && isset($f['produto']) ? $this->minimos->grade($biz, $lojas, (int) $f['produto']) : null,
+            // Sem o custo, a transferência é gravada pelo do servidor (CustoDaTransferencia::completar).
             'reposicao' => Inertia::defer(fn () => $aba === 'repor'
-                ? $this->minimos->sugerir($biz, $lojas, ctype_digit($de) ? (int) $de : null, $de === 'comprar')
+                ? \App\Services\Estoque\CustoSoParaQuemVe::tirar($this->minimos->sugerir($biz, $lojas, ctype_digit($de) ? (int) $de : null, $de === 'comprar'), app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($biz) ? [] : ['custo'])
                 : ['transferencias' => [], 'compras' => []]),
         ]);
     }

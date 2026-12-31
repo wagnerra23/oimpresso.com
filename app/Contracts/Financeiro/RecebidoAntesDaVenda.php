@@ -20,8 +20,9 @@ interface RecebidoAntesDaVenda
      * @param  int  $centavos  zero quando foi desfeito ou já entrou inteiro na venda; negativo quando é devolução ao cliente
      * @param  string  $forma  forma de pagamento do núcleo (transaction_payments.method)
      * @param  string  $dia  AAAA-MM-DD
+     * @param  bool  $virouPagamento  o que saiu daqui entrou no pagamento de uma venda: é o mesmo dinheiro, e a gaveta não muda
      */
-    public function acompanhar(int $businessId, string $origem, int $origemId, int $centavos, string $forma, string $dia, ?int $contatoId, string $descricao, ?int $userId): void;
+    public function acompanhar(int $businessId, string $origem, int $origemId, int $centavos, string $forma, string $dia, ?int $contatoId, string $descricao, ?int $userId, bool $virouPagamento = false): void;
 
     /** Algum destes recebimentos já está no Financeiro por aqui? @param list<int> $origemIds */
     public function acompanha(int $businessId, string $origem, array $origemIds): bool;

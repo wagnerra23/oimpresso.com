@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Financeiro\Services\Rotinas;
 
+use App\Transaction;
 use App\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\AgrupamentoDeTitulos;
+use Modules\Financeiro\Services\DevolucaoSemEscolhaAPagar;
+use Modules\Financeiro\Services\ParcelaDeDevolucaoAPagar;
+use Modules\Financeiro\Services\Recursos\PagasSemConta;
 
 /**
  * O mesmo mês pelas duas contas (US-FIN-101): vendido e gasto (pela competência) e recebido e pago (pela data do dinheiro),
- * por conta do plano. A conta que recebeu uma renegociação ou um agrupamento é aberta nas contas que entraram nele.
+ * por conta do plano. A venda paga entra nas duas, com ou sem a regra D2 (`PagasSemConta`). A conta que recebeu uma renegociação ou um agrupamento é aberta nas contas que entraram nele.
  */
 final class ResultadoRecebido extends Consulta
 {
@@ -52,13 +56,50 @@ final class ResultadoRecebido extends Consulta
         foreach ($this->dosGrupos($biz, $de, $ate, $chave) as $plano => $c) {
             $recebido[$plano] = ($recebido[$plano] ?? 0) + $c;
         }
+        // Venda e compra pagas que ficaram sem conta viva: entram nas duas colunas, pelo mês delas e pelo dia do dinheiro (US-FIN-115).
+        $pagas = app(PagasSemConta::class);
+        $foraDaDre = 0;
+        foreach ($pagas->vendido($biz, $mes) as $plano => $c) {
+            $vendido[$plano] = ($vendido[$plano] ?? 0) + $c;
+            $foraDaDre += $c;
+        }
+        foreach ($pagas->recebido($biz, $de, $ate) as $plano => $c) {
+            $recebido[$plano] = ($recebido[$plano] ?? 0) + $c;
+        }
         $planos = DB::table('fin_planos_conta')->where('business_id', $biz)->whereIn('id', array_filter([...array_keys($vendido), ...array_keys($recebido)]))->orderBy('codigo')->get(['id', 'codigo', 'nome', 'tipo']);
+        if (isset($vendido[0]) || isset($recebido[0])) {
+            $planos->push((object) ['id' => 0, 'codigo' => '', 'nome' => 'Vendas e compras pagas (a classificar)', 'tipo' => 'receita']);
+        }
         $doResultado = $planos->whereIn('tipo', ['receita', 'despesa', 'custo']);
         $soma = fn (array $v) => $doResultado->sum(fn ($p) => $v[$p->id] ?? 0);
 
-        return $this->quadro(['Conta', 'Vendido ou gasto', 'Recebido ou pago'], $doResultado->map(fn ($p) => ["{$p->codigo} {$p->nome}", self::reais($vendido[$p->id] ?? 0), self::reais($recebido[$p->id] ?? 0)])->values()->all(),
+        return $this->quadro(['Conta', 'Vendido ou gasto', 'Recebido ou pago'], $doResultado->map(fn ($p) => [trim("{$p->codigo} {$p->nome}"), self::reais($vendido[$p->id] ?? 0), self::reais($recebido[$p->id] ?? 0)])->values()->all(),
             [['Resultado pelo vendido', self::reais($soma($vendido))], ['Resultado pelo recebido', self::reais($soma($recebido))]],
-            ['Empréstimo, aplicação e imposto retido não entram: são dinheiro que muda de lugar.']);
+            ['Empréstimo, aplicação e imposto retido não entram: são dinheiro que muda de lugar.', ...($foraDaDre === 0 ? [] : ['O vendido daqui conta '.self::reais($foraDaDre).' de vendas menos compras já pagas que a DRE do mês não mostra.']),
+                ...(($devolvido = $this->devolvidoSemDesconto($biz, $de, $ate)) === 0 ? [] : ['O vendido não desconta '.self::reais($devolvido).' devolvidos de vendas do mês. É o caso do que virou reembolso, crédito, vale ou cobrança normal.'])]);
+    }
+
+    /**
+     * O devolvido de vendas do mês que o vendido não desconta, com a D2 ligada ou desligada. "Abater", "parcela" e a devolução sem
+     * escolha geram uma conta a pagar, e ela desconta; reembolso, crédito, vale e "cobrar" cancelam essa conta ou não a criam. Centavos.
+     */
+    private function devolvidoSemDesconto(int $biz, string $de, string $ate): int
+    {
+        $devolucoes = DB::table('transactions as d')->join('transactions as x', fn ($j) => $j->on('x.id', '=', 'd.return_parent_id')->on('x.business_id', '=', 'd.business_id'))
+            ->where('d.business_id', $biz)->where('d.type', 'sell_return')->whereNull('d.cancelled_at')
+            ->where('x.type', 'sell')->where('x.status', 'final')->whereNull('x.cancelled_at')->whereBetween('x.transaction_date', [$de.' 00:00:00', $ate.' 23:59:59'])
+            ->where(fn ($q) => Transaction::filtrarSemBonificacao($q, 'x.sub_type'))->get(['d.id', 'x.id as venda', 'd.final_total']);
+        if ($devolucoes->isEmpty()) {
+            return 0;
+        }
+        $ocorrencias = DB::table('devolucao_ocorrencias')->where('business_id', $biz)->whereIn('origem_transaction_id', $devolucoes->pluck('venda'))->pluck('id');
+        $aPagar = DB::table('fin_titulos')->where('business_id', $biz)->where('tipo', 'pagar')->where('status', '!=', 'cancelado')->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereIn('origem_chave', $ocorrencias->map(fn ($id) => ParcelaDeDevolucaoAPagar::chave((int) $id)))
+                // A chave da devolução sem escolha pode trazer a versão no fim: "devolucao_venda_sr:12_v2".
+                ->orWhere(fn ($q) => $q->where('origem_chave', 'like', addcslashes(DevolucaoSemEscolhaAPagar::PREFIXO, '_').'%')
+                    ->whereIn(DB::raw("SUBSTRING_INDEX(SUBSTRING_INDEX(origem_chave, ':', -1), '_v', 1)"), $devolucoes->pluck('id')->map(fn ($id) => (string) $id))))->sum('valor_total');
+
+        return max(0, $devolucoes->sum(fn ($d) => self::centavos($d->final_total)) - self::centavos($aPagar));
     }
 
     /** @return array<int, int> plano => centavos recebidos pelos agrupamentos, na proporção das contas de cada um */

@@ -5,7 +5,7 @@ irmaos: memory/requisitos/Estoque/DOC-RAIZ-ESTOQUE.md (contrato — matriz §3 +
 tecnica: Caso de uso = fluxo de negócio que MOVE saldo + critério de aceite (Dado/Quando/Então) verificável por Pest que QUEBRA quando o saldo não move certo.
 por_que: os movimentos do dia-a-dia (venda, compra, devolução, ajuste, transferência, opening, fabricação) não tinham UM teste sequer afirmando o delta de qty_available. Isto é o contrato de não-regressão do estoque (pedido Wagner 2026-07-02).
 owner: wagner
-last_run: "2026-07-02"
+last_run: "2026-12-30"
 ---
 
 # Casos de Uso & Aceite — Movimentação de Estoque
@@ -677,6 +677,22 @@ last_run: "2026-07-02"
 - **Aceite:** Dado um ajuste de 3 peças que soma 40,71 · Quando quem não vê o custo abre o relatório · Então os quatro totais e o total por motivo vêm vazios e a tela mostra "—"; a quantidade de ajustes e de peças continua.
 - **Contrato:** US-ESTOQUE-014.
 - **Teste:** `tests/Feature/Estoque/CustoEscondidoTest.php`.
+- **Status: 🧪**
+
+## UC-EST-94 · O custo não sai por outra porta: venda, relatório, extrato, mensagem, auditoria, fabricação, API e Jana
+- **Fluxo:** qualquer tela, planilha, impressão ou resposta que traga preço de compra, lucro ou margem.
+- **Aceite, em toda empresa:** Dado o número de uma compra ou de um ajuste · Quando ele é aberto pelo endereço da venda, da assistência, da despesa ou do pagamento de venda · Então não abre, e salvar a despesa não muda a compra. Na fabricação, quem não vê o custo monta, abre e lista a ordem sem ele, e a ordem é gravada com o custo certo. A lista clássica de produtos não manda o preço de compra a quem não o vê.
+- **Aceite, com `custo_so_para_quem_ve`:** Dado um produto de custo 7.391,37 e uma compra de 22.174,11 · Quando quem não vê o custo abre itens vendidos, compras por produto, relatório de estoque, lucro, extrato e estoque do fornecedor, auditoria e trilha de compras · Então o valor vem vazio ("—"), a quantidade continua, e procurar ou ordenar pela coluna não o revela. Lucro e perda, lucro por cliente e valor do estoque não abrem; a mensagem ao fornecedor não sai; a API, o aplicativo e a Jana respondem igual. Quem tem `view_purchase_price` vê tudo; quem paga ao fornecedor vê o total da compra, não o do ajuste nem o da transferência.
+- **Aceite, antes de ligar:** a tela das regras diz quem deixa de ver lucro e valor do estoque.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoPorOutraPortaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-95 · Loja, oficina e nota fiscal seguem a mesma regra sem gravar custo zerado
+- **Fluxo:** reposição, remanejamento e divisão da compra entre lojas; ordem da oficina; nota sem venda e simulador de imposto.
+- **Aceite:** Dada a empresa com `custo_so_para_quem_ve` · Quando quem não vê o custo usa essas telas · Então a sugestão vem sem o custo e a transferência nasce com o do servidor (3 peças de 10,00 = 30,00); a ordem da oficina não mostra custo nem lucro da peça, e salvar a ficha mantém o custo previsto; a nota sem venda não sugere o custo e recusa item sem valor; o simulador mostra o imposto e não a margem.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Domain/Loja/RemanejamentoTest.php`, `MinimoEMaximoTest.php`, `DistribuirCompraTest.php`; `Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php`; `Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php`, `PrecoNaReformaTest.php`.
 - **Status: 🧪**
 
 ---

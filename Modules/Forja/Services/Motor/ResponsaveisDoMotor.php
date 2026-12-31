@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Support\Plataforma\PlanoDaJana;
+use App\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -132,7 +134,7 @@ final class ResponsaveisDoMotor
             ->orderBy('area')
             ->pluck('area')
             ->map(static fn ($a): string => (string) $a)
-            ->filter(static fn (string $a): bool => isset(self::ROTULOS[$a]))
+            ->filter(static fn (string $a): bool => isset(self::ROTULOS[$a]) && self::alcanca($businessId, $a, $userId))
             ->values()
             ->all();
     }
@@ -189,12 +191,18 @@ final class ResponsaveisDoMotor
             return $lista;
         }
         foreach (Responsavel::query()->where('business_id', $businessId)->get() as $r) {
-            if (array_key_exists((string) $r->area, $lista)) {
+            if (array_key_exists((string) $r->area, $lista) && self::alcanca($businessId, (string) $r->area, (int) $r->user_id)) {
                 $lista[(string) $r->area] = (int) $r->user_id;
             }
         }
 
         return $lista;
+    }
+
+    /** A área do financeiro é das contas da empresa inteira: enquanto a pessoa só vê parte delas, fica com o dono (US-FIN-102). */
+    private static function alcanca(int $businessId, string $area, int $userId): bool
+    {
+        return $area !== 'financeiro' || ! ContasDaPessoa::limitada($businessId, User::withTrashed()->find($userId));
     }
 
     /** Horas que uma tarefa fica com quem responde antes de voltar ao dono (decisão do protótipo, #12888). */
@@ -304,6 +312,9 @@ final class ResponsaveisDoMotor
         $daEmpresa = DB::table('users')->where('id', $userId)->where('business_id', $businessId)->exists();
         if (! $daEmpresa) {
             throw new \InvalidArgumentException('Escolha alguém da sua empresa.');
+        }
+        if (! self::alcanca($businessId, $area, $userId)) {
+            throw new \InvalidArgumentException('Escolha alguém que veja todas as contas da empresa.');
         }
 
         Responsavel::query()->updateOrCreate(

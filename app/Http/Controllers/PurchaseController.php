@@ -132,7 +132,9 @@ class PurchaseController extends Controller
 
             $ve = $this->valoresDaCompra((int) $business_id);
 
+            // Procurar ou ordenar pelo total diria o total.
             return Datatables::of($purchases)
+                ->blacklist($ve['total'] ? ['password'] : ['final_total', 'transactions.final_total'])
                 ->addColumn('action', function ($row) use ($ve) {
                     $html = '<div class="btn-group">
                             <button type="button" class="btn-modal tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info tw-w-max dropdown-toggle" 
@@ -964,7 +966,7 @@ class PurchaseController extends Controller
         ]));
 
         $user = auth()->user();
-        $ve = $this->valoresDaCompra((int) $purchase->business_id);
+        $ve = $this->valoresDaCompra((int) $purchase->business_id, (string) $purchase->type);
         if (! $ve['custo']) {
             $semCusto = array_fill_keys(['pp_without_discount', 'discount_percent', 'purchase_price', 'item_tax', 'tax_name', 'purchase_price_inc_tax', 'subtotal'], null);
             $purchase_lines = $purchase_lines->map(fn (array $l) => array_merge($l, $semCusto));
@@ -2467,14 +2469,17 @@ class PurchaseController extends Controller
     /**
      * O que a lista e o detalhe mostram a esta pessoa (regra `custo_so_para_quem_ve`, UC-EST-91). `custo` é o preço de cada
      * item. `total` é o da compra: também vê quem paga ao fornecedor ou tem o relatório de compras, senão não trabalha.
+     * Este endereço também abre ajuste, transferência e ordem de fabricação: neles o total é o custo (UC-EST-94).
      *
      * @return array{custo: bool, total: bool}
      */
-    private function valoresDaCompra(int $business_id): array
+    private function valoresDaCompra(int $business_id, string $tipo = 'purchase'): array
     {
-        $custo = app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto($business_id);
+        $regra = app(\App\Services\Estoque\CustoSoParaQuemVe::class);
+        $custo = $regra->ve($business_id) && (! str_starts_with($tipo, 'production_') || auth()->user()->can('view_purchase_price'));
+        $compra = in_array($tipo, ['purchase', 'purchase_order', 'purchase_requisition', 'purchase_return', 'sell'], true);
 
-        return ['custo' => $custo, 'total' => $custo || auth()->user()->canAny(['purchase.payments', 'edit_purchase_payment', 'delete_purchase_payment', 'purchase_n_sell_report.view'])];
+        return ['custo' => $custo, 'total' => $compra ? $regra->veTotal($business_id) : $custo];
     }
 
     private function custoDoRecebimento(int $business_id): ?\App\Contracts\Compras\CustoDoRecebimento

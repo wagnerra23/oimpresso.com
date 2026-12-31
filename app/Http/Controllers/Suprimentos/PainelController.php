@@ -34,7 +34,11 @@ class PainelController extends Controller
     {
         [$c, $lista, $chave, $a] = $this->abrir($request, $grupo, $assunto);
         $verCusto = (bool) $c->usuario->can('view_purchase_price');
-        $colunas = array_filter($a->colunasDaEmpresa($c), fn ($col) => $verCusto || $col[1] !== 'custo');
+        // `total` é o total de uma compra: com a regra `custo_so_para_quem_ve`, só para quem o vê.
+        $verTotal = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veTotal($c->empresa, $c->usuario);
+        $colunas = array_map(fn ($col) => $col[1] === 'total' ? [$col[0], 'dinheiro'] + $col : $col, array_filter($a->colunasDaEmpresa($c), fn ($col) => match ($col[1]) {
+            'custo' => $verCusto, 'total' => $verTotal, default => true,
+        }));
         $busca = Str::lower(Str::ascii($c->busca));
         $linhas = collect($a->linhas($c))
             ->when($busca !== '', fn ($x) => $x->filter(fn ($l) => str_contains(
