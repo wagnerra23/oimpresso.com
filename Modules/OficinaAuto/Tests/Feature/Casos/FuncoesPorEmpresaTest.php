@@ -108,7 +108,7 @@ it('UC-OFE-05 · sem limite de IA a função IA espera; com uma unidade só, Uni
     DB::table('business_locations')->where('business_id', $this->f->biz)->where('id', '!=', $this->f->loc)->update(['is_active' => 0]);
     expect(funcoesDa($this, $this->f->biz)['unidades']['motivo'])->toContain('uma unidade só');
     DB::table('business_locations')->where('business_id', $this->f->biz)->update(['is_active' => 0]);
-    expect(funcoesDa($this, $this->f->biz)['venda']['motivo'])->toContain('local de estoque');
+    expect(funcoesDa($this, $this->f->biz)['venda']['motivo'])->toContain('não tem loja ativa');
 });
 
 it('UC-OFE-06 · a lista traz só quem contratou a oficina, mesmo para superadmin; procurar acha as outras e avisa', function () {

@@ -63,7 +63,7 @@ describe('Superadmin · Pacotes', () => {
 
   it('UC-SAPAC-13 a linha mostra só o teto que existe e avisa pacote sem módulo', () => {
     montar();
-    expect(linha('Balcão').getByText('1 local, 3 usuários')).toBeTruthy();
+    expect(linha('Balcão').getByText('1 loja, 3 usuários')).toBeTruthy();
     expect(linha('Vazio').getByText('Sem limites')).toBeTruthy();
     expect(linha('Vazio').getByText('Nenhum módulo')).toBeTruthy();
   });
@@ -100,7 +100,7 @@ describe('Superadmin · Pacotes', () => {
     montar();
     fireEvent.click(screen.getByRole('button', { name: 'Balcão' }));
     const painel = within(screen.getByRole('dialog', { name: 'Balcão' }));
-    for (const texto of ['1 local', '3 usuários', 'produtos ilimitados', 'faturas ilimitadas', 'privado', 'ativo', '30 dias', 'Fiscal', 'NFS-e', 'Sem nome no sistema', 'antigo_module']) {
+    for (const texto of ['1 loja', '3 usuários', 'produtos ilimitados', 'faturas ilimitadas', 'privado', 'ativo', '30 dias', 'Fiscal', 'NFS-e', 'Sem nome no sistema', 'antigo_module']) {
       expect(painel.getByText(texto)).toBeTruthy();
     }
     fireEvent.click(painel.getByRole('button', { name: 'Editar pacote' }));

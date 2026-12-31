@@ -216,7 +216,7 @@ last_run: "2026-12-30"
   empresa nunca entra. "Só finalizadas" **não** recorta os indicadores (Pendentes não zera), e uma
   data só não recorta o período (mesma regra da lista). Sem filtro, os números são de todas as
   ordens; o contador da barra de abas é sempre de todas. A descrição dos cartões diz de onde o
-  número vem ("no filtro de local e data" × "ordens cadastradas").
+  número vem ("no filtro de loja e data" × "ordens cadastradas").
 - **Fonte:** decisão [W] 2026-10-06 no SPEC (US-MANU-004, #8848) + protótipo
   `manufacturing-producao.jsx` (`MfgProducaoView`: os 4 números sobre local + período, sem
   "Só finalizadas"). Regra mestre de valor: dois caminhos (conta à mão × soma da lista).

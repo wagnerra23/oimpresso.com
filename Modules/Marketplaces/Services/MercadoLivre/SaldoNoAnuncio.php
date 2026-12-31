@@ -20,7 +20,7 @@ use RuntimeException;
 
 /**
  * Leva o saldo da loja para o anúncio do Mercado Livre (caso M32, UC-VLOJ-437 a 439). Só com a chave
- * `saldo_no_mercado_livre`, o pacote do módulo, a conta ativa e o local de venda escolhido.
+ * `saldo_no_mercado_livre`, o pacote do módulo, a conta ativa e o local de venda escolhida.
  *
  * Só LÊ o estoque do ERP e só muda `available_quantity`. O anúncio é lido antes, para:
  *  - confirmar que é do vendedor desta conta;
@@ -98,7 +98,7 @@ class SaldoNoAnuncio
         // SUPERADMIN: job sem sessão; a empresa vai explícita na consulta.
         $conta = ContaVendedor::withoutGlobalScopes()->where('business_id', $biz)->where('id', $anuncio->account_id)->first();
         if ($conta === null || $conta->status !== ContaVendedor::STATUS_ATIVA || ! $conta->location_id) {
-            return $this->anotar($anuncio, 'Conta do Mercado Livre desconectada ou sem local de venda escolhido.');
+            return $this->anotar($anuncio, 'Conta do Mercado Livre desconectada ou sem loja de venda escolhida.');
         }
         $quantidades = $this->quantidades($anuncio, (int) $conta->location_id);
         if ($quantidades === []) {

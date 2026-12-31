@@ -106,7 +106,7 @@ function PainelIndex({ configurado, resumo, produtos, ultimas, pode }: Props) {
             <KpiCard label="Pendentes de vínculo" value={resumo?.produtos_pendentes ?? 0} description="produtos sem par na loja" tone={resumo?.produtos_pendentes ? 'warning' : 'default'} />
             <KpiCard label="Alterados" value={resumo?.produtos_alterados ?? 0} description="mudaram depois da última sincronização" tone={resumo?.produtos_alterados ? 'info' : 'default'} />
             <KpiCard label="Categorias a sincronizar" value={(resumo?.categorias_pendentes ?? 0) + (resumo?.categorias_alteradas ?? 0)} description="novas ou alteradas" />
-            <KpiCard label="Produtos na fila" value={produtos?.total ?? 0} description="do local que sobe para a loja" />
+            <KpiCard label="Produtos na fila" value={produtos?.total ?? 0} description="do estoque que sobe para a loja virtual" />
           </Grid>
 
           {itens.length > 0 ? (
@@ -130,7 +130,7 @@ function PainelIndex({ configurado, resumo, produtos, ultimas, pode }: Props) {
             </Stack>
           ) : (
             <div data-contract="vazio">
-              <EmptyState title="Nenhum produto para a loja" description="Produtos simples e variáveis do local configurado aparecem aqui." />
+              <EmptyState title="Nenhum produto para a loja" description="Os produtos simples e variáveis da loja escolhida na configuração aparecem aqui." />
             </div>
           )}
         </Deferred>

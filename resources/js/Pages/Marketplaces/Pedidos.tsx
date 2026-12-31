@@ -145,14 +145,14 @@ function Contas({ contas, locais, podeConectar, podeNuvemshop }: { contas: Conta
               {c.situacao !== 'active' && <SeloReconectar conta={c} url={urlReconectar(c, podeConectar, podeNuvemshop)} />}
               <Inline asChild align="center" gap={2} className="ml-auto text-sm">
                 <div>
-                  <span>Local de venda</span>
+                  <span>Loja de venda</span>
                   <Select
                     value={c.local_id !== null ? String(c.local_id) : undefined}
                     disabled={!podeConectar}
                     onValueChange={(v) => definirLocal(c.id, v)}
                   >
-                    <SelectTrigger className="w-48" aria-label={`Local de venda da conta ${c.vendedor}`}>
-                      <SelectValue placeholder="Escolha o local" />
+                    <SelectTrigger className="w-48" aria-label={`Loja de venda da conta ${c.vendedor}`}>
+                      <SelectValue placeholder="Escolha a loja" />
                     </SelectTrigger>
                     <SelectContent>
                       {locais.map((l) => <SafeSelectItem key={l.id} value={String(l.id)}>{l.nome}</SafeSelectItem>)}
@@ -160,7 +160,7 @@ function Contas({ contas, locais, podeConectar, podeNuvemshop }: { contas: Conta
                   </Select>
                 </div>
               </Inline>
-              {c.local_id === null && <span className="w-full text-xs text-muted-foreground">Sem local escolhido, os pedidos desta conta não viram venda.</span>}
+              {c.local_id === null && <span className="w-full text-xs text-muted-foreground">Sem loja escolhida, os pedidos desta conta não viram venda.</span>}
             </li>
           </Inline>
         ))}
