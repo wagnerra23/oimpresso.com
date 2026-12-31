@@ -62,6 +62,11 @@ Status: 🧪 (1 teste cita este UC em [`ForjaGapsScorecardEstadosTest.php`](../.
 O `hasFilters` conta `from`/`to`; sem zerá-los, o filtro de período ficava ativo depois de "Limpar".
 **Pronto quando:** depois de "Limpar" nenhum filtro segue aplicado.
 
+## UC-CCS-09 — A busca por conteúdo e o "Top tools" só leem a empresa do contexto `[T0]`
+Status: 🧪 (2 testes citam este UC, 98 × 99, só na lane MySQL — **(a)** `GET /team-mcp/cc-sessions/search` com `read.team`+`read.all` devolve a sessão da 98 (controle positivo) e não devolve a da 99, a apagada nem a sem empresa; **(b)** o KPI `tools_top` conta só as mensagens da 98. Nos dois, `jana.superadmin` soma as sessões sem empresa, nunca a 99, e sem `read.all` só entra o que é do próprio usuário.)
+Mesma regra do UC-CCS-04 nos dois caminhos que não passam pelo feed nem pelo drawer: `read.all` libera o **time**, nunca outra empresa ([ADR 0093](../../../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)). Sessão apagada também não aparece, como no feed. A tela não chama a busca (só a API existe, charter §Non-Goals); o KPI aparece na tela.
+**Pronto quando:** mensagem de sessão de outra empresa, ou de sessão apagada, não aparece na busca nem entra na contagem, mesmo com `read.all`.
+
 ## Backlog (sem id — vira UC quando ganhar teste que o cite)
 
 - [BACKLOG] **KPIs respeitam o mesmo recorte do feed** — sem `read.all`, sessões/custo/devs/top tools contam só as próprias. Contrato em 2 fontes (charter §Goals KPIs + SPEC US-COPI-CC-002), mas este PR não o cobre por teste; promover a UC sem teste criaria órfão no G-2.
