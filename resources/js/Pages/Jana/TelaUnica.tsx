@@ -355,7 +355,8 @@ export default function TelaUnica(daTela: Props) {
   const canal = props.assuntosLigados ? props.assuntos?.find((a) => !a.meu && a.nome === 'Chamados') : undefined;
   const chamados = useChamados({ listaAberta: historico, decide: !!canal, mudou: chamadosEsperando });
   const esperamNoCanal = canal ? chamados.aDecidir.length : 0;
-  const estado = estadoDaJana(props, esperamNoCanal);
+  const novidadeEspera = !!canal && chamados.novidade;
+  const estado = estadoDaJana(props, esperamNoCanal + (novidadeEspera ? 1 : 0));
   const [chamadoAberto, setChamadoAberto] = useState<number | null>(null);
   const chamadoAqui = props.assunto ? undefined : chamados.meus.find((c) => c.id === chamadoAberto);
   const linhas = linhasDaLista({
@@ -757,7 +758,7 @@ export default function TelaUnica(daTela: Props) {
                         {/* Em Tudo, todas as decisões; num assunto, só as dele (UC-JUNICA-59), sem a abertura do dia. */}
                         {donoAqui && (
                           <>
-                            <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} escolhida={escolhida} chamados={canal ? { quantos: esperamNoCanal, abrir: () => escolherConversa(String(canal.conversa_id)) } : undefined} />
+                            <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} escolhida={escolhida} chamados={canal ? { quantos: esperamNoCanal, novidade: novidadeEspera, abrir: () => escolherConversa(String(canal.conversa_id)) } : undefined} />
                             {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                           </>
                         )}

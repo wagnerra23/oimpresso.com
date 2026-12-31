@@ -27,6 +27,8 @@ export interface MeuChamado {
   /** Tarefa pronta que a pessoa pode avaliar, e a nota que ela já deu. */
   avaliar?: string | null;
   nota?: number | null;
+  /** A mudança pedida já saiu nas Novidades que esta pessoa lê. */
+  na_novidade?: boolean;
 }
 
 export interface Resposta<T> {

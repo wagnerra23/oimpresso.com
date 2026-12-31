@@ -40,6 +40,18 @@ final class CopiaDeFora
         return (int) filemtime($anotado) < now()->subHours(self::HORAS)->getTimestamp();
     }
 
+    /**
+     * A cópia das sessões do WhatsApp, que vem do CT 100 para cá (`scripts/infra/whatsmeow-copia-receber.sh`, US-WA-338).
+     * Sem anotação nenhuma, a cópia ainda não foi instalada: não há atraso a acusar.
+     */
+    public static function whatsappAtrasada(): bool
+    {
+        clearstatcache();
+        $anotado = (string) config('backup.whatsmeow_de_fora');
+
+        return $anotado !== '' && is_file($anotado) && (int) filemtime($anotado) < now()->subHours(self::HORAS)->getTimestamp();
+    }
+
     private static function arquivo(): string
     {
         clearstatcache();

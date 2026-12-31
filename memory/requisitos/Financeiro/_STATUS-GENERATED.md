@@ -50,6 +50,7 @@ authority: generated
 | `US-FIN-070` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Custeio RKW e ponto de equilíbrio no fechamento do mês (UC-F |
 | `US-FIN-074` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Extrato automático via Pluggy (Open Finance) entra na concil |
 | `US-FIN-080` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Conciliação automática por regras — **P1** |
+| `US-FIN-092` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Título de venda importado do sistema antigo aponta para a ve |
 | `US-FIN-095` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Recorrência uma vez por ciclo, conta da própria empresa e mê |
 | `US-FIN-096` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Receber e pagar uma vez só, na origem ou no Financeiro — **P |
 | `US-FIN-097` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Cobrança paga baixa a conta certa pelo valor certo, e a mens |
@@ -127,7 +128,6 @@ authority: generated
 | US-FIN-069 | `todo` | Baseline de pixel do DRE (#7767) não reproduz o render do CI — visual-regression |
 | US-FIN-090 | `desconhecido` | Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** |
 | US-FIN-091 | `desconhecido` | Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** |
-| US-FIN-092 | `todo` | Título de venda importado do sistema antigo aponta para a venda errada — **P1** |
 | US-FIN-111 | `desconhecido` | O que falta lançar para analisar a DRE do ramo da empresa — **P1** |
 | US-FIN-109 | `desconhecido` | Conferir se cada venda, compra e despesa chegou à DRE — **P1** |
 

@@ -450,6 +450,14 @@ describe('UC-JUNICA-90: a lista na tela', () => {
       expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '70' }, expect.anything());
     });
 
+    it('UC-VOZ-45: só as novidades da semana esperando também aparece na saudação e no topo', async () => {
+      servidor({ '/voz-do-cliente/decisoes': { decisoes: [], novidade: { id: 7 } } });
+      render(<TelaUnica {...(base as never)} {...(doCanal as never)} />);
+      expect(await screen.findByRole('button', { name: 'Ver as novidades' })).toBeTruthy();
+      expect(document.querySelector('[data-contract="jana-fala"]')?.textContent).toContain('As novidades da semana esperam o seu sim.');
+      expect(topo()).toBe('Esperando você');
+    });
+
     it('UC-JUNICA-100: sem chamado esperando segue "Nada", e quem não tem o canal nem pergunta', async () => {
       servidor({ '/voz-do-cliente/decisoes': { decisoes: [] } });
       const r = render(<TelaUnica {...(base as never)} {...(doCanal as never)} />);

@@ -9,6 +9,8 @@ last_run: "2026-12-31"
 
 > ℹ️ **2026-12-31 (UC-JUNICA-86, ADR 0516).** A lista "Com a equipe" e o "Decidir eu mesmo" saíram: a Jana mostra só o que é de quem a abre. UC reescrito, com os testes dele.
 
+> ℹ️ **`last_run` → 2026-12-31 (G-6).** O UC-JUNICA-100 passa a contar também as novidades da semana. Os outros UCs não foram reexecutados.
+
 > ℹ️ **`last_run` → 2026-12-31 (G-6).** Entra o UC-JUNICA-100, e o UC-JUNICA-94 ganha o teste da troca de chamado (tela branca no Chrome novo). Os outros UCs não foram reexecutados.
 
 > ℹ️ **`last_run` 2026-12-30 → 2026-12-31 (G-6).** O Painel antigo saiu: entra o UC-JUNICA-99 e chegam os casos das metas (UC-JPAIN-*). Os outros casos não foram reexecutados: a data registra *trio reconciliado com a tela nesta data*.
@@ -1218,7 +1220,7 @@ Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-100 …`)
 
 **Aceite:** Para o dono da plataforma, com a lista de assuntos fechada, a saudação diz "1 chamado espera a sua decisão." (ou
 quantos) com o botão que abre o canal Chamados, e a frase ao lado do nome da Jana diz "Esperando você" · E sem nenhum
-esperando, as duas seguem dizendo "Nada" · E quem não tem o canal nem pergunta ao servidor.
+esperando, as duas seguem dizendo "Nada" · E o rascunho das novidades da semana conta do mesmo jeito, com "Ver as novidades" (UC-VOZ-45) · E quem não tem o canal nem pergunta ao servidor.
 
 **Regressão que defende:** a Jana dizia "Nada precisa de você agora" com um chamado parado à espera da aprovação; ele só
 aparecia para quem abrisse a lista de conversas (ensaio de 2026-12-31).

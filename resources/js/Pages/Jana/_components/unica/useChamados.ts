@@ -24,10 +24,17 @@ export function useChamados({ listaAberta, decide, mudou }: { listaAberta: boole
     return () => { vale = false; };
   }, [listaAberta, ligado, novidades]);
 
+  // O rascunho das novidades da semana espera no mesmo canal (UC-VOZ-45).
+  const [novidade, setNovidade] = useState(false);
+
   useEffect(() => {
     if (!decide) return;
     let vale = true;
-    void falar<{ decisoes: ChamadoADecidir[] }>('/voz-do-cliente/decisoes').then((r) => { if (vale && r.dados) setADecidir(r.dados.decisoes ?? []); });
+    void falar<{ decisoes: ChamadoADecidir[]; novidade?: object | null }>('/voz-do-cliente/decisoes').then((r) => {
+      if (!vale || !r.dados) return;
+      setADecidir(r.dados.decisoes ?? []);
+      setNovidade(!!r.dados.novidade);
+    });
     return () => { vale = false; };
   }, [decide, mudou]);
 
@@ -42,5 +49,5 @@ export function useChamados({ listaAberta, decide, mudou }: { listaAberta: boole
     });
   };
 
-  return { meus, aDecidir, ler };
+  return { meus, aDecidir, novidade, ler };
 }
