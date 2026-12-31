@@ -86,8 +86,8 @@ export function Conteudo({ p, s }: { p: Props; s: Semana }) {
             {msg.texto && <p>{msg.texto}</p>}
             {!!msg.lista?.length && <div><p>Ficaram como estavam:</p><ul>{msg.lista.map((x) => <li key={x.id}><b>{x.etapa}</b>{x.numero ? ` · ${x.numero}` : ''}: {x.motivo}.</li>)}</ul></div>}
             <Inline gap={2} wrap>
-              {msg.lote && <Button size="sm" variant="outline" disabled={ocupada} onClick={() => void desfazer(msg.lote as string)}>Desfazer</Button>}
-              <Button size="sm" variant="ghost" onClick={() => setMsg(null)}>Fechar</Button>
+              {msg.lote && <Button size="sm" variant="outline" className="min-h-11 md:min-h-9" disabled={ocupada} onClick={() => void desfazer(msg.lote as string)}>Desfazer</Button>}
+              <Button size="sm" variant="ghost" className="min-h-11 md:min-h-9" onClick={() => setMsg(null)}>Fechar</Button>
             </Inline>
           </AlertDescription>
         </Alert>)}

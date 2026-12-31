@@ -22,7 +22,7 @@ export default function Previa({ d, hoje, ocupada, aoTrocar, aoTirar, aoVoltar, 
 
   return (
     <section aria-label="Prévia da distribuição" aria-busy={ocupada} data-contract="producao-pessoas-previa">
-      <Card className="border-primary"><CardContent className="p-4"><Stack gap={4}>
+      <Card className="border-primary py-0"><CardContent className="p-4"><Stack gap={4}>
         <div>
           <h2 ref={titulo} tabIndex={-1} className="pcv-h2 outline-none">
             {n ? `Prévia: ${etapas(n)} para distribuir até ${dm(d.ate)}` : 'Nenhuma etapa pode ser distribuída agora'}</h2>
@@ -33,7 +33,7 @@ export default function Previa({ d, hoje, ocupada, aoTrocar, aoTirar, aoVoltar, 
             <h3 className="text-sm font-semibold">{semana(dia)} {dm(dia)}{dia === hoje ? ' · hoje' : ''}</h3>
             <ul className="divide-y divide-border">
               {d.plano.filter((p) => p.inicio.startsWith(dia)).map((p) => (
-                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-2 md:grid-cols-[104px_minmax(0,1fr)_minmax(0,300px)_auto]">
+                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-2 md:grid-cols-[104px_minmax(0,1fr)_minmax(0,300px)_112px]">
                   <time className="mono col-span-2 text-sm md:col-span-1">{hm(p.inicio)}–{hm(p.fim)}</time>
                   <div className="min-w-0 text-sm"><b className="font-medium">{p.etapa}</b>{os(p)}
                     {p.passa_do_prazo && <span className="block text-xs text-destructive-fg">Passa do prazo, {dm(p.passa_do_prazo)}</span>}</div>
@@ -53,7 +53,7 @@ export default function Previa({ d, hoje, ocupada, aoTrocar, aoTirar, aoVoltar, 
             <h3 className="text-sm font-semibold">Ficam sem dia</h3>
             <ul className="divide-y divide-border">
               {d.fora.map((f) => (
-                <li key={f.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-2 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)_auto]">
+                <li key={f.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-2 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)_112px]">
                   <div className="min-w-0 text-sm"><b className="font-medium">{f.etapa}</b>{os(f)}</div>
                   <span className="order-last col-span-2 text-xs text-muted-foreground md:order-none md:col-span-1">{f.motivo}</span>
                   {f.volta && <Button variant="ghost" size="sm" className="min-h-11 md:min-h-9" disabled={ocupada} aria-label={`Pôr de volta ${f.etapa} da ${f.numero}`} onClick={() => aoVoltar(f.id)}>Pôr de volta</Button>}
