@@ -26,12 +26,12 @@ related_us: [US-PCAT-003]
 
 ## Mission
 
-Dar ao dono da loja um QR por local comercial que abre o catálogo público no celular do cliente — pronto pra
+Dar ao dono da loja um QR por loja (`business_locations`) que abre o catálogo público no celular do cliente — pronto pra
 imprimir e colar no balcão.
 
 ## Goals
 
-- Escolher o local comercial (é dele que saem preço e estoque do catálogo).
+- Escolher a loja (é dela que saem preço e estoque do catálogo).
 - Ajustar cor do QR, título e subtítulo; incluir ou não o logo do negócio.
 - Gerar o QR, ver o link, baixar o PNG 256×256 e copiar o link.
 - Dizer, sem rodeio, que o catálogo é público.
@@ -41,12 +41,12 @@ imprimir e colar no balcão.
 - ❌ NÃO edita produto, preço ou estoque.
 - ❌ NÃO publica/despublica o catálogo (o link já é público por desenho do módulo).
 - ❌ NÃO encurta URL nem hospeda imagem no servidor (o PNG é gerado no navegador).
-- ❌ NÃO cadastra local comercial aqui (leva pra Configurações › Lojas).
+- ❌ NÃO cadastra loja aqui (leva pra Configurações › Lojas).
 - ❌ NÃO volta a ter entry própria de sidebar (é ghost do hub Vendas).
 
 ## Automation hooks
 
-- Monta o link a partir do negócio da sessão + local escolhido; preenche o título com o nome do negócio.
+- Monta o link a partir do negócio da sessão + loja escolhida; preenche o título com o nome do negócio.
 
 ## Anti-hooks
 

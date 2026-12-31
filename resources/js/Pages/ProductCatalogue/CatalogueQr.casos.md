@@ -37,7 +37,7 @@ last_run: "2026-12-31"
   switch e o QR sai limpo) · E com logo cadastrado vem a URL de `uploads/business_logos/`.
 - **Status: ✅**
 
-## UC-CQR-08 · Os locais são só os do meu negócio · `[T0]`
+## UC-CQR-08 · As lojas são só as do meu negócio · `[T0]`
 - **Aceite:** Dado um local meu e um local de outro negócio · Quando a tela abre · Então `locais` traz o meu e não
   traz o alheio.
 - **Status: ✅**
@@ -64,9 +64,9 @@ last_run: "2026-12-31"
 - **Teste:** [`tests/js/catalogue-qr-copiar.test.tsx`](../../../../tests/js/catalogue-qr-copiar.test.tsx), lane `ci.yml`.
 - **Status: 🧪**
 
-## UC-CQR-13 · Sem local, gerar fica bloqueado
-- **Aceite:** Dado que nenhum local foi escolhido · Quando olho o formulário · Então "Gerar QR code" está desabilitado e
-  a tela diz "Escolha a loja primeiro." · E ao escolher o local o botão libera e a frase some.
+## UC-CQR-13 · Sem loja, gerar fica bloqueado
+- **Aceite:** Dado que nenhuma loja foi escolhida · Quando olho o formulário · Então "Gerar QR code" está desabilitado e
+  a tela diz "Escolha a loja primeiro." · E ao escolher a loja o botão libera e a frase some.
 - **Status: 🧪**
 
 ## UC-CQR-14 · O QR só nasce do clique
@@ -79,8 +79,8 @@ last_run: "2026-12-31"
   ainda." · E nada é gerado até eu clicar de novo.
 - **Status: 🧪**
 
-## UC-CQR-16 · Sem local comercial cadastrado
-- **Aceite:** Dado um negócio sem local ativo · Quando abro a tela · Então vejo "Nenhuma loja cadastrada.", sem
+## UC-CQR-16 · Sem loja cadastrada
+- **Aceite:** Dado um negócio sem loja ativa · Quando abro a tela · Então vejo "Nenhuma loja cadastrada.", sem
   formulário, e um link para `/business-location`.
 - **Status: 🧪**
 
