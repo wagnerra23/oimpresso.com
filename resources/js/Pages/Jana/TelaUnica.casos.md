@@ -1453,7 +1453,8 @@ Status: 🧪 (`tests/js/jana-tela-unica-cartao.test.tsx`)
 estreito, embaixo), os dias de atraso abaixo do título, para quem vai e a mensagem inteira como vai sair, os
 botões com os registros ligados à direita, em tom de apoio, e "Ver detalhes". O cliente que já está no título vira "Ver
 o cliente", sem repetir o nome. O valor em jogo aparece uma vez. "Depois desta, faltam N" é da fila e fica fora
-da caixa. Um dia é "1 dia de atraso"; sem atraso, a linha não existe; recado não mostra valor nem atraso. Vale para o
+da caixa. Um dia é "1 dia de atraso"; sem atraso, a linha não existe; recado não mostra valor nem atraso. Uma linha separa a resposta do que se decide. Nome gravado em caixa alta
+aparece legível no título e no destinatário; o texto da mensagem não muda. Vale para o
 dono e para quem responde por uma área. Fonte: pedido do [W] em 2026-12-31 ("melhorar o design dos cards").
 
 **Regressão que defende:** os botões de consulta disputarem com Sim, Editar e Depois, ou o valor se perder no meio da

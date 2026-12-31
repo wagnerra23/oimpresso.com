@@ -66,6 +66,14 @@ describe('UC-JUNICA-101: o cartão da decisão', () => {
     expect(screen.getByRole('button', { name: 'Cliente: Outra Empresa' })).toBeTruthy();
   });
 
+  it('nome em caixa alta fica legível no título e no destinatário; a mensagem não muda', () => {
+    const base = cartao();
+    montar({ ...base, titulo: 'Cobrar PADARIA FICTÍCIA LTDA', mensagem: { ...base.mensagem, texto: 'Olá, PADARIA FICTÍCIA!', destinatario: { nome: 'PADARIA FICTÍCIA', celular: null } } });
+    expect(screen.getByRole('heading', { name: 'Cobrar Padaria Fictícia Ltda' })).toBeTruthy();
+    expect(caixa().textContent).toContain('WhatsApp para Padaria Fictícia');
+    expect(caixa().textContent).toContain('Olá, PADARIA FICTÍCIA!');
+  });
+
   it('recado não tem dinheiro em jogo: sem valor e sem atraso', () => {
     montar(cartao({ acao: 'mensagem_a_pessoa', rs_em_jogo: 0 }));
     expect(caixa().textContent).not.toContain('em jogo');
