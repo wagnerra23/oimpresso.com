@@ -238,6 +238,36 @@ it('R-NFE-053 · o comando cadastra a loja emissora só com --gravar, e recusa a
     expect(Artisan::call('nfe:loja-emissora', ['loja' => 999999] + $opcoes))->toBe(1);
 });
 
+it('R-NFE-053 · repetir o cadastro da loja muda só o que foi informado, e nota sem resposta segura o ambiente', function () {
+    $loja = ljcLoja($this->biz, 'LJC REPETE', LJC_LOJA_B, '7', ['crt' => 2, 'ambiente' => 1, 'cod_municipio' => '4205407']);
+    $base = ['business' => $this->biz, 'loja' => $loja, '--gravar' => true];
+    $campos = ['serie_nfe', 'serie_nfce', 'crt', 'logradouro', 'numero', 'bairro', 'cep', 'cod_municipio', 'ambiente'];
+    $linha = fn (): array => NfeLocalEmissor::withoutGlobalScopes()->where('location_id', $loja)->first()->only($campos);
+    $antes = $linha();
+
+    // Antes, repetir sem --ambiente passava a loja de produção para homologação.
+    expect(Artisan::call('nfe:loja-emissora', $base))->toBe(0)->and(Artisan::output())->toContain('PRODUÇÃO')->and($linha())->toBe($antes);
+    expect(Artisan::call('nfe:loja-emissora', $base + ['--bairro' => 'OUTRO']))->toBe(0)->and($linha())->toBe(array_replace($antes, ['bairro' => 'OUTRO']));
+    expect(Artisan::call('nfe:loja-emissora', $base + ['--cidade' => true]))->toBe(0)->and($linha()['cod_municipio'])->toBe('4218707');
+
+    // Loja sem ambiente próprio segue o da empresa, e repetir não a prende em nenhum.
+    NfeLocalEmissor::withoutGlobalScopes()->where('location_id', $loja)->update(['ambiente' => null]);
+    expect(Artisan::call('nfe:loja-emissora', $base))->toBe(0)->and($linha()['ambiente'])->toBeNull();
+    NfeLocalEmissor::withoutGlobalScopes()->where('location_id', $loja)->update(['ambiente' => 1]);
+
+    $nota = DB::table('nfe_emissoes')->insertGetId(['business_id' => $this->biz, 'location_id' => $loja, 'modelo' => '55', 'serie' => '7', 'numero' => 990001, 'status' => 'pendente',
+        'valor_total' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    foreach (['pendente', 'enviando', 'erro_envio', 'contingencia'] as $status) {
+        DB::table('nfe_emissoes')->where('id', $nota)->update(['status' => $status]);
+        expect(Artisan::call('nfe:loja-emissora', $base + ['--ambiente' => '2', '--bairro' => 'NAO GRAVA']))->toBe(1)->and(Artisan::output())->toContain('1 nota(s) sem resposta')
+            ->and($linha()['ambiente'])->toBe(1)->and($linha()['bairro'])->toBe('OUTRO');
+    }
+    // Pedir o ambiente em que ela já está não é troca; com a nota resolvida, a troca passa.
+    expect(Artisan::call('nfe:loja-emissora', $base + ['--ambiente' => '1']))->toBe(0);
+    DB::table('nfe_emissoes')->where('id', $nota)->update(['status' => 'autorizada']);
+    expect(Artisan::call('nfe:loja-emissora', $base + ['--ambiente' => '2']))->toBe(0)->and($linha()['ambiente'])->toBe(2);
+});
+
 it('R-NFE-053 · o certificado do Delphi entra na loja só se for do CNPJ dela', function () {
     $receber = function (string $pfx, array $opcoes): array {
         $comando = new class((string) json_encode(['pfx_base64' => $pfx, 'senha' => LJC_SENHA])) extends Modules\NfeBrasil\Console\Commands\ReceberCertificadoDoDelphiCommand

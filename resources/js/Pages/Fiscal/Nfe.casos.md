@@ -264,6 +264,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-145 | A prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -819,6 +820,14 @@ DIFAL é o do regime normal (1.000,00 de SC para o PR: ICMS 120,00 e DIFAL 75,00
 **E** a devolução ao fornecedor repete o CST e o ICMS da nota dele, a remessa sem venda leva o CST da operação, e a natureza com base reduzida calcula sobre a base reduzida.
 
 Status: 🧪 (`NfeSimplesOutroEstadoTest` · `NfeAcimaDoSublimiteTest`)
+
+## UC-FNFE-147 · Acima do sublimite, toda nota segue o que a tela mostra · `must`
+
+**Dado** uma empresa com CRT 2 **Quando** sai a remessa, a consignação, a importação ou a nota da cobrança recorrente **Então** o ICMS vai com
+o CST da natureza, da regra ou da Configuração padrão, o mesmo que a tela mostra.
+**E** a natureza que ninguém conferiu com o CST para a nota, com o motivo.
+
+Status: 🧪 (`NaturezaAcimaDoSublimiteTest` · `NfeSimplesOutroEstadoTest`)
 
 ## UC-FNFE-140 · A nota da cobrança recorrente para outro estado · `must`
 

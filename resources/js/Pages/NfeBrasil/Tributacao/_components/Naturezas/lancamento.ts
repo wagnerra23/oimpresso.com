@@ -3,7 +3,7 @@
 // Só códigos e de onde vem cada alíquota — nenhum valor: base, imposto e totais são do lançamento.
 // As alíquotas citadas são as que o motor usa (MotorTributarioService::PIS_COFINS_DO_REGIME e
 // `nfebrasil.ibs_cbs_por_ano`, que chega pela faixa de resumo); se o motor mudar, isto muda junto.
-import { CST_COM_ST, FINS, MODBC, MODBCST, PC_PADRAO, REGIME_NOME, rotulo, type EmpresaResumo, type Natureza, type Regime } from './natureza';
+import { CST_COM_ST, FINS, MODBC, MODBCST, PC_PADRAO, REGIME_NOME, pcNoSimples, rotulo, usaCsosn, type EmpresaResumo, type Natureza, type Regime } from './natureza';
 
 export type Destino = 'in' | 'out' | 'ext';
 
@@ -58,7 +58,8 @@ function pct(v: number): string {
 
 export function lancamento(n: Natureza, d: Destino, regime: Regime, empresa: EmpresaResumo | null): LinhaLancamento[] {
   const L: LinhaLancamento[] = [];
-  const sn = regime === 'SN';
+  const sn = usaCsosn(regime);
+  const pcSimples = pcNoSimples(regime);
   const cst = sn ? n.icms.csosn : n.icms.cst;
   const cfop = n.cfop[d] || '';
   const uf = empresa?.uf ?? 'da empresa';
@@ -111,10 +112,10 @@ export function lancamento(n: Natureza, d: Destino, regime: Regime, empresa: Emp
     let t: string;
     if (x.origem === 'origem') t = 'Alíquota da nota de origem';
     else if (x.origem === 'fixa') t = x.p ? `Alíquota fixa de ${pct(x.p)}` : 'Sem valor (alíquota zero)';
-    else if (sn) t = 'Recolhido no DAS, sem destaque';
+    else if (pcSimples) t = 'Recolhido no DAS, sem destaque';
     else t = `${pct(PC_PADRAO[regime as 'LP' | 'LR'][k])} do ${REGIME_NOME[regime]} (${PC_PADRAO[regime as 'LP' | 'LR'].tipo})`;
-    if (!sn && x.exclICMS && x.origem !== 'fixa') t += ' · sem o ICMS na base';
-    L.push({ cor: k === 'pis' ? COR.pis : COR.cofins, rotulo: k.toUpperCase(), codigo: `CST ${sn ? x.cstSN : x.cst}`, texto: '', sub: t });
+    if (!pcSimples && x.exclICMS && x.origem !== 'fixa') t += ' · sem o ICMS na base';
+    L.push({ cor: k === 'pis' ? COR.pis : COR.cofins, rotulo: k.toUpperCase(), codigo: `CST ${pcSimples ? x.cstSN : x.cst}`, texto: '', sub: t });
   });
 
   if (n.ibs.on) {

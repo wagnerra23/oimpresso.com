@@ -262,6 +262,17 @@ it('UC-FNFE-139 · acima do sublimite a nota leva CST, com a base e o imposto, e
         ->and((string) $nota->total->ICMSTot->vNF)->toBe('1000.00');
 });
 
+it('UC-FNFE-147 · a regra marcada para o CRT 2 vale também na nota da cobrança recorrente', function () {
+    nsoRegime($this, 'simples', ['cst' => '00', 'aliquota_icms' => 0.17]);
+    nsoTabela($this);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 2]);
+    DB::table('nfe_fiscal_rules')->insert(['business_id' => $this->biz, 'ncm' => '49111090', 'uf_origem' => 'SC', 'uf_destino' => null, 'crt' => 2, 'cfop' => '5102', 'cst' => '41',
+        'aliquota_icms' => 0, 'aliquota_pis' => 0, 'aliquota_cofins' => 0, 'aliquota_ipi' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    foreach ([nsoNota(nsoVenda($this, 'SC'), 2), nsoFatura($this, 'SC', 2)] as [$nota, $erros]) {
+        expect($erros)->toBe([])->and((string) $nota->det->imposto->ICMS->ICMS40->CST)->toBe('41');
+    }
+});
+
 it('UC-FNFE-140 · a nota da cobrança recorrente para outro estado segue a conta da venda', function (string $regime, int $crt, array $tributacao, string $cfop, ?string $difal) {
     nsoRegime($this, $regime, $tributacao);
     nsoTabela($this);

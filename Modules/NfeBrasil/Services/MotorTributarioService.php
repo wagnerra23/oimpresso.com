@@ -644,7 +644,14 @@ class MotorTributarioService
 
         $crt = isset($destino['crt']) ? (int) $destino['crt'] : null;
         $simples = $crt === null ? $this->ehSimples($businessId) : ! Tributacao\CoerenciaFiscalDoItem::usaCst($crt);
-        $regime = $simples ? 'SN' : (((string) ($this->buscarConfig($businessId)?->regime ?? '')) === 'lucro_real' ? 'LR' : 'LP');
+        // R-NFE-049: acima do sublimite só o ICMS e o ISS saem do Simples (LC 123/2006, art. 20); o PIS e a COFINS seguem no DAS.
+        $acimaDoSublimite = $crt === 2;
+        $pcSimples = $simples || $acimaDoSublimite;
+        $regime = $pcSimples ? 'SN' : (((string) ($this->buscarConfig($businessId)?->regime ?? '')) === 'lucro_real' ? 'LR' : 'LP');
+        if ($acimaDoSublimite && ! in_array(Tributacao\RegimesQueEmitem::SUBLIMITE, (array) ($t[Tributacao\RegimesQueEmitem::CONFERIDA_PARA] ?? []), true)) {
+            throw $recusa('ninguém conferiu o CST do ICMS desta natureza, e é ele que vale na nota de quem passou do sublimite do Simples. '
+                . 'Abra a natureza em Tributação, confira o CST e salve.');
+        }
 
         // CFOP pelo destino.
         $exterior = strtoupper($ufDestino) === 'EX';
@@ -710,7 +717,7 @@ class MotorTributarioService
         $pc = [];
         foreach (['pis', 'cofins'] as $k) {
             $x = (array) ($t[$k] ?? []);
-            $cst = (string) ($simples ? ($x['cstSN'] ?? '') : ($x['cst'] ?? ''));
+            $cst = (string) ($pcSimples ? ($x['cstSN'] ?? '') : ($x['cst'] ?? ''));
             $tributado = in_array($cst, ['01', '02', '50'], true);
             $aliq = ! $tributado ? 0.0 : match ((string) ($x['origem'] ?? 'regime')) {
                 'fixa'   => (float) ($x['p'] ?? 0) / 100,

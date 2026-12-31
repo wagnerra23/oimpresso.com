@@ -131,7 +131,7 @@ it('UC-FNFE-139 · natureza com base reduzida calcula sobre a base reduzida', fu
     // Venda de imobilizado: 10.000,00 com 80% de redução = base 2.000,00 × 12% = 240,00. Antes saía 1.200,00, sem base.
     $id = NfeOperacaoFiscal::withoutGlobalScopes()->insertGetId(['business_id' => $this->biz, 'slug' => 'tela-nas', 'nome' => 'Venda de imobilizado', 'finalidade' => 1, 'tipo' => 'saida',
         'ativa' => true, 'pede_nota_referenciada' => false, 'cfop' => '5551', 'cfop_interestadual' => '6551', 'padrao' => false, 'created_at' => now(), 'updated_at' => now(),
-        'config_tela' => json_encode(['icms' => ['cst' => '20', 'csosn' => '900', 'origem' => 'fixa', 'p' => 12, 'red' => 80], 'pis' => ['cst' => '49', 'cstSN' => '49'], 'cofins' => ['cst' => '49', 'cstSN' => '49']])]);
+        'config_tela' => json_encode(['icms' => ['cst' => '20', 'csosn' => '900', 'origem' => 'fixa', 'p' => 12, 'red' => 80], 'pis' => ['cst' => '49', 'cstSN' => '49'], 'cofins' => ['cst' => '49', 'cstSN' => '49'], 'conferida_para' => ['SE']])]);
 
     $itens = (new NfeService(\Mockery::mock(CertificadoService::class)))->montarItensNfe(
         linhas: [['sell_line_id' => null, 'product_id' => null, 'cprod' => 'X', 'xprod' => 'VEICULO USADO', 'ncm' => '87038000', 'unidade' => 'UN', 'quantidade' => 1.0, 'valor_unitario' => 10000.0]],

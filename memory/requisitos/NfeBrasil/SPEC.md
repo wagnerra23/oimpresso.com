@@ -979,11 +979,15 @@ Dado uma empresa do Simples acima do sublimite (CRT 2)
 Quando emito a nota
 Então o item leva o CST da tributação cadastrada e o DIFAL do regime normal
 E com só CSOSN a nota sai como antes, com o aviso da conferência da Tributação
+Dado uma natureza salva quando a tela mostrava só o CSOSN
+Quando a empresa ou a loja emite em CRT 2 por ela
+Então a nota é recusada, dizendo para conferir o CST e salvar
+E, conferida, sai com o CST da tela e com o PIS e a COFINS do Simples
 ```
 
 **Contrato:** NT 2025.002, regra NA01-20, exceção 10 · MOC, rejeição 591 (CSOSN só com CRT 1 ou 4) · LC 123/2006, art. 20 (impedida de recolher o ICMS no Simples, a empresa segue as normas das demais).
-**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`) · `Modules/NfeBrasil/Services/Tributacao/CoerenciaFiscalDoItem.php` (`usaCst`).
-**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` (lane `nfebrasil-pest`).
+**Implementação:** `Modules/NfeBrasil/Services/NfeService.php` (`montarItensNfe`) · `Modules/NfeBrasil/Services/Tributacao/CoerenciaFiscalDoItem.php` (`usaCst`) · `Modules/NfeBrasil/Services/Tributacao/RegimesQueEmitem.php`.
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeSimplesOutroEstadoTest.php` · `NfeAcimaDoSublimiteTest.php` · `NaturezaAcimaDoSublimiteTest.php` (lane `nfebrasil-pest`).
 
 ### R-NFE-050 · A nota da cobrança recorrente para outra UF
 
@@ -1045,6 +1049,7 @@ E sem o certificado dela a nota é recusada com o motivo, antes de gastar númer
 E o certificado de outra raiz não entra na loja
 E a filial da mesma raiz segue com o certificado da empresa, e a empresa sem loja emissora não muda
 E a nota de serviço da venda dessa loja é recusada, porque a configuração da NFS-e é uma por empresa
+E repetir o cadastro da loja muda só o que foi informado, e a troca de ambiente com nota sem resposta da SEFAZ é recusada
 ```
 
 **Contrato:** ADR ARQ-0007 (princípios 1, 2, 3, 6 e 7) · ADR 0093.

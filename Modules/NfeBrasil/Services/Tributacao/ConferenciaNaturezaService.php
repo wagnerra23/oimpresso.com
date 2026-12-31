@@ -41,7 +41,7 @@ final class ConferenciaNaturezaService
 
     /**
      * @param  array<string,mixed>  $n  natureza no formato da tela
-     * @param  string  $regime  LP · LR · SN
+     * @param  string  $regime  LP · LR · SN · SE (Simples acima do sublimite: ICMS com CST, PIS e COFINS do Simples)
      * @param  list<string>  $outrasAtivas  nomes das OUTRAS naturezas ativas da empresa
      * @return list<array{nivel:string,secao:string,mensagem:string}>
      */
@@ -53,6 +53,7 @@ final class ConferenciaNaturezaService
         };
 
         $sn = $regime === 'SN';
+        $pcSimples = $sn || $regime === RegimesQueEmitem::SUBLIMITE;
         $entrada = ($n['tipo'] ?? 'S') === 'E';
         $fin = (string) ($n['fin'] ?? '1');
         $ref = (bool) ($n['ref'] ?? false);
@@ -157,7 +158,7 @@ final class ConferenciaNaturezaService
         // PIS e COFINS
         foreach (['pis' => 'PIS', 'cofins' => 'COFINS'] as $k => $rotulo) {
             $x = (array) ($n[$k] ?? []);
-            $c = (string) ($sn ? ($x['cstSN'] ?? '') : ($x['cst'] ?? ''));
+            $c = (string) ($pcSimples ? ($x['cstSN'] ?? '') : ($x['cst'] ?? ''));
             if (! in_array($c, $entrada ? self::CST_PC_ENTRADA : self::CST_PC_SAIDA, true)) {
                 $add(self::ERRO, 'pc', "CST do {$rotulo} {$c} não é de " . ($entrada ? 'entrada (50 a 99)' : 'saída (01 a 49)') . '.');
             }
@@ -174,7 +175,7 @@ final class ConferenciaNaturezaService
         if ($remessa) {
             foreach (['pis', 'cofins'] as $k) {
                 $x = (array) ($n[$k] ?? []);
-                if (in_array((string) ($sn ? ($x['cstSN'] ?? '') : ($x['cst'] ?? '')), ['01', '02'], true)) {
+                if (in_array((string) ($pcSimples ? ($x['cstSN'] ?? '') : ($x['cst'] ?? '')), ['01', '02'], true)) {
                     $add(self::AVISO, 'pc', 'Remessa com PIS/COFINS de receita. Remessa sem venda costuma usar CST 49.');
                     break;
                 }

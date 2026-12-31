@@ -271,8 +271,8 @@ class NfeService
         $crt = $this->crtDaNota($business, []);
         $trocaCfop = $tributo->cfop_do_padrao && self::cfopDaVendaParaFora($tributo->cfop, $ufOrigem, $ufDestino, false, $crt) !== $tributo->cfop;
         $faltaDifal = Tributacao\CoerenciaFiscalDoItem::usaCst($crt) && ! in_array($tributo->cst, ['40', '41'], true);
-        $cstNoLugarDoCsosn = $crt === 2 && $tributo->cst !== null && $tributo->csosn !== null; // R-NFE-049, rejeição 591
-        if ($cstNoLugarDoCsosn || ($ufDestino !== $ufOrigem && ($trocaCfop || $faltaDifal))) {
+        // R-NFE-049: acima do sublimite vale sempre a conta da venda: o CST no lugar do CSOSN (rejeição 591) e a regra marcada para esse regime.
+        if ($crt === 2 || ($ufDestino !== $ufOrigem && ($trocaCfop || $faltaDifal))) {
             $dadosNfe = $this->faturaPelaContaDaVenda($contact, (float) $invoice->valor, $ncmDefault, $motor, $businessId, $ufOrigem, $crt, $dadosNfe) + $dadosNfe;
         }
 
@@ -590,8 +590,7 @@ class NfeService
         $config = DB::table('nfe_business_configs')->where('business_id', $businessId)
             ->first(['regime', 'tributacao_default']);
         if ($crt === null && $config !== null) {
-            $crt = in_array($config->regime, ['lucro_presumido', 'lucro_real'], true) ? 3
-                : (in_array($config->regime, ['simples', 'mei'], true) ? 1 : null);
+            $crt = Tributacao\RegimesQueEmitem::crt($businessId, $config->regime);
         }
         $substituto = (bool) (json_decode((string) ($config->tributacao_default ?? ''), true)['substituto_tributario'] ?? false);
 

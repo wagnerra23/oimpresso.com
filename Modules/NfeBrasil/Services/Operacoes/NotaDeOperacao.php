@@ -141,7 +141,8 @@ final class NotaDeOperacao
         $config = NfeBusinessConfig::where('business_id', $businessId)->first();
         $normal = $emitente['crt'] !== null ? $emitente['crt'] === 3 : in_array($config?->regime, ['lucro_presumido', 'lucro_real'], true);
         // R-NFE-049: acima do sublimite (CRT 2) o ICMS vai com CST; o PIS e a COFINS seguem os do Simples.
-        $usaCst = $normal || $this->nfe->crtDaNota($business, $emitente['emit']) === 2;
+        $crtDaNota = $this->nfe->crtDaNota($business, $emitente['emit']);
+        $usaCst = $normal || $crtDaNota === 2;
         $cfop = $op['cfop'] === null ? null : CatalogoDeOperacoes::cfop($op['cfop'], $op['entrada'], $mesmaUf, $fabricado);
         // As contas da importação e da Zona Franca são da lei, não da natureza cadastrada.
         $natureza = $cfop === null || in_array($chave, ['importacao', 'zona_franca'], true) ? null : NfeOperacaoFiscal::where('business_id', $businessId)->where('ativa', true)->whereNotNull('config_tela')
@@ -152,7 +153,7 @@ final class NotaDeOperacao
             linhas: $linhas, valorNota: $total, frete: 0.0,
             ncmDefault: (string) ($config?->tributacao_default['ncm_default'] ?? $business->ncm_padrao ?? ''),
             motor: $this->motor, businessId: $businessId, ufOrigem: $emitente['uf'], ufDestino: $op['exterior'] ? $emitente['uf'] : $dest['uf'],
-            crtEmitente: $emitente['crt'], operacaoId: $natureza?->id,
+            crtEmitente: $emitente['crt'], operacaoId: $natureza?->id, crtDaNota: $crtDaNota,
         );
         if ($cfop !== null) {
             $itens['dets'] = NfeService::comCfop($itens['dets'], $cfop);
@@ -167,7 +168,7 @@ final class NotaDeOperacao
             $itens = $op['ibs'] ? $itens : self::semIbsCbs($itens, $op['classe']);
         }
         if ($chave === 'importacao') {
-            $itens = OperacaoEspecial::importacao($itens, $this->pedidos($pedido), $extra, $normal, $fabricado);
+            $itens = OperacaoEspecial::importacao($itens, $this->pedidos($pedido), $extra, $usaCst, $fabricado);
         } elseif ($chave === 'zona_franca') {
             $dest['isuf'] = (string) preg_replace('/\D/', '', OperacaoEspecial::obrigatorio($extra, 'suframa', 'a inscrição do cliente na SUFRAMA'));
             if (! in_array(strlen($dest['isuf']), [8, 9], true)) {
