@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
+
+> ℹ️ **`last_run` → 2026-12-31 (G-6).** Entra o UC-JUNICA-99, e o UC-JUNICA-94 ganha o teste da troca de chamado (tela branca no Chrome novo). Os outros UCs não foram reexecutados.
 
 > ℹ️ **2026-12-30 (UC-JUNICA-94).** Chamados e as decisões passadas de quem responde por uma área entram na lista.
 
@@ -1206,6 +1208,16 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 você" quando não há · E com tarefa andando segue "Trabalhando em N tarefas" · E em pausa segue "Em pausa".
 
 **Regressão que defende:** a barra dizia "Sem tarefas agora" ao lado do botão "Tarefas 142" ([W] 2026-12-31).
+
+## UC-JUNICA-99 — O chamado que espera o dono aparece na saudação e no topo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-99 …`)
+
+**Aceite:** Para o dono da plataforma, com a lista de assuntos fechada, a saudação diz "1 chamado espera a sua decisão." (ou
+quantos) com o botão que abre o canal Chamados, e a frase ao lado do nome da Jana diz "Esperando você" · E sem nenhum
+esperando, as duas seguem dizendo "Nada" · E quem não tem o canal nem pergunta ao servidor.
+
+**Regressão que defende:** a Jana dizia "Nada precisa de você agora" com um chamado parado à espera da aprovação; ele só
+aparecia para quem abrisse a lista de conversas (ensaio de 2026-12-31).
 
 ## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
