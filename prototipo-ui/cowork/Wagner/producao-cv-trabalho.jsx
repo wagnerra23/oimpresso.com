@@ -50,7 +50,7 @@ function itens(previa) {
   // Etapa já começada que não ocupa máquina (arte, acabamento de bancada): é de hoje, sem hora marcada.
   D.OS.forEach((o) => { const a = D.atual(o); if (a.estado === "andamento" && !a.maq) out.push({ k: "a" + o.id, tipo: "etapa", dia: D.HOJE, ini: null, resta: Math.max(0, a.prev - a.real), os: o.id, cliente: o.cliente, titulo: a.nome, quem: [a.resp], feito: false }); });
   D.INSTALACOES.forEach((i) => { const h = +i.hora.slice(0, 2) + +i.hora.slice(3) / 60; out.push({ k: i.id, inst: i, tipo: "instalacao", dia: i.dia, ini: h, fim: h + i.dur, os: D.osDe(i.os) ? i.os : null, cliente: i.cliente, titulo: "Instalação", quem: i.equipe, feito: i.estado === "concluída" }); });
-  TF().todas().forEach((t) => out.push({ k: t.id, tar: t, tipo: "tarefa", dia: t.prazo, ini: null, os: t.os, cliente: t.os && D.osDe(t.os) ? D.osDe(t.os).cliente : null, titulo: t.titulo, quem: t.resp ? [t.resp] : [], feito: !!t.feita }));
+  TF().todas().forEach((t) => out.push({ k: t.id, tar: t, tipo: "tarefa", dia: t.prazo, ini: null, os: t.os, cliente: t.os && D.osDe(t.os) ? D.osDe(t.os).cliente : null, titulo: t.titulo, quem: TF().gente(t), feito: !!t.feita }));
   D.OS.forEach((o) => out.push({ k: "p" + o.id, tipo: "entrega", dia: o.prazo, ini: null, os: o.id, cliente: o.cliente, titulo: "Entrega ao cliente", quem: [], feito: false }));
   FERIAS.forEach((f) => { for (let d = f.de; d <= f.ate; d = soma(d, 1)) out.push({ k: "f" + f.pessoa + d, tipo: "ausencia", dia: d, ini: null, titulo: f.pessoa + " de férias", quem: [f.pessoa], feito: false }); });
   return out.sort((a, b) => (a.ini == null ? 99 : a.ini) - (b.ini == null ? 99 : b.ini));
@@ -239,41 +239,98 @@ function MeuDia({ onAbrir, eu, ir }) {
   );
 }
 
-// ── Tarefas ──
+// ── Tarefas ── tudo o que não é etapa de máquina, com ou sem OS (UC-PCV-57, 60, 61). É a mesma tarefa do cadastro que já
+// existe: a lista responde "o que vence antes" ou "o que falta nesta OS", e clicar no nome abre a tarefa ao lado.
+// Quem não coordena vê só as dele: muda a situação e comenta; prazo, pessoas e prioridade ficam com quem coordena.
+const semAcento = (v) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// O Select, o Input e o Textarea do DS descartam o aria-label: o nome vai no grupo em volta.
+const Nome = ({ de, children }) => <span role="group" aria-label={de} className="pcv-tt-g">{children}</span>;
+const Prazo = ({ t, trava }) => { const D = P(); const cls = t.prazo < D.HOJE ? " pcv-late" : ""; const txt = t.prazo === D.HOJE ? "hoje" : D.d2(t.prazo);
+  return trava ? <span className={"pcv-tb-prazo is-fixo" + cls}><span className="mono">{txt}</span></span>
+    : <label className={"pcv-tb-prazo" + cls}><span className="mono" aria-hidden="true">{txt}</span><input type="date" value={t.prazo} aria-label={"Mudar o prazo de " + t.titulo} onClick={(e) => { try { e.target.showPicker(); } catch (_) { /* o campo abre sozinho */ } }} onChange={(e) => TF().adiar(t, e.target.value)} /></label>; };
+
+function LinhaTarefa({ t, eu, pessoas, comOs, abrir, onAbrir, marcar }) {
+  const D = P(); const { Select } = DS(); const o = t.os && D.osDe(t.os); const a = TF().andamento(t); const tarde = TF().depoisDaOs(t); const mais = (t.outros || []).length;
+  return <li>
+    <label className="pcv-tb-ck"><input className="pcv-tf-ck" type="checkbox" checked={!!t.feita} onChange={() => marcar(t)} aria-label={(t.feita ? "Reabrir " : "Concluir ") + t.titulo} /></label>
+    <div className="pcv-tb-tx">
+      <button className={"pcv-tt-nome" + (t.feita ? " pcv-tf-feita" : "")} onClick={() => abrir(t.id)}>{t.titulo}</button>
+      <span className="pcv-tt-sub">{comOs && (o ? <button className="pcv-link" onClick={() => onAbrir(o.id)}><span className="mono">{o.id}</span>&nbsp;· {o.cliente}</button> : <small>Sem OS</small>)}
+        {(a === "fazendo" || a === "parada") && B(TF().ANDA[a])}{!t.feita && t.prio === "urgente" && B(["Urgente", "danger"])}
+        {(t.notas || []).length > 0 && <small>{t.notas.length === 1 ? "1 comentário" : t.notas.length + " comentários"}</small>}</span>
+      {tarde && <small className="pcv-late">Vence depois da data da produção, {D.d2(tarde)}</small>}
+    </div>
+    {t.feita ? <small className="pcv-tb-q">{t.feita.quem} · {t.feita.quando}</small> : <><div className="pcv-tb-q">{eu ? <small>{TF().gente(t).map((p) => (p === eu ? "Você" : p)).join(" e ")}</small> : <><Nome de={"Responsável por " + t.titulo}><Select size="sm" value={t.resp || ""} onChange={(e) => TF().passar(t, e.target.value)} options={pessoas} /></Nome>{mais > 0 && <small>e {t.outros.join(", ")}</small>}</>}</div>
+      <Prazo t={t} trava={!!eu} /></>}
+  </li>;
+}
+
+// A tarefa aberta, ao lado da lista. "Parada" pede o motivo e o guarda como comentário: não existe campo de motivo.
+function FichaTarefa({ t, eu, onClose, onAbrir }) {
+  const D = P(); const { Drawer, Select, Button, Textarea } = DS(); const [txt, setTxt] = useState(""); const [parar, setParar] = useState(false);
+  const o = t.os && D.osDe(t.os); const a = TF().andamento(t); const quem = TF().gente(t); const tarde = TF().depoisDaOs(t); const irmas = o ? TF().todas().filter((x) => x.os === t.os && x !== t) : [];
+  const livres = Object.keys(D.PESSOAS).filter((p) => !quem.includes(p)); const nada = !txt.trim();
+  const enviar = () => { if (parar) { TF().andar(t, "parada"); TF().comentar(t, "Parou: " + txt.trim()); } else TF().comentar(t, txt.trim()); setTxt(""); setParar(false); };
+  return <Drawer open width={560} onClose={onClose} title={t.titulo} subtitle={t.id + (o ? " · " + o.id + " · " + o.cliente : " · sem OS")}>
+    <div className="pcv-tt">
+      <div className="pcv-tt-anda" role="group" aria-label="Situação">{Object.entries(TF().ANDA).map(([k, [nome]]) => <button key={k} aria-pressed={parar ? k === "parada" : a === k} onClick={() => { if (k === "parada" && a !== "parada") return setParar(true); setParar(false); TF().andar(t, k); }}>{nome}</button>)}</div>
+      {parar && <div className="pcv-tt-parar"><Textarea label="Por que parou?" rows={2} value={txt} placeholder="Ex.: o cliente só libera a entrada na sexta" onChange={(e) => setTxt(e.target.value)} />
+        <div className="pcv-bar"><Button size="sm" onClick={() => { setParar(false); setTxt(""); }}>Cancelar</Button><Button size="sm" variant="primary" disabled={nada} onClick={enviar}>Marcar como parada</Button></div></div>}
+      <dl className="pcv-tt-dl">
+        <dt>Prazo</dt><dd><Prazo t={t} trava={!!eu} />{tarde && <small className="pcv-late">Vence depois da data da produção, {D.d2(tarde)}</small>}</dd>
+        <dt>Quem faz</dt><dd className="pcv-tt-quem">{quem.map((p) => <span key={p} className="pcv-chip">{p === eu ? "Você" : p}{!eu && <button aria-label={"Tirar " + p} onClick={() => TF().tirarPessoa(t, p)}>×</button>}</span>)}{!quem.length && <small>Ninguém ainda</small>}
+          {!eu && <Nome de="Pôr mais alguém"><Select size="sm" value="" onChange={(e) => e.target.value && TF().somarPessoa(t, e.target.value)} options={[{ value: "", label: quem.length ? "Pôr mais alguém" : "Escolher quem faz" }, ...livres.map((p) => ({ value: p, label: p + " · " + D.PESSOAS[p] }))]} /></Nome>}</dd>
+        <dt>Prioridade</dt><dd>{eu ? TF().PRIO[t.prio || "media"] : <Nome de="Prioridade"><Select size="sm" value={t.prio || "media"} onChange={(e) => TF().priorizar(t, e.target.value)} options={Object.entries(TF().PRIO).map(([value, label]) => ({ value, label }))} /></Nome>}</dd>
+        {o && <><dt>OS</dt><dd><button className="pcv-link" onClick={() => { onClose(); onAbrir(o.id); }}><span className="mono">{o.id}</span>&nbsp;· {o.cliente}</button><small>Produção termina {TF().PRAZO_PRODUCAO[o.id] ? D.d2(TF().PRAZO_PRODUCAO[o.id]) : "sem data"} · cliente espera {D.d2(o.prazo)}{irmas.length ? " · mais " + (irmas.length === 1 ? "1 tarefa" : irmas.length + " tarefas") + " nesta OS" : ""}</small></dd></>}
+        {t.desc && <><dt>Descrição</dt><dd>{t.desc}</dd></>}
+      </dl>
+      <section aria-label="Comentários"><h3>Comentários</h3>
+        {(t.notas || []).length ? <ul className="pcv-tt-notas">{t.notas.map((n, i) => <li key={i}><small><b>{n.quem}</b> · {n.quando}</small><p>{n.texto}</p></li>)}</ul> : <p className="pcv-help">Nenhum comentário.</p>}
+        {!parar && <><Nome de="Escrever um comentário"><Textarea rows={2} value={txt} placeholder="Escreva para quem está na tarefa" onChange={(e) => setTxt(e.target.value)} /></Nome><div className="pcv-bar"><Button size="sm" disabled={nada} onClick={enviar}>Comentar</Button></div></>}
+      </section>
+    </div>
+  </Drawer>;
+}
+
 function Tarefas({ onAbrir, quem: filtro, setQuem, eu }) {
   const quem = eu || filtro;
   const D = P(); const { Segmented, Select, Input, Button, EmptyState } = DS();
   if (window.PcvEventos) window.PcvEventos.useEventos();
-  const [so, setSo] = useState("todas"); const [nova, setNova] = useState(null);
-  const passa = (t, s) => (s === "os" ? !!t.os : s === "avulsas" ? !t.os : true);
-  const base = TF().todas().filter((t) => !quem || t.resp === quem); const lst = base.filter((t) => passa(t, so)).sort((a, b) => a.prazo.localeCompare(b.prazo));
-  const ab = lst.filter((t) => !t.feita);
-  const grupos = [["Atrasadas", ab.filter((t) => t.prazo < D.HOJE)], ["Para hoje", ab.filter((t) => t.prazo === D.HOJE)], ["Próximas", ab.filter((t) => t.prazo > D.HOJE)], ["Concluídas", lst.filter((t) => t.feita)]].filter((g) => g[1].length);
+  const [por, setPor] = useState("prazo"); const [q, setQ] = useState(""); const [nova, setNova] = useState(null); const [aberta, setAberta] = useState(null); const [ok, setOk] = useState(null); const [feitas, setFeitas] = useState(false);
+  const acha = (t) => { const o = t.os && D.osDe(t.os); return semAcento([t.id, t.titulo, t.os, o && o.cliente].filter(Boolean).join(" ")).includes(semAcento(q.trim())); };
+  const lst = TF().todas().filter((t) => (!quem || TF().gente(t).includes(quem)) && acha(t)).sort((a, b) => a.prazo.localeCompare(b.prazo) || TF().PESO[a.prio || "media"] - TF().PESO[b.prio || "media"]);
+  const ab = lst.filter((t) => !t.feita); const prontas = lst.filter((t) => t.feita);
+  const porOs = () => { const ids = [...new Set(ab.map((t) => t.os).filter(Boolean))].sort((a, b) => D.osDe(a).prazo.localeCompare(D.osDe(b).prazo));
+    return ids.map((id) => { const o = D.osDe(id); const all = TF().todas().filter((t) => t.os === id); return { k: id, os: o, l: ab.filter((t) => t.os === id), nota: all.filter((t) => t.feita).length + " de " + all.length + " concluídas · cliente espera " + D.d2(o.prazo) }; }).concat({ k: "Sem OS", l: ab.filter((t) => !t.os) }); };
+  const grupos = (por === "os" ? porOs() : [["Atrasadas", (t) => t.prazo < D.HOJE], ["Para hoje", (t) => t.prazo === D.HOJE], ["Próximas", (t) => t.prazo > D.HOJE]].map(([k, f]) => ({ k, l: ab.filter(f), late: k === "Atrasadas" }))).filter((g) => g.l.length);
   const pessoas = [{ value: "", label: "Sem responsável" }, ...Object.keys(D.PESSOAS).map((p) => ({ value: p, label: p + " · " + D.PESSOAS[p] }))];
-  const criar = () => { TF().criar({ os: nova.os || null, titulo: nova.titulo.trim(), resp: nova.resp || null, prazo: nova.prazo }); setNova(null); setSo("todas"); setQuem(""); };
+  const criar = () => { TF().criar({ os: nova.os || null, titulo: nova.titulo.trim(), resp: eu || nova.resp || null, prazo: nova.prazo }); setNova(null); setQ(""); if (!eu) setQuem(""); };
+  const marcar = (t) => { if (t.feita) { TF().reabrir(t); setOk(null); } else { TF().concluir(t); setOk(t); } };
+  const tarefa = aberta && TF().todas().find((t) => t.id === aberta); const orfas = eu ? TF().todas().filter((t) => !t.resp && !t.feita) : [];
+  const linha = (t, comOs) => <LinhaTarefa key={t.id} t={t} eu={eu} pessoas={pessoas} comOs={comOs} abrir={setAberta} onAbrir={onAbrir} marcar={marcar} />;
   return (
     <div className="pcv-body">
       <div className="pcv-bar">
-        {Segmented && <Segmented size="sm" value={so} onChange={setSo} options={[["todas", "Todas"], ["os", "De uma OS"], ["avulsas", "Sem OS"]].map(([value, label]) => ({ value, label, count: base.filter((t) => !t.feita && passa(t, value)).length }))} />}
-        {Select && !eu && <div className="pcv-filtro-r"><Select aria-label="Responsável" value={quem} onChange={(e) => setQuem(e.target.value)} options={[{ value: "", label: "Qualquer responsável" }, ...pessoas.slice(1)]} /></div>}
+        {Segmented && <Segmented size="sm" value={por} onChange={setPor} options={[{ value: "prazo", label: "Por prazo" }, { value: "os", label: "Por OS" }]} />}
+        <div className="pcv-tt-busca" role="group" aria-label="Buscar tarefa"><Input size="sm" type="search" placeholder="Buscar tarefa, OS ou cliente" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        {Select && !eu && <div className="pcv-filtro-r" role="group" aria-label="Responsável"><Select value={quem} onChange={(e) => setQuem(e.target.value)} options={[{ value: "", label: "Qualquer responsável" }, ...pessoas.slice(1)]} /></div>}
         {!nova && <span className="pcv-dir"><Button size="sm" variant={eu ? "primary" : undefined} onClick={() => setNova({ titulo: "", os: "", resp: quem, prazo: D.HOJE })}>Nova tarefa</Button></span>}
       </div>
       {nova && <form className="pcv-tb-nova" aria-label="Nova tarefa" onSubmit={(e) => { e.preventDefault(); if (nova.titulo.trim().length > 2 && nova.prazo) criar(); }}>
         <Input label="O que precisa ser feito" value={nova.titulo} placeholder="Ex.: separar as chapas" onChange={(e) => setNova({ ...nova, titulo: e.target.value })} />
-        <Select label="OS (se for de uma)" value={nova.os} onChange={(e) => setNova({ ...nova, os: e.target.value })} options={[{ value: "", label: "Nenhuma: tarefa avulsa" }, ...D.OS.map((o) => ({ value: o.id, label: o.id + " · " + o.cliente }))]} />
+        <Select label="OS (se for de uma)" value={nova.os} onChange={(e) => setNova({ ...nova, os: e.target.value })} options={[{ value: "", label: "Nenhuma" }, ...D.OS.map((o) => ({ value: o.id, label: o.id + " · " + o.cliente }))]} />
         {!eu && <Select label="Responsável" value={nova.resp} onChange={(e) => setNova({ ...nova, resp: e.target.value })} options={pessoas} />}
         <Input label="Prazo" type="date" value={nova.prazo} onChange={(e) => setNova({ ...nova, prazo: e.target.value })} />
         <div className="pcv-bar"><Button type="button" onClick={() => setNova(null)}>Cancelar</Button><Button type="submit" variant="primary" disabled={nova.titulo.trim().length < 3 || !nova.prazo}>Criar tarefa</Button></div>
       </form>}
-      {eu && TF().todas().some((t) => !t.resp && !t.feita) && <section className="pcv-tb-sem" aria-label="Tarefas sem responsável"><h2>Sem responsável</h2><ul>{TF().todas().filter((t) => !t.resp && !t.feita).map((t) => <li key={t.id}><div><b>{t.titulo}</b><small>prazo {D.d2(t.prazo)}</small></div><Button size="sm" onClick={() => TF().passar(t, eu)}>Eu faço</Button></li>)}</ul></section>}
-      {!grupos.length && EmptyState && <EmptyState variant="first" title="Nenhuma tarefa aqui" description={quem ? quem + " não tem tarefa com esse filtro." : "Crie uma tarefa solta ou ligada a uma OS."} />}
-      {grupos.map(([g, l]) => <section key={g} className="pcv-tb-gr" aria-label={g}><h2 className={g === "Atrasadas" ? "pcv-late" : ""}>{g} <b>{l.length}</b></h2>
-        <ul>{l.map((t) => { const o = t.os && D.osDe(t.os); return <li key={t.id}>
-          <label className="pcv-tb-ck"><input className="pcv-tf-ck" type="checkbox" checked={!!t.feita} onChange={() => (t.feita ? TF().reabrir(t) : TF().concluir(t))} aria-label={(t.feita ? "Reabrir " : "Concluir ") + t.titulo} /></label>
-          <div className="pcv-tb-tx"><b className={t.feita ? "pcv-tf-feita" : ""}>{t.titulo}</b>{o ? <button className="pcv-link" onClick={() => onAbrir(o.id)}><span className="mono">{o.id}</span>&nbsp;· {o.cliente}</button> : <small>Tarefa avulsa</small>}</div>
-          {t.feita ? <small className="pcv-tb-q">{t.feita.quem} · {t.feita.quando}</small> : <><div className="pcv-tb-q">{eu ? <small>Você</small> : <Select size="sm" aria-label={"Responsável por " + t.titulo} value={t.resp || ""} onChange={(e) => TF().passar(t, e.target.value)} options={pessoas} />}</div>
-            <label className={"pcv-tb-prazo" + (t.prazo < D.HOJE ? " pcv-late" : "")}><span className="mono" aria-hidden="true">{t.prazo === D.HOJE ? "hoje" : D.d2(t.prazo)}</span><input type="date" value={t.prazo} aria-label={"Mudar o prazo de " + t.titulo} onClick={(e) => { try { e.target.showPicker(); } catch (_) { /* o campo abre sozinho */ } }} onChange={(e) => TF().adiar(t, e.target.value)} /></label></>}
-        </li>; })}</ul></section>)}
+      {orfas.length > 0 && <section className="pcv-tb-sem" aria-label="Tarefas sem responsável"><h2>Sem responsável <b>{orfas.length}</b></h2><ul>{orfas.map((t) => <li key={t.id}><div><b>{t.titulo}</b><small>prazo {D.d2(t.prazo)}</small></div><Button size="sm" onClick={() => TF().passar(t, eu)}>Eu faço</Button></li>)}</ul></section>}
+      {!grupos.length && EmptyState && <EmptyState variant={q || quem ? "no-results" : "first"} title={q ? "Nada com \"" + q.trim() + "\"" : "Nenhuma tarefa em aberto"} description={q ? "Busque pelo nome da tarefa, pelo número da OS ou pelo cliente." : eu ? "Você não tem tarefa para fazer agora." : quem ? quem + " não tem tarefa em aberto." : "Crie uma tarefa solta ou ligada a uma OS."} />}
+      {grupos.map((g) => <section key={g.k} className="pcv-tb-gr" aria-label={g.k}>
+        <h2 className={g.late ? "pcv-late" : ""}>{g.os ? <button className="pcv-link" onClick={() => onAbrir(g.k)}><span className="mono">{g.k}</span>&nbsp;· {g.os.cliente}</button> : g.k} <b>{g.nota || g.l.length}</b></h2>
+        <ul>{g.l.map((t) => linha(t, por !== "os"))}</ul></section>)}
+      {prontas.length > 0 && <section className="pcv-tb-gr" aria-label="Concluídas"><h2><button className="pcv-link" aria-expanded={feitas} onClick={() => setFeitas(!feitas)}>{feitas ? "Esconder" : "Mostrar"} concluídas</button> <b>{prontas.length}</b></h2>{feitas && <ul>{prontas.map((t) => linha(t, true))}</ul>}</section>}
+      {tarefa && <FichaTarefa key={tarefa.id} t={tarefa} eu={eu} onClose={() => setAberta(null)} onAbrir={onAbrir} />}
+      {ok && ok.feita && <div className="pcv-toast" role="status">Tarefa concluída: {ok.titulo}<button className="pcv-link" onClick={() => { TF().reabrir(ok); setOk(null); }}>Desfazer</button><button className="pcv-link" onClick={() => setOk(null)}>Fechar</button></div>}
     </div>
   );
 }
