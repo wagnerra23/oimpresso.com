@@ -1406,7 +1406,7 @@ JavaScript nem violação de acessibilidade.
 - **Teste:** `tests/Browser/Financeiro/TituloAoLadoBrowserTest.php` (step advisory "E2E de render · título ao lado"
   em `visual-regression.yml`), it("UC-FUNI-18 · …").
 - **Âncora:** `Modules/Financeiro/Services/Jana/TituloAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
-- **Status: ⬜** — medição na primeira rodada do CI.
+- **Status: 🧪** — passou em 2026-12-31, lido no log do job (run 52974119214).
 
 ## UC-FUNI-19 · Título a pagar aberto ao lado da conversa `[should]`
 **Dado** um título a pagar da empresa
