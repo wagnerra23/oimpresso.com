@@ -41,6 +41,11 @@ function nomeTitDerrubar(): void
     }
 }
 
+function nomeTitRs(float $v): string
+{
+    return 'R$ '.number_format($v, 2, ',', '.');
+}
+
 /** Os títulos do cliente 101 (empresa 98): [id => [numero, observação, vencimento, valor]]. */
 function nomeTitGravar(array $titulos, int $biz = 98, int $cliente = 101): void
 {
@@ -143,9 +148,9 @@ it('UC-MOTOR-546 · a cobrança diz "Mensalidade de julho", pelo mês da observa
     expect($p['mensagem'])->toBe(
         "Olá, Ana! Aqui é da Gráfica Noventa e Oito.\n\n"
         ."Constam em aberto as mensalidades abaixo:\n"
-        ."- Mensalidade de julho, vencida em 10/08/2026: R$ 350,10\n"
-        ."- Mensalidade de agosto, vencida em 10/09/2026: R$ 350,20\n\n"
-        ."Total em aberto: R$ 700,30.\n\n"
+        ."- Mensalidade de julho, vencida em 10/08/2026: ".nomeTitRs(350.10)."\n"
+        ."- Mensalidade de agosto, vencida em 10/09/2026: ".nomeTitRs(350.20)."\n\n"
+        ."Total em aberto: ".nomeTitRs(700.30).".\n\n"
         .'Se já pagou, por favor desconsidere esta mensagem.'
     )
         // A soma por dois caminhos: a do sistema e a do banco.
@@ -161,9 +166,9 @@ it('UC-MOTOR-546 · mensalidade e título comum juntos: cada um com o seu nome, 
 
     expect(nomeTitPreparar([1, 2])['mensagem'])
         ->toContain('Constam em aberto os valores abaixo:')
-        ->toContain('- Mensalidade de julho, vencida em 10/08/2026: R$ 350,00')
-        ->toContain('- Título R-20, vencido em 10/09/2026: R$ 150,00')
-        ->toContain('Total em aberto: R$ 500,00.');
+        ->toContain('- Mensalidade de julho, vencida em 10/08/2026: '.nomeTitRs(350.00))
+        ->toContain('- Título R-20, vencido em 10/09/2026: '.nomeTitRs(150.00))
+        ->toContain('Total em aberto: '.nomeTitRs(500.00).'.');
 });
 
 it('UC-MOTOR-546 · o ano aparece quando não é o do vencimento, e a virada do ano não muda o texto aprovado', function () {
@@ -173,7 +178,7 @@ it('UC-MOTOR-546 · o ano aparece quando não é o do vencimento, e a virada do 
     $depois = nomeTitPreparar([1]);
 
     expect($antes['mensagem'])->toContain('Consta em aberto a mensalidade abaixo:')
-        ->toContain('- Mensalidade de dezembro de 2025, vencida em 10/01/2026: R$ 350,00')
+        ->toContain('- Mensalidade de dezembro de 2025, vencida em 10/01/2026: '.nomeTitRs(350.00))
         ->and($depois['hash'])->toBe($antes['hash']);
 });
 
@@ -184,8 +189,8 @@ it('UC-MOTOR-546 · duas mensalidades do mesmo mês levam o número, para o clie
     ]);
 
     expect(nomeTitPreparar([1, 2])['mensagem'])
-        ->toContain('- Mensalidade de julho (título 12-1M-7), vencida em 10/08/2026: R$ 350,00')
-        ->toContain('- Mensalidade de julho (título 34-1M-7), vencida em 10/08/2026: R$ 90,00');
+        ->toContain('- Mensalidade de julho (título 12-1M-7), vencida em 10/08/2026: '.nomeTitRs(350.00))
+        ->toContain('- Mensalidade de julho (título 34-1M-7), vencida em 10/08/2026: '.nomeTitRs(90.00));
 });
 
 it('UC-MOTOR-546 · mês só em número não é confiável: diz "Mensalidade" e o vencimento, sem inventar o mês', function () {
@@ -196,9 +201,9 @@ it('UC-MOTOR-546 · mês só em número não é confiável: diz "Mensalidade" e 
     $p = nomeTitPreparar([1, 2]);
 
     expect($p['mensagem'])->toContain('Constam em aberto as mensalidades abaixo:')
-        ->toContain('- Mensalidade, vencida em 10/07/2026: R$ 350,00')
-        ->toContain('- Mensalidade, vencida em 10/08/2026: R$ 350,00')
-        ->toContain('Total em aberto: R$ 700,00.')
+        ->toContain('- Mensalidade, vencida em 10/07/2026: '.nomeTitRs(350.00))
+        ->toContain('- Mensalidade, vencida em 10/08/2026: '.nomeTitRs(350.00))
+        ->toContain('Total em aberto: '.nomeTitRs(700.00).'.')
         ->not->toContain('RB-AUTO')->not->toContain('julho')
         ->and(array_column($p['campos']['titulos'], 'nome_no_link'))
         ->toBe(['Mensalidade com vencimento em 10/07/2026', 'Mensalidade com vencimento em 10/08/2026']);
@@ -209,7 +214,7 @@ it('UC-MOTOR-546 · o lembrete antes do vencimento usa o mesmo nome', function (
 
     expect(nomeTitPreparar([1], 'lembrar_antes_vencimento')['mensagem'])
         ->toContain('Passando para lembrar que a mensalidade abaixo vence em breve:')
-        ->toContain('- Mensalidade de novembro, vence em 16/12/2026: R$ 350,00');
+        ->toContain('- Mensalidade de novembro, vence em 16/12/2026: '.nomeTitRs(350.00));
 });
 
 it('UC-MOTOR-546 · [T0] título de outra empresa não entra na mensagem nem na soma', function () {
@@ -217,7 +222,7 @@ it('UC-MOTOR-546 · [T0] título de outra empresa não entra na mensagem nem na 
     nomeTitGravar([9 => ['77-1M-6', 'MENSALIDADE REFERENTE AO MÊS DE 77-1/JUN/2026', '2026-07-10', 999.00]], 99, 201);
 
     expect(nomeTitPreparar([1, 9])['mensagem'])->not->toContain('junho')->not->toContain('999,00')
-        ->toContain('Total em aberto: R$ 350,00.');
+        ->toContain('Total em aberto: '.nomeTitRs(350.00).'.');
 });
 
 it('UC-MOTOR-547 · sem mensalidade, a mensagem é a mesma de antes, letra por letra', function () {
@@ -228,8 +233,8 @@ it('UC-MOTOR-547 · sem mensalidade, a mensagem é a mesma de antes, letra por l
 
     // Quem não cobra mensalidade não vê mudança, e o texto já aprovado continua valendo (mesmo hash).
     $antes = "Olá, Ana! Aqui é da Gráfica Noventa e Oito.\n\nConstam em aberto os títulos abaixo:\n"
-        ."- Título R-10, vencido em 10/08/2026: R$ 100,00\n- Título R-11, vencido em 10/09/2026: R$ 50,00\n\n"
-        ."Total em aberto: R$ 150,00.\n\nSe já pagou, por favor desconsidere esta mensagem.";
+        ."- Título R-10, vencido em 10/08/2026: ".nomeTitRs(100.00)."\n- Título R-11, vencido em 10/09/2026: ".nomeTitRs(50.00)."\n\n"
+        ."Total em aberto: ".nomeTitRs(150.00).".\n\nSe já pagou, por favor desconsidere esta mensagem.";
     $p = nomeTitPreparar([1, 2]);
 
     expect($p['mensagem'])->toBe($antes)
