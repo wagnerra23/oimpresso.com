@@ -755,6 +755,23 @@ it('NFC-e sem resposta não vira autorizada com a chave da NF-e de mesmo número
         ->and(substr((string) $nfce->chave_44, 20, 2))->not->toBe('55');
 });
 
+it('UC-FNFE-145 · retransmitir com o cliente sem CPF ou CNPJ é recusado, e a nota antiga continua na venda', function () {
+    qafConfigurarVenda($this);
+    $tx = qafVenda($this, 60, now()->toDateTimeString());
+    DB::table('contacts')->where('id', DB::table('transactions')->where('id', $tx)->value('contact_id'))->update(['tax_number' => null, 'cpf_cnpj' => null, 'is_default' => 0]);
+    $antiga = qafNfe($this->biz, ['modelo' => '55', 'status' => 'rejeitada', 'cstat' => '232', 'transaction_id' => $tx, 'metadata' => null]);
+    $tools = Mockery::mock(Tools::class);
+    $tools->shouldNotReceive('sefazEnviaLote');
+
+    expect(fn () => qafEmissor($tools)->retransmitir($this->biz, $antiga->id))->toThrow(RuntimeException::class, 'sem CPF/CNPJ');
+
+    $antiga->refresh();
+    expect($antiga->status)->toBe('rejeitada')
+        ->and((int) $antiga->transaction_id)->toBe($tx)
+        ->and($antiga->metadata['original_transaction_id'] ?? null)->toBeNull()
+        ->and(NfeEmissao::where('business_id', $this->biz)->where('transaction_id', $tx)->count())->toBe(1);
+});
+
 // ── Só venda fechada vira nota ─────────────────────────────────────────────────────────────────
 
 it('venda que não está fechada não emite nota pelo botão', function (string $status, ?string $subStatus) {

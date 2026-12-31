@@ -2200,6 +2200,9 @@ class NfeService
         if ($emissao->status === 'erro_envio' && $this->confirmarEnvio($emissao) === 'registrada') {
             return $emissao->refresh();
         }
+        // Também antes de soltar a antiga: sem o documento do cliente a nova não sai, e a venda ficaria sem nota nenhuma.
+        // Depois da consulta acima, porque a nota que a SEFAZ já tem não depende do cadastro de hoje.
+        ClienteDaNfe::exigir($tx, $modelo);
 
         $statusOriginal = $emissao->status;
         $cstatOriginal = $emissao->cstat;
