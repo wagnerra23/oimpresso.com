@@ -2665,7 +2665,7 @@
   .cockpit:has([data-contract='acoes-do-relatorio']) :is(.sb, .topbar, .main > [data-clarity-unmask]) { display: none; }
   .cockpit:has([data-contract='acoes-do-relatorio']),
   .cockpit:has([data-contract='acoes-do-relatorio']) .main,
-  .cockpit:has([data-contract='acoes-do-relatorio']) .main-body { display: block !important; height: auto; overflow: visible; } /* o menu novo põe `display` no próprio elemento */
+  .cockpit:has([data-contract='acoes-do-relatorio']) .main-body { display: block; height: auto; overflow: visible; }
   .cockpit:has([data-contract='acoes-do-relatorio']),
   .cockpit:has([data-contract='acoes-do-relatorio']) :is(.main, .main-body, .main-body *) { background: none; --text: black; color: black; box-shadow: none; }
   .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='tabela'] { overflow: visible; } .cockpit:has([data-contract='acoes-do-relatorio']) [data-contract='header'] > * > div { padding-top: 0; min-height: 0; }

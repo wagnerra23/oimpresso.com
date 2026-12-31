@@ -28,7 +28,8 @@ const borda =
 /** `arquivo`: a tela tem Exportar CSV, que traz a lista inteira. */
 export function Paginacao({ info, irPara, arquivo = true }: { info: PaginacaoInfo; irPara: (pagina: number) => void; arquivo?: boolean }) {
   if (info.ultima <= 1) {
-    return <p className="text-xs text-muted-foreground">{info.total} {info.total === 1 ? 'registro' : 'registros'}</p>;
+    // Na folha a lista está inteira: contar as linhas só abriria outra folha para uma frase.
+    return <p className="text-xs text-muted-foreground print:hidden">{info.total} {info.total === 1 ? 'registro' : 'registros'}</p>;
   }
 
   const ir = (p: number) => {
@@ -58,40 +59,42 @@ export function Paginacao({ info, irPara, arquivo = true }: { info: PaginacaoInf
       <p data-contract="parte-da-lista" className="hidden text-[9pt] font-semibold print:block">
         {de !== null && ate !== null ? `Parte da lista: registros ${de} a ${ate} de ${info.total}` : `Parte da lista: página ${info.atual} de ${info.ultima}`}, a página que estava aberta.{arquivo ? ' A lista inteira sai em Exportar CSV.' : ''}
       </p>
-      <nav aria-label="Paginação" className="flex min-w-0 flex-wrap items-center justify-end gap-2 print:hidden">
-        <div className="flex flex-wrap items-center gap-1">
-          {extremo('esquerda', 'Anterior', info.atual <= 1, info.atual - 1)}
-          {paginasVisiveis(info.atual, info.ultima).map((p, i) =>
-            p === '…' ? (
-              <span key={`r${i}`} className="select-none px-1 text-[var(--text-mute)]">…</span>
+      <Inline asChild wrap justify="end" gap={2} className="min-w-0 print:hidden">
+        <nav aria-label="Paginação">
+          <Inline wrap gap={1}>
+            {extremo('esquerda', 'Anterior', info.atual <= 1, info.atual - 1)}
+            {paginasVisiveis(info.atual, info.ultima).map((p, i) =>
+              p === '…' ? (
+                <span key={`r${i}`} className="select-none px-1 text-[var(--text-mute)]">…</span>
+              ) : (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => ir(p)}
+                  aria-current={p === info.atual ? 'page' : undefined}
+                  className={
+                    p === info.atual
+                      ? `${borda} min-w-7 border-transparent bg-[var(--accent)] px-2 font-semibold tabular-nums text-[var(--accent-fg)]`
+                      : `${borda} min-w-7 border-[var(--border)] bg-transparent px-2 tabular-nums text-[var(--text-dim)] transition-colors hover:bg-[var(--bg-2)] hover:text-[var(--text)]`
+                  }
+                >
+                  {p}
+                </button>
+              ),
+            )}
+            {extremo('direita', 'Próximo', info.atual >= info.ultima, info.atual + 1)}
+          </Inline>
+          <span aria-live="polite" className="ml-1 border-l border-[var(--border)] pl-3 text-[11.5px] leading-none whitespace-nowrap tabular-nums max-[23.75rem]:border-l-0 max-[23.75rem]:pl-0 text-[var(--text-mute)]">
+            {de !== null && ate !== null ? (
+              <>
+                <b className="font-semibold text-[var(--text-dim)]">{de}–{ate}</b> de {info.total}
+              </>
             ) : (
-              <button
-                key={p}
-                type="button"
-                onClick={() => ir(p)}
-                aria-current={p === info.atual ? 'page' : undefined}
-                className={
-                  p === info.atual
-                    ? `${borda} min-w-7 border-transparent bg-[var(--accent)] px-2 font-semibold tabular-nums text-[var(--accent-fg)]`
-                    : `${borda} min-w-7 border-[var(--border)] bg-transparent px-2 tabular-nums text-[var(--text-dim)] transition-colors hover:bg-[var(--bg-2)] hover:text-[var(--text)]`
-                }
-              >
-                {p}
-              </button>
-            ),
-          )}
-          {extremo('direita', 'Próximo', info.atual >= info.ultima, info.atual + 1)}
-        </div>
-        <span aria-live="polite" className="ml-1 border-l border-[var(--border)] pl-3 text-[11.5px] leading-none whitespace-nowrap tabular-nums max-[23.75rem]:border-l-0 max-[23.75rem]:pl-0 text-[var(--text-mute)]">
-          {de !== null && ate !== null ? (
-            <>
-              <b className="font-semibold text-[var(--text-dim)]">{de}–{ate}</b> de {info.total}
-            </>
-          ) : (
-            <>Página {info.atual} de {info.ultima} · {info.total} registros</>
-          )}
-        </span>
-      </nav>
+              <>Página {info.atual} de {info.ultima} · {info.total} registros</>
+            )}
+          </span>
+        </nav>
+      </Inline>
     </Inline>
   );
 }

@@ -5,7 +5,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { ContagemDoCaixa, type Contagem } from './_components/ContagemDoCaixa';
@@ -136,7 +136,7 @@ function FechamentoCaixaIndex({ caixa, contagem, fechar_url, historico_url, moed
 
         {contagem ? <ContagemDoCaixa contagem={contagem} esperado={c.esperado} cartoes={c.cartoes} cheques={c.cheques} dinheiro={dinheiro} /> : null}
 
-        <div data-contract="tabela" className="grid items-start gap-4 lg:grid-cols-2 print:grid-cols-2">
+        <Grid data-contract="tabela" gap={4} className="items-start lg:grid-cols-2 print:grid-cols-2">
           <Quadro titulo="Dinheiro na gaveta" contrato="gaveta">
             <table className="w-full text-[12.5px]">
               <tbody>
@@ -228,7 +228,7 @@ function FechamentoCaixaIndex({ caixa, contagem, fechar_url, historico_url, moed
             {caixa.tipos_de_servico && caixa.tipos_de_servico.length > 0
               ? <Quadro titulo="Por tipo de serviço" contrato="tipos-de-servico">{itens(caixa.tipos_de_servico, 'Tipo', false, false)}</Quadro> : null}
           </Stack>
-        </div>
+        </Grid>
 
         <Quadro titulo="Produtos vendidos" contrato="produtos">
           {caixa.produtos.length === 0

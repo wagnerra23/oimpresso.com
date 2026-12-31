@@ -5,7 +5,7 @@ import { router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Textarea } from '@/Components/ui/textarea';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR, parseDecimalPtBR } from '@/Lib/numberPtBR';
 import { CampoFiltro } from '../../_shared/CampoFiltro';
 import { textoDaDiferenca } from './diferenca';
@@ -70,7 +70,7 @@ export function ContagemDoCaixa({ contagem, esperado, cartoes, cheques, dinheiro
         {contagem.cedulas.length > 0 ? (
           <Stack gap={2}>
             <h2 className="text-[13px] font-semibold">Conte as cédulas e moedas</h2>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+            <Grid cols={2} gap={null} className="gap-x-3 gap-y-2 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
               {contagem.cedulas.map(v => (
                 <Inline key={v} gap={2} align="center">
                   <label htmlFor={`fc-nota-${v}`} className="w-[4.5rem] shrink-0 text-right font-mono text-xs whitespace-nowrap tabular-nums">{dinheiro(Number(v))}</label>
@@ -78,7 +78,7 @@ export function ContagemDoCaixa({ contagem, esperado, cartoes, cheques, dinheiro
                   <div className="min-w-0 max-w-28 flex-1"><Input id={`fc-nota-${v}`} type="number" min={0} step={1} inputMode="numeric" value={quantas[v] ?? ''} onChange={e => contar(v, e.target.value)} /></div>
                 </Inline>
               ))}
-            </div>
+            </Grid>
           </Stack>
         ) : null}
 
