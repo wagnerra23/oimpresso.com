@@ -30,7 +30,7 @@ use Modules\Forja\Entities\McpActor;
  *
  * ── O QUE VEIO DE CADA UMA ──────────────────────────────────────────────────
  *   da NATIVA      : filtros (status/priority/owner/epic/cycle/sprint/q/sort),
- *                    KPIs, memoização por (escopo, filtros), teto de 500
+ *                    KPIs, memoização por (escopo, filtros), teto da lista
  *   do COCKPIT     : a projeção `forja_*` (tipo/fase/papel/onda) sobre custom_fields
  *   do TEAM-MCP    : o escopo SEM recorte de projeto — todas as tasks do time
  *
@@ -45,8 +45,11 @@ use Modules\Forja\Entities\McpActor;
  */
 class TrabalhoService
 {
-    /** Teto da lista — herdado da nativa, que já operava com ele. */
-    private const LIMIT = 500;
+    /**
+     * Teto da lista. Era 500, herdado da nativa; com 735 tarefas abertas ele escondia 174 "A fazer" e
+     * todas as bloqueadas (medido em produção em 2026-12-31).
+     */
+    public const LIMIT = 1000;
 
     /**
      * Memoização por filtros — POR INSTÂNCIA, nunca `static`.
@@ -62,7 +65,7 @@ class TrabalhoService
      * uma vez e defere duas props reusa a mesma instância, que é o caso do
      * controller.
      *
-     * @var array<string,array{tasks: Collection<int,array<string,mixed>>, kpis: array<string,int>}>
+     * @var array<string,array{pool: Collection<int,array<string,mixed>>, status: array<string,string>, tasks: Collection<int,array<string,mixed>>, kpis: array<string,int>}>
      */
     private array $cache = [];
 
@@ -157,7 +160,7 @@ class TrabalhoService
      * mesmo truque do `BacklogController::buildTasksAndKpis`.
      *
      * @param  array<string,mixed>  $filtros
-     * @return array{tasks: Collection<int,array<string,mixed>>, kpis: array<string,int>}
+     * @return array{pool: Collection<int,array<string,mixed>>, status: array<string,string>, tasks: Collection<int,array<string,mixed>>, kpis: array<string,int>}
      */
     public function build(array $filtros): array
     {
@@ -187,13 +190,13 @@ class TrabalhoService
                 ->when($filtros['cycle']    ?? null, fn ($qq, $v) => $qq->where('cycle_id', $v))
                 ->when($filtros['sprint']   ?? null, fn ($qq, $v) => $qq->where('sprint', $v));
 
-            // Mesma semântica da nativa: 'all' mostra tudo; sem filtro, esconde
-            // cancelled (ruído); com filtro, respeita o pedido.
+            // Sem filtro, só o que está aberto: "o que tem para fazer?". A busca acha também a concluída
+            // (o chamado fechado leva a ela), e 'all' mostra até a cancelada.
             $status = $filtros['status'] ?? null;
             if ($status && $status !== 'all') {
                 $q->where('status', $status);
             } elseif ($status !== 'all') {
-                $q->whereNotIn('status', ['cancelled']);
+                $q->whereNotIn('status', trim((string) ($filtros['q'] ?? '')) === '' ? McpTask::CLOSED_STATUSES : ['cancelled']);
             }
 
             $busca = trim((string) ($filtros['q'] ?? ''));
@@ -208,23 +211,77 @@ class TrabalhoService
                 });
             }
 
-            $todas = clone $q;
             $this->aplicarOrdem($q, (string) ($filtros['sort'] ?? 'rank'));
 
-            $linhas = $q->limit(self::LIMIT)->get();
-            // Com a lista cortada, os números vêm de TODAS as tarefas do filtro, só com as colunas que
-            // eles leem. Sem corte, a mesma consulta serve aos dois (UC-TRAB-04, UC-TRAB-20).
-            $contadas = $linhas->count() < self::LIMIT
-                ? $linhas
-                : $todas->get(['id', 'task_id', 'status', 'priority', 'owner', 'due_date', 'blocked_by']);
-            $status = McpTask::statusMapFor($contadas->pluck('blocked_by')->flatten()->all());
+            // TODAS as tarefas do filtro, na ordem, só com o que os números e o recorte leem. A linha
+            // inteira só é lida para as que vão à tela, em `montar()`.
+            $leves = $q->get(['id', 'task_id', 'status', 'priority', 'owner', 'due_date', 'blocked_by', 'custom_fields']);
+            $status = McpTask::statusMapFor($leves->pluck('blocked_by')->flatten()->all());
+            $pool = $leves->toBase()->map(fn (McpTask $t): array => $this->situacao($t, $status) + [
+                'id' => (int) $t->id,
+                'forja_papel' => is_array($t->custom_fields) ? ($t->custom_fields['forja_papel'] ?? null) : null,
+            ]);
+            $tasks = $this->montar($pool, $status);
 
             return [
-                'tasks' => $linhas->map(fn (McpTask $t): array => $this->serialize($t, $status)),
-                'kpis'  => ['mostradas' => $linhas->count()]
-                    + $this->kpis($contadas->map(fn (McpTask $t): array => $this->situacao($t, $status))),
+                'pool'   => $pool,
+                'status' => $status,
+                'tasks'  => $tasks,
+                'kpis'   => ['mostradas' => $tasks->count()] + $this->kpis($pool),
             ];
         });
+    }
+
+    /**
+     * O que a tela mostra: o recorte do cartão e do papel sobre TODAS as tarefas, e só depois o corte.
+     *
+     * Recortar as já cortadas escondia tarefa: o cartão dizia 53 paradas e o clique trazia 24 (UC-TRAB-23).
+     *
+     * @param  array<string,mixed>  $filtros
+     * @return array{tasks: Collection<int,array<string,mixed>>, encontradas: int}
+     */
+    public function lista(array $filtros): array
+    {
+        $r = $this->build($filtros);
+        $recorte = $this->filtrar($r['pool'], $filtros);
+
+        return [
+            'tasks'       => $recorte->count() === $r['pool']->count() ? $r['tasks'] : $this->montar($recorte, $r['status']),
+            'encontradas' => $recorte->count(),
+        ];
+    }
+
+    /**
+     * Os números do topo (sempre do conjunto inteiro) e quantas o recorte achou e a tela mostra.
+     *
+     * @param  array<string,mixed>  $filtros
+     * @return array<string,int>
+     */
+    public function numeros(array $filtros): array
+    {
+        $achadas = $this->lista($filtros)['encontradas'];
+
+        return ['encontradas' => $achadas, 'mostradas' => min($achadas, self::LIMIT)] + $this->build($filtros)['kpis'];
+    }
+
+    /**
+     * Corta no teto e lê a linha inteira das que ficaram, na mesma ordem. Quem sai primeiro é a fila (a
+     * fazer, backlog) e o que terminou: o que está em curso ou bloqueado não some do Quadro (UC-TRAB-24).
+     *
+     * @param  Collection<int,array<string,mixed>>  $pool
+     * @param  array<string,string>  $status
+     * @return Collection<int,array<string,mixed>>
+     */
+    private function montar(Collection $pool, array $status): Collection
+    {
+        if ($pool->count() > self::LIMIT) {
+            [$fila, $emCurso] = $pool->partition(fn (array $t): bool => in_array($t['status'], ['todo', 'backlog', ...McpTask::CLOSED_STATUSES], true));
+            $pool = $emCurso->union($fila)->take(self::LIMIT)->sortKeys();
+        }
+        $linhas = McpTask::query()->whereIn('id', $pool->pluck('id')->all())->get()->keyBy('id');
+
+        return $pool->map(fn (array $t): ?McpTask => $linhas->get($t['id']))->filter()->values()
+            ->map(fn (McpTask $t): array => $this->serialize($t, $status));
     }
 
     /**
@@ -235,9 +292,7 @@ class TrabalhoService
      * o cartão diz o tamanho do problema, o clique mostra quais são). Se isto
      * virasse `where` na query, clicar "P0" zeraria "Fazendo" e "Bloqueadas".
      *
-     * ⚠️ Recorta DEPOIS do teto de 500 de {@see self::LIMIT}. Com o pool cheio, o
-     * resultado é o recorte das 500 primeiras da ordem pedida, não das 500
-     * primeiras que casam — mesmo teto que a tela já tinha, agora declarado.
+     * Quem chama passa o conjunto inteiro e corta depois: ver {@see self::lista}.
      *
      * @param  Collection<int,array<string,mixed>>  $tasks
      * @param  array<string,mixed>  $filtros

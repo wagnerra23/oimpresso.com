@@ -40,6 +40,8 @@ export interface Chamado {
   /** De quem se espera a próxima palavra: `pessoa` ainda não respondeu, `equipe` já pode ler. */
   vez: 'pessoa' | 'equipe' | null;
   quem_faz: string | null;
+  /** A tarefa saiu da fila: alguém já está nela. */
+  comecou: boolean;
   espera_decisao: boolean;
   historico: Movimento[];
 }
@@ -66,7 +68,9 @@ export const fimDe = (c: Chamado) =>
 export function andamento(c: Chamado): string {
   if (c.espera_decisao) return 'Espera a decisão na Jana';
   if (!c.quem_faz) return 'Esperando alguém da equipe pegar';
-  return c.quem_faz === 'claude' ? 'O Claude está resolvendo' : `${c.quem_faz} está resolvendo`;
+  const claude = c.quem_faz === 'claude';
+  if (!c.comecou) return `Na fila ${claude ? 'do Claude' : `de ${c.quem_faz}`}`;
+  return `${claude ? 'O Claude' : c.quem_faz} está resolvendo`;
 }
 
 export const textoDoMovimento = (m: Movimento) =>

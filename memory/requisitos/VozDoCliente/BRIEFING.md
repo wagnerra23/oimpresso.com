@@ -41,7 +41,7 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 | Quem relatou recebe resposta, responde pergunta e diz "Ainda não resolveu", em "Meus chamados" | entregue (2026-12-22, UC-VOZ-26 a 29) |
 | Fotos e número do pedido no relato; repetidos recebem a mesma resposta | entregue (2026-12-22, UC-VOZ-30 a 32) |
 | O dono decide no canal Chamados da Jana | entregue (2026-12-22, UC-VOZ-36 e 39) |
-| Claude pegar chamados sozinho | não ligado: espera o ok do [W] |
+| Claude pegar chamados sozinho | liberado pelo [W] em 2026-12-31: agendamento na máquina dele pega só o que foi marcado para o Claude, abre PR e para na decisão. Ao aceitar, o padrão é a equipe, e a tela diz "Na fila" até alguém começar (UC-VOZ-21) |
 | Botão "Reclamar ou sugerir" para todo usuário logado, sem pacote nem permissão | entregue (2026-12-11, ADR 0495 onda 1, US-VOZDOCLIENTE-005) |
 | Contrato `AbrirChamado`: única porta de escrita do chamado, empresa explícita | entregue (2026-12-11, US-VOZDOCLIENTE-004); WhatsApp e formulário passam a usar na onda 2 |
 | Roteamento ao módulo dono | não construído |

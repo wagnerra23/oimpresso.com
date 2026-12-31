@@ -2,7 +2,7 @@
 id: requisitos-voz-do-cliente-spec
 module: VozDoCliente
 version: "1.0"
-last_updated: "2026-12-22"
+last_updated: "2026-12-31"
 anchor_format: "v1"
 status: ativo
 owner: wagner
@@ -84,12 +84,12 @@ entregues pela existência deste módulo:
 
 ### US-VOZDOCLIENTE-001 · Botão "Relatar" nas telas do app (porta de entrada da caixa)
 
-> owner: maiara · sprint: 2026-W42 · priority: p1 · estimate: 6h · status: todo · type: story
+> owner: maiara · sprint: 2026-W42 · priority: p1 · estimate: 6h · status: done · type: story
 > blocked_by: —
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/VozDoCliente/Http/Controllers/SinalController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php`
 
-- **Entregue por outro caminho:** o botão "Reclamar ou sugerir" já está no shell para todos (US-VOZDOCLIENTE-005, UC-SHELL-05 a 08), sem o pacote citado abaixo. Falta só o smoke em produção para fechar esta US.
+- **Entregue por outro caminho:** o botão "Reclamar ou sugerir" já está no shell para todos (US-VOZDOCLIENTE-005, UC-SHELL-05 a 08), sem o pacote citado abaixo. Conferido em produção em 2026-12-31: chamado aberto pela tela na biz=1 aparece em Chamados.
 - Quando a US foi escrita, a caixa ficava vazia porque o usuário não tem por onde relatar (é o "botão global de relato no shell" da lista acima).
 - Botão no shell (AppShellV2), postando no canal autenticado que já existe; aparece só onde o pacote `vozdocliente_module` estiver habilitado.
 - Janela planejada (cronograma de 2026-10-14): 15 → 21/out/2026.
@@ -97,10 +97,10 @@ entregues pela existência deste módulo:
 
 ### US-VOZDOCLIENTE-002 · Habilitar o VozDoCliente na biz=1 por 7 dias
 
-> owner: wagner · sprint: 2026-W43 · priority: p1 · estimate: 1h · status: todo · type: story
+> owner: wagner · sprint: 2026-W43 · priority: p1 · estimate: 1h · status: done · type: story
 > blocked_by: US-VOZDOCLIENTE-001
 
-**Implementado em:** _pendente_ — é fase de liberação; o comando `vozdocliente:habilitar` já existe.
+**Implementado em:** `Modules/VozDoCliente/Http/Controllers/SinalController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php` — fase de liberação; desde a ADR 0495 abrir chamado não depende de pacote. Conferido em produção em 2026-12-31: relato real da biz=1 na Caixa.
 
 - Janela planejada: 22 → 29/out/2026.
 - Habilitar com `php artisan vozdocliente:habilitar` (mesmo efeito da UI do pacote) para a biz=1.
@@ -120,14 +120,14 @@ entregues pela existência deste módulo:
 
 ### US-VOZDOCLIENTE-004 · O chamado: entidade única e contrato `AbrirChamado`
 
-> owner: — · priority: p1 · estimate: 4h · status: doing · type: story
+> owner: — · priority: p1 · estimate: 4h · status: done · type: story
 > origem: [ADR 0495](../../decisions/0495-chamado-de-suporte-com-ia.md) (proposta) — onda 1
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/VozDoCliente/Services/AbrirChamado.php` · `Modules/VozDoCliente/Database/Migrations/2026_12_22_180000_add_conversa_to_voz_sinais_table.php` · `tests/Feature/VozDoCliente/ConversaContratoTest.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php`
 
-> Fatia entregue (código em `Modules/VozDoCliente/Services/AbrirChamado.php` e `SinalController::store`, teste
+> Entregue (código em `Modules/VozDoCliente/Services/AbrirChamado.php` e `SinalController::store`, teste
 > `tests/Feature/VozDoCliente/ReclamarContratoTest.php` UC-VOZ-17): o chamado é o registro de `voz_sinais` e o contrato `AbrirChamado` é a única porta de escrita.
-> Falta o histórico de respostas (entra com a IA, US-VOZDOCLIENTE-007).
+> O histórico de respostas entrou com a conversa do chamado em 2026-12-22 (UC-VOZ-27 e UC-VOZ-29).
 
 1. Tabela do chamado no `VozDoCliente` com `business_id` (Tier 0), quem abriu, canal de entrada, texto literal, tela de origem, situação e histórico de respostas.
 2. Contrato `AbrirChamado` que outro módulo chama para abrir chamado; nenhum outro módulo escreve na tabela, e o `VozDoCliente` não lê tabela de outro módulo.
@@ -135,14 +135,14 @@ entregues pela existência deste módulo:
 
 ### US-VOZDOCLIENTE-005 · Botão para todos, chamado para a nossa fila de suporte
 
-> owner: — · priority: p1 · estimate: 3h · status: doing · type: story
+> owner: — · priority: p1 · estimate: 3h · status: done · type: story
 > blocked_by: US-VOZDOCLIENTE-004
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/VozDoCliente/Http/Requests/StoreSinalRequest.php` · `Modules/VozDoCliente/Http/Controllers/MeusChamadosController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php` · `tests/Feature/VozDoCliente/ConversaContratoTest.php`
 
-> Fatia entregue (código em `HandleInertiaRequests::vozDoClienteAtivo` e `StoreSinalRequest::authorize`, teste
+> Entregue (código em `HandleInertiaRequests::vozDoClienteAtivo` e `StoreSinalRequest::authorize`, teste
 > `ReclamarContratoTest` UC-SHELL-05/08): critério 1 (botão para todos, sem pacote nem permissão). Do critério 2, o superadmin já vê a
-> caixa de todas as empresas (#12238); falta a empresa cliente ver os próprios chamados.
+> caixa de todas as empresas (#12238); quem relatou vê os seus e as respostas em "Meus chamados" (UC-VOZ-26), e quem tria vê os da empresa (UC-VOZ-15).
 
 1. O botão "Reclamar ou sugerir" aparece para todo usuário de toda empresa, sem pacote; abrir chamado não é cobrado.
 2. A empresa cliente vê os próprios chamados e as respostas; a fila humana é a equipe de suporte (superadmin e a capacidade da ADR 0305), vendo todas as empresas.
@@ -189,7 +189,7 @@ entregues pela existência deste módulo:
 **Implementado em:** _pendente_
 
 > Entregue: critérios 1 a 6 (`Modules/VozDoCliente/Services/TriarChamado.php`, `MeusChamadosController`,
-> `DecisaoController`, `DataController::abasDaEquipe`; testes UC-VOZ-21 a 40, UC-FORJA-03, 20 e 21). Falta o 7.
+> `DecisaoController`, `DataController::abasDaEquipe`; testes UC-VOZ-21 a 40, UC-FORJA-03, 20 e 21). O 7 teve o ok do [W] em 2026-12-31 e roda por agendamento na máquina dele; falta conferir a primeira rodada.
 > Critérios 1, 2, 5 e 6 reescritos pela [ADR 0509](../../decisions/0509-chamados-equipe-manutencao-tres-assuntos-emenda-0507.md).
 
 1. Chamados tem só o que os clientes relataram: Entrada, Em andamento e Concluídos. Equipe e Manutenção são itens próprios.
@@ -198,7 +198,7 @@ entregues pela existência deste módulo:
 4. O relato, o nome e a empresa não vão para a tarefa; ninguém age em chamado de outra empresa.
 5. Quem relatou recebe a resposta no sistema, responde pergunta e pode dizer que ainda não resolveu.
 6. O dono aprova, pede ajuste ou recusa no canal Chamados da Jana.
-7. O Claude pega chamados sozinho. Só liga com o ok do [W].
+7. O Claude pega chamados sozinho. Só pega o que foi marcado para ele, abre PR e para na decisão do [W].
 
 ## Referências
 

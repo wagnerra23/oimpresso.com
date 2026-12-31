@@ -286,6 +286,11 @@ Status: 🧪 (`tests/js/forja-um-topo-so.test.tsx`; a lista por pessoa em `Forja
 Tela de trabalho mostra o título Equipe e as abas Lista, Quadro, Planejamento e Entregas, com a sua acesa; trocar de aba leva o filtro. O que espera decisão aparece no botão `Aprovar (n)`, e zero não aparece. Saúde, MCP, integrador, acesso ao MCP e sessões mostram o próprio nome e as abas de Manutenção.
 **Pronto quando:** cada tela acende a aba certa, e tela técnica não mostra as abas da Equipe.
 
+## UC-FORJA-22 — As abas não se repetem quando a barra do alto já as mostra
+Status: 🧪 (`tests/js/forja-um-topo-so.test.tsx`.)
+Com filtro ou busca, a faixa de abas aparecia de novo embaixo do título: o endereço com o filtro não era reconhecido como o da barra.
+**Pronto quando:** com a barra do alto mostrando as abas da Equipe, a tela não desenha outra faixa, com ou sem filtro; sem a barra, a faixa da tela continua.
+
 ## Dívida SALDADA — o Pest das rotas estava quebrado E mudo (resolvido em #4887)
 
 Registro do que era, porque a lição não é o conserto — é **como um teste fica anos parecendo cobertura sem nunca ter executado**.

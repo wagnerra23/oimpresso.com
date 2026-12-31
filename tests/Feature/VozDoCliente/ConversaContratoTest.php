@@ -256,6 +256,12 @@ test('UC-VOZ-33 aceitar com o módulo certo corrige o chamado e a tarefa, e elog
     expect($tarefa->module)->toBe('Produção');
     expect($tarefa->owner)->toBe('claude');
 
+    // UC-VOZ-21: marcado para o Claude ainda é fila; só "Fazendo" diz que começou.
+    $naTela = fn (): array => collect(convLista($this, '?situacao=triaged')['sinais']['itens'])->firstWhere('id', $id);
+    expect($naTela())->toMatchArray(['quem_faz' => 'claude', 'comecou' => false]);
+    app(TaskCrudService::class)->update("CHAM-{$id}", ['status' => 'doing'], 'claude');
+    expect($naTela())->toMatchArray(['quem_faz' => 'claude', 'comecou' => true]);
+
     $elogio = convRelatar($this, ['tipo' => 'elogio', 'texto' => 'A agenda ficou ótima.', 'severidade' => null]);
     convAgir($this, $elogio, 'aceitar', ['titulo' => 'Agradecer a mensagem']);
     expect(convLinha($elogio)->status)->toBe('pending');
