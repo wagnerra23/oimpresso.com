@@ -129,6 +129,9 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVFAT-05 | Outra empresa não fatura a OS, e o produto de outra empresa não serve | must `[T0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
 | UC-CVFAT-06 | OS não concluída, produto ausente ou com estoque: nada é criado | must | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
 | UC-CVFAT-07 | Soma que não bate com o total aceito recusa, sem recalcular nada | must `[V0]` | US-COMVIS-008 · BRIEFING B1 · decisão [W] 2026-12-06 | `OsViraVendaContratoTest` | 🧪 |
+| UC-CVFAT-08 | A mesma OS faturada em três telas juntas vira uma venda só | must `[V0]` | US-COMVIS-008 | `FaturaPorEntregaAoMesmoTempoTest` | 🧪 |
+| UC-CVFAT-09 | Entrega e OS inteira faturadas juntas somam o total aceito | must `[V0]` | US-COMVIS-008 | `FaturaPorEntregaAoMesmoTempoTest` | 🧪 |
+| UC-CVFAT-10 | O contador muda no meio do faturamento e sai uma venda só | must `[V0]` | US-COMVIS-008 | `FaturaPorEntregaAoMesmoTempoTest` | 🧪 |
 | UC-CVFATP-01 | Preparar o faturamento cria os dois produtos sem estoque, sem preço, NCM/CFOP vazios e natureza pendente | must | US-COMVIS-008 · D-NATUREZA [W] 2026-10-06 · BRIEFING "Antes de ligar o faturamento" | `PrepararFaturamentoContratoTest` | 🧪 |
 | UC-CVFATP-02 | Rodar de novo não duplica nem altera; a outra empresa não recebe nada | must `[T0]` | US-COMVIS-008 · ADR 0093 | `PrepararFaturamentoContratoTest` | 🧪 |
 | UC-CVFATP-03 | Produto existente que controla estoque é apontado e não é mexido; empresa inválida falha | must | US-COMVIS-008 · OsViraVenda (recusa produto com estoque) | `PrepararFaturamentoContratoTest` | 🧪 |
@@ -968,6 +971,27 @@ Status: 🧪
 **Dado** as linhas montadas a partir dos valores gravados no orçamento **Quando** linhas + frete −
 desconto diferem do total aceito em qualquer centavo **Então** a venda não nasce; e faturar não muda
 nenhum valor do orçamento.
+
+Status: 🧪
+
+## UC-CVFAT-08 · A mesma OS faturada em três telas juntas vira uma venda só · `must` `[V0]`
+
+**Dado** uma OS concluída de 710,00 **Quando** três pessoas faturam no mesmo instante **Então** existe uma venda de 710,00 e as três recebem a mesma.
+Teste: `FaturaPorEntregaAoMesmoTempoTest`.
+
+Status: 🧪
+
+## UC-CVFAT-09 · Entrega e OS inteira faturadas juntas somam o total aceito · `must` `[V0]`
+
+**Dado** uma OS de 710,00 com entrega registrada **Quando** uma pessoa fatura a entrega e outra a OS no mesmo instante **Então** a soma cobrada é 710,00, em qualquer ordem.
+Teste: `FaturaPorEntregaAoMesmoTempoTest`.
+
+Status: 🧪
+
+## UC-CVFAT-10 · O contador muda no meio do faturamento e sai uma venda só · `must` `[V0]`
+
+**Dado** o MariaDB da produção, que recusa a linha mudada depois da leitura (erro 1020) **Quando** outra tela mexe no contador de vendas no meio do faturamento **Então** o sistema tenta de novo e nasce uma venda, com o total aceito.
+Teste: `FaturaPorEntregaAoMesmoTempoTest`.
 
 Status: 🧪
 
