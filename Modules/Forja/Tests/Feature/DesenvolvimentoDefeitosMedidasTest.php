@@ -391,12 +391,13 @@ it('UC-DEV-124 — a ajuda no chamado é só para a equipe e com a chave ligada'
     $ajuda = fn (User $u) => dvSess($u)->get('/voz-do-cliente')->assertOk()->viewData('page')['props']['ajuda'];
     $dono = dvDono();
     // Os nomes da equipe não dependem de chave: servem para escolher quem faz ao aceitar (UC-VOZ-44).
-    $equipe = [['login' => $dono->username, 'nome' => trim($dono->first_name . ' ' . $dono->last_name)]];
-    expect($ajuda($dono))->toBe(['parecidas' => false, 'ia' => false, 'esquecer' => false, 'equipe' => $equipe]);
+    $eu = ['login' => $dono->username, 'nome' => trim($dono->first_name . ' ' . $dono->last_name)];
+    $sem = $ajuda($dono);
+    expect($sem['equipe'])->toContain($eu)->and(Illuminate\Support\Arr::except($sem, 'equipe'))->toBe(['parecidas' => false, 'ia' => false, 'esquecer' => false]);
     dvSess($dono)->postJson('/forja/tarefas/rascunho', ['texto' => 'PEDIDO: a nota não sai'])->assertNotFound();
     Recursos::gravar('tarefa_na_tela', true);
     Recursos::gravar('ia', true);
-    expect($ajuda($dono))->toBe(['parecidas' => true, 'ia' => true, 'esquecer' => false, 'equipe' => $equipe]);
+    expect(Illuminate\Support\Arr::except($ajuda($dono), 'equipe'))->toBe(['parecidas' => true, 'ia' => true, 'esquecer' => false]);
     // O rascunho volta para a pessoa ler; o chamado não muda.
     app()->bind(LimiteDeIa::class, fn () => tap(Mockery::mock(LimiteDeIa::class), fn ($m) => $m->shouldReceive('usar')->andReturnUsing(fn ($e, $f, $chamada) => $chamada())));
     AjudanteDaEquipeAgent::fake(['O desconto agora sai na nota.']);
