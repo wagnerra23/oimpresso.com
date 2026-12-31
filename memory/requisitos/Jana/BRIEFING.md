@@ -42,6 +42,8 @@ Atualização manual em 2026-12-30 (faixa do alto): com o menu por ramo, Memóri
 
 Atualização manual em 2026-12-31: na tela única, a frase ao lado do nome da Jana diz "Esperando você" ou "Nada esperando você" quando ela não tem nada andando (UC-JUNICA-98), e os botões Todas e Arquivadas não encolhem mais com a lista cheia (UC-JCHAT-20).
 
+Atualização manual em 2026-12-31: o lembrete de orçamento, o contato com o cliente parado e o aviso de atraso seguem o tom que o dono escolheu para o cliente, como a cobrança (UC-MOTOR-548). No dia do prazo, o aviso diz que o pedido vai atrasar, não que já atrasou (UC-MOTOR-549).
+
 Atualização manual em 2026-12-31 (Painel): os números do Painel passaram para a Visão geral (US-DASH-007) e a tela saiu, por decisão do [W]. `/ia`, com ou sem `?classico=1`, leva à tela única (UC-JUNICA-99). As metas ficam ao lado da conversa, e as ações sugeridas, em `/ia/acoes`.
 
 ## Proveniência (destilado de)

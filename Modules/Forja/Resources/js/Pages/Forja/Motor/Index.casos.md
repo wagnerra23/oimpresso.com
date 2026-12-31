@@ -402,6 +402,18 @@ Status: 🧪 (`MotorEnvioTest.php`)
 Tom formal ("Olá, Ana Souza.") e amigável ("Oi, Ana! Tudo bem?") mudam a saudação, a abertura e o fecho; os valores são os mesmos. Sem regra de tom, o texto é o de sempre.
 Status: 🧪 (`MotorEnvioTest.php`)
 
+## UC-MOTOR-548 · Orçamento parado, cliente parado e aviso de atraso seguem o tom do cliente
+O tom que o dono escolheu para o cliente (formal, amigável ou o padrão) vale também para o lembrete de orçamento, o contato com o cliente que parou de comprar e o aviso de atraso, como já valia na cobrança. Mudam a saudação e as frases; valor, número e datas são os mesmos. A escolha de uma empresa não muda a mensagem de outra.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-549 · No dia do prazo, a mensagem diz que vai atrasar
+Dado um pedido que vence hoje, o aviso ao cliente diz "vai atrasar" e o prazo que é; só depois do prazo diz "está atrasado". A nova previsão segue a mesma regra de dias úteis.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-550 · O cliente não vê o id interno do orçamento
+Orçamento da venda sem número aparece ao cliente como "o seu orçamento", com o valor; com número, o número aparece.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
 ## UC-MOTOR-122 · Regra de envio do dono dentro dos limites manda sem perguntar
 Com o envio ligado e a regra ativa (valor máximo por título, cliente com 3 ou mais títulos pagos), a proposta que cabe nos limites é aprovada pela regra (`aprovador = regra:<id>`, hash do texto exato) e o executor manda esse texto.
 Status: 🧪 (`MotorEnvioTest.php`)
