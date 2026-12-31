@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Contrato: resources/js/Pages/Fiscal/Nfe.casos.md (UC-FNFE-152).
+// Contrato: resources/js/Pages/Fiscal/Nfe.casos.md (UC-FNFE-152 e 153).
 
 use App\Transaction;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -159,3 +159,40 @@ it('UC-FNFE-152 · o botão Emitir numa venda com nota recusada também só solt
     'sem certificado' => [fn () => null, 'não tem certificado', null],
     'cidade da empresa que não é do estado' => [fn ($t) => DB::table('business_locations')->where('business_id', $t->biz)->update(['state' => 'SP']), 'A cidade da empresa', '+1 year'],
 ]);
+
+it('UC-FNFE-153 · na tela Fiscal, o Retransmitir recusado diz o mesmo motivo e o mesmo botão do Emitir', function (Closure $quebrar, ?string $certificado, string $texto, string $botao) {
+    $quebrar($this);
+    $antiga = ($this->antiga)()->refresh();
+    app()->instance(NfeService::class, ($this->emissor)($certificado === null ? null : now()->modify($certificado)));
+    $this->actingAs($this->usuarioComPermissoes(['direct_sell.view', 'sell.view', 'fiscal.access', 'fiscal.nfe.view', 'fiscal.nfe.acoes', 'nfebrasil.emit.manage']))
+        ->withSession(['business.id' => $this->biz, 'user.business_id' => $this->biz]);
+
+    $doEmitir = $this->postJson("/nfe-brasil/transactions/{$this->venda}/emitir", ['modelo' => '55'])->assertStatus(422)->json();
+    $this->from('/fiscal/nfe')->post("/fiscal/acoes/nfe/{$antiga->id}/retransmitir")->assertRedirect('/fiscal/nfe')->assertSessionMissing('error');
+    $recusa = session('recusa_da_nota');
+    expect($recusa)->toBe(['message' => $doEmitir['message'], 'acao' => $doEmitir['acao']])
+        ->and($recusa['message'])->toContain($texto)->and($recusa['acao']['label'])->toBe($botao);
+    ($this->nadaMudou)($antiga);
+
+    // Chega à página uma vez só.
+    $ler = fn () => $this->get('/fiscal/nfe')->assertOk()->viewData('page')['props']['flash']['recusa_da_nota'];
+    expect($ler())->toBe($recusa)->and($ler())->toBeNull();
+})->with([
+    'sem o NCM padrão' => [function ($t) {
+        DB::table('nfe_business_configs')->where('business_id', $t->biz)->update(['tributacao_default' => json_encode(['cfop' => '5102', 'csosn' => '102'])]);
+        DB::table('business')->where('id', $t->biz)->update(['ncm_padrao' => null]);
+    }, '+1 year', 'NCM', 'Escolher NCM padrão'],
+    'cliente sem CPF' => [fn ($t) => DB::table('contacts')->where('id', $t->cliente)->update(['tax_number' => null]), '+1 year', 'sem CPF ou CNPJ', 'Abrir o cadastro do cliente'],
+    'sem certificado' => [fn () => null, null, 'sem certificado digital', 'Enviar o certificado'],
+    'venda zerada' => [fn ($t) => DB::table('transactions')->where('id', $t->venda)->update(['final_total' => 0]), '+1 year', 'total zerado', 'Abrir a venda'],
+]);
+
+it('UC-FNFE-153 · erro que ninguém previu oferece avisar a equipe, e o texto técnico não vira a frase da tela', function () {
+    $antiga = ($this->antiga)();
+    $svc = Mockery::mock(NfeService::class);
+    $svc->shouldReceive('retransmitir')->andThrow(new RuntimeException('SQLSTATE[HY000] em /var/www/x.php'));
+    app()->instance(NfeService::class, $svc);
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view', 'fiscal.nfe.acoes']))->withSession(['business.id' => $this->biz, 'user.business_id' => $this->biz])
+        ->from('/fiscal/nfe')->post("/fiscal/acoes/nfe/{$antiga->id}/retransmitir")->assertRedirect('/fiscal/nfe');
+    expect(session('recusa_da_nota.message'))->not->toContain('SQLSTATE')->and(session('recusa_da_nota.acao.url'))->toBeNull()->and(session('recusa_da_nota.acao.avisar'))->toContain('SQLSTATE');
+});

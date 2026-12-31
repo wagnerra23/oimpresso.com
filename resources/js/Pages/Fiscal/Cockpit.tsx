@@ -18,7 +18,7 @@ import { Head, router } from '@inertiajs/react';
 import {
   Archive, RefreshCw, Scale,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import AlertasFiscais, { type AlertaFiscal } from './_components/AlertasFiscais';
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -38,6 +38,8 @@ import { useDensidadeFiscal } from './_lib/densidade-fiscal';
 import { type MapaProcedencia } from './_lib/procedencia';
 import { Inline } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import RecusaDoRetransmitir from './_components/RecusaDoRetransmitir';
+import { recusaDaVisita, type Recusa } from './_lib/recusa-da-nota';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
@@ -241,6 +243,8 @@ export default function Cockpit({
 }: CockpitProps) {
   const goto = (path: string) => router.visit(path);
   const { pedir, dialogo } = useConfirmarAcao();
+  const [recusada, setRecusada] = useState<{ titulo: string; recusa: Recusa } | null>(null);
+  const fecharRecusada = useCallback(() => setRecusada(null), []);
 
   // Filtros locais (PR seguinte: sync via URL + server-side filter).
   const [search, setSearch] = useState('');
@@ -757,7 +761,14 @@ export default function Cockpit({
                                         titulo: `Retransmitir a ${n.tipo} ${n.num} à SEFAZ?`,
                                         descricao: 'A nota é enviada de novo. Se a rejeição foi por cadastro (cliente, produto ou tributação), corrija antes — senão ela volta rejeitada.',
                                         rotuloConfirmar: 'Retransmitir',
-                                        onConfirmar: () => router.post(url, {}, { preserveScroll: true }),
+                                        onConfirmar: () => router.post(url, {}, {
+                                          preserveScroll: true,
+                                          preserveState: true,
+                                          onSuccess: (pagina) => {
+                                            const recusa = recusaDaVisita(pagina);
+                                            if (recusa) setRecusada({ titulo: `Retransmitir ${n.tipo} ${n.num}`, recusa });
+                                          },
+                                        }),
                                       });
                                     }}
                                   >↻</button>
@@ -855,6 +866,7 @@ export default function Cockpit({
         onClose={() => setContabilOpen(false)}
       />
       {dialogo}
+      {recusada && <RecusaDoRetransmitir {...recusada} onFechar={fecharRecusada} />}
     </>
   );
 }
