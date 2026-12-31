@@ -3,7 +3,7 @@
  return [
      'supplier' => 'Fornecedor',
      'ref_no' => 'Número de referência',
-     'business_location' => 'Localização da empresa',
+     'business_location' => 'Loja',
      'purchases' => 'Compras',
      'add_payment' => 'Adicionar pagamento',
      'edit_payment' => 'Editar pagamento',
@@ -17,7 +17,7 @@
      'no_records_found' => 'Nenhum arquivo encontrado',
      'payment_due' => 'Data do pagamento',
      'purchase_total' => 'Compra total',
-     'location' => 'Localização',
+     'location' => 'Loja',
      'payment_note' => 'Nota de pagamento',
      'all_purchases' => 'Todas as compras',
      'purchase_status' => 'Status de compra',

@@ -37,7 +37,7 @@
      'others' => 'Outros',
      'all' => 'Todos',
      'top_trending_products' => 'Principais produtos de tendências',
-     'all_locations' => 'Todos os locais',
+     'all_locations' => 'Todas as lojas',
      'stock_adjustment_report' => 'relatório de ajuste de estoque',
      'total_stock_adjustment' => 'Ajuste total de estoque',
      'total_recovered' => 'Valor total recuperado',

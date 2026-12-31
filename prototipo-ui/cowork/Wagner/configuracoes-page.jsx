@@ -61,7 +61,7 @@ const PLANOS = {
 // ── Entradas do menu Configurações (ordem literal do blade sidebar) ──
 const TELAS = [
   { id:"cfg-empresa",       label:"Configuração da empresa",  rota:"/business/settings",        perm:"business_settings.access" },
-  { id:"cfg-locais",        label:"Locais comerciais",        rota:"/business/location",        perm:"business_settings.access" },
+  { id:"cfg-locais",        label:"Lojas",        rota:"/business/location",        perm:"business_settings.access" },
   { id:"cfg-fatura",        label:"Configurações da fatura",  rota:"/invoice-schemes",          perm:"invoice_settings.access" },
   { id:"cfg-barras",        label:"Código de barras",         rota:"/barcodes",                 perm:"barcode_settings.access" },
   { id:"notificacoes",      label:"Modelos de notificação",   rota:"/notification-templates",   perm:"business_settings.access" },
@@ -263,7 +263,7 @@ function Rotulos({ f, set, travado }) {
       {grupo("pgto", "Formas de pagamento personalizadas", 7, "Personalizada", "Aparecem no caixa junto de dinheiro, cartão e Pix.")}
       {grupo("contato", "Campos do contato", 10, "Contato · campo")}
       {grupo("produto", "Campos do produto", 20, "Produto · campo", "O legado abre 20; nomeie só os que a casa usa — campo sem nome não aparece na tela.")}
-      {grupo("local", "Campos do local comercial", 4, "Local · campo")}
+      {grupo("local", "Campos da loja", 4, "Loja · campo")}
       {grupo("usuario", "Campos do usuário", 4, "Usuário · campo")}
       {grupo("compra", "Campos da compra", 4, "Compra · campo")}
       {grupo("freteCompra", "Campos do frete da compra", 5, "Frete da compra · campo")}
@@ -617,7 +617,7 @@ function Empresa({ A }) {
                     ["ordemCompra", "Ordem de compra"], ["transferencia", "Transferência de estoque"], ["ajuste", "Ajuste de estoque"],
                     ["devolucaoVenda", "Devolução de venda"], ["despesa", "Despesa"], ["contatos", "Contatos"],
                     ["pagtoCompra", "Pagamento de compra"], ["pagtoVenda", "Pagamento de venda"], ["pagtoDespesa", "Pagamento de despesa"],
-                    ["local", "Local comercial"], ["usuario", "Usuário"], ["assinatura", "Assinatura"],
+                    ["local", "Loja"], ["usuario", "Usuário"], ["assinatura", "Assinatura"],
                     ["rascunho", "Rascunho"], ["pedidoVenda", "Pedido de venda"]].map(([k, l]) => (
                     <Campo key={k} label={l} valor={f.pre[k]} onChange={setPre(k)} mono travado={T} />))}
                 </div>

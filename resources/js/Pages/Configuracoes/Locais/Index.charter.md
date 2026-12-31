@@ -26,7 +26,7 @@ related_runbook: memory/requisitos/Configuracoes/RUNBOOK-locais.md
 
 ## Mission
 
-Manter os locais comerciais (filiais) do negócio — cada um com CNPJ, tabela de preço e fatura próprios.
+Manter as lojas da empresa — cada uma com CNPJ, tabela de preço e fatura próprios. Na tela a unidade se chama "Loja"; no código segue `business_locations`.
 
 ## Goals
 
