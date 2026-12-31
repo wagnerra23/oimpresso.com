@@ -236,6 +236,12 @@ last_run: "2026-12-31"
   sem faixa: Painel, Alertas e Ações abrem pela busca e pelo endereço; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-38`.
 
+## UC-SHELL-41 · A lista do menu sai mais rápido e responde igual · `[T0]` 🧪
+- **Quando** abro qualquer tela,
+- **Então** o servidor lê as pastas dos módulos uma vez por pedido e acha cada permissão pelo nome, e o menu tem os mesmos itens de antes. Permissão dada, tirada ou apagada vale na pergunta seguinte, e a de uma pessoa não passa para outra.
+- **Teste:** `tests/Feature/Menu/ListaDoMenuRapidaTest.php` — `UC-SHELL-41`.
+- **Regressão que defende:** ganhar tempo guardando a resposta de "esta pessoa pode". Só o catálogo fica guardado, nunca a resposta.
+
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)
 
 - O 3º modo `hidden` (`⌘⇧\`) foi portado em 2026-09-11 (#7209; até então este item dizia que

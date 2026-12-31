@@ -209,6 +209,7 @@ on:
       - 'database/schema/mysql-schema.sql'
       - 'database/factories/UserFactory.php'
       # App instalável do sistema inteiro: sem estes caminhos o teste nasceria mudo.
+      - 'app/Support/Rapidez/**'
       - 'app/Support/Shell/AppInstalavel.php'
       - 'public/app.webmanifest'
       - 'resources/views/layouts/partials/app-instalavel.blade.php'
@@ -379,6 +380,7 @@ jobs:
               - 'database/schema/mysql-schema.sql'
               - 'database/factories/UserFactory.php'
               # App instalável do sistema inteiro: sem estes caminhos o teste nasceria mudo.
+              - 'app/Support/Rapidez/**'
               - 'app/Support/Shell/AppInstalavel.php'
               - 'public/app.webmanifest'
               - 'resources/views/layouts/partials/app-instalavel.blade.php'

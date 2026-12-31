@@ -347,6 +347,15 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // Menu mais rápido: pastas dos módulos lidas uma vez e permissão achada pelo nome. O pacote dos módulos cria um
+        // objeto novo a cada `app('modules')`; aqui é sempre o mesmo. `extend` vale mesmo que o pacote registre depois.
+        $modulos = null;
+        $this->app->extend(\Nwidart\Modules\Contracts\RepositoryInterface::class, function ($de, $app) use (&$modulos) {
+            return $modulos ??= new \App\Support\Rapidez\ModulosUmaVez($app, $app['config']->get('modules.paths.modules'));
+        });
+        \Illuminate\Support\Facades\Facade::clearResolvedInstance('modules');
+        $this->app->extend(\Spatie\Permission\PermissionRegistrar::class, fn ($de, $app) => new \App\Support\Rapidez\PermissoesPorNome($app->make('cache')));
+
         // Um por pedido: quem substitui quem é lido uma vez só.
         $this->app->scoped(\App\Services\Acesso\Substituicao::class);
 
