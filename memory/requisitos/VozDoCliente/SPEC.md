@@ -87,7 +87,10 @@ entregues pela existência deste módulo:
 > owner: maiara · sprint: 2026-W42 · priority: p1 · estimate: 6h · status: done · type: story
 > blocked_by: —
 
-**Implementado em:** `Modules/VozDoCliente/Http/Controllers/SinalController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php`
+**Implementado em:** `Modules/VozDoCliente/Http/Controllers/SinalController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php` · verificado@a81d838 (2026-12-31)
+**Testado em:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php`
+
+**Aceite:** o botão abre o chamado para quem está logado (teste no tenant 98) e um chamado real da biz=1 aparece em Chamados.
 
 - **Entregue por outro caminho:** o botão "Reclamar ou sugerir" já está no shell para todos (US-VOZDOCLIENTE-005, UC-SHELL-05 a 08), sem o pacote citado abaixo. Conferido em produção em 2026-12-31: chamado aberto pela tela na biz=1 aparece em Chamados.
 - Quando a US foi escrita, a caixa ficava vazia porque o usuário não tem por onde relatar (é o "botão global de relato no shell" da lista acima).
@@ -100,7 +103,10 @@ entregues pela existência deste módulo:
 > owner: wagner · sprint: 2026-W43 · priority: p1 · estimate: 1h · status: done · type: story
 > blocked_by: US-VOZDOCLIENTE-001
 
-**Implementado em:** `Modules/VozDoCliente/Http/Controllers/SinalController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php` — fase de liberação; desde a ADR 0495 abrir chamado não depende de pacote. Conferido em produção em 2026-12-31: relato real da biz=1 na Caixa.
+**Implementado em:** `Modules/VozDoCliente/Http/Controllers/SinalController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php` · verificado@a81d838 (2026-12-31) — fase de liberação; desde a ADR 0495 abrir chamado não depende de pacote. Conferido em produção em 2026-12-31: relato real da biz=1 na Caixa.
+**Testado em:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php`
+
+**Aceite:** um relato real entra pelo botão e aparece na Caixa em produção.
 
 - Janela planejada: 22 → 29/out/2026.
 - Habilitar com `php artisan vozdocliente:habilitar` (mesmo efeito da UI do pacote) para a biz=1.
@@ -123,7 +129,10 @@ entregues pela existência deste módulo:
 > owner: — · priority: p1 · estimate: 4h · status: done · type: story
 > origem: [ADR 0495](../../decisions/0495-chamado-de-suporte-com-ia.md) (proposta) — onda 1
 
-**Implementado em:** `Modules/VozDoCliente/Services/AbrirChamado.php` · `Modules/VozDoCliente/Database/Migrations/2026_12_22_180000_add_conversa_to_voz_sinais_table.php` · `tests/Feature/VozDoCliente/ConversaContratoTest.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php`
+**Implementado em:** `Modules/VozDoCliente/Services/AbrirChamado.php` · `Modules/VozDoCliente/Database/Migrations/2026_12_22_180000_add_conversa_to_voz_sinais_table.php` · `tests/Feature/VozDoCliente/ConversaContratoTest.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php` · verificado@a81d838 (2026-12-31)
+**Testado em:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` · `tests/Feature/VozDoCliente/ConversaContratoTest.php`
+
+**Aceite:** os critérios 1 a 3 abaixo.
 
 > Entregue (código em `Modules/VozDoCliente/Services/AbrirChamado.php` e `SinalController::store`, teste
 > `tests/Feature/VozDoCliente/ReclamarContratoTest.php` UC-VOZ-17): o chamado é o registro de `voz_sinais` e o contrato `AbrirChamado` é a única porta de escrita.
@@ -138,7 +147,10 @@ entregues pela existência deste módulo:
 > owner: — · priority: p1 · estimate: 3h · status: done · type: story
 > blocked_by: US-VOZDOCLIENTE-004
 
-**Implementado em:** `Modules/VozDoCliente/Http/Requests/StoreSinalRequest.php` · `Modules/VozDoCliente/Http/Controllers/MeusChamadosController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php` · `tests/Feature/VozDoCliente/ConversaContratoTest.php`
+**Implementado em:** `Modules/VozDoCliente/Http/Requests/StoreSinalRequest.php` · `Modules/VozDoCliente/Http/Controllers/MeusChamadosController.php` · `tests/Feature/VozDoCliente/ReclamarContratoTest.php` · `tests/Feature/VozDoCliente/ConversaContratoTest.php` · verificado@a81d838 (2026-12-31)
+**Testado em:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` · `tests/Feature/VozDoCliente/ConversaContratoTest.php`
+
+**Aceite:** os critérios 1 e 2 abaixo.
 
 > Entregue (código em `HandleInertiaRequests::vozDoClienteAtivo` e `StoreSinalRequest::authorize`, teste
 > `ReclamarContratoTest` UC-SHELL-05/08): critério 1 (botão para todos, sem pacote nem permissão). Do critério 2, o superadmin já vê a

@@ -217,10 +217,7 @@ class TrabalhoService
             // inteira só é lida para as que vão à tela, em `montar()`.
             $leves = $q->get(['id', 'task_id', 'status', 'priority', 'owner', 'due_date', 'blocked_by', 'custom_fields']);
             $status = McpTask::statusMapFor($leves->pluck('blocked_by')->flatten()->all());
-            $pool = $leves->toBase()->map(fn (McpTask $t): array => $this->situacao($t, $status) + [
-                'id' => (int) $t->id,
-                'forja_papel' => is_array($t->custom_fields) ? ($t->custom_fields['forja_papel'] ?? null) : null,
-            ]);
+            $pool = $leves->toBase()->map(fn (McpTask $t): array => $this->leve($t, $status));
             $tasks = $this->montar($pool, $status);
 
             return [
@@ -230,6 +227,20 @@ class TrabalhoService
                 'kpis'   => ['mostradas' => $tasks->count()] + $this->kpis($pool),
             ];
         });
+    }
+
+    /**
+     * Só o que os números, o recorte e o corte leem de uma tarefa.
+     *
+     * @param  array<string,string>  $status
+     * @return array<string,mixed>
+     */
+    private function leve(McpTask $t, array $status): array
+    {
+        return $this->situacao($t, $status) + [
+            'id'          => (int) $t->id,
+            'forja_papel' => is_array($t->custom_fields) ? ($t->custom_fields['forja_papel'] ?? null) : null,
+        ];
     }
 
     /**
