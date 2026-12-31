@@ -132,6 +132,19 @@ describe('UC-SHELL-06 · relatar', () => {
     expect(moduloDaTela(props.shell.menu, '/sells/create')).toBe('Vendas');
     expect(moduloDaTela(props.shell.menu, '/sells-return')).toBeNull();
   });
+
+  it('na tela de Clientes o módulo é Clientes, e não o atalho Fornecedores de Compras', () => {
+    const compras = { label: 'Compras', href: '/purchases', ghosts: [{ href: '/cliente?type=supplier' }] };
+    const clientes = { label: 'Clientes', href: '/contacts?type=all' };
+    for (const menu of [[compras, clientes], [clientes, compras]]) {
+      expect(moduloDaTela(menu, '/cliente')).toBe('Clientes');
+      expect(moduloDaTela(menu, '/cliente', '?type=customer')).toBe('Clientes');
+      expect(moduloDaTela(menu, '/cliente/12')).toBe('Clientes');
+    }
+    expect(moduloDaTela([compras, clientes], '/cliente', '?type=supplier')).toBe('Compras');
+    // Quem não tem Clientes no menu continua com o único dono do endereço.
+    expect(moduloDaTela([compras], '/cliente')).toBe('Compras');
+  });
 });
 
 describe('UC-SHELL-08 · quem pode relatar', () => {
