@@ -49,6 +49,9 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0431-pcp-sai-do-dese
   de vendas e o dono do vocabulário é [`vendas.md`](vendas.md) — a lista abaixo é cópia dela, não
   vocabulário novo. O Producao só a usa para a baixa do rolo escolhido aceitar lote de compra
   `received`, o mesmo filtro do `mapPurchaseSell` do núcleo (US-COM-025).
+- **Instalação e visita que o Producao lê** (`cv_instalacoes.status` e `comvis_visitas.status`, `vocab`): o dono é a
+  Comunicação Visual (`Entities/Instalacao.php` e `Entities/Visita.php`). A aba Pessoas só lê as que ocupam a pessoa:
+  instalação `agendada` ou `em_execucao` e visita `agendada` (US-PCP-036).
 
 ## Fluxo de ponta a ponta: venda → OS → apontamento → material → arte → conclusão
 
@@ -107,7 +110,9 @@ legado `venda_com_producao` (ADR 0434 item 3).
 {
   "module": "Producao",
   "vocab": {
-    "transactions.status": ["received", "pending", "ordered", "draft", "final"]
+    "transactions.status": ["received", "pending", "ordered", "draft", "final"],
+    "cv_instalacoes.status": ["agendada", "em_execucao"],
+    "comvis_visitas.status": ["agendada"]
   },
   "enums": {
     "pcp_postos.tipo_custo": ["maquina", "pessoa"],
