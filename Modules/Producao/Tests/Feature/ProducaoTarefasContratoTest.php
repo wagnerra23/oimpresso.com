@@ -341,30 +341,36 @@ it('UC-PCTAR-06 · duas pessoas assumem a mesma tarefa: a primeira fica, a segun
     expect(ptQuem($feita))->toBe([]);
 });
 
-it('UC-PCTAR-08 · sem o módulo de tarefas a aba explica e nenhuma rota grava; sem a Produção ela não abre', function () {
-    $id = ptTarefa($this->b98, (int) $this->gestor->id);
+/** A aba explica e nenhuma rota grava. */
+function ptRecusaTudo(object $t): void
+{
+    $id = ptTarefa($t->b98, (int) $t->gestor->id);
     $antes = ptLida($id);
-    expect(ptProps($this, $this->gestor)['disponivel'])->toBeTrue();
+    $p = ptProps($t, $t->gestor);
+    expect($p['disponivel'])->toBeFalse()->and($p['pode'])->toBe(['criar' => false, 'atribuir' => false])
+        ->and(ptProps($t, $t->gestor, 'tarefas')['tarefas']['itens'])->toBe([]);
+    foreach ([['POST', '', ['titulo' => 'PT sem pacote', 'prazo' => '2026-10-20', 'chave' => (string) Str::uuid()]], ['PUT', "/{$id}/situacao", ['situacao' => 'completed']],
+        ['PUT', "/{$id}/prazo", ['prazo' => '2026-10-30']], ['PUT', "/{$id}/prioridade", ['prioridade' => 'low']], ['PUT', "/{$id}/pessoas", ['entram' => [(int) $t->ana->id]]],
+        ['POST', "/{$id}/comentarios", ['texto' => 'oi', 'chave' => (string) Str::uuid()]], ['POST', "/{$id}/assumir", []]] as [$verbo, $caminho, $dados]) {
+        expect(ptPede($t, $t->gestor, $verbo, $caminho, $dados)->status())->toBeIn([403, 404]);
+    }
+    expect(ptLida($id))->toBe($antes)->and(ptQuem($id))->toBe([])->and(ptNotas($id))->toBe([])
+        ->and(DB::table('essentials_to_dos')->where('task', 'PT sem pacote')->exists())->toBeFalse();
+}
 
-    $recusa = function () use ($id, $antes): void {
-        $p = ptProps($this, $this->gestor);
-        expect($p['disponivel'])->toBeFalse()->and($p['pode'])->toBe(['criar' => false, 'atribuir' => false])
-            ->and(ptProps($this, $this->gestor, 'tarefas')['tarefas']['itens'])->toBe([]);
-        foreach ([['POST', '', ['titulo' => 'PT sem pacote', 'prazo' => '2026-10-20', 'chave' => (string) Str::uuid()]], ['PUT', "/{$id}/situacao", ['situacao' => 'completed']],
-            ['PUT', "/{$id}/prazo", ['prazo' => '2026-10-30']], ['POST', "/{$id}/assumir", []]] as [$verbo, $caminho, $dados]) {
-            expect(ptPede($this, $this->gestor, $verbo, $caminho, $dados)->status())->toBeIn([403, 404]);
-        }
-        expect(ptLida($id))->toBe($antes)->and(DB::table('essentials_to_dos')->where('task', 'PT sem pacote')->exists())->toBeFalse();
-    };
+it('UC-PCTAR-08 · sem o módulo de tarefas a aba explica e nenhuma rota grava; sem a Produção ela não abre', function () {
+    expect(ptProps($this, $this->gestor)['disponivel'])->toBeTrue();
     $this->pacotes = ['comunicacao_visual_module', 'producao_module'];
-    $recusa();
-    // O mesmo com o módulo desligado no sistema: vale o nulo do núcleo.
-    $this->pacotes = ['essentials_module', 'comunicacao_visual_module', 'producao_module'];
-    $this->app->bind(TarefasDaProducao::class, SemTarefasDaProducao::class);
-    $recusa();
+    ptRecusaTudo($this);
 
     $semProducao = $this->usuarioComPermissoes(['essentials.add_todos', 'essentials.edit_todos'], $this->B98);
     ptPede($this, $semProducao, 'GET')->assertForbidden();
     $this->pacotes = ['essentials_module'];
     expect(ptPede($this, $this->gestor, 'GET')->status())->not->toBe(200);
+});
+
+// Caso à parte: a rota guarda o controller do primeiro pedido do teste, e com ele o contrato que recebeu.
+it('UC-PCTAR-08 · com o módulo de tarefas desligado no sistema, vale o nulo do núcleo', function () {
+    $this->app->bind(TarefasDaProducao::class, SemTarefasDaProducao::class);
+    ptRecusaTudo($this);
 });
