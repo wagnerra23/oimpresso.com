@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\VozDoCliente\Services;
 
+use App\Contracts\Chamados\ConversaDoChamado;
 use App\Contracts\Tarefas\EsqueceQuemPediu;
 use App\Scopes\ScopeByBusiness;
 use App\Support\Privacy\PiiRedactor;
@@ -60,11 +61,11 @@ final class TriarChamado
      * espera a decisão dele na Jana (ADR 0368).
      *
      * @param  string|null  $modulo    o módulo certo, quando o relato veio no errado
-     * @param  bool         $comClaude o Claude tenta primeiro; senão a tarefa fica sem dono, para a equipe
+     * @param  string|null  $dono      login de quem faz, ou `claude`; nulo = quem da equipe pegar primeiro
      */
-    public function aceitar(int $chamadoId, string $titulo, User $quem, ?string $modulo = null, bool $comClaude = false): string
+    public function aceitar(int $chamadoId, string $titulo, User $quem, ?string $modulo = null, ?string $dono = null): string
     {
-        return DB::transaction(function () use ($chamadoId, $titulo, $quem, $modulo, $comClaude): string {
+        return DB::transaction(function () use ($chamadoId, $titulo, $quem, $modulo, $dono): string {
             $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE]);
             if ($chamado->getAttribute('tipo') === 'elogio') {
                 throw new DomainException('Elogio não vira trabalho. Responda a quem escreveu.');
@@ -85,7 +86,7 @@ final class TriarChamado
                 'status'        => $quem->can('superadmin') ? 'todo' : McpTask::AWAITING_HUMAN,
                 'labels'        => ['chamado'],
                 'priority'      => (int) $chamado->severidade >= self::SEVERIDADE_URGENTE ? 'p1' : 'p2',
-                'owner'         => $comClaude ? 'claude' : null,
+                'owner'         => $dono,
                 'author'        => $this->autor($quem),
             ]))['task_id'];
             if ($chamado->modulo_sugerido) {
@@ -157,12 +158,20 @@ final class TriarChamado
     {
         DB::transaction(function () use ($chamadoId, $pergunta, $quem): void {
             $chamado = $this->travar($chamadoId, [Sinal::STATUS_PENDENTE, Sinal::STATUS_TRIADO]);
-            if (! $chamado->user_id) {
+            if ($chamado->getAttribute('vez') === self::VEZ_DA_PESSOA) {
+                throw new DomainException('Já existe uma pergunta esperando resposta neste chamado.');
+            }
+            $porFora = ! $chamado->user_id;
+            if ($porFora && $chamado->getAttribute('canal') !== 'whatsapp') {
                 throw new DomainException('Este relato veio sem usuário: não há para quem perguntar.');
             }
             $chamado->setAttribute('vez', self::VEZ_DA_PESSOA);
-            $chamado->setAttribute('tem_novidade', true);
+            $chamado->setAttribute('tem_novidade', ! $porFora);
             $this->gravar($chamado, $quem, SinalMovimento::PERGUNTOU, $pergunta);
+            // Por último: se a mensagem não sair, nada do que foi gravado acima fica.
+            if ($porFora && ! app(ConversaDoChamado::class)->perguntar((int) $chamado->business_id, $chamadoId, $pergunta)) {
+                throw new DomainException('A pergunta não saiu pelo WhatsApp. Confira na conversa se o aviso do chamado está ligado e se o canal está funcionando.');
+            }
         });
     }
 
@@ -177,6 +186,33 @@ final class TriarChamado
             $chamado->setAttribute('vez', self::VEZ_DA_EQUIPE);
             $chamado->setAttribute('tem_novidade', false);
             $this->gravar($chamado, $pessoa, SinalMovimento::RESPONDEU, $texto);
+        });
+    }
+
+    /** Quem escreve no WhatsApp manda a resposta em pedaços: por este tempo, o que vier junta. */
+    private const MINUTOS_DA_RESPOSTA = 10;
+
+    /** O cliente respondeu na conversa do WhatsApp. Falso = a equipe não esperava resposta deste chamado. */
+    public function responderPelaConversa(int $businessId, int $chamadoId, string $texto): bool
+    {
+        return DB::transaction(function () use ($businessId, $chamadoId, $texto): bool {
+            // SUPERADMIN: a mensagem chega pela fila, sem sessão; empresa explícita.
+            $chamado = Sinal::withoutGlobalScope('business_id')->where('business_id', $businessId)->where('canal', 'whatsapp')
+                ->where('status', '!=', Sinal::STATUS_FECHADO)->lockForUpdate()->find($chamadoId);
+            if ($chamado === null) {
+                return false;
+            }
+            if ($chamado->getAttribute('vez') !== self::VEZ_DA_PESSOA) {
+                // SUPERADMIN: mesma razão, o mesmo chamado.
+                $ultimo = SinalMovimento::withoutGlobalScope(ScopeByBusiness::class)->where('sinal_id', $chamadoId)->orderByDesc('id')->first();
+                if ($ultimo?->acao !== SinalMovimento::RESPONDEU || $ultimo->created_at?->lt(now()->subMinutes(self::MINUTOS_DA_RESPOSTA))) {
+                    return false;
+                }
+            }
+            $chamado->setAttribute('vez', self::VEZ_DA_EQUIPE);
+            $this->gravar($chamado, null, SinalMovimento::RESPONDEU, $texto);
+
+            return true;
         });
     }
 

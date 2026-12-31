@@ -108,14 +108,14 @@ test('UC-VOZ-03 cada aba traz só a situação dela, e a tela abre na Entrada', 
     }
 });
 
-test('UC-VOZ-04 na Entrada quem não consegue trabalhar vem primeiro, e depois do mais novo ao mais velho', function () {
+test('UC-VOZ-04 na Entrada quem não consegue trabalhar vem primeiro, e depois quem espera há mais tempo', function () {
     vozEntrar($this, ['vozdocliente.triar']);
     vozCenario($this->business->id);
     vozSinal($this->business->id, 'urgente antigo', 'pending', 200, 'Fulano', 4);
 
     $textos = collect(vozLista($this)->assertOk()->json('props.sinais.itens'))->pluck('texto')->all();
 
-    expect($textos)->toBe(['pendente novo', 'urgente antigo', 'pendente meio', 'pendente velho']);
+    expect($textos)->toBe(['urgente antigo', 'pendente novo', 'pendente velho', 'pendente meio']);
 });
 
 test('UC-VOZ-07 relato anônimo chega com autor nulo', function () {

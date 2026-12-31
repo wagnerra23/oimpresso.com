@@ -44,6 +44,8 @@ ninguém sabe dizer de onde veio. O módulo fecha esse buraco na origem.
 | Claude pegar chamados sozinho | não ligado: espera o ok do [W] |
 | Botão "Reclamar ou sugerir" para todo usuário logado, sem pacote nem permissão | entregue (2026-12-11, ADR 0495 onda 1, US-VOZDOCLIENTE-005) |
 | Contrato `AbrirChamado`: única porta de escrita do chamado, empresa explícita | entregue (2026-12-11, US-VOZDOCLIENTE-004); WhatsApp e formulário passam a usar na onda 2 |
+| Pergunta e resposta pela conversa do WhatsApp em que o chamado foi aberto | entregue (2026-12-31, UC-VOZ-43); vale na empresa que ligou o aviso do chamado |
+| Entrada em ordem de espera, e o aceite já escolhe a pessoa da equipe | entregue (2026-12-31, UC-VOZ-04 e UC-VOZ-44) |
 | Roteamento ao módulo dono | não construído |
 | Contagem no brief diário | não construído |
 | Tools MCP | não construído |

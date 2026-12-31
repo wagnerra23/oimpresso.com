@@ -413,3 +413,25 @@ test('UC-VOZ-40 a Manutenção traz as telas técnicas só para quem as abre', f
     expect($telas(['superadmin', 'jana.mcp.usage.all', 'jana.cc.read.team']))
         ->toContain('/forja/saude', '/forja/mcp', '/forja/integrador', '/team-mcp/team', '/team-mcp/cc-sessions');
 });
+
+test('UC-VOZ-44 aceitar já entrega o chamado a uma pessoa da equipe', function () {
+    config(['constants.operator_business_id' => $this->business->id]);
+    $this->dono = $this->usuarioComPermissoes(['superadmin', 'jana.mcp.usage.all'], $this->business);
+    $faz = $this->usuarioComPermissoes(['jana.mcp.usage.all'], $this->business);
+    DB::table('users')->whereIn('id', [$this->dono->id, $faz->id])->update(['allow_login' => 1]);
+    $login = \Modules\Jana\Services\TaskRegistry\PessoaDaTarefa::nome($faz->fresh());
+    $id = convRelatar($this);
+
+    convAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total', 'quem' => 'quem-nao-existe'])->assertSessionHasErrors('quem');
+    expect(convLinha($id)->status)->toBe('pending');
+    convAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total', 'quem' => $login])->assertSessionHasNoErrors();
+    expect(McpTask::where('task_id', "CHAM-{$id}")->value('owner'))->toBe($login);
+
+    // [T0] quem tria na empresa cliente não recebe os nomes da equipe, nem consegue escolher um deles.
+    $outra = $this->seededSupportClientTenant();
+    $la = $this->usuarioComPermissoes(['vozdocliente.triar'], $outra);
+    $delas = convRelatar($this, ['texto' => 'Lá também não bate.'], $la, $outra);
+    convSer($this, $la, $outra);
+    $this->get('/voz-do-cliente')->assertOk()->assertInertia(fn ($p) => $p->where('ajuda.equipe', []));
+    $this->from('/voz-do-cliente')->post("/voz-do-cliente/{$delas}/aceitar", ['titulo' => 'Corrigir o total', 'quem' => $login])->assertSessionHasErrors('quem');
+});

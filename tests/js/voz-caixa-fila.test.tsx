@@ -233,6 +233,37 @@ describe('UC-VOZ-33 · elogio', () => {
   });
 });
 
+describe('UC-VOZ-43 · quem veio do WhatsApp', () => {
+  it('recebe a pergunta por lá, e a janela diz isso', () => {
+    abrir([chamado(1, { tem_quem_ouca: false, canal: 'whatsapp', pelo_whatsapp: true })]);
+    clicar('Perguntar');
+    expect(janela('Perguntar sobre o chamado 1').getByText(/recebe a pergunta no WhatsApp/)).toBeTruthy();
+  });
+
+  it('sem o aviso ligado na empresa, não há a quem perguntar', () => {
+    abrir([chamado(1, { tem_quem_ouca: false, canal: 'whatsapp', pelo_whatsapp: false })]);
+    expect(screen.queryByRole('button', { name: 'Perguntar' })).toBeNull();
+  });
+});
+
+describe('UC-VOZ-44 · quem da equipe', () => {
+  const equipe = { parecidas: false, ia: false, esquecer: false, equipe: [{ login: 'bia', nome: 'Bia Souza' }] };
+  it('mandar para a equipe pede a pessoa, e é ela que vai', () => {
+    abrir([chamado(1)], { ajuda: equipe });
+    clicar('Aceitar');
+    const d = janela('Aceitar o chamado 1');
+    expect(d.queryByLabelText('Quem da equipe')).toBeNull();
+    fireEvent.click(d.getByLabelText('Vai direto para a equipe'));
+    fireEvent.click(d.getByRole('button', { name: 'Aceitar chamado' }));
+    expect(d.getByRole('alert').textContent).toBe('Escolha quem da equipe vai fazer.');
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.keyDown(d.getByLabelText('Quem da equipe'), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('option', { name: 'Bia Souza' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar chamado' }));
+    expect(post.mock.calls[0]![1]).toMatchObject({ quem: 'bia' });
+  });
+});
+
 describe('UC-VOZ-29 · a conversa', () => {
   it('perguntar manda a pergunta, e esperando a pessoa não se pergunta de novo', () => {
     abrir([chamado(1)]);

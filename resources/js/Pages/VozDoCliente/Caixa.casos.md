@@ -5,7 +5,7 @@ irmaos: Caixa.charter.md (lei) · Caixa.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relato carrega texto livre, autor e tela de origem — vazar de tenant ou abrir a quem não tria expõe pessoa identificada.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-31"
 revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e Pest verdes em banco MySQL de teste; veredito do CI pendente"
 ---
 
@@ -41,7 +41,8 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Status: 🧪**
 
 ## UC-VOZ-04 · Ordem da fila
-- **Aceite:** Quando a Entrada abre · Então quem não consegue trabalhar vem primeiro, e depois o mais novo primeiro.
+- **Aceite:** Quando a Entrada abre · Então quem não consegue trabalhar vem primeiro, e depois quem espera há mais tempo. Nas outras abas, o mais novo primeiro.
+- **Histórico:** até 2026-12-31 a Entrada vinha do mais novo ao mais velho, e o antigo podia ficar sem resposta.
 - **Status: 🧪**
 
 ## UC-VOZ-07 · Relato anônimo
@@ -237,6 +238,18 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Aceite:** Dado a empresa que ligou o prazo no Painel do atendimento · Então o chamado da Entrada mostra até quando responder, pela gravidade, e marca o que passou · Sem ligar, ou sem horas para aquela gravidade, nada muda.
 - **Teste:** `UC-VOZ-41` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Fonte:** US-WA-335 (revisão do atendimento de 2026-12-24).
+- **Status: 🧪**
+
+## UC-VOZ-43 · Pergunta e resposta pelo WhatsApp
+- **Aceite:** Dado um chamado aberto pela conversa do WhatsApp, na empresa que ligou o aviso do chamado · Quando a equipe pergunta · Então a pergunta sai naquela conversa e o que o cliente responder entra no chamado, com o que vier nos 10 minutos seguintes · Se a mensagem não sai, nada fica marcado e a tela diz · Só a primeira conversa ligada ao chamado é perguntada.
+- **Teste:** `UC-VOZ-43` em `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** [W] 2026-12-31, "Pode corrigir todas".
+- **Status: 🧪**
+
+## UC-VOZ-44 · Aceitar já entrega a uma pessoa
+- **Aceite:** Quando aceito mandando para a equipe · Então escolho quem faz, e a tarefa nasce com esse dono · Quem tria na empresa cliente não vê os nomes da equipe.
+- **Teste:** `UC-VOZ-44` em `ConversaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
+- **Fonte:** [W] 2026-12-31, "Pode corrigir todas".
 - **Status: 🧪**
 
 ## Sem teste ainda

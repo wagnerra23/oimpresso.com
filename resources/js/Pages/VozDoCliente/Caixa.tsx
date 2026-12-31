@@ -211,7 +211,7 @@ export default function VozDoClienteCaixa({ filtro, todas_empresas = false, pode
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">Ao concluir, quem relatou recebe a resposta aqui no sistema, em “Meus chamados”.</p>
+          <p className="text-xs text-muted-foreground">Ao concluir, quem relatou recebe a resposta aqui no sistema, em “Meus chamados”. Quem veio do WhatsApp recebe por lá, se a empresa ligou o aviso.</p>
         </div>
       </div>
     </AppShellV2>

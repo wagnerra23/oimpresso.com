@@ -19,7 +19,7 @@ import { falar } from '@/Lib/chamados';
 import { tituloSugerido, type Chamado } from './chamado';
 
 /** O que ajuda a decidir o chamado, quando o dono liga (US-FORJA-030). */
-export interface Ajuda { parecidas: boolean; ia: boolean; esquecer: boolean }
+export interface Ajuda { parecidas: boolean; ia: boolean; esquecer: boolean; equipe?: Array<{ login: string; nome: string }> }
 interface Parecida { id: string; titulo: string; situacao?: string }
 
 type Acao = 'aceitar' | 'perguntar' | 'fechar';
@@ -62,6 +62,8 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
   const modulos = [...new Set([...modulosDoMenu(usePage().props), ...(c.modulo ? [c.modulo] : [])])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const [titulo, setTitulo] = useState(tituloSugerido(c));
   const [quem, setQuem] = useState('claude');
+  const [pessoa, setPessoa] = useState('');
+  const equipe = ajuda?.equipe ?? [];
   const [modulo, setModulo] = useState(c.modulo ?? '');
   const [motivo, setMotivo] = useState(elogio ? 'respondido' : c.status === 'pending' ? 'nao_vamos_fazer' : 'resolvido');
   const [texto, setTexto] = useState(elogio && acao === 'fechar' ? 'Obrigado! A equipe toda leu.' : '');
@@ -110,13 +112,13 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
 
   const confirmar = (e: FormEvent) => {
     e.preventDefault();
-    const falta = acao === 'aceitar' ? titulo.trim().length < 5 && 'Escreva o que precisa ser feito.'
+    const falta = acao === 'aceitar' ? (titulo.trim().length < 5 && 'Escreva o que precisa ser feito.') || (quem === 'equipe' && equipe.length > 0 && !pessoa && 'Escolha quem da equipe vai fazer.')
       : acao === 'perguntar' ? !texto.trim() && 'Escreva a pergunta.'
       : repetido ? !igual && 'Escolha o chamado que já existe.'
       : !texto.trim() && 'Escreva a resposta.';
     if (falta) { setErro(falta); return; }
 
-    const dados: Record<string, string> = acao === 'aceitar' ? { titulo: titulo.trim(), modulo, quem }
+    const dados: Record<string, string> = acao === 'aceitar' ? { titulo: titulo.trim(), modulo, quem: quem === 'equipe' && pessoa ? pessoa : quem }
       : acao === 'perguntar' ? { pergunta: texto.trim() }
       : repetido ? { motivo, igual_a: igual } : { motivo, resposta: texto.trim() };
     let respondeu = false;
@@ -148,8 +150,9 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
     : elogio ? [`Responder o chamado ${c.id}`, 'Enviar resposta'] : [`Concluir o chamado ${c.id}`, 'Concluir chamado'];
   const explica = acao === 'aceitar'
     ? decideDireto ? 'Vai para Em andamento e aparece na Equipe com o mesmo número.' : 'Vai para Em andamento e espera a aprovação na Jana antes de começar.'
-    : acao === 'perguntar' ? `${nome} responde aqui no sistema, em “Meus chamados”. O chamado continua onde está.`
+    : acao === 'perguntar' ? c.pelo_whatsapp ? `${nome} recebe a pergunta no WhatsApp, e a resposta aparece aqui. O chamado continua onde está.` : `${nome} responde aqui no sistema, em “Meus chamados”. O chamado continua onde está.`
     : repetido ? 'Quando o outro terminar, quem relatou este recebe a mesma resposta.'
+    : c.pelo_whatsapp ? `${nome} recebe esta resposta no WhatsApp. Dá para reabrir depois.`
     : c.tem_quem_ouca ? `${nome} recebe esta resposta aqui no sistema. Dá para reabrir depois.` : 'O relato veio sem usuário: a resposta fica só no chamado.';
 
   return (
@@ -178,6 +181,15 @@ function Janela({ c, acao, decideDireto, abertos, ajuda, fechar, desfazer }: {
               )}
               {procurou && parecidas.length === 0 && <p className="text-sm text-muted-foreground" role="status">A IA não achou pedido igual a este.</p>}
               <Escolhas nome="Quem começa" valor={quem} mudar={setQuem} opcoes={QUEM} />
+              {quem === 'equipe' && equipe.length > 0 && (
+                <div className="space-y-2">
+                  <Label htmlFor="chamado-pessoa">Quem da equipe</Label>
+                  <Select value={pessoa} onValueChange={(v) => { setPessoa(v); setErro(null); }}>
+                    <SelectTrigger id="chamado-pessoa" className="w-full"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                    <SelectContent>{equipe.map((p) => <SelectItem key={p.login} value={p.login}>{p.nome}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              )}
               {modulos.length > 0 && (
                 <div className="space-y-2">
                   <Label htmlFor="chamado-modulo">Módulo</Label>
@@ -282,7 +294,7 @@ export default function AcoesDoChamado({ c, decideDireto, abertos, ajuda }: {
         {c.status === 'triaged' && c.us && veEquipe && (
           <Button asChild size="sm" variant="outline"><Link href={`/forja/trabalho?q=${encodeURIComponent(c.us)}`}>Ver na Equipe</Link></Button>
         )}
-        {aberto && !elogio && !c.espera_decisao && c.vez !== 'pessoa' && c.tem_quem_ouca && (
+        {aberto && !elogio && !c.espera_decisao && c.vez !== 'pessoa' && (c.tem_quem_ouca || c.pelo_whatsapp) && (
           <Button size="sm" variant="outline" onClick={() => setAcao('perguntar')}>Perguntar</Button>
         )}
         {c.status === 'triaged' && !c.espera_decisao && <Button size="sm" variant="outline" onClick={() => setAcao('fechar')}>Concluir</Button>}
