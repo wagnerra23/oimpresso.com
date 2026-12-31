@@ -149,7 +149,7 @@ final class VendaDoAcerto
                 'pos_settings' => $pos,
             ], $venda->sell_lines, 'purchase', false);
         } catch (PurchaseSellMismatch $e) {
-            throw new ConsignacaoRecusada('A mercadoria vendida não tem entrada suficiente no local da remessa: '.$e->getMessage());
+            throw new ConsignacaoRecusada('A mercadoria vendida não tem entrada suficiente na loja da remessa: '.$e->getMessage());
         }
 
         $noCaixa = false;

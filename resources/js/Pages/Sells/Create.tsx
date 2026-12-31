@@ -1596,14 +1596,14 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="location_id">Local</Label>
+            <Label htmlFor="location_id">Loja</Label>
             <Select
               value={data.location_id ? String(data.location_id) : ''}
               onValueChange={(v) => handleLocationChange(v ? Number(v) : null)}
             >
               {/* Nome comprido fica numa linha, cortado com reticências: em duas ele saía do campo. */}
               <SelectTrigger id="location_id" className="[&>[data-slot=select-value]]:truncate">
-                <SelectValue placeholder="Selecionar local" />
+                <SelectValue placeholder="Selecionar loja" />
               </SelectTrigger>
               <SelectContent>
                 {dropdownEntries(props.businessLocations).map(([id, name]) => (
@@ -2525,7 +2525,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
             ) : !canSubmit && data.products.length === 0 ? (
               <span>Adicione pelo menos 1 produto</span>
             ) : !canSubmit && data.location_id === null ? (
-              <span>Selecione o local da venda</span>
+              <span>Selecione a loja da venda</span>
             ) : isPedido ? (
               <span>Pedido de {formatBRL(totalGeral)} — sem baixa de estoque nem cobrança</span>
             ) : pagamentoStatus === 'falta' && data.status !== 'final' ? (

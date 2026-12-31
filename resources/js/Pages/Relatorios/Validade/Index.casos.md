@@ -56,7 +56,7 @@ last_run: "2026-12-31"
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
 ## UC-RVL-07 · Subcategoria, fabricação, busca e arquivo · `should`
-- **Aceite:** Dado uma categoria com subcategoria · Então escolho a subcategoria, e onde há Fabricação, só os fabricados · E a busca por produto, SKU, lote ou local vale em todas as páginas · E os saldos são os da clássica com os mesmos filtros · E o CSV traz as linhas do filtro.
+- **Aceite:** Dado uma categoria com subcategoria · Então escolho a subcategoria, e onde há Fabricação, só os fabricados · E a busca por produto, SKU, lote ou loja vale em todas as páginas · E os saldos são os da clássica com os mesmos filtros · E o CSV traz as linhas do filtro.
 - **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 

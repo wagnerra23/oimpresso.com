@@ -1263,7 +1263,7 @@ export default function Config({
             <div className="fx-empty">
               <FileText size={20} />
               <b>Nenhuma série fiscal</b>
-              <small>A série padrão vem do cadastro da empresa; cada local que emite como estabelecimento próprio tem a sua.</small>
+              <small>A série padrão vem do cadastro da empresa; cada loja que emite como estabelecimento próprio tem a sua.</small>
             </div>
           ) : (
             <section className="fx-cert-card">

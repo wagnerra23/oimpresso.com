@@ -60,7 +60,7 @@ function AtendentesIndex({ ve_lista, linhas, rodape, por_atendente, paginacao, f
         <VariantesAtendentes atual="pedidos" filtros={filtros} />
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           <SeletorDoFiltro rotulo="Atendente" todos="Todos os atendentes" opcoes={atendentes} valor={filtros.service_staff_id} escolher={service_staff_id => navegar({ service_staff_id })} />
-          <SeletorDoFiltro rotulo="Local" todos="Todos os locais" opcoes={locais} valor={filtros.location_id} escolher={location_id => navegar({ location_id })} />
+          <SeletorDoFiltro rotulo="Loja" todos="Todas as lojas" opcoes={locais} valor={filtros.location_id} escolher={location_id => navegar({ location_id })} />
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} />
         </Inline>
 
@@ -110,7 +110,7 @@ function AtendentesIndex({ ve_lista, linhas, rodape, por_atendente, paginacao, f
                     <th scope="col" className={`${th} text-left`}>Venda</th>
                     <th scope="col" className={`${th} text-left`}>Atendente</th>
                     <th scope="col" className={`${th} text-right sm:hidden`}>Total</th>
-                    <th scope="col" className={`${th} text-left`}>Local</th>
+                    <th scope="col" className={`${th} text-left`}>Loja</th>
                     <th scope="col" className={`${th} text-right`}>Subtotal</th>
                     <th scope="col" className={`${th} text-right`}>Desconto</th>
                     <th scope="col" className={`${th} text-right`}>Imposto</th>

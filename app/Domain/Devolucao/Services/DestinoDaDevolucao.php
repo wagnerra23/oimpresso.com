@@ -87,7 +87,7 @@ final class DestinoDaDevolucao
         if ($tipo === DevolucaoOcorrenciaItem::DESTINO_PERDA) {
             // A perda é baixada no local da venda, onde a mercadoria acabou de entrar.
             if ($localId !== null && $localId !== $localDaVenda) {
-                throw new SellReturnExceedsSold('A perda é baixada no local da venda. Não informe outro local para um item que vai para perdas.');
+                throw new SellReturnExceedsSold('A perda é baixada na loja da venda. Não informe outra loja para um item que vai para perdas.');
             }
 
             return ['destino_tipo' => $tipo, 'destino_location_id' => $localDaVenda];
@@ -114,7 +114,7 @@ final class DestinoDaDevolucao
             throw new SellReturnExceedsSold('O destino do item devolvido tem de ser estoque ou perda.');
         }
         if ($tipo === DevolucaoOcorrenciaItem::DESTINO_PERDA && $localId !== null) {
-            throw new SellReturnExceedsSold('A perda é baixada no local da venda. Não informe outro local para perdas.');
+            throw new SellReturnExceedsSold('A perda é baixada na loja da venda. Não informe outra loja para perdas.');
         }
         if ($localId !== null) {
             $this->conferirLocal($businessId, $localId);
@@ -534,7 +534,7 @@ final class DestinoDaDevolucao
     private function conferirLocal(int $businessId, int $localId): void
     {
         if (! BusinessLocation::where('business_id', $businessId)->where('id', $localId)->exists()) {
-            throw new SellReturnExceedsSold('O local de destino não é desta empresa.');
+            throw new SellReturnExceedsSold('A loja de destino não é desta empresa.');
         }
     }
 }

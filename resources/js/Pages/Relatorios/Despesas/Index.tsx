@@ -59,7 +59,7 @@ function DespesasIndex({ linhas, total, filtros, locais, categorias, moeda }: Pr
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          {filtro('Local', 'Todos os locais', locais, filtros.location_id, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, filtros.location_id, 'location_id')}
           {filtro('Categoria de despesa', 'Todas as categorias', categorias, filtros.category, 'category')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => filtrar({ start_date, end_date })} />
         </Inline>

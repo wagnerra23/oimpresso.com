@@ -97,7 +97,7 @@ trait TelaDeAjustes
 
         if ($this->pediuCsv($request)) {
             return $this->csvDoRelatorio('ajustes-de-estoque',
-                ['Data', 'Ref.', 'Local', 'Tipo', ...($ve_custo ? ['Total', 'Valor recuperado'] : []), 'Motivo', 'Lançado por'],
+                ['Data', 'Ref.', 'Loja', 'Tipo', ...($ve_custo ? ['Total', 'Valor recuperado'] : []), 'Motivo', 'Lançado por'],
                 $lista->get()->map($linha)->map(fn (array $l) => [$l['data'], $l['ref'], $l['local'], $l['tipo'],
                     ...($ve_custo ? [$this->dinheiroComoNaTela((float) $l['total'], $request), $this->dinheiroComoNaTela((float) $l['recuperado'], $request)] : []), $l['motivo'], $l['por']]));
         }

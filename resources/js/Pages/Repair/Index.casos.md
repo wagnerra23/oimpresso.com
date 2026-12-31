@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: o que dura e o CONTRATO — "a fila e de venda-de-reparo, nao de JobSheet" e "quem so tem view_own nao ve a fila inteira" valem em qualquer refactor da tela
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-14"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Ordens de Serviço (fila)
