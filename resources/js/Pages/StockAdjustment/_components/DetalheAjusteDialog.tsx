@@ -74,26 +74,26 @@ export default function DetalheAjusteDialog({ id, onClose }: { id: number | null
               <table className="w-full">
                 <thead className="bg-muted text-[12px] text-muted-foreground">
                   <tr>
-                    <th className="text-left px-3 py-2">Produto</th>
-                    <th className="text-right px-3 py-2">Quantidade</th>
-                    <th className="text-right px-3 py-2">Preço unitário</th>
-                    <th className="text-right px-3 py-2">Subtotal</th>
+                    <th className="text-left px-2 py-2 sm:px-3">Produto</th>
+                    <th className="text-right px-1.5 py-2 sm:px-3">Qtd.</th>
+                    <th className="text-right px-1.5 py-2 sm:px-3">Preço unit.</th>
+                    <th className="text-right px-1.5 py-2 sm:px-3">Subtotal</th>
                   </tr>
                 </thead>
                 <tbody>
                   {detalhe.linhas.map((l, i) => (
                     <tr key={i} className="border-t">
-                      <td className="px-3 py-2">
-                        <div className="min-w-40 font-medium">{l.produto ?? '—'}</div>
+                      <td className="px-2 py-2 sm:px-3">
+                        <div className="min-w-24 font-medium">{l.produto ?? '—'}</div>
                         {(l.lote || l.validade) && (
                           <div className="text-[12px] text-muted-foreground">
                             {[l.lote && `Lote ${l.lote}`, l.validade && `Val. ${data(l.validade)}`].filter(Boolean).join(' · ')}
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{qtd(l.quantidade)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{brl(l.preco_unitario)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{brl(l.subtotal)}</td>
+                      <td className="px-1.5 py-2 text-right whitespace-nowrap tabular-nums sm:px-3">{qtd(l.quantidade)}</td>
+                      <td className="px-1.5 py-2 text-right whitespace-nowrap tabular-nums sm:px-3">{brl(l.preco_unitario)}</td>
+                      <td className="px-1.5 py-2 text-right whitespace-nowrap tabular-nums sm:px-3">{brl(l.subtotal)}</td>
                     </tr>
                   ))}
                   {detalhe.linhas.length === 0 && (

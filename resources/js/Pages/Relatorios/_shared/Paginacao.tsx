@@ -46,15 +46,15 @@ export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagi
       className={`${borda} border-[var(--border)] bg-transparent px-[11px] text-[var(--text)] transition-colors enabled:hover:border-[var(--accent)] enabled:hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:text-[var(--text-mute)] disabled:opacity-45`}
     >
       {lado === 'esquerda' ? <Seta lado="esquerda" /> : null}
-      {rotulo}
+      <span className="max-sm:sr-only">{rotulo}</span>
       {lado === 'direita' ? <Seta lado="direita" /> : null}
     </button>
   );
 
   return (
     <Inline data-contract="paginacao" justify="end" gap={2}>
-      <nav aria-label="Paginação" className="inline-flex items-center gap-2">
-        <div className="inline-flex items-center gap-1 print:hidden">
+      <nav aria-label="Paginação" className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center gap-1 print:hidden">
           {extremo('esquerda', 'Anterior', info.atual <= 1, info.atual - 1)}
           {paginasVisiveis(info.atual, info.ultima).map((p, i) =>
             p === '…' ? (
@@ -77,7 +77,7 @@ export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagi
           )}
           {extremo('direita', 'Próximo', info.atual >= info.ultima, info.atual + 1)}
         </div>
-        <span aria-live="polite" className="ml-1 border-l border-[var(--border)] pl-3 text-[11.5px] leading-none tabular-nums text-[var(--text-mute)]">
+        <span aria-live="polite" className="ml-1 border-l border-[var(--border)] pl-3 text-[11.5px] leading-none whitespace-nowrap tabular-nums text-[var(--text-mute)]">
           {de !== null && ate !== null ? (
             <>
               <b className="font-semibold text-[var(--text-dim)]">{de}–{ate}</b> de {info.total}

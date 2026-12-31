@@ -142,8 +142,8 @@ function AjustesIndex({ totais, por_motivo, linhas, ve_lista, abre_ajuste, pagin
                       <td className={td}>{l.tipo}</td>
                       {totais ? <td className={num}>{dinheiro(l.total)}</td> : null}
                       {totais ? <td className={num}>{dinheiro(l.recuperado)}</td> : null}
-                      <td className={`${td} min-w-40`}>{l.motivo}</td>
-                      <td className={td}>{l.por}</td>
+                      <td className={`${td} min-w-64`}>{l.motivo}</td>
+                      <td className={`${td} min-w-32`}>{l.por}</td>
                     </tr>
                   ))}
                 </tbody>

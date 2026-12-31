@@ -70,11 +70,12 @@ export function ContagemDoCaixa({ contagem, esperado, cartoes, cheques, dinheiro
         {contagem.cedulas.length > 0 ? (
           <Stack gap={2}>
             <h2 className="text-[13px] font-semibold">Conte as cédulas e moedas</h2>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
               {contagem.cedulas.map(v => (
                 <Inline key={v} gap={2} align="center">
-                  <label htmlFor={`fc-nota-${v}`} className="w-20 text-right font-mono text-xs tabular-nums">{dinheiro(Number(v))}</label>
-                  <Input id={`fc-nota-${v}`} type="number" min={0} step={1} inputMode="numeric" className="w-20" value={quantas[v] ?? ''} onChange={e => contar(v, e.target.value)} />
+                  <label htmlFor={`fc-nota-${v}`} className="w-[4.5rem] shrink-0 text-right font-mono text-xs whitespace-nowrap tabular-nums">{dinheiro(Number(v))}</label>
+                  {/* Largura no invólucro: `.cw-input { width: 100% }` vence o `w-*` no próprio controle. */}
+                  <div className="min-w-0 max-w-28 flex-1"><Input id={`fc-nota-${v}`} type="number" min={0} step={1} inputMode="numeric" value={quantas[v] ?? ''} onChange={e => contar(v, e.target.value)} /></div>
                 </Inline>
               ))}
             </div>

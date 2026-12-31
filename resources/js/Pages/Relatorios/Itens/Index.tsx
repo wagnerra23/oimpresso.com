@@ -128,7 +128,7 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
                     {l.baixa ? <>{l.saida}<span className={miudo}>{l.baixa}</span></> : <LinkDaVenda id={l.venda_id ?? undefined} numero={l.saida} />}
                     <span className={miudo}>{l.saida_em}</span>
                   </td>
-                  <td className={`${td} min-w-32`}>{l.cliente || (l.baixa ? '—' : 'Sem cliente')}<span className={miudo}>{l.local}</span></td>
+                  <td className={`${td} min-w-52`}>{l.cliente || (l.baixa ? '—' : 'Sem cliente')}<span className={miudo}>{l.local}</span></td>
                   <td className={num}>
                     {qtd(l.quantidade, l.unidade)}
                     {l.devolvido > 0 ? <span className={miudo}>{qtd(l.devolvido, l.unidade)} devolvido</span> : null}
