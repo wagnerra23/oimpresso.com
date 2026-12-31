@@ -69,7 +69,7 @@ função da lista Blade que roda hoje em produção.
   (zero em destaque) — UC-PIDX-40, 2026-11-04.
 - Painel, aba Estoque: "Vendido nos últimos 90 dias" e as 3 últimas compras recebidas (data, fornecedor,
   local, quantidade, link da compra) — UC-PIDX-41 · D8, 2026-11-05.
-- Filtros (recolhíveis): tipo, categoria, unidade, imposto, marca, local do negócio, situação,
+- Filtros (recolhíveis): tipo, categoria, unidade, imposto, marca, loja, situação,
   "Não para venda"; e os de módulo, só para quem tem o módulo: "Modelo do dispositivo"
   (assistência técnica) e "WooCommerce habilitado"; e "Falta NCM" só para quem emite nota
   (UC-PIDX-42, 2026-11-06). Chips "Filtrando por" + "Limpar tudo".
@@ -99,12 +99,12 @@ função da lista Blade que roda hoje em produção.
 - Menu **Ações** por produto — união do protótipo com a lista Blade, com as MESMAS permissões:
   Ver, Editar, Estoque inicial, Histórico de estoque, Duplicar, Gerar código de barras, Preços por
   grupo, Baixar anexo, Ativar/Desativar, Excluir; e Dados fiscais (abre o painel na aba Fiscal).
-  Transferir entre locais (UC-PIDX-52, 2026-11-24) abre a transferência de estoque com o produto
+  Transferir entre lojas (UC-PIDX-52, 2026-11-24) abre a transferência de estoque com o produto
   como botão "Adicionar"; quando a requisição de transferência (US-ESTOQUE-001) existir, o mesmo
   atalho passa a gerar a requisição pendente. "Usar em OS" saiu por decisão [F] de
   2026-10-11; "Comprar" saiu por decisão [F] de 2026-10-26 (a consulta não é a tela de compras,
   UC-PIDX-11).
-- Seleção em massa: Edição em massa, Adicionar/Remover do local, Etiquetas, Desativar, Excluir e
+- Seleção em massa: Edição em massa, Adicionar/Remover da loja, Etiquetas, Desativar, Excluir e
   WooCommerce Sync (só com o módulo).
 - Painel de detalhe (Sheet) com Dados · Variações/Composição · Estoque · Fiscal · Prateleira. Abre em
   Dados, ou na aba que a ação pediu ("Dados fiscais" → Fiscal).
@@ -209,7 +209,7 @@ função da lista Blade que roda hoje em produção.
 - ❌ Não roda jobs; não chama Brain B
 - ❌ Não acessa produto de outro `business_id`
 - ❌ Não cria endpoint de escrita novo nesta Page: as escritas são **só** as que a lista Blade já faz,
-  pelos MESMOS endpoints e permissões (ativar, desativar, excluir, mudar local, estoque inicial,
+  pelos MESMOS endpoints e permissões (ativar, desativar, excluir, mudar loja, estoque inicial,
   WooCommerce Sync)
 - ❌ Não altera preço nem estoque pela tabela (estoque inicial só pelo fluxo existente de
   `OpeningStockController`)
