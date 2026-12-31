@@ -1,6 +1,6 @@
 ---
 slug: configuracoes-runbook-locais
-title: "Configurações — Runbook da tela Locais comerciais"
+title: "Configurações — Runbook da tela Lojas"
 type: runbook
 module: Configuracoes
 tela: Configuracoes/Locais/Index
@@ -13,7 +13,7 @@ related_adrs:
   - '0358-doutrina-de-teste-tenant-98-supersede-0101'
 ---
 
-# RUNBOOK — Locais comerciais (`/business-location`)
+# RUNBOOK — Lojas (`/business-location`)
 
 > **Tipo:** runbook reproduzível · MWART ([ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md)) · thread `sistema/playbook/04`, tela 3 de 3
 > **Fonte de design:** `prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx` → `Locais()` (rota `cfg-locais`).
