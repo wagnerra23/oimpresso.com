@@ -414,6 +414,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/EmpresaFiscalLookupTest.php \
             Modules/NfeBrasil/Tests/Feature/EntradaXmlUploadContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/EnviarXmlContadorTest.php \
+            Modules/NfeBrasil/Tests/Feature/EnvioAoContadorTest.php \
             Modules/NfeBrasil/Tests/Feature/FatorRTest.php \
             Modules/NfeBrasil/Tests/Feature/FechamentoContadorTest.php \
             Modules/NfeBrasil/Tests/Feature/FuncoesDaNotaTest.php \
@@ -488,11 +489,10 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php \
             Modules/NfeBrasil/Tests/Feature/ReceberCertificadoDoDelphiTest.php \
             Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \
+            Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/ReformaSchemaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaIbsCbsValidacaoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaUnicidadeTest.php \
-            Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php \
-            Modules/NfeBrasil/Tests/Feature/EnvioAoContadorTest.php \
             Modules/NfeBrasil/Tests/Feature/RevisaoContadorLinkTest.php \
             Modules/NfeBrasil/Tests/Feature/SaudeFiscalTest.php \
             Modules/NfeBrasil/Tests/Feature/SefazStatusRecorderTest.php \

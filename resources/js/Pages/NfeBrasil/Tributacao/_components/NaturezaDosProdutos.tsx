@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -95,32 +96,36 @@ export default function NaturezaDosProdutos() {
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex flex-wrap gap-2">
+        <Inline wrap align="stretch">
           <Input aria-label="Buscar produto" placeholder="Nome, código ou categoria" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
           {FILTROS.map(([f, rotulo, chave]) => (
             <Button key={f} type="button" size="sm" variant={filtro === f ? 'default' : 'outline'} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>
               {rotulo}{r ? ` · ${r.totais[chave]}` : ''}
             </Button>
           ))}
-        </div>
+        </Inline>
 
         {falhou && <p role="alert" className="text-sm text-destructive">A lista não abriu. <button type="button" className="underline" onClick={() => carregar()}>Tentar de novo</button></p>}
         {r && visiveis.length === 0 && <p className="text-sm text-muted-foreground">Nenhum produto aqui.</p>}
         {visiveis.length > 0 && (
           <div className="max-h-96 overflow-y-auto rounded-md border border-border">
-            <label className="flex min-h-11 items-center gap-3 border-b border-border px-3 text-xs text-muted-foreground">
-              <Checkbox checked={todosMarcados} onCheckedChange={() => setMarcados(todosMarcados ? new Set() : new Set([...marcados, ...visiveis.map((p) => p.id)]))} />
-              Marcar os {visiveis.length} desta lista
-            </label>
-            {visiveis.map((p) => (
-              <label key={p.id} className="flex min-h-11 items-center gap-3 border-b border-border px-3 py-1 text-sm last:border-0">
-                <Checkbox checked={marcados.has(p.id)} onCheckedChange={() => marcar(p.id)} aria-label={p.nome} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{p.nome}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{[p.categoria, p.sku].filter(Boolean).join(' · ')}</span>
-                </span>
-                <span className={'shrink-0 text-xs ' + (p.natureza === 'pendente' ? 'text-destructive' : 'text-muted-foreground')}>{saiEm(p)}</span>
+            <Inline asChild gap={3} className="min-h-11 border-b border-border px-3 text-xs text-muted-foreground">
+              <label>
+                <Checkbox checked={todosMarcados} onCheckedChange={() => setMarcados(todosMarcados ? new Set() : new Set([...marcados, ...visiveis.map((p) => p.id)]))} />
+                Marcar os {visiveis.length} desta lista
               </label>
+            </Inline>
+            {visiveis.map((p) => (
+              <Inline asChild key={p.id} gap={3} className="min-h-11 border-b border-border px-3 py-1 text-sm last:border-0">
+                <label>
+                  <Checkbox checked={marcados.has(p.id)} onCheckedChange={() => marcar(p.id)} aria-label={p.nome} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{p.nome}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{[p.categoria, p.sku].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <span className={'shrink-0 text-xs ' + (p.natureza === 'pendente' ? 'text-destructive' : 'text-muted-foreground')}>{saiEm(p)}</span>
+                </label>
+              </Inline>
             ))}
           </div>
         )}
@@ -136,7 +141,7 @@ export default function NaturezaDosProdutos() {
               </div>
             )}
             {erro && <p role="alert" className="mb-2 text-sm text-destructive">{erro}</p>}
-            <div className="flex flex-wrap gap-2">
+            <Inline wrap align="stretch">
               {comoServico ? (
                 <>
                   <Button type="button" size="sm" disabled={salvando || !servico} onClick={() => void salvar('servico')}>{salvando ? 'Salvando…' : 'Salvar como serviço'}</Button>
@@ -148,7 +153,7 @@ export default function NaturezaDosProdutos() {
                   <Button type="button" size="sm" variant="outline" disabled={salvando} onClick={() => void salvar('mercadoria')}>{salvando ? 'Salvando…' : 'Mercadoria'}</Button>
                 </>
               )}
-            </div>
+            </Inline>
           </div>
         )}
       </CardContent>
