@@ -124,8 +124,12 @@ beforeEach(function () {
 
     /** @param list<array{0:?string,1:float,2:float,3:?string}> $linhas [natureza, qtd, preço, código] */
     $this->venda = function (int $biz, array $linhas, float $final, float $frete): int {
+        // A NF-e pede o CPF ou CNPJ do cliente (UC-FNFE-145).
+        DB::table('contacts')->updateOrInsert(['business_id' => $biz, 'tax_number' => '529.982.247-25'], // pii-allowlist (documento fictício)
+            ['created_by' => EstoqueFixture::userId($biz), 'type' => 'customer', 'name' => 'Cliente de Teste', 'created_at' => now(), 'updated_at' => now()]);
         $tx = (int) DB::table('transactions')->insertGetId([
             'business_id' => $biz, 'location_id' => EstoqueFixture::locationId($biz), 'type' => 'sell',
+            'contact_id' => DB::table('contacts')->where('business_id', $biz)->where('tax_number', '529.982.247-25')->value('id'), // pii-allowlist (documento fictício)
             'status' => 'final', 'payment_status' => 'due', 'transaction_date' => now(), 'invoice_no' => 'SEP2-' . uniqid(),
             'total_before_tax' => $final, 'final_total' => $final, 'shipping_charges' => $frete,
             'created_by' => EstoqueFixture::userId($biz), 'essentials_duration' => 0,

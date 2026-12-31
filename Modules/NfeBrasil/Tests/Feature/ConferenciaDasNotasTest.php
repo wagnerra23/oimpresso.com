@@ -257,3 +257,50 @@ it('UC-VSHOW-46 · erro que ninguém previu na prévia vira chamado, e compra n�
     DB::table('transactions')->where('id', $venda->id)->update(['type' => 'purchase']);
     $this->getJson("/nfe-brasil/api/transactions/{$venda->id}/previa")->assertNotFound();
 });
+
+// Contrato: resources/js/Pages/Sells/Index.casos.md (UC-SH-35). A emissão é a de verdade; só o arquivo do certificado é dublê.
+it('UC-SH-35 · a lista "Pronto para faturar" e os botões Emitir dizem a mesma coisa', function (Closure $mudar, bool $certificado, bool $nfe, bool $nfce, string $resumo) {
+    DB::table('nfe_business_configs')->where('business_id', $this->biz)->delete();
+    DB::table('nfe_business_configs')->insert(['business_id' => $this->biz, 'regime' => 'simples', 'created_at' => now(), 'updated_at' => now(),
+        'tributacao_default' => json_encode(['ncm_default' => '49111090', 'cfop' => '5102', 'csosn' => '102'])]);
+    $cidade = (int) (DB::table('cities')->value('id') ?? DB::table('cities')->insertGetId(['nome' => 'Tubarao', 'uf' => 'SC']));
+    DB::table('cidades')->updateOrInsert(['id' => $cidade], ['descricao' => 'Tubarao', 'uf' => 'SC', 'officeimpresso_codigo' => 4218707, 'business_id' => $this->biz]);
+    DB::table('business')->where('id', $this->biz)->update(['cidade_id' => $cidade, 'cnpj' => '11222333000181', 'razao_social' => 'EMPRESA DE TESTE LTDA', 'ie' => '251040852', 'rua' => 'RUA B',
+        'numero' => '1', 'bairro' => 'CENTRO', 'cep' => '88701000']);
+    DB::table('business_locations')->where('business_id', $this->biz)->update(['state' => 'SC']);
+    DB::table('nfe_certificados')->where('business_id', $this->biz)->update(['ativo' => 0]);
+    $cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer', 'name' => 'Cliente de Teste',
+        'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
+        'address_line_1' => 'Rua D', 'numero' => '5', 'neighborhood' => 'Centro', 'zip_code' => '88701000', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    $venda = cdnVenda($this, 100, ['contact_id' => $cliente]);
+    if ($certificado) {
+        cdnCertificado(now()->addYear());
+    }
+    $mudar($venda, $cliente, $this->biz);
+
+    $antes = NfeEmissao::where('business_id', $this->biz)->count();
+    $this->actingAs($this->usuarioComPermissoes(['direct_sell.view', 'sell.view', 'fiscal.access', 'nfebrasil.emit.manage', 'fiscal.nfe.view']))->withSession(['business.id' => $this->biz, 'user.business_id' => $this->biz]);
+    $previa = fn (string $m) => $this->getJson("/nfe-brasil/api/transactions/{$venda->id}/previa?modelo={$m}")->json();
+    [$p55, $p65] = [$previa('55'), $previa('65')];
+    expect([isset($p55['message']), isset($p65['message'])])->toBe([! $nfe, ! $nfce]); // o que os botões fazem hoje
+
+    $lista = app(App\Services\Sells\ProntidaoDaVendaParaFaturar::class)->daVenda($this->biz, (int) $venda->id);
+    $faltas = array_filter($lista['itens'], fn ($i) => ! $i['ok'] && ! $i['informativo']);
+    expect($lista['resumo'])->toBe($resumo . ' O que está como aviso não impede a nota.')->and($lista['faltam'])->toBe(count($faltas))
+        ->and($lista['pronto'])->toBe($nfe && $nfce);
+    // Aviso nunca diz que falta alguma coisa.
+    expect(implode(' ', array_column(array_filter($lista['itens'], fn ($i) => $i['informativo']), 'texto')))->not->toMatch('/\bfalta/i');
+    // Ver a lista não grava nota nem gasta número.
+    expect(NfeEmissao::where('business_id', $this->biz)->count())->toBe($antes);
+})->with([
+    'venda não entregue e produto sem natureza dita' => [fn () => null, true, true, true, 'Tudo certo para emitir a nota.'],
+    'sem certificado' => [fn () => null, false, false, false, 'Falta 1 item para emitir a nota.'],
+    'cliente sem CPF' => [fn ($v, $c) => DB::table('contacts')->where('id', $c)->update(['tax_number' => null]), true, false, true, 'Tudo certo para a NFC-e. Para a NF-e, falta 1 item.'],
+    'cliente sem a rua: a nota sai' => [fn ($v, $c) => DB::table('contacts')->where('id', $c)->update(['address_line_1' => null]), true, true, true, 'Tudo certo para emitir a nota.'],
+    'venda no nome do consumidor' => [fn ($v, $c) => DB::table('contacts')->where('id', $c)->update(['tax_number' => null, 'is_default' => 1]), true, false, true, 'Tudo certo para a NFC-e. Para a NF-e, falta 1 item.'],
+    'sem NCM padrão e sem certificado: as duas de uma vez' => [function ($v, $c, $biz) {
+        DB::table('nfe_business_configs')->where('business_id', $biz)->update(['tributacao_default' => json_encode(['cfop' => '5102', 'csosn' => '102'])]);
+    }, false, false, false, 'Faltam 2 itens para emitir a nota.'],
+    'venda zerada' => [fn ($v) => DB::table('transactions')->where('id', $v->id)->update(['final_total' => 0]), true, false, false, 'Falta 1 item para emitir a nota.'],
+    'orçamento' => [fn ($v) => DB::table('transactions')->where('id', $v->id)->update(['status' => 'draft']), true, false, false, 'Falta 1 item para emitir a nota.'],
+]);

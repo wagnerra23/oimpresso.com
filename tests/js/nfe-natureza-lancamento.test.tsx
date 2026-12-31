@@ -55,7 +55,7 @@ describe('Natureza da operação ao emitir', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/naturezas/lancamento'))).toBe(true));
     expect(screen.queryByRole('combobox', { name: 'Natureza da operação' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /Emitir NFe/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir NF-e' }));
     await confirmar();
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ modelo: '55' });
@@ -69,7 +69,7 @@ describe('Natureza da operação ao emitir', () => {
     fireEvent.keyDown(seletor, { key: 'Enter' });
     fireEvent.click(await screen.findByRole('option', { name: /Remessa em garantia/ }));
 
-    fireEvent.click(screen.getByRole('button', { name: /Emitir NFe/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir NF-e' }));
     await confirmar();
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ modelo: '55', operacao_id: 7 });

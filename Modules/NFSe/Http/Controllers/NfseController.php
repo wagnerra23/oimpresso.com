@@ -276,6 +276,33 @@ class NfseController extends Controller
             return response()->json(['error' => 'transaction_not_found'], 404);
         }
 
+        $payloads = $this->notasDaVenda($request, $businessId, $transaction);
+        if ($payloads instanceof \Illuminate\Http\JsonResponse) {
+            return $payloads;
+        }
+        foreach ($payloads as $payload) {
+            $this->service->despacharEmissaoAsync($payload);
+        }
+        // Duas com a mesma chave são uma nota só: a tela diz quantas saem.
+        $n = count(array_unique(array_map(fn ($p): string => $p->idempotencyKey(), $payloads)));
+
+        return response()->json([
+            'status'         => 'processando',
+            'message'        => ($n > 1 ? "{$n} NFS-e enviadas para processamento, uma por código de serviço." : 'NFS-e enviada para processamento.') . ' Acompanhe o status na listagem.',
+            'rps'            => $payloads[0]->rpsNumero,
+            'notas'          => $n,
+            'transaction_id' => $transaction->id,
+        ], 202);
+    }
+
+    /**
+     * As notas de serviço desta venda prontas para a fila, ou a recusa com o botão que resolve. Só monta: quem envia é
+     * `emitirParaTransaction`. A lista "Pronto para faturar" da gaveta faz a mesma pergunta (UC-SH-35).
+     *
+     * @return non-empty-list<\Modules\NFSe\DTO\NfseEmissaoPayload>|\Illuminate\Http\JsonResponse
+     */
+    public function notasDaVenda(Request $request, int $businessId, Transaction $transaction): array|\Illuminate\Http\JsonResponse
+    {
         try {
             VendaNaoFechadaException::exigirFechada($transaction);
         } catch (VendaNaoFechadaException $e) {
@@ -361,19 +388,8 @@ class NfseController extends Controller
 
             return $this->recusar('certificado_indisponivel', 'O certificado da empresa não pôde ser lido. Envie o certificado A1 de novo e emita.', OndeResolver::certificado());
         }
-        foreach ($payloads as $payload) {
-            $this->service->despacharEmissaoAsync($payload);
-        }
-        // Duas com a mesma chave são uma nota só: a tela diz quantas saem.
-        $n = count(array_unique(array_map(fn ($p): string => $p->idempotencyKey(), $payloads)));
 
-        return response()->json([
-            'status'         => 'processando',
-            'message'        => ($n > 1 ? "{$n} NFS-e enviadas para processamento, uma por código de serviço." : 'NFS-e enviada para processamento.') . ' Acompanhe o status na listagem.',
-            'rps'            => $payloads[0]->rpsNumero,
-            'notas'          => $n,
-            'transaction_id' => $transaction->id,
-        ], 202);
+        return $payloads;
     }
 
     /** @param array{label:string,url:string} $acao o botão que resolve */

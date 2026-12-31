@@ -63,10 +63,8 @@ final class AvisosAntesDeEmitir
             $avisos[] = $simples;
         }
 
-        $cliente = $modelo === '65' ? null : DB::table('contacts')->where('business_id', $biz)->where('id', $venda->contact_id)->first(['city', 'state', 'city_code', 'tax_number', 'cpf_cnpj', 'is_default']);
-        if ($cliente !== null && ! $cliente->is_default && ! $cliente->tax_number && ! $cliente->cpf_cnpj) {
-            $avisos[] = 'O cliente está sem CPF ou CNPJ, e a NF-e não sai sem ele. Complete o cadastro ou use a NFC-e.';
-        }
+        $cliente = $modelo === '65' ? null : DB::table('contacts')->where('business_id', $biz)->where('id', $venda->contact_id)->first(['city', 'state', 'city_code', 'tax_number', 'cpf_cnpj']);
+        // Cliente sem CPF ou CNPJ não é aviso: impede a NF-e, e quem diz é a recusa (ClienteDaNfe).
         if ($cliente !== null && ($cliente->tax_number || $cliente->cpf_cnpj)) {
             $escrito = trim((string) $cliente->state);
             if ($escrito !== '' && ! preg_match('/^[A-Za-z]{2}$/', $escrito)) {

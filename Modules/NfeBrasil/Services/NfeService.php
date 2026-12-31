@@ -41,6 +41,7 @@ use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
+use Modules\NfeBrasil\Support\ClienteDaNfe;
 use Modules\NfeBrasil\Support\LojaEmissora;
 use Modules\NfeBrasil\Support\NotaDeTeste;
 use Modules\RecurringBilling\Models\Invoice;
@@ -351,7 +352,13 @@ class NfeService
         ?string $cfop = null,
         ?int $operacaoId = null,
     ): NfeEmissao {
-        return $this->emitir((int) $tx->business_id, $this->dadosDaTransaction($tx, $modelo, $separada, $destinatarioExterno, $cfop, $operacaoId));
+        $dados = $this->dadosDaTransaction($tx, $modelo, $separada, $destinatarioExterno, $cfop, $operacaoId);
+        // O destinatário externo já foi conferido em destinatarioDaEmissao(); o cliente da venda, aqui, antes de reservar o número.
+        if ($destinatarioExterno === null) {
+            ClienteDaNfe::exigir($tx, $modelo);
+        }
+
+        return $this->emitir((int) $tx->business_id, $dados);
     }
 
     /**

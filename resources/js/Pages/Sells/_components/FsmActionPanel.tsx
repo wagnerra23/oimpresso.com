@@ -145,7 +145,7 @@ function StartPipelineEmptyState({ saleId, onStarted }: { saleId: number; onStar
         variant="outline"
         onClick={startPipeline}
         disabled={starting}
-        className="text-xs"
+        className="text-xs max-sm:min-h-11"
       >
         {starting ? (
           <>

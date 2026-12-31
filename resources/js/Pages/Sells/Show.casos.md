@@ -620,9 +620,9 @@ Status: 🧪
 ## UC-VSHOW-46 · Na gaveta, a nota só sai depois da prévia `[must]` `[fiscal]`
 
 - **Persona:** quem emite a nota pela lista de vendas.
-- **Aceite:** Dado uma venda sem nota · Quando toco em "Emitir NFe" ou "Emitir NFC-e" na gaveta · Então nada é enviado: aparece para quem sai, o total, como foi paga, os vencimentos e os avisos da ficha (UC-VSHOW-41) · Quando toco em "Confirmar e emitir" · Então a nota sai · Quando a nota não pode sair · Então leio na prévia a mesma frase e o mesmo botão que o Emitir daria (UC-VSHOW-45), e não consigo emitir; se só falta o certificado, a prévia continua à vista · E "Cancelar" fecha sem enviar.
+- **Aceite:** Dado uma venda sem nota · Quando toco em "Emitir NF-e" ou "Emitir NFC-e" na gaveta · Então nada é enviado: aparece para quem sai, o total, como foi paga, os vencimentos e os avisos da ficha (UC-VSHOW-41) · Quando toco em "Confirmar e emitir" · Então a nota sai · Quando a nota não pode sair · Então leio na prévia a mesma frase e o mesmo botão que o Emitir daria (UC-VSHOW-45), e não consigo emitir; se só falta o certificado, a prévia continua à vista · E "Cancelar" fecha sem enviar · E, com a prévia aberta, some a dica de clicar em Emitir, porque os botões de cima estão travados.
 - **Por quê:** antes o primeiro toque já emitia, e nota emitida por engano só se resolve cancelando.
-- **Teste:** `tests/js/sells-tela-da-venda.test.tsx` · `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — os `UC-VSHOW-46`.
+- **Teste:** `tests/js/sells-tela-da-venda.test.tsx` · `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — os `UC-VSHOW-46`; o cliente sem CPF ou CNPJ, no `UC-SH-35`.
 - **Status:** 🧪 local, 2026-12-31
 
 ## UC-VSHOW-45 · Quando a nota não sai, a venda diz o que falta e traz o botão que resolve `[must]`
