@@ -2155,6 +2155,10 @@ class SellController extends Controller
         }, 0.0);
         $totalPaid = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago((int) $business_id, (int) $sale->id, $totalPaid);
         $pagamento = $this->comoFoiPaga($sale);
+        // UC-V462: "3 peças de 2,370 × 0,730 m" na linha vendida por medida; vazio em qualquer outra venda.
+        $medidas = \App\Services\Sells\MedidasDaLinhaV3::textosDaVenda((int) $business_id, (int) $sale->id);
+        // UC-SH-33: o desconto da linha é em %, por peça ou da linha inteira, conforme a tela que gravou; vale a leitura que fecha com a venda.
+        $pagoDaLinha = app(\App\Services\Loja\PrecoPagoDaLinha::class)->daPropriaLinha($sale);
 
         return response()->json([
             'id' => $sale->id,
@@ -2190,9 +2194,10 @@ class SellController extends Controller
                 'variacao' => $this->variacaoDaLinha($l), // UC-VLOJ-791
                 'product_sku' => $this->skuParaMostrar($this->variacaoDaLinha($l) === null ? $l->product?->sku : (string) $l->getRelationValue('variations')?->getAttribute('sub_sku')),
                 'quantity' => (float) $l->quantity,
+                'medida' => $medidas[(int) $l->id] ?? null,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
-                'subtotal' => (float) $l->quantity * (float) $l->unit_price_inc_tax - (float) $l->line_discount_amount,
+                'subtotal' => round((float) $l->quantity * (float) $l->unit_price_inc_tax * ($pagoDaLinha[(int) $l->id] ?? 1.0), 2),
             ])->values(),
             // Lista própria: estas baixas não são pagamento da venda, e somar as duas contaria em dobro.
             'forma_pagamento' => $pagamento['forma_pagamento'],
@@ -2223,7 +2228,8 @@ class SellController extends Controller
                 // UC-V442: o rascunho também (a condicional da ROTA LIVRE: desconto e pagamento ao
                 // virar venda). Só para quem altera venda; o que a V3 ainda não edita, a própria rota
                 // manda para o editor atual.
-                'editar_v3' => ($sale->status === 'draft'
+                // UC-V467: a venda por medida já fechada também, onde a V3 grava venda.
+                'editar_v3' => (($sale->status === 'draft' || SellsV3Controller::editaFechada((int) $business_id, $sale))
                     && (auth()->user()->can('direct_sell.update') || auth()->user()->can('so.update')))
                     ? '/sells/' . $sale->id . '/edit-v3'
                     : null,
@@ -2235,6 +2241,8 @@ class SellController extends Controller
             'crediario' => app(\App\Services\Loja\Crediario::class)->daVenda((int) $business_id, (int) $sale->id),
             // Endereço do cupom de presente (null com a chave `cupom_de_presente` desligada ou venda não finalizada).
             'cupom_de_presente' => app(\App\Services\Loja\TrocaDePresente::class)->enderecoDoCupom((int) $business_id, (int) $sale->id, (string) $sale->status),
+            // Peças, caixa e parcelas num papel só (null com a função `ordem_de_entrega` desligada ou venda não finalizada).
+            'ordem_de_entrega' => \App\Services\Sells\OrdemDeEntregaDaVendaEmPdf::endereco((int) $business_id, (int) $sale->id, (string) $sale->status),
             // Mandar a peça para a costureira (null com a chave `ajuste_de_peca` desligada ou venda não finalizada).
             'ajuste_da_peca' => app(\App\Services\Loja\AjustesDaLoja::class)->endereco((int) $business_id, (int) $sale->id, (string) $sale->status),
             // F3 PaymentGateway UI Tela 3 — cobrança vinculada à venda (ADR 0144 + 0170).
@@ -3352,6 +3360,10 @@ class SellController extends Controller
             (int) $business_id,
             request()->session()->get('business.transaction_edit_days'),
         );
+        // UC-V467: a venda por medida se edita na V3, que conhece as medidas. O que ela não abre volta para cá com `editor=atual`.
+        if (request()->input('editor') !== 'atual' && ! request()->filled('rascunho') && SellsV3Controller::editaFechada((int) $business_id, $transaction)) {
+            return redirect()->action([SellsV3Controller::class, 'editar'], [$transaction->id]);
+        }
         $transaction->load(['price_group', 'types_of_service', 'media', 'media.uploaded_by_user']);
 
         $business_details = $this->businessUtil->getDetails($business_id);
@@ -4364,7 +4376,9 @@ class SellController extends Controller
 
         if (! empty($duplicate_transaction)) {
             if ($duplicate_transaction->is_direct_sale == 1) {
-                return redirect()->action([\App\Http\Controllers\SellController::class, 'edit'], [$duplicate_transaction->id])->with(['status', $output]);
+                $editor = SellsV3Controller::abreACopia((int) $business_id, $duplicate_transaction) ? [SellsV3Controller::class, 'editar'] : [\App\Http\Controllers\SellController::class, 'edit']; // UC-V473
+
+                return redirect()->action($editor, [$duplicate_transaction->id])->with(['status', $output]);
             } else {
                 return redirect()->action([\App\Http\Controllers\SellPosController::class, 'edit'], [$duplicate_transaction->id])->with(['status', $output]);
             }

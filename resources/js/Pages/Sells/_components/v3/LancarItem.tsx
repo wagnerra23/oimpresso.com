@@ -18,7 +18,7 @@
 // Drawer de detalhe do item (7 abas · tributação · DIFAL). O gatilho continua
 // dizendo o que falta em vez de fingir que abre.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import {
@@ -41,10 +41,12 @@ import type { ReservaDaPeca } from '@/Components/shared/usePecasReservadas';
 import {
   abaixoDoPiso as ehAbaixoDoPiso,
   areaUnitaria,
+  casasDaMedida,
+  casasDaQuantidadeMedida,
+  precoComDescontoDaLinha,
   quantidadeFaturada,
-  totalDoItem,
+  totalDaLinha,
   unidadeDeMedida,
-  unitarioLiquido,
 } from './calculo-item';
 import { brl, CASAS_PADRAO, fmtQtd, fmtUnit, num, parseBR, type Casas } from './numeros';
 import { AcabamentosDoItem, ResumoDaConta, SituacaoDaConta } from './ContaDaGrafica';
@@ -116,6 +118,9 @@ const DIMENSIONAL: Record<string, readonly string[]> = {
   m: ['pecas', 'largura'],
 };
 
+/** Medida em metros com 2 casas, ou 3 quando há milímetro: 2,375 não vira 2,38. */
+const medidaEmMetros = (m: number): string => num(m, Math.round(m * 1000) % 10 === 0 ? 2 : 3);
+
 /** "Informações adicionais do produto/serviço" do legado — o que a maioria preenche. */
 const LOCAIS = ['Fachada', 'Interno', 'Veículo', 'Painel', 'Vitrine', 'Totem', 'Obra'];
 const IMPRESSOES = [
@@ -140,6 +145,7 @@ export function LancarItem({
   grafica = null,
   onFechar,
   onConfirmar,
+  onDevolverFoco,
 }: {
   produto: ProdutoCatalogo | null;
   executantes: Executante[];
@@ -161,6 +167,8 @@ export function LancarItem({
   grafica?: GraficaDoLancamento | null;
   onFechar: () => void;
   onConfirmar: (item: ItemLancado) => void;
+  /** Para onde o cursor volta quando a janela fecha (UC-V461): a busca, no balcão. */
+  onDevolverFoco?: () => void;
 }) {
   const cockpit = useCockpit();
   /* Sigla do cadastro normalizada (`M2` → `m²`): é ela que decide se há medidas. */
@@ -169,9 +177,9 @@ export function LancarItem({
   const servico = produto?.tipo === 'servico';
 
   const [pecas, setPecas] = useState('1');
-  const [altura, setAltura] = useState('0,50');
-  const [largura, setLargura] = useState('0,10');
-  const [esp, setEsp] = useState('0,00');
+  const [altura, setAltura] = useState('');
+  const [largura, setLargura] = useState('');
+  const [esp, setEsp] = useState('');
   const [qtdDireta, setQtdDireta] = useState('1');
   const [preco, setPreco] = useState('0,00');
   const [desc, setDesc] = useState('0');
@@ -183,6 +191,8 @@ export function LancarItem({
   const [impressao, setImpressao] = useState('');
   const [adicionaisAbertas, setAdicionaisAbertas] = useState(false);
   const [marcados, setMarcados] = useState<AcabamentosMarcados>({});
+  /* Enter antes de o servidor responder a conta: o item entra quando ela chegar. */
+  const [adicionarAoCalcular, setAdicionarAoCalcular] = useState(false);
 
   /* Reset ao trocar de produto: sem isso o preço do item anterior vazaria pro
      próximo lançamento — e preço vazado é valor errado, não inconveniência. */
@@ -193,10 +203,10 @@ export function LancarItem({
     setQtdDireta('1');
     setDesc('0');
     setAcr('0');
-    const u = unidadeDeMedida(produto.un);
-    setAltura(u === 'm²' || u === 'm³' ? '0,50' : '0,00');
-    setLargura(u === 'm²' || u === 'm³' || u === 'm' ? '0,10' : '0,00');
-    setEsp('0,00');
+    /* Medida nasce em branco (UC-V461): uma medida de exemplo já preenchida entra na venda por engano. */
+    setAltura('');
+    setLargura('');
+    setEsp('');
     setExecutante(executantes[0]?.id ?? '');
     setObsInterna('');
     setObsProducao('');
@@ -204,6 +214,7 @@ export function LancarItem({
     setImpressao('');
     setAdicionaisAbertas(false);
     setMarcados({});
+    setAdicionarAoCalcular(false);
   }, [produto, executantes, casas.unitario]);
 
   /* ─── derivados (nunca em estado) ──────────────────────────────────────── */
@@ -226,13 +237,17 @@ export function LancarItem({
         })
       : null,
   );
-  const areaDasPecas = quantidadeFaturada(!!dims, nPecas, areaUn, parseBR(qtdDireta));
+  const areaDasPecas = quantidadeFaturada(!!dims, nPecas, areaUn, parseBR(qtdDireta), unMedida);
   const qtd = porMaterial ? (conta?.quantidade ?? 0) : areaDasPecas;
-  const unitario = unitarioLiquido(porMaterial ? Number(conta?.unitario ?? 0) : parseBR(preco), parseBR(desc), parseBR(acr));
+  const precoCheio = porMaterial ? Number(conta?.unitario ?? 0) : parseBR(preco);
+  const unitario = precoComDescontoDaLinha(precoCheio, parseBR(desc)) * (1 + parseBR(acr) / 100);
   /* Quantidade e unitário da conta aparecem com as casas dela: arredondar mudaria o total. */
-  const casasQtd = porMaterial ? 3 : casas.quantidade;
+  const casasQtd = porMaterial ? 3 : dims ? casasDaQuantidadeMedida(qtd, unMedida, casas.quantidade) : casas.quantidade;
   const casasUnit = porMaterial ? 10 : casas.unitario;
-  const total = totalDoItem(qtd, unitario);
+  /* A mesma conta da linha na venda (UC-V465): o que se lê aqui é o que entra na tabela. */
+  const total = totalDaLinha(qtd, precoCheio, parseBR(desc), 'percentual', parseBR(acr));
+  /* Medida preenchida que não chega a 0,001 m²: cobrar zero seria dar a peça, então não entra (UC-V464). */
+  const pequenaDemais = !!dims && nPecas > 0 && areaUn > 0 && areaDasPecas === 0;
 
   const abaixoDoPiso = !!produto && piso !== null && ehAbaixoDoPiso(parseBR(preco), produto.preco, piso);
   const semEstoque = !!produto && produto.estoque !== null && qtd > produto.estoque;
@@ -241,19 +256,18 @@ export function LancarItem({
     [obsInterna, obsProducao, local, impressao],
   );
 
-  if (!produto) return null;
-
   const medidasResumo = dims
-    ? `${num(nPecas, 0)}× ${num(parseBR(altura), 2)}×${num(parseBR(largura), 2)}${unMedida === 'm³' ? `×${num(parseBR(esp), 2)}` : ''}m`
+    ? `${num(nPecas, 0)}× ${medidaEmMetros(parseBR(altura))}×${medidaEmMetros(parseBR(largura))}${unMedida === 'm³' ? `×${medidaEmMetros(parseBR(esp))}` : ''}m`
     : null;
 
-  const confirmar = () =>
+  const confirmar = () => {
+    if (!produto) return;
     onConfirmar({
       sku: produto.sku,
       nome: produto.nome,
       un: produto.un,
       medidas: medidasResumo,
-      ...(conta ? valoresDaConta(conta) : { qtd: fmtQtd(qtd, casas.quantidade), preco: fmtUnit(parseBR(preco), casas.unitario) }),
+      ...(conta ? valoresDaConta(conta) : { qtd: fmtQtd(qtd, casasQtd), preco: fmtUnit(parseBR(preco), casas.unitario) }),
       desc: String(parseBR(desc)),
       acr: String(parseBR(acr)),
       estoque: produto.estoque,
@@ -269,6 +283,40 @@ export function LancarItem({
       executanteId: servico ? executante || null : null,
       composicao: conta ? { ...conta, escolhas } : null,
     });
+  };
+
+  const podeAdicionar = qtd > 0 && (!porMaterial || !!conta);
+  /* Sem lista de dependências de propósito: olha a cada resposta se o Enter adiado já pode valer. */
+  useEffect(() => {
+    if (!adicionarAoCalcular) return;
+    if (podeAdicionar) {
+      setAdicionarAoCalcular(false);
+      confirmar();
+    } else if (!calculando) setAdicionarAoCalcular(false);
+  });
+
+  /* Enter nos campos de número (UC-V461): vai à próxima medida em branco e, com todas, adiciona. */
+  const aoTeclar = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Enter' || e.ctrlKey || e.metaKey) {
+      if (adicionarAoCalcular) setAdicionarAoCalcular(false);
+      return;
+    }
+    const alvo = e.target;
+    if (!(alvo instanceof HTMLInputElement) || alvo.getAttribute('inputmode') !== 'decimal') return;
+    e.preventDefault();
+    const campos: Record<string, [string, string]> = {
+      pecas: ['Peças', pecas], altura: ['Altura', altura], largura: ['Largura', largura], esp: ['Espessura', esp],
+    };
+    const falta = dims?.find((d) => !(parseBR(campos[d]?.[1] ?? '') > 0));
+    if (falta) {
+      e.currentTarget.querySelector<HTMLInputElement>(`input[aria-label="${campos[falta]?.[0]}"]`)?.focus();
+      return;
+    }
+    if (podeAdicionar) confirmar();
+    else if (calculando) setAdicionarAoCalcular(true);
+  };
+
+  if (!produto) return null;
 
   return (
     <Dialog open onOpenChange={(aberto) => !aberto && onFechar()}>
@@ -280,6 +328,12 @@ export function LancarItem({
         showCloseButton={false}
         className="venda-v3 sells-cowork max-h-[92vh] overflow-y-auto sm:max-w-[720px]"
         style={{ minHeight: 0 }}
+        onKeyDown={aoTeclar}
+        onCloseAutoFocus={(e) => {
+          if (!onDevolverFoco) return;
+          e.preventDefault();
+          onDevolverFoco();
+        }}
       >
         <DialogHeader>
           <DialogTitle className="text-[15px] leading-[1.3]">Lançar {produto.nome}</DialogTitle>
@@ -320,7 +374,7 @@ export function LancarItem({
                   <div>
                     <Lbl>Medida da peça</Lbl>
                     <b className="block font-mono text-[13.5px] font-semibold leading-[1.4]">
-                      {num(parseBR(altura), 2)} × {num(parseBR(largura), 2)} m
+                      {medidaEmMetros(parseBR(altura))} × {medidaEmMetros(parseBR(largura))} m
                     </b>
                     <span className="block text-[11.5px] leading-[1.35] text-muted-foreground">
                       {num(areaUn, 3)} {produto.un} por peça
@@ -330,7 +384,7 @@ export function LancarItem({
               </Grid>
               <Inline gap={3} wrap className="mt-3 rounded-lg border border-border bg-muted p-3">
                 <span className="text-[12.5px] leading-[1.4] text-muted-foreground">
-                  {num(nPecas, 0)} peça(s) de {num(parseBR(altura), 2)} × {num(parseBR(largura), 2)} m
+                  {num(nPecas, 0)} peça(s) de {medidaEmMetros(parseBR(altura))} × {medidaEmMetros(parseBR(largura))} m
                 </span>
                 <Inline gap={2} align="baseline" className="ml-auto">
                   <Lbl className="mb-0">Quantidade faturada</Lbl>
@@ -339,6 +393,14 @@ export function LancarItem({
                   </b>
                 </Inline>
               </Inline>
+              {pequenaDemais && (
+                <div className="mt-2">
+                  <Aviso tom="destructive" titulo="Peça pequena demais para cobrar por área">
+                    A área das peças não chega a {num(10 ** -casasDaMedida(unMedida), casasDaMedida(unMedida))} {produto.un}, e o total sairia zero. Confira se a medida está em
+                    metros, aumente as peças ou venda este item por unidade.
+                  </Aviso>
+                </div>
+              )}
             </div>
           )}
 
@@ -597,7 +659,7 @@ export function LancarItem({
             <Button variant="outline" onClick={onFechar}>
               Cancelar
             </Button>
-            <Button onClick={confirmar} disabled={qtd <= 0 || (!!porMaterial && !conta)}>
+            <Button onClick={confirmar} disabled={!podeAdicionar}>
               Adicionar à venda
             </Button>
           </Inline>

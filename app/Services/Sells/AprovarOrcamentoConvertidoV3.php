@@ -27,7 +27,7 @@ use App\User;
  * por item, em job `afterCommit`) são os do botão.
  *
  * Só age quando TUDO vale; senão não muda nada:
- *   - a venda era orçamento antes desta gravação (draft + is_quotation/sub_status quotation);
+ *   - a venda era orçamento antes desta gravação (draft + is_quotation/sub_status quotation), ou nasceu fechada agora (UC-V466);
  *   - agora é `final`;
  *   - está num processo, na etapa "orcamento";
  *   - existe ação dessa etapa para "aprovado" e a `StageActionPolicy` deixa este usuário executar.
@@ -67,7 +67,23 @@ final class AprovarOrcamentoConvertidoV3
      */
     public function aprovarSeConvertido(Transaction $antes, Transaction $depois, ?User $user): ?string
     {
-        if (! self::eraOrcamento($antes) || $depois->status !== 'final' || $depois->current_stage_id === null) {
+        return self::eraOrcamento($antes) ? $this->aprovar($depois, $user) : null;
+    }
+
+    /**
+     * Venda de balcão que já nasce fechada (UC-V466): não teve orçamento, então ninguém ia aprová-la e a produção não começava,
+     * mesmo paga. Roda a mesma ação, com as mesmas condições de "Transformar em venda". Só o store da V3 chama.
+     *
+     * @return string|null chave da ação executada; null = nada mudou
+     */
+    public function aprovarSeNasceuFechada(Transaction $venda, ?User $user): ?string
+    {
+        return $this->aprovar($venda, $user);
+    }
+
+    private function aprovar(Transaction $depois, ?User $user): ?string
+    {
+        if ($depois->status !== 'final' || $depois->current_stage_id === null) {
             return null;
         }
 
@@ -98,7 +114,7 @@ final class AprovarOrcamentoConvertidoV3
                 return $acao->key;
             } catch (UnauthorizedActionException|InvalidActionForCurrentStageException $e) {
                 // A recusa vem antes de qualquer escrita do motor: a venda fica na etapa de antes.
-                \Log::warning('Venda V3 convertida sem aprovar no processo: o motor recusou', [
+                \Log::warning('Venda V3 sem aprovar no processo: o motor recusou', [
                     'business_id' => (int) $venda->business_id,
                     'transaction_id' => (int) $venda->id,
                     'action_key' => $acao->key,

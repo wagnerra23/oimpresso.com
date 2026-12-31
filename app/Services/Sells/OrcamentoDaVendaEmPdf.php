@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Services\Loja\PrecoPagoDaLinha;
 use App\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as Documento;
@@ -26,7 +27,7 @@ final class OrcamentoDaVendaEmPdf
     public static function montar(Transaction $venda): array
     {
         $biz = (int) $venda->business_id;
-        $medidas = MedidasDaLinhaV3::daVenda($biz, (int) $venda->id);
+        $medidas = MedidasDaLinhaV3::queValem($biz, (int) $venda->id);
         $linhas = DB::table('transaction_sell_lines as l')
             ->join('transactions as t', 't.id', '=', 'l.transaction_id')
             ->join('products as p', fn ($j) => $j->on('p.id', '=', 'l.product_id')->on('p.business_id', '=', 't.business_id'))
@@ -36,7 +37,10 @@ final class OrcamentoDaVendaEmPdf
             ->orderBy('l.id')
             ->get(['l.id', 'l.quantity', 'l.unit_price_inc_tax', 'l.sell_line_note', 'p.name as produto', 'v.name as variacao', 'u.short_name as unidade']);
 
-        $itens = $linhas->map(function ($l) use ($medidas): array {
+        // UC-V465: a venda nova grava o preço cheio e o desconto da linha ao lado; o papel mostra o que a linha custa.
+        $fatores = app(PrecoPagoDaLinha::class)->daPropriaLinha($venda);
+
+        $itens = $linhas->map(function ($l) use ($medidas, $fatores): array {
             $m = $medidas[(int) $l->id] ?? null;
             $variacao = trim((string) $l->variacao);
 
@@ -53,14 +57,14 @@ final class OrcamentoDaVendaEmPdf
                     fn (array $a): array => ['nome' => (string) ($a['nome'] ?? ''), 'tipo' => (string) ($a['tipo'] ?? ''), 'base' => (float) ($a['base'] ?? 0)],
                     array_filter($m['composicao']['acabamentos'] ?? [], 'is_array'),
                 )),
-                'total' => round((float) $l->quantity * (float) $l->unit_price_inc_tax, 2, PHP_ROUND_HALF_UP),
+                'total' => round((float) $l->quantity * (float) $l->unit_price_inc_tax * ($fatores[(int) $l->id] ?? 1.0), 2, PHP_ROUND_HALF_UP),
             ];
         })->all();
 
         $bruto = fn (string $coluna): float => (float) ($venda->getRawOriginal($coluna) ?? 0);
         $subtotal = round(array_sum(array_column($itens, 'total')), 2);
         $desconto = round($venda->getRawOriginal('discount_type') === 'percentage'
-            ? $bruto('total_before_tax') * $bruto('discount_amount') / 100
+            ? $subtotal * $bruto('discount_amount') / 100
             : $bruto('discount_amount'), 2, PHP_ROUND_HALF_UP);
         $frete = round($bruto('shipping_charges'), 2);
         $total = round($bruto('final_total'), 2);

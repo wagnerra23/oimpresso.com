@@ -77,8 +77,12 @@ final class RecursosDaGrafica
         'simular_arte' => ['Simular a arte na foto', 'Põe a arte em cima da foto da fachada, só para mostrar ao cliente.'],
         'ia_da_rua' => ['IA na visita, na arte e na campanha', 'Estima medida pela foto, confere os textos da arte, monta o relatório da visita, compara a foto da instalação e lê planilha e edital. Usa o limite de IA da empresa.'],
         'robo_whatsapp' => ['Assistente virtual no WhatsApp', 'Responde sozinho o cliente com preço de tabela e andamento do pedido, só no canal escolhido, e chama uma pessoa quando não sabe. Usa o limite de IA do mês.'],
+        'ordem_de_entrega' => ['Ordem de entrega com parcelas e caixa', 'No menu Imprimir da venda: as peças com medida, o que já foi recebido, as parcelas que faltam e a assinatura de quem recebe, num papel só.'],
         'treinamentos' => ['Treinamento da equipe', 'Trabalho em altura ou elétrica só aceita quem está com o treinamento em dia.'],
     ];
+
+    /** Não entram no que se liga sozinho: ficam desligadas até alguém escolher (UC-CVMUD-30). */
+    public const NASCEM_DESLIGADAS = ['ordem_de_entrega'];
 
     /** Só o administrador do sistema liga: a venda entra no financeiro e no fiscal da empresa. */
     public const SO_ADMINISTRADOR = ['faturar_os', 'faturar_por_loja'];
@@ -220,7 +224,7 @@ final class RecursosDaGrafica
         if ($businessId <= 0) {
             return 0;
         }
-        $todas = array_keys(self::CATALOGO);
+        $todas = array_values(array_diff(array_keys(self::CATALOGO), self::NASCEM_DESLIGADAS));
         $tem = DB::table('comvis_recursos')->where('business_id', $businessId)->whereIn('recurso', $todas)->pluck('recurso')->all();
         $faltam = array_values(array_diff($todas, $tem));
 

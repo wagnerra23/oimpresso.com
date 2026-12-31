@@ -23,11 +23,11 @@ import {
   estoqueInsuficiente,
   type ConfigVenda,
 } from './config-business-dominio';
-import { parseBR, submitSafe } from './numeros';
+import { meioParaCima, parseBR, submitSafe } from './numeros';
 import { FORMA_DA_PARCELA, RECEBIDA, type Parcela } from './parcelas-dominio';
 import { camposDoTransporte, type TransporteDaVenda } from './entrega-dominio';
 import { numeroParaEnvio } from '../edicaoVenda';
-import type { TipoDescontoLinha } from './calculo-item';
+import { totalDaLinha, type TipoDescontoLinha } from './calculo-item';
 import { composicaoParaEnvio, type Composicao } from './grafica-dominio';
 import { dataParaEnvio } from './entrega-dominio';
 import { mesmoNumero, totalComGravados, type ContaDaVenda, type LinhaGravada, type TotalGravado, type ValoresGravados } from './valores-gravados-dominio';
@@ -221,12 +221,18 @@ export type VendaParaGravar = {
   planoDeParcelas?: ParcelaParaGravar[];
   /** Contas do Financeiro da empresa (UC-V436): a conta da parcela é escolhida pelo nome. */
   contas?: ContaDaParcela[];
+  /** Formas da empresa que quitam na hora, além de dinheiro e cartão (UC-V460). Ausente = só as duas. */
+  formas?: FormaDaEmpresa[];
   /** Beneficiários da comissão dividida. O store só grava um comissionado: com algum, recusa (UC-V381). */
   beneficiarios?: number;
   /** Transporte da gaveta "Entrega e frete" (UC-V409). Ausente = só o valor do frete, como antes. */
   transporte?: TransporteDaVenda;
   /** Só na venda reaberta (UC-V457): o total soma o que já estava gravado e a tela não edita. */
   reaberta?: VendaReaberta;
+  /** Número digitado (UC-V471). Vazio ou ausente = o sistema numera. */
+  numero?: string;
+  /** Entrega sem cobrança (UC-V472): mesmo valor e mesma baixa de estoque, sem recebimento nem parcela. */
+  bonificacao?: boolean;
   /** ICMS-ST mostrado na tela (US-SELL-078); entra depois do arredondamento. Ausente = empresa sem ST. */
   icmsSt?: number;
 };
@@ -279,6 +285,7 @@ export function montarPlanoDeParcelas(
   contas: ContaDaParcela[],
   total: number,
   pagamentosAVista: { v: string }[],
+  formas: FormaDaEmpresa[] = [],
 ): PlanoMontado {
   const cent = (n: number) => Math.round(submitSafe(n) * 100);
   const somaPlano = parcelas.reduce((s, p) => s + cent(parseBR(p.valor)), 0);
@@ -300,7 +307,7 @@ export function montarPlanoDeParcelas(
     if (p.conta && !conta) return { ok: false, motivo: `A conta da parcela ${n} não é uma conta do Financeiro.` };
     const valor = (cent(parseBR(p.valor)) / 100).toFixed(2);
     if (p.lanc === RECEBIDA) {
-      const method = METODO_DO_PAGAMENTO[p.tipo];
+      const method = metodoDaForma(p.tipo, formas);
       if (!method || method === 'advance') {
         return { ok: false, motivo: `Parcela recebida em ${p.tipo} ainda não é gravada — use Dinheiro ou Cartão de crédito.` };
       }
@@ -327,23 +334,28 @@ export const METODO_DO_PAGAMENTO: Record<string, string> = {
   [METODO_CREDITO]: 'advance',
 };
 
-/**
- * Total da linha como o Create.tsx: bruto − desconto da linha, nunca negativo. Em R$ o desconto é
- * por unidade (UC-V441), a conta que o servidor faz em cada linha gravada.
- */
-function linhaCreate(qtd: number, preco: number, desc: number, tipo: TipoDescontoLinha = 'percentual'): number {
-  if (tipo === 'fixo') return Math.max(qtd * preco - qtd * desc, 0);
-  return Math.max(qtd * preco - (qtd * preco * desc) / 100, 0);
+/** Forma de pagamento da empresa (UC-V460): o código que o store grava e o nome que ela deu. */
+export type FormaDaEmpresa = { codigo: string; nome: string };
+
+/** O código da forma pelo nome mostrado: as fixas primeiro, depois as da empresa ("PIX" acha "Pix"). */
+export function metodoDaForma(nome: string, formas: FormaDaEmpresa[] = []): string | undefined {
+  return METODO_DO_PAGAMENTO[nome] ?? formas.find((f) => f.nome.trim().toLowerCase() === nome.trim().toLowerCase())?.codigo;
 }
 
-/** Total da linha a partir do item, com o tipo do desconto dele. */
+/** Preço da unidade com o desconto da linha, sem arredondar; em R$ o desconto é por unidade (UC-V441). */
+function unidadeLiquida(l: Pick<ItemParaGravar, 'preco' | 'desc' | 'descTipo'>): number {
+  const [preco, desc] = [parseBR(l.preco), parseBR(l.desc)];
+  return Math.max(l.descTipo === 'fixo' ? preco - desc : preco - (preco * desc) / 100, 0);
+}
+
+/** Total da linha em centavos, o mesmo que a tabela mostra e a nota leva (UC-V465). */
 function linhaDoItem(l: Pick<ItemParaGravar, 'qtd' | 'preco' | 'desc' | 'descTipo'>): number {
-  return linhaCreate(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc), l.descTipo);
+  return totalDaLinha(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc), l.descTipo);
 }
 
 type ParaOTotal = Fechamento & Pick<VendaParaGravar, 'config' | 'reaberta'>;
 
-/** Total da venda pela fórmula do Create.tsx (`totalGeral`), arredondado a 2 casas. */
+/** Total da venda: soma das linhas em centavos − desconto + frete (UC-V465). */
 export function totalParaGravar(v: ParaOTotal): number {
   return totalDoFechamento(v).total;
 }
@@ -364,10 +376,11 @@ export function totalDoFechamento(v: ParaOTotal): TotalGravado {
   return { total: r.total, arredondamento: r.diferenca, imposto: 0, linhas: [] };
 }
 
+/** Soma das linhas já em centavos, menos o desconto em centavos: o que a pessoa soma na tela é o total (UC-V465). */
 function contaDaVenda(v: Fechamento): ContaDaVenda {
-  const subtotal = v.itens.reduce((s, l) => s + linhaDoItem(l), 0);
-  const desconto = v.descTipo === 'percentual' ? (subtotal * parseBR(v.descVal)) / 100 : parseBR(v.descVal);
-  return { subtotal, desconto, frete: parseBR(v.frete) };
+  const subtotal = submitSafe(v.itens.reduce((s, l) => s + linhaDoItem(l), 0));
+  const desconto = v.descTipo === 'percentual' ? meioParaCima((subtotal * parseBR(v.descVal)) / 100, 2) : parseBR(v.descVal);
+  return { subtotal, desconto, frete: parseBR(v.frete), linhas: v.itens.length };
 }
 
 export type ResultadoGravacao =
@@ -408,7 +421,7 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
     if (motivo) return { ok: false, motivo };
   }
   const pagamentosDaVenda = v.orcamento ? [] : v.pagamentos;
-  const metodoDesconhecido = pagamentosDaVenda.find((p) => !METODO_DO_PAGAMENTO[p.m]);
+  const metodoDesconhecido = pagamentosDaVenda.find((p) => !metodoDaForma(p.m, v.formas));
   if (metodoDesconhecido) {
     return { ok: false, motivo: `${metodoDesconhecido.m} ainda não é gravado — use Dinheiro ou Cartão.` };
   }
@@ -425,12 +438,12 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
   const total = submitSafe(totalSemSt + (v.icmsSt ?? 0));
   const frete = submitSafe(parseBR(v.frete));
   // UC-V436: o plano fecha com o total; a parcela recebida entra como pagamento, a A RECEBER no plano.
-  const planoMontado = comPlano ? montarPlanoDeParcelas(v.planoDeParcelas!, v.contas ?? [], total, pagamentosDaVenda) : null;
+  const planoMontado = comPlano ? montarPlanoDeParcelas(v.planoDeParcelas!, v.contas ?? [], total, pagamentosDaVenda, v.formas) : null;
   if (planoMontado && !planoMontado.ok) return planoMontado;
   const linhasDePagamento: Record<string, unknown>[] = [
     ...pagamentosDaVenda.map((p) => ({
       amount: submitSafe(parseBR(p.v)),
-      method: METODO_DO_PAGAMENTO[p.m],
+      method: metodoDaForma(p.m, v.formas),
       paid_on: '',
       account_id: null,
       note: '',
@@ -484,7 +497,8 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       contact_id: v.contactId,
       transaction_date: v.transactionDate,
       status: v.orcamento ? 'quotation' : 'final',
-      invoice_no: '',
+      invoice_no: (v.numero ?? '').trim(),
+      ...(v.bonificacao ? { sub_type: 'bonificacao' } : {}),
       pay_term_number: v.prazo?.numero ?? '',
       pay_term_type: v.prazo?.tipo || 'days',
       sinal_minimo_pct: v.sinal ? Number(v.sinal) : null,
@@ -535,7 +549,25 @@ export type EdicaoParaGravar = {
   base: Record<string, unknown>;
   /** true = o orçamento vira venda (status final), pelo mesmo PUT /pos/{id}. */
   converter: boolean;
+  /** Venda já fechada (UC-V467): segue final, com o número dela e sem mexer no que já entrou. */
+  fechada?: boolean;
+  /** A impressão da venda como a tela a leu: outra pessoa gravou no meio, o servidor avisa. */
+  versao?: string;
+  /** As parcelas refeitas porque o total mudou; o servidor divide em centavos. */
+  refazerParcelas?: { quantidade: number; primeiro: string } | null;
 };
+
+/** O que segue livre com nota autorizada ou acerto (`TravaDaVenda::CAMPOS_LIVRES`), com o nome que vai no pedido. */
+const TEXTOS_LIVRES = new Set(['sale_note', 'additional_notes', 'staff_note', 'shipping_details', 'shipping_address', 'delivered_to']);
+
+/**
+ * Com nota, o servidor grava só os textos livres e deixa o resto como estava. Aqui a pessoa fica sabendo antes: mudou outra
+ * coisa, não salva calado (UC-V467).
+ */
+export function mudouForaDosTextos(agora: Record<string, unknown>, comoAbriu: Record<string, unknown>): boolean {
+  const chaves = new Set([...Object.keys(agora), ...Object.keys(comoAbriu)]);
+  return [...chaves].some((k) => !TEXTOS_LIVRES.has(k) && JSON.stringify(agora[k]) !== JSON.stringify(comoAbriu[k]));
+}
 
 export type ResultadoEdicao =
   | { ok: true; total: number; url: string; payload: Record<string, unknown> }
@@ -589,17 +621,16 @@ export function unitarioParaEnvio(n: number): string {
 function linhaComoEstava(l: ItemParaGravar, antes: ItemParaGravar | undefined): Record<string, unknown> {
   const g = l.gravado;
   if (!g) return {};
-  const liquido = (i: ItemParaGravar) => linhaCreate(1, parseBR(i.preco), parseBR(i.desc), i.descTipo);
   const mesmoPreco = !!antes && (l.descTipo ?? 'percentual') === (antes.descTipo ?? 'percentual')
     && mesmoNumero(l.preco, antes.preco) && mesmoNumero(l.desc, antes.desc);
-  const gravaLiquido = !!antes && Math.abs(g.unitarioComImposto - liquido(antes)) < 0.0001;
+  const gravaLiquido = !!antes && Math.abs(g.unitarioComImposto - unidadeLiquida(antes)) < 0.0001;
   return {
     warranty_id: g.garantiaId,
     res_service_staff_id: g.atendenteId,
     secondary_unit_quantity: numeroParaEnvio(g.quantidadeSecundaria),
     ...(mesmoPreco
       ? { unit_price_inc_tax: unitarioParaEnvio(g.unitarioComImposto) }
-      : gravaLiquido ? { unit_price_inc_tax: unitarioParaEnvio(liquido(l)) } : {}),
+      : gravaLiquido ? { unit_price_inc_tax: unitarioParaEnvio(unidadeLiquida(l)) } : {}),
   };
 }
 
@@ -608,7 +639,11 @@ export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar
     return { ok: false, motivo: 'O plano de parcelas ainda não é gravado — remova as parcelas para salvar.' };
   }
   const recebe = e.converter && v.pagamentos.length > 0;
-  const r = montarPayloadVenda({ ...v, orcamento: !e.converter, pagamentos: recebe ? v.pagamentos : [] });
+  /* O piso de hoje não vale para o preço que a venda fechada já tinha: corrigir uma observação não é vender de novo. */
+  const inicial = v.reaberta?.inicial.itens ?? [];
+  const jaVendida = (l: ItemParaGravar) => !!l.sellLineId && inicial.some((a) => a.sellLineId === l.sellLineId && mesmoNumero(a.preco, l.preco));
+  const itens = e.fechada ? v.itens.map((l) => (jaVendida(l) ? { ...l, precoVenda: null } : l)) : v.itens;
+  const r = montarPayloadVenda({ ...v, itens, orcamento: !e.converter && !e.fechada, pagamentos: recebe ? v.pagamentos : [] });
   if (!r.ok) return r;
   const criado = r.payload;
   const payload: Record<string, unknown> = { ...structuredClone(e.base) };
@@ -633,6 +668,8 @@ export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar
   payload.status = e.converter ? 'final' : String(e.base.status ?? 'quotation');
   // A venda ganha o número de venda; com o número do orçamento na base, o update o manteria.
   if (e.converter) payload.invoice_no = '';
+  // UC-V471: o digitado vence; vazio, a venda fechada segue com o que tem.
+  if ((v.numero ?? '').trim()) payload.invoice_no = (v.numero ?? '').trim();
   payload.products = (criado.products as Record<string, unknown>[]).map((linha, i) => {
     const item = v.itens[i];
     const sellLineId = item?.sellLineId ?? null;
@@ -656,5 +693,7 @@ export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar
   } else {
     payload.is_credit_sale = 1;
   }
+  if (e.versao) payload._versao = e.versao;
+  if (e.refazerParcelas) payload.refazer_parcelas = e.refazerParcelas;
   return { ok: true, total: r.total, url: `/pos/${e.saleId}`, payload };
 }

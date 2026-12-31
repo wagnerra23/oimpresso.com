@@ -44,7 +44,7 @@ import SubNav from '@/Components/shared/SubNav';
 
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
-import { areaUnitaria, totalDoItem, unitarioLiquido } from './calculo-item';
+import { areaUnitaria, totalDaLinha, unitarioLiquido } from './calculo-item';
 import { BASES, TIPOS_BENEFICIARIO } from './comissao-dominio';
 import { brl, fmtBR, fmtQtd, parseBR } from './numeros';
 import {
@@ -433,12 +433,18 @@ export default function ItemDetalhe({
     parseBR(linha?.acr ?? '0'),
     linha?.descTipo ?? 'percentual',
   );
-  const totalDaLinha = totalDoItem(parseBR(linha?.qtd ?? '0'), unitLiquido);
+  const totalDesteItem = totalDaLinha(
+    parseBR(linha?.qtd ?? '0'),
+    parseBR(linha?.preco ?? '0'),
+    parseBR(linha?.desc ?? '0'),
+    linha?.descTipo ?? 'percentual',
+    parseBR(linha?.acr ?? '0'),
+  );
   /* O desconto em VALOR é a diferença entre o bruto e o líquido — não um campo
      próprio. Assim ele nunca discorda do percentual que o operador digitou. */
   const descontoEmValor =
-    parseBR(linha?.qtd ?? '0') * parseBR(linha?.preco ?? '0') - totalDaLinha;
-  const comissaoDoItem = comissiona ? (totalDaLinha * parseBR(percentual)) / 100 : 0;
+    parseBR(linha?.qtd ?? '0') * parseBR(linha?.preco ?? '0') - totalDesteItem;
+  const comissaoDoItem = comissiona ? (totalDesteItem * parseBR(percentual)) / 100 : 0;
 
   /* Alteração não confirmada — o slot que a âncora tem no rodapé
      (`sells-item-detail.jsx:199`). Guardo os valores de PARTIDA num ref e comparo
@@ -557,7 +563,7 @@ export default function ItemDetalhe({
                   {/* Em reais, e o resíduo de ponto flutuante (0,0000…) lido como zero. */}
                   <Texto label="Desconto R$" value={brl(Math.abs(descontoEmValor) < 0.005 ? 0 : descontoEmValor)} />
                   <Texto label="% acréscimo" value={linha.acr} />
-                  <Texto label="Total deste item" value={brl(totalDaLinha)} />
+                  <Texto label="Total deste item" value={brl(totalDesteItem)} />
                 </Grid>
               </Sec>
               {linha.composicao && (
@@ -747,9 +753,9 @@ export default function ItemDetalhe({
                   <Texto label="Desconto R$" value={fmtQtd(descontoEmValor)} />
                   <Texto label="% acréscimo" value={linha.acr} />
                   <Campo label="Total deste item">
-                    {/* Derivado de `unitarioLiquido` + `totalDoItem` — as MESMAS
-                        funções que a linha da tabela usa. Nenhuma conta nova. */}
-                    <Input readOnly value={brl(totalDaLinha)} className="bg-muted/40" />
+                    {/* Derivado de `totalDaLinha` — a MESMA
+                        função que a linha da tabela usa. Nenhuma conta nova. */}
+                    <Input readOnly value={brl(totalDesteItem)} className="bg-muted/40" />
                     <span className="mt-0.5 block text-[11px] text-muted-foreground">
                       quantidade × valor unitário, com desconto e acréscimo
                     </span>
@@ -797,7 +803,7 @@ export default function ItemDetalhe({
                     <Inline gap={4} align="center" className="flex-wrap">
                       <div>
                         <Lbl className="mb-0">Base do item</Lbl>
-                        <b className="text-[14px] tabular-nums">{brl(totalDaLinha)}</b>
+                        <b className="text-[14px] tabular-nums">{brl(totalDesteItem)}</b>
                       </div>
                       <div>
                         <Lbl className="mb-0">Comissão do item</Lbl>

@@ -15,7 +15,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
-import { Archive, Copy, CreditCard, DollarSign, Edit, Eye, FileText, MoreVertical, Printer, Trash2, Undo2 } from 'lucide-react';
+import { Archive, CircleSlash, Copy, CreditCard, DollarSign, Edit, Eye, FileText, MoreVertical, Printer, Trash2, Undo2 } from 'lucide-react';
 import {
   PipelineDots,
   FiscalBadgesCell,
@@ -204,6 +204,8 @@ interface SellsTabelaUnificadaProps {
    * intercepta pra abrir o drawer da OS direto.
    */
   onPickOs?: (osRef: string) => void;
+  /** "Cancelar venda…" no menu da linha (UC-SIDX-42). */
+  onCancelarVenda?: (id: number, indice: number) => void;
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -223,6 +225,7 @@ export default function SellsTabelaUnificada({
   onRowClick,
   onPaySuccess,
   onPickOs,
+  onCancelarVenda,
 }: SellsTabelaUnificadaProps): ReactNode {
   const colSpan = visibleColumns.length + 1; // + coluna Ações
 
@@ -313,7 +316,7 @@ export default function SellsTabelaUnificada({
                 >
                   {visibleColumns.map((id) => renderCell(id, v, { sel, isFav, ps, due, onToggleSel, onPaySuccess, onPickOs: handlePickOs, onView: () => onRowClick(v.id, ri) }))}
                   <td onClick={(e) => e.stopPropagation()}>
-                    <AcoesDaVenda row={v} onView={() => onRowClick(v.id, ri)} onChange={onPaySuccess} />
+                    <AcoesDaVenda row={v} onView={() => onRowClick(v.id, ri)} onChange={onPaySuccess} onCancelar={onCancelarVenda && (() => onCancelarVenda(v.id, ri))} />
                   </td>
                 </tr>
               );
@@ -554,10 +557,13 @@ export function AcoesDaVenda({
   row,
   onView,
   onChange,
+  onCancelar,
 }: {
   row: SaleRow;
   onView: () => void;
   onChange: () => void;
+  /** Abre a gaveta já na confirmação de cancelar (UC-SIDX-42). Sem ele, o item não aparece. */
+  onCancelar?: () => void;
 }) {
   const isPaid = row.payment_status === 'paid';
   // Rascunho: "Continuar venda" no lugar de Editar; sem pagamento e sem devolução,
@@ -649,6 +655,13 @@ export function AcoesDaVenda({
             Devolução
           </Link>
         </DropdownMenuItem>
+        )}
+        {/* Só a venda que segue as etapas tem o que cancelar por aqui; as outras seguem como sempre. */}
+        {onCancelar && !isDraft && row.status !== 'cancelled' && row.current_stage_key && (
+          <DropdownMenuItem variant="destructive" onClick={onCancelar}>
+            <CircleSlash size={14} className="mr-2" />
+            Cancelar venda…
+          </DropdownMenuItem>
         )}
         <DropdownMenuItem variant="destructive" onClick={handleDelete}>
           <Trash2 size={14} className="mr-2" />

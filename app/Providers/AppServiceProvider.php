@@ -456,6 +456,7 @@ class AppServiceProvider extends ServiceProvider
         // US-SELL-087: preço da linha pelo cadastro da gráfica. Sem a Comunicação Visual, a linha segue como era.
         $this->app->bindIf(\App\Contracts\Grafica\PrecoPorMedida::class, \App\Contracts\Grafica\Nulo\SemPrecoPorMedida::class);
         $this->app->bindIf(\App\Contracts\Producao\ProducaoDaVenda::class, \App\Contracts\Producao\Nulo\SemProducaoDaVenda::class);
+        $this->app->bindIf(\App\Contracts\Producao\OrdensDaVendaEditada::class, \App\Contracts\Producao\Nulo\SemOrdensDaVendaEditada::class);
         $this->app->bindIf(\App\Contracts\Motor\CartoesDoTrabalho::class, \App\Contracts\Motor\Nulo\SemCartoesDoTrabalho::class);
         // Rascunhos do gerente para a tela dona (US-FORJA-014, onda D): proposta de preço do orçamento e
         // do produto, lista de ligação. Só leitura; a Forja registra a real, sem ela nenhum rascunho.

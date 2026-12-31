@@ -91,6 +91,8 @@ interface Line {
   product_name: string | null;
   /** Tamanho e cor da peça; nulo sem grade. */
   variacao?: string | null;
+  /** "3 peças de 2,370 × 0,730 m"; nulo quando o item não foi vendido por medida. */
+  medida?: string | null;
   product_sku: string | null;
   quantity: number;
   unit_price: number;
@@ -158,6 +160,8 @@ interface SaleDetail {
   crediario?: VendaNoCrediario | null;
   /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
   cupom_de_presente?: string | null;
+  /** Endereço da ordem de entrega (função `ordem_de_entrega`). null = desligada ou venda não finalizada. */
+  ordem_de_entrega?: string | null;
   /** Endereço de Ajuste e bainha com esta venda (chave `ajuste_de_peca`). */
   ajuste_da_peca?: string | null;
   /** Empresa com o pacote fiscal_module (lote 3.3 NfeBrasil). false = sem a seção fiscal. */
@@ -181,6 +185,8 @@ interface Props {
   initialAiOpen?: boolean;
   /** Aba em que a venda abre, vinda do link (`/sells?open=ID&aba=fiscal`). Sem ela, abre em Itens. */
   initialAba?: AbaVenda;
+  /** Abre já na confirmação de cancelar a venda (UC-SIDX-42). */
+  cancelarAoAbrir?: boolean;
   onSaleChanged?: () => void;
 }
 
@@ -259,6 +265,7 @@ export default function SaleSheet({
   onSaleChanged,
   initialAiOpen = false,
   initialAba = 'itens',
+  cancelarAoAbrir = false,
 }: Props) {
   const [data, setData] = useState<SaleDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -513,6 +520,7 @@ export default function SaleSheet({
                   saleId={data.id}
                   enabled={open}
                   variante="etapa"
+                  cancelarAoAbrir={cancelarAoAbrir}
                   onTransition={() => {
                     // Refresh sheet-data + history após transição bem-sucedida
                     void fetchData();
@@ -569,6 +577,7 @@ export default function SaleSheet({
                                     {l.product_sku}
                                   </small>
                                 )}
+                                {l.medida && <small className="block text-[11px] text-muted-foreground">{l.medida}</small>}
                               </div>
                               <span className="text-right font-mono tabular-nums text-muted-foreground">
                                 {formatQtd(l.quantity)}×
@@ -1048,6 +1057,11 @@ export default function SaleSheet({
                   ))}
                   <ImprimirCrediario crediario={data.crediario} />
                   <ImprimirCupomDePresente url={data.cupom_de_presente} />
+                  {data.ordem_de_entrega && (
+                    <DropdownMenuItem asChild>
+                      <a href={data.ordem_de_entrega} target="_blank" rel="noopener noreferrer">Ordem de entrega</a>
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
               <MandarAjustar url={data.ajuste_da_peca} />
@@ -1067,8 +1081,8 @@ export default function SaleSheet({
                 </Button>
               )}
               {data.urls.editar_v3 && (
-                <Button size="sm" variant="outline" asChild title="Reabre o orçamento na Venda V3, com as medidas de cada item">
-                  <Link href={data.urls.editar_v3}>Abrir na V3</Link>
+                <Button size="sm" variant="outline" asChild title={data.status === 'draft' ? 'Reabre o orçamento na Venda V3, com as medidas de cada item' : 'Edita a venda com as medidas de cada item'}>
+                  <Link href={data.urls.editar_v3}>{data.status === 'draft' ? 'Abrir na V3' : 'Editar com medidas'}</Link>
                 </Button>
               )}
             </div>
