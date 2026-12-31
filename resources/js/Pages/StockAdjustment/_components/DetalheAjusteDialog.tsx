@@ -69,10 +69,10 @@ export default function DetalheAjusteDialog({ id, onClose }: { id: number | null
         {erro && <p className="text-sm text-destructive">{erro}</p>}
         {!erro && !detalhe && <Skeleton className="h-40 w-full" />}
         {detalhe && (
-          <div className="min-w-0 space-y-4 text-[13px]">
+          <div className="min-w-0 space-y-4 text-[13px] max-[380px]:text-[11.5px]">
             <div className="max-h-[50vh] overflow-auto border rounded-md">
               <table className="w-full">
-                <thead className="bg-muted text-[12px] text-muted-foreground">
+                <thead className="bg-muted text-[12px] text-muted-foreground max-[380px]:text-[10.5px]">
                   <tr>
                     <th className="text-left px-2 py-2 sm:px-3">Produto</th>
                     <th className="text-right px-1.5 py-2 sm:px-3">Qtd.</th>
