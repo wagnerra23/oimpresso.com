@@ -204,8 +204,8 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Status: 🧪**
 
 ## UC-VOZ-36 · Decidir no canal Chamados da Jana
-- **Aceite:** Dado um chamado pronto · Quando o superadmin aprova · Então ele conclui e quem relatou recebe exatamente o texto mostrado no cartão · Pedir ajuste devolve a quem fazia; recusar avisa quem relatou; os dois exigem o motivo · Aprovar não publica nada.
-- **Teste:** `UC-VOZ-36` em `ConversaContratoTest.php` e `tests/js/jana-canal-chamados.test.tsx`.
+- **Aceite:** Dado um chamado pronto · Quando o superadmin aprova · Então ele conclui e quem relatou recebe exatamente o texto mostrado no cartão · Pedir ajuste devolve a quem fazia; recusar avisa quem relatou; os dois exigem o motivo · Aprovar não publica nada · O cartão traz o que era, o que muda, os testes, o risco e o link do PR, que quem resolveu informa pelo `tasks-update` (campo `entrega`).
+- **Teste:** `UC-VOZ-36` em `ConversaContratoTest.php`, `TasksEntregaTest.php` e `tests/js/jana-canal-chamados.test.tsx`.
 - **Fonte:** ADR 0509 ([W] 2026-12-22, "Pode levar").
 - **Status: 🧪**
 
@@ -237,6 +237,12 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Aceite:** Dado a empresa que ligou o prazo no Painel do atendimento · Então o chamado da Entrada mostra até quando responder, pela gravidade, e marca o que passou · Sem ligar, ou sem horas para aquela gravidade, nada muda.
 - **Teste:** `UC-VOZ-41` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Fonte:** US-WA-335 (revisão do atendimento de 2026-12-24).
+- **Status: 🧪**
+
+## UC-VOZ-42 · Avisar só com a correção no ar
+- **Aceite:** Dado um chamado com PR na entrega · Quando ele é aprovado · Então a tarefa termina, o chamado fica em "Aprovado, espera entrar no ar" e quem relatou ainda não é avisado · Quando o merge daquele PR está no código que roda em produção (conferido a cada 10 minutos) · Então o chamado conclui e a pessoa recebe a resposta aprovada, uma vez só · PR desfeito por "Revert", ou servidor que não sabe dizer o que está no ar, não avisa ninguém · A equipe ainda pode concluir à mão · Sem PR, aprovar conclui na hora, como antes.
+- **Teste:** `UC-VOZ-42` em `ConversaContratoTest.php` e `tests/js/jana-canal-chamados.test.tsx`.
+- **Fonte:** [W] 2026-12-31, "pode corrigir o cartão e o aviso antes da hora".
 - **Status: 🧪**
 
 ## Sem teste ainda

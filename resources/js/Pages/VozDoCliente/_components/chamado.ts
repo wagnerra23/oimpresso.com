@@ -22,6 +22,8 @@ export interface Chamado {
   autor: string | null;
   /** O relato tem usuário: dá para perguntar e a resposta chega a alguém. */
   tem_quem_ouca: boolean;
+  /** Aprovado, com a correção ainda fora do ar. */
+  espera_publicar?: boolean;
   texto: string;
   onde: string | null;
   /** `data-screen-label` da tela, enviado pelo botão "Reclamar ou sugerir" (UC-VOZ-14). */
@@ -64,6 +66,7 @@ export const fimDe = (c: Chamado) =>
   c.historico.find((m) => m.acao === 'fechado' || m.acao === 'concluido')?.motivo ?? 'Resolvido';
 
 export function andamento(c: Chamado): string {
+  if (c.espera_publicar) return 'Aprovado, espera entrar no ar';
   if (c.espera_decisao) return 'Espera a decisão na Jana';
   if (!c.quem_faz) return 'Esperando alguém da equipe pegar';
   return c.quem_faz === 'claude' ? 'O Claude está resolvendo' : `${c.quem_faz} está resolvendo`;
