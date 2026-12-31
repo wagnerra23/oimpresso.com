@@ -22,7 +22,7 @@ last_run: "2026-12-31"
 
 > **Por que todos nascem 🧪 e não ✅:** os 18 testes existem e rodam na lane `dashboard-pest.yml`, mas o `✅` é **derivado**, não declarado — vem do manifesto [`scripts/casos-test-results.json`](../../../../scripts/casos-test-results.json) que o `casos:results` gera a partir do JUnit do CI (gate G-7). Até a primeira run publicar o veredito por-UC, escrever `✅` aqui seria afirmar sem recibo. O estado honesto é 🧪.
 
-> **Cobertura:** 28 UC-DASH. UC-DASH-19 é defendido por **três** (concordância, gate e casca). Dois UC são defendidos por um **par** de testes (positivo + controle negativo), e isso é proposital: UC-DASH-10 e UC-DASH-15 protegem uma allowlist, e allowlist só está provada quando se mostra que ela **deixa passar o certo E barra o errado**. Um teste só de cada lado passaria com a allowlist desligada.
+> **Cobertura:** 29 UC-DASH. UC-DASH-19 é defendido por **três** (concordância, gate e casca). Dois UC são defendidos por um **par** de testes (positivo + controle negativo), e isso é proposital: UC-DASH-10 e UC-DASH-15 protegem uma allowlist, e allowlist só está provada quando se mostra que ela **deixa passar o certo E barra o errado**. Um teste só de cada lado passaria com a allowlist desligada.
 
 ---
 
@@ -173,6 +173,10 @@ Status: 🧪 (`visao-geral-recarga-por-loja.test.tsx`, com o roteador do Inertia
 ## UC-DASH-28 — O seletor de loja diz de qual loja são os números
 Status: 🧪 (`visao-geral-recarga-por-loja.test.tsx`.)
 - **Aceite:** Dado um endereço que já traz a loja · Quando abro a Visão geral, recarrego a página ou troco de aba · Então o seletor mostra aquela loja, e não "Todas as lojas" · E quando escolho "Todas as lojas", a loja sai do endereço e os números passam a ser de todas.
+
+## UC-DASH-29 — As vendas do último dia do ano fiscal entram nos gráficos
+Status: 🧪 (`NumerosDaVisaoGeralTest`.)
+- **Aceite:** Dado vendas feitas a qualquer hora do último dia do ano fiscal · Quando abro a Visão geral nesse dia · Então elas aparecem em Vendas por dia e em Vendas por mês, com a mesma soma do cartão Vendas · E as vendas do ano anterior e do seguinte continuam fora do ano.
 
 ## Primeiros passos — onboarding guiado (US-SUPER-012)
 
