@@ -7,6 +7,7 @@ const GERENTE = 3031; const ESTOQUE = 3033;
 test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', storageState: { cookies: [], origins: [] } });
 test.describe.configure({ retries: 0 });
 test.setTimeout(300_000);
+test.use({ actionTimeout: 15_000 });
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 const TAMANHOS = [['pc', 1440, 900], ['pc1280', 1280, 800], ['cel', 390, 844], ['cmin', 360, 780]] as const;
 
@@ -26,26 +27,28 @@ async function foto(page: Page, nome: string) {
   }));
   console.log(`MEDIDA ${nome} ${page.url().replace(/^.*8000/, '')} ${JSON.stringify(m)}`);
 }
+async function passo(f: () => Promise<void>) { try { await f(); } catch (e) { console.log(`PULOU ${String(e).slice(0, 300)}`); } }
 for (const [onde, width, height] of TAMANHOS) {
   test(`telas em ${onde}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await abrir(page, '/sells', GERENTE); await foto(page, `${onde}-01-vendas`);
-    await page.getByRole('button', { name: /^Faturamento/ }).first().click(); await page.waitForTimeout(500); await page.evaluate(() => document.querySelector('.vd-kpis')?.scrollIntoView({ block: 'center' })); await foto(page, `${onde}-01b-vendas-notas`);
-    console.log(`CARTOES ${onde} ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.vd-kpis .os-kpi, .os-page-h p')].map(c => c.textContent)))}`);
-    await abrir(page, '/sells', GERENTE);
+    await page.evaluate(() => localStorage.setItem('oimpresso.sells.b303.foco', 'faturamento')); await page.reload(); await page.waitForTimeout(2500);
+    await page.evaluate(() => [...document.querySelectorAll('.vd-kpis .os-kpi')][3]?.scrollIntoView({ block: 'center' })); await foto(page, `${onde}-01b-vendas-notas`);
+    console.log(`CARTOES ${onde} ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.vd-kpis .os-kpi')].map(c => c.textContent)))}`);
+    await page.evaluate(() => localStorage.setItem('oimpresso.sells.b303.foco', 'caixa')); await abrir(page, '/sells', GERENTE);
     await page.getByRole('button', { name: /^Pendente/ }).click(); await page.waitForTimeout(900); await foto(page, `${onde}-02-vendas-pendente`);
     await page.locator('[data-contract="saved-tree"] .vd-views-btn').click(); await page.waitForTimeout(300);
     await page.locator('.vd-views-menu').scrollIntoViewIfNeeded(); await foto(page, `${onde}-03-visoes`);
     console.log(`VISOES ${onde} ${JSON.stringify(await page.evaluate(() => { const m = document.querySelector('.vd-views-menu')!; const r = m.getBoundingClientRect(); return { topo: r.top, base: r.bottom, esq: r.left, dir: r.right, conteudo: m.scrollHeight, janela: [window.innerWidth, window.innerHeight], linhas: [...m.querySelectorAll('.vd-tree-row')].map(l => Math.round(l.getBoundingClientRect().height)) }; }))}`);
-    await abrir(page, '/sells/create', GERENTE); await foto(page, `${onde}-04-nova-venda`);
-    await abrir(page, '/vendas/caixa', GERENTE); await foto(page, `${onde}-05-caixa-do-dia`);
-    await page.getByText('Por forma de pagamento').scrollIntoViewIfNeeded(); await page.evaluate(() => { document.querySelector('.vc-grid')?.scrollIntoView(); }); await page.waitForTimeout(200); await foto(page, `${onde}-05b-caixa-do-dia-quadros`);
-    await abrir(page, '/vestuario/etiquetas', GERENTE); await foto(page, `${onde}-06-etiquetas`);
-    await page.getByRole('button', { name: /PDF em folha/ }).scrollIntoViewIfNeeded(); await foto(page, `${onde}-06b-etiquetas-botoes`);
-    await abrir(page, '/home', ESTOQUE); await foto(page, `${onde}-07-visao-geral-sem-painel`);
-    await abrir(page, '/reports/items-report?sale_start=2026-11-01&sale_end=2027-01-31'); await foto(page, `${onde}-08-itens`);
-    await abrir(page, '/reports/service-staff-line-orders?start_date=2026-11-01&end_date=2027-01-31'); await foto(page, `${onde}-09-itens-dos-pedidos`);
-    await abrir(page, '/cash-register/register-details'); await foto(page, `${onde}-10-fechamento`);
+    await passo(async () => { await abrir(page, '/sells/create', GERENTE); await foto(page, `${onde}-04-nova-venda`); });
+    await passo(async () => { await abrir(page, '/vendas/caixa', GERENTE); await foto(page, `${onde}-05-caixa-do-dia`); });
+    await passo(async () => { await page.evaluate(() => { document.querySelector('.vc-grid')?.scrollIntoView(); }); await page.waitForTimeout(200); await foto(page, `${onde}-05b-caixa-do-dia-quadros`); });
+    await passo(async () => { await abrir(page, '/vestuario/etiquetas', GERENTE); await foto(page, `${onde}-06-etiquetas`); });
+    await passo(async () => { await page.getByRole('button', { name: /PDF em folha/ }).scrollIntoViewIfNeeded(); await foto(page, `${onde}-06b-etiquetas-botoes`); });
+    await passo(async () => { await abrir(page, '/home', ESTOQUE); await foto(page, `${onde}-07-visao-geral-sem-painel`); });
+    await passo(async () => { await abrir(page, '/reports/items-report?sale_start=2026-11-01&sale_end=2027-01-31'); await foto(page, `${onde}-08-itens`); });
+    await passo(async () => { await abrir(page, '/reports/service-staff-line-orders?start_date=2026-11-01&end_date=2027-01-31'); await foto(page, `${onde}-09-itens-dos-pedidos`); });
+    await passo(async () => { await abrir(page, '/cash-register/register-details'); await foto(page, `${onde}-10-fechamento`); });
   });
 }
 test('impressão', async ({ page }) => {

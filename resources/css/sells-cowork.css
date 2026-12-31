@@ -2795,6 +2795,7 @@
 }
 .sells-cowork .vendas-aplus .vd-sla-mini .ic { font-size: var(--fs-1); line-height: 1; margin-right: 4px; }
 .sells-cowork .vendas-aplus .vd-sla-mini.fresh { color: oklch(0.45 0.13 145); }
+.cockpit[data-theme="dark"] .sells-cowork .vendas-aplus .vd-sla-mini.fresh, .dark .sells-cowork .vendas-aplus .vd-sla-mini.fresh { color: var(--vd-ok); }
 .sells-cowork .vendas-aplus .vd-sla-mini.warning { color: oklch(0.50 0.13 60); }
 .sells-cowork .vendas-aplus .vd-sla-mini.overdue { color: var(--neg); }
 .sells-cowork .vendas-aplus .vd-sla-mini + .vd-sla-mini::before {
@@ -2865,7 +2866,7 @@
   cursor: pointer;
 }
 .sells-cowork .vendas-aplus .vd-tree-arr.open { transform: rotate(90deg); }
-.sells-cowork .vendas-aplus .vd-tree-arr.empty { visibility: hidden; }
+.sells-cowork .vendas-aplus .vd-tree-arr.empty { flex: none; padding: 0; visibility: hidden; } /* sem os 40px do .empty da tela vazia, que deixavam cada linha com 90px */
 .sells-cowork .vendas-aplus .vd-tree-lbl { flex: 1; }
 .sells-cowork .vendas-aplus .vd-tree-row .ct {
   font-family: var(--font-mono); font-size: 10.5px;
@@ -3736,6 +3737,12 @@
   background: var(--bg-2); color: var(--text);
 }
 /* Visões button na toolbar (mais discreto que dropdown standalone) */
+@media (max-width: 767px) { /* no celular o menu ocupa a largura da barra: preso ao botão, saía pela esquerda da tela */
+.sells-cowork .vendas-aplus .vd-toolbar { position: relative; }
+.sells-cowork .vendas-aplus .vd-toolbar .vd-views { position: static; }
+.sells-cowork .vendas-aplus .vd-toolbar .vd-views-menu { top: auto; left: 0; right: 0; min-width: 0; }
+.sells-cowork .vendas-aplus .vd-toolbar .vd-tree-row { padding-block: 10px; }
+}
 .sells-cowork .vendas-aplus .vd-toolbar .vd-toolbar-act.vd-visoes-btn {
   border: 1px dashed var(--border);
   color: var(--text-mute);
