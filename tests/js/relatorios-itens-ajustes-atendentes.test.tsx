@@ -100,6 +100,16 @@ describe('No celular e no papel', () => {
     expect(noCelular(lista().querySelector('tfoot tr')!).slice(0, 2)).toEqual(['Total desta página', '5,00 un']);
   });
 
+  it('UC-RVL-08 · Validade: com mais de uma unidade, no celular o total põe uma por linha e não alarga a coluna do saldo', () => {
+    render(<Validade linhas={[]} rodape={{ por_unidade: [{ unidade: 'Pç', saldo: 54 }, { unidade: 'Un', saldo: 15 }] }} paginacao={paginacao}
+      filtros={{ location_id: '', category_id: '', brand_id: '', unit_id: '', exp_date_filter: '' }} locais={[]} categorias={[]} marcas={[]} unidades={[]} faixas={[]} />);
+    const total = screen.getByTestId('rvl-rodape-saldo');
+    expect(texto(total)).toBe('54,00 Pç, 15,00 Un');
+    expect([...total.children].map(e => e.className)).toEqual(['max-sm:block', 'max-sm:block']);
+    // A vírgula é só do computador: some junto com a linha única.
+    expect(texto(total.querySelector('.max-sm\\:hidden') as HTMLElement)).toBe(', ');
+  });
+
   it('UC-RAT-06 · Atendentes: o total logo depois do nome, e no computador uma vez só', () => {
     const v = { subtotal: 100, desconto: 10, imposto: 5, total: 95 };
     render(<Atendentes ve_lista linhas={[{ id: 1, data: '05/06/2031 10:00', venda: 'V-1', atendente: 'Bia', local: 'Centro', ...v }]} rodape={v} paginacao={paginacao} filtros={{ service_staff_id: '', location_id: '', start_date: '', end_date: '' }} atendentes={[]} locais={[]} moeda={moeda} />);
