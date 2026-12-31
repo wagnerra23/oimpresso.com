@@ -132,7 +132,7 @@ it('abre a tela nova no endereço de sempre; a clássica só com ?classico=1; se
     'UC-RME-06 mesas' => ['/reports/table-report', 'Relatorios/Mesas/Index', 'report.table_report', 'purchase_n_sell_report.view'],
 ]);
 
-it('UC-RIT-02 · valor: os itens da nova são os da clássica, por período, loja, fornecedor e cliente, e os da conta à mão', function () {
+it('UC-RIT-02 · UC-RIT-05 · valor: os itens da nova são os da clássica, por período, loja, fornecedor e cliente, e os da conta à mão', function () {
     $a = riaLoja($this, 10);
     $b = riaLoja($this, 40);
     $recortes = ['loja A' => ['location_id' => $a->loja], 'saída em junho' => ['location_id' => $a->loja, 'sale_start' => '2031-06-01', 'sale_end' => '2031-06-30'],
