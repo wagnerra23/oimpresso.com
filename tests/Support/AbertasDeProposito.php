@@ -33,6 +33,7 @@ final class AbertasDeProposito
         SinalController::class.'@fechar' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => true, 'porque' => self::TODAS_AS_EMPRESAS],
         SinalController::class.'@reabrir' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => true, 'porque' => self::TODAS_AS_EMPRESAS],
         DecisaoController::class.'@decidir' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => false, 'porque' => 'Só o superadmin decide, e decide por todas as empresas (ADR 0507). Quem só tria não decide nem na própria.'],
+        SinalController::class.'@esquecer' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => false, 'porque' => 'Pedido de quem relatou, pela LGPD: só o superadmin apaga, e em todas as empresas. Quem só tria não apaga nem na própria.'],
         LadoDoClienteController::class.'@lidas' => ['achado' => self::SEM_PERMISSAO, 'porque' => 'Ler as Novidades é de todo usuário logado da empresa com a função ligada (US-FORJA-030). Grava só que a própria pessoa leu.'],
     ];
 
