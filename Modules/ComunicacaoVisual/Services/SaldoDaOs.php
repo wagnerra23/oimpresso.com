@@ -7,6 +7,7 @@ namespace Modules\ComunicacaoVisual\Services;
 use App\Scopes\NotasDaLoja;
 use App\Contracts\Financeiro\RecebidoAntesDaVenda;
 use App\Events\TransactionPaymentAdded;
+use App\Services\Sells\TurnoDoCaixa;
 use App\Transaction;
 use App\TransactionPayment;
 use App\Utils\TransactionUtil;
@@ -168,8 +169,10 @@ final class SaldoDaOs
                 'created_by' => $userId ?? (int) $venda->created_by, 'payment_for' => $venda->contact_id, 'note' => 'Recebido na OS',
                 'payment_ref_no' => $this->transacoes->generateReferenceNumber('sell_payment', $this->transacoes->setAndGetReferenceCount('sell_payment', $businessId), $businessId)];
             $r->forceFill(['na_venda' => self::reais(self::centavos($r->na_venda) + $usa), 'transaction_id' => $venda->id])->save();
-            $this->noFinanceiro($businessId, $os, $r, $dados['created_by']); // sai do sinal antes de entrar na venda
-            event(new TransactionPaymentAdded(TransactionPayment::create($dados), $dados + ['transaction_type' => 'sell']));
+            $this->noFinanceiro($businessId, $os, $r, $dados['created_by'], true); // sai do sinal antes de entrar na venda
+            $pagamento = TransactionPayment::create($dados);
+            app(TurnoDoCaixa::class)->veioDoSinal($pagamento, "comvis_sinal:{$r->id}");
+            event(new TransactionPaymentAdded($pagamento, $dados + ['transaction_type' => 'sell']));
         }
         $this->transacoes->updatePaymentStatus($venda->id, $venda->final_total);
     }
@@ -178,7 +181,7 @@ final class SaldoDaOs
      * O que deste recebimento ainda não é pagamento de venda aparece no Financeiro no dia em que entrou (UC-CVSDO-14). Só quando a
      * venda da OS nasce sozinha e leva o dinheiro junto: na venda feita à mão a pessoa lança o pagamento por lá, e contaria duas vezes.
      */
-    private function noFinanceiro(int $businessId, Os $os, Recebimento $r, ?int $userId): void
+    private function noFinanceiro(int $businessId, Os $os, Recebimento $r, ?int $userId, bool $virouPagamento = false): void
     {
         if (! OsViraVenda::ligadoNaOs($businessId, (int) $os->id) && ! $this->noFinanceiroJa($businessId, (int) $os->id)) {
             return;
@@ -186,7 +189,7 @@ final class SaldoDaOs
         $fora = $r->desfeito_em !== null ? 0 : self::centavos($r->valor) - self::centavos($r->na_venda);
         $contato = DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $os->orcamento_id)->value('contato_id');
         app(RecebidoAntesDaVenda::class)->acompanhar($businessId, 'comvis_sinal', (int) $r->id, $fora, (string) $r->forma, $r->recebido_em->toDateString(), $contato === null ? null : (int) $contato,
-            (self::centavos($r->valor) < 0 ? 'Devolvido ao cliente na ' : 'Recebido na ').NumeroDaOs::com($os->numero), $userId);
+            (self::centavos($r->valor) < 0 ? 'Devolvido ao cliente na ' : 'Recebido na ').NumeroDaOs::com($os->numero), $userId, $virouPagamento);
     }
 
     /** A chave foi desligada depois: o que já está lá continua certo, a devolução inclusive. */

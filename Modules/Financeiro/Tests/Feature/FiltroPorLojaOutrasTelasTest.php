@@ -153,3 +153,13 @@ it('US-FIN-102 · conserto do filtro por loja · contas fixas no aplicativo', fu
     };
     expect($ve($this->eu))->toBe([true, true])->and($ve($u))->toBe([true, false]);
 })->with(PessoaLimitada::TIPOS);
+
+it('US-FIN-102 · conserto do filtro por loja · conta na trilha de auditoria', function (string $tipo) {
+    $u = PessoaLimitada::limitar($this->usuarioComPermissoes(array_values(array_diff($this->tudo, ['view_purchase_price', ...App\Services\Estoque\CustoSoParaQuemVe::PAGA])), $this->seededTenant()), $tipo);
+    app(App\Services\Suprimentos\RegrasDeSuprimentos::class)->definir($this->biz, 'custo_so_para_quem_ve', true);
+    $linhas = array_map(fn (Transaction $v) => (int) DB::table('activity_log')->insertGetId(['log_name' => 'default', 'description' => 'updated', 'event' => 'updated', 'subject_type' => Modules\Financeiro\Models\Titulo::class,
+        'subject_id' => $this->tituloDe($v)->id, 'business_id' => $this->biz, 'properties' => json_encode(['attributes' => ['valor_total' => (string) (float) $v->final_total]]), 'created_at' => now(), 'updated_at' => now()]), ($this->vendas)($u, $tipo));
+    $this->como(User::findOrFail($u->id));
+    $ler = fn (int $id) => json_encode(app(Modules\Auditoria\Services\AuditEntryService::class)->find($this->biz, $id)->properties);
+    expect($ler($linhas[0]))->toContain('100')->and($ler($linhas[1]))->not->toContain('777');
+})->with(PessoaLimitada::TIPOS);

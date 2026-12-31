@@ -108,7 +108,9 @@ final class FabricacaoEmTerceiro extends Assunto
 
         $podeCobrar = $comPerda && $this->podeCobrar($c);
 
-        return $remessas->map(function ($r) use ($comPerda, $porPeca, $podeCobrar) {
+        $veCusto = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($c->empresa, $c->usuario);
+
+        return $remessas->map(function ($r) use ($comPerda, $porPeca, $podeCobrar, $veCusto) {
                 $fora = round($r->quantidade - $r->voltou - $r->perdida, 4);
 
                 $linha = ['id' => $r->id, 'ordem' => $r->ref_no, 'terceiro' => $r->terceiro, 'servico' => $r->servico, 'enviada' => $r->enviada_em, 'volta_ate' => $r->volta_ate, 'quantidade' => (float) $r->quantidade, 'voltou' => (float) $r->voltou, 'perdida' => (float) $r->perdida, 'valor' => (float) $r->valor,
@@ -120,7 +122,7 @@ final class FabricacaoEmTerceiro extends Assunto
                 $cobrada = $r->perda_cobrada_em !== null && $r->perda_descobrada_em === null;
                 $linha['acoes'] = [...$linha['acoes'], ...($r->perdida_abatida > 0 && ! $cobrada && $r->situacao_da_ordem === 'pending' ? ['achou'] : []),
                     ...($podeCobrar && $fora <= 0 && $r->perdida > 0 && $r->perda_cobrada_em === null ? ['cobrar'] : []), ...($podeCobrar && $cobrada ? ['descobrar'] : [])];
-                $linha['valores'] += ['achou' => ['quantidade' => (float) $r->perdida_abatida], 'cobrar' => ['valor' => round($r->perdida * $material, 2), 'vence' => now()->addDays(30)->toDateString()]];
+                $linha['valores'] += ['achou' => ['quantidade' => (float) $r->perdida_abatida], 'cobrar' => ($veCusto ? ['valor' => round($r->perdida * $material, 2)] : []) + ['vence' => now()->addDays(30)->toDateString()]];
 
                 return $linha + ['fora' => max(0.0, $fora), 'material' => round(max(0.0, $fora) * $material, 2),
                     'cobranca' => $r->perda_cobrada_em === null ? '' : ($cobrada ? 'Cobrado '.Listas::br($r->perda_cobrada, 2) : 'Cancelada')];

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services;
 
 use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
+use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
@@ -157,7 +158,7 @@ final class BaixaManual
             $titulo->metadata = $meta;
         }
         app(TituloAutoService::class)->recalcularTitulo($titulo);
-        $this->juntarAoOriginal($titulo->refresh(), $userId);
+        $this->juntarAoOriginal($titulo->refresh(), $userId, Str::after($motivo, 'Desfeita: '));
 
         return true;
     }
@@ -167,7 +168,7 @@ final class BaixaManual
      * seguiria a receber ao lado da original, e quem recebesse a venda inteira por outra tela deixaria o pedaço em
      * aberto, cobrável de novo.
      */
-    public function juntarAoOriginal(Titulo $filho, int $userId): void
+    public function juntarAoOriginal(Titulo $filho, int $userId, string $motivo = ''): void
     {
         $baixas = TituloBaixa::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $filho->business_id)->where('titulo_id', $filho->id);
         if ($filho->titulo_pai_id === null || $filho->origem !== 'manual' || ! str_starts_with((string) $filho->observacoes, self::EM_PARTE)
@@ -186,6 +187,15 @@ final class BaixaManual
             $filho->fill(['status' => 'cancelado', 'observacoes' => $filho->observacoes.' · desfeita: o valor voltou para '.$pai->getAttribute('numero'), 'updated_by' => $userId])->save();
         }));
         $this->rateio->juntar($pai, $filho);
+        // O pedaço some da lista: é nesta conta que a pessoa vai procurar o que foi desfeito, e por quê.
+        if ($quem = User::find($userId)) {
+            EstornoDeBaixa::historico($pai, $quem, 'Voltaram '.self::reais((float) $filho->valor_total).' da '.$filho->getAttribute('numero').($motivo !== '' ? '. Motivo: '.$motivo : ''));
+        }
+    }
+
+    private static function reais(float $v): string
+    {
+        return 'R$ '.number_format($v, 2, ',', '.');
     }
 
     /** A venda, a compra ou a despesa de cada conta acompanha a baixa. Depois de gravada; falha aqui não desfaz nada. */

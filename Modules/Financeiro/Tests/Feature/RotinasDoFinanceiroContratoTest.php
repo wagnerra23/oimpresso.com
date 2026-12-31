@@ -218,7 +218,7 @@ it('US-FIN-100 · orçamento compara o previsto com o realizado e avisa o que pa
     rfFazer($this, 'orcamento', ['mes' => '2031-04', 'repetir' => 3, 'previsto' => [$luz => 100, $venda => 800]])->assertSessionHas('success');
     expect(DB::table('fin_orcamentos')->where('business_id', $this->biz)->where('plano_conta_id', $luz)->orderBy('mes')->pluck('mes')->all())->toBe(['2031-04', '2031-05', '2031-06']);
     $linhas = collect(rfPrevia($this, 'orcamento', ['mes' => '2031-04', 'previsto' => []])->json('linhas'))->keyBy(fn ($l) => substr($l[0], strpos($l[0], ' ') + 1));
-    expect(array_slice($linhas['Luz RF'], 1))->toBe(['R$ 100,00', 'R$ 130,00', 'R$ 30,00 (passou)'])->and(array_slice($linhas['Venda RF'], 1))->toBe(['R$ 800,00', 'R$ 500,00', 'R$ -300,00']);
+    expect(array_slice($linhas['Luz RF'], 1))->toBe(['R$ 100,00', 'R$ 130,00', 'R$ 30,00 (passou)'])->and(array_slice($linhas['Venda RF'], 1))->toBe(['R$ 800,00', 'R$ 500,00', '-R$ 300,00']);
     rfPrevia($this, 'orcamento', ['mes' => '2031-04', 'previsto' => [rfPlano($this, 'despesa', 'V', $this->viz) => 5]])->assertStatus(422);
 });
 

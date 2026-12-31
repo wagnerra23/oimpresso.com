@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SoComTodasAsContas;
 use Illuminate\Support\Facades\Route;
 // FQCN obrigatório (.claude/rules/routes.md — `route:cache` ATIVO em prod desde
 // PR #843; string sem namespace vira ReflectionException silenciosa no build).
@@ -613,18 +614,19 @@ Route::group(
         Route::delete('/gerente/rotinas/{rotina}', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaApagar'])
             ->whereNumber('rotina')->name('forja.motor.gerente.rotina.apagar');
         // Conferência das cobranças: títulos a receber suspeitos, que o motor não cobra até o dono conferir.
+        // É das contas da empresa inteira: todas as rotas do ConferenciaController levam SoComTodasAsContas (US-FIN-102).
         Route::get('/conferencia', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'index'])
-            ->name('forja.motor.conferencia');
+            ->middleware(SoComTodasAsContas::class)->name('forja.motor.conferencia');
         Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
-            ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
+            ->whereNumber('titulo')->middleware(SoComTodasAsContas::class)->name('forja.motor.conferencia.marcar');
         // O financeiro digita o celular do cliente na linha "Cliente sem celular" (contacts.mobile).
         Route::post('/conferencia/{titulo}/celular', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'celular'])
-            ->whereNumber('titulo')->name('forja.motor.conferencia.celular');
+            ->whereNumber('titulo')->middleware(SoComTodasAsContas::class)->name('forja.motor.conferencia.celular');
         // Decisão [W] 2026-12-14: valor de título mudado pelo financeiro espera o dono confirmar.
         Route::post('/valor-pendente/{pendencia}/confirmar', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'confirmarValor'])
-            ->whereNumber('pendencia')->name('forja.motor.valor-pendente.confirmar');
+            ->whereNumber('pendencia')->middleware(SoComTodasAsContas::class)->name('forja.motor.valor-pendente.confirmar');
         Route::post('/valor-pendente/{pendencia}/recusar', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'recusarValor'])
-            ->whereNumber('pendencia')->name('forja.motor.valor-pendente.recusar');
+            ->whereNumber('pendencia')->middleware(SoComTodasAsContas::class)->name('forja.motor.valor-pendente.recusar');
         // Onda C: memória do dono e motivo do não. "O que o gerente sabe de você": só o dono anota,
         // muda, apaga e confirma ou descarta palpite. Item: m<id> (memória) ou rc<id> (regra do cliente).
         Route::post('/memoria', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'lembrar'])

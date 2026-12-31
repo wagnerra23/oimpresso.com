@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Services\Estoque\CustoDaTransferencia;
+use App\Services\Estoque\CustoSoParaQuemVe;
 use App\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -30,16 +30,23 @@ final class PrecoDeCompraSoParaQuemVe
         '#^loja/(entrada-xml|preco-da-compra|alcada-da-compra)#' => '*',
         '#^(opening-stock/|import-opening-stock)#' => '*',
         '#^products/get-combo-product-entry-row$#' => '*',
+        '#^get-purchase-requisition-lines/#' => '*',
+        '#^loja/consignados(/|$)#' => '*',
+        '#^fiscal/dfe/\{\w+\}/pedido$#' => '*',
+        // Lucro é venda menos custo: por produto, por venda e por cliente, um revela o outro.
+        '#^reports/(profit-loss|get-profit|get-stock-by-sell-price)(/|$)#' => '*',
+        '#^gestao/(lucro-por-cliente(/(csv|custos.*|encargos))?|acessos.*)$#' => '*', // as horas, cada um lança as suas
+        '#^connector/api/profit-loss-report$#' => '*',
     ];
 
     public const AVISO = 'Esta tela trabalha com preço de compra, e o seu acesso não mostra esse preço. Peça a quem cuida dos acessos da empresa.';
 
-    public function __construct(private readonly CustoDaTransferencia $custo) {}
+    public function __construct(private readonly CustoSoParaQuemVe $custo) {}
 
     public function handle(Request $request, Closure $next): Response
     {
         $pessoa = $request->user();
-        if (! $pessoa instanceof User || ! $this->pedePreco($request) || $this->custo->veCusto((int) $pessoa->business_id)) {
+        if (! $pessoa instanceof User || ! $this->pedePreco($request) || $this->custo->ve((int) $pessoa->business_id, $pessoa)) {
             return $next($request);
         }
         if (! $request->header('X-Inertia') && ($request->ajax() || $request->expectsJson())) {

@@ -114,6 +114,9 @@ tests/js/nfe-tributacao-regra-regime.test.tsx
 tests/js/usabilidade-coletor.test.ts
 # Comportamento React — Financeiro, casos que estavam sem prova (UC-ADVD-02, UC-DRE-02, UC-EXT-02, UC-EXT-03)
 tests/js/financeiro-casos-de-uso-sem-prova.test.tsx
+tests/js/financeiro-cancelar-com-pagamento.test.tsx
+tests/js/financeiro-rotinas.test.tsx
+tests/js/financeiro-unificado-usabilidade.test.tsx
 # Comportamento React — Financeiro, "hoje" é o dia de Brasília também depois das 21h (UC-FUNI-20 · UC-COB-20)
 tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx
 tests/js/financeiro-nomes-da-lista.test.tsx
@@ -330,6 +333,9 @@ tests/js/connector-*.test.tsx
 # Etiqueta do preparo e relatório com período (UC-SUPRI-162 e 166)
 tests/js/etiqueta-do-preparo.test.tsx
 tests/js/suprimentos-periodo.test.tsx
+tests/js/cobranca-cancelar.test.tsx
+tests/js/cobranca-no-banco.test.tsx
+tests/js/cliente-pagamentos-abrir.test.tsx
 tests/js/custo-escondido.test.tsx
 tests/js/purchase-editar-sem-perda.test.tsx
 # Comportamento React — Balcão de peças na venda: similar, carro, casco e venda perdida (UC-SUPRI-100 a 106)

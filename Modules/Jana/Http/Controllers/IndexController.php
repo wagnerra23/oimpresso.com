@@ -48,7 +48,7 @@ class IndexController extends Controller
             'metas' => $this->buildMetasPayload($businessId, $apuracao),
 
             // Jana V2 cockpit (movido de /sells — agora canon aqui).
-            'sellKpis' => $cockpitAggregator->buildSellKpis($businessId),
+            'sellKpis' => $cockpitAggregator->buildSellKpis($businessId, dividaDaPessoa: true),
             'insightsAggregates' => $cockpitAggregator->buildInsightsAggregates($businessId),
             'coworkAggregates' => Inertia::defer(fn () => $cockpitAggregator->buildCoworkAggregates($businessId)),
 

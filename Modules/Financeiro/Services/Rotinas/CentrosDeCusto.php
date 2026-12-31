@@ -12,6 +12,8 @@ final class CentrosDeCusto extends Rotina
 {
     private const ACOES = ['criar' => 'Criar um centro', 'renomear' => 'Mudar o nome', 'inativar' => 'Tirar de uso', 'ativar' => 'Voltar a usar'];
 
+    private const FEITO = ['criar' => 'Centro criado', 'renomear' => 'Nome mudado para', 'inativar' => 'Centro fora de uso', 'ativar' => 'Centro de volta ao uso'];
+
     public function chave(): string
     {
         return 'centros_de_custo';
@@ -65,7 +67,7 @@ final class CentrosDeCusto extends Rotina
         [$c, $nome, $ativo] = $this->conta($biz, $d);
         ($c ?? new CentroCusto(['business_id' => $biz]))->fill(['nome' => $nome, 'ativo' => $ativo])->save();
 
-        return self::ACOES[(string) $d['acao']].': '.$nome.'.';
+        return self::FEITO[(string) $d['acao']].': '.$nome.'.';
     }
 
     /** @return array{0: CentroCusto|null, 1: string, 2: bool} o centro de hoje, e o nome e o uso que ficam */

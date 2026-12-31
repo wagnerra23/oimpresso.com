@@ -10,7 +10,8 @@ export interface LinhaSugerida {
   grade: string;
   sku: string;
   unit_id: number | null;
-  custo: number;
+  /** Nulo para quem não vê o custo: o servidor preenche ao gravar. */
+  custo: number | null;
   quantidade: number;
   saldo_origem: number;
   vendeu_origem: number;
@@ -28,7 +29,7 @@ export interface TransferenciaSugerida {
 const CASAS = 4;
 
 export function corpoDaTransferencia(t: TransferenciaSugerida, linhas: LinhaSugerida[], agora: string, observacao: string) {
-  const total = linhas.reduce((soma, l) => soma + l.quantidade * l.custo, 0);
+  const total = linhas.reduce((soma, l) => soma + l.quantidade * (l.custo ?? 0), 0);
   return {
     transaction_date: agora,
     ref_no: '',
@@ -44,7 +45,7 @@ export function corpoDaTransferencia(t: TransferenciaSugerida, linhas: LinhaSuge
       variation_id: l.variation_id,
       enable_stock: 1,
       quantity: paraNumUf(l.quantidade, CASAS),
-      unit_price: paraNumUf(l.custo, CASAS),
+      unit_price: paraNumUf(l.custo ?? 0, CASAS),
       product_unit_id: l.unit_id,
       base_unit_multiplier: '1',
     })),

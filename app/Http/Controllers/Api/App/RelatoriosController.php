@@ -64,7 +64,8 @@ class RelatoriosController extends Controller
             'vendas' => $user->can('dashboard.data'),
             'producao' => app(PedidosController::class)->podeVerVendas($user),
             'estoque' => $user->can('stock_report.view'),
-            'lucratividade' => $user->can('dashboard.data'),
+            // Margem é venda menos custo (regra `custo_so_para_quem_ve`, UC-EST-94).
+            'lucratividade' => $user->can('dashboard.data') && app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) $user->business_id, $user),
             'comissoes' => $this->escopoComissoes($user) !== null,
         ];
     }
