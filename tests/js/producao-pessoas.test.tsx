@@ -1,3 +1,4 @@
+// @covers-us US-PCP-036
 // Aba Pessoas da Produção · "Distribuir a semana" (US-PCP-036). Fonte: UC-PCPES-01 a 06 de
 // Modules/Producao/Resources/js/Pages/Producao/Pessoas/Index.casos.md.
 //

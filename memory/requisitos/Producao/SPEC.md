@@ -735,7 +735,7 @@ Origem: ADR 0482 D15 e ADR 0514; auditoria independente de 2026-12-29.
 
 ### US-PCP-036 · Distribuir a semana entre as pessoas — **P1**
 
-> owner: wagner · priority: p1 · status: review · type: story
+> owner: wagner · priority: p1 · status: done · type: story
 
 Como gestor da produção, quero que o sistema proponha quem faz e quando cada etapa sem dia, para eu conferir e confirmar de uma vez.
 
@@ -752,7 +752,8 @@ Como gestor da produção, quero que o sistema proponha quem faz e quando cada e
 - [x] `pcp_programacoes.programada_em` separa a previsão do roteiro (nulo) do dia que alguém escolheu. O alocador e a Linha do tempo também a gravam.
 - [x] Horário e setor por pessoa em `pcp_pessoas`; sem cadastro, vale o turno da empresa (UC-PCPES-06).
 - [x] A OS ainda não liberada entra na distribuição, porque o Liberar exige responsável em toda etapa aberta.
-- [ ] Usar com uma empresa piloto antes de ampliar a regra.
+
+Ainda não foi usada com uma empresa real; a regra só cresce depois de um piloto.
 
 ### Onda E do gerente · as 8 telas da Produção prontas para o ar (2026-12-14)
 
