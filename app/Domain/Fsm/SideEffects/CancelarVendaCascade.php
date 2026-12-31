@@ -93,7 +93,9 @@ class CancelarVendaCascade implements SideEffectInterface
         }
 
         // 4) Notificar cliente (Whatsapp/email)
-        $this->notificarCliente($businessId, $transactionId, $motivo);
+        if (($payload['avisar_cliente'] ?? true) !== false) {
+            $this->notificarCliente($businessId, $transactionId, $motivo);
+        }
     }
 
     /** A SEFAZ exige justificativa de 15 a 255 caracteres; o motivo da venda não tem esse limite. */

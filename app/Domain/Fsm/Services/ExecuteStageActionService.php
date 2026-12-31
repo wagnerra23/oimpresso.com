@@ -112,15 +112,23 @@ class ExecuteStageActionService
             throw new InvalidActionForCurrentStageException("Informe o motivo para \"{$action->label}\".");
         }
 
+        if ($action->perdeVendaFechada($subject)) {
+            throw new InvalidActionForCurrentStageException(
+                'Esta venda já está fechada: o estoque saiu e a conta a receber existe. "Perdido" vale só para orçamento. Use "Cancelar", que desfaz a venda.'
+            );
+        }
+
         $mergedPayload = array_merge($action->side_effect_payload ?? [], $payload);
 
         return DB::transaction(function () use ($subject, $action, $user, $mergedPayload, $currentStageId) {
             $this->travarNaEtapa($subject, $currentStageId);
 
-            if ($action->side_effect_class) {
+            $efeito = $action->efeito($subject);
+            if ($efeito !== null) {
                 /** @var SideEffectInterface $sideEffect */
-                $sideEffect = app($action->side_effect_class);
-                $sideEffect->execute($subject, $mergedPayload);
+                $sideEffect = app($efeito);
+                // O fluxo pronto nunca avisou o cliente ao cancelar: segue sem avisar (UC-VCAN-20).
+                $sideEffect->execute($subject, $action->cancelaSemClasse($subject) ? ['avisar_cliente' => false] + $mergedPayload : $mergedPayload);
             }
 
             if ($action->target_stage_id !== null) {

@@ -403,6 +403,21 @@ itens, frete, desconto e acréscimo somam o total gravado; cada forma de pagamen
 - **Regressão que defende:** venda cancelada com o dinheiro do cliente dentro e sem devolução.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-VCAN-20 · Cancelar no fluxo pronto do ramo desfaz a venda inteira `[V0]` `[must]`
+- **Persona:** quem cancela a venda na gaveta, em empresa que usa um fluxo pronto (gráfica, comunicação visual, loja…).
+- **Aceite:** Dado uma venda a prazo de 60,00, com 3 peças, em qualquer fluxo pronto de venda · Quando cancelo · Então o estoque volta, a venda fica cancelada, a conta a receber e a cobrança em aberto são canceladas · E com dinheiro recebido a tela recusa, diz o valor e nada muda · E o cliente não recebe aviso · E a pergunta diz isso em português.
+- **Regressão que defende:** a ação "Cancelar" do fluxo pronto não tinha efeito gravado e só trocava a etapa: a venda continuava valendo no estoque e no financeiro.
+- **Âncora de contrato:** `SaleStageAction::efeito()`. Vale para os fluxos já aplicados, sem mudar registro. Venda cancelada antes por esse caminho não é tocada.
+- **Teste:** `tests/Feature/Sells/CancelarNoFluxoProntoTest.php` e `tests/js/sells-cancelar-fluxo-pronto.test.tsx` — `UC-VCAN-20`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VCAN-21 · "Marcar perdido" vale para orçamento, não para venda fechada `[V0]` `[must]`
+- **Persona:** vendedor de comunicação visual com PCP, na etapa Enviado.
+- **Aceite:** Dado uma venda já fechada parada em Enviado · Quando marco como perdida · Então a tela recusa e aponta o Cancelar; etapa, estoque e conta a receber ficam como estavam · E o orçamento segue virando Perdido, com o motivo.
+- **Regressão que defende:** a venda fechada ia para Perdido com o estoque baixado e a conta a receber aberta.
+- **Teste:** `tests/Feature/Sells/CancelarNoFluxoProntoTest.php` — `UC-VCAN-21`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Comissão por regra da venda (US-COMM-015 · lacunas [W] 2026-10-27)
 
 > Só o cálculo, pelo servidor (`GET /sells/{id}/comissao-por-regra`), atrás da flag `SELLS_COMISSAO_POR_REGRA`
