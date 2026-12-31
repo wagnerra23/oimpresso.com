@@ -75,6 +75,7 @@ not_contains:
   - "Account (saldo bancário) → app/Account.php (core); só recebe FK das credenciais"
   - "Tela de cobrança (CobrancaController, /cobranca) → Modules/Financeiro (consome este módulo)"
   - "BoletoService de recorrência → Modules/RecurringBilling/Services/Boleto/"
+  - "Saber se a empresa-cliente tem contrato de mensalidade → Modules/Officeimpresso (Services/SituacaoPagamento; a cobrança do fim do teste só pergunta, US-RB-086)"
 trust_required: L3
 owner: wagner
 permission_prefix: paymentgateway.*

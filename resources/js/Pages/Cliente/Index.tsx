@@ -112,7 +112,7 @@ interface ClienteKpis {
   vips: number;
   sem_compra_90d: number;
   novos_mes: number;
-  valor_total_aberto: number;
+  valor_total_aberto: number | null;
 }
 
 interface ClienteRow {
@@ -126,10 +126,10 @@ interface ClienteRow {
   total_os: number;
   os_abertas: number;
   os_atrasadas: number;
-  valor_aberto: number;
+  valor_aberto: number | null;
   // G-17 (2026-12-16) — resumo do Extrato na gaveta: soma das vendas válidas e saldo a favor.
-  valor_total?: number;
-  credito_a_favor?: number;
+  valor_total?: number | null;
+  credito_a_favor?: number | null;
   status: 'late' | 'active' | 'idle';
   last_os_at: string | null;
   // UC-CIDX-16 — data da exclusão ('AAAA-MM-DD HH:MM'); só vem no filtro "Excluídos".
@@ -293,6 +293,8 @@ export interface ClienteIndexPageProps {
     update?: boolean;
     /** customer.view — gate de "Grupos de clientes" e "Mapa de clientes" (as rotas exigem). */
     view_all?: boolean;
+    /** UC-SEGU-41 — false: a lista veio sem saldo; a coluna e as abas de venda e pagamento somem. */
+    ver_valores?: boolean;
   };
   /**
    * Tabelas de preço REAIS do business (customer_groups id+name). Server-side
@@ -442,6 +444,7 @@ function useFavoritos(): { favs: Set<number>; toggle: (id: number) => void; isFa
 }
 
 export default function ClienteIndex(props: ClienteIndexPageProps) {
+  const verValores = props.permissions.ver_valores !== false;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => readStoredStatusFilter());
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -1361,7 +1364,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                     <Th className="w-44">Documento</Th>
                     <Th className="w-28">Cidade/UF</Th>
                     <SortableTh sortKey="last_os_at" current={sortKey} dir={sortDir} onSort={handleSort} className="w-36">Frescor</SortableTh>
-                    <SortableTh sortKey="valor_aberto" current={sortKey} dir={sortDir} onSort={handleSort} align="right" className="w-28">Saldo</SortableTh>
+                    {verValores && <SortableTh sortKey="valor_aberto" current={sortKey} dir={sortDir} onSort={handleSort} align="right" className="w-28">Saldo</SortableTh>}
                     <SortableTh sortKey="total_os" current={sortKey} dir={sortDir} onSort={handleSort} align="right" className="w-14">OS</SortableTh>
                     <Th>Tags</Th>
                     <Th className="w-24 whitespace-nowrap">Última OS</Th>
@@ -1372,7 +1375,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                 <tbody>
                   {filteredRows.length === 0 ? (
                     <tr>
-                      <td colSpan={11} className="text-center py-12 text-muted-foreground text-xs">
+                      <td colSpan={verValores ? 11 : 10} className="text-center py-12 text-muted-foreground text-xs">
                         Nenhum cliente encontrado nesse filtro.
                       </td>
                     </tr>
@@ -1473,9 +1476,11 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                           <td className="px-3 py-2.5">
                             <FrescorPill lastPurchaseAt={row.last_purchase_at ?? row.last_os_at ?? null} />
                           </td>
-                          <td className="px-3 py-2.5 text-right">
-                            <SaldoCell valor={saldoExibir} />
-                          </td>
+                          {verValores && (
+                            <td className="px-3 py-2.5 text-right">
+                              <SaldoCell valor={saldoExibir} />
+                            </td>
+                          )}
                           <td className="px-3 py-2.5 text-right tabular-nums text-foreground">{row.total_os}</td>
                           <td className="px-3 py-2.5">
                             {tags.length === 0 ? (
@@ -1542,7 +1547,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                               canDelete={props.permissions.delete}
                               onView={() => openDrawer(row.id)}
                               onEdit={() => openDrawer(row.id, 'identificacao')}
-                              onExtrato={() => openDrawer(row.id, 'operacoes')}
+                              onExtrato={verValores ? () => openDrawer(row.id, 'operacoes') : undefined}
                               onDelete={() => setDeleteTarget(row)}
                               onRestore={() => restaurar(row)}
                               restoring={restaurando === row.id}
@@ -1596,6 +1601,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         priceGroups={props.priceGroups ?? []}
         sellingPriceGroups={props.sellingPriceGroups ?? []}
         oficinaAutoEnabled={props.oficinaauto_enabled ?? false}
+        verValores={verValores}
         onOpenChange={(open) => {
           if (!open) setDraftContact(null);
           if (!open) setOpenContactId(null);
@@ -1967,7 +1973,8 @@ function ActionsMenu({
   togglingStatus?: boolean;
   onView: () => void;
   onEdit: () => void;
-  onExtrato: () => void;
+  /** Ausente quando a pessoa não lê valores (UC-SEGU-41). */
+  onExtrato?: () => void;
   onDelete: () => void;
   onRestore?: () => void;
   restoring?: boolean;
@@ -2004,10 +2011,12 @@ function ActionsMenu({
           <Edit size={14} className="mr-2" />
           Editar
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={onExtrato}>
-          <CreditCard size={14} className="mr-2" />
-          Extrato
-        </DropdownMenuItem>
+        {onExtrato && (
+          <DropdownMenuItem onClick={onExtrato}>
+            <CreditCard size={14} className="mr-2" />
+            Extrato
+          </DropdownMenuItem>
+        )}
         {/* Ativar/Desativar cadastro (protótipo). O consumidor final padrão (walk-in) fica de fora,
             como no Excluir: desativá-lo tiraria o cliente padrão das vendas. */}
         {canToggleStatus && onToggleStatus && !row.is_default && (
@@ -2121,6 +2130,7 @@ function ClienteSheet({
   priceGroups = [],
   sellingPriceGroups = [],
   oficinaAutoEnabled = false,
+  verValores = true,
   onOpenChange,
   onContactUpdated,
   onGravado,
@@ -2144,6 +2154,8 @@ function ClienteSheet({
   sellingPriceGroups?: PriceGroupOption[];
   /** Wagner 2026-05-27 — gate sub-tab "Placas" do OssTab. */
   oficinaAutoEnabled?: boolean;
+  /** UC-SEGU-41 — false tira de Operações as abas de venda, pagamento e saldo. */
+  verValores?: boolean;
   onOpenChange: (open: boolean) => void;
   /** Fix 2026-05-25 — IdentificacaoTab chama isso após PATCH endereço/contato
    * sucesso pra atualizar draftContact no Index.tsx DIRETO (sem router.reload
@@ -2385,20 +2397,22 @@ function ClienteSheet({
               <span>placas</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setActiveTab('ia')}
-            className={
-              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
-              (activeTab === 'ia'
-                ? 'border-primary/50 bg-primary/10 text-primary'
-                : 'border-border bg-[var(--surface)] text-[color:var(--text-dim)] hover:text-foreground')
-            }
-            aria-pressed={activeTab === 'ia'}
-            title="Cards de inteligencia (perfil/risco)"
-          >
-            <span>IA</span>
-          </button>
+          {verValores && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('ia')}
+              className={
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
+                (activeTab === 'ia'
+                  ? 'border-primary/50 bg-primary/10 text-primary'
+                  : 'border-border bg-[var(--surface)] text-[color:var(--text-dim)] hover:text-foreground')
+              }
+              aria-pressed={activeTab === 'ia'}
+              title="Cards de inteligencia (perfil/risco)"
+            >
+              <span>IA</span>
+            </button>
+          )}
           {/* Wagner 2026-06-01 — chip "anexos": abre Operações → Documentos. Universal (sem gate). */}
           <button
             type="button"
@@ -2527,6 +2541,7 @@ function ClienteSheet({
                      Legado concede view/create/delete de documentos a quem vê o
                      contato (DocumentAndNoteController::__getPermission p/ App\Contact). */
                   permissions={{ upload: true, delete_document: true, edit_note: true }}
+                  verValores={verValores}
                   /* chip "📎 N anexos" reflete a contagem viva após load/upload/delete */
                   onDocumentsCountChange={setLiveAnexosCount}
                   resumo={{
@@ -2543,7 +2558,7 @@ function ClienteSheet({
               {activeTab === 'placas' && oficinaAutoEnabled && (
                 <PlacasMainTab contactId={contact.id} />
               )}
-              {activeTab === 'ia' && (
+              {activeTab === 'ia' && verValores && (
                 <IATab contact={{ id: contact.id, name: contact.name }} />
               )}
               </>)}

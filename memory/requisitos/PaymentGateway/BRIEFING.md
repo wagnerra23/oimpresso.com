@@ -3,7 +3,7 @@ id: requisitos-payment-gateway-briefing
 module: PaymentGateway
 status: parcial
 status_nota: "em uso interno na empresa dona do SaaS e com drivers novos (C6, BB, Cora, Sicredi) ainda sem cobrança real confirmada aqui"
-updated_at: "2026-12-30"
+updated_at: "2026-12-31"
 ---
 
 # BRIEFING — PaymentGateway
@@ -26,6 +26,7 @@ O caminho completo de "cobrança emitida" até "venda e título baixados" está 
 - **Conferência agendada no Inter:** Pix a cada 10 minutos; boletos da mensalidade de hora em hora, só nas empresas configuradas.
 - **C6 no detalhe da Cobrança:** 2ª via em PDF, consultar e cancelar direto no banco (UC-COB-32..34). A baixa pela consulta e a conferência de hora em hora existem e nascem desligadas (`PAYMENTGATEWAY_C6_CONFERIR_BOLETOS`, decisão [W]).
 - **Pagamento chega à venda e ao título:** a cobrança paga de uma venda vira pagamento nela, e o boleto de um título baixa esse título, em qualquer empresa.
+- **Cobrança do fim do teste × contrato:** quando o contrato de mensalidade nasce, a cobrança do teste em aberto cai no banco; a já paga só avisa a equipe. A rotina das 08:00 repete o que faltou, e `paymentgateway:teste-e-contrato` conta os casos (US-RB-086).
 - **Fila própria:** worker agendado para a fila `paymentgateway`.
 - **Credenciais:** `config_json` criptografado; credencial já usada é desativada, não apagada; telas exigem `business_settings.access`.
 - **Trilha:** avisos e retornos CNAB só crescem.

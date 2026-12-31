@@ -117,6 +117,9 @@ class CustomerProfileController extends Controller
                     'whatsapp_consent', 'crm_source', 'crm_life_stage',
                     'customer_group_id', 'balance', 'credit_limit',
                 ]);
+            if (! \App\Http\Middleware\ConfereLeitura::le($pessoa, 'devido')) {
+                $contact?->makeHidden(['balance', 'credit_limit']); // UC-SEGU-41
+            }
         }
 
         $recentConversations = $conversas

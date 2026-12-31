@@ -855,8 +855,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::resource('ledger-discount', LedgerDiscountController::class)->only('edit', 'destroy', 'store', 'update');
 
     Route::post('check-mobile', [ContactController::class, 'checkMobile']);
-    Route::get('/get-contact-due/{contact_id}', [ContactController::class, 'getContactDue']);
-    Route::get('/contacts/payments/{contact_id}', [ContactController::class, 'getContactPayments']);
+    Route::get('/get-contact-due/{contact_id}', [ContactController::class, 'getContactDue'])->middleware('confere.leitura:devido');
+    Route::get('/contacts/payments/{contact_id}', [ContactController::class, 'getContactPayments'])->middleware('confere.leitura:devido');
     Route::get('/contacts/map', [ContactController::class, 'contactMap']);
     Route::get('/contacts/update-status/{id}', [ContactController::class, 'updateStatus']);
     // A ficha React ativa/desativa por POST (com CSRF) mandando o estado pedido; o GET fica
@@ -864,9 +864,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/contacts/update-status/{id}', [ContactController::class, 'updateStatus'])->whereNumber('id');
     // UC-CIDX-16 — restaura cadastro excluído (filtro "Excluídos" da lista de clientes).
     Route::post('/contacts/{id}/restore', [ContactController::class, 'restore'])->whereNumber('id');
-    Route::get('/contacts/stock-report/{supplier_id}', [ContactController::class, 'getSupplierStockReport']);
-    Route::get('/contacts/ledger', [ContactController::class, 'getLedger']);
-    Route::post('/contacts/send-ledger', [ContactController::class, 'sendLedger']);
+    Route::get('/contacts/stock-report/{supplier_id}', [ContactController::class, 'getSupplierStockReport'])->middleware('confere.leitura:devido');
+    Route::get('/contacts/ledger', [ContactController::class, 'getLedger'])->middleware('confere.leitura:devido');
+    Route::post('/contacts/send-ledger', [ContactController::class, 'sendLedger'])->middleware('confere.leitura:devido');
     Route::get('/contacts/import', [ContactController::class, 'getImportContacts'])->name('contacts.import');
     Route::post('/contacts/import', [ContactController::class, 'postImportContacts']);
     Route::post('/contacts/check-contacts-id', [ContactController::class, 'checkContactId']);
@@ -947,19 +947,19 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // infinito ("as vendas não aparecem no cadastro de cliente"). Endpoint dá o
     // self-fetch que faltava. Tier 0 multi-tenant: scope no ContactController::salesJson.
     Route::get('/cliente/{id}/sales-json', [ContactController::class, 'salesJson'])
-        ->name('cliente.sales.json')->whereNumber('id');
+        ->name('cliente.sales.json')->whereNumber('id')->middleware('confere.leitura:devido');
 
     // Fix 2026-06-08 — pagamentos/pontos/assinaturas do cliente (drawer Operações). JSON.
     // Mesmas abas que ficavam vazias/"aguardando wiring" no drawer por falta de fonte
     // self-fetch (recebiam prop undefined). Tier 0 multi-tenant: scope no controller.
     Route::get('/cliente/{id}/payments-json', [ContactController::class, 'paymentsJson'])
-        ->name('cliente.payments.json')->whereNumber('id');
+        ->name('cliente.payments.json')->whereNumber('id')->middleware('confere.leitura:devido');
     Route::get('/cliente/{id}/rewards-json', [ContactController::class, 'rewardsJson'])
-        ->name('cliente.rewards.json')->whereNumber('id');
+        ->name('cliente.rewards.json')->whereNumber('id')->middleware('confere.leitura:devido');
     Route::get('/cliente/{id}/subscriptions-json', [ContactController::class, 'subscriptionsJson'])
-        ->name('cliente.subscriptions.json')->whereNumber('id');
+        ->name('cliente.subscriptions.json')->whereNumber('id')->middleware('confere.leitura:devido');
     Route::get('/cliente/{id}/mensalidades-json', [ContactController::class, 'mensalidadesJson'])
-        ->name('cliente.mensalidades.json')->whereNumber('id');
+        ->name('cliente.mensalidades.json')->whereNumber('id')->middleware('confere.leitura:devido');
     // Pessoas de contato da gaveta (Operações › Pessoas) — antes presa em "Carregando…" (A-02).
     Route::get('/cliente/{id}/pessoas-json', [ContactController::class, 'pessoasJson'])
         ->name('cliente.pessoas.json')->whereNumber('id');
@@ -1130,10 +1130,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // degrada gracefully ocultando botão (graceful degradation).
     Route::get('/sells/{sale}/transcript.pdf', [\App\Http\Controllers\SellTranscriptPdfController::class, 'show'])
         ->whereNumber('sale')
-        ->name('sells.transcript-pdf');
+        ->name('sells.transcript-pdf')->middleware('confere.leitura:vendas');
     // Crediário da loja (chave `crediario`): papel das parcelas da venda.
-    Route::get('/sells/{id}/carne', [\App\Http\Controllers\Sells\CarneController::class, 'carne'])->whereNumber('id')->name('sells.carne');
-    Route::get('/sells/{id}/promissoria', [\App\Http\Controllers\Sells\CarneController::class, 'promissoria'])->whereNumber('id')->name('sells.promissoria');
+    Route::get('/sells/{id}/carne', [\App\Http\Controllers\Sells\CarneController::class, 'carne'])->whereNumber('id')->name('sells.carne')->middleware('confere.leitura:vendas');
+    Route::get('/sells/{id}/promissoria', [\App\Http\Controllers\Sells\CarneController::class, 'promissoria'])->whereNumber('id')->name('sells.promissoria')->middleware('confere.leitura:vendas');
     // US-SELL-016 — Bulk actions (Grade Avançada — multiseleção).
     Route::post('/sells/bulk-print', [SellController::class, 'bulkPrint'])->name('sells.bulk-print');
     Route::post('/sells/bulk-export', [SellController::class, 'bulkExport'])->name('sells.bulk-export');
@@ -1163,7 +1163,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // US-SELL-087 — o orçamento em PDF, com medidas e acabamentos de cada peça. Só leitura.
     Route::get('/sells/{id}/orcamento.pdf', \App\Http\Controllers\Sells\OrcamentoPdfController::class)
         ->whereNumber('id')
-        ->name('sells.orcamento-pdf');
+        ->name('sells.orcamento-pdf')->middleware('confere.leitura:vendas');
     // ADR 0192 Onda 2 follow-up — Editor UI do split de comissão (mecânico/balcão).
     // Endpoint dedicado pra preservar SoC (não cruza com SellPosController::update).
     Route::patch('/sells/{id}/commission-split', [\App\Http\Controllers\SellCommissionSplitController::class, 'update'])
@@ -1474,7 +1474,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     Route::resource('sell-return', SellReturnController::class)->middlewareFor(['store', 'update', 'destroy'], ['um.por.vez', 'periodo.fechado:venda']);
     Route::get('sell-return/get-product-row', [SellReturnController::class, 'getProductRow']);
-    Route::get('/sell-return/print/{id}', [SellReturnController::class, 'printInvoice']);
+    Route::get('/sell-return/print/{id}', [SellReturnController::class, 'printInvoice'])->middleware('confere.leitura:vendas');
     Route::get('/sell-return/add/{id}', [SellReturnController::class, 'add']);
     // US-VEST-021 — vale-troca: o valor da devolução vira saldo de Adiantamento do cliente.
     Route::post('/sell-return/{id}/vale-troca', [SellReturnController::class, 'valeTroca'])->whereNumber('id');
@@ -2182,13 +2182,13 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone'])
     Route::get('/purchases/{id}', [PurchaseController::class, 'show'])->middleware('AdminSidebarMenu');
     Route::get('/download-purchase-order/{id}/pdf', [PurchaseOrderController::class, 'downloadPdf'])->name('purchaseOrder.downloadPdf');
     Route::get('/sells/{id}', [SellController::class, 'show'])->middleware('AdminSidebarMenu');
-    Route::get('/sells/{transaction_id}/print', [SellPosController::class, 'printInvoice'])->name('sell.printInvoice');
+    Route::get('/sells/{transaction_id}/print', [SellPosController::class, 'printInvoice'])->name('sell.printInvoice')->middleware('confere.leitura:vendas');
     Route::get('/download-sells/{transaction_id}/pdf', [SellPosController::class, 'downloadPdf'])->name('sell.downloadPdf');
     Route::get('/download-quotation/{id}/pdf', [SellPosController::class, 'downloadQuotationPdf'])
-        ->name('quotation.downloadPdf');
+        ->name('quotation.downloadPdf')->middleware('confere.leitura:vendas');
     Route::get('/download-packing-list/{id}/pdf', [SellPosController::class, 'downloadPackingListPdf'])
-        ->name('packing.downloadPdf');
-    Route::get('/sells/invoice-url/{id}', [SellPosController::class, 'showInvoiceUrl']);
+        ->name('packing.downloadPdf')->middleware('confere.leitura:vendas');
+    Route::get('/sells/invoice-url/{id}', [SellPosController::class, 'showInvoiceUrl'])->middleware('confere.leitura:vendas');
     Route::get('/show-notification/{id}', [HomeController::class, 'showNotification']);
 });
 

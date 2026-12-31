@@ -104,6 +104,7 @@ it('[T0] move título, baixa e cliente com o mesmo id, sem tocar a terceira empr
     $tT = emTitulo($this->t, $cT, '99.99');
     // Liga/desliga e envio marcado ficam: a mudança não liga função nem manda mensagem pelo destino.
     foreach (['crm_recursos', 'comvis_recursos'] as $chaves) {
+        DB::table($chaves)->whereIn('business_id', [$this->o, $this->d])->delete(); // a migration pode ter ligado as funções da gráfica
         DB::table($chaves)->insert(['business_id' => $this->o, 'recurso' => 'em-teste', 'ligado' => 1]);
     }
     DB::table('whatsapp_mensagens_agendadas')->insert(['business_id' => $this->o, 'conversation_id' => 1, 'user_id' => $this->user, 'texto' => 'EM', 'enviar_em' => '2030-01-01 09:00:00']);
@@ -255,6 +256,26 @@ it('a NF-e do destino recebe o regime e a tributação da origem, sem ligar a em
 
     emRodar(['--voltar' => (int) DB::table('empresa_migracoes')->max('id'), '--gravar' => "{$this->o}:{$this->d}"])->assertExitCode(0);
     expect(DB::table('nfe_business_configs')->where('id', $doD)->value('regime'))->toBe('simples');
+});
+
+it('as filas de atendimento que nasceram sozinhas no destino recebem o ajuste da origem, e o trabalho na fila não muda de empresa', function () {
+    DB::table('whatsapp_queues')->whereIn('business_id', [$this->o, $this->d])->delete();
+    $fila = fn (int $biz, string $slug, string $nome, string $gente) => (int) DB::table('whatsapp_queues')->insertGetId(['business_id' => $biz, 'slug' => $slug, 'label' => $nome,
+        'trigger_tags' => '[]', 'members' => $gente, 'created_at' => now(), 'updated_at' => now()]);
+    [$daO, $soDaO] = [$fila($this->o, 'comercial', 'Vendas WR2', '[7]'), $fila($this->o, 'financeiro', 'Financeiro', '[8]')];
+    $doD = $fila($this->d, 'comercial', 'Comercial', '[]');
+    $trabalho = (int) DB::table('jobs')->insertGetId(['queue' => 'em', 'payload' => '{}', 'attempts' => 0, 'available_at' => 1, 'created_at' => 1, 'business_id' => $this->o]);
+
+    emRodar()->doesntExpectOutputToContain('whatsapp_queues: ')->assertExitCode(0);
+    emRodar(['--gravar' => "{$this->o}:{$this->d}"])->assertExitCode(0);
+    $f = DB::table('whatsapp_queues')->where('id', $doD)->first();
+    expect($f->label)->toBe('Vendas WR2')->and($f->members)->toBe('[7]')->and((int) $f->business_id)->toBe($this->d)
+        ->and(emEmpresaDe('whatsapp_queues', $daO))->toBe($this->o)->and(emEmpresaDe('whatsapp_queues', $soDaO))->toBe($this->d)
+        ->and(emEmpresaDe('jobs', $trabalho))->toBe($this->o);
+
+    emRodar(['--voltar' => (int) DB::table('empresa_migracoes')->max('id'), '--gravar' => "{$this->o}:{$this->d}"])->assertExitCode(0);
+    $f = DB::table('whatsapp_queues')->where('id', $doD)->first();
+    expect($f->label)->toBe('Comercial')->and($f->members)->toBe('[]')->and(emEmpresaDe('whatsapp_queues', $soDaO))->toBe($this->o);
 });
 
 it('na volta, o valor que alguém mudou depois da migração é mantido e contado', function () {

@@ -310,7 +310,8 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     ->prefix('cliente')
     ->name('cliente.')
     ->group(function () {
-        Route::middleware('throttle:30,1')->group(function () {
+        // O resumo e a pontuação partem do que o cliente comprou e deve (UC-SEGU-41).
+        Route::middleware(['throttle:30,1', 'confere.leitura:devido'])->group(function () {
             Route::post('{id}/ia/resumo', [\Modules\Crm\Http\Controllers\ClienteIaController::class, 'resumo'])
                 ->whereNumber('id')
                 ->name('ia.resumo');

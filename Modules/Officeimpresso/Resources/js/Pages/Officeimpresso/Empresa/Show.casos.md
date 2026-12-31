@@ -182,8 +182,51 @@ Status: 🧪
 ## UC-EMP-32 · Contrato que nasce depois da cobrança do fim do teste não gera outra · `must` `[V0]`
 
 **Dado** um cliente cujo teste venceu e já recebeu a cobrança dele **Quando** o contrato de mensalidade nasce
-depois **Então** sai a fatura do contrato e nenhuma outra cobrança do teste, nem no mês seguinte. A cobrança
-que já tinha saído continua aberta: o que fazer com ela é decisão pendente do [W].
+depois **Então** sai a fatura do contrato e nenhuma outra cobrança do teste, nem no mês seguinte **E** a que já
+tinha saído é cancelada uma vez só.
+
+Status: 🧪
+
+## UC-EMP-33 · O contrato que nasce depois cancela a cobrança do teste em aberto · `must` `[V0]`
+
+**Dado** uma cobrança do fim do teste em aberto, vencida ou pendente **Quando** o contrato de mensalidade nasce
+**Então** ela é cancelada no banco com um pedido só **E** o cliente deve 100,00 (a fatura), não 200,00. Decisão
+[W] de 2026-12-31.
+
+Status: 🧪
+
+## UC-EMP-34 · Paga depois de cancelada vai para Pagamentos sem destino · `must` `[V0]`
+
+**Dado** a cobrança do teste já cancelada **Quando** o cliente paga mesmo assim, com o aviso repetido **Então** há uma
+pendência de 100,00 em Pagamentos sem destino **E** a licença não muda.
+
+Status: 🧪
+
+## UC-EMP-35 · Já paga antes: não se mexe, avisa a equipe · `must` `[V0]`
+
+**Dado** a cobrança do teste já paga, aqui ou só no banco **Quando** o contrato nasce **Então** a cobrança fica como
+estava, nada é pedido ao banco **E** a equipe da plataforma recebe um aviso só, sem nome, documento nem valor.
+
+Status: 🧪
+
+## UC-EMP-36 · Banco fora do ar não impede o contrato nem deixa a cobrança esquecida · `must` `[V0]`
+
+**Dado** o banco fora do ar **Quando** o contrato nasce **Então** ele é gravado, a cobrança segue em aberto **E** a
+rotina da manhã a cancela. A simulação (`--dry-run`) não cancela nada.
+
+Status: 🧪
+
+## UC-EMP-37 · O que não é a cobrança do teste deste cliente não é tocado · `must` `[T0]`
+
+**Dado** contrato de outro CNPJ, já cancelado, ou de empresa que não cobra mensalidade, ou uma compra que o cliente
+fez na tela **Quando** as rotinas rodam **Então** a cobrança continua aberta e nada é pedido ao banco.
+
+Status: 🧪
+
+## UC-EMP-38 · A contagem de quem tem as duas só lê · `must`
+
+**Dado** clientes com contrato e cobrança do teste **Quando** se roda `paymentgateway:teste-e-contrato` **Então** sai a
+contagem por situação, com números de identificação e sem nome, documento ou valor **E** nada muda no banco.
 
 Status: 🧪
 

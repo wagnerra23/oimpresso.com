@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\App;
 
 use App\Events\ContactCreatedOrModified;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\ConfereLeitura;
 use App\Rules\BR\CpfCnpj;
 use App\Services\Pessoas\LojasDaPessoa;
 use App\Services\Pessoas\PessoaEscopo;
@@ -62,7 +63,8 @@ class PessoasController extends Controller
 
         $temMais = $linhas->count() > self::POR_PAGINA;
         $linhas = $linhas->take(self::POR_PAGINA);
-        $saldos = PessoaVendas::saldosAbertos((int) $user->business_id, $linhas->pluck('id')->all());
+        // UC-SEGU-41: quem é só do atendimento recebe zero, e não nulo, porque o contrato do app promete número.
+        $saldos = ConfereLeitura::le($user, 'devido') ? PessoaVendas::saldosAbertos((int) $user->business_id, $linhas->pluck('id')->all()) : [];
 
         $contadores = [];
         foreach (array_merge(array_keys(self::PAPEIS), ['em_debito']) as $p) {
@@ -178,7 +180,8 @@ class PessoasController extends Controller
             ->where('status', 'final');
         $resumo = PessoaVendas::resumo($bizId, (int) $c->id);
         $qtd = $resumo['qtd'];
-        $soma = $resumo['soma'];
+        $veValores = ConfereLeitura::le($user, 'devido'); // UC-SEGU-41
+        $soma = $veValores ? $resumo['soma'] : 0.0;
 
         return response()->json([
             'id' => (int) $c->id,
@@ -192,9 +195,10 @@ class PessoasController extends Controller
             'kpis' => [
                 'pedidos' => $qtd,
                 'ticket_medio' => $qtd > 0 ? round($soma / $qtd, 2) : 0.0,
-                'saldo_aberto' => round(PessoaVendas::saldosAbertos($bizId, [(int) $c->id])[(int) $c->id] ?? 0.0, 2),
+                'saldo_aberto' => $veValores ? round(PessoaVendas::saldosAbertos($bizId, [(int) $c->id])[(int) $c->id] ?? 0.0, 2) : 0.0,
             ],
             'pedidos_recentes' => (clone $vendas)
+                ->when(! $veValores, fn ($q) => $q->whereRaw('1 = 0'))
                 ->whereRaw(LojasDaPessoa::sql()) // com a função `por_loja`, só as vendas das lojas da pessoa
                 ->orderByDesc('transaction_date')
                 ->limit(5)

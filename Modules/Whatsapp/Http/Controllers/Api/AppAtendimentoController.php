@@ -328,6 +328,9 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
     private function textoDoAtalho(int $bizId, int $contatoId, string $tipo, int $refId): ?string
     {
         if ($tipo === 'orcamento') {
+            if (! \App\Http\Middleware\ConfereLeitura::le(auth()->user(), 'vendas')) {
+                return null; // UC-SEGU-41: a mensagem leva o total do orçamento
+            }
             $t = DB::table('transactions')->where('business_id', $bizId)->where('id', $refId)
                 ->where('contact_id', $contatoId)->where('type', 'sell')
                 ->where('status', 'draft')->where('sub_status', 'quotation')
