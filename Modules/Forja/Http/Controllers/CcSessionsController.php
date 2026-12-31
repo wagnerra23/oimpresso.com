@@ -247,7 +247,21 @@ class CcSessionsController extends Controller
     }
 
     /**
-     * Search FULLTEXT cross-dev em mcp_cc_messages.content_text.
+     * Ids das sessões que o usuário pode ler, para as consultas em `DB::table`.
+     *
+     * `DB::table` não passa pelos global scopes. Montar o recorte pelo model traz as mesmas
+     * travas do feed e do drawer: empresa do contexto (ScopeByBusiness, Tier 0 ADR 0093),
+     * sessão não apagada (SoftDeletes) e, sem `jana.cc.read.all`, só as próprias.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<McpCcSession>
+     */
+    protected function sessoesVisiveis(?User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        return McpCcSession::query()->acessivelPara($user)->select('mcp_cc_sessions.id');
+    }
+
+    /**
+     * Search FULLTEXT em mcp_cc_messages.content_text, nas sessões que o usuário pode ler.
      */
     public function search(Request $request): JsonResponse
     {
@@ -269,12 +283,8 @@ class CcSessionsController extends Controller
         $query = DB::table('mcp_cc_messages as m')
             ->join('mcp_cc_sessions as s', 's.id', '=', 'm.session_id')
             ->whereRaw('MATCH(m.content_text) AGAINST(? IN NATURAL LANGUAGE MODE)', [$term])
-            ->where('m.ts', '>=', now()->subDays($days));
-
-        // RBAC: se não pode read.all, só vê próprias
-        if (!$user->can('jana.cc.read.all')) {
-            $query->where('s.user_id', $user->id);
-        }
+            ->where('m.ts', '>=', now()->subDays($days))
+            ->whereIn('s.id', $this->sessoesVisiveis($user));
 
         if ($tool) {
             $query->where('m.tool_name', $tool);
@@ -314,11 +324,8 @@ class CcSessionsController extends Controller
         $q = DB::table('mcp_cc_messages as m')
             ->join('mcp_cc_sessions as s', 's.id', '=', 'm.session_id')
             ->whereDate('m.ts', $hoje)
-            ->whereNotNull('m.tool_name');
-
-        if (!$user || !$user->can('jana.cc.read.all')) {
-            $q->where('s.user_id', optional($user)->id ?? -1);
-        }
+            ->whereNotNull('m.tool_name')
+            ->whereIn('s.id', $this->sessoesVisiveis($user));
 
         return $q
             ->selectRaw('m.tool_name as tool, COUNT(*) as count')
