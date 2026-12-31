@@ -8,6 +8,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Do Espírito Santo sai 12%, e a NFS-e do Simples leva IBS e CBS só em março — 2026-12-31
+
+- **ICMS interestadual:** a venda do Espírito Santo para outro estado é 12% para qualquer destino (Lei 7.000/2001 do ES, art. 20, II, "a").
+  A tabela trazia 7% em 20 destinos. `php artisan fiscal:icms-do-es` conta as empresas e as notas que saíram assim; `--gravar` acerta
+  as linhas que vieram da nossa tabela, depois de perguntar; `--desfazer` volta. Nota autorizada não muda (R-NFE-021).
+- **NFS-e do Simples:** a classificação do IBS e da CBS passa a ir na competência 03/2027, e não em 01/2027, em todos os subitens
+  (`nfse.ibscbs_simples_desde`; Ato Conjunto RFB/CGIBS 27/2026, que mudou o art. 1º, § 1º, do nº 4). UC-NFSEM-11.
+- **Quem optou por pagar o IBS e a CBS por fora do DAS:** função `nfse_por_fora`, desligada; com ela a NFS-e leva a classificação desde 01/01/2027.
+- **`fiscal:icms-do-es`:** conta à parte as empresas de fora do ES que compram de lá, porque a mesma linha entra na diferença de ICMS da compra.
+
 ### Imposto antigo aposentado — 2026-12-28
 
 - O imposto do UltimatePOS (`tax_rates`) sai do produto, da venda, da compra, da despesa, das configurações e do menu. Só aparece
