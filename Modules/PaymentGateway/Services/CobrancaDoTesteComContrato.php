@@ -10,6 +10,7 @@ use App\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Financeiro\Models\PagamentoSemDestino;
 use Modules\Officeimpresso\Services\SituacaoPagamento;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Exceptions\CobrancaJaPagaException;
@@ -62,7 +63,8 @@ class CobrancaDoTesteComContrato
             ->map(fn (object $l): array => [
                 'cobranca' => (int) $l->id, 'empresa' => (int) $l->empresa, 'status' => (string) $l->status,
                 'do_teste' => str_starts_with((string) $l->idempotency_key, self::CHAVE_DO_TESTE),
-                'sem_destino' => DB::table('fin_pagamentos_sem_destino')->where('cobranca_id', $l->id)->exists(),
+                // SUPERADMIN: rotina sem sessão; a pendência é da operadora e vem pelo id da cobrança dela.
+                'sem_destino' => PagamentoSemDestino::withoutGlobalScopes()->where('cobranca_id', $l->id)->exists(),
             ])->values()->toBase();
     }
 
