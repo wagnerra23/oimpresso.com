@@ -308,7 +308,7 @@ it('UC-MOTOR-430 · sem a chave da empresa o aviso de atraso aprovado não sai, 
     $t = simAtrasoTarefa(98, 30, 501);
     $cartao = simAtrasoCartao(98, $t);
     expect($cartao['status'])->toBe('pronto')
-        ->and($cartao['mensagem'])->toContain('OS 501')->toContain('atrasou');
+        ->and($cartao['mensagem'])->toContain('OS 501')->toContain('está atrasado');
 
     $t = simAtrasoAprovar(98, $t, $cartao['hash']);
     $r = simAtrasoRodar(98, $t);
