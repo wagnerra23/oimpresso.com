@@ -6,6 +6,7 @@ use App\Business;
 use App\BusinessLocation;
 use App\Contact;
 use App\CustomerGroup;
+use App\Http\Middleware\ConfereLeitura;
 use App\NotificationTemplate;
 use App\Notifications\CustomerNotification;
 use App\PurchaseLine;
@@ -609,6 +610,7 @@ class ContactController extends Controller
         }
 
         if ($this->isLegacyAjax()) {
+            ConfereLeitura::exigir($u, 'devido'); // a lista antiga traz saldo e devolução em toda linha
             if ($type == 'supplier') {
                 return $this->indexSupplier();
             } elseif ($type == 'customer') {
@@ -655,6 +657,8 @@ class ContactController extends Controller
                 // Grupos de clientes (/customer-group) e Mapa de clientes (/contacts/map) exigem
                 // customer.view; quem só tem customer.view_own recebia 403 ao clicar.
                 'view_all' => auth()->user()->can('customer.view'),
+                // UC-SEGU-41 — sem isto a lista vem sem saldo e a gaveta sem as abas de venda e pagamento.
+                'ver_valores' => ConfereLeitura::le(auth()->user(), 'devido'),
             ],
             // Tabela de preço REAL pro drawer Comercial (ADR 0093 scope).
             // [{id,name}] das customer_groups do business — substitui o
@@ -813,7 +817,7 @@ class ContactController extends Controller
             'com_os_aberta' => (int) $com_os_aberta,
             'com_atraso' => (int) $com_atraso,
             'com_saldo' => (int) $com_saldo,
-            'valor_total_aberto' => $valor_total_aberto,
+            'valor_total_aberto' => ConfereLeitura::le(auth()->user(), 'devido') ? $valor_total_aberto : null,
             'vips' => (int) $vips,
             'sem_compra_90d' => (int) $sem_compra_90d,
             'novos_mes' => (int) $novos_mes,
@@ -1090,6 +1094,10 @@ class ContactController extends Controller
         // alfabético (que jogava ".COM"/"@"/"&"/"+" no topo). Whitelist anti-injeção;
         // colunas agregadas (count/sum/max de transactions) via leftJoinSub 1:1.
         $sortInput = (string) request()->input('sort', 'recent');
+        $veValores = ConfereLeitura::le(auth()->user(), 'devido');
+        if ($sortInput === 'valor_aberto' && ! $veValores) {
+            $sortInput = 'recent'; // a ordem já contaria quem deve mais
+        }
         $hasDir = request()->filled('dir');
         $dir = strtolower((string) request()->input('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
         $AGG = ['total_os', 'valor_aberto', 'last_os_at'];
@@ -1219,7 +1227,7 @@ class ContactController extends Controller
             Transaction::query()->where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contactIds)
                 ->whereRaw(LojasDaPessoa::sql())->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
 
-        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
+        $rows = $contacts->getCollection()->map(function ($contact) use ($veValores, $stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
             $totalOs = $row ? (int) $row->total_os : 0;
             $abertas = $row ? (int) $row->os_abertas : 0;
@@ -1291,6 +1299,9 @@ class ContactController extends Controller
                 'state' => $contact->state,
                 'shipping_address' => $contact->shipping_address,
             ];
+            if (! $veValores) {
+                $payload = array_merge($payload, array_fill_keys(['valor_aberto', 'valor_total', 'credito_a_favor', 'saldo_devedor'], null));
+            }
 
             // Wave G — campos opcionais quando migration Wave B rodou.
             // Compatibilidade: ambientes em produção podem ter rodado migration
@@ -2422,7 +2433,8 @@ class ContactController extends Controller
         // branch abaixo (cliente_show vira fallback legacy emergencial).
         // Multi-tenant: $contact ja foi resolvido com Contact::find($id) acima
         // sob session('user.business_id') -- chegou aqui = cross-tenant safe.
-        if (config('mwart.cliente_index.enabled')) {
+        // UC-SEGU-41: a página cheia é feita de extrato e totais; quem não os lê fica na lista, que abre a mesma ficha.
+        if (config('mwart.cliente_index.enabled') || ! ConfereLeitura::le(auth()->user(), 'devido')) {
             $tab = (string) (request()->query('tab') ?: 'identificacao');
             return redirect()->to("/cliente?contact_id={$contact->id}&tab={$tab}");
         }
@@ -3111,7 +3123,7 @@ class ContactController extends Controller
                 'shipping_address',
                 'pay_term_number',
                 'pay_term_type',
-                'balance',
+                ConfereLeitura::le(auth()->user(), 'devido') ? 'balance' : DB::raw('NULL as balance'),
                 'supplier_business_name',
                 // mensagem_venda — alerta ao vendedor no POS quando o cliente é
                 // selecionado (migrado de PESSOAS.MENSAGEM_PARA_VENDA Delphi).

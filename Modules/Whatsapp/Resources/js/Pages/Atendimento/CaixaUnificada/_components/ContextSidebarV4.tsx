@@ -530,7 +530,7 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
           <small className="text-[9.5px] uppercase tracking-[0.06em] text-muted-foreground font-semibold">
             Saldo cliente
           </small>
-          {!customerContext?.linked ? (
+          {!customerContext?.linked || customerContext.saldo_aberto === null ? (
             <b className="text-[12.5px] font-medium text-muted-foreground italic" data-testid="caixa-unif-ctx-saldo">—</b>
           ) : customerContext.saldo_aberto > 0 ? (
             <b className="text-[12.5px] font-semibold text-destructive" data-testid="caixa-unif-ctx-saldo">
@@ -550,7 +550,7 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
           </small>
           {customerContext?.linked && customerContext.sells_count > 0 ? (
             <b className="text-[12.5px] font-medium" data-testid="caixa-unif-ctx-historico">
-              {customerContext.sells_count} {customerContext.sells_count === 1 ? 'pedido' : 'pedidos'} · {formatBRL(customerContext.ltv)} LTV
+              {customerContext.sells_count} {customerContext.sells_count === 1 ? 'pedido' : 'pedidos'}{customerContext.ltv === null ? '' : ` · ${formatBRL(customerContext.ltv)} LTV`}
             </b>
           ) : (
             <b className="text-[12.5px] font-medium text-muted-foreground italic" data-testid="caixa-unif-ctx-historico">

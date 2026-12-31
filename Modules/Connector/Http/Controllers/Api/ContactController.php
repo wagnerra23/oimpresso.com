@@ -349,6 +349,7 @@ class ContactController extends ApiController
         } else {
             $contacts = $query->get();
         }
+        $this->semValores($contacts);
 
         return CommonResource::collection($contacts);
     }
@@ -560,8 +561,24 @@ class ContactController extends ApiController
             $contacts[$key]->purchase_return_due = $value->total_purchase_return - $value->purchase_return_paid;
             $contacts[$key]->sell_return_due = $value->total_sell_return - $value->sell_return_paid;
         }
+        $this->semValores($contacts);
 
         return CommonResource::collection($contacts);
+    }
+
+    /** UC-SEGU-41: quem só vê o cadastro recebe a mesma ficha, com os campos de dinheiro nulos. */
+    private function semValores(iterable $contatos): void
+    {
+        if (\App\Http\Middleware\ConfereLeitura::le(Auth::user(), 'devido')) {
+            return;
+        }
+        foreach ($contatos as $contato) {
+            foreach (array_keys($contato->getAttributes()) as $campo) {
+                if ($campo === 'balance' || preg_match('/^(opening_balance|total_(invoice|purchase|sell|ledger)|(purchase|sell)_(paid|due|return)|invoice_received)/', $campo)) {
+                    $contato->setAttribute($campo, null);
+                }
+            }
+        }
     }
 
     /**

@@ -3943,6 +3943,7 @@ class SellController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $is_quotation = request()->input('is_quotation', 0);
+            \App\Http\Middleware\ConfereLeitura::exigir(auth()->user(), $is_quotation == 1 ? 'orcamentos' : 'rascunhos'); // UC-SEGU-41
 
             $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
 

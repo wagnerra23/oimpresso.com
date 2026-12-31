@@ -258,7 +258,9 @@ class CaixaUnificadaController extends Controller
      * (mesma expressão do painel Cliente). Contagem/LTV só de venda real
      * (`status` fora de `draft` e `cancelled`); saldo só de `due`/`partial`.
      *
-     * @return array{linked: bool, sells_count: int, ltv: float, saldo_aberto: float}
+     * UC-SEGU-41: quem é só do atendimento recebe a contagem de pedidos, sem os valores.
+     *
+     * @return array{linked: bool, sells_count: int, ltv: ?float, saldo_aberto: ?float}
      */
     protected function buildCustomerContextPayload(int $businessId, ?int $contactId): array
     {
@@ -280,6 +282,10 @@ class CaixaUnificadaController extends Controller
                     ELSE 0 END) AS saldo_aberto
             ")
             ->first();
+
+        if (! \App\Http\Middleware\ConfereLeitura::le(auth()->user(), 'devido')) {
+            return ['linked' => true, 'sells_count' => (int) ($row?->sells_count ?? 0), 'ltv' => null, 'saldo_aberto' => null];
+        }
 
         return [
             'linked' => true,
