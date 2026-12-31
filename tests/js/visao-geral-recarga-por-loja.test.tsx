@@ -1,3 +1,4 @@
+// @covers-us US-DASH-007
 // UC-DASH-27 e UC-DASH-28 — trocar a loja ou o período na Visão geral troca TODOS os números que dependem deles.
 // O roteador, a recarga parcial e o `<Deferred>` são os de verdade. Só a rede é falsa: ela responde como o Laravel,
 // devolvendo apenas as props pedidas no cabeçalho, com um número diferente por loja e por período. Prop que a tela
