@@ -126,7 +126,7 @@ Sobra pequena, não corrigida: o `summary` mede 104 px no protótipo e 117 px na
 
 Fica diferente, de propósito ou fora desta tela: a tinta do texto (0,965 · 240 no protótipo, 0,94 · 90 na tela) é a família de token já registrada acima, decisão do Design System; fonte e padding dos dois botões da busca não aparecem, porque eles só têm ícone. A lista cede largura antes de a conversa ficar com menos de 420 px, como no protótipo; com o painel aberto a tela reserva 660 px, e o protótipo só 420.
 
-**Dica dentro do campo, medida em 2026-12-31** (sonda do `design-diff.mjs`, duas leituras com 1 s de intervalo, escuro, 1280 × 800 e 375 × 812 com toque). De um lado o protótipo do git no shell (`oimpresso.com.html`, rota `jana-unica`); do outro o `JanaAssistantUiChat` do PR com o CSS do app, montado **fora do menu do ERP**. Não é medida de produção: falta conferir depois do deploy. A sonda avisou `NÃO MEDI` para `oficina-fila.css`, folha vazia do shell do protótipo que não entra na shadow root da Jana.
+**Dica dentro do campo, medida em 2026-12-31** (sonda do `design-diff.mjs`, duas leituras com 1 s de intervalo, escuro, 1280 × 800 e 375 × 812 com toque). De um lado o protótipo do git no shell (`oimpresso.com.html`, rota `jana-unica`); do outro o `JanaAssistantUiChat` do PR com o CSS do app, montado **fora do menu do ERP**. Não é medida de produção; a conferência depois do deploy está no fim deste bloco. A sonda avisou `NÃO MEDI` para `oficina-fila.css`, folha vazia do shell do protótipo que não entra na shadow root da Jana.
 
 | Elemento | Protótipo | Tela | Resultado |
 |---|---|---|---|
@@ -143,6 +143,8 @@ Fica diferente, de propósito ou fora desta tela: a tinta do texto (0,965 · 240
 | Cor da dica | cinza padrão do navegador, `rgb(117,117,117)` | `--muted-foreground`, 0,74 · 240 | diferente: a tela fica com o token do sistema, que se lê melhor no escuro |
 
 Já eram diferentes antes desta mudança, e ficam: aviso da IA com 11 px (12,5 no protótipo); ícones de 16 px (18); no celular, campo de 343 × 50 com texto de 15 px (351 × 52 e 16 px). Depois do Tab no celular a tela mostra a frase inteira em duas linhas (57 px), porque o campo dela cresce com o texto; o do protótipo tem uma linha só.
+
+Conferida em produção em 2026-12-31, depois do deploy do #13815 (Chrome do [W], escuro, nada enviado). No computador, o primeiro Tab preenche a dica com o cursor no fim (28), o segundo leva o foco ao microfone, e apagar o texto traz a dica de volta. Em 375 px (a própria página numa moldura de 375 de largura, não um aparelho de verdade), o botão diz "Usar", 49,9 × 40 e 13,5 px, como no protótipo; o toque preenche e mantém o foco, sem rolagem lateral. Dicas dos assuntos: Produção, Vendas e Chamados mostram a sua; Cobrança e Contas e notas ficam sem dica. Teclado virtual e leitor de tela não foram conferidos em aparelho.
 
 **Cartão da decisão, 2026-12-31** (pedido [W]: "melhorar o design dos cards"). Protótipo e tela mudaram juntos: caixa de 1 px, raio 12 e padding 16; título e valor no alto, 18 px; quem recebe em linha própria acima da mensagem, com divisa de 1 px; mensagem em `--fs-4`; registros à direita dos botões (só na tela: o protótipo os mostra em Ver detalhes); "faltam N" fora da caixa. Conferido só por foto do componente com dados fictícios (1000 px claro e escuro, 375 px escuro, sem rolagem lateral). Não medido com a sonda nem em produção.
 
