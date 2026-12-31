@@ -14,6 +14,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import SubNav from '@/Components/shared/SubNav';
 import SuperadminTabs from '@/Components/shared/SuperadminTabs';
 import { Button } from '@/Components/ui/button';
+import { useTudoNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import { ABA_DA_EQUIPE, MODULO_EQUIPE, TITULO_DA_MANUTENCAO, menuDe } from '@/Lib/abas-chamados';
 
 // Abre a command palette global (dona do AppShellV2, atalho ⌘K) sintetizando o
@@ -56,6 +57,11 @@ export default function ForjaHub({
   const naMesa = pendencias ?? props.pendencias ?? 0;
   const semDono = triagemCount ?? 0;
 
+  const abas = menuDe(props).find((i) => i.label === MODULO_EQUIPE)?.ghosts ?? [];
+  // Compara o endereço puro de cada aba. O <SubNav> faz a mesma conta, mas recebe o endereço já com os
+  // filtros da lista, não reconhecia a aba e desenhava a faixa de novo.
+  const abasNoAlto = useTudoNoShell(abas);
+
   if (TITULO_DA_MANUTENCAO[active]) {
     return (
       <div className="fj-hub" data-testid="forja-hub">
@@ -64,7 +70,6 @@ export default function ForjaHub({
     );
   }
 
-  const abas = menuDe(props).find((i) => i.label === MODULO_EQUIPE)?.ghosts ?? [];
   const noTrabalho = active === 'trabalho' || active === 'quadro';
 
   return (
@@ -111,7 +116,7 @@ export default function ForjaHub({
             )}
           </>
         }
-        below={abas.length > 0 && (
+        below={abas.length > 0 && !abasNoAlto && (
           <SubNav
             ariaLabel="Seções da Equipe"
             value={ABA_DA_EQUIPE[active] ?? ''}

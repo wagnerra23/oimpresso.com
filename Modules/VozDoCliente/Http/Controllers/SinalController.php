@@ -374,6 +374,8 @@ class SinalController extends Controller
             'resposta' => $s->getAttribute('resposta'),
             'vez' => $s->getAttribute('vez'),
             'quem_faz' => $tarefa?->owner,
+            // Dono marcado não é trabalho começado: até sair da fila, a tela diz "Na fila".
+            'comecou' => $tarefa?->status === 'doing',
             'espera_decisao' => in_array($tarefa?->status, ['review', McpTask::AWAITING_HUMAN], true),
             'historico' => $historico,
         ];

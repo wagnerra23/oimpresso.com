@@ -90,7 +90,7 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 
 ## UC-VOZ-19 · O topo diz o que está esperando
 - **Aceite:** Dado pendentes de idades diferentes · Quando a tela abre · Então o subtítulo diz há quanto tempo o mais
-  antigo espera, e cada aba mostra o seu número · Sem pendente e com chamado em andamento, diz que tudo já tem alguém cuidando.
+  antigo espera, e cada aba mostra o seu número · Sem pendente e com chamado em andamento, diz que tudo já foi aceito.
 - **Teste:** `UC-VOZ-19` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Status: 🧪**
 
@@ -114,9 +114,10 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 ## UC-VOZ-21 · Aceitar põe o chamado para andar com o mesmo número
 - **Persona:** Wagner (superadmin) ou quem tria os chamados da empresa.
 - **Aceite:** Dado um chamado pendente · Quando aceito com um título · Então nasce a tarefa `CHAM-<número do chamado>`:
-  liberada quando aceita o superadmin, esperando a decisão dele na Jana quando aceita outra pessoa · Dá para dizer se o
-  Claude tenta primeiro ou se vai direto para a equipe · A tarefa leva número, tela e título, nunca o relato, o nome ou
-  a empresa · A tela diz com quem está · Dois cliques não criam duas tarefas · Se a gravação falha, a janela continua
+  liberada quando aceita o superadmin, esperando a decisão dele na Jana quando aceita outra pessoa · Vai para a equipe, a
+  não ser que se marque que o Claude tenta primeiro · A tarefa leva número, tela e título, nunca o relato, o nome ou
+  a empresa · A tela diz com quem está, e só diz
+  "está resolvendo" depois que alguém começou; antes, "Na fila" · Dois cliques não criam duas tarefas · Se a gravação falha, a janela continua
   aberta com o que foi escrito.
 - **Teste:** `UC-VOZ-21` em `CaixaContratoTest.php` e em `tests/js/voz-caixa-fila.test.tsx`.
 - **Fonte:** ADR 0507 e ADR 0509.

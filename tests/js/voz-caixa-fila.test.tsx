@@ -27,7 +27,7 @@ import type { Chamado } from '@/Pages/VozDoCliente/_components/chamado';
 const chamado = (id: number, extra: Partial<Chamado> = {}): Chamado => ({
   id, empresa: 'Empresa A', quando: new Date(Date.now() - 50 * 36e5).toISOString(), autor: 'Ana', tem_quem_ouca: true, texto: `texto ${id}`,
   onde: '/sells/create', tela: 'Venda', modulo: 'Vendas', tipo: 'problema', canal: 'sistema', documento: null, fotos: [], severidade: 1,
-  status: 'pending', us: null, resposta: null, vez: null, quem_faz: null, espera_decisao: false, historico: [], ...extra,
+  status: 'pending', us: null, resposta: null, vez: null, quem_faz: null, comecou: false, espera_decisao: false, historico: [], ...extra,
 });
 const mov = (id: number, acao: string, motivo: string | null = null) => ({ id, acao, motivo, tarefa: null, quem: 'Bia', quando: null });
 
@@ -67,7 +67,7 @@ describe('UC-VOZ-19 · o topo e as abas', () => {
 
   it('Entrada vazia com chamado em andamento diz que está tudo cuidado, sem parecer erro', () => {
     abrir([], { contagem: { pending: 0, triaged: 2, closed: 0 } });
-    expect(screen.getByText('Tudo que chegou já tem alguém cuidando')).toBeTruthy();
+    expect(screen.getByText('Tudo que chegou já foi aceito')).toBeTruthy();
     expect(screen.getByText('Nenhum chamado esperando.')).toBeTruthy();
   });
 });
@@ -127,7 +127,8 @@ describe('UC-VOZ-21 · aceitar', () => {
     clicar('Aceitar');
     const d = janela('Aceitar o chamado 1');
     expect((d.getByLabelText('O que precisa ser feito') as HTMLInputElement).value).toBe('Corrigir o problema em Venda');
-    fireEvent.click(d.getByRole('radio', { name: 'Vai direto para a equipe' }));
+    // Sem escolher nada vai para a equipe: o Claude só tenta quando alguém pede.
+    expect(d.getByRole('radio', { name: 'Vai direto para a equipe' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(d.getByRole('button', { name: 'Aceitar chamado' }));
     expect(post.mock.calls[0]!.slice(0, 2)).toEqual(['/voz-do-cliente/1/aceitar', { titulo: 'Corrigir o problema em Venda', modulo: 'Vendas', quem: 'equipe' }]);
   });
@@ -172,8 +173,10 @@ describe('UC-VOZ-21 · aceitar', () => {
 describe('UC-VOZ-22 · em andamento, a pessoa sabe com quem está', () => {
   it.each([
     [{ espera_decisao: true }, 'Espera a decisão na Jana', 'Decidir na Jana', '/ia/unica?canal=chamados'],
-    [{ quem_faz: 'claude' }, 'O Claude está resolvendo', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
-    [{ quem_faz: 'maiara' }, 'maiara está resolvendo', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
+    [{ quem_faz: 'claude' }, 'Na fila do Claude', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
+    [{ quem_faz: 'claude', comecou: true }, 'O Claude está resolvendo', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
+    [{ quem_faz: 'maiara' }, 'Na fila de maiara', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
+    [{ quem_faz: 'maiara', comecou: true }, 'maiara está resolvendo', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
     [{}, 'Esperando alguém da equipe pegar', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
   ])('%o', (extra, selo, texto, href) => {
     abrir([chamado(1, { status: 'triaged', us: 'CHAM-1', ...extra })]);

@@ -32,8 +32,8 @@ const MOTIVOS = [
   { id: 'nao_vamos_fazer', label: 'Não vamos fazer' },
 ];
 const QUEM = [
-  { id: 'claude', label: 'O Claude tenta primeiro' },
   { id: 'equipe', label: 'Vai direto para a equipe' },
+  { id: 'claude', label: 'O Claude tenta primeiro' },
 ];
 
 const SEM_CONEXAO = 'Não foi possível salvar. O que você escreveu continua aqui.';

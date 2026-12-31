@@ -60,11 +60,11 @@ describe('Planejamento · prazo recusado', () => {
 });
 
 describe('Lista · corte em 500', () => {
-  const montar = (total: number, mostradas: number) => {
+  const montar = (total: number, mostradas: number, encontradas?: number, filtros: Record<string, string> = {}) => {
     const props = {
-      titulo: 'Trabalho', subtitle: '', filtros: {}, sorts: ['rank'], statuses: [], grupos: ['prioridade'], papeis: [],
+      titulo: 'Trabalho', subtitle: '', filtros, sorts: ['rank'], statuses: [], grupos: ['prioridade'], papeis: [],
       tasks: [], frentes: {}, filtrosGantt: [],
-      kpis: { total, mostradas, ativas: 0, p0: 0, fazendo: 0, bloqueadas: 0, sem_dono: 0, atrasadas: 0 },
+      kpis: { total, mostradas, encontradas, ativas: 0, p0: 0, fazendo: 0, bloqueadas: 0, sem_dono: 0, atrasadas: 0 },
     };
     render(<Trabalho {...(props as unknown as React.ComponentProps<typeof Trabalho>)} />);
   };
@@ -72,6 +72,20 @@ describe('Lista · corte em 500', () => {
   it('UC-TRAB-20 · com 501 tarefas a tela diz que mostra 500', () => {
     montar(501, 500);
     expect(screen.getByTestId('trabalho-corte').textContent).toBe('Mostrando as primeiras 500 de 501 tarefas. Busque para ver as outras.');
+  });
+
+  it('UC-TRAB-23 · com o cartão ligado, o aviso compara com o que o cartão achou', () => {
+    montar(1753, 53, 53, { saude: 'bloqueadas' });
+    expect(screen.queryByTestId('trabalho-corte')).toBeNull();
+  });
+
+  it.each([
+    [{}, '735 abertas ao todo, de toda a equipe', 'ver as concluídas'],
+    [{ status: 'done' }, '735 concluídas ao todo, de toda a equipe', 'voltar para as abertas'],
+  ])('UC-TRAB-25 · o total diz o que conta, e a concluída fica a um clique (%o)', (filtros, total, botao) => {
+    montar(735, 735, 735, filtros);
+    expect(screen.getByText(/ao todo, de toda a equipe/).textContent).toBe(total);
+    expect(screen.getByTestId('trabalho-concluidas').textContent).toBe(botao);
   });
 
   it('UC-TRAB-20 · com 500 não há aviso', () => {
