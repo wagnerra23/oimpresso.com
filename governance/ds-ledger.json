@@ -266,7 +266,7 @@
     },
     {
       "screen": "Financeiro",
-      "note": "108 arquivo(s)",
+      "note": "109 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -917,8 +917,8 @@
   "progressPct": 75,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "df801e6a1c",
-  "generatedAt": "2026-12-30T17:34:20.205Z",
+  "measuredAgainstSha": "4b5786239b",
+  "generatedAt": "2026-12-31T17:33:37.187Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
