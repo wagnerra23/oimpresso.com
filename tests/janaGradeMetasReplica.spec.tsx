@@ -41,6 +41,7 @@
 // Tailwind, então o que se assere é a CLASSE, que é o que o bundle traduz. O `describe` de
 // controle negativo prova que os detectores acusam quando a classe ANTIGA está presente.
 import * as React from 'react';
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 
@@ -54,24 +55,8 @@ vi.mock('@inertiajs/react', () => ({
   ),
 }));
 
-// Mesmo stub do `janaMetaCardRodape.spec.tsx`: o cockpit PRECISA repassar `aposKpis` (a
-// seção METAS é prop dele, não irmã no JSX) e o `SectionTitle` precisa renderizar children,
-// senão os botões do cabeçalho somem e o card não chega a montar.
-vi.mock('@/Pages/Jana/_components/JanaCockpit', () => ({
-  default: ({ aposKpis }: { aposKpis?: React.ReactNode }) => <div data-stub="cockpit">{aposKpis}</div>,
-  SectionTitle: ({ children }: { children?: React.ReactNode }) => (
-    <h2 data-stub="section-title">{children}</h2>
-  ),
-}));
-vi.mock('@/Pages/Jana/_components/JanaConfigDrawer', () => ({ default: () => null }));
-vi.mock('@/Pages/Jana/_components/JanaMetaDrawer', () => ({ default: () => null }));
-vi.mock('@/Pages/Jana/_components/JanaMetaNovaDrawer', () => ({ default: () => null }));
-vi.mock('@/Pages/Jana/_components/FabJana', () => ({ default: () => null }));
-vi.mock('@/Pages/Jana/_components/JanaAreaHeader', () => ({ JanaAreaHeader: () => <header /> }));
-vi.mock('@/Pages/Jana/_components/JanaPlanoBadge', () => ({ JanaPlanoBadge: () => null }));
-vi.mock('@/Pages/Jana/_components/useJanaPro', () => ({ useJanaPro: () => false }));
-
-import Dashboard from '@/Pages/Jana/Index';
+import { Grid } from '@/Components/layout/grid';
+import { MetaCard } from '@/Pages/Jana/_components/MetaCard';
 import type { Meta } from '@/Pages/Jana/_components/metaFormat';
 
 afterEach(cleanup);
@@ -108,15 +93,13 @@ const METAS: Meta[] = [
   },
 ];
 
-function renderPainel(metas: Meta[] = METAS) {
+function renderMetas(metas: Meta[] = METAS) {
   const { container } = render(
-    <Dashboard
-      metas={metas}
-      sellKpis={undefined as never}
-      insightsAggregates={undefined as never}
-      coworkAggregates={undefined as never}
-      janaContext={{ businessId: 1, businessName: 'WR2 Sistemas', userName: null }}
-    />,
+    <Grid fit="sm" gap={2}>
+      {metas.map((m) => (
+        <MetaCard key={m.id} meta={m} onOpen={() => {}} />
+      ))}
+    </Grid>,
   );
   const cards = Array.from(container.querySelectorAll<HTMLElement>('button[aria-label^="Abrir a meta"]'));
   if (cards.length !== metas.length) {
@@ -133,8 +116,13 @@ function grade(cards: HTMLElement[]): HTMLElement {
 }
 
 describe('UC-JPAIN-32 — a grade e o card de meta replicam a âncora', () => {
+  it('a tela única monta as metas nesta mesma grade (`fit="sm"`, `gap={2}`)', () => {
+    const tela = readFileSync('resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx', 'utf8');
+    expect(tela).toMatch(/<Grid fit="sm" gap=\{2\}>\s*\{metas\.map\(\(m\) => \(\s*<MetaCard/);
+  });
+
   it('a grade usa auto-fit por TOKEN do `Grid`, não breakpoint fixo', () => {
-    const { cards } = renderPainel();
+    const { cards } = renderMetas();
     const cls = grade(cards).className;
     expect(cls).toContain('grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]');
     // o que havia antes, e que a âncora refuta: breakpoint fixo do Tailwind
@@ -143,14 +131,14 @@ describe('UC-JPAIN-32 — a grade e o card de meta replicam a âncora', () => {
   });
 
   it('o gap da grade é 8px (`gap-2`), não os 16px do `gap-4`', () => {
-    const { cards } = renderPainel();
+    const { cards } = renderMetas();
     const cls = grade(cards).className;
     expect(cls).toMatch(/\bgap-2\b/);
     expect(cls).not.toMatch(/\bgap-4\b/);
   });
 
   it('o card troca o `gap-6 py-6` do Card canon por `gap-2 py-3` (`.jm-meta`: gap 8 · padding 12/13)', () => {
-    const { cards } = renderPainel();
+    const { cards } = renderMetas();
     const inner = cards[0].firstElementChild as HTMLElement;
     expect(inner.className).toMatch(/\bgap-2\b/);
     expect(inner.className).toMatch(/\bpy-3\b/);
@@ -161,7 +149,7 @@ describe('UC-JPAIN-32 — a grade e o card de meta replicam a âncora', () => {
   });
 
   it('header e conteúdo usam o padding-x de 13px da âncora, no lugar do `px-6 pl-5`', () => {
-    const { cards } = renderPainel();
+    const { cards } = renderMetas();
     const header = cards[0].querySelector<HTMLElement>('[class*="card-header"]');
     const content = cards[0].querySelector<HTMLElement>('[data-slot="card-content"]')
       ?? (cards[0].querySelector('.space-y-2') as HTMLElement | null);
@@ -174,27 +162,14 @@ describe('UC-JPAIN-32 — a grade e o card de meta replicam a âncora', () => {
   });
 
   it('o ritmo interno do conteúdo é 8px (`space-y-2`), como o `gap` da `.jm-meta`', () => {
-    const { cards } = renderPainel();
+    const { cards } = renderMetas();
     const content = cards[0].querySelector<HTMLElement>('.space-y-2');
     expect(content, 'conteúdo do card não usa space-y-2').toBeTruthy();
     expect(cards[0].querySelector('.space-y-3')).toBeNull();
   });
 
-  it('o wrapper da seção não tem `pt-6` — o ritmo entre seções vem do container', () => {
-    const { cards } = renderPainel();
-    // Sobe do CARD até o wrapper da seção. Não se procura pelo h2: o mock do
-    // `SectionTitle` (acima) não repassa o `data-contract`, então buscar por ele
-    // devolveria null e o assert passaria por ausência — falso verde.
-    const wrapper = cards[0].closest('div.space-y-6') as HTMLElement | null;
-    expect(wrapper, 'wrapper `space-y-6` da seção METAS não encontrado').toBeTruthy();
-    // MEDIDO em 2026-09-21: com `pt-6` o trecho KPIs→"METAS ATIVAS" dava 46px contra 24px
-    // da âncora. O padding somava por cima do ritmo que o container já aplica.
-    expect(wrapper!.className).not.toContain('pt-6');
-    expect(cards.length).toBeGreaterThan(0);
-  });
-
   it('o valor é mono 20px/700 (`.jm-meta-v b`), não sans 24px/600', () => {
-    const { cards } = renderPainel();
+    const { cards } = renderMetas();
     const valor = cards[0].querySelector<HTMLElement>('.font-mono.text-\\[20px\\]');
     expect(valor, 'o valor do card não está em mono 20px').toBeTruthy();
     expect(valor!.className).toMatch(/\bfont-bold\b/);
@@ -223,11 +198,6 @@ describe('UC-JPAIN-32 · controle negativo — os detectores acusam a forma ANTI
     expect(ANTIGO_CARD).toMatch(/\bgap-6\b/);
     expect(ANTIGO_CARD).toMatch(/\bpy-6\b/);
     expect(ANTIGO_CARD).not.toMatch(/\bpy-3\b/);
-  });
-
-  it('o wrapper antigo (`space-y-6 pt-6`) falharia no detector de padding', () => {
-    expect('space-y-6 pt-6').toContain('pt-6');
-    expect('space-y-6').not.toContain('pt-6');
   });
 
   it('o valor antigo falharia no detector de mono 20/700', () => {

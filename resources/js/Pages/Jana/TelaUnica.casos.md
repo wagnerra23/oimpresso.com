@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
+
+> ℹ️ **`last_run` 2026-12-30 → 2026-12-31 (G-6).** O Painel antigo saiu: entra o UC-JUNICA-99 e chegam os casos das metas (UC-JPAIN-*). Os outros casos não foram reexecutados: a data registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **2026-12-30 (UC-JUNICA-94).** Chamados e as decisões passadas de quem responde por uma área entram na lista.
 
@@ -35,7 +37,7 @@ last_run: "2026-12-30"
 Status: 🧪 (`TelaUnicaTest`)
 
 **Aceite:** Em toda empresa, sem chave desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"), `/ia` leva à
-tela única; sem empresa na sessão, `/ia/unica` volta ao Painel; e `/ia?classico=1` abre o Painel antigo.
+tela única; sem empresa na sessão, `/ia/unica` responde 404; e `/ia?classico=1` leva à mesma tela (UC-JUNICA-99).
 
 **Regressão que defende:** empresa sem a chave cair numa tela que ainda não foi conferida.
 
@@ -1063,8 +1065,8 @@ Status: 🧪 (`Modules/Jana/Tests/Feature/MenuTelaUnicaContratoTest.php`, os `UC
 **Aceite:** No menu lateral, o botão "Conversar com Jana" e o item "Jana" do dropdown levam a `/ia/unica`, para o dono,
 o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown não tem mais "Conversar"
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
-(`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
-`/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
+(`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). As abas das telas antigas não têm mais "Painel",
+e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
 o superadmin. A mesa da equipe não é aba da Jana, nem para quem a abre: a porta é o botão "Aprovar" da Equipe (ADR 0509). Decisão [W] 2026-12-17 sobre a
 tabela item → destino.
 
@@ -1443,3 +1445,67 @@ conversa) seguem com o botão deles. Vale na conversa e em Tarefas. Fonte: pedid
 
 **Regressão que defende:** a cobrança com sete parcelas iguais mostrar quatro botões "Título de R$ …" idênticos e
 "Mais 3", sem dizer qual é qual; ou a lista mostrar título a quem não pode vê-lo.
+
+## Casos que vieram do Painel (2026-12-31)
+
+O Painel (`/ia?classico=1`) saiu. Estes casos medem as metas ao lado da conversa, que continuam vivos, e guardam o número que tinham lá.
+
+## UC-JUNICA-99 — O endereço do Painel antigo leva à tela única
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** `/ia`, com ou sem `?classico=1`, redireciona para `/ia/unica`, que abre. Sem `jana.access` a resposta é 403 antes de redirecionar. Sem empresa na sessão, `/ia/unica` responde 404: as duas rotas apontando uma para a outra fariam um laço. Os números do Painel estão na Visão geral (`/home`), e "Números do negócio", em Metas, abre ela. Fonte: decisão do [W], "1 painel deve se juntar junto com visão geral ou morrer".
+
+## UC-JPAIN-04 — O farol é do servidor, e "sem base para julgar" é cinza
+Status: 🧪 (`FarolServerSideTest`)
+
+**Aceite:** `ApuracaoService::farol()` decide a cor e a tela só lê o campo. Sem período, sem apuração, período que não começou ou de duração zero dão `cinza`, nunca vermelho.
+
+## UC-JPAIN-06 — Meta sem apuração não vira zero
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** O cartão mostra "Aguardando apuração…" e nenhum número no lugar.
+
+## UC-JPAIN-07 — Série curta declara ausência em vez de desenhar zero
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** Sem série, o cartão mostra "Sem histórico" e não desenha linha no zero.
+
+## UC-JPAIN-11 — A meta abre ali mesmo, e a gaveta não projeta o futuro
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** Tocar no cartão abre a gaveta da meta sem sair da conversa. "Situação" tem três números, todos do servidor (realizado, alvo e % do alvo), e a origem citada é `ApuracaoService::farol`.
+
+## UC-JPAIN-21 — O cartão lê "<valor> de <alvo>" e "<pct>% do alvo"
+Status: 🧪 (`janaMetaCardRodape.spec.tsx`)
+
+**Aceite:** Com apuração, o valor vem seguido do alvo e o rodapé diz a porcentagem do alvo. Sem apuração, só "alvo <X>", nunca "0% do alvo". A projeção aparece à direita só quando o servidor manda.
+
+## UC-JPAIN-22 — As metas chegam com origem, escopo, fonte e farol
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** A parte `metas` de `/ia/unica`, que chega depois, traz `origem`, `business_id`, `fonte` (driver, cadência e configuração) e `farol` de cada meta da empresa da sessão.
+
+## UC-JPAIN-23 — A gaveta mostra Identificação, Apurações gravadas e Fonte do número
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** As três seções existem, a fonte é só leitura, e sem apuração o texto é "Nenhuma apuração ainda — a meta entra no farol depois do primeiro job.".
+
+## UC-JPAIN-32 — A grade e o cartão de meta replicam a âncora
+Status: 🧪 (`janaGradeMetasReplica.spec.tsx`)
+
+**Aceite:** Grade por largura mínima (`Grid fit="sm" gap={2}`), cartão compacto e valor em mono 20/700, como `.jm-metas-grid` e `.jm-meta` em `prototipo-ui/cowork/Wagner/jana-merge.css`.
+
+## UC-JPAIN-35 — A meta criada pela gaveta nasce com alvo, e não com meio alvo
+Status: 🧪 (`MetaNasceComAlvoTest`)
+
+**Aceite:** Com alvo e janela, nascem a meta e o período, na mesma empresa. Alvo sem janela, janela sem alvo ou fim antes do início são recusados e nada é criado. A gaveta trava o botão sem alvo.
+
+## UC-JPAIN-36 — Link antigo de meta leva às Metas, e meta de outra empresa continua 404
+Status: 🧪 (`MetasControllerBaselineTest`)
+
+**Aceite:** Ver, editar e criar levam a `/ia/unica?lado=metas`; a fonte leva a `/ia`. A conferência da empresa vem antes do redirecionamento.
+
+## UC-JPAIN-37 — A gaveta mostra as 12 apurações mais recentes, em ordem crescente
+Status: 🧪 (`MetasControllerBaselineTest`)
+
+**Aceite:** Com mais de 12 apurações, entram as 12 últimas, da mais antiga para a mais nova.

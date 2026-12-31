@@ -10,7 +10,7 @@ created: '2026-08-26'
 last_validated: "2026-08-27"
 modulo: Jana
 telas:
-  - Jana/Index
+  - Jana/TelaUnica
 related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
   - 0093-multi-tenant-isolation-tier-0

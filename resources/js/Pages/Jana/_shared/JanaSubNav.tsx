@@ -31,7 +31,6 @@ interface JanaSubNavProps {
 /** key do ghost (DataController) → ícone lucide, na ordem/vocabulário da âncora `JmTabs`.
  *  Não exportado de propósito: este arquivo exporta só o componente (react-refresh). */
 const JANA_TAB_ICON: Record<string, string> = {
-  dashboard: 'bar-chart-3',   // painel   → `chart`
   decisoes: 'list-checks',    // Decisões do dia (só o dono) — fora da âncora, ver UC-JPAIN-38
   copiloto: 'sparkles',       // conversa → `sparkles`
   alertas: 'triangle-alert',  // alertas  → `alert`

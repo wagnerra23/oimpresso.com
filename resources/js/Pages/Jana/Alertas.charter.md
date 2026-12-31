@@ -10,7 +10,7 @@ parent_adr: memory/decisions/0052-memoria-jana-3-angulos-faturamento.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-telas-novas.jsx
 related_adrs: [52, 93, 94, 104, 180, 182]
 related_charters:
-  - resources/js/Pages/Jana/Index.charter.md
+  - resources/js/Pages/Jana/TelaUnica.charter.md
 related_us: [US-COPI-060, US-COPI-061, US-COPI-148]
 runbook: memory/requisitos/Jana/RUNBOOK-alertas.md
 related_casos:
