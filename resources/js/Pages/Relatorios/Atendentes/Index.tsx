@@ -115,8 +115,8 @@ function AtendentesIndex({ linhas, rodape, por_atendente, paginacao, filtros, at
                 <tr key={l.id} className="border-t">
                   <td className={`${td} whitespace-nowrap`}>{l.data}</td>
                   <td className={`${td} whitespace-nowrap`}><LinkDaVenda id={l.id} numero={l.venda} /></td>
-                  <td className={td}>{l.atendente}</td>
-                  <td className={td}>{l.local}</td>
+                  <td className={`${td} min-w-28`}>{l.atendente}</td>
+                  <td className={`${td} min-w-24`}>{l.local}</td>
                   {VALORES.map(c => <td key={c} className={num}>{dinheiro(l[c])}</td>)}
                 </tr>
               ))}

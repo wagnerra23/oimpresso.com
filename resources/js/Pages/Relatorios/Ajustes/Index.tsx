@@ -138,7 +138,7 @@ function AjustesIndex({ totais, por_motivo, linhas, ve_lista, abre_ajuste, pagin
                           ? <button type="button" className="text-primary underline-offset-2 hover:underline" title={`Ver o ajuste ${l.ref}`} onClick={() => setAberto(l.id)}>{l.ref || 'Ver'}</button>
                           : l.ref}
                       </td>
-                      <td className={td}>{l.local}</td>
+                      <td className={`${td} min-w-24`}>{l.local}</td>
                       <td className={td}>{l.tipo}</td>
                       {totais ? <td className={num}>{dinheiro(l.total)}</td> : null}
                       {totais ? <td className={num}>{dinheiro(l.recuperado)}</td> : null}

@@ -136,13 +136,13 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
                 <LinhaVazia colSpan={7} texto="Nenhum lote com saldo." dica="Tire algum filtro ou escolha outra faixa de validade." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${l.validade}-${i}`} className={l.dias_para_vencer !== null && l.dias_para_vencer < 0 ? 'border-t bg-destructive/10' : 'border-t'}>
-                  <td className="px-[10px] py-[5px]">{l.produto}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
-                  <td className="px-[10px] py-[5px]">{l.local}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
+                  <td className="min-w-24 px-[10px] py-[5px]">{l.local}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.saldo, l.unidade)}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.lote}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.lote}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap" data-testid="rvl-validade">{l.validade}<SeloDaValidade dias={l.dias_para_vencer} /></td>
-                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.fabricacao}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.fabricacao === '--' ? '—' : l.fabricacao}</td>
                 </tr>
               ))}
             </tbody>

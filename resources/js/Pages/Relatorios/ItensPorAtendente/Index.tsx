@@ -69,7 +69,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
   return (
     <>
       <div data-contract="header">
-        <PageHeader title="Equipe de serviço — itens por atendente" subtitle="O que cada atendente vendeu, item a item" />
+        <PageHeader title="Atendentes" subtitle="O que cada atendente vendeu, item a item" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
         <VariantesAtendentes atual="itens" filtros={filtros} />
@@ -110,8 +110,8 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
                 <tr key={`${l.venda}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className="px-[10px] py-[5px] font-mono text-xs"><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
-                  <td className="px-[10px] py-[5px]">{l.atendente}</td>
-                  <td className="px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="min-w-28 px-[10px] py-[5px]">{l.atendente}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>
                   <td className={num}>{dinheiro(l.preco)}</td>
                   <td className={num}>{dinheiro(l.desconto)}</td>

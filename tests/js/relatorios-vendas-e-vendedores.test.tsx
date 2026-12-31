@@ -99,6 +99,15 @@ describe('Listas do vendedor', () => {
     await waitFor(() => expect(cai).toHaveBeenCalledTimes(2));
   });
 
+  it('UC-COM-12 · clicar na aba que já está aberta não esvazia a lista', async () => {
+    vi.stubGlobal('fetch', responde({ data: [venda('V-1', 300)], recordsFiltered: 1 }));
+    render(<ListasDoVendedor {...props} comPagamentos={false} />);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'V-1' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('tab', { name: 'Vendas adicionadas' }));
+    expect(screen.getByRole('link', { name: 'V-1' })).toBeTruthy();
+    expect(screen.queryByText('Nenhuma venda no período.')).toBeNull();
+  });
+
   it('UC-COM-11 · a venda com devolução leva o sinal da clássica, na lista e no arquivo', async () => {
     const data = [{ ...venda('V-1', 300), return_exists: 1 }, { ...venda('V-2', 80), return_exists: 0 }];
     vi.stubGlobal('fetch', responde({ data, recordsFiltered: 2 }));

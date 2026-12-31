@@ -60,7 +60,7 @@ export default function DetalheAjusteDialog({ id, onClose }: { id: number | null
     <Dialog open={id !== null} onOpenChange={(aberto) => !aberto && onClose()}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Ajuste de estoque {detalhe ? `#${detalhe.ref_no}` : ''}</DialogTitle>
+          <DialogTitle className="px-6 sm:pl-0">Ajuste de estoque {detalhe ? `#${detalhe.ref_no}` : ''}</DialogTitle>
           <DialogDescription>
             {detalhe ? `${data(detalhe.transaction_date)} · ${detalhe.local ?? '—'} · ${detalhe.tipo}` : 'Detalhes do ajuste de estoque'}
           </DialogDescription>
@@ -69,7 +69,7 @@ export default function DetalheAjusteDialog({ id, onClose }: { id: number | null
         {erro && <p className="text-sm text-destructive">{erro}</p>}
         {!erro && !detalhe && <Skeleton className="h-40 w-full" />}
         {detalhe && (
-          <div className="space-y-4 text-[13px]">
+          <div className="min-w-0 space-y-4 text-[13px]">
             <div className="max-h-[50vh] overflow-auto border rounded-md">
               <table className="w-full">
                 <thead className="bg-muted text-[12px] text-muted-foreground">
@@ -84,7 +84,7 @@ export default function DetalheAjusteDialog({ id, onClose }: { id: number | null
                   {detalhe.linhas.map((l, i) => (
                     <tr key={i} className="border-t">
                       <td className="px-3 py-2">
-                        <div className="font-medium">{l.produto ?? '—'}</div>
+                        <div className="min-w-40 font-medium">{l.produto ?? '—'}</div>
                         {(l.lote || l.validade) && (
                           <div className="text-[12px] text-muted-foreground">
                             {[l.lote && `Lote ${l.lote}`, l.validade && `Val. ${data(l.validade)}`].filter(Boolean).join(' · ')}
@@ -108,7 +108,7 @@ export default function DetalheAjusteDialog({ id, onClose }: { id: number | null
             </div>
 
             {detalhe.pode_ver_preco && (
-              <dl className="ml-auto w-64 space-y-1 tabular-nums">
+              <dl className="ml-auto w-64 max-w-full space-y-1 tabular-nums">
                 <Inline justify="between" className="font-semibold"><dt>Total</dt><dd>{brl(detalhe.final_total)}</dd></Inline>
                 <Inline justify="between"><dt>Valor recuperado</dt><dd>{brl(detalhe.total_amount_recovered)}</dd></Inline>
               </dl>

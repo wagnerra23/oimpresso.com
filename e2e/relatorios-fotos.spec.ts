@@ -11,6 +11,7 @@ test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 const D = 'start_date=2026-11-01&end_date=2027-01-31';
 const TELAS: Array<[string, string]> = [
   ['01-fechamento', '/cash-register/9001'], ['02-contagem', '/cash-register/close-register'], ['03-itens', `/reports/items-report?sale_start=2026-11-01&sale_end=2027-01-31`],
+  ['03b-itens-ajuste', '/reports/items-report?q=SA2026'],
   ['04-ajustes', '/reports/stock-adjustment-report'], ['05-validade', '/reports/stock-expiry'], ['06-lotes', '/reports/lot-report'], ['07-mesas', `/reports/table-report?${D}`],
   ['08-atendentes', `/reports/service-staff-report?${D}`], ['09-itens-atendente', `/reports/service-staff-line-orders?${D}`],
 ];
@@ -30,8 +31,8 @@ async function foto(page: Page, nome: string) {
   }));
   console.log(`MEDIDA ${nome} ${page.url().replace(/^.*8000/, '')} ${JSON.stringify(m)}`);
 }
-for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500]] as const) {
-  test(onde === 'pc' ? 'computador' : 'celular', async ({ page }) => {
+for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500], ['cmin', 360, 1400]] as const) {
+  test(`telas em ${onde}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     for (const [n, r] of TELAS) { await abrir(page, r); await foto(page, `${onde}-${n}`); }
     // O resto da página, onde ela passa da dobra.
@@ -42,6 +43,7 @@ for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500]] as 
       await foto(page, `${onde}-${n}-fim`);
     }
     await abrir(page, '/reports/sales-representative-report');
+    await expect(page.locator('[data-contract="listas-do-vendedor"] tbody tr')).toHaveCount(25, { timeout: 20000 });
     await page.getByRole('tab', { name: 'Vendas adicionadas' }).click();
     await expect(page.getByText('Carregando a lista…')).toHaveCount(0, { timeout: 20000 });
     await page.locator('[data-contract="listas-do-vendedor"]').scrollIntoViewIfNeeded();
@@ -54,11 +56,11 @@ for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500]] as 
   });
 }
 test('contagem com diferença', async ({ page }) => {
-  for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500]] as const) {
+  for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500], ['cmin', 360, 1400]] as const) {
     await page.setViewportSize({ width, height });
     await abrir(page, '/cash-register/close-register');
-    await page.getByLabel(/^R\$\s?100,00$/).fill('20');
-    await page.getByLabel(/^R\$\s?50,00$/).fill('7');
+    await page.getByLabel(/^R\$\s?100,00$/).fill('20', { timeout: 15000 });
+    await page.getByLabel(/^R\$\s?50,00$/).fill('7', { timeout: 15000 });
     await page.waitForTimeout(400);
     await page.getByTestId('fc-diferenca-contada').scrollIntoViewIfNeeded();
     await foto(page, `${onde}-02b-contagem-com-diferenca`);

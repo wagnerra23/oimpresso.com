@@ -48,7 +48,8 @@ export function ListasDoVendedor({ vendedor, local, inicio, fim, comPagamentos, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qual, pagina, busca, vendedor, local, inicio, fim, tentativa]);
 
-  const trocar = (v: string) => { setResposta(null); setBusca(''); setQual(v as QualLista); };
+  // A aba já aberta não refaz o pedido: limpar a lista aqui a deixaria em "Nenhuma venda".
+  const trocar = (v: string) => { if (v === qual) return; setResposta(null); setBusca(''); setQual(v as QualLista); };
 
   const exportar = async () => {
     try {

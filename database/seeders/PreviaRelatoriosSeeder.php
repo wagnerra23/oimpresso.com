@@ -26,7 +26,7 @@ class PreviaRelatoriosSeeder extends Seeder
         $cat = fn (string $n, int $pai = 0) => DB::table('categories')->insertGetId(['business_id' => $biz, 'name' => $n, 'parent_id' => $pai, 'category_type' => 'product', 'created_by' => 1] + $ag);
         $impressos = $cat('Impressos'); $adesivos = $cat('Adesivos', $impressos); $brindes = $cat('Brindes');
         $marcas = array_map(fn ($n) => DB::table('brands')->insertGetId(['business_id' => $biz, 'name' => $n, 'created_by' => 1] + $ag), ['Papel Exemplo', 'Acrílico Modelo']);
-        DB::table('business')->where('id', $biz)->update(['pos_settings' => json_encode(['cmmsn_calculation_type' => 'payment_received'])]);
+        DB::table('business')->where('id', $biz)->update(['pos_settings' => json_encode(['cmmsn_calculation_type' => 'payment_received', 'cash_denominations' => '100,50,20,10,5,2,1,0.5,0.25,0.1,0.05'])]);
         $gente = array_map(fn ($n) => DB::table('users')->insertGetId(['surname' => '', 'first_name' => $n[0], 'last_name' => $n[1], 'username' => 'previa_'.mb_strtolower($n[0]), 'password' => bcrypt(bin2hex(random_bytes(8))), 'business_id' => $biz, 'is_cmmsn_agnt' => 0, 'cmmsn_percent' => 5] + $ag), [['Bruna', 'Exemplo'], ['Caio', 'Modelo']]);
 
         $produtos = [];

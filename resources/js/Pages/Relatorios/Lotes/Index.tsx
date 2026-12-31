@@ -5,6 +5,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
+import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -127,11 +128,11 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
                 <LinhaVazia colSpan={podeRastrear ? 8 : 7} texto="Nenhum lote." dica="Tire algum filtro para ver mais lotes." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${i}`} className="border-t">
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
-                  <td className="px-[10px] py-[5px]">{l.produto}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.lote}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.sku}</td>
+                  <td className="min-w-48 px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">{l.lote}</td>
                   <td className="px-[10px] py-[5px] whitespace-nowrap">
-                    {l.validade || '--'}{l.vencido && <span className="ml-2 rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">vencido</span>}
+                    {l.validade || '—'}{l.vencido && <Badge variant="danger" className="ml-2 align-middle text-[10.5px]">vencido</Badge>}
                   </td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.estoque, l.unidade)}</td>
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.vendido, l.unidade)}</td>
