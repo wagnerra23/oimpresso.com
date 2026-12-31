@@ -27,6 +27,10 @@ on:
     paths:
       - 'app/Services/**/*.php'
       - 'tests/Feature/Services/**/*.php'
+      - 'Modules/RecurringBilling/Services/ValorDaFatura.php'
+      - 'Modules/RecurringBilling/Services/Centavos.php'
+      - 'Modules/RecurringBilling/Tests/Feature/ValorDaFaturaCalculoTest.php'
+      - 'Modules/RecurringBilling/Tests/Feature/CentavosTest.php'
       - '.github/workflows/mutation-gate.yml'
 
 concurrency:
@@ -110,3 +114,23 @@ jobs:
             --covered-only \
             --min=66 \
             --ignore-min-score-on-zero-mutations
+
+      - name: Mutação no dinheiro (soma da fatura e centavos)
+        # Roda mesmo se o passo de cima ficou vermelho: são alvos independentes.
+        if: ${{ !cancelled() }}
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"
+          CACHE_DRIVER: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        # Cálculo puro, sem banco: nenhum teste daqui pula. --covered-only deixa de fora os métodos
+        # do ValorDaFatura que leem o banco (esses são provados na lane MySQL do RecurringBilling).
+        run: |
+          vendor/bin/pest Modules/RecurringBilling/Tests/Feature/ValorDaFaturaCalculoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CentavosTest.php \
+            --mutate \
+            --path=Modules/RecurringBilling/Services/ValorDaFatura.php,Modules/RecurringBilling/Services/Centavos.php \
+            --covered-only \
+            --min=0
