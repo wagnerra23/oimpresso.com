@@ -45,6 +45,7 @@ final class LojaPermitida
         '#^nfse/emitir$#' => ['transactions', 'transaction_id'], '#^nfse/transactions/\{tx\}#' => ['transactions'], '#^nfse/\{nfse\}#' => ['nfse_emissoes'],
         '#^producao/ordens/\{id\}#' => ['pcp_ordens'], '#^producao/lotes/\{id\}#' => ['purchase_lines'], '#^compras/propostas-preco/\{id\}#' => ['compras_propostas_preco'],
         '#^(financeiro/caixa|cash-register(/close-register)?)/\{#' => ['cash_registers'],
+        '#^cash-register/close-register$#' => ['cash_registers', 'cash_register_id'],
         '#^compras/cotacoes/\{cotacao\}#' => ['compras_cotacoes'], '#^nfe-brasil/manifestacao/bulk/#' => ['nfe_dfe_recebidos', 'ids'],
         '#^(producao/os|comunicacao-visual/ordens)/\{id\}#' => ['comvis_os'], '#^comunicacao-visual/api/(os|ia/arte)/\{os\}#' => ['comvis_os'],
         '#^comunicacao-visual/(api/)?orcamentos/\{id\}#' => ['comvis_orcamentos'], '#^comunicacao-visual/(api/(ia/)?)?(instalacoes|instalacao)/\{id\}#' => ['cv_instalacoes'],

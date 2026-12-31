@@ -6,7 +6,7 @@ module: Relatorios
 tela: Relatorios/ItensPorAtendente/Index
 owner: W
 status: ativo
-last_validated: "2026-10-08"
+last_validated: "2026-12-31"
 related_adrs:
   - '0093-multi-tenant-isolation-tier-0'
   - '0104-processo-mwart-canonico-unico-caminho'
@@ -19,10 +19,10 @@ related_adrs:
 
 ## 1. Objetivo
 
-`GET /reports/service-staff-line-orders?tela=nova` responde Inertia `Relatorios/ItensPorAtendente/Index`: uma linha por
+`GET /reports/service-staff-line-orders` responde Inertia `Relatorios/ItensPorAtendente/Index`: uma linha por
 item vendido com atendente (data, venda, atendente, produto, quantidade, preço, desconto, imposto, preço com imposto,
 total), da mesma consulta do DataTable da aba da Blade, 25 por página, e o rodapé da página como o da Blade. Sem
-`?tela=nova`, o endpoint segue sendo só o JSON do DataTable.
+`X-Inertia`, o XHR segue sendo só o JSON do DataTable.
 
 ## 2. Pré-condições
 
@@ -34,9 +34,9 @@ Permissão `sales_representative.view` — a da página da Blade (`getServiceSta
 2. **F2** — `tests/Feature/Relatorios/ItensPorAtendenteReportPageTest.php`: quantidade, desconto e total por três
    caminhos (o JSON do DataTable da Blade, as props da Page e a conta direta em `transaction_sell_lines`), a paginação e
    o isolamento 98 × 99.
-3. **F3** — a consulta sai de `serviceStaffLineOrders()` para `consultaItensPorAtendente()`. O ramo `tela=nova` vem
+3. **F3** — a consulta sai de `serviceStaffLineOrders()` para `consultaItensPorAtendente()`. O ramo da Page vem
    primeiro, com a permissão da página.
-4. **F4** — smoke em biz=1 com `?tela=nova`, comparando com a aba da Blade (período padrão: mês corrente).
+4. **F4** — smoke em biz=1, comparando com a aba da Blade (período padrão: mês corrente).
 
 ## 4. Divergências declaradas e achados
 

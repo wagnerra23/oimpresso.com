@@ -191,7 +191,7 @@ class SaudeFiscalService
 
     /**
      * NFS-e sem a classificação do IBS e da CBS: o regime normal já leva, e ME e EPP do Simples passam a
-     * levar em 2027 (nfse.ibscbs_simples). MEI fica de fora. Avisa antes da data, não trava.
+     * levar em 01/03/2027 (nfse.ibscbs_simples_desde). MEI fica de fora. Avisa antes da data, não trava.
      */
     private function nfseSemIbsCbs(int $biz): ?array
     {
@@ -200,7 +200,7 @@ class SaudeFiscalService
             ->where(fn ($w) => $w->whereNull('ibscbs_cst')->orWhereNull('ibscbs_cclasstrib')->orWhereNull('ibscbs_cindop'))->exists();
 
         return $falta ? $this->item('nfse_sem_ibs_cbs', false,
-            $regime === 'simples' ? 'NFS-e sem a classificação do IBS e da CBS, exigida do Simples em 2027' : 'NFS-e sem a classificação do IBS e da CBS',
+            $regime === 'simples' ? 'NFS-e sem a classificação do IBS e da CBS, exigida do Simples a partir de março de 2027' : 'NFS-e sem a classificação do IBS e da CBS',
             1, [], 'fiscal.config.index') : null;
     }
 

@@ -194,6 +194,7 @@ module: NfeBrasil
 - [ConferirCidadesCommand.php](../../../Modules/NfeBrasil/Console/Commands/ConferirCidadesCommand.php)
 - [EnviarXmlContadorCommand.php](../../../Modules/NfeBrasil/Console/Commands/EnviarXmlContadorCommand.php)
 - [FuncoesDoFiscalCommand.php](../../../Modules/NfeBrasil/Console/Commands/FuncoesDoFiscalCommand.php)
+- [IcmsDoEspiritoSantoCommand.php](../../../Modules/NfeBrasil/Console/Commands/IcmsDoEspiritoSantoCommand.php)
 - [ImportarRegrasCsvCommand.php](../../../Modules/NfeBrasil/Console/Commands/ImportarRegrasCsvCommand.php)
 - [LojaEmissoraCommand.php](../../../Modules/NfeBrasil/Console/Commands/LojaEmissoraCommand.php)
 - [MigrateCertFromBusiness.php](../../../Modules/NfeBrasil/Console/Commands/MigrateCertFromBusiness.php)

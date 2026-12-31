@@ -6,6 +6,8 @@ export const recuoDa = (corpo: HTMLElement): number => (corpo.clientWidth < 640 
 
 /** Até aqui é margem da tela; mais que isso é lugar próprio (segunda coluna, painel ao lado). */
 const MARGEM_DE_TELA = 48;
+/** Caixa com mais filhos que isto é lista: anda inteira, medida pela primeira linha. Acertar linha por linha custa a cada mudança. */
+const LISTA = 50;
 /** Caixa a partir desta largura só limitava a tela; mais estreita, é formulário, e o limite ajuda a ler. */
 const LIMITE_DE_TELA = 1000;
 
@@ -67,6 +69,18 @@ function encostar(el: Element, area: Area, fundo = 0): void {
   if (r.width === 0 || esq < -0.5 || esq > MARGEM_DE_TELA) return;
   const [pl, pr] = [px(cs.paddingLeft), px(cs.paddingRight)];
   const inteiro = r.width >= (area.direita - area.esquerda) / 2;
+  // Lista comprida: as linhas são iguais, então a primeira diz a margem e a caixa toda anda.
+  if (el.childElementCount > LISTA && !pintado(cs) && el.tagName !== 'TABLE') {
+    const linha = el.firstElementChild;
+    if (!(linha instanceof HTMLElement)) return;
+    const cl = getComputedStyle(linha);
+    const l = linha.getBoundingClientRect();
+    const [e, d] = pintado(cl) ? [0, 0] : [px(cl.paddingLeft), px(cl.paddingRight)];
+    const [comeca, sobra] = [l.left - area.esquerda + e, area.direita - l.right + d];
+    if (comeca > -0.5 && comeca <= MARGEM_DE_TELA && Math.abs(comeca - area.recuo) > 0.5) mudar(el, 'marginLeft', `${px(cs.marginLeft) + area.recuo - comeca}px`);
+    if (sobra > -0.5 && sobra <= MARGEM_DE_TELA && Math.abs(sobra - area.recuo) > 0.5) mudar(el, 'marginRight', `${px(cs.marginRight) + area.recuo - sobra}px`);
+    return;
+  }
   // Só desce em caixa de caixas: título com subtítulo, ou uma fileira de botões, anda inteiro.
   const filhos = (): Element[] => {
     const largos = [...el.children].filter((f) => f.getBoundingClientRect().width >= r.width * 0.9);
@@ -146,7 +160,10 @@ export function alinharTela(corpo: HTMLElement): void {
   }
   encostar(cab, area);
   // Os blocos debaixo do cabeçalho, em cada caixa até a tela.
-  [cab, ...caixas].forEach((e) => { for (let s = e.nextElementSibling; s; s = s.nextElementSibling) encostar(s, area); });
+  [cab, ...caixas].forEach((e) => {
+    if ((e.parentElement?.childElementCount ?? 0) > LISTA) return; // linhas soltas ao lado do cabeçalho: acertar só parte delas entortaria a lista
+    for (let s = e.nextElementSibling; s; s = s.nextElementSibling) encostar(s, area);
+  });
   // Cabeçalho feito à mão: a altura do título também é a mesma. O `PageHeader` completa a dele sozinho.
   if (cab.dataset.recuo === undefined && !deFora) {
     const y = h1.getBoundingClientRect().top - corpo.getBoundingClientRect().top - corpo.clientTop + corpo.scrollTop;
@@ -154,14 +171,26 @@ export function alinharTela(corpo: HTMLElement): void {
   }
 }
 
-/** Alinha a tela aberta e segue alinhando: dado que chega depois, gaveta, janela que muda de largura. Devolve o desligar. */
+/**
+ * Alinha a tela aberta e segue alinhando: dado que chega depois, gaveta, janela que muda de largura. Muitas mudanças juntas
+ * viram uma medida só, no quadro seguinte, antes de a tela pintar. Devolve o desligar.
+ */
 export function vigiarAlinhamento(corpo: HTMLElement): () => void {
   alinharTela(corpo);
-  const largura = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => alinharTela(corpo));
+  let quadro = 0;
+  const pedir = () => {
+    if (quadro !== 0) return;
+    quadro = requestAnimationFrame(() => {
+      quadro = 0;
+      alinharTela(corpo);
+    });
+  };
+  const largura = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(pedir);
   largura?.observe(corpo);
-  const conteudo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => alinharTela(corpo));
+  const conteudo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(pedir);
   conteudo?.observe(corpo, { childList: true, subtree: true });
   return () => {
+    if (quadro !== 0) cancelAnimationFrame(quadro);
     largura?.disconnect();
     conteudo?.disconnect();
     desfazerAlinhamento();
