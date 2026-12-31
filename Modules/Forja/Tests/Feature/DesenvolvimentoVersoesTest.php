@@ -349,7 +349,7 @@ it('UC-DEV-177 — o dono publica com o texto dele, uma vez só; outra pessoa é
     Recursos::gravar('versoes', false);
     $dono = dvDono();
     $cliente = dvUser([], $this->cliente);
-    dvT('S1', dvEntrega(91001, 'Linha crua') + ['module' => null]);
+    dvT('S1', dvEntrega(91001, 'Linha crua') + ['module' => '']);
     dvNoAr(91001);
     $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
 
@@ -392,7 +392,13 @@ it('UC-DEV-178 — quem pediu acha a novidade em Meus chamados, também o igual 
     // O chamado ainda está aberto: não é notícia.
     $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
     expect(DB::table('forja_dev_novidade_tarefas')->where('task_id', "CHAM-{$c}")->exists())->toBeFalse();
-    DB::table('voz_sinais')->where('id', $c)->update(['status' => 'closed', 'resposta' => 'Pronto.']);
+    // Concluído, mas quem pediu disse que ainda não resolveu: também não é.
+    $fecha = fn () => DB::table('voz_sinais')->where('id', $c)->update(['status' => 'closed', 'resposta' => 'Pronto.', 'triado_para_us' => "CHAM-{$c}"]);
+    $fecha();
+    dvSess($ana)->postJson("/voz-do-cliente/{$c}/voltou", ['texto' => 'Ainda erra.'])->assertOk();
+    $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
+    expect(DB::table('forja_dev_novidade_tarefas')->where('task_id', "CHAM-{$c}")->exists())->toBeFalse();
+    $fecha();
     $this->artisan('desenvolvimento:cuidar')->assertSuccessful();
     $n = (int) DB::table('forja_dev_novidade_tarefas')->where('task_id', "CHAM-{$c}")->value('novidade_id');
     expect($n)->toBeGreaterThan(0);
