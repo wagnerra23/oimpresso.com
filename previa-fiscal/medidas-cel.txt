@@ -1,0 +1,17 @@
+cel 1-pode-sair: quadro 631 a 785 de 844; confirmar visível e ligado; sobra 0
+   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 Confirmar e emitir Cancelar
+cel 1b-pode-sair-nfce: quadro 631 a 785 de 844; confirmar visível e ligado; sobra 0
+   texto: Confira a NFC-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 Confirmar e emitir Cancelar
+cel 2-sem-ncm-padrao: quadro 631 a 773 de 844; confirmar visível e desligado; sobra 0
+   texto: Confira a NF-e antes de enviar Empresa sem NCM padrão configurado. Escolha o NCM padrão da empresa para emitir. Escolher NCM padrão Confirmar e emitir Cancelar
+   botão: Escolher NCM padrão -> http://127.0.0.1:8000/nfe-brasil/tributacao/config-default#ncm_default
+cel 3-sem-certificado: quadro 631 a 841 de 844; confirmar visível e desligado; sobra 0
+   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo. Enviar o certificado Confirmar e emitir Cancelar
+   botão: Enviar o certificado -> /fiscal/config?tab=cert
+cel 4a-agrupada-com-desconto: quadro 631 a 805 de 844; confirmar visível e ligado; sobra 0
+   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 100,00 Nota de teste, sem valor fiscal. Pix R$ 90,00 Desconto concedido R$ 10,00 Confirmar e emitir Cancelar
+cel 4b-agrupada-com-desconto: quadro 631 a 805 de 844; confirmar visível e ligado; sobra 0
+   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 50,00 Nota de teste, sem valor fiscal. Pix R$ 45,00 Desconto concedido R$ 5,00 Confirmar e emitir Cancelar
+cel 5-escuro-sem-certificado: quadro 631 a 841 de 844; confirmar visível e desligado; sobra 0
+   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo. Enviar o certificado Confirmar e emitir Cancelar
+   botão: Enviar o certificado -> /fiscal/config?tab=cert
