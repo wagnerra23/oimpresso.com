@@ -4,7 +4,7 @@ irmaos: Edit.charter.md (lei) · Edit.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a edição corrige uma transferência ainda não concluída; concluir pela edição move o saldo das duas filiais.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-31"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 

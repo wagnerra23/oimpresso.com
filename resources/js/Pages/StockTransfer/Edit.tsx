@@ -140,11 +140,11 @@ function StockTransferEdit({ transferencia, business_locations, statuses, permis
               )}
             </div>
             <div>
-              <Label htmlFor="origem" className={rotulo}>Local de origem</Label>
+              <Label htmlFor="origem" className={rotulo}>Loja de origem</Label>
               <Input id="origem" className="mt-1 h-9 text-[13px]" value={origem} readOnly />
             </div>
             <div>
-              <Label htmlFor="destino" className={rotulo}>Local de destino</Label>
+              <Label htmlFor="destino" className={rotulo}>Loja de destino</Label>
               <Input id="destino" className="mt-1 h-9 text-[13px]" value={destino} readOnly />
             </div>
           </Grid>

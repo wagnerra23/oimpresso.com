@@ -50,13 +50,13 @@ final class PecasComTecnico extends Assunto
     {
         return ['tecnico' => ['rotulo' => 'Técnico', 'tipo' => 'escolha', 'ajuda' => 'O técnico precisa estar nos contatos.', 'opcoes' => DB::table('contacts')->where('business_id', $c->empresa)->where('contact_status', 'active')->whereNull('deleted_at')
             ->whereIn('type', ['customer', 'supplier', 'both'])->orderBy('name')->limit(3000)->selectRaw("id, COALESCE(NULLIF(supplier_business_name, ''), name) as nome")->pluck('nome', 'id')->all()],
-            'produto' => ['rotulo' => 'Peça ou aparelho', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Saiu da filial', 'tipo' => 'local'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001],
+            'produto' => ['rotulo' => 'Peça ou aparelho', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Saiu da loja', 'tipo' => 'local'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001],
             'motivo' => ['rotulo' => 'Para quê', 'tipo' => 'texto', 'livre' => true], 'saiu' => ['rotulo' => 'Entregue em', 'tipo' => 'data', 'inicial' => now()->toDateString()], 'volta_ate' => ['rotulo' => 'Prestar contas até', 'tipo' => 'data']];
     }
 
     public function colunas(): array
     {
-        return ['tecnico' => ['Técnico', 'texto'], 'produto' => ['Produto', 'texto'], 'filial' => ['Filial', 'texto'], 'saiu' => ['Entregue em', 'data'], 'prazo' => ['Até', 'data'], 'quantidade' => ['Entregue', 'qtd'], 'aplicada' => ['Aplicou', 'qtd'],
+        return ['tecnico' => ['Técnico', 'texto'], 'produto' => ['Produto', 'texto'], 'filial' => ['Loja', 'texto'], 'saiu' => ['Entregue em', 'data'], 'prazo' => ['Até', 'data'], 'quantidade' => ['Entregue', 'qtd'], 'aplicada' => ['Aplicou', 'qtd'],
             'voltou' => ['Devolveu', 'qtd'], 'perdida' => ['Perdeu', 'qtd'], 'falta' => ['Falta explicar', 'qtd'], 'valor' => ['Valor que falta', 'custo'], 'explicacao' => ['Observação', 'texto'], 'situacao' => ['Situação', 'selo']];
     }
 
@@ -113,7 +113,7 @@ final class PecasComTecnico extends Assunto
         }
         $livre = $this->presa->livre($c->empresa, (int) $d['local'], (int) $d['produto']);
         if ($d['quantidade'] > $livre + 0.00005) {
-            $this->recusar('Nesta filial só há '.Listas::br(max(0, $livre)).' livre deste produto.');
+            $this->recusar('Nesta loja só há '.Listas::br(max(0, $livre)).' livre deste produto.');
         }
         DB::table('estoque_com_terceiros')->insert(['business_id' => $c->empresa, 'tecnico' => 1, 'contact_id' => $d['tecnico'], 'location_id' => $d['local'], 'variation_id' => $d['produto'], 'quantidade' => $d['quantidade'], 'motivo' => $d['motivo'],
             'saiu_em' => $d['saiu'], 'volta_ate' => $d['volta_ate'], 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()]);
@@ -125,7 +125,7 @@ final class PecasComTecnico extends Assunto
     {
         $x = $this->registro('estoque_com_terceiros', $c, $id);
         if (! $x->tecnico || ! $c->podeFilial((int) $x->location_id)) {
-            $this->recusar('Esta entrega não existe mais ou é de outra filial. Atualize a tela.');
+            $this->recusar('Esta entrega não existe mais ou é de outra loja. Atualize a tela.');
         }
         if ($acao === 'desfazer') {
             return $this->desfazer($c, $x);
@@ -189,7 +189,7 @@ final class PecasComTecnico extends Assunto
     private function daOs(Contexto $c, \stdClass $x, string $numero, float $qtd): int
     {
         $os = DB::table('repair_job_sheets')->where('business_id', $c->empresa)->where('job_sheet_no', $numero)->where(fn ($q) => $q->whereNull('location_id')->orWhere('location_id', $x->location_id))->orderByDesc('id')->value('id')
-            ?? $this->recusar("Não achei a OS {$numero} nesta filial.");
+            ?? $this->recusar("Não achei a OS {$numero} nesta loja.");
         $naOs = $this->ordens->quantidade($c->empresa, (int) $os, (int) $x->variation_id);
         $ja = (float) DB::table('assistencia_tecnico_movimentos as m')->join('estoque_com_terceiros as r', 'r.id', '=', 'm.remessa_id')->where('m.business_id', $c->empresa)->where('m.job_sheet_id', $os)->where('r.variation_id', $x->variation_id)->whereNull('m.desfeito_em')->sum('m.quantidade');
         if ($ja + $qtd > $naOs + 0.00005) {

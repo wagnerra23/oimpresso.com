@@ -39,7 +39,7 @@ final class PedidosQueFaltaram extends Assunto
 
     public function colunas(): array
     {
-        return ['peca' => ['O que pediram', 'texto'], 'filial' => ['Filial', 'texto'], 'pedidos' => ['Pedidos', 'qtd'], 'quantidade' => ['Peças que faltaram', 'qtd'], 'venda' => ['Venda perdida', 'dinheiro'], 'margem' => ['Margem perdida', 'custo'],
+        return ['peca' => ['O que pediram', 'texto'], 'filial' => ['Loja', 'texto'], 'pedidos' => ['Pedidos', 'qtd'], 'quantidade' => ['Peças que faltaram', 'qtd'], 'venda' => ['Venda perdida', 'dinheiro'], 'margem' => ['Margem perdida', 'custo'],
             'vendeu' => ['Vendeu depois', 'qtd'], 'recuperado' => ['Margem recuperada', 'custo'], 'situacao' => ['Situação', 'selo']];
     }
 
@@ -73,7 +73,7 @@ final class PedidosQueFaltaram extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         [$filial, $peca] = array_pad(array_map('intval', explode('-', $id)), 2, 0);
-        $c->podeFilial($filial) || $this->recusar('Esta filial não é sua.');
+        $c->podeFilial($filial) || $this->recusar('Esta loja não é sua.');
         $abertos = DB::table('vendas_perdidas')->where('business_id', $c->empresa)->where('location_id', $filial)->where('variation_id', $peca)->whereNull('requisicao_id')
             ->where('created_at', '>=', now()->subDays(VendaPerdida::DIAS))->lockForUpdate()->pluck('id');
         if ($abertos->isEmpty()) {

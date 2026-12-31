@@ -137,7 +137,7 @@ function NovaCotacao({ onPronta, onDesistir }) {
 
   const criar = () => {
     const lista = req ? window.CatchupUI.itensDe(req.ref, req.itens, req.itens * 890).map((l) => ({ sku: "", nome: l.nome, un: "un", qtd: l.qtd })) : itens;
-    const e = !req && !local ? "Escolha a filial." : !lista.length ? "Escolha ao menos um produto."
+    const e = !req && !local ? "Escolha a loja." : !lista.length ? "Escolha ao menos um produto."
       : lista.some((i) => !(n(i.qtd) > 0)) ? "Informe a quantidade de cada produto." : !forns.length ? "Escolha ao menos um fornecedor." : "";
     setErro(e);
     if (e) return;
@@ -155,7 +155,7 @@ function NovaCotacao({ onPronta, onDesistir }) {
           <CmpSelect id="cot-origem" label="O que cotar" value={origem} onChange={setOrigem}
             options={[{ value: "", label: "Escolher os produtos" }, ...reqs.map((r) => ({ value: r.ref, label: "Requisição " + r.ref }))]} />
           {!req && <CmpSelect id="cot-filial" label="Entregar em *" value={local} onChange={setLocal}
-            options={[{ value: "", label: "Escolha a filial" }, ...FILIAIS.map((f) => ({ value: f, label: f }))]} />}
+            options={[{ value: "", label: "Escolha a loja" }, ...FILIAIS.map((f) => ({ value: f, label: f }))]} />}
         </div>
         {req ? <span className="dim">{conta(req.itens, "produto", "produtos")} da requisição, com entrega em {req.loc}.</span> : <>
           <div className="busca">
@@ -334,7 +334,7 @@ function ComprasCotacoesPage() {
         {nova && <div data-contract="cotacao-nova"><NovaCotacao onPronta={abrir} onDesistir={() => setNova(false)} /></div>}
         <div data-contract="cotacao-lista"><Widget flush title="Todas as cotações" note={conta(COTS.length, "cotação", "cotações") + " · clique para abrir"}>
           {COTS.length ? <DataTable caption="Cotações de compra" rows={linhas} onRowClick={(r) => abrir(r.id)} columns={[
-            { key: "ref", label: "Cotação", mono: true }, { key: "local", label: "Filial" }, { key: "data", label: "Data", mono: true },
+            { key: "ref", label: "Cotação", mono: true }, { key: "local", label: "Loja" }, { key: "data", label: "Data", mono: true },
             { key: "itens", label: "Produtos", align: "right", mono: true }, { key: "resp", label: "Responderam" }, { key: "sit", label: "Situação" }]} />
             : <EmptyState variant="first" icon={<Ic name="scale" size={18} />} title="Nenhuma cotação ainda" description="Abra uma cotação para comparar fornecedores antes de pedir." />}
         </Widget></div>

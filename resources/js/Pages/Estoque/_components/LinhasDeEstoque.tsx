@@ -69,11 +69,11 @@ export default function LinhasDeEstoque({
     const dados = await buscarLinha(variationId, localId).catch(() => null);
     setBuscando(false);
     if (!dados) {
-      setAviso('Não foi possível trazer o produto deste local.');
+      setAviso('Não foi possível trazer o produto desta loja.');
       return;
     }
     if (dados.enable_stock === 1 && dados.qty_available <= 0) {
-      setAviso(`${dados.nome} está sem saldo neste local.`);
+      setAviso(`${dados.nome} está sem saldo nesta loja.`);
       return;
     }
     onChange([...linhas, linhaNova(dados)]);
@@ -92,7 +92,7 @@ export default function LinhasDeEstoque({
         locationId={localId}
         disabled={!localId || buscando}
         onSelect={(p) => void adicionar(p.variation_id)}
-        placeholder={localId ? 'Buscar produto por nome, SKU ou código de barras…' : 'Escolha primeiro o local de origem'}
+        placeholder={localId ? 'Buscar produto por nome, SKU ou código de barras…' : 'Escolha primeiro a loja de origem'}
       />
       {pendentes.length > 0 && (
         <Inline gap={2} wrap className="mt-2">
@@ -103,7 +103,7 @@ export default function LinhasDeEstoque({
               variant="outline"
               size="sm"
               disabled={!localId || buscando}
-              title={localId ? undefined : 'Escolha primeiro o local de origem'}
+              title={localId ? undefined : 'Escolha primeiro a loja de origem'}
               onClick={() => void adicionar(v.variation_id)}
             >
               Adicionar {v.nome}

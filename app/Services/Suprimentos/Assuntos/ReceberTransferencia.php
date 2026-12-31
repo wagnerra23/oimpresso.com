@@ -33,7 +33,7 @@ final class ReceberTransferencia extends Assunto
 
     public function explica(): string
     {
-        return 'Conte o que chegou da outra filial. Se faltou, diga se perdeu no caminho ou ficou na origem, e o saldo dos dois lados fecha.';
+        return 'Conte o que chegou da outra loja. Se faltou, diga se perdeu no caminho ou ficou na origem, e o saldo dos dois lados fecha.';
     }
 
     public function colunas(): array
@@ -45,7 +45,7 @@ final class ReceberTransferencia extends Assunto
     {
         return ['receber' => ['rotulo' => 'Receber', 'campos' => ['itens' => ['rotulo' => 'O que chegou', 'tipo' => 'itens', 'fixo' => true, 'campos' => [
             'produto' => ['rotulo' => 'Produto', 'tipo' => 'produto', 'fixo' => true], 'chegou' => ['rotulo' => 'Chegou', 'tipo' => 'numero']]],
-            'falta' => ['rotulo' => 'Se faltou, o que houve', 'tipo' => 'escolha', 'opcoes' => ['perdida' => 'Perdeu ou quebrou no caminho', 'origem' => 'Ficou na filial de origem'], 'inicial' => 'origem']]]];
+            'falta' => ['rotulo' => 'Se faltou, o que houve', 'tipo' => 'escolha', 'opcoes' => ['perdida' => 'Perdeu ou quebrou no caminho', 'origem' => 'Ficou na loja de origem'], 'inicial' => 'origem']]]];
     }
 
     public function linhas(Contexto $c): iterable
@@ -71,7 +71,7 @@ final class ReceberTransferencia extends Assunto
     {
         $saida = Transaction::where('business_id', $c->empresa)->where('type', 'sell_transfer')->whereIn('status', ['pending', 'in_transit'])->lockForUpdate()->find((int) $id) ?? $this->recusar('Esta transferência já foi recebida.');
         $destino = (int) Transaction::where('business_id', $c->empresa)->where('type', 'purchase_transfer')->where('transfer_parent_id', $saida->id)->value('location_id');
-        $c->podeFilial($destino) || $this->recusar('Só quem é da filial de destino recebe.');
+        $c->podeFilial($destino) || $this->recusar('Só quem é da loja de destino recebe.');
         $enviado = DB::table('transaction_sell_lines')->where('transaction_id', $saida->id)->groupBy('variation_id')->selectRaw('variation_id, SUM(quantity) as q, SUM(quantity * unit_price_inc_tax) / SUM(quantity) as custo')->get()->keyBy('variation_id');
         $chegou = array_column($d['itens'], 'chegou', 'produto');
         if (array_diff($enviado->keys()->all(), array_keys($chegou)) !== [] || count($chegou) !== $enviado->count()) {

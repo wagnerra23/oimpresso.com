@@ -139,7 +139,7 @@ function ComprasNovaCompraPage() {
 
   const salvar = () => {
     const er = {};
-    if (!g.filial) er.filial = "Escolha a filial.";
+    if (!g.filial) er.filial = "Escolha a loja.";
     if (!g.fornecedor) er.fornecedor = "Escolha o fornecedor.";
     if (!linhas.length) er.itens = "Adicione pelo menos um item.";
     else if (linhas.some((l) => !l.nome.trim() || n(l.qtd) <= 0)) er.itens = "Todo item precisa de nome e quantidade maior que zero.";
@@ -175,8 +175,8 @@ function ComprasNovaCompraPage() {
           <div className="col">
             <Card contrato="purchase-dados-gerais" titulo="Dados gerais">
               <div className="g g4">
-                <Select id="nc-filial" label="Filial *" value={g.filial} onChange={escolhe("filial")} error={erros.filial}
-                  options={[{ value: "", label: "Selecione uma filial…" }, ...FILIAIS.map((f) => ({ value: f, label: f }))]} />
+                <Select id="nc-filial" label="Loja *" value={g.filial} onChange={escolhe("filial")} error={erros.filial}
+                  options={[{ value: "", label: "Selecione uma loja…" }, ...FILIAIS.map((f) => ({ value: f, label: f }))]} />
                 <Select id="nc-fornecedor" label="Fornecedor *" value={g.fornecedor} onChange={escolhe("fornecedor")} error={erros.fornecedor}
                   options={[{ value: "", label: "Selecione o fornecedor…" }, ...Object.keys(SUP).map((k) => ({ value: k, label: SUP[k].name }))]} />
                 <Input label="Ref. Nº" value={g.ref} onChange={muda("ref")} placeholder="(gerado se vazio)" />

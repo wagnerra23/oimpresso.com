@@ -32,7 +32,7 @@ final class OndeEstaCadaProduto extends Assunto
 
     public function colunas(): array
     {
-        return ['produto' => ['Produto', 'texto'], 'codigo' => ['Código', 'texto'], 'filial' => ['Filial', 'texto'], 'endereco' => ['Endereço', 'texto'], 'quantidade' => ['Quantidade', 'qtd'], 'situacao' => ['Situação', 'selo']];
+        return ['produto' => ['Produto', 'texto'], 'codigo' => ['Código', 'texto'], 'filial' => ['Loja', 'texto'], 'endereco' => ['Endereço', 'texto'], 'quantidade' => ['Quantidade', 'qtd'], 'situacao' => ['Situação', 'selo']];
     }
 
     public function acoes(Contexto $c): array
@@ -71,7 +71,7 @@ final class OndeEstaCadaProduto extends Assunto
             $de = $this->registro('estoque_por_endereco', $c, substr($id, 2));
             $origem = $this->registro('estoque_enderecos', $c, (string) $de->endereco_id);
             if ((int) $origem->location_id !== (int) $destino->location_id) {
-                $this->recusar('Para mudar de filial, use uma transferência.');
+                $this->recusar('Para mudar de loja, use uma transferência.');
             }
             if ((int) $origem->id === (int) $destino->id) {
                 $this->recusar('Escolha outro endereço.');
@@ -82,7 +82,7 @@ final class OndeEstaCadaProduto extends Assunto
             [, $filial, $variacao] = array_pad(array_map('intval', explode('-', $id)), 3, 0);
             $solto = $this->enderecos->soltos($c->empresa, [$filial])->firstWhere('variation_id', $variacao);
             if (! $c->podeFilial($filial) || (int) $destino->location_id !== $filial) {
-                $this->recusar('Escolha um endereço da mesma filial.');
+                $this->recusar('Escolha um endereço da mesma loja.');
             }
             if ($solto === null || (float) $solto->solto + 0.00005 < $d['quantidade']) {
                 $this->recusar('Só falta guardar '.Listas::br($solto->solto ?? 0).'.');

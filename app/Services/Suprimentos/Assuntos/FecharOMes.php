@@ -106,7 +106,7 @@ final class FecharOMes extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         abort_unless($c->usuario->can($acao === 'fechar' ? 'estoque.fechar_mes' : 'estoque.reabrir_mes'), 403);
-        $c->filiais === null || $this->recusar('Só quem vê todas as filiais fecha ou reabre o mês.');
+        $c->filiais === null || $this->recusar('Só quem vê todas as lojas fecha ou reabre o mês.');
         FechamentoMensal::fim($id); // recusa mês que não existe
         if ($id < min($this->meses())) {
             $this->recusar('Este mês é antigo demais para mudar por aqui.');

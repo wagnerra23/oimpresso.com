@@ -38,7 +38,7 @@ final class AgendaDaDoca extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'doca' => ['rotulo' => 'Doca', 'tipo' => 'texto', 'inicial' => '1'], 'fornecedor' => ['rotulo' => 'Fornecedor', 'tipo' => 'fornecedor'],
+        return ['local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'doca' => ['rotulo' => 'Doca', 'tipo' => 'texto', 'inicial' => '1'], 'fornecedor' => ['rotulo' => 'Fornecedor', 'tipo' => 'fornecedor'],
             'pedido' => ['rotulo' => 'Pedido de compra', 'tipo' => 'escolha', 'livre' => true, 'opcoes' => Listas::documentos($c, 'purchase_order', ['ordered', 'partial'])],
             'dia' => ['rotulo' => 'Dia', 'tipo' => 'data', 'inicial' => now()->toDateString()], 'hora' => ['rotulo' => 'Hora', 'tipo' => 'hora', 'inicial' => '08:00'],
             'minutos' => ['rotulo' => 'Quantos minutos', 'tipo' => 'numero', 'minimo' => 5, 'inicial' => 60]];
@@ -46,7 +46,7 @@ final class AgendaDaDoca extends Assunto
 
     public function colunas(): array
     {
-        return ['dia' => ['Dia', 'data'], 'hora' => ['Hora', 'texto'], 'filial' => ['Filial e doca', 'texto'], 'fornecedor' => ['Fornecedor', 'texto'], 'pedido' => ['Pedido', 'texto'],
+        return ['dia' => ['Dia', 'data'], 'hora' => ['Hora', 'texto'], 'filial' => ['Loja e doca', 'texto'], 'fornecedor' => ['Fornecedor', 'texto'], 'pedido' => ['Pedido', 'texto'],
             'nota' => ['Peso da nota', 'qtd'], 'liquido' => ['Peso na balança', 'qtd'], 'situacao' => ['Situação', 'selo']];
     }
 

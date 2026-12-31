@@ -37,7 +37,7 @@ class DevolucaoCompraServidor
                 ->where('id', (int) $locationId)
                 ->exists();
             if (! $localOk) {
-                return 'O local escolhido não é desta empresa.';
+                return 'A loja escolhida não é desta empresa.';
             }
         }
 

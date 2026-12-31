@@ -321,13 +321,13 @@ function PurchaseEdit({
         <CardContent className="px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <Label className="text-[12px] text-stone-600">Filial *</Label>
+              <Label className="text-[12px] text-stone-600">Loja *</Label>
               <Select
                 value={form.data.location_id || '__none__'}
                 onValueChange={(v) => form.setData('location_id', v === '__none__' ? '' : v)}
                 required
               >
-                <SelectTrigger aria-label="Filial" className="mt-1 w-full text-[13px]">
+                <SelectTrigger aria-label="Loja" className="mt-1 w-full text-[13px]">
                   <SelectValue placeholder="Selecione…" />
                 </SelectTrigger>
                 <SelectContent>

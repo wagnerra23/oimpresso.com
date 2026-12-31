@@ -30,9 +30,9 @@ function BuscaProduto({ local, onAdd, jaTem, aviso, verPreco }) {
   return (
     <div className="est-busca" ref={ref}>
       {Input &&
-        <Input label="Buscar produto" placeholder={bloqueado ? "Escolha o local primeiro" : "Nome ou SKU — ex: lona, PROD-200"}
+        <Input label="Buscar produto" placeholder={bloqueado ? "Escolha a loja primeiro" : "Nome ou SKU — ex: lona, PROD-200"}
           value={q} disabled={bloqueado}
-          help={bloqueado ? "O saldo depende do local: sem local escolhido não dá pra somar produto." : "Digite e clique no resultado pra lançar a linha. Disponível = físico menos reservado."}
+          help={bloqueado ? "O saldo depende da loja: sem loja escolhida não dá pra somar produto." : "Digite e clique no resultado pra lançar a linha. Disponível = físico menos reservado."}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }} />}
       {open && achados.length > 0 &&
         <div className="est-busca-menu" role="listbox">
@@ -146,7 +146,7 @@ function FormAjuste({ papel, lote, inicial, onCancelar, onSalvar, aviso }) {
   const recExcede = rec > total; // R-ADJ-003
   const podeSalvar = local && tipo && linhas.length > 0 && linhas.every((l) => l.qtd > 0) && !negativa && !semLote && !faltaMotivo && !recExcede;
 
-  const trocarLocal = (v) => { setLocal(v); if (linhas.length) { setLinhas([]); aviso("Local trocado — as linhas foram limpas porque o saldo é por local."); } };
+  const trocarLocal = (v) => { setLocal(v); if (linhas.length) { setLinhas([]); aviso("Loja trocada — as linhas foram limpas porque o saldo é por loja."); } };
 
   if (!D.can(papel, "criar")) {
     return semPermissao("Seu papel não lança ajuste",
@@ -158,8 +158,8 @@ function FormAjuste({ papel, lote, inicial, onCancelar, onSalvar, aviso }) {
       <section className="est-card">
         <h3>Dados do ajuste</h3>
         <div className="est-grid4">
-          {Select && <Select label="Local *" value={local} onChange={(e) => trocarLocal(e.target.value)}
-            error={tentou && !local ? "Escolha o local do ajuste." : ""}
+          {Select && <Select label="Loja *" value={local} onChange={(e) => trocarLocal(e.target.value)}
+            error={tentou && !local ? "Escolha a loja do ajuste." : ""}
             help={permitidos.length < Object.keys(D.LOCAIS).length ? "Seu papel enxerga só " + permitidos.map((k) => D.LOCAIS[k].l).join(" e ") + "." : ""}
             options={[{ value: "", label: "Selecione..." }, ...permitidos.map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} />}
           {Input && <Input label="Referência" value={ref} placeholder="Gerada automática se vazio" onChange={(e) => setRef(e.target.value)} />}
@@ -182,7 +182,7 @@ function FormAjuste({ papel, lote, inicial, onCancelar, onSalvar, aviso }) {
           onLote={(sku, lt) => setLinhas((v) => v.map((l) => l.sku === sku ? { ...l, lote: lt } : l))}
           onRemove={(sku) => setLinhas((v) => v.filter((l) => l.sku !== sku))} />
         {negativa && Alert &&
-          <Alert tone="danger" title="Acima do disponível">Alguma linha pede mais do que está livre no local. Reserva de venda ou OS aberta não pode ser consumida por ajuste (INV-4).</Alert>}
+          <Alert tone="danger" title="Acima do disponível">Alguma linha pede mais do que está livre na loja. Reserva de venda ou OS aberta não pode ser consumida por ajuste (INV-4).</Alert>}
       </section>
 
       <section className="est-card">
@@ -258,11 +258,11 @@ function FormTransferencia({ papel, lote, editar, onCancelar, onSalvar, aviso })
           {Input && <Input label="Referência" value={ref} placeholder="Gerada automática se vazio" onChange={(e) => setRef(e.target.value)} />}
         </div>
         <div className="est-grid2">
-          {Select && <Select label="Local de origem *" value={de} onChange={(e) => trocarDe(e.target.value)}
+          {Select && <Select label="Loja de origem *" value={de} onChange={(e) => trocarDe(e.target.value)}
             error={tentou && !de ? "Escolha de onde o material sai." : ""}
             options={[{ value: "", label: "Selecione..." }, ...permitidos.map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} />}
-          {Select && <Select label="Local de destino *" value={para} onChange={(e) => setPara(e.target.value)}
-            error={mesmoLocal ? "Origem e destino não podem ser o mesmo local." : tentou && !para ? "Escolha pra onde o material vai." : ""}
+          {Select && <Select label="Loja de destino *" value={para} onChange={(e) => setPara(e.target.value)}
+            error={mesmoLocal ? "Origem e destino não podem ser a mesma loja." : tentou && !para ? "Escolha pra onde o material vai." : ""}
             options={[{ value: "", label: "Selecione..." }, ...Object.keys(D.LOCAIS).filter((k) => k !== de).map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} />}
         </div>
         {Alert &&
@@ -331,8 +331,8 @@ function ModalExcluir({ alvo, onClose, onConfirmar }) {
       </>}>
       <p className="est-modal-p">
         {ajuste
-          ? "Excluir o ajuste devolve a quantidade ao saldo do local — o estoque volta ao que era antes do lançamento."
-          : "Excluir a transferência desfaz o movimento entre os locais: o saldo volta pra origem."}
+          ? "Excluir o ajuste devolve a quantidade ao saldo da loja — o estoque volta ao que era antes do lançamento."
+          : "Excluir a transferência desfaz o movimento entre as lojas: o saldo volta pra origem."}
       </p>
       <ul className="est-modal-ul">
         {alvo.itens.map((i) => { const p = D.acharProd(i.sku); return (
@@ -487,7 +487,7 @@ function DrawerAjuste({ a, papel, lote, onClose, onIr, onExcluir, aviso }) {
         <div className="est-fields">
           <F l="Referência" v={a.ref} mono />
           <F l="Data" v={D.fmtData(a.data)} mono />
-          <F l="Local" v={D.LOCAIS[a.local].l} />
+          <F l="Loja" v={D.LOCAIS[a.local].l} />
           <F l="Tipo" v={D.TIPOS[a.tipo]} />
           <F l="Lançado por" v={a.por} />
           <F l="Origem do lançamento" v={a.contagem ? "Contagem " + a.contagem : "Manual"} />
@@ -565,7 +565,7 @@ function DrawerTransferencia({ t, papel, lote, onClose, onAprovar, onEditar, onI
         <DrawerSection title="Observação">{t.obs || "—"}</DrawerSection>
         <DrawerSection title="Onde esta transferência aparece">
           <Links onIr={onIr} itens={[
-            { r: "prod-estoque", l: "Estoque do produto", s: "saldo por local depois da conclusão" },
+            { r: "prod-estoque", l: "Estoque do produto", s: "saldo por loja depois da conclusão" },
             { r: "rel-estoque", l: "Relatórios de estoque", s: "detalhes de estoque do produto" },
           ]} />
         </DrawerSection>

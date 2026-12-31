@@ -55,11 +55,11 @@ final class VidaDoBem
         DB::transaction(function () use ($businessId, $assetId, $paraLocal, $detalhe): void {
             $bem = $this->travar($businessId, $assetId);
             if (! DB::table('business_locations')->where('business_id', $businessId)->where('id', $paraLocal)->exists()) {
-                throw new InvalidArgumentException('Filial não encontrada nesta empresa.');
+                throw new InvalidArgumentException('Loja não encontrada nesta empresa.');
             }
             $de = $bem->getAttribute('location_id');
             if ((int) $de === $paraLocal) {
-                throw new InvalidArgumentException('O bem já está nesta filial.');
+                throw new InvalidArgumentException('O bem já está nesta loja.');
             }
             $bem->update(['location_id' => $paraLocal]);
             $this->registrar($bem, 'transferencia', ['de_local' => $de, 'para_local' => $paraLocal, 'quantidade' => $bem->getAttribute('quantity'), 'detalhe' => $detalhe]);

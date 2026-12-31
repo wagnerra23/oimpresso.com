@@ -152,7 +152,7 @@ const CMP_COLUMNS = [
   { id: "acao",       l: "Ação",       req: true },
   { id: "compra",     l: "Compra",     req: true },
   { id: "fornecedor", l: "Fornecedor" },
-  { id: "filial",     l: "Filial" },
+  { id: "filial",     l: "Loja" },
   { id: "data",       l: "Data" },
   { id: "estagio",    l: "Etapa" },
   { id: "pagamento",  l: "Pagamento" },
@@ -403,7 +403,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
   );
   const chips = [
     busca.trim() && { id: "q", label: "Busca", value: busca.trim(), limpar: () => setBusca("") },
-    f.filial && { id: "filial", label: "Filial", value: f.filial, limpar: () => setFiltro("filial", "") },
+    f.filial && { id: "filial", label: "Loja", value: f.filial, limpar: () => setFiltro("filial", "") },
     f.fornecedor && { id: "fornecedor", label: "Fornecedor", value: (SUPPLIERS[f.fornecedor] || {}).name, limpar: () => setFiltro("fornecedor", "") },
     f.estagio && { id: "estagio", label: "Etapa", value: (ETAPAS.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
     f.pagamento && { id: "pagamento", label: "Pagamento", value: (PAG[f.pagamento] || {}).l, limpar: () => setFiltro("pagamento", "") },
@@ -413,7 +413,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
   return (
     <>
       <div className="cmp-filtros" role="group" aria-label="Filtros da lista de compras">
-        {CMP_FILIAIS.length > 1 && campo("filial", "Filial", "Todas", CMP_FILIAIS.map((l) => ({ value: l, label: l })))}
+        {CMP_FILIAIS.length > 1 && campo("filial", "Loja", "Todas", CMP_FILIAIS.map((l) => ({ value: l, label: l })))}
         {campo("fornecedor", "Fornecedor", "Todos", Object.keys(SUPPLIERS).map((k) => ({ value: k, label: SUPPLIERS[k].name })))}
         {campo("estagio", "Etapa", "Todas", ETAPAS.map((s) => ({ value: s.id, label: s.l })))}
         {campo("pagamento", "Pagamento", "Todos", Object.keys(PAG).map((k) => ({ value: k, label: PAG[k].l })))}
@@ -930,7 +930,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close, perm, avisar, onRegistrar
           <DrawerSection title="Dados da compra">
             <div className="field-grid">
               <F l="Ref. interna" v={p.ref} mono /><F l="Data emissão" v={fmtDate(p.date)} mono />
-              <F l="Local" v={p.locName} /><F l="Cond. pagamento" v={p.payTerm || "—"} />
+              <F l="Loja" v={p.locName} /><F l="Cond. pagamento" v={p.payTerm || "—"} />
               <F l="Desconto" v={p.desc > 0 ? p.desc + "%" : "—"} /><F l="Frete" v={fmt(p.shipping)} mono />
             </div>
           </DrawerSection>

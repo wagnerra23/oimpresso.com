@@ -106,7 +106,7 @@ export default function FiltrosDaLista({ filtros, opcoes, onMudar }: {
   const nome = (lista: Escolhas, v: string) => (v ? (lista.find((o) => o.valor === v)?.label ?? v) : '');
   const chips = ([
     ['q', 'Busca', filtros.q],
-    ['location_id', 'Filial', nome(filiais, filial)],
+    ['location_id', 'Loja', nome(filiais, filial)],
     ['supplier_id', 'Fornecedor', nome(fornecedores, fornecedor)],
     ['stage', 'Etapa', nome(ETAPAS, etapa)],
     ['payment_status', 'Pagamento', nome(PAGAMENTOS, pagamento)],
@@ -118,7 +118,7 @@ export default function FiltrosDaLista({ filtros, opcoes, onMudar }: {
     <div data-contract="compras-filtros">
       <div className="cmp-filtros" role="group" aria-label="Filtros da lista de compras">
         {(filiais.length > 1 || filial) && (
-          <Escolha rotulo="Filial" todos="Todas" valor={filial} opcoes={filiais} mudar={(v) => onMudar({ location_id: v })} />
+          <Escolha rotulo="Loja" todos="Todas" valor={filial} opcoes={filiais} mudar={(v) => onMudar({ location_id: v })} />
         )}
         <Escolha rotulo="Fornecedor" todos="Todos" valor={fornecedor} opcoes={fornecedores} mudar={(v) => onMudar({ supplier_id: v })} />
         <Escolha rotulo="Etapa" todos="Todas" valor={etapa} opcoes={ETAPAS} mudar={(v) => onMudar({ stage: v })} />

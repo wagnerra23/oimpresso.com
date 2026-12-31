@@ -20,12 +20,12 @@ final class CustoPorFilial extends Assunto
 
     public function titulo(): string
     {
-        return 'Custo por filial';
+        return 'Custo por loja';
     }
 
     public function explica(): string
     {
-        return 'O custo médio do que resta em cada filial, comparado com a média da empresa.';
+        return 'O custo médio do que resta em cada loja, comparado com a média da empresa.';
     }
 
     public function permissaoDeVer(): string
@@ -35,7 +35,7 @@ final class CustoPorFilial extends Assunto
 
     public function colunas(): array
     {
-        return ['produto' => ['Produto', 'texto'], 'codigo' => ['Código', 'texto'], 'filial' => ['Filial', 'texto'], 'quantidade' => ['Resta nos lotes', 'qtd'], 'custo' => ['Custo na filial', 'custo'], 'empresa' => ['Média da empresa', 'custo'],
+        return ['produto' => ['Produto', 'texto'], 'codigo' => ['Código', 'texto'], 'filial' => ['Loja', 'texto'], 'quantidade' => ['Resta nos lotes', 'qtd'], 'custo' => ['Custo na loja', 'custo'], 'empresa' => ['Média da empresa', 'custo'],
             'diferenca' => ['Diferença', 'pct'], 'valor' => ['Valor', 'dinheiro']];
     }
 

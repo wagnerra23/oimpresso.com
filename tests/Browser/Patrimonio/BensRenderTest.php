@@ -166,7 +166,7 @@ it('RENDER · o cabeçalho e os filtros do contrato aparecem renderizados', func
 
     $page->assertSee('Bens');
     $page->assertSee('Categoria');
-    $page->assertSee('Local');
+    $page->assertSee('Loja');
     $page->assertSee('Tipo de compra');
 });
 

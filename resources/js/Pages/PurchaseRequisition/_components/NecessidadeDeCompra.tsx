@@ -43,7 +43,7 @@ const colunaComprar: ColumnDef<LinhaNecessidade, unknown> = {
 
 const colunasNecessidade: ColumnDef<LinhaNecessidade, unknown>[] = [
   { id: 'insumo', header: 'Insumo', cell: ({ row: { original: l } }) => <span className="font-medium">{l.insumo}</span> },
-  { id: 'local', header: 'Local', cell: ({ row: { original: l } }) => l.local },
+  { id: 'local', header: 'Loja', cell: ({ row: { original: l } }) => l.local },
   { id: 'necessidade', header: 'Comprar', meta: { mono: true }, cell: ({ row: { original: l } }) => <strong>{num(l.necessidade)}</strong> },
   { id: 'conta', header: 'Reservado + mínimo − saldo − a caminho', meta: { mono: true },
     cell: ({ row: { original: l } }) => `${num(l.comprometido)} + ${num(l.minimo)} − ${num(l.saldo)} − ${num(l.a_caminho)}${l.bloqueado ? ` + ${num(l.bloqueado)} bloqueado` : ''}` },

@@ -12,12 +12,12 @@
       "id": "purchase-dados-gerais",
       "copy": [
         "Dados gerais",
-        "Filial *",
+        "Loja *",
         "Fornecedor *",
         "Data *",
         "Status *",
         "Ref. Nº",
-        "Selecione uma filial…"
+        "Selecione uma loja…"
       ],
       "estados": [
         "filial-escolhida",

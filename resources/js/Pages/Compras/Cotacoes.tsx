@@ -138,7 +138,7 @@ function NovaCotacao({ filiais, requisicoes, onPronta, onDesistir }: {
               <div>
                 <Label htmlFor="cot-filial">Entregar em *</Label>
                 <Select value={filial} onValueChange={setFilial}>
-                  <SelectTrigger id="cot-filial" className="mt-1 w-full"><SelectValue placeholder="Escolha a filial" /></SelectTrigger>
+                  <SelectTrigger id="cot-filial" className="mt-1 w-full"><SelectValue placeholder="Escolha a loja" /></SelectTrigger>
                   <SelectContent>
                     {filiais.map((f) => <SelectItem key={f.id} value={String(f.id)}>{f.nome}</SelectItem>)}
                   </SelectContent>

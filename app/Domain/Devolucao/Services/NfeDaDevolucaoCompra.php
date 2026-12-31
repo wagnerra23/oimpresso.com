@@ -209,7 +209,7 @@ class NfeDaDevolucaoCompra
             'mensagem' => $nota->status === 'autorizada'
                 ? "NF-e de devolução nº {$nota->numero} autorizada.".match ($saida) {
                     'saiu' => ' A mercadoria saiu do estoque.',
-                    'sem_saldo' => ' O estoque NÃO saiu: falta saldo no local de saída. Acerte o estoque e abra a devolução de novo.',
+                    'sem_saldo' => ' O estoque NÃO saiu: falta saldo na loja de saída. Acerte o estoque e abra a devolução de novo.',
                     default => '',
                 }.($diferenca === null ? '' : ' '.$diferenca)
                 : "NF-e de devolução nº {$nota->numero}: {$nota->status}".($nota->motivo ? " · {$nota->motivo}" : '').'.',

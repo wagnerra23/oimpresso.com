@@ -93,7 +93,7 @@ function painelData(papel) {
           return { label: D.LOCAIS[k].l, bar: pct(res, fis), val: verPreco ? <>{inteiro(res)}<br />de {inteiro(fis)}</> : pct(res, fis) + "%", color: pct(res, fis) > 25 ? "var(--warn)" : "var(--accent)" };
         }),
         footer: "A barra é a fatia reservada em venda ou OS aberta. Ajuste e transferência só podem consumir o que está livre.",
-        origem: ["Saldo físico × custo por local, e a parcela reservada em documento aberto (INV-4).", "O vivo ainda não mostra reserva em tela — é gap de produto, não de dado."] },
+        origem: ["Saldo físico × custo por loja, e a parcela reservada em documento aberto (INV-4).", "O vivo ainda não mostra reserva em tela — é gap de produto, não de dado."] },
       { id: "venc", kind: "list", icon: "clock", title: "Validade vencendo", sub: "lotes com 30 dias ou menos",
         list: venc.map((v) => ({ left: v.lote + " · " + v.sku + " · " + D.LOCAIS[v.local].l, right: (v.dias < 0 ? "vencido há " + (-v.dias) : "em " + v.dias) + " dias" })),
         footer: <span className="mp-total">{verPreco ? "valor vencido" : "lotes vencidos"} <b>{val(valorVencido, vencidos.length)}</b></span>,
@@ -167,7 +167,7 @@ function Toolbar({ colunas, cols, setCols, onExport, dense, setDense, info, acoe
         </div>}
       <div className="est-toolbar">
         {setBusca && SearchInput &&
-          <div className="est-busca-ds"><SearchInput value={busca} placeholder="Buscar ref, local, motivo..."
+          <div className="est-busca-ds"><SearchInput value={busca} placeholder="Buscar ref, loja, motivo..."
             onChange={(e) => setBusca(e.target.value)} /></div>}
         <span className="est-tb-info">{info}</span>
         <div className="est-sp" />
@@ -229,7 +229,7 @@ function AcoesLinha({ id, onVer, onImprimir, onExcluir }) {
 const COLS_AJ = [
   { key: "aj", label: "Ajuste", width: 150, req: true, sortable: true, resizable: true },
   { key: "data", label: "Data", mono: true, width: 100, sortable: true, sortValue: (r) => r.raw.data },
-  { key: "local", label: "Local", width: 130, sortable: true },
+  { key: "local", label: "Loja", width: 130, sortable: true },
   { key: "tipo", label: "Tipo", width: 104, sortable: true, sortValue: (r) => r.raw.tipo },
   { key: "itens", label: "Itens", align: "right", width: 74, sortable: true, sortValue: (r) => r.raw.itens.length },
   { key: "total", label: "Valor ajustado", align: "right", mono: true, width: 140, sortable: true, preco: true, sortValue: (r) => window.EstData.totalItens(r.raw.itens) },
@@ -281,7 +281,7 @@ function AbaAjustes({ papel, dense, setDense, dados, filtro, setFiltro, local, s
 
   const exportar = (tipo) => {
     if (tipo === "print") return window.print();
-    const cab = ["Ajuste", "Referência", "Data", "Local", "Tipo", "Itens", ...(verPreco ? ["Valor ajustado", "Recuperado"] : []), "Motivo", "Lançado por"];
+    const cab = ["Ajuste", "Referência", "Data", "Loja", "Tipo", "Itens", ...(verPreco ? ["Valor ajustado", "Recuperado"] : []), "Motivo", "Lançado por"];
     const dados = rows.map((a) => [a.id, a.ref, D.fmtData(a.data), D.LOCAIS[a.local].l, D.TIPOS[a.tipo], a.itens.length,
       ...(verPreco ? [D.totalItens(a.itens).toFixed(2), a.recuperado.toFixed(2)] : []), a.motivo, a.por]);
     const ok = D.baixar("ajustes-estoque." + (tipo === "excel" ? "xls.csv" : "csv"), D.csv(cab, dados), "text/csv");
@@ -301,12 +301,12 @@ function AbaAjustes({ papel, dense, setDense, dados, filtro, setFiltro, local, s
         periodo={periodo} setPeriodo={setPeriodo}
         info="Consulta dos ajustes já aprovados. Ajuste novo é pedido em Movimentação e só mexe no saldo depois de aprovado."
         filtros={[
-          ...(local ? [{ id: "local", label: "Local", value: D.LOCAIS[local].l, onRemove: () => setLocal("") }] : []),
+          ...(local ? [{ id: "local", label: "Loja", value: D.LOCAIS[local].l, onRemove: () => setLocal("") }] : []),
           ...(D.papel(papel).own ? [{ id: "own", label: "Escopo", value: "só os meus lançamentos" }] : []),
         ]}
         acoes={<>
           {Select && <div className="est-sel-ds"><Select value={local} onChange={(e) => setLocal(e.target.value)}
-            options={[{ value: "", label: "Todos os locais" }, ...D.locaisDe(papel).map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} /></div>}
+            options={[{ value: "", label: "Todas as lojas" }, ...D.locaisDe(papel).map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} /></div>}
           {Button && D.can(papel, "criar") && <Button variant="ghost" size="sm" onClick={onNovo}>Nova movimentação</Button>}
         </>} />
       <div className="est-tbl">
@@ -318,7 +318,7 @@ function AbaAjustes({ papel, dense, setDense, dados, filtro, setFiltro, local, s
             // Vazio sem nada lançado — o texto e o botão do vivo (StockAdjustment/Index).
             ? <EmptyState variant="first" title="Nenhum ajuste de estoque registrado."
                 action={Button && D.can(papel, "criar") ? <Button variant="primary" size="sm" onClick={onNovo}>Nova movimentação</Button> : undefined} />
-            : <EmptyState variant="no-results" title="Nenhum ajuste com estes filtros" description="Troque tipo, local, período ou busca. Ajuste novo é pedido em Movimentação." />)}
+            : <EmptyState variant="no-results" title="Nenhum ajuste com estes filtros" description="Troque tipo, loja, período ou busca. Ajuste novo é pedido em Movimentação." />)}
       </div>
       <div className="est-rodape">
         <div className="est-somas">
@@ -417,12 +417,12 @@ function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, s
         periodo={periodo} setPeriodo={setPeriodo}
         info="Consulta. Transferência nova nasce pendente em Movimentação e só move o saldo depois de aprovada (US-ESTOQUE-001)."
         filtros={[
-          ...(local ? [{ id: "local", label: "Local", value: D.LOCAIS[local].l, onRemove: () => setLocal("") }] : []),
+          ...(local ? [{ id: "local", label: "Loja", value: D.LOCAIS[local].l, onRemove: () => setLocal("") }] : []),
           ...(D.papel(papel).own ? [{ id: "own", label: "Escopo", value: "só as minhas" }] : []),
         ]}
         acoes={<>
           {Select && <div className="est-sel-ds"><Select value={local} onChange={(e) => setLocal(e.target.value)}
-            options={[{ value: "", label: "Todos os locais" }, ...D.locaisDe(papel).map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} /></div>}
+            options={[{ value: "", label: "Todas as lojas" }, ...D.locaisDe(papel).map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} /></div>}
           {Button && D.can(papel, "criar") && <Button variant="ghost" size="sm" onClick={onNovo}>Nova movimentação</Button>}
         </>} />
       <div className="est-tbl">
@@ -434,7 +434,7 @@ function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, s
             // Vazio sem nada lançado — o texto e o botão do vivo (StockTransfer/Index).
             ? <EmptyState variant="first" title="Nenhuma transferência registrada."
                 action={Button && D.can(papel, "criar") ? <Button variant="primary" size="sm" onClick={onNovo}>Nova movimentação</Button> : undefined} />
-            : <EmptyState variant="no-results" title="Nenhuma transferência com estes filtros" description="Troque status, local, período ou busca. Transferência nova é pedida em Movimentação." />)}
+            : <EmptyState variant="no-results" title="Nenhuma transferência com estes filtros" description="Troque status, loja, período ou busca. Transferência nova é pedida em Movimentação." />)}
       </div>
       <div className="est-rodape">
         <div className="est-somas">
@@ -466,7 +466,7 @@ function AbaVencimentos({ papel, dense, onBaixar, aviso }) {
   if (!DataTablePro) return null;
   const colunas = [
     { key: "prod", label: "Produto", width: 220, sortable: true, resizable: true },
-    { key: "local", label: "Local", width: 130, sortable: true },
+    { key: "local", label: "Loja", width: 130, sortable: true },
     { key: "lote", label: "Lote", mono: true, width: 110, sortable: true },
     { key: "val", label: "Validade", mono: true, width: 110, sortable: true, sortValue: (r) => r.raw.val },
     { key: "estado", label: "Situação", width: 150, sortable: true, sortValue: (r) => r.raw.dias },
@@ -743,7 +743,7 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
         {aba === "transferencia-nova" && F.FormTransferencia &&
           <>
             <h2 className="est-h1">{trfEditar ? "Editar " + trfEditar.id : "Pedir transferência de estoque"}</h2>
-            <p className="est-sub">Transferência move saldo entre locais e conserva o total. {trfEditar ? "Transferência aprovada não se edita mais." : "Ela nasce pendente na Movimentação e só move o saldo depois de aprovada."}</p>
+            <p className="est-sub">Transferência move saldo entre lojas e conserva o total. {trfEditar ? "Transferência aprovada não se edita mais." : "Ela nasce pendente na Movimentação e só move o saldo depois de aprovada."}</p>
             <F.FormTransferencia papel={papel} lote={lote} editar={trfEditar} aviso={avisar}
               onCancelar={() => { setEditar(null); setAba(trfEditar ? "transferencias" : "movimentacao"); }}
               onSalvar={(nova) => {

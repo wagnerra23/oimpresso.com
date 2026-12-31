@@ -59,7 +59,7 @@ final class ConsumoRealETeorico extends Assunto
 
     public function colunas(): array
     {
-        return ['produto' => ['Produto', 'texto'], 'local' => ['Filial', 'texto'], 'situacao' => ['Situação', 'selo'], 'abertura' => ['Contado no começo', 'qtd'], 'entrou' => ['Entrou', 'qtd'], 'fechamento' => ['Contado no fim', 'qtd'],
+        return ['produto' => ['Produto', 'texto'], 'local' => ['Loja', 'texto'], 'situacao' => ['Situação', 'selo'], 'abertura' => ['Contado no começo', 'qtd'], 'entrou' => ['Entrou', 'qtd'], 'fechamento' => ['Contado no fim', 'qtd'],
             'saiu' => ['Saiu de fato', 'qtd'], 'ficha' => ['Vendido pela ficha', 'qtd'], 'ordens' => ['Usado nas ordens', 'qtd'], 'perda' => ['Perda lançada', 'qtd'], 'sem_explicacao' => ['Sem explicação', 'qtd'], 'valor' => ['Valor', 'custo']];
     }
 
@@ -96,7 +96,7 @@ final class ConsumoRealETeorico extends Assunto
         return [
             ['rotulo' => 'Valor sem explicação', 'valor' => round((float) $falta->sum('valor'), 2), 'tipo' => 'custo', 'nota' => 'Pelo custo de compra do cadastro'],
             ['rotulo' => 'Produtos com falta', 'valor' => $falta->count(), 'tipo' => 'qtd'],
-            ['rotulo' => 'Vendidos sem ficha', 'valor' => $pendentes, 'tipo' => 'qtd'] + ($pendentes > 0 ? ['nota' => 'Monte a ficha ou marque que não leva insumo. Até lá, a falta da filial não é acusada.'] : []),
+            ['rotulo' => 'Vendidos sem ficha', 'valor' => $pendentes, 'tipo' => 'qtd'] + ($pendentes > 0 ? ['nota' => 'Monte a ficha ou marque que não leva insumo. Até lá, a falta da loja não é acusada.'] : []),
             ['rotulo' => 'Sem as duas contagens', 'valor' => $semContagem, 'tipo' => 'qtd'] + ($semContagem > 0 ? ['nota' => 'Conte na abertura e no fechamento do período'] : []),
         ];
     }

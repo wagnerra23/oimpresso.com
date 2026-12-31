@@ -29,7 +29,7 @@
     },
     {
       "id": "compras-filtros",
-      "copy": ["Filial", "Fornecedor", "Etapa", "Pagamento", "De", "Até", "limpar tudo"],
+      "copy": ["Loja", "Fornecedor", "Etapa", "Pagamento", "De", "Até", "limpar tudo"],
       "estados": ["sem-filtro", "com-filtro", "uma-filial"]
     },
     {
