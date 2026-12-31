@@ -14,6 +14,10 @@ id: requisitos-dashboard-briefing
 
 Fallback Blade preservado via `?legacy=1` — usuário que precisa de gráficos ECharts ou widgets pluggable (mecanismo Blade-only `moduleUtil->getModuleData('dashboard_widget')`) acessa pelo link discreto no rodapé.
 
+## Números do Painel da Jana (2026-12-31)
+
+A Visão geral mostra também o ticket médio, o vencido por idade, os melhores clientes, as formas de pagamento e quem parou de comprar (US-DASH-007). Os três últimos só com a Jana Pro e acesso à Jana.
+
 ## Telas em prod (1 canon)
 
 | Rota | Fase | Nota | Funções |

@@ -121,7 +121,7 @@ const VISAO_ROTA = '/home';
  * (empresa com pendência) a subsequência reprovava. Ele é condicional como o `graficos`: some
  * quando não há o que listar, por isso NÃO está nas obrigatórias do UC-DASH-17.
  */
-const VISAO_ANCORAS_CANON = ['cabecalho', 'kpis', 'contrapartidas', 'pendencias', 'graficos', 'grades'];
+const VISAO_ANCORAS_CANON = ['cabecalho', 'kpis', 'contrapartidas', 'pendencias', 'graficos', 'analises', 'grades'];
 
 /**
  * Sinal de PRONTIDÃO. Ver o título não prova que o corpo montou. As 4 âncoras
