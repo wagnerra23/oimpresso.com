@@ -259,6 +259,12 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
 - **Fonte:** [W] 2026-12-31, "Pode corrigir todas".
 - **Status: 🧪**
 
+## UC-VOZ-45 · Do chamado às Novidades
+- **Aceite:** Dado um chamado resolvido em PR, com a linha das Novidades escrita na entrega · Quando a correção já está no ar e chega a segunda-feira · Então as linhas da semana esperam o sim do dono no canal Chamados da Jana, em "Novo" e "Corrigido" · Ele acerta o texto e publica, ou não publica · Só depois os clientes leem, com as Novidades ligadas para a empresa · Quem pediu acha "Ver nas Novidades" em Meus chamados · Sem a linha (dúvida, elogio, mudança interna), nada vai para lá.
+- **Teste:** `UC-VOZ-45` em `tests/js/jana-canal-chamados.test.tsx`, `tests/js/jana-tela-unica-lista.test.tsx` e `tests/js/shell-reclamar-ou-sugerir.test.tsx`; o servidor em `DesenvolvimentoVersoesTest.php` (UC-DEV-176 a UC-DEV-178).
+- **Fonte:** [W] 2026-12-31, "pode construir a ligação dos chamados com o changelog".
+- **Status: 🧪**
+
 ## Sem teste ainda
 
 - [BACKLOG] A tela inteira no navegador, do relato à resposta (E2E).

@@ -129,6 +129,7 @@ function Meu({ x, voltou, responder, token }: { x: MeuChamado; token?: string; v
         </div>
       )}
       {x.prazo && <p className="text-sm">Previsto para {x.prazo.slice(0, 10).split('-').reverse().join('/')}.</p>}
+      {x.na_novidade && <Button type="button" size="sm" variant="link" className="h-auto p-0" onClick={() => abrirRelatar('novidades')}>Ver nas Novidades</Button>}
       {x.avaliar && <DarNota tarefa={x.avaliar} nota={x.nota ?? null} token={token} />}
       {x.pode_voltar && (insistindo
         ? <Escrever id={`ainda-${x.id}`} rotulo="O que ainda acontece?" falta="Conte o que ainda acontece." minimo={5} botao="Enviar" enviar={voltou} cancelar={() => setInsistindo(false)} />
