@@ -60,6 +60,7 @@ module: PaymentGateway
 - [InterRetorno.php](../../../Modules/PaymentGateway/Services/Cnab/Inter/InterRetorno.php)
 - [RetornoDoDia.php](../../../Modules/PaymentGateway/Services/Cnab/RetornoDoDia.php)
 - [CobrancaDoAppGateway.php](../../../Modules/PaymentGateway/Services/CobrancaDoAppGateway.php)
+- [CobrancaDoTesteComContrato.php](../../../Modules/PaymentGateway/Services/CobrancaDoTesteComContrato.php)
 - [CobrancaVivaDaDivida.php](../../../Modules/PaymentGateway/Services/CobrancaVivaDaDivida.php)
 - [ConferirEmissaoPendente.php](../../../Modules/PaymentGateway/Services/ConferirEmissaoPendente.php)
 - [CopiaCredencialLegadaRb.php](../../../Modules/PaymentGateway/Services/CopiaCredencialLegadaRb.php)
@@ -99,6 +100,7 @@ module: PaymentGateway
 
 ## Jobs
 
+- [CancelarCobrancaDoTesteJob.php](../../../Modules/PaymentGateway/Jobs/CancelarCobrancaDoTesteJob.php)
 - [CancelarCobrancasDaVendaJob.php](../../../Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php)
 - [CnabRetornoProcessor.php](../../../Modules/PaymentGateway/Jobs/CnabRetornoProcessor.php)
 - [ConferirCobrancaDoAvisoJob.php](../../../Modules/PaymentGateway/Jobs/ConferirCobrancaDoAvisoJob.php)
@@ -134,6 +136,7 @@ module: PaymentGateway
 - [RegisterSicrediApiWebhookCommand.php](../../../Modules/PaymentGateway/Console/Commands/RegisterSicrediApiWebhookCommand.php)
 - [RetryOrphanWebhookCommand.php](../../../Modules/PaymentGateway/Console/Commands/RetryOrphanWebhookCommand.php)
 - [RewrapCredentialsCommand.php](../../../Modules/PaymentGateway/Console/Commands/RewrapCredentialsCommand.php)
+- [TesteEContratoCommand.php](../../../Modules/PaymentGateway/Console/Commands/TesteEContratoCommand.php)
 
 ## Providers
 
