@@ -234,6 +234,7 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .lt{display:flex;align-items:center;gap:6px;min-height:46px;padding:0 8px 0 16px}
 .lt h2{flex:1;font-size:var(--t3);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lt button{border:0;background:none;border-radius:8px;width:36px;height:36px;display:grid;place-items:center;color:var(--text-dim);flex:none}
+.lt .volta-conv{width:auto;display:block;white-space:nowrap}
 .lt button:hover{background:var(--bg-2);color:var(--text)}
 .lt button:first-child{margin-left:-10px}
 .lt svg{width:18px;height:18px}
@@ -839,7 +840,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-tf]');if(
 document.addEventListener('change',e=>{const q=e.target.closest('[data-tq]');if(!q)return;const x=TR[q.dataset.tq],n=+q.value;if(x.e==='fazendo'&&n!==x.p){x.e='parado';x.mo='Mudou de pessoa';}x.p=n;if(n)diz(\`\${x.t}: com \${EQ[n]}. A pessoa foi avisada.\`);if(sub==='semq'&&!TR.some(y=>!y.p&&y.e!=='feito'))sub=null;topo();painel();});
 /* o que quem faz pergunta ou avisa falando */
 RESP.unshift(
- [{test:q=>souEq()&&/problema|falta|errad|quebr|n[ãa]o (consigo|d[áa])|parou/i.test(q)},()=>{const x=falta(VIS).find(y=>!prende(y));if(!x)return 'Você não tem trabalho aberto agora.';TM={i:TR.indexOf(x),m:'parar',v:''};return \`Entendi. Escolha abaixo o que aconteceu com \${min(x.t)}.\`;}],
+ [{test:q=>souEq()&&/problema|falta|errad|quebr|n[ãa]o (consigo|d[áa])|parou/i.test(q)},()=>{const x=falta(VIS).find(y=>!prende(y));if(!x)return 'Você não tem trabalho aberto agora.';TM={i:TR.indexOf(x),m:'parar',v:''};return \`Entendi. Escolha abaixo o que aconteceu neste trabalho: \${min(x.t)}.\`;}],
  [{test:q=>souEq()&&/agora|pr[óo]xim|hoje|depois|fazer/i.test(q)},()=>{const l=falta(VIS);return l.length?\`Hoje faltam \${l.length}:<ul>\${l.map(x=>\`<li>\${x.dia===-1?'Atrasado':x.h}: \${min(x.t)}\${x.c?', '+x.c:''}</li>\`).join('')}</ul>\`:'Tudo pronto por hoje.';},'tarefas','Ver a lista'],
  [{test:q=>souEq()&&/meta|margem|pre[çc]o|caixa|dev|receb|venda/i.test(q)},'Isso fica com o dono da empresa. Eu ajudo com o seu trabalho de hoje.'],
  [{test:q=>veEq()&&/quem (est[áa]|t[áa]) (fazendo|livre)|fazendo o qu|como (est[áa]|t[áa]) a (equipe|produ)/i.test(q)},()=>\`Agora:<ul>\${pessoas().map(v=>{const g=meus(v).find(x=>x.e==='fazendo');return \`<li>\${EQ[v]}: \${g?min(g.t)+', desde '+g.ds:'livre'}</li>\`;}).join('')}</ul>\${TR.some(x=>!x.p&&x.e!=='feito')?\`\${pl(TR.filter(x=>!x.p&&x.e!=='feito').length,'trabalho está','trabalhos estão')} sem ninguém.\`:''}\`,'tarefas','Ver a equipe','prod']);
