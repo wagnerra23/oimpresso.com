@@ -66,6 +66,40 @@ class MigrarTudo(unittest.TestCase):
         self.assertEqual(self.rodar("--target", "local")[0], 5)
         self.assertEqual(self.rodar("--target", "local", "--location-id", "9")[0], 0)
 
+    def test_o_mesmo_mapa_de_lojas_vai_para_toda_carga_com_loja(self):
+        self.oi.ver("INSERT INTO business_locations VALUES (9, 98, NULL)")
+        rc, saida = self.rodar("--target", "local", "--lojas", "1:7,2:9")
+        self.assertEqual(rc, 0, saida)
+        com = {s for s, args in self.filhos.items() if "--lojas" in args}
+        self.assertEqual(com, {"import-produtos.py", "import-vendas.py", "import-venda-itens.py", "import-financeiro.py", "import-notas-fiscais.py",
+                               "enrich-produtos.py", "import-estoque.py", "import-compras.py", "conferir-carga.py"})
+        for script, args in self.chamadas:
+            if "--lojas" in args:
+                self.assertEqual(args[args.index("--lojas") + 1], "1:7,2:9", script)
+                self.assertIn('"--lojas"', (PASTA / script).read_text(encoding="utf-8"), script)
+            self.assertFalse({"--location-default", "--location-id"} & set(args), script)
+        # Clientes, produtos e contas: um cadastro só, carregado uma vez.
+        nomes = [n for n, _ in self.chamadas]
+        for script in ("import-contas-bancarias.py", "import-contacts-from-venda.py", "import-produtos.py"):
+            self.assertEqual(nomes.count(script), 1, script)
+        # A conferência das compras, que roda antes de tudo, já olha só as empresas do mapa.
+        self.assertIn("--so-conferir", self.chamadas[0][1])
+        self.assertIn("--lojas", self.chamadas[0][1])
+
+    def test_loja_errada_no_mapa_para_antes_do_primeiro_passo(self):
+        for mapa, motivo in (("1:7,2:1", "a loja 1 não é da empresa 98"), ("1:7,2:8", "a loja 8 foi apagada")):
+            rc, saida = self.rodar("--target", "local", "--lojas", mapa)
+            self.assertEqual((rc, self.chamadas), (5, []), saida)
+            self.assertIn(motivo, saida)
+        self.assertEqual(self.rodar("--lojas", "1:7", "--location-id", "7")[0], 2)
+
+    def test_abertas_sem_produto_so_e_repassada_quando_pedida(self):
+        self.rodar("--target", "local")
+        self.assertFalse([a for _, a in self.chamadas if "--abertas-sem-produto" in a])
+        self.rodar("--target", "local", "--abertas-sem-produto", "texto")
+        com = [(n, "--so-conferir" in a) for n, a in self.chamadas if a[-2:] == ["--abertas-sem-produto", "texto"]]
+        self.assertEqual(com, [("import-compras.py", True), ("import-compras.py", False)])
+
     def test_conferencia_roda_por_ultimo_e_reprova_a_carga(self):
         rc, saida = self.rodar("--target", "local")
         self.assertEqual(rc, 0, saida)
