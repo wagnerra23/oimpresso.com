@@ -782,8 +782,10 @@ let TM={i:-1,m:'',v:''};
 const PAROU=['Falta material','A arte está errada','A máquina parou','Vou fazer outra coisa'];
 const prende=x=>x.dp!==undefined&&TR[x.dp].e!=='feito'?TR[x.dp]:null;
 const meus=v=>TR.filter(x=>x.p===v),deHoje=x=>(x.dia||0)<=0;
-const peso=x=>x.e==='fazendo'?0:x.e==='parado'?1:x.dia===-1?2:prende(x)?4:3;
+const peso=x=>x.e==='fazendo'?0:x.e==='parado'?3:prende(x)?4:x.dia===-1?1:2;
 const falta=v=>meus(v).filter(x=>x.e!=='feito'&&deHoje(x)).sort((a,b)=>peso(a)-peso(b)||TR.indexOf(a)-TR.indexOf(b));
+/* o trabalho que a conversa mostra: parado vai para o fim, para a pessoa seguir com o próximo */
+const daVez=v=>falta(v).find(x=>!prende(x));
 /* só faz: tem trabalho e não responde por nenhuma área */
 const souEq=()=>VIS>0&&!areasDe(VIS).length;
 /* vê a equipe: o dono e quem responde pela Produção */
@@ -797,7 +799,7 @@ const listaT=v=>{const l=falta(v);return grupoT('Agora',l.filter(x=>x.e==='fazen
 const acoesT=x=>{const i=TR.indexOf(x),b=(k,r,c='')=>\`<button class="btn \${c}" data-tb="\${k}|\${i}">\${r}</button>\`,aq=TM.i===i?TM.m:'',o=prende(x);
  if(x.e==='feito')return \`<p class="f">Pronto às \${x.as}\${x.k==='imp'?\`, \${x.m} m² impressos\`:''}.</p>\`;
  if(aq==='parar')return \`<p class="dim">O que aconteceu? \${EQ[QR[2]]&&QR[2]?EQ[QR[2]]:'O dono da empresa'} fica sabendo na hora.</p><div class="bt">\${PAROU.map((m,j)=>\`<button class="btn" data-tb="motivo|\${i}|\${j}">\${m}</button>\`).join('')}\${b('volta','Voltar','q')}</div>\`;
- if(aq==='troca')return \`<p>Você está em <b>\${min(TR[TM.o].t)}</b>. Paro esse e começo este?</p><div class="bt">\${b('trocasim','Parar e começar','p')}\${b('volta','Voltar','q')}</div>\`;
+ if(aq==='troca')return \`<p>Você ainda está fazendo outro: <b>\${min(TR[TM.o].t)}</b>. Paro esse e começo este?</p><div class="bt">\${b('trocasim','Parar e começar','p')}\${b('volta','Voltar','q')}</div>\`;
  if(aq==='m2')return \`<form data-tf="\${i}"><label class="row cl"><span>Quantos m² saíram da impressora?</span><input class="cp" name="m" inputmode="decimal" required pattern="[0-9]+([.,][0-9]+)?" title="Só o número, como 6 ou 6,5" value="\${esc(TM.v||x.m)}"></label><div class="bt"><button class="btn p">Terminei</button>\${b('volta','Voltar','q')}</div></form>\`;
  if(o)return \`<p class="dim">Começa quando \${EQ[o.p]} terminar: \${min(o.t)}. Eu aviso você.</p>\`;
  if(x.e==='fazendo'&&x.k==='inst'){const ok=x.ck.every(Boolean);return \`<div>\${['Foto de antes','Foto de depois','Assinatura do cliente'].map((r,j)=>\`<div class="row"><span>\${r}</span>\${x.ck[j]?'<span class="f">Feito</span>':\`<button class="btn m1" data-tb="ck|\${i}|\${j}">\${j===2?'Assinar':'Tirar foto'}</button>\`}</div>\`).join('')}</div>\${ok?'':'<p class="dim">Para terminar, faltam os itens acima.</p>'}<div class="bt"><button class="btn p" data-tb="fim|\${i}"\${ok?'':' disabled'}>Terminei</button>\${b('parar','Parar')}</div>\`;}
@@ -806,7 +808,7 @@ const acoesT=x=>{const i=TR.indexOf(x),b=(k,r,c='')=>\`<button class="btn \${c}"
 const fichaT=x=>\`<dl class="ficha">\${[['Cliente',x.c],['OS',x.os],['Medida',x.md],['Material',x.mt],[x.k==='inst'||x.k==='av'?'Endereço':'Onde',x.l],['Equipe',x.eq],['Carro',x.vc],['Origem',x.de],['Marcado para',x.h]].filter(f=>f[1]).map(([a,b])=>\`<div><dt>\${a}</dt><dd>\${b}</dd></div>\`).join('')}</dl>\`;
 const etapasT=x=>x.os?\`<div><p class="gp">Etapas da OS \${x.os}</p>\${passos([[1,'Arte aprovada pelo cliente'],...TR.filter(y=>y.os===x.os).map(y=>[y.e==='feito'?1:y===x?2:0,y.t+(y.p?' · '+EQ[y.p]:' · sem ninguém')])])}</div>\`:'';
 const quemT=x=>\`<label class="row"><span>Quem faz</span><select data-tq="\${TR.indexOf(x)}"><option value="0"\${x.p?'':' selected'}>Escolher</option>\${Object.keys(FUN).map(k=>\`<option value="\${k}"\${+k===x.p?' selected':''}>\${EQ[k]} · \${FUN[k]}</option>\`).join('')}</select></label>\`;
-P.trab=i=>{const x=TR[i],meu=VIS&&x.p===VIS,[,,b,s]=estT(x);return [x.t,\`<p><b class="\${b}">\${s}</b></p>\${meu?\`<div>\${acoesT(x)}</div>\`:x.e==='feito'?'':quemT(x)}\${fichaT(x)}\${etapasT(x)}\${x.os&&window.__go?'<button class="btn" data-rota="os">Abrir a OS</button>':''}\`];};
+P.trab=i=>{const x=TR[i],meu=VIS&&x.p===VIS,[,,b,s]=estT(x);return [x.t,\`<p><b class="\${b}">\${s}</b></p>\${meu?(!cobre()&&souEq()&&x===daVez(VIS)?'':\`<div>\${acoesT(x)}</div>\`):x.e==='feito'?'':quemT(x)}\${fichaT(x)}\${etapasT(x)}\${x.os&&window.__go?'<button class="btn" data-rota="os">Abrir a OS</button>':''}\`];};
 P.pes=i=>[EQ[i],\`<p class="dim">\${FUN[i]}</p>\${listaT(+i)}<div class="bt"><button class="btn m1" data-vis="\${i}">Ver a tela de \${EQ[i]}</button></div>\`];
 P.semq=()=>{const l=TR.filter(x=>!x.p&&x.e!=='feito');return ['Sem ninguém',l.length?\`<p class="dim">Escolha quem faz. A pessoa é avisada na hora.</p>\${l.map(x=>\`<div>\${linhaT(x)}\${quemT(x)}</div>\`).join('')}\`:'<p class="dim">Todo trabalho tem alguém.</p>'];};
 /* bloco da equipe em Tarefas: primeiro o que está travado, depois cada pessoa */
@@ -817,7 +819,7 @@ const blocoEq=(extra='')=>{const sn=TR.filter(x=>!x.p&&x.e!=='feito'),pr=TR.filt
  \${pr.map(x=>\`<button class="t" data-sub="trab|\${TR.indexOf(x)}">\${anel('w',30)}<strong>\${x.t}</strong><span></span><small><b class="ruim">\${estT(x)[3]}</b> · \${EQ[x.p]} · \${x.c||''}</small></button>\`).join('')}
  \${pessoas().map(v=>{const h=meus(v).filter(deHoje),f=h.filter(x=>x.e==='feito').length,g=h.find(x=>x.e==='fazendo'),n=falta(v).find(x=>!prende(x)&&x.e==='fazer');return \`<button class="t" data-sub="pes|\${v}">\${anel(g?'a':f===h.length?'f':'dim',h.length?Math.max(6,f/h.length*100):6)}<strong>\${EQ[v]}</strong><span class="dim">\${f} de \${h.length}</span><small>\${g?\`<b class="a">Agora</b> · \${g.t}\`:n?\`Ainda não começou · \${n.t}\`:h.length&&f===h.length?'<b class="f">Tudo pronto</b>':'Livre agora'}</small></button>\`;}).join('')}\${extra}</div>\`;};
 /* a conversa de quem faz: um trabalho por vez, com os botões */
-const cartaoT=()=>{const l=falta(VIS),x=l.find(y=>!prende(y));if(!x)return \`<div class="feito">\${CHECK}<span>\${l.length?\`Agora é esperar: \${min(prende(l[0]).t)}. Eu aviso você.\`:'Tudo pronto por hoje. Bom trabalho!'}</span></div>\`;
+const cartaoT=()=>{const l=falta(VIS),x=daVez(VIS);if(!x)return \`<div class="feito">\${CHECK}<span>\${l.length?\`Agora é esperar: \${min(prende(l[0]).t)}. Eu aviso você.\`:'Tudo pronto por hoje. Bom trabalho!'}</span></div>\`;
  const o=l.filter(y=>y!==x)[0],[,,b,s]=estT(x);return \`<div class="m"><span class="av" aria-hidden="true">J</span><article class="card" aria-labelledby="ct"><div class="tit"><h2 id="ct" tabindex="-1">\${x.t}</h2><b>\${x.dia===-1?'':x.h}</b></div><p><b class="\${b}">\${s}.</b> \${[x.c,x.os&&'OS '+x.os,x.md,x.mt,x.l].filter(Boolean).join(' · ')} <button class="lk" data-sub="trab|\${TR.indexOf(x)}">Ver detalhes</button></p>\${acoesT(x)}\${o?\`<p class="dim"><small>Depois: \${min(o.t)}\${o.c?', '+o.c:''}.</small></p>\`:''}</article></div>\`;};
 const relogio=()=>agora().replace(':','h');
 const avisaDono=t=>CHAT.push({j:t,as:'prod',vis:0,ir:'tarefas',il:'Ver a equipe'});
@@ -828,7 +830,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tb]');if(!
  else if(k==='trocasim'){const o=TR[TM.o];o.e='parado';o.mo=PAROU[3];TM={i:-1,m:'',v:''};comeca(x);}
  else if(k==='parar')TM={i:+i,m:'parar',v:''};
  else if(k==='volta')TM={i:-1,m:'',v:''};
- else if(k==='motivo'){x.e='parado';x.mo=PAROU[j];TM={i:-1,m:'',v:''};const g=+j<3;if(g)avisaDono(\`\${EQ[x.p]} parou <b>\${min(x.t)}</b>\${x.c?', '+x.c:''}. Motivo: \${min(x.mo)}.\`);fala({j:g?\`Anotei: \${min(x.mo)}. Já avisei quem cuida da produção. Quando resolver, toque em Continuar.\`:\`Parei \${min(x.t)}. Ele fica na sua lista.\`});}
+ else if(k==='motivo'){x.e='parado';x.mo=PAROU[j];TM={i:-1,m:'',v:''};const g=+j<3;if(g)avisaDono(\`\${EQ[x.p]} parou um trabalho: <b>\${min(x.t)}</b>\${x.c?', '+x.c:''}. Motivo: \${min(x.mo)}.\`);fala({j:g?\`Anotei: \${min(x.mo)}. Já avisei quem cuida da produção. Quando resolver, toque em Continuar.\`:\`Parado: \${min(x.t)}. Fica na sua lista para depois.\`});}
  else if(k==='ck')x.ck[j]=1;
  else if(k==='fim'){if(x.k==='imp')TM={i:+i,m:'m2',v:''};else termina1(x);}
  tudo(true);if(k==='fim'&&TM.m==='m2')$('[data-tf] input')?.select();},true);
