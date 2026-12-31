@@ -107,7 +107,8 @@ function SituacaoItem({ os, es, D, irAba }) {
   );
 }
 
-function FichaOs({ id, onClose }) {
+// semValor: visão do operador (UC-PCV-58). Sem custo, sinal, refugo em R$ nem histórico com valores.
+function FichaOs({ id, onClose, semValor }) {
   const D = P(); const { Drawer, TabBar, Button, Progress, Alert, Select, Input, FsmStepper } = DS();
   const os = D.osDe(id);
   const [aba, setAba] = useState("etapas");
@@ -129,16 +130,16 @@ function FichaOs({ id, onClose }) {
   return (
     <Drawer open width={760} onClose={onClose} title={os.id + " · " + os.titulo} subtitle={os.cliente + " · " + os.qtd + " · entrega " + D.d2(os.prazo) + (atr ? " (" + atr + ")" : "")}
       badge={B(os.arte === "aprovada" ? ["Arte aprovada", "success"] : os.arte === "ajuste" ? ["Ajuste pedido", "danger"] : ["Aguardando arte", "warning"])}
-      footer={<div className="pcv-bar" style={{ justifyContent: "flex-end" }}><Button onClick={onClose}>Fechar</Button><Button variant="primary" onClick={() => setAba("refugo")}>Registrar refugo</Button></div>}>
+      footer={<div className="pcv-bar" style={{ justifyContent: "flex-end" }}><Button onClick={onClose}>Fechar</Button>{!semValor && <Button variant="primary" onClick={() => setAba("refugo")}>Registrar refugo</Button>}</div>}>
       <div className="pcv-ficha">
         <div className="pcv-ficha-top">
           <div><span className="pcv-eyebrow">Progresso</span>{Progress && <Progress value={pr} size={6} showValue />}</div>
           <div><span className="pcv-eyebrow">Tempo</span><b className="mono">{D.h1(real)} h</b> <small>de {D.h1(prev)} h previstas</small></div>
-          <div><span className="pcv-eyebrow">Custo</span><b className="mono">{D.fmt(os.real)}</b> <small>de {D.fmt(os.orcado)} orçado</small></div>
+          {!semValor && <div><span className="pcv-eyebrow">Custo</span><b className="mono">{D.fmt(os.real)}</b> <small>de {D.fmt(os.orcado)} orçado</small></div>}
         </div>
         {FsmStepper && <div className="pcv-fsm"><FsmStepper variant="inline" hue={295} steps={steps} /></div>}
-        <SituacaoItem os={os} es={es} D={D} irAba={setAba} />
-        {TabBar && <TabBar ariaLabel="Seções da OS" size="sm" tabs={[{ key: "etapas", label: "Etapas", count: es.length }, ...(window.PcvTarefas ? [{ key: "tarefas", label: "Tarefas", count: window.PcvTarefas.abertas(os.id).length }] : []), { key: "arte", label: "Arte e arquivos" }, { key: "materiais", label: "Materiais" }, { key: "custo", label: "Custo" }, { key: "refugo", label: "Refugo", count: refugo.length }, ...(window.PcvQualidade ? [{ key: "qualidade", label: "Qualidade", count: window.PcvQualidade.ncsDe(os.id).filter((n) => n.estado !== "encerrada").length }] : []), { key: "historico", label: "Histórico" }]} active={aba} onChange={setAba} />}
+        {!semValor && <SituacaoItem os={os} es={es} D={D} irAba={setAba} />}
+        {TabBar && <TabBar ariaLabel="Seções da OS" size="sm" tabs={[{ key: "etapas", label: "Etapas", count: es.length }, ...(window.PcvTarefas ? [{ key: "tarefas", label: "Tarefas", count: window.PcvTarefas.abertas(os.id).length }] : []), { key: "arte", label: "Arte e arquivos" }, { key: "materiais", label: "Materiais" }, { key: "custo", label: "Custo" }, { key: "refugo", label: "Refugo", count: refugo.length }, ...(window.PcvQualidade ? [{ key: "qualidade", label: "Qualidade", count: window.PcvQualidade.ncsDe(os.id).filter((n) => n.estado !== "encerrada").length }] : []), { key: "historico", label: "Histórico" }].filter((a) => !semValor || ["etapas", "tarefas", "arte", "materiais"].includes(a.key))} active={aba} onChange={setAba} />}
 
         {aba === "etapas" && <ol className="pcv-etapas">
           {(() => { const out = []; let i = 0; while (i < es.length) { if (es[i].trilha) { const bloco = []; while (i < es.length && es[i].trilha) { bloco.push([es[i], i]); i++; } out.push({ par: bloco }); } else { out.push({ e: es[i], i }); i++; } } return out; })().map((it, k) => it.par

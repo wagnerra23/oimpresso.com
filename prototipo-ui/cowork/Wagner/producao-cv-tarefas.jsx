@@ -43,6 +43,7 @@ const criarTarefa = ({ os, titulo, resp, prazo }) => {
 };
 const concluirTarefa = (t) => { t.feita = { quem: "Você", quando: "agora" }; avisar({ os: t.os, texto: "Concluiu a tarefa: " + t.titulo }); };
 const reabrirTarefa = (t) => { t.feita = null; avisar({ os: t.os, texto: "Reabriu a tarefa: " + t.titulo }); };
+const adiarTarefa = (t, prazo) => { if (!prazo || prazo === t.prazo) return; avisar({ os: t.os, texto: "Mudou o prazo da tarefa \"" + t.titulo + "\" de " + P().d2(t.prazo) + " para " + P().d2(prazo) }); t.prazo = prazo; window.dispatchEvent(new CustomEvent("pcv:evento")); };
 const passarTarefa = (t, resp) => { t.resp = resp || null; avisar({ os: t.os, texto: "Passou a tarefa \"" + t.titulo + "\" para " + (resp || "sem responsável") }); };
 const tarefasDe = (id) => TAREFAS[id] || [];
 const situacao = (t) => { const D = P(); if (t.feita) return "feita"; if (t.prazo < D.HOJE) return "atrasada"; if (t.prazo === D.HOJE) return "vence hoje"; return "no prazo"; };
@@ -107,5 +108,5 @@ function SeloCartao({ id }) {
   return B([a.length === 1 ? "1 tarefa" : a.length + " tarefas", atr ? "danger" : "neutral"]);
 }
 
-window.PcvTarefas = { AbaTarefas, TarefasPainel, SeloCartao, abertas, todas, criar: criarTarefa, concluir: concluirTarefa, reabrir: reabrirTarefa, passar: passarTarefa };
+window.PcvTarefas = { AbaTarefas, TarefasPainel, SeloCartao, abertas, todas, criar: criarTarefa, concluir: concluirTarefa, reabrir: reabrirTarefa, passar: passarTarefa, adiar: adiarTarefa };
 })();

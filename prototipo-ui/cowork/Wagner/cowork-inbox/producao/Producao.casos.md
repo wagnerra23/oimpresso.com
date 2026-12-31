@@ -53,6 +53,7 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 | UC-PCV-55 | Calendário único: etapas, instalações, tarefas, entregas, férias e feriados, por semana ou mês | Gestor · Balcão | Calendário | should | ✅ |
 | UC-PCV-56 | Vejo quem está com o quê, quem tem espaço e o trabalho marcado em férias | Gestor | Pessoas · Calendário | should | ✅ |
 | UC-PCV-57 | Tarefas de uma OS e tarefas avulsas na mesma lista | Gestor · Balcão | Tarefas · Ficha | should | ✅ |
+| UC-PCV-58 | Quem não coordena vê só o que é dele: Meu dia, as OS em que tem etapa, sem valor em dinheiro | Operador | Meu dia · Quadro · Calendário · Tarefas | must | ✅ |
 | UC-PCV-10 | A OS é um projeto: etapas, responsável, máquina, previsto × apontado | Gestor · Balcão | Ficha | must | ✅ |
 | UC-PCV-51 | Tarefas da OS com responsável e prazo, e as duas datas da OS | Gestor · Balcão | Ficha · Painel · Quadro | should | ✅ |
 | UC-PCV-11 | A arte aprovada fica travada e anda com a OS | Balcão · Operador | Ficha · Apontamento | must | ✅ |
@@ -158,6 +159,12 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 - **Aceite:** Quando crio uma tarefa · Então escolho se ela é de uma OS ou avulsa, com responsável opcional e prazo · E a de uma OS aparece também na ficha e no cartão do quadro · E a lista separa atrasadas, para hoje, próximas e concluídas · E concluir pode ser desfeito.
 - **No sistema:** hoje a tarefa (`essentials_to_dos`) não guarda a OS; falta esse vínculo. Empresa sem o módulo Produção segue com Tarefas e Calendário como estão.
 - **Teste:** a tarefa criada na ficha da OS aparece em Tarefas e no Calendário no dia do prazo; tarefa de outra empresa não aparece nem pelo endereço direto.
+
+### UC-PCV-58 · A visão do operador · `must` · ✅
+- **Aceite:** Dado Diego, da impressão, sem permissão de gestão · Quando abre a Produção · Então cai em "Meu dia", com as etapas dele na ordem da hora e a próxima destacada · E Quadro, Calendário e Tarefas mostram só o que é dele · E ele não move cartão, não passa trabalho a outra pessoa e não vê custo, sinal nem histórico com valores na ficha · E pode assumir uma tarefa sem responsável.
+- **Regra:** o servidor filtra; a tela não recebe o que a pessoa não pode ver. Esconder o botão não basta.
+- **Teste:** com o usuário do Diego, pedir a etapa da Paula e o custo da OS direto pela rota é recusado; a resposta das abas não traz outro responsável.
+- **No desenho:** a faixa "Ver como" troca o papel e não existe no sistema.
 
 ### UC-PCV-11 · Arte aprovada travada · `must` · ✅
 - **Aceite:** Dado a arte aprovada às 16:40 · Quando alguém troca o arquivo da arte · Então a OS volta para "aguardando aprovação" e um novo link é enviado · E o operador, no celular, abre sempre a versão aprovada.

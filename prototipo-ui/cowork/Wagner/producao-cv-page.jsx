@@ -75,16 +75,15 @@ function CartaoOs({ os, onAbrir, setorAtual, onMover, onPegar, arrastando }) {
     <div className={"pcv-card" + (atr === "atrasada" ? " is-late" : "") + (onPegar ? " is-movel" : "") + (arrastando ? " is-arr" : "")}
       onPointerDown={(e) => { if (!onPegar || e.button !== 0 || e.target.closest("[data-sem-arrastar]")) return; e.preventDefault(); onPegar(e, os.id); }}
       onClickCapture={(e) => { if (window.__pcvArrastou) { e.stopPropagation(); e.preventDefault(); window.__pcvArrastou = false; } }}>
-      <div className="pcv-card-h"><button className="pcv-card-open" onClick={() => onAbrir(os.id)} aria-label={`Abrir ${os.id} · ${os.titulo}`}><b className="mono">{os.id}</b></button>{B2(PRIO[os.prioridade])}
+      <div className="pcv-card-h"><button className="pcv-card-open" onClick={() => onAbrir(os.id)} aria-label={`Abrir ${os.id} · ${os.titulo}`}><b className="mono">{os.id}</b></button>{os.prioridade !== "normal" && B2(PRIO[os.prioridade])}
         {Kebab && onMover && <span data-sem-arrastar><Kebab label={"Mais ações de " + os.id} items={[{ id: "abrir", label: "Abrir a OS", onSelect: () => onAbrir(os.id) }, { separator: true }, ...D.SETORES.filter((s) => s.id !== setorAtual).map((s) => ({ id: s.id, label: "Mover para " + s.nome, onSelect: () => onMover(os.id, s.id) }))]} /></span>}
       </div>
       <button className="pcv-card-body" onClick={() => onAbrir(os.id)} tabIndex={-1} aria-hidden="true">
         <div className="pcv-card-t">{os.titulo}</div>
         <div className="pcv-card-c">{os.cliente}</div>
-        <div className="pcv-card-et"><span className="pcv-dot" style={{ "--c": D.setorDe(at.setor).cor }} />{at.nome}{at.maq ? " · " + D.maqDe(at.maq).nome : ""}</div>
+        <div className="pcv-card-et"><span className="pcv-dot" style={{ "--c": D.setorDe(at.setor).cor }} /><span>{at.nome}</span></div>
       </button>
       {Progress && <Progress value={pr} size={6} tone={atr === "atrasada" ? "danger" : "default"} label={"Progresso " + pr + "%"} />}
-      {(() => { const ev = D.eventosDe(os.id)[0]; return ev ? <div className="pcv-card-ev" title={ev.quando + " · " + ev.quem}><time className="mono">{ev.quando.slice(6)}</time> {ev.quem}: {ev.texto}</div> : null; })()}
       <div className="pcv-card-f">
         <span className={atr ? "pcv-late" : ""}>{atr ? atr : "entrega " + D.d2(os.prazo)}</span>
         {os.arte !== "aprovada" && B2(ARTE[os.arte])}
@@ -249,10 +248,10 @@ function Painel({ onAbrir, ir, filtrar }) {
 }
 
 // ── Quadro por setor ──
-function Quadro({ onAbrir, f, setF }) {
+function Quadro({ onAbrir, f, setF, eu }) {
   const D = P(); const { Segmented, Alert, Button } = DS();
   const eventos = useEventos();
-  const [verEv, setVerEv] = useState(true);
+  const [verEv, setVerEv] = useState(false); // fechado: os seis setores cabem na tela ([W] 2026-12-31)
   const [drag, setDrag] = useState(null);
   const dragRef = React.useRef(null);
   const pegar = (e, id) => {
@@ -270,7 +269,9 @@ function Quadro({ onAbrir, f, setF }) {
   const [mov, setMov] = useState({});
   const [aviso, setAviso] = useState(null);
   const setorDe = (o) => mov[o.id] || D.atual(o).setor;
-  const lista = D.OS.filter((o) => passa(D, o, f));
+  // O operador vê só as OS em que tem etapa, e não move cartão: quem move é o PCP.
+  const suas = eu ? D.OS.filter((o) => D.etapas(o).some((e) => e.resp === eu)) : D.OS;
+  const lista = suas.filter((o) => passa(D, o, eu ? { ...f, resp: "" } : f));
   const cols = agrupar === "setor" ? D.SETORES.map((s) => ({ id: s.id, nome: s.nome, cor: s.cor, itens: lista.filter((o) => setorDe(o) === s.id) }))
     : D.MAQUINAS.map((m) => ({ id: m.id, nome: m.nome, cor: D.setorDe(m.setor).cor, itens: lista.filter((o) => D.atual(o).maq === m.id) })).filter((c) => c.itens.length);
   // UC-PCV-07: mover à mão registra de onde para onde, e o apontamento que estava aberto na etapa de origem é fechado
@@ -286,11 +287,11 @@ function Quadro({ onAbrir, f, setF }) {
   };
   return (
     <div className="pcv-body">
-      <BarraFiltro f={f} setF={setF} />
+      {!eu && <BarraFiltro f={f} setF={setF} />}
       <div className="pcv-bar">
         {Segmented && <Segmented size="sm" value={agrupar} onChange={setAgrupar} options={[{ value: "setor", label: "Por setor" }, { value: "maquina", label: "Por máquina" }]} />}
-        <span className="pcv-help">{lista.length} de {D.OS.length} OS. A OS anda sozinha quando o operador fecha a etapa. Para mover à mão: arraste o cartão ou use o menu ⋮.</span>
-        {Button && <Button size="sm" onClick={() => setVerEv(!verEv)} aria-pressed={verEv}>{verEv ? "Esconder eventos" : "Eventos"}</Button>}
+        <span className="pcv-help">{eu ? "As " + lista.length + " OS em que você tem etapa. Elas andam sozinhas quando a etapa é concluída." : lista.length + " de " + D.OS.length + " OS. Elas andam sozinhas quando a etapa é concluída; para mover à mão, arraste o cartão."}</span>
+        {Button && !eu && <span className="pcv-dir"><Button size="sm" onClick={() => setVerEv(!verEv)} aria-pressed={verEv}>{verEv ? "Esconder eventos" : "Últimos eventos"}</Button></span>}
       </div>
       {aviso && Alert && <Alert tone="info" title="Etapa movida" onClose={() => setAviso(null)}>{aviso}</Alert>}
       <div className={"pcv-quadro" + (verEv ? " com-ev" : "")}>
@@ -298,7 +299,7 @@ function Quadro({ onAbrir, f, setF }) {
         {cols.map((c) => (
           <section key={c.id} data-col={c.id} className={"pcv-col" + (drag && drag.moveu ? (drag.over === c.id ? (setorDe(D.osDe(drag.id)) === c.id ? " is-origem" : " is-alvo") : "") : "")} role="listitem" aria-label={c.nome + ", " + c.itens.length + " OS"} style={{ "--c": c.cor }}>
             <header className="pcv-col-h"><span className="pcv-dot" />{c.nome}<b>{c.itens.length}</b></header>
-            <div className="pcv-col-b">{c.itens.length ? c.itens.map((o) => <CartaoOs key={o.id} os={o} onAbrir={onAbrir} setorAtual={setorDe(o)} onMover={agrupar === "setor" ? mover : null} onPegar={agrupar === "setor" ? pegar : null} arrastando={drag && drag.id === o.id && drag.moveu} />) : <p className="pcv-vazio">{f.q || f.so !== "todas" || f.resp ? "Nada com esse filtro." : "Nada aqui agora."}</p>}</div>
+            <div className="pcv-col-b">{c.itens.length ? c.itens.map((o) => <CartaoOs key={o.id} os={o} onAbrir={onAbrir} setorAtual={setorDe(o)} onMover={agrupar === "setor" && !eu ? mover : null} onPegar={agrupar === "setor" && !eu ? pegar : null} arrastando={drag && drag.id === o.id && drag.moveu} />) : <p className="pcv-vazio">{f.q || f.so !== "todas" || f.resp ? "Nada com esse filtro." : "Nada aqui agora."}</p>}</div>
           </section>
         ))}
       </div>
@@ -473,6 +474,7 @@ function ProducaoCvPage({ view = "painel", estado = "dados" }) {
   const D = P();
   const [vista, setVista] = useState(VISTAS.some((v) => v.key === view) ? view : "painel");
   const [aberta, setAberta] = useState(null);
+  const [eu, setEu] = useState(""); // só no desenho: "" = gestor; nome = operador (UC-PCV-58)
   const [quemTar, setQuemTar] = useState("");
   useEventos();
   const [f, setF] = useState({ q: "", so: "todas", resp: "" });
@@ -481,10 +483,11 @@ function ProducaoCvPage({ view = "painel", estado = "dados" }) {
   if (!D) return <div className="pcv-root"><p className="pcv-help" style={{ padding: 24 }}>Carregando a produção…</p></div>;
   const atrasadas = D.OS.filter((o) => D.atual(o).estado !== "pronto" && (D.atraso(o) === "atrasada" || D.atraso(o) === "vence hoje")).length;
   const corpoDados = vista === "painel" ? <Painel onAbrir={setAberta} ir={setVista} filtrar={filtrar} />
-    : vista === "quadro" ? <Quadro onAbrir={setAberta} f={f} setF={setF} />
-    : vista === "calendario" && T.Calendario ? <T.Calendario onAbrir={setAberta} />
-    : vista === "pessoas" && T.Pessoas ? <T.Pessoas onAbrir={setAberta} verTarefas={(p) => { setQuemTar(p); setVista("tarefas"); }} />
-    : vista === "tarefas" && T.Tarefas ? <T.Tarefas onAbrir={setAberta} quem={quemTar} setQuem={setQuemTar} />
+    : vista === "quadro" ? <Quadro onAbrir={setAberta} f={f} setF={setF} eu={eu} />
+    : vista === "calendario" && T.Calendario ? <T.Calendario onAbrir={setAberta} eu={eu} ir={setVista} />
+    : vista === "pessoas" && eu && T.MeuDia ? <T.MeuDia onAbrir={setAberta} eu={eu} ir={setVista} />
+    : vista === "pessoas" && T.Pessoas ? <T.Pessoas onAbrir={setAberta} ir={setVista} verTarefas={(p) => { setQuemTar(p); setVista("tarefas"); }} />
+    : vista === "tarefas" && T.Tarefas ? <T.Tarefas onAbrir={setAberta} eu={eu} quem={quemTar} setQuem={setQuemTar} />
     : vista === "linha" ? <Linha onAbrir={setAberta} f={f} setF={setF} />
     : vista === "custo" && O.Custo ? <O.Custo onAbrir={setAberta} />
     : vista === "roteiros" && O.Roteiros ? <O.Roteiros />
@@ -500,14 +503,17 @@ function ProducaoCvPage({ view = "painel", estado = "dados" }) {
     : corpoDados;
   return (
     <div className="pcv-root" data-screen-label={"Produção · " + (VISTAS.find((v) => v.key === vista) || {}).label}>
-      {PageHeader && <div className="pcv-ph"><PageHeader title="Produção" context="COMUNICAÇÃO VISUAL · OS COMO PROJETO"
-        stats={estado === "dados" ? [{ label: "em produção", value: D.emProducao().length }, { label: "atrasadas ou vencendo", value: atrasadas, tone: atrasadas ? "danger" : undefined }] : undefined}
-        actions={Button && <Button variant="primary" onClick={() => setNova(true)}><Ic name="plus" size={13} /> Nova OS do orçamento</Button>} /></div>}
+      <div className="pcv-ver" role="group" aria-label="Exemplo do desenho: ver como">
+        <span>Ver como:</span>{[["", "Gestor"], ["Diego", "Diego (operador)"]].map(([k, l]) => <button key={k} aria-pressed={eu === k} onClick={() => { setEu(k); setAberta(null); setVista(k ? "pessoas" : "quadro"); }}>{l}</button>)}
+      </div>
+      {PageHeader && <div className="pcv-ph"><PageHeader title="Produção"
+        stats={estado === "dados" && !eu ? [{ label: "em produção", value: D.emProducao().length }, { label: "atrasadas ou vencendo", value: atrasadas, tone: atrasadas ? "danger" : undefined }] : undefined}
+        actions={Button && !eu && <Button variant="primary" onClick={() => setNova(true)}><Ic name="plus" size={13} /> Nova OS do orçamento</Button>} /></div>}
       {TabBar && <div className="pcv-abas"><TabBar ariaLabel="Vistas da produção" active={vista} onChange={setVista} inset={24}
-        tabs={[...ABAS.map((a) => (a.key === "tarefas" && estado === "dados" && window.PcvTarefas ? { ...a, count: window.PcvTarefas.todas().filter((t) => !t.feita).length } : a)), ...MAIS.filter((m) => m.key === vista)]} />
-        {Kebab && <div className="pcv-mais"><Kebab label="Mais telas da produção" orientation="horizontal" items={MAIS.map((m) => ({ id: m.key, label: m.label, onSelect: () => setVista(m.key) }))} /></div>}</div>}
+        tabs={[...(eu ? [{ key: "pessoas", label: "Meu dia" }, ABAS[0], ABAS[1], ABAS[3]] : ABAS).map((a) => (a.key === "tarefas" && estado === "dados" && window.PcvTarefas ? { ...a, count: window.PcvTarefas.todas().filter((t) => !t.feita && (!eu || t.resp === eu)).length } : a)), ...MAIS.filter((m) => m.key === vista)]} />
+        {Kebab && <div className="pcv-mais"><Kebab label="Mais telas da produção" orientation="horizontal" items={MAIS.filter((m) => !eu || m.key === "apontamento").map((m) => ({ id: m.key, label: m.label, onSelect: () => setVista(m.key) }))} /></div>}</div>}
       {corpo}
-      {aberta && O.FichaOs && <O.FichaOs id={aberta} onClose={() => setAberta(null)} />}
+      {aberta && O.FichaOs && <O.FichaOs id={aberta} semValor={!!eu} onClose={() => setAberta(null)} />}
       {nova && O.NovaOs && D.ORCAMENTOS.length > 0 && <O.NovaOs onClose={() => setNova(false)} onCriada={(orc, etapas, rot) => { const nv = criar(orc, etapas, rot); setNova(false); setAviso(orc.id + " virou " + nv.id + " com " + etapas.length + " etapas. Ela já está no quadro, na coluna Arte e aprovação."); }} />}
       {aviso && <div className="pcv-toast" role="status">{aviso}<button className="pcv-link" onClick={() => setAviso(null)}>Fechar</button></div>}
     </div>
