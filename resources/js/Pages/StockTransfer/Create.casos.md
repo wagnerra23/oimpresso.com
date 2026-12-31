@@ -4,7 +4,7 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a transferência tira de uma filial e põe em outra; as duas pontas têm de ser da mesma empresa.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 last_run_ci: "2026-11-25, UC-TRCRT-08 (?origem= do painel do produto): os Pest rodam na lane PHP / Pest (Estoque · MySQL) deste PR; os UCs anteriores não mudam. Antes: 2026-11-24, UC-TRCRT-07 (produto vindo da lista de produtos): os casos Vitest passaram local; os Pest rodam na lane PHP / Pest (Estoque · MySQL) deste PR. Antes: 0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
