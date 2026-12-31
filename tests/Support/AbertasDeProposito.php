@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Modules\Forja\Http\Controllers\Desenvolvimento\LadoDoClienteController;
 use Modules\VozDoCliente\Http\Controllers\DecisaoController;
 use Modules\VozDoCliente\Http\Controllers\SinalController;
 
@@ -32,6 +33,7 @@ final class AbertasDeProposito
         SinalController::class.'@fechar' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => true, 'porque' => self::TODAS_AS_EMPRESAS],
         SinalController::class.'@reabrir' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => true, 'porque' => self::TODAS_AS_EMPRESAS],
         DecisaoController::class.'@decidir' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => false, 'porque' => 'Só o superadmin decide, e decide por todas as empresas (ADR 0507). Quem só tria não decide nem na própria.'],
+        LadoDoClienteController::class.'@lidas' => ['achado' => self::SEM_PERMISSAO, 'porque' => 'Ler as Novidades é de todo usuário logado da empresa com a função ligada (US-FORJA-030). Grava só que a própria pessoa leu.'],
     ];
 
     /**
