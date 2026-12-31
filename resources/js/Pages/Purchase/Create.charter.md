@@ -29,7 +29,7 @@ mwart_pattern_reuse:
 Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ ROTA LIVRE biz=4** (vestuário, 1280px, não-técnica): compra por grade tam×cor, 50+ modelos/entrega. Foco velocidade de entrada.
 
 ## Goals
-- Lançar compra manual rápida (filial, fornecedor, itens, totais).
+- Lançar compra manual rápida (loja, fornecedor, itens, totais).
 - Papel cadastrado em "Papel em kg" pode ser lançado pelo peso: a linha mostra as folhas e o servidor grava em folhas (regra `papel_em_kg`, US-ESTOQUE-040).
 - Cadastrar da própria busca o fornecedor que não existe, com a permissão `supplier.create` (UC-VLOJ-757).
 - **Modo grade (US-COM-005):** produto `variable` → matriz tam×cor → 1 POST único de N `purchase_lines` (1 célula = 1 `variation_id`).
