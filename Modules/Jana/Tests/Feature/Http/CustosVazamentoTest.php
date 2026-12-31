@@ -101,6 +101,26 @@ it('UC-JPERM-04 · o render inicial de /ia/unica não tem nenhuma chave de custo
     expect(array_values(preg_grep(CUSTOS_CHAVE_PROIBIDA, $chaves)))->toBe([]);
 })->group('tier0');
 
+it('UC-JPERM-04 · a resposta já dada chega à tela sem os tokens que ela gastou', function () {
+    // Com a conversa vazia o caso acima passa sem olhar mensagem nenhuma.
+    $this->get(route('jana.unica'))->assertStatus(200);
+    $conversa = DB::table('jana_conversas')->where('business_id', CUSTOS_BIZ)->where('user_id', auth()->id())
+        ->where('status', 'ativa')->orderByDesc('id')->value('id');
+    DB::table('jana_mensagens')->insert([
+        'conversa_id' => $conversa, 'role' => 'assistant', 'content' => 'resposta com custo',
+        'tokens_in' => 111, 'tokens_out' => 222, 'created_at' => now(),
+    ]);
+
+    $props = [];
+    $this->get(route('jana.unica', ['conversa' => $conversa]))->assertStatus(200)
+        ->assertInertia(function ($page) use (&$props) {
+            $props = $page->toArray()['props'];
+        });
+
+    expect(collect($props['mensagens'])->pluck('content')->all())->toContain('resposta com custo');
+    expect(array_values(preg_grep(CUSTOS_CHAVE_PROIBIDA, custosChaves($props))))->toBe([]);
+})->group('tier0');
+
 it('UC-JPERM-04 · as props DEFERIDAS (metas e módulos) também não carrega custo', function () {
     // O render inicial não traz props deferidas — o vazamento podia morar só nelas.
     // Partial reload com os headers que o cliente Inertia manda de fato (§5 2026-09-08).
