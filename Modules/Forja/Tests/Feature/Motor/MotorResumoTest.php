@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resumo;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Candidata;
 use Modules\Forja\Services\Motor\Coletores\OsAtrasadaBloqueio;
 use Modules\Forja\Services\Motor\ContextoDoCiclo;
@@ -360,6 +361,35 @@ it('UC-JUNICA-87 · [T0] cada objetivo diz quantas são para hoje, só da própr
     expect($objetivos['caixa']['total'])->toBe(3)
         ->and($objetivos['caixa']['hoje'])->toBe(2)
         ->and($objetivos['vendas']['hoje'])->toBe(0);
+});
+
+it('UC-MOTOR-545 · [T0] com a fila maior que a tela, tudo que é para hoje chega, só da própria empresa', function () {
+    foreach (range(1, 55) as $i) {
+        resumoMotorTarefa(98, "cliente:{$i}", "Pode esperar {$i}", 100.0 + $i, 500.0);
+    }
+    // Nota menor que a de todas as outras: só pela nota, ficavam fora das 50.
+    resumoMotorTarefa(98, 'cliente:101', 'Hoje B', 2.0, 100.0, ['aviso' => 'resumo']);
+    resumoMotorTarefa(98, 'cliente:102', 'Hoje A', 3.0, 100.0, ['aviso' => 'imediato']);
+    resumoMotorTarefa(98, 'cliente:103', 'Hoje já decidida', 9.0, 100.0, ['aviso' => 'resumo', 'status' => Tarefa::APROVADA]);
+    resumoMotorTarefa(98, 'cliente:104', 'Hoje do controle', 9.0, 100.0, ['aviso' => 'resumo', 'grupo' => Tarefa::GRUPO_CONTROLE]);
+    resumoMotorTarefa(98, 'pessoa:1', 'Recado pedido', 0.0, 0.0, ['acao_tipo' => MensagemAPessoaAcao::ACAO]);
+    resumoMotorTarefa(99, 'cliente:9', 'Hoje da outra empresa', 999.0, 100.0, ['aviso' => 'imediato']);
+
+    $painel = app(PainelDoDono::class);
+    $propostas = $painel->propostas(98);
+    $contadas = (int) collect($painel->objetivos(98))->sum('hoje');
+
+    expect($propostas)->toHaveCount(PainelDoDono::LIMITE_PROPOSTAS)
+        ->and($propostas->take(4)->pluck('titulo')->all())->toBe(['Recado pedido', 'Hoje A', 'Hoje B', 'Pode esperar 55'])
+        ->and($propostas->pluck('business_id')->unique()->values()->all())->toBe([98])
+        ->and($contadas)->toBe(2)
+        ->and($propostas->whereIn('aviso', ['imediato', 'resumo'])->count())->toBe($contadas);
+});
+
+it('UC-MOTOR-545 · a tela usa a lista do painel, sem consulta própria', function () {
+    $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
+    expect(preg_match('/public function dadosDaTela\(.*?\n    \}/s', $src, $m))->toBe(1);
+    expect($m[0])->toContain('$painel->propostas($businessId)')->not->toContain('Tarefa::PROPOSTA');
 });
 
 /** Vendas sintéticas (só o que o coletor de vendas lê). */
