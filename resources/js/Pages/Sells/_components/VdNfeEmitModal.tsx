@@ -75,7 +75,7 @@ interface ValidatedItem extends NfeEmitItem {
   cstValidation: ValidationResult;
 }
 
-interface Previa { xml: string | null; avisos: string[]; message?: string }
+interface Previa { xml: string | null; avisos: string[]; message?: string; acao?: Acao | null }
 
 export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -118,7 +118,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       });
       const json = await res.json();
-      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message });
+      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message, acao: json.acao ?? null });
     } catch {
       setPrevia({ xml: null, avisos: [], message: 'Não foi possível montar a prévia.' });
     }
@@ -294,7 +294,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
                 <div key={a} className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {a}</div>
               ))}
               {previa?.message && (
-                <div className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {previa.message}</div>
+                <div className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {previa.message} <AcaoDaRecusa acao={previa.acao} /></div>
               )}
               {previa?.xml && <pre className="vd-emit-xml">{previa.xml.replace(/></g, '>\n<')}</pre>}
             </div>

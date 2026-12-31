@@ -1391,7 +1391,7 @@ boleto, transferência ou cheque **Então** a NF-e e a NFC-e saem com 100,00 naq
 à vista e as outras duas são as duplicatas, cada uma com o seu vencimento.
 **E** recebimento desfeito volta a sair a prazo; multa e juros não entram; o desconto dado na baixa e o abatido por devolução saem com esse nome, sem
 virar dinheiro nem dívida; a perda segue a prazo.
-**E** a venda agrupada leva a sua parte do que entrou na parcela do grupo. O pagamento que está na venda e no Financeiro conta uma vez.
+**E** a venda agrupada leva a sua parte do que entrou na parcela do grupo; o desconto dado nela sai como desconto, e o acréscimo de um acordo não entra. O pagamento que está na venda e no Financeiro conta uma vez.
 **E** a cobrança paga pelo banco sai como boleto, Pix (17) ou cartão, e não como transferência.
 **E** a soma dos pagamentos é sempre o total da nota, e a baixa de outra empresa não entra. Nota já autorizada não muda.
 

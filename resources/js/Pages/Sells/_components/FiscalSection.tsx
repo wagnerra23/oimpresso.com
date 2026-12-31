@@ -58,6 +58,7 @@ interface Previa {
   xml: string | null;
   avisos: string[];
   message?: string;
+  acao?: Acao | null;
   resumo?: {
     teste?: boolean;
     cliente: string;
@@ -120,7 +121,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
         credentials: 'same-origin',
       });
       const json = await res.json();
-      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message, resumo: json.resumo ?? null });
+      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message, acao: json.acao ?? null, resumo: json.resumo ?? null });
     } catch {
       setPrevia({ xml: null, avisos: [], message: 'Não foi possível montar a prévia. Nada foi enviado.' });
     }
@@ -333,10 +334,10 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
             <p key={a} className="mt-2 text-warning-fg"><AlertTriangle size={11} className="inline mr-1" />{a}</p>
           ))}
           {previa?.message && (
-            <p className="mt-2 text-destructive-fg" role="alert"><AlertTriangle size={11} className="inline mr-1" />{previa.message}</p>
+            <p className="mt-2 text-destructive-fg" role="alert"><AlertTriangle size={11} className="inline mr-1" />{previa.message} <AcaoDaRecusa acao={previa.acao} /></p>
           )}
           <Inline gap={2} className="mt-3">
-            <Button size="sm" onClick={() => emitir(conferir)} disabled={emitting !== null || !previa?.xml}>
+            <Button size="sm" onClick={() => emitir(conferir)} disabled={emitting !== null || !previa?.xml || !!previa.message}>
               {emitting === conferir && <Loader2 size={13} className="mr-1.5 animate-spin" />}
               Confirmar e emitir
             </Button>

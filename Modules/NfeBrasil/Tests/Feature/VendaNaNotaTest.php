@@ -290,6 +290,39 @@ it('UC-FNFE-149 · vendas agrupadas: só agrupar segue a prazo; recebida a parce
         ->and(vnnPagos(vnnNota($b, '55')))->toBe(['01:10.00', '20:40.00']);
 });
 
+it('UC-FNFE-149 · vendas agrupadas recebidas com desconto: a nota diz o que entrou, e o desconto com o nome dele', function () {
+    $a = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $b = vnnVenda($this, 50.0, ['payment_status' => 'due'] + $this->comCpf);
+    $agrupar = fn () => app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+        ->agrupar($this->biz, [(int) vnnTitulo($this, $a)->id, (int) vnnTitulo($this, $b)->id], EstoqueFixture::userId($this->biz));
+    $diz = fn (Transaction $v) => array_map(fn ($p) => $p->tPag . ':' . $p->vPag . ($p->xPag ? ' ' . $p->xPag : ''), iterator_to_array(vnnNota($v, '55')->pag->detPag, false));
+
+    // 150,00 quitados com 135,00 no Pix e 15,00 de desconto.
+    $parcela = \Modules\Financeiro\Models\Titulo::findOrFail($agrupar()['titulo_id']);
+    $baixa = vnnRecebe($this, $parcela, 'pix', null, ['desconto' => 15.0]);
+    expect($diz($a))->toBe(['20:90.00', '99:10.00 Desconto concedido'])->and($diz($b))->toBe(['20:45.00', '99:5.00 Desconto concedido']);
+
+    // O desconto lançado como baixa própria, o caso do boleto pago em dia, dá na mesma.
+    DB::table('fin_titulo_baixas')->where('id', $baixa->id)->update(['valor_baixa' => 135, 'desconto' => 0]);
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->biz, 'titulo_id' => $parcela->id, 'valor_baixa' => 15, 'data_baixa' => now(), 'meio_pagamento' => 'desconto',
+        'idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'created_by' => EstoqueFixture::userId($this->biz)]);
+    expect($diz($a))->toBe(['20:90.00', '99:10.00 Desconto concedido'])->and($diz($b))->toBe(['20:45.00', '99:5.00 Desconto concedido']);
+});
+
+it('UC-FNFE-149 · acordo: com acréscimo a nota leva só a parte da venda, e com desconto diz o desconto', function (int $acrescimo, int $desconto, array $primeira, array $todas) {
+    $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);
+    $acordo = app(\Modules\Financeiro\Services\RenegociacaoDeTitulos::class)->renegociar($this->biz, [(int) vnnTitulo($this, $venda)->id], EstoqueFixture::userId($this->biz),
+        ['acrescimo' => $acrescimo, 'desconto' => $desconto, 'entrada' => 0, 'parcelas' => 2, 'primeiro' => now()->addDays(10)->toDateString(), 'conta_bancaria_id' => null, 'meio' => 'pix']);
+    [$p1, $p2] = \Modules\Financeiro\Models\Titulo::whereIn('id', $acordo['novas'])->orderBy('vencimento')->get()->all();
+    vnnRecebe($this, $p1, 'pix');
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe($primeira);
+    vnnRecebe($this, $p2, 'dinheiro');
+    expect(vnnPagos(vnnNota($venda, '55')))->toBe($todas);
+})->with([
+    'acréscimo de 10,00: duas de 55,00' => [1000, 0, ['20:50.00', '99:50.00'], ['20:50.00', '01:50.00']],
+    'desconto de 10,00: duas de 45,00' => [0, 1000, ['20:45.00', '99:10.00', '99:45.00'], ['20:45.00', '01:45.00', '99:10.00']],
+]);
+
 it('UC-FNFE-149 · parte abatida por devolução não é dinheiro nem dívida', function () {
     FuncoesDoFiscal::definir($this->biz, ['parcelas']);
     $venda = vnnVenda($this, 100.0, ['payment_status' => 'due'] + $this->comCpf);

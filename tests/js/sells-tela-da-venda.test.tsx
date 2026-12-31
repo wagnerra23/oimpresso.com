@@ -192,10 +192,21 @@ describe('UC-VSHOW-46 · na gaveta, a nota só sai depois da prévia', () => {
     await waitFor(() => expect(screen.queryByRole('group', { name: `Conferir a ${nome}` })).toBeNull());
   });
 
-  it('prévia recusada: diz o motivo, não deixa emitir, e Cancelar fecha sem enviar', async () => {
-    const chamadas = abrir({ xml: null, avisos: [], message: 'Falta o NCM do produto.' }, 422);
+  it('nota montada, mas sem certificado: mostra a prévia e o botão que resolve, e não deixa emitir', async () => {
+    const chamadas = abrir({ xml: '<x/>', avisos: [], resumo, message: 'Envie o certificado A1.', acao: { label: 'Enviar o certificado', url: '/fiscal/config?tab=cert' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Emitir NFe' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Falta o NCM do produto.');
+    expect(await screen.findByRole('link', { name: 'Enviar o certificado' })).toBeTruthy();
+    expect(texto()).toContain('Cliente de Teste');
+    expect((screen.getByRole('button', { name: 'Confirmar e emitir' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(chamadas).toEqual(['previa modelo=55']);
+  });
+
+  it('prévia recusada: diz o motivo com o botão que resolve, não deixa emitir, e Cancelar fecha sem enviar', async () => {
+    const chamadas = abrir({ xml: null, avisos: [], message: 'Empresa sem NCM padrão.', acao: { label: 'Escolher NCM padrão', url: '/nfe-brasil/tributacao/config#ncm_default' } }, 422);
+    fireEvent.click(await screen.findByRole('button', { name: 'Emitir NFe' }));
+    const recusa = await screen.findByRole('alert');
+    expect(recusa.textContent).toBe('Empresa sem NCM padrão. Escolher NCM padrão');
+    expect(within(recusa).getByRole('link', { name: 'Escolher NCM padrão' }).getAttribute('href')).toBe('/nfe-brasil/tributacao/config#ncm_default');
     expect((screen.getByRole('button', { name: 'Confirmar e emitir' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('alert')).toBeNull();

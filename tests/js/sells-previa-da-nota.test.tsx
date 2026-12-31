@@ -33,10 +33,11 @@ describe('UC-VSHOW-41 · prévia da NF-e', () => {
   });
 
   it('UC-VSHOW-41 com erro na montagem diz o motivo e não deixa transmitir', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => resposta({ xml: null, avisos: [], message: 'Falta o município do emitente.' }, 422)));
+    vi.stubGlobal('fetch', vi.fn(async () => resposta({ xml: null, avisos: [], message: 'Falta o município do emitente.', acao: { label: 'Abrir os dados da empresa', url: '/fiscal/config' } }, 422)));
     render(<VdNfeEmitModal open venda={daVenda} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: /Avançar/ }));
-    await screen.findByText('Falta o município do emitente.');
+    await screen.findByText(/Falta o município do emitente\./);
+    expect(screen.getByRole('link', { name: 'Abrir os dados da empresa' }).getAttribute('href')).toBe('/fiscal/config');
     expect((screen.getByRole('button', { name: /Transmitir/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

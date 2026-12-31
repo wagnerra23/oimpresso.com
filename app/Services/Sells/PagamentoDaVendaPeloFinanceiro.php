@@ -608,9 +608,10 @@ final class PagamentoDaVendaPeloFinanceiro
     /**
      * Baixas dos títulos, em centavos, já com o sinal certo: o troco lançado como pagamento de volta (`is_return`) sai
      * da conta, como no núcleo. A baixa dele já nasceu positiva (antes da US-FIN-096) e hoje nasce negativa, daí o ABS.
+     * `desconto` é a parte do valor de que se abriu mão na baixa: está no `valor`, que quita o título, mas ninguém pagou.
      *
      * @param  list<int>  $titulos
-     * @return list<array{titulo: int, meio: string, valor: int}>
+     * @return list<array{titulo: int, meio: string, valor: int, desconto: int}>
      */
     private function baixasDosTitulos(int $businessId, array $titulos): array
     {
@@ -620,8 +621,9 @@ final class PagamentoDaVendaPeloFinanceiro
             ->where(fn ($q) => $q->whereNull('b.transaction_payment_id')->orWhereNotNull('tp.id'))
             // O imposto retido do fornecedor quita a parte dele: a empresa paga à Receita, e a compra não fica devendo.
             ->groupBy('b.titulo_id', 'b.transaction_payment_id', 'tp.is_return', 'meio')
-            ->selectRaw('b.titulo_id, '.self::MEIO.' AS meio, IF(tp.is_return = 1, -ABS(SUM(b.valor_baixa)), SUM(b.valor_baixa)) AS soma')
-            ->get()->map(fn ($r) => ['titulo' => (int) $r->titulo_id, 'meio' => (string) $r->meio, 'valor' => self::centavos($r->soma)])->all());
+            ->orderByRaw('MIN(b.id)') // na ordem em que o dinheiro entrou
+            ->selectRaw('b.titulo_id, '.self::MEIO.' AS meio, IF(tp.is_return = 1, -ABS(SUM(b.valor_baixa)), SUM(b.valor_baixa)) AS soma, SUM(b.desconto) AS abatido')
+            ->get()->map(fn ($r) => ['titulo' => (int) $r->titulo_id, 'meio' => (string) $r->meio, 'valor' => self::centavos($r->soma), 'desconto' => self::centavos($r->abatido)])->all());
     }
 
     /**
@@ -636,7 +638,7 @@ final class PagamentoDaVendaPeloFinanceiro
      *
      * `meios` é o `dinheiro` separado por meio de pagamento, na proporção do que entrou na parcela.
      *
-     * @return array<int, array{no_grupo: int, coberto: int, dinheiro: int, por_devolucao: int, meios: array<string, int>}>
+     * @return array<int, array{no_grupo: int, coberto: int, dinheiro: int, por_devolucao: int, meios: array<string, int>, so_desconto: int}>
      */
     private function pelosGrupos(int $businessId, array $titulos, int $nivel = 0): array
     {
@@ -663,12 +665,15 @@ final class PagamentoDaVendaPeloFinanceiro
                 $partes[$tipo] = [
                     'coberto' => self::repartir($lados[$tipo], $ehMaior ? min($receber, $pagar) + $naParcela['coberto'] : $maior, $maior),
                     'dinheiro' => self::repartir($lados[$tipo], $ehMaior ? $naParcela['dinheiro'] : 0, $maior),
+                    'so_desconto' => self::repartir($lados[$tipo], $ehMaior ? $naParcela['so_desconto'] : 0, $maior),
                     'por_devolucao' => self::repartir($lados[$tipo], $ehMaior ? min($doOutroLado, $receber, $pagar) : $doOutroLado, $maior),
                 ];
             }
             foreach ($doGrupo as $i) {
                 $meios = $saida[(int) $i->titulo_id]['meios'] ?? [];
-                foreach (self::porMeio($naParcela['meios'], $partes[$i->tipo]['dinheiro'][(int) $i->id]) as $meio => $v) {
+                // Acordo com acréscimo recebe mais do que a conta vale: a nota leva só a parte da conta.
+                $daConta = min($partes[$i->tipo]['dinheiro'][(int) $i->id], $partes[$i->tipo]['coberto'][(int) $i->id]);
+                foreach (self::porMeio($naParcela['meios'], $daConta) as $meio => $v) {
                     $meios[$meio] = ($meios[$meio] ?? 0) + $v;
                 }
                 $saida[(int) $i->titulo_id] = [
@@ -677,6 +682,7 @@ final class PagamentoDaVendaPeloFinanceiro
                     'dinheiro' => $partes[$i->tipo]['dinheiro'][(int) $i->id] + ($saida[(int) $i->titulo_id]['dinheiro'] ?? 0),
                     'por_devolucao' => $partes[$i->tipo]['por_devolucao'][(int) $i->id] + ($saida[(int) $i->titulo_id]['por_devolucao'] ?? 0),
                     'meios' => $meios,
+                    'so_desconto' => $partes[$i->tipo]['so_desconto'][(int) $i->id] + ($saida[(int) $i->titulo_id]['so_desconto'] ?? 0),
                 ];
             }
         }
@@ -733,13 +739,14 @@ final class PagamentoDaVendaPeloFinanceiro
      * `:p2`, entrada `:e`) tem várias, e o total delas muda com o acréscimo e o desconto: o coberto é a proporção do que se
      * trocou (`$trocado`), e só fecha com todas pagas (UC-VLOJ-610).
      *
-     * `meios` é o mesmo dinheiro separado por meio de pagamento.
+     * `meios` é o mesmo dinheiro separado por meio de pagamento, com o desconto dado na baixa à parte, na chave `desconto`.
+     * `so_desconto` é o quitado por uma baixa só de desconto, que não está no dinheiro.
      *
-     * @return array{coberto: int, dinheiro: int, meios: array<string, int>}
+     * @return array{coberto: int, dinheiro: int, meios: array<string, int>, so_desconto: int}
      */
     private function recebidoNoGrupo(int $businessId, int $grupo, mixed $parcela, int $trocado, int $nivel): array
     {
-        $soma = ['coberto' => 0, 'dinheiro' => 0, 'meios' => []];
+        $soma = ['coberto' => 0, 'dinheiro' => 0, 'meios' => [], 'so_desconto' => 0];
         $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->whereNull('deleted_at')->where('status', '!=', 'cancelado')
             ->where('origem_chave', 'like', self::CHAVE_DO_GRUPO.$grupo.':%')->pluck('valor_total', 'id');
         $varias = $titulos->isNotEmpty();
@@ -766,12 +773,17 @@ final class PagamentoDaVendaPeloFinanceiro
             $soma['coberto'] += in_array($b['meio'], self::MEIOS_SEM_DINHEIRO, true) ? 0 : $b['valor'];
             if (! in_array($b['meio'], self::MEIOS_SEM_ENTRADA, true)) {
                 $soma['dinheiro'] += $b['valor'];
-                $soma['meios'][$b['meio']] = ($soma['meios'][$b['meio']] ?? 0) + $b['valor'];
+                $desconto = min(max(0, $b['valor']), max(0, $b['desconto']));
+                $soma['meios'][$b['meio']] = ($soma['meios'][$b['meio']] ?? 0) + $b['valor'] - $desconto;
+                $soma['meios']['desconto'] = ($soma['meios']['desconto'] ?? 0) + $desconto;
+            } elseif ($b['meio'] === 'desconto') {
+                $soma['so_desconto'] += $b['valor'];
             }
         }
         foreach ($this->pelosGrupos($businessId, $ids, $nivel) as $g) {
             $soma['coberto'] += $g['coberto'];
             $soma['dinheiro'] += $g['dinheiro'];
+            $soma['so_desconto'] += $g['so_desconto'];
             foreach ($g['meios'] as $meio => $v) {
                 $soma['meios'][$meio] = ($soma['meios'][$meio] ?? 0) + $v;
             }
@@ -963,10 +975,13 @@ final class PagamentoDaVendaPeloFinanceiro
             }
         }
         foreach ($this->pelosGrupos($businessId, $titulos) as $g) {
-            foreach ($g['meios'] as $meio => $v) {
+            foreach (array_diff_key($g['meios'], ['desconto' => 0]) as $meio => $v) {
                 $saida['recebido'][] = ['meio' => (string) $meio, 'valor' => $v, 'pelo_banco' => false];
             }
-            $semDinheiro['compensacao'] += max(0, $g['coberto'] - array_sum($g['meios']));
+            $resto = max(0, $g['coberto'] - array_sum($g['meios']));
+            $soDesconto = min($resto, max(0, $g['so_desconto']));
+            $semDinheiro['desconto'] += ($g['meios']['desconto'] ?? 0) + $soDesconto;
+            $semDinheiro['compensacao'] += $resto - $soDesconto;
         }
         $semDinheiro['compensacao'] += max(0, $this->partesRecebidas($businessId, [$transactionId])[$transactionId]['devolvido'] ?? 0);
         $saida['sem_dinheiro'] = array_filter($semDinheiro);

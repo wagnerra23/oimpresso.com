@@ -365,6 +365,23 @@ class NfeService
     }
 
     /**
+     * O certificado que assinaria a nota desta venda, o da loja emissora ou o da empresa (UC-VSHOW-46). A prévia não assina, então
+     * sozinha não vê que ele falta. Só lê: nada é enviado.
+     *
+     * @throws RuntimeException pelo mesmo motivo da emissão, ou com a data em que venceu
+     */
+    public function exigirCertificadoDaVenda(Transaction $tx, string $modelo = '55'): void
+    {
+        $businessId = (int) $tx->business_id;
+        $business = DB::table('business')->where('id', $businessId)->first();
+        $loja = $business === null ? null : $this->resolverEmitente($business, $tx->location_id ? (int) $tx->location_id : null, $modelo)['location_id'];
+        $ate = $this->certificadoService->carregarParaSefaz($businessId, $loja === null ? null : (int) $loja)['valido_ate'] ?? null;
+        if ($ate instanceof \DateTimeInterface && $ate->format('Y-m-d') < now()->toDateString()) {
+            throw new RuntimeException('Certificado expirado em ' . $ate->format('d/m/Y') . '.');
+        }
+    }
+
+    /**
      * Os dados da nota da venda, na forma que `emitir()` recebe. Parâmetros de {@see self::emitirParaTransaction()}.
      *
      * @param array<string,mixed>|null $destinatarioExterno

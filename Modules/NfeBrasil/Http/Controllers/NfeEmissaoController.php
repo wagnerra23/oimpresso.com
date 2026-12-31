@@ -109,13 +109,7 @@ class NfeEmissaoController extends Controller
             }
         }
 
-        // Onda 5 das naturezas (RUNBOOK-tributacao §Naturezas): a natureza do lançamento só vale com a
-        // flag da empresa ligada. Desligada, o campo é ignorado e a emissão segue como antes.
-        $operacaoId = $request->integer('operacao_id') ?: null;
-        if ($operacaoId !== null && ! app(\App\Services\FeatureFlagService::class)
-            ->isOn(\Modules\NfeBrasil\Http\Controllers\NaturezaOperacaoController::FLAG, ['business_id' => $businessId])) {
-            $operacaoId = null;
-        }
+        $operacaoId = $this->naturezaEscolhida($request, $businessId);
 
         try {
             VendaNaoFechadaException::exigirFechada($transaction);
@@ -127,29 +121,8 @@ class NfeEmissaoController extends Controller
             }
 
             $emissao = $this->nfeService->emitirParaTransaction($transaction, $modelo, $separada, operacaoId: $operacaoId);
-        } catch (\Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException $e) {
-            // Onda 5: natureza que não serve para esta emissão — recusa explicada, não falha do servidor.
-            return response()->json(['error' => 'natureza_invalida', 'message' => $e->getMessage()], 422);
-        } catch (VendaNaoFechadaException $e) {
-            return response()->json(['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage(), 'acao' => OndeResolver::venda($tx)], 422);
-        } catch (NcmPadraoAusenteException $e) {
-            // R-NFE-022: bloqueio de configuração, não falha do servidor. Devolve a saída de 1 clique.
-            return response()->json([
-                'error'   => NcmPadraoAusenteException::ERRO,
-                'message' => $e->getMessage(),
-                'acao'    => $e->acao(),
-            ], 422);
         } catch (\Throwable $e) {
-            Log::error('[NfeEmissao] emitirManual falhou', [
-                'transaction_id' => $tx,
-                'business_id'    => $businessId,
-                'modelo'         => $modelo,
-                'erro'           => $e->getMessage(),
-            ]);
-            // UC-VSHOW-45: a pessoa lê o que falta e recebe o botão que resolve; o texto técnico fica no log e no chamado.
-            $recusa = RecusaDaNota::doSistema($e, $transaction);
-
-            return response()->json($recusa, $recusa['error'] === 'emissao_falhou' ? 500 : 422);
+            return $this->recusa($e, $transaction, $modelo, 'emitirManual');
         }
 
         return response()->json([
@@ -276,23 +249,74 @@ class NfeEmissaoController extends Controller
         ]);
     }
 
+    /**
+     * Onda 5 das naturezas (RUNBOOK-tributacao §Naturezas): a natureza do lançamento só vale com a flag da empresa ligada.
+     * Desligada, o campo é ignorado e a emissão segue como antes.
+     */
+    private function naturezaEscolhida(Request $request, int $businessId): ?int
+    {
+        $id = $request->integer('operacao_id') ?: null;
+
+        return $id !== null && app(\App\Services\FeatureFlagService::class)
+            ->isOn(\Modules\NfeBrasil\Http\Controllers\NaturezaOperacaoController::FLAG, ['business_id' => $businessId]) ? $id : null;
+    }
+
+    /**
+     * Por que a nota não sai, com o botão que resolve (UC-VSHOW-45). A mesma resposta para quem emite e para quem só vê a
+     * prévia (UC-VSHOW-46): o texto técnico fica no log e no chamado.
+     *
+     * @param array<string,mixed> $junto o que mais a resposta leva
+     */
+    private function recusa(\Throwable $e, Transaction $venda, string $modelo, string $onde, array $junto = []): JsonResponse
+    {
+        // Onda 5: natureza que não serve para esta emissão — recusa explicada, não falha do servidor.
+        if ($e instanceof \Modules\NfeBrasil\Exceptions\NaturezaDoLancamentoInvalidaException) {
+            return response()->json($junto + ['error' => 'natureza_invalida', 'message' => $e->getMessage()], 422);
+        }
+        if ($e instanceof VendaNaoFechadaException) {
+            return response()->json($junto + ['error' => VendaNaoFechadaException::ERRO, 'message' => $e->getMessage(), 'acao' => OndeResolver::venda((int) $venda->id)], 422);
+        }
+        // R-NFE-022: bloqueio de configuração, não falha do servidor. Devolve a saída de 1 clique.
+        if ($e instanceof NcmPadraoAusenteException) {
+            return response()->json($junto + ['error' => NcmPadraoAusenteException::ERRO, 'message' => $e->getMessage(), 'acao' => $e->acao()], 422);
+        }
+        $recusa = RecusaDaNota::doSistema($e, $venda);
+        // Olhar a prévia de uma venda incompleta é uso normal; erro no log é o que impediu uma emissão ou o que ninguém previu.
+        Log::log($onde === 'previa' && $recusa['error'] !== 'emissao_falhou' ? 'info' : 'error', "[NfeEmissao] {$onde} falhou", [
+            'transaction_id' => $venda->id,
+            'business_id'    => $venda->business_id,
+            'modelo'         => $modelo,
+            'erro'           => $e->getMessage(),
+        ]);
+
+        return response()->json($junto + $recusa, $recusa['error'] === 'emissao_falhou' ? 500 : 422);
+    }
+
     /** GET /nfe-brasil/api/transactions/{tx}/previa?operacao_id= — o XML que a venda geraria e o que conferir antes. Só lê. */
     public function previa(Request $request, NfeService $nfe, int $tx): JsonResponse
     {
         $businessId = (int) $request->session()->get('business.id', 0);
-        $venda = Transaction::where('business_id', $businessId)->find($tx);
+        $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->find($tx);
         if (! $venda) {
             return response()->json(['error' => 'transaction_not_found'], 404);
         }
         $modelo = $request->query('modelo') === '65' ? '65' : '55';
         $avisos = AvisosAntesDeEmitir::de($venda, $modelo);
         try {
-            $xml = $nfe->previaDaTransaction($venda, $modelo, $modelo === '55' ? ($request->integer('operacao_id') ?: null) : null);
-        } catch (\RuntimeException $e) {
-            return response()->json(['xml' => null, 'avisos' => $avisos, 'message' => $e->getMessage()], 422);
+            $xml = $nfe->previaDaTransaction($venda, $modelo, $modelo === '55' ? $this->naturezaEscolhida($request, $businessId) : null);
+        } catch (\Throwable $e) {
+            return $this->recusa($e, $venda, $modelo, 'previa', ['xml' => null, 'avisos' => $avisos]);
         }
 
-        return response()->json(['xml' => $xml, 'avisos' => $avisos, 'resumo' => ResumoDaPrevia::de($xml, $venda->contact?->name)]);
+        $previa = ['xml' => $xml, 'avisos' => $avisos, 'resumo' => ResumoDaPrevia::de($xml, $venda->contact?->name)];
+        // A nota se monta sem certificado, mas não sai: a prévia continua à vista e já traz o botão que resolve.
+        try {
+            $nfe->exigirCertificadoDaVenda($venda, $modelo);
+        } catch (\Throwable $e) {
+            return $this->recusa($e, $venda, $modelo, 'previa', $previa)->setStatusCode(200);
+        }
+
+        return response()->json($previa);
     }
 
     /**
