@@ -7,6 +7,8 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+> ℹ️ **2026-12-30 (UC-JUNICA-93).** A lista passa para o lado da conversa, com divisa. O UC-JUNICA-24 foi reescrito no que isso mudou: no computador, Esc não fecha mais a lista.
+
 > ℹ️ **2026-12-30 (UC-JUNICA-89 e 90).** O histórico vira a lista de assuntos por dia, com estado em cada linha. UC-JUNICA-21, 55 e 69 reescritos no que a forma nova mudou (o protótipo vem primeiro na forma), com os testes deles.
 
 > ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entram o UC-JUNICA-95 e o UC-JUNICA-96 (dados da lista de assuntos, sem mudar a forma da tela). Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
@@ -214,9 +216,9 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnic
 **Aceite:** Abrir Tarefas, Ajustes, Metas ou um registro leva o foco ao título do painel (no computador, ao abrir um registro,
 o foco vai à aba à vista na barra de cima, que é o que se vê). Esc fecha o painel, também com o foco na aba, e devolve
 o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não tira o foco de onde ele está. O mesmo
-vale para as conversas: abrir leva o foco à busca, e Esc fecha e devolve o foco ao botão. As conversas abrem por cima da
-conversa nos dois tamanhos e, enquanto estão abertas, a conversa sai do Tab e do leitor de tela; na tela estreita o
-mesmo vale para o painel.
+vale para as conversas: abrir leva o foco à busca. No computador a lista fica ao lado da conversa, que segue no Tab, e só
+fecha pelo botão ou por Alt+Shift+C (UC-JUNICA-93). Na tela estreita a lista e o painel abrem por cima: Esc fecha e
+devolve o foco ao botão, e a conversa sai do Tab e do leitor de tela enquanto isso.
 
 ## UC-JUNICA-25 — A faixa avisa quando a IA não está respondendo
 Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
@@ -1195,6 +1197,14 @@ dizer que havia algo para hoje ([W] 2026-12-30: "número conta as tarefas aberta
 **Limite conhecido:** a bolinha segue o que o motor marcou para hoje, não o que a pessoa já abriu; "não lida" de verdade
 depende de guardar o que foi aberto, que entra com a lista de assuntos. O item Jana do menu segue só com o número.
 
+## UC-JUNICA-98 — A frase do estado não contradiz o número de Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Sem nada andando, a frase ao lado do nome da Jana diz "Esperando você" quando há decisão em aberto e "Nada esperando
+você" quando não há · E com tarefa andando segue "Trabalhando em N tarefas" · E em pausa segue "Em pausa".
+
+**Regressão que defende:** a barra dizia "Sem tarefas agora" ao lado do botão "Tarefas 142" ([W] 2026-12-31).
+
 ## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
 
@@ -1262,11 +1272,38 @@ Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-90 …`, 
 **Aceite:** A linha tem o ícone do módulo, o título inteiro (o que não cabe some em degradê, sem reticências), a
 importância e o estado, com cor e forma, e o mesmo em texto para leitor de tela. Tocar numa decisão abre a conversa do
 assunto dela com ela à frente; sem assunto, na conversa de hoje. Adiada, concluída e aviso abrem Tarefas; tarefa com
-arquivo abre o arquivo. A busca acha também decisão e tarefa pelo título, sem ligar para acento. As arquivadas ficam a
-um toque, em "Ver arquivadas". Quem não é o dono vê só as conversas dele. Fonte: protótipo
+arquivo abre o arquivo. A busca acha também decisão e tarefa pelo título, sem ligar para acento. As arquivadas
+ficam no filtro (UC-JUNICA-91). Quem não é o dono vê só as conversas dele. Fonte: protótipo
 `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`).
 
 **Regressão que defende:** título cortado, sem dar para saber qual cliente é, e tocar na decisão sem ela aparecer.
+
+## UC-JUNICA-91 — Filtrar a lista por estado e por módulo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-91 …`)
+
+**Aceite:** O funil fica dentro da busca e abre um menu com os sete estados, que serve de legenda, e os módulos presentes
+na lista, cada um com a contagem. Escolhe-se um estado e um módulo, e os dois se somam. Com filtro, o botão e o campo
+dizem qual é, e "Mostrar tudo" limpa. As conversas arquivadas só aparecem no filtro Arquivadas. O filtro continua ao
+fechar e reabrir a lista. O módulo que deixou de existir na lista não filtra mais nada.
+
+**Regressão que defende:** a lista filtrada parecer vazia sem dizer por quê, e as arquivadas ficarem sem caminho.
+
+## UC-JUNICA-92 — Pedir uma conferência
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, o `UC-JUNICA-92 …`)
+
+**Aceite:** No +, "Pedir uma conferência" abre um campo (até 80 letras) e entrega o pedido à conversa, que é por onde a
+tarefa da Jana nasce (UC-JUNICA-44). Pedido vazio não vai. Só o dono pede, e só com a Jana respondendo.
+
+## UC-JUNICA-93 — A lista fica ao lado da conversa, na largura que a pessoa quer
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-93 …`, e `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`)
+
+**Aceite:** No computador a lista abre ao lado da conversa, com 248 px, e continua aberta depois de escolher uma linha e
+na próxima visita. A divisa arrasta de 200 a 480 px e também anda pelo teclado (setas, Home e End); duplo clique volta a
+248 px, e a largura fica guardada no navegador. A lista cede antes de apertar a conversa. Com o painel aberto e sem lugar
+para os três, ela passa por cima, até 320 px. No celular ela cobre a conversa, nasce fechada, e escolher uma linha
+mostra a conversa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`, `#sp`).
+
+**Regressão que defende:** a lista fechar a cada escolha, ou apertar a conversa até não dar para ler.
 
 ## UC-JUNICA-88 — Configuração da Jana fica em Ajustes, não na faixa do alto
 Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-38`)

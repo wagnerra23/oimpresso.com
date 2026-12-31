@@ -59,7 +59,7 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  * três botões (aprovar, parquear, recusar com motivo). ADR 0496, 0497 e 0498.
  *
  * No topo, o resumo da manhã do dia (montado por regra às 06:00); abrir a tela pelo
- * dono marca o resumo como lido. As propostas vêm numa lista só, por nota, e a tela
+ * dono marca o resumo como lido. As propostas vêm numa lista só, as de hoje antes e depois por nota, e a tela
  * filtra por objetivo com as contagens de `objetivos`.
  *
  * Tier 0 (ADR 0093): a empresa é SEMPRE `session('user.business_id')`, e toda
@@ -124,16 +124,8 @@ class MotorController extends Controller
         $envioLigado = $chave->ligado($businessId);
         $estadoDoCartao = app(EstadoDoCartao::class);
 
-        $propostas = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('status', Tarefa::PROPOSTA)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
-            // Recado e orçamento pedidos pelo dono não têm nota (não são aposta do motor): vêm primeiro, para ele achar.
-            ->orderByRaw('CASE WHEN acao_tipo IN (?, ?) THEN 0 ELSE 1 END', [MensagemAPessoaAcao::ACAO, OrcamentoPelaConversaAcao::ACAO])
-            ->orderByDesc('pontuacao')
-            ->orderBy('id')
-            ->limit(50)
-            ->get();
+        $painel = app(PainelDoDono::class);
+        $propostas = $painel->propostas($businessId);
         // UC-JUNICA-86: com quem está cada uma (o dono segue vendo tudo; a Jana separa o que é da equipe).
         $comQuem = app(ResponsaveisDoMotor::class)->comQuemEsta($businessId, $propostas, now());
         $propostas = $propostas
@@ -166,7 +158,6 @@ class MotorController extends Controller
         $tratadoMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_TRATADO)->where('contou_para_peso', true);
         $controleMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_CONTROLE);
 
-        $painel = app(PainelDoDono::class);
         $user = $request->user();
         $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
 

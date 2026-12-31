@@ -156,11 +156,23 @@ describe('tela única da Jana', () => {
     expect(screen.getByRole('link', { name: 'O que a Jana lembra' })).toBeTruthy();
   });
 
+  it('UC-JUNICA-98: a frase do estado não contradiz o número de Tarefas', () => {
+    const frase = () => document.querySelector('[data-contract="unica-estado"]')?.textContent;
+    montar(dono);
+    expect(frase()).toBe('Esperando você');
+    cleanup();
+    montar({ ...dono, objetivos: [{ ...dono.objetivos[0], total: 0, hoje: 0 }] });
+    expect(frase()).toBe('Nada esperando você');
+    cleanup();
+    montar({ ...dono, emPausa: true });
+    expect(frase()).toBe('Em pausa');
+  });
+
   it('UC-JUNICA-08: estreito, a frase do estado sai da barra, mas a pausa continua à vista', () => {
     largura = 375;
     window.innerWidth = 375;
     montar(dono);
-    expect(screen.queryByText('Sem tarefas agora')).toBeNull();
+    expect(document.querySelector('[data-contract="unica-estado"]')).toBeNull();
     expect(screen.queryByRole('separator')).toBeNull();
     // Um ícone só, com a contagem: Conversas, Tarefas e Ajustes ficam dentro dele.
     expect(screen.getByRole('button', { name: 'Abrir, 3 em aberto, 3 para hoje' })).toBeTruthy();
@@ -984,7 +996,7 @@ describe('tela única da Jana', () => {
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tarefas, 3 em aberto, 3 para hoje' }));
     });
 
-    it('Conversas: abrir leva o foco à busca; Esc fecha e devolve o foco ao botão', async () => {
+    it('Conversas: abrir leva o foco à busca; só o botão fecha, e o foco volta a ele', async () => {
       montar(dono);
       const botao = screen.getByRole('button', { name: 'Conversas' });
       botao.focus();
@@ -992,13 +1004,21 @@ describe('tela única da Jana', () => {
       const busca = screen.getByRole('searchbox', { name: 'Buscar conversas' });
       await waitFor(() => expect(document.activeElement).toBe(busca));
       fireEvent.keyDown(busca, { key: 'Escape' });
+      expect(document.querySelector('[data-contract="unica-historico"]')).toBeTruthy();
+      fireEvent.click(botao);
       expect(document.querySelector('[data-contract="unica-historico"]')).toBeNull();
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Conversas' }));
     });
 
-    it('largo, as conversas abrem por cima e a conversa sai do Tab até fecharem', async () => {
+    it('largo, a conversa segue em uso ao lado da lista; estreito, a lista cobre a conversa e Esc fecha', async () => {
       montar(dono);
       fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeNull();
+      cleanup();
+      largura = 375;
+      window.innerWidth = 375;
+      montar(dono);
+      fireEvent.keyDown(document.body, { code: 'KeyC', altKey: true, shiftKey: true });
       expect(screen.getByTestId('chat-da-jana').closest('[inert]')).not.toBeNull();
       fireEvent.keyDown(await screen.findByRole('searchbox', { name: 'Buscar conversas' }), { key: 'Escape' });
       expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeNull();

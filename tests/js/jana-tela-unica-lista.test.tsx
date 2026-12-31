@@ -1,4 +1,4 @@
-/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 e 90). */
+/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 a 93). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -10,12 +10,18 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode }) => <div>{fimDaConversa?.(0, { vez: 0, ids: [] })}</div>,
+  JanaAssistantUiChat: ({ fimDaConversa, pedidoDeFora }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode; pedidoDeFora?: { texto: string } | null }) => (
+    <div>
+      {fimDaConversa?.(0, { vez: 0, ids: [] })}
+      {pedidoDeFora && <p data-testid="pedido">{pedidoDeFora.texto}</p>}
+    </div>
+  ),
 }));
 
 import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
 import { rotuloDoDia, estadoDaDecisao, estadoDoTrabalho, guardarAberta, lerAbertas, linhasDaLista, porDia } from '@/Pages/Jana/_components/unica/linhasDaLista';
+import { larguraQueCabe } from '@/Pages/Jana/_components/unica/useLarguraDaLista';
 import { guardarVista } from '@/Pages/Jana/_components/unica/terminadas';
 
 const AGORA = new Date(2026, 11, 30, 15, 0).getTime();
@@ -36,12 +42,16 @@ const conv = (id: string, p: object = {}) =>
 const dono = (p: object = {}) => ({ propostas: [], decididas: [], trabalhos: [], avisos: [], ...p }) as never;
 const fontes = (p: object = {}) => ({ dono: null, assuntos: [], recentes: [], abertas: new Set<string>(), vistas: [], ...p }) as never;
 
+// O espaço que a tela mede: o jsdom não tem layout.
+let espaco = 1200;
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   window.sessionStorage.clear();
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 1200);
+  espaco = 1200;
+  window.innerWidth = 1440;
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => espaco);
 });
 afterEach(() => {
   cleanup();
@@ -164,8 +174,7 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     abrirLista(comoDono);
     fireEvent.click(linha('d:2'));
     expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '24' }, expect.anything());
-    expect(document.querySelector('[data-contract="unica-historico"]')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    // A lista continua ao lado: só o botão fecha.
     expect(linha('d:2').querySelector('[data-estado="esperando"]')).toBeTruthy();
     expect(linha('d:1').querySelector('[data-estado="nova"]')).toBeTruthy();
   });
@@ -195,14 +204,63 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     expect(screen.getByText('Nada encontrado.')).toBeTruthy();
   });
 
-  it('UC-JUNICA-90: as arquivadas ficam à parte, a um toque', () => {
+  const linhas = () => Array.from(document.querySelectorAll('[data-linha]')).map((n) => n.getAttribute('data-linha'));
+  const filtrar = (nome: RegExp) => {
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Filtrar/ }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitemradio', { name: nome }));
+  };
+
+  it('UC-JUNICA-91: o filtro mostra os sete estados e os módulos presentes, com a contagem', () => {
+    abrirLista(comoDono);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Filtrar' }), { key: 'Enter' });
+    const grupo = (name: string) => Array.from(screen.getByRole('group', { name }).querySelectorAll('[role="menuitemradio"]')).map((n) => n.textContent?.replace(/\s+/g, ' ').trim());
+    expect(grupo('Estado')).toEqual(['Nova 2', 'Esperando você 0', 'A Jana está trabalhando 0', 'Pronta para conferir 0', 'Adiada 0', 'Concluída 2', 'Travada 0', 'Arquivadas 1']);
+    expect(grupo('Módulo')).toEqual(['Cobrança 2', 'Conversas 2']);
+    expect(screen.queryByRole('menuitem', { name: /Mostrar tudo/ })).toBeNull();
+  });
+
+  it('UC-JUNICA-91: estado e módulo se somam, a busca diz onde procura, e Mostrar tudo limpa', () => {
+    abrirLista(comoDono);
+    filtrar(/^Nova/);
+    expect(linhas()).toEqual(['d:1', 'd:2']);
+    filtrar(/^Conversas/);
+    expect(linhas()).toEqual([]);
+    expect(screen.getByText('Nada encontrado.')).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Buscar em Nova · Conversas' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Filtrar: Nova · Conversas' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitem', { name: /Mostrar tudo/ }));
+    expect(linhas()).toHaveLength(4);
+  });
+
+  it('UC-JUNICA-91: as arquivadas só aparecem no filtro delas, e o filtro continua ao reabrir a lista', () => {
     abrirLista({ ehDono: false });
-    expect(linha('c:3')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver arquivadas' }));
-    expect(linha('c:3')).toBeTruthy();
-    expect(linha('c:1')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar aos assuntos' }));
-    expect(linha('c:1')).toBeTruthy();
+    expect(linhas()).toEqual(['c:1', 'c:2']);
+    filtrar(/^Arquivadas/);
+    expect(linhas()).toEqual(['c:3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    expect(linhas()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    expect(linhas()).toEqual(['c:3']);
+  });
+
+  it('UC-JUNICA-92: Pedir uma conferência leva o pedido para a conversa; só o dono pede', () => {
+    abrirLista(comoDono);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pedir uma conferência' }));
+    const campo = screen.getByRole('textbox', { name: 'O que a Jana deve conferir?' }) as HTMLInputElement;
+    expect(campo.maxLength).toBe(80);
+    fireEvent.submit(campo.closest('form')!);
+    expect(screen.queryByTestId('pedido')).toBeNull();
+    fireEvent.change(campo, { target: { value: ' notas de dezembro ' } });
+    fireEvent.submit(campo.closest('form')!);
+    expect(screen.getByTestId('pedido').textContent).toBe('Confira para mim e traga os dados: notas de dezembro');
+    expect(router.post).not.toHaveBeenCalled();
+    cleanup();
+    window.localStorage.clear();
+
+    abrirLista({ ehDono: false });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    expect(screen.queryByRole('menuitem', { name: 'Pedir uma conferência' })).toBeNull();
   });
 
   it('UC-JUNICA-90: só o título que não cabe termina em degradê', () => {
@@ -212,5 +270,77 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     abrirLista({ ehDono: false });
     expect(linha('c:2').querySelector('[data-titulo]')!.hasAttribute('data-corta')).toBe(true);
     expect(linha('c:1').querySelector('[data-titulo]')!.hasAttribute('data-corta')).toBe(false);
+  });
+
+  const caixa = () => document.querySelector('[data-contract="unica-historico"]') as HTMLElement | null;
+  const divisor = () => screen.queryByRole('separator', { name: 'Largura da lista' });
+
+  it('UC-JUNICA-93: a largura vai de 200 a 480 px e não aperta a conversa nem o painel', () => {
+    expect([100, 248, 900].map((px) => larguraQueCabe(px, 1400, false))).toEqual([200, 248, 480]);
+    expect(larguraQueCabe(480, 800, false)).toBe(380);
+    expect(larguraQueCabe(480, 1000, true)).toBe(340);
+    expect(larguraQueCabe(480, 600, false)).toBe(200);
+  });
+
+  it('UC-JUNICA-93: a lista abre ao lado com 248 px; setas, Home, End e duplo clique mudam, e fica guardado', () => {
+    abrirLista({ ehDono: false });
+    expect(caixa()!.style.width).toBe('248px');
+    const tecla = (key: string) => {
+      fireEvent.keyDown(divisor()!, { key });
+      return caixa()!.style.width;
+    };
+    expect(['ArrowRight', 'ArrowLeft', 'End', 'Home'].map(tecla)).toEqual(['264px', '248px', '480px', '200px']);
+    expect(divisor()!.getAttribute('aria-valuenow')).toBe('200');
+    fireEvent.doubleClick(divisor()!);
+    expect(caixa()!.style.width).toBe('248px');
+    tecla('End');
+    cleanup();
+    // Reabre como a pessoa deixou: aberta e na mesma largura, sem tirar o foco de onde ele está.
+    render(<TelaUnica {...(base as never)} ehDono={false} />);
+    expect(caixa()!.style.width).toBe('480px');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('UC-JUNICA-93: arrastar segue o ponteiro só enquanto puxa', () => {
+    abrirLista({ ehDono: false });
+    fireEvent.pointerMove(divisor()!, { clientX: 400 });
+    expect(caixa()!.style.width).toBe('248px');
+    fireEvent.pointerDown(divisor()!, { button: 0, pointerId: 1 });
+    fireEvent(divisor()!, new MouseEvent('pointermove', { bubbles: true, clientX: 320 }));
+    expect(caixa()!.style.width).toBe('320px');
+    fireEvent.lostPointerCapture(divisor()!);
+    fireEvent(divisor()!, new MouseEvent('pointermove', { bubbles: true, clientX: 420 }));
+    expect(caixa()!.style.width).toBe('320px');
+  });
+
+  it('UC-JUNICA-93: com o painel, a lista passa por cima só quando não cabem os três', () => {
+    espaco = 900;
+    abrirLista(comoDono);
+    expect(caixa()!.dataset.porCima).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    expect(caixa()!.dataset.porCima).toBe('true');
+    expect(divisor()).toBeNull();
+    cleanup();
+    window.localStorage.clear();
+    espaco = 1200;
+    abrirLista(comoDono);
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    expect(caixa()!.dataset.porCima).toBeUndefined();
+    expect(divisor()).toBeTruthy();
+  });
+
+  it('UC-JUNICA-93: no celular a lista cobre a conversa, nasce fechada, e escolher uma linha mostra a conversa', () => {
+    window.localStorage.setItem('oimpresso.jana.lista.aberta', '1');
+    espaco = 375;
+    window.innerWidth = 375;
+    render(<TelaUnica {...(base as never)} ehDono={false} />);
+    expect(caixa()).toBeNull();
+    fireEvent.keyDown(document.body, { code: 'KeyC', altKey: true, shiftKey: true });
+    expect(caixa()!.dataset.porCima).toBe('true');
+    fireEvent.click(linha('c:2'));
+    expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '2' }, expect.anything());
+    expect(caixa()).toBeNull();
+    // Fechar no celular não muda o que ficou guardado para a tela larga.
+    expect(window.localStorage.getItem('oimpresso.jana.lista.aberta')).toBe('1');
   });
 });
