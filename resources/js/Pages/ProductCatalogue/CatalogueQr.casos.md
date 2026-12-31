@@ -5,7 +5,7 @@ irmaos: CatalogueQr.charter.md (lei) · CatalogueQr.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o QR publica preço de um local sem login; QR apontando pro negócio errado ou aberto a quem não vê produto é vazamento.
 owner: wagner
-last_run: "2026-11-12"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Catálogo QR

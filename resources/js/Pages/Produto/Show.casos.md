@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — consultar a ficha não pode mostrar MENOS (nem a quem não devia) do que a tela velha (Blade + Delphi) já mostrava.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-31"
 last_run_ci: "PR de 2026-12-22 (saldo e preços no topo, aba no endereço): local, produto-ficha.test.tsx com 7 casos verdes; o Pest novo espera a lane Estoque · MySQL. Antes: PR de 2026-11-12 (link Locais de armazenagem na ficha, UC-PSHOW-08): local, os 2 testes da ficha no produto-locais-armazenagem-acesso passaram; o resto da ficha não mudou; lane PHP / Pest (Estoque · MySQL), job 131372610661 (head 21e1cb2): 668 passed, 0 falhas (3408 assertions), com os casos do UC-PSHOW-08 em ProdutoArmazenagemPermissaoTest verdes. Antes: 0 UC executado — trio nasce agora (agent sdd-from-source, ADR 0351). UC-PSHOW-01/02/03/06 têm Pest failing-first (ProdutoShowContratoTest, lane Estoque · MySQL); 04/05/07 são stub test.fixme. Veredito ⬜/🔶 honesto até a lane publicar."
 ---
 
