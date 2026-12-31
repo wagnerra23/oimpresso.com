@@ -177,3 +177,36 @@ it('as funções são por empresa e o comando liga, mostra e desliga', function 
     expect($r->ligados($this->f->biz))->toBe(['controle']);
     $this->artisan('oficinaauto:recursos', ['empresa' => $this->f->biz, '--ligar' => ['inventada']])->assertFailed();
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    $this->f->ligar('controle');
+    [$os] = $this->f->osOrcada('pronto_retirada');
+    $titulo = DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $this->f->venda($os)->id);
+    (clone $titulo)->update(['vencimento' => now()->subDays(10)->toDateString()]);
+    $avisos = fn () => array_column($this->getJson('/oficina-auto/avisos-da-abertura?contact_id='.$this->f->cliente)->assertOk()->json('avisos'), 'tipo');
+    expect($avisos())->toBe(['divida']);
+    $u = Tests\Support\PessoaLimitada::limitar($this->f->usuario(['oficinaauto.service_order.view', 'oficinaauto.valores.view']), $tipo);
+    $this->f->como($u);
+    expect($avisos())->toBe([]);
+    // A OS aberta por outra pessoa é recebida por quem está no balcão, na loja dela.
+    $u->givePermissionTo(collect(['sell.payments', 'direct_sell.view'])->map(fn ($p) => Spatie\Permission\Models\Permission::findOrCreate($p, 'web')));
+    $venda = (int) $this->f->venda($os)->id;
+    $loja = $this->f->venda($os)->location_id;
+    $receber = function () use ($u, $venda): float {
+        $this->f->como(App\User::findOrFail($u->id));
+        $this->post('/payments', ['transaction_id' => $venda, 'amount' => '10,00', 'method' => 'cash', 'paid_on' => now()->format('d/m/Y H:i')]);
+
+        return (float) DB::table('transaction_payments')->where('transaction_id', $venda)->sum('amount');
+    };
+    DB::table('transactions')->where('id', $venda)->update(['location_id' => $this->f->loc]);
+    expect($receber())->toBe($tipo === 'loja' ? 0.0 : 10.0);
+    if ($tipo === 'loja') {
+        DB::table('transactions')->where('id', $venda)->update(['location_id' => $u->permitted_locations($this->f->biz)[0]]);
+        expect($receber())->toBe(10.0);
+    }
+    DB::table('transactions')->where('id', $venda)->update(['location_id' => $loja]);
+    (clone $titulo)->update(['created_by' => $u->id]);
+    // Pela loja, a conta de venda é de quem tem a loja da venda.
+    $tipo === 'loja' && DB::table('transactions')->where('id', $this->f->venda($os)->id)->update(['location_id' => $u->permitted_locations($this->f->biz)[0]]);
+    expect($avisos())->toBe(['divida']);
+})->with(Tests\Support\PessoaLimitada::TIPOS);

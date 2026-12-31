@@ -11,7 +11,7 @@ use DomainException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lê e confere os campos dos controles de /suprimentos. Produto, fornecedor e filial só passam se forem desta empresa, e a
+ * Lê e confere os campos dos controles de /suprimentos. Produto, fornecedor, cliente e filial só passam se forem desta empresa, e a
  * filial, se a pessoa puder usar: cada assunto recebe o dado já limpo e não repete a conferência.
  *
  * Um campo é ['rotulo' => …, 'tipo' => …, 'livre' => true (pode ficar vazio), 'opcoes' => [valor => texto], 'inicial' => …,
@@ -79,7 +79,7 @@ final class Formulario
             'texto', 'area' => mb_strlen($t = trim((string) $v)) <= ($f['tipo'] === 'texto' ? 191 : 5000) ? $t : $erro('é longo demais'),
             // A tela manda número puro (21.375); vírgula aqui seria outro formato, e adivinhar grava o valor errado.
             'numero', 'dinheiro' => is_numeric($v) && is_finite((float) $v) && (float) $v >= ($f['minimo'] ?? 0) && (float) $v < 1e12
-                ? round((float) $v, 4) : $erro('precisa ser um número a partir de '.($f['minimo'] ?? 0)),
+                ? round((float) $v, 4) : $erro('precisa ser um número a partir de '.Listas::br($f['minimo'] ?? 0)),
             'data' => ($d = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $v)) && $d->format('Y-m-d') === (string) $v ? (string) $v : $erro(),
             'hora' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $v) === 1 ? (string) $v : $erro(),
             'sim' => filter_var($v, FILTER_VALIDATE_BOOLEAN),
@@ -87,6 +87,8 @@ final class Formulario
             'produto' => DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('p.business_id', $c->empresa)
                 ->whereNull('v.deleted_at')->where('v.id', (int) $v)->exists() ? (int) $v : $erro('não é desta empresa'),
             'fornecedor' => Contact::where('business_id', $c->empresa)->whereIn('type', ['supplier', 'both'])->where('id', (int) $v)->exists()
+                ? (int) $v : $erro('não é desta empresa'),
+            'cliente' => Contact::where('business_id', $c->empresa)->whereIn('type', ['customer', 'both'])->where('id', (int) $v)->exists()
                 ? (int) $v : $erro('não é desta empresa'),
             'local' => $this->filial($c, (int) $v, (bool) ($f['qualquer_filial'] ?? false)) ? (int) $v : $erro('não é uma filial que você pode usar'),
             default => $erro(),

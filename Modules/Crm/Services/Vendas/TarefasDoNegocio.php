@@ -59,6 +59,17 @@ final class TarefasDoNegocio
         });
     }
 
+    /**
+     * Negócio ganho ou perdido: o que o sistema marcou para a venda não fica cobrando ninguém. O que a pessoa
+     * marcou à mão continua, porque ligar de novo em seis meses pode ser de propósito.
+     */
+    public static function encerrar(int $businessId, int $dealId, bool $ganho): void
+    {
+        DB::table('crm_negocio_tarefas')->where('business_id', $businessId)->where('deal_id', $dealId)->whereNull('feita_em')
+            ->when($ganho, fn ($q) => $q->where('regra', 'primeiro_retorno'), fn ($q) => $q->whereNotNull('regra'))
+            ->update(['feita_em' => now(), 'feita_por' => null, 'resultado' => $ganho ? 'Encerrada: negócio ganho' : 'Encerrada: negócio perdido', 'updated_at' => now()]);
+    }
+
     public function remarcar(int $businessId, int $dealId, int $id, Carbon $venceEm, int $userId): void
     {
         $t = DB::table('crm_negocio_tarefas')->where('business_id', $businessId)->where('deal_id', $dealId)->where('id', $id)->whereNull('feita_em')->first();

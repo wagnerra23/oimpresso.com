@@ -105,7 +105,7 @@ beforeEach(function () {
     };
 });
 
-const ATD_TUDO = ['whatsapp.access', 'whatsapp.send', 'whatsapp.view-all-phones', 'whatsapp.settings.manage'];
+const ATD_TUDO = ['whatsapp.access', 'whatsapp.send', 'whatsapp.assign', 'whatsapp.view-all-phones', 'whatsapp.settings.manage'];
 
 it('UC-CXU-30 · conversa comprida abre nas mensagens mais novas', function () {
     ($this->entrar)(ATD_TUDO);
@@ -476,6 +476,9 @@ it('UC-CXU-50 · mensagem agendada sai na hora, uma vez, e avisa quem agendou se
 });
 
 it('UC-CXU-52 · os números contam por atendimento e nunca os da outra empresa', function () {
+    // Relógio parado: cada `now()` abaixo é uma leitura; quando o segundo virava entre duas delas,
+    // os 10 minutos saíam com 601 s e o teste falhava por acaso (visto no CI em 2026-12-30).
+    $this->travelTo(now()->startOfSecond());
     $base = ['aberto_em' => now()->subHours(3), 'fila' => 'fiscal', 'created_at' => now(), 'updated_at' => now()];
     $c = ($this->conversa)();
     DB::table('whatsapp_atendimentos')->insert([
@@ -490,6 +493,53 @@ it('UC-CXU-52 · os números contam por atendimento e nunca os da outra empresa'
     expect($r['abertos'])->toBe(2)->and($r['resolvidos'])->toBe(1)->and($r['sem_resposta'])->toBe(1)->and($r['primeira_resposta_s'])->toBe(600)
         ->and($r['resolver_s'])->toBe(3600)->and($r['prazo_cumprido_pct'])->toBe(50.0)
         ->and($n->por($this->biz->id, 'fila', now()->subDay(), now())[0]['abertos'])->toBe(2);
+});
+
+it('UC-CXU-98 · mensagem de antes da abertura, que chegou atrasada, não conta como resposta nem para o prazo', function () {
+    ($this->ligar)('prazos');
+    ($this->fila)('comercial', ['sla_minutes' => 60]);
+    $c = ($this->conversa)();
+    $registro = app(\Modules\Whatsapp\Services\Atendimento\RegistroDeAtendimento::class);
+    $abriu = \Illuminate\Support\Carbon::parse('2027-02-01 09:33:50', 'America/Sao_Paulo');
+    $registro->clienteEscreveu($this->biz->id, $c, $abriu);
+    $prazo = ($this->atendimento)($c)->responder_ate;
+
+    $registro->equipeRespondeu($this->biz->id, $c, null, $abriu->copy()->subSeconds(407));
+    $a = ($this->atendimento)($c);
+    expect($prazo)->not->toBeNull()->and($a->primeira_resposta_em)->toBeNull()->and($a->responder_ate)->toBe($prazo)->and($a->cumpriu_prazo)->toBeNull();
+
+    $registro->equipeRespondeu($this->biz->id, $c, null, $abriu->copy()->addMinutes(5)); // a resposta de verdade
+    $a = ($this->atendimento)($c);
+    expect($a->primeira_resposta_em)->toBe('2027-02-01 09:38:50')->and($a->responder_ate)->toBeNull()->and((int) $a->cumpriu_prazo)->toBe(1);
+});
+
+it('UC-CXU-98 · abertura e resposta usam o relógio da empresa, venha a hora em que fuso vier', function () {
+    DB::table('business')->where('id', $this->biz->id)->update(['time_zone' => 'America/Manaus']);
+    $c = ($this->conversa)();
+    $registro = app()->make(\Modules\Whatsapp\Services\Atendimento\RegistroDeAtendimento::class);
+
+    $registro->clienteEscreveu($this->biz->id, $c, \Illuminate\Support\Carbon::parse('2027-02-01 10:00', 'America/Sao_Paulo'));
+    $registro->equipeRespondeu($this->biz->id, $c, null, \Illuminate\Support\Carbon::parse('2027-02-01 09:05', 'America/Manaus'));
+
+    expect(($this->atendimento)($c)->aberto_em)->toBe('2027-02-01 09:00:00')
+        ->and(($this->atendimento)($c)->primeira_resposta_em)->toBe('2027-02-01 09:05:00');
+});
+
+it('UC-CXU-98 · registro antigo com resposta antes da abertura fica fora do tempo de resposta', function () {
+    $this->travelTo(now()->startOfSecond());
+    $c = ($this->conversa)();
+    $abriu = now()->subHours(3);
+    // Os tempos vistos em produção em 2026-12-30: a média saía -288 s e a tela mostrava "-5 min".
+    foreach ([315, 2201, -407, 43, -3966, 88, null] as $s) {
+        DB::table('whatsapp_atendimentos')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'fila' => 'fiscal', 'aberto_em' => $abriu,
+            'primeira_resposta_em' => $s === null ? null : $abriu->copy()->addSeconds($s), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $n = app(\Modules\Whatsapp\Services\Atendimento\NumerosDoAtendimento::class);
+    $linha = $n->por($this->biz->id, 'fila', now()->subDay(), now())[0];
+
+    // (315 + 2201 + 43 + 88) / 4 = 661,75 · mediana de 43, 88, 315, 2201 = 201,5
+    expect($linha['abertos'])->toBe(7)->and($linha['resposta_s'])->toBe(661)
+        ->and($n->resumo($this->biz->id, now()->subDay(), now())['primeira_resposta_s'])->toBe(202);
 });
 
 
@@ -634,6 +684,19 @@ it('UC-CXU-60 · passar de nível leva o motivo e só vai para quem enxerga o ca
     expect($nota->body)->toContain('Precisa do banco')->and((int) ($this->ler)($c)->assigned_user_id)->toBe((int) $especialista->id)->and((int) ($this->atendimento)($c)->nivel)->toBe(2)
         ->and(($this->saidas)($c))->toHaveCount(1); // só a nota: nada foi ao cliente
     Http::assertNothingSent();
+});
+
+it('UC-CXU-60 · sem permissão de atribuir, passa de nível deixando na fila, mas não escolhe quem recebe', function () {
+    $especialista = ($this->entrar)(['whatsapp.access'], $this->suporte->id);
+    ($this->entrar)(['whatsapp.access', 'whatsapp.send'], $this->suporte->id);
+    $c = ($this->conversa)();
+    ($this->clienteEscreve)(($this->ler)($c)->customer_external_id, 'banco corrompido');
+
+    $this->postJson(route('atendimento.conversa.nivel', $c), ['nivel' => 2, 'motivo' => 'Precisa do banco', 'responsavel_id' => $especialista->id])->assertForbidden();
+    expect((int) ($this->atendimento)($c)->nivel)->toBe(1)->and(($this->ler)($c)->assigned_user_id)->toBeNull();
+
+    $this->postJson(route('atendimento.conversa.nivel', $c), ['nivel' => 2, 'motivo' => 'Precisa do banco'])->assertOk();
+    expect((int) ($this->atendimento)($c)->nivel)->toBe(2)->and(($this->ler)($c)->assigned_user_id)->toBeNull();
 });
 
 it('UC-CXU-61 · cartão e senha aparecem escondidos, e número de pedido não', function () {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services\Rascunho;
 
 use App\Contracts\Fiscal\RascunhosDeNota;
+use App\Domain\Produto\CodigoDeBarras;
 use App\Support\BR\Cnpj;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -150,7 +151,7 @@ final class MontadorDeRascunho
         $pedidos = (array) ($r->pedido['itens'] ?? []);
         $pecas = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
             ->where('p.business_id', $biz)->whereIn('v.id', array_column($pedidos, 'variation_id'))
-            ->get(['v.id', 'v.name as grade', 'v.sub_sku', 'p.name', 'p.type', 'p.sku', 'p.ncm', 'p.cest', 'p.origem_mercadoria', 'u.short_name'])->keyBy('id');
+            ->get(['v.id', 'v.name as grade', 'v.sub_sku', 'v.ean', 'p.name', 'p.type', 'p.sku', 'p.ncm', 'p.cest', 'p.origem_mercadoria', 'u.short_name'])->keyBy('id');
         $dets = $itens = [];
         $prod = $base = $icms = 0;
         $padrao = [];
@@ -189,7 +190,7 @@ final class MontadorDeRascunho
             }
             $dets[] = [
                 'cprod' => substr((string) ($p->sub_sku ?: $p->sku ?: $i['product_id']), 0, 60), 'xprod' => mb_substr($nome, 0, 120), 'ncm' => $ncm, 'cest' => $cest,
-                'gtin' => GtinCest::gtin($p->sub_sku), 'cfop' => $cfop, 'ucm' => substr((string) ($p->short_name ?: 'UN'), 0, 6), 'qcom' => $qtd, 'vuncom' => $unit,
+                'gtin' => CodigoDeBarras::daVariacao($p->ean, $p->sub_sku), 'cfop' => $cfop, 'ucm' => substr((string) ($p->short_name ?: 'UN'), 0, 6), 'qcom' => $qtd, 'vuncom' => $unit,
                 'vprod' => $cent / 100, 'utrib' => substr((string) ($p->short_name ?: 'UN'), 0, 6), 'qtrib' => $qtd, 'vuntrib' => $unit, 'dec_vun' => 10, 'ind_tot' => 1,
                 'icms' => ['cst_csosn' => $crt === 3 ? ($r->tipo === RascunhosDeNota::TRANSFERENCIA ? '90' : '50') : '400', 'orig' => $origem,
                     'vbc' => $vbc / 100, 'picms' => $pct, 'vicms' => $vicms / 100],

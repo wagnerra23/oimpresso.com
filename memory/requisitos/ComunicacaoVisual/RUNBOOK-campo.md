@@ -7,7 +7,7 @@ module: ComunicacaoVisual
 page: /comunicacao-visual/visitas
 component: resources/js/Pages/ComunicacaoVisual/Visitas.tsx
 status: rascunho
-updated_at: 2026-12-24
+updated_at: 2026-12-30
 version: 0.1
 owner: W
 ---
@@ -22,9 +22,15 @@ owner: W
 ## 1. Ligar e desligar
 
 Chaves `visitas`, `equipe_de_rua`, `extras_no_local` e `treinamentos`, em Materiais ou pelo comando
-`comunicacao-visual:funcoes`. Desligada, a rota responde 404 e nada muda no que já existia. **Antes de ligar
-`equipe_de_rua`** numa empresa, veja se as OS dela chegam às etapas Entrega ou Instalação: com a função ligada, OS
-fora dessas etapas não registra chegada nem conclui.
+`comunicacao-visual:funcoes`. Desde 2026-12-30 as quatro vêm ligadas em quem tem o pacote e nunca escolheu
+(US-COMVIS-089). Desligada, a rota responde 404 e nada muda no que já existia. **Com `equipe_de_rua` ligada**, a OS
+fora das etapas Entrega ou Instalação não registra chegada nem conclui a instalação, inclusive a agendada antes de a
+função ligar: na gráfica cujas OS não chegam a essas etapas, desligue a função em Materiais. "Material gasto" no
+celular do instalador tira do estoque de verdade, mesmo com `baixa_estoque` desligada.
+
+Desligar `extras_no_local` vale também para o link que já foi enviado: a página `/extra-cv/{token}` responde 404 para
+abrir e para responder, e nada é gravado (UC-CVRUA-35). O que o cliente já aceitou continua na venda da OS. Ligando de
+novo dentro das 48 horas, o mesmo link volta a valer; depois disso, gere outro no pedido.
 
 ## 2. Quem pode
 

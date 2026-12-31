@@ -70,6 +70,10 @@ on:
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'tests/js/shell-reclamar-ou-sugerir.test.tsx'
+      - 'tests/js/shell-sino.test.tsx'
+      - 'tests/js/tempo-real.test.tsx'
+      - 'resources/js/Lib/tempo-real.ts'
+      - 'resources/js/Components/shared/Sino.tsx'
       - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'resources/js/Pages/VozDoCliente/_components/**'
@@ -113,6 +117,10 @@ on:
       - 'tests/js/voz-chamados-titulo.test.tsx'
       - 'tests/js/voz-caixa-fila.test.tsx'
       - 'tests/js/shell-reclamar-ou-sugerir.test.tsx'
+      - 'tests/js/shell-sino.test.tsx'
+      - 'tests/js/tempo-real.test.tsx'
+      - 'resources/js/Lib/tempo-real.ts'
+      - 'resources/js/Components/shared/Sino.tsx'
       - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
       - 'resources/js/Pages/VozDoCliente/Caixa.tsx'
       - 'resources/js/Pages/VozDoCliente/_components/**'
@@ -180,10 +188,13 @@ jobs:
             tests/js/sidebar-saude-equipe-clinica.test.tsx \
             tests/js/sidebar-jana-decisoes.test.tsx \
             tests/js/sidebar-anel-uso.test.tsx \
+            tests/js/sidebar-configuracoes-sistema.test.tsx \
             tests/js/shell-navegacao.test.tsx \
             tests/js/voz-chamados-titulo.test.tsx \
             tests/js/voz-caixa-fila.test.tsx \
             tests/js/shell-reclamar-ou-sugerir.test.tsx \
+            tests/js/shell-sino.test.tsx \
+            tests/js/tempo-real.test.tsx \
             tests/js/forja-um-topo-so.test.tsx \
             --reporter=default \
             --reporter=junit \

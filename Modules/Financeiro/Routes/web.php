@@ -10,6 +10,7 @@ use Modules\Financeiro\Http\Controllers\CaixaController;
 use Modules\Financeiro\Http\Controllers\MovimentoDoCaixaController;
 use Modules\Financeiro\Http\Controllers\CategoriaController;
 use Modules\Financeiro\Http\Controllers\CobrancaController;
+use Modules\Financeiro\Http\Controllers\CobrancaNoBancoController;
 use Modules\Financeiro\Http\Controllers\ConciliacaoController;
 use Modules\Financeiro\Http\Controllers\ContaBancariaController;
 use Modules\Financeiro\Http\Controllers\DreController;
@@ -222,6 +223,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // US-RB-062 — "Enviar ao cliente": 2ª via por WhatsApp ou e-mail, pelo drawer.
         Route::post('/cobranca/{id}/enviar', [CobrancaController::class, 'enviar'])
             ->whereNumber('id')->name('cobranca.enviar');
+        // UC-COB-26, 33 e 34 — consultar o boleto do C6 e cancelar qualquer cobrança direto no banco, pelo detalhe.
+        Route::post('/cobranca/{id}/consultar-no-banco', [CobrancaNoBancoController::class, 'consultar'])
+            ->whereNumber('id')->name('cobranca.consultar-no-banco');
+        Route::post('/cobranca/{id}/cancelar-no-banco', [CobrancaNoBancoController::class, 'cancelar'])
+            ->whereNumber('id')->name('cobranca.cancelar-no-banco');
 
         // US-FIN-089 PR 3 — destino do boleto pago que não baixou nenhum título (aviso da Cobrança).
         Route::get('/cobranca/sem-destino/{id}/titulos', [PagamentoSemDestinoController::class, 'titulos'])

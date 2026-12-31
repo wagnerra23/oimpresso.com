@@ -31,7 +31,7 @@ use Tests\Support\WithSeededTenant;
 
 /**
  * Gráfica grande: lucro por cliente, vendedor e tipo; equipe com meta; empenho; produzir em outra unidade; pedido pela
- * internet. Contratos: `Painel.casos.md` UC-CVPNL-11..16 e `PedidoPublico.casos.md` UC-CVPED-01..03.
+ * internet. Contratos: `Painel.casos.md` UC-CVPNL-11..16 e 25 e `PedidoPublico.casos.md` UC-CVPED-01..03.
  * Contas feitas à mão nos testes. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4. ⚠️ SKIP em SQLite: leia assertions.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
@@ -271,6 +271,56 @@ it('UC-CVPNL-16 cliente com conta vencida ou acima do limite não abre pedido, e
     expect(fn () => $aprovar($mais, $this->user->id))->toThrow(DomainException::class, 'R$ '.'400,00 vencidos');
     app(RecursosDaGrafica::class)->definir($this->biz->id, 'limite_cliente', false, null);
     expect($aprovar($mais, $this->user->id)[1])->toBeTrue();
+});
+
+it('UC-CVPNL-25 [V0] na venda com parcelas combinadas só conta como vencida a parcela que já venceu e a entrada sem pagar', function () {
+    $c = ($this->cliente)($this->biz->id, 'Cliente parcelado');
+    ($this->ligar)('limite_cliente');
+    $venda = fn (int $contato, float $total) => (int) DB::table('transactions')->insertGetId(['business_id' => $this->biz->id, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'partial', 'contact_id' => $contato,
+        'transaction_date' => '2026-10-20 08:00:00', 'total_before_tax' => $total, 'final_total' => $total, 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    $pagar = fn (int $v, float $quanto) => DB::table('transaction_payments')->insert(['business_id' => $this->biz->id, 'transaction_id' => $v, 'amount' => $quanto, 'is_return' => 0, 'method' => 'cash', 'paid_on' => now(), 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    $parcela = fn (int $biz, int $v, int $n, float $valor, string $dia, float $total) => DB::table('sell_parcelas')->insert(['business_id' => $biz, 'transaction_id' => $v, 'numero' => $n, 'valor' => $valor, 'vencimento' => $dia,
+        'forma_pagamento' => 'boleto', 'total_da_venda' => $total, 'created_at' => now(), 'updated_at' => now()]);
+    $vencido = fn (int $contato) => app(\Modules\ComunicacaoVisual\Services\LimiteDoCliente::class)->situacao($this->biz->id, $contato)['vencido'];
+    $aprovar = fn (int $contato) => app(OrcamentoViraOs::class)->aprovar($this->biz->id, ($this->orcar)($this->biz->id, [[$this->lona, 1, 50]], $contato)->id, $this->user->id);
+
+    // Venda de 900,00 em 20/10, sem prazo: entrada de 200,00 paga e 700,00 em 233,33 (19/11) + 233,33 (19/12) + 233,34 (18/01).
+    $v = $venda($c, 900);
+    $pagar($v, 200);
+    array_map(fn (array $p) => $parcela($this->biz->id, $v, $p[0], $p[1], $p[2], 900), [[1, 233.33, '2026-11-19'], [2, 233.33, '2026-12-19'], [3, 233.34, '2027-01-18']]);
+
+    // No dia seguinte ao da venda nada venceu: o cliente abre pedido. Sem olhar as parcelas, os 700,00 contariam como vencidos.
+    Carbon::setTestNow('2026-10-21 08:00:00');
+    expect(app(\Modules\ComunicacaoVisual\Services\LimiteDoCliente::class)->situacao($this->biz->id, $c))->toMatchArray(['devendo' => 700.0, 'vencido' => 0.0])
+        ->and($aprovar($c)[1])->toBeTrue();
+
+    // 20/11: venceu a primeira. Devia ter entrado 200,00 + 233,33 e entrou 200,00 → 233,33 vencidos.
+    Carbon::setTestNow('2026-11-20 08:00:00');
+    expect($vencido($c))->toBe(233.33);
+    expect(fn () => $aprovar($c))->toThrow(DomainException::class, 'R$ '.'233,33 vencidos');
+    $pagar($v, 233.33);
+    expect($vencido($c))->toBe(0.0)->and($aprovar($c)[1])->toBeTrue();
+
+    // O total da venda mudou: o plano deixa de valer e volta a regra da data da venda + prazo. 950,00 − 433,33 = 516,67.
+    DB::table('transactions')->where('id', $v)->update(['final_total' => 950]);
+    expect($vencido($c))->toBe(516.67);
+    DB::table('transactions')->where('id', $v)->update(['final_total' => 900]);
+    expect($vencido($c))->toBe(0.0);
+
+    // Parcela gravada com outra empresa não é plano desta venda (Tier 0): sem plano, 900,00 − 433,33 = 466,67.
+    DB::table('sell_parcelas')->where('transaction_id', $v)->delete();
+    $parcela($this->outra->id, $v, 1, 466.67, '2027-06-01', 900);
+    expect($vencido($c))->toBe(466.67);
+
+    // Entrada que ninguém pagou: venda de 300,00 com uma parcela de 200,00 para 10/01. No dia da venda nada conta; no dia seguinte, os 100,00.
+    $d = ($this->cliente)($this->biz->id, 'Cliente sem entrada');
+    Carbon::setTestNow('2026-10-20 08:00:00');
+    $w = $venda($d, 300);
+    $parcela($this->biz->id, $w, 1, 200, '2027-01-10', 300);
+    expect($vencido($d))->toBe(0.0);
+    Carbon::setTestNow('2026-10-21 08:00:00');
+    expect($vencido($d))->toBe(100.0);
+    expect(fn () => $aprovar($d))->toThrow(DomainException::class, 'R$ '.'100,00 vencidos');
 });
 
 it('UC-CVPED-01 o link só abre com a função ligada, mostra os materiais escolhidos e o preço é o do servidor', function () {

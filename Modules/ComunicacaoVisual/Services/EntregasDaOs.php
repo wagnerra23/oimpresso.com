@@ -16,12 +16,19 @@ use Modules\ComunicacaoVisual\Entities\Os;
  *   falta da peça = quantidade da OS − Σ entregue + Σ que voltou por avaria ou extravio
  *
  * Não entrega mais do que falta nem devolve mais do que saiu. Com uma entrega registrada, a OS só pode ser
- * concluída quando não falta nada. Não mexe em estoque, preço nem venda. Tier 0 (ADR 0093): filtra `$businessId`.
+ * concluída quando não falta nada, enquanto a função está ligada na empresa (UC-CVMUD-25). Não mexe em estoque,
+ * preço nem venda. Tier 0 (ADR 0093): filtra `$businessId`.
  */
 final class EntregasDaOs
 {
-    /** @param array<int, int> $itens os_item_id => quantidade */
-    public function registrar(int $businessId, int $osId, string $tipo, array $itens, ?string $recebidoPor, int $volumes, ?string $observacoes, ?int $userId, array $envio = []): Entrega
+    /**
+     * `$chave` é o número do envio da tela (US-COMVIS-087): a resposta se perdeu e a pessoa gravou de novo, vale a que já
+     * entrou. Duas entregas iguais de verdade têm chaves diferentes.
+     *
+     * @param array<int, int> $itens os_item_id => quantidade
+     * @param array{transportadora?: string|null, rastreio?: string|null} $envio
+     */
+    public function registrar(int $businessId, int $osId, string $tipo, array $itens, ?string $recebidoPor, int $volumes, ?string $observacoes, ?int $userId, array $envio = [], ?string $chave = null): Entrega
     {
         $itens = array_filter(array_map('intval', $itens), fn (int $q) => $q !== 0);
         $recebidoPor = trim((string) $recebidoPor);
@@ -39,9 +46,13 @@ final class EntregasDaOs
             throw new \DomainException('Os volumes vão de 1 a 999.');
         }
 
-        return DB::transaction(function () use ($businessId, $osId, $tipo, $itens, $recebidoPor, $volumes, $observacoes, $userId, $envio) {
+        return DB::transaction(function () use ($businessId, $osId, $tipo, $itens, $recebidoPor, $volumes, $observacoes, $userId, $envio, $chave) {
             $os = Os::query()->where('comvis_os.business_id', $businessId)->whereKey($osId)->lockForUpdate()->first()
                 ?? throw (new ModelNotFoundException)->setModel(Os::class, [$osId]);
+            // Antes da etapa e do saldo: a repetição da última entrega chega com tudo entregue, e não é erro.
+            if (($ja = $this->jaRegistrada($businessId, $osId, $chave, $tipo, $itens)) !== null) {
+                return $ja;
+            }
             if (in_array($os->status_etapa, ['arte', 'concluida', 'cancelada'], true)) {
                 throw new \DomainException($os->status_etapa === 'arte' ? 'A OS ainda está na arte: não há peça para entregar.' : "A ".NumeroDaOs::com($os->numero)." está encerrada.");
             }
@@ -57,7 +68,7 @@ final class EntregasDaOs
             }
             $entrega = Entrega::create(['business_id' => $businessId, 'os_id' => $osId, 'tipo' => $tipo,
                 'recebido_por' => $recebidoPor !== '' ? mb_substr($recebidoPor, 0, 120) : null, 'volumes' => $volumes,
-                'observacoes' => $observacoes !== '' ? mb_substr($observacoes, 0, 500) : null, 'user_id' => $userId]
+                'observacoes' => $observacoes !== '' ? mb_substr($observacoes, 0, 500) : null, 'user_id' => $userId, 'chave' => $chave]
                 + ($tipo === 'entrega' ? array_intersect_key($envio, ['transportadora' => 1, 'rastreio' => 1]) : []));
             foreach ($itens as $id => $qtd) {
                 EntregaItem::create(['business_id' => $businessId, 'entrega_id' => $entrega->id, 'os_item_id' => $id, 'quantidade' => $qtd]);
@@ -65,6 +76,23 @@ final class EntregasDaOs
 
             return $entrega;
         });
+    }
+
+    /** @param array<int, int> $itens os_item_id => quantidade */
+    private function jaRegistrada(int $businessId, int $osId, ?string $chave, string $tipo, array $itens): ?Entrega
+    {
+        $ja = $chave === null ? null : Entrega::query()->where('comvis_entregas.business_id', $businessId)->where('os_id', $osId)->where('chave', $chave)->first();
+        if ($ja === null) {
+            return null;
+        }
+        $gravados = DB::table('comvis_entrega_itens')->where('business_id', $businessId)->where('entrega_id', $ja->id)->pluck('quantidade', 'os_item_id')->map(fn ($q) => (int) $q)->all();
+        ksort($gravados);
+        ksort($itens);
+        if ($ja->tipo !== $tipo || $gravados !== $itens) {
+            throw new \DomainException('Esta entrega já foi gravada com outras quantidades. Abra a OS de novo e confira.');
+        }
+
+        return $ja;
     }
 
     /** @return array<int, array{id: int, descricao: string, quantidade: int, entregue: int, falta: int}> por id do item */

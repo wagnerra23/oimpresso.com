@@ -64,7 +64,7 @@ class OsRecursosController extends RecursoController
             'nomes' => app(OpcoesDaOficina::class)->nomesDaOs((int) $order->business_id, $fichaDaOs, $fichas, array_merge(array_column($andamento, 'user_id'), $eventos->pluck('user_id')->filter()->all())), 'versao' => app(CicloDaOs::class)->versao($order), 'ficha' => $fichaDaOs,
             'itens' => array_map(static fn (object $p): array => ['id' => (int) $p->item->id, 'ficha' => $p->ficha], $ficha->itens($order)->all()),
             'eventos' => $eventos->all()];
-        isset($on['pecas']) && $dados += ['faltas' => $order->itensFechados() ? [] : app(EstoqueDaOs::class)->faltas($order), 'lucro' => $valores->podeVer() ? app(PecasDaOs::class)->lucro($order) : null];
+        isset($on['pecas']) && $dados += ['faltas' => $order->itensFechados() ? [] : app(EstoqueDaOs::class)->faltas($order), 'lucro' => $valores->podeVer() && $valores->veCusto() ? app(PecasDaOs::class)->lucro($order) : null];
         isset($on['garantia']) && $dados += ['garantias' => app(GarantiaDaOs::class)->daOs($order), 'retorno_de' => $order->garantia_de_id === null ? null : ['os' => (int) $order->garantia_de_id, 'tipo' => (string) $order->retrabalho_tipo]];
         isset($on['equipe']) && $dados['tempos'] = app(TemposDaOs::class)->previstoContraFeito((int) $order->business_id, (int) $order->id);
         isset($on['frota']) && $dados += ['planos' => app(PlanosDeManutencao::class)->doVeiculo((int) $order->business_id, (int) $order->vehicle_id), 'contestada' => in_array((int) $order->id, app(FrotaDaOficina::class)->contestadas((int) $order->business_id), true),
@@ -169,8 +169,17 @@ class OsRecursosController extends RecursoController
         $faltas = $estoque->separar($order);
         $semCadastro = $order->items()->where('tipo', ServiceOrderItem::TIPO_PECA)->whereNull('product_id')->orderBy('id')->pluck('descricao')->all();
 
-        return $this->ok('Peças separadas.', ['faltas' => $faltas, 'aviso' => $semCadastro === [] ? null
-            : 'Ficou de fora, por não estar ligada ao cadastro: '.implode(', ', $semCadastro).'. Edite o item e escolha a peça.']);
+        $avisos = [];
+        if ($faltas !== []) {
+            $avisos[] = 'Sem saldo no estoque: '.implode(', ', array_map(static fn (array $f): string => $f['descricao'].' (faltam '.rtrim(rtrim(number_format($f['faltou'], 3, ',', '.'), '0'), ',').')', $faltas)).'.';
+        }
+        if ($semCadastro !== []) {
+            $avisos[] = 'Ficou de fora, por não estar ligada ao cadastro: '.implode(', ', $semCadastro).'. Edite o item e escolha a peça.';
+        }
+        $separou = $estoque->porCobrar($order)->contains(fn ($p) => (float) $p->ficha->reservado_qtd > 0);
+
+        return $this->ok(! $separou ? 'Nenhuma peça separada.' : ($faltas === [] ? 'Peças separadas.' : 'Peças separadas em parte.'),
+            ['faltas' => $faltas, 'aviso' => $avisos === [] ? null : implode(' ', $avisos)]);
     }
 
     public function cotar(Request $r, ServiceOrder $order, PecasDaOs $pecas): JsonResponse

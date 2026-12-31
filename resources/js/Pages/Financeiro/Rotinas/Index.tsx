@@ -78,9 +78,10 @@ export default function FinanceiroRotinas({ rotinas, aberta, segredo }: Props) {
   );
 }
 
+const vazio = (campos: Campo[]) => Object.fromEntries(campos.map((c) => [c.nome, c.padrao ?? (c.tipo === 'varios' ? [] : c.tipo === 'pares' ? {} : '')]));
+
 function Rotina({ rotina }: { rotina: NonNullable<Props['aberta']> }) {
-  const vazio = () => Object.fromEntries(rotina.campos.map((c) => [c.nome, c.padrao ?? (c.tipo === 'varios' ? [] : c.tipo === 'pares' ? {} : '')]));
-  const [dados, setDados] = useState<Record<string, unknown>>(vazio);
+  const [dados, setDados] = useState<Record<string, unknown>>(() => vazio(rotina.campos));
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupada, setOcupada] = useState(false);
@@ -124,7 +125,12 @@ function Rotina({ rotina }: { rotina: NonNullable<Props['aberta']> }) {
     setOcupada(true);
     router.post(`/financeiro/rotinas/${rotina.nome}`, { dados, marca: previa.marca, idempotency_key: chave.current } as never, {
       preserveScroll: true,
-      onSuccess: () => { chave.current = novaChaveDeEnvio(); setDados(vazio()); setPrevia(null); },
+      // Os campos vêm da resposta: a regra que acabou de ser gravada, e não a que a tela tinha ao abrir.
+      onSuccess: (pagina) => {
+        chave.current = novaChaveDeEnvio();
+        setDados(vazio((pagina.props as unknown as Partial<Props>).aberta?.campos ?? rotina.campos));
+        setPrevia(null);
+      },
       onError: (erros) => { setErro(Object.values(erros)[0] ?? 'Não foi possível gravar.'); setPrevia(null); },
       onFinish: () => setOcupada(false),
     });

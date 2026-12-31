@@ -155,6 +155,17 @@ it('UC-JUNICA-71 · a aba "Painel" das telas antigas abre o Painel, e as keys se
         expect($ghosts->contains('key', 'decisoes'))->toBeTrue();
     }
 
-    // A mesa da equipe é aba de Chamados (ADR 0507), não da Jana.
+    // A mesa da equipe é da Equipe (ADR 0507/0509), não da Jana.
     expect($ghosts->contains('key', 'aprovacoes'))->toBeFalse();
 })->with('papeis');
+
+it('UC-JUNICA-71 · quem abre a mesa da equipe também não a vê como aba da Jana', function () {
+    menuUnicaExigeSchema();
+    $user = menuUnicaUsuario('dono', test()->seededTenant());
+    $user->givePermissionTo(Permission::findOrCreate('jana.mcp.usage.all', 'web'));
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    $user = User::findOrFail($user->id);
+    expect($user->can('jana.mcp.usage.all'))->toBeTrue();
+
+    expect(collect(menuUnicaEntry($user)['ghosts'])->pluck('href')->all())->not->toContain('/forja/aprovacoes');
+});

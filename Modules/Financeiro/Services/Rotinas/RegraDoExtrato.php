@@ -11,13 +11,19 @@ use Modules\Financeiro\Services\Conciliacao\ConciliacaoComBaixa;
 
 /**
  * Linha do extrato que se repete (tarifa, imposto, assinatura) vira lançamento pago e classificado, sozinha (US-FIN-101).
- * Vale para as que já estão esperando e, de hora em hora, para as que chegarem. Desfazer é na Conciliação.
+ * Vale para as que já estão esperando e, de hora em hora, para as que chegarem. Desfazer é na Conciliação. A linha que pode
+ * ser de uma conta já lançada não entra sozinha: fica na Conciliação para a pessoa ligar uma à outra.
  */
 final class RegraDoExtrato extends Rotina
 {
     public function chave(): string
     {
         return 'regras_extrato';
+    }
+
+    public function paraFazer(): array
+    {
+        return ['financeiro.conciliacao.manage'];
     }
 
     public function campos(int $biz): array
@@ -33,10 +39,11 @@ final class RegraDoExtrato extends Rotina
     public function previa(int $biz, array $d, User $quem): array
     {
         [$texto, $lado, $descricao] = $this->conta($biz, $d);
-        $linhas = self::linhas($biz, $texto, $lado);
+        [$linhas, $ficam] = self::separar($biz, $lado, self::linhas($biz, $texto, $lado));
 
         return $this->quadro(['Dia', 'Texto do extrato', 'Lançar como', 'Valor'], $linhas->map(fn ($l) => [self::dia($l->dia), (string) $l->descricao, $descricao, self::reais(abs(self::centavos($l->valor)))])->all(),
-            [['Linhas esperando agora', (string) $linhas->count()], ['Total', self::reais($linhas->sum(fn ($l) => abs(self::centavos($l->valor))))]], ['As próximas linhas com este texto entram sozinhas.']);
+            [['Linhas esperando agora', (string) $linhas->count()], ['Total', self::reais($linhas->sum(fn ($l) => abs(self::centavos($l->valor))))]], 
+            ['As próximas linhas com este texto entram sozinhas.', ...($ficam->isEmpty() ? [] : [$ficam->count().' linha(s) ficam na Conciliação: já existe conta do mesmo valor perto da data. Ligue a linha a ela para não contar duas vezes.'])]);
     }
 
     public function fazer(int $biz, array $d, User $quem): string
@@ -53,7 +60,10 @@ final class RegraDoExtrato extends Rotina
     {
         $feitas = 0;
         foreach (DB::table('fin_regras_lancamento')->where('business_id', $biz)->where('ativa', true)->orderBy('id')->get() as $r) {
-            foreach (self::linhas($biz, $r->texto, $r->lado) as $l) {
+            foreach (self::linhas($biz, $r->texto, $r->lado) as $l) { // uma a uma: a que acabou de entrar já está ligada à linha dela
+                if (self::separar($biz, $r->lado, collect([$l]))[0]->isEmpty()) {
+                    continue;
+                }
                 app(ConciliacaoComBaixa::class)->lancar($biz, $l->origem, (int) $l->id, $r->descricao, (int) $r->plano_conta_id, null, (int) $r->created_by);
                 $feitas++;
             }
@@ -62,14 +72,23 @@ final class RegraDoExtrato extends Rotina
         return $feitas;
     }
 
-    /** @return Collection<int, \stdClass> linhas sem dono com o texto, dos dois jeitos de o extrato chegar */
+    /** @param Collection<int, \stdClass> $linhas @return array{0: Collection<int, \stdClass>, 1: Collection<int, \stdClass>} as que entram e as que ficam para a pessoa */
+    private static function separar(int $biz, string $lado, Collection $linhas): array
+    {
+        $conciliacao = app(ConciliacaoComBaixa::class);
+        [$ficam, $entram] = $linhas->partition(fn (\stdClass $l) => $conciliacao->jaLancada($biz, $lado, (float) $l->valor, (string) $l->dia, $l->conta === null ? null : (int) $l->conta));
+
+        return [$entram->values(), $ficam->values()];
+    }
+
+    /** @return Collection<int, \stdClass> linhas sem dono com o texto, dos dois jeitos de o extrato chegar; as mais novas, porque as que esperam a pessoa não podem tomar a vez delas */
     private static function linhas(int $biz, string $texto, string $lado): Collection
     {
         $parecido = '%'.addcslashes($texto, '%_\\').'%';
         $arquivo = DB::table('fin_bank_statement_lines')->where('business_id', $biz)->whereNull('deleted_at')->where('status', 'pendente')->whereNotNull('conta_bancaria_id')->where('valor', $lado === 'pagar' ? '<' : '>', 0)
-            ->where('descricao', 'like', $parecido)->orderBy('id')->limit(500)->selectRaw("'ofx' AS origem, id, conta_bancaria_id AS conta, data_movimento AS dia, descricao, valor")->get();
+            ->where('descricao', 'like', $parecido)->orderByDesc('id')->limit(500)->selectRaw("'ofx' AS origem, id, conta_bancaria_id AS conta, data_movimento AS dia, descricao, valor")->get()->reverse();
         $banco = DB::table('fin_extrato_lancamentos')->where('business_id', $biz)->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'pendente'))->where('tipo', $lado === 'pagar' ? '=' : '!=', 'D')
-            ->where('descricao', 'like', $parecido)->orderBy('id')->limit(500)->selectRaw("'api' AS origem, id, conta_bancaria_id AS conta, data AS dia, descricao, valor")->get();
+            ->where('descricao', 'like', $parecido)->orderByDesc('id')->limit(500)->selectRaw("'api' AS origem, id, conta_bancaria_id AS conta, data AS dia, descricao, valor")->get()->reverse();
 
         // O mesmo extrato pode chegar pelo arquivo e pelo banco: a linha que já entrou por um lado não é lançada de novo pelo outro.
         $jaPeloOutro = [];

@@ -5,7 +5,7 @@ irmaos: Atencao.charter.md (lei) · Atencao.tsx (código)
 tecnica: Caso de uso = o que a pessoa faz + critério de aceite verificável (Dado/Quando/Então)
 por_que: quem descobre às 9h que a peça não está pronta já mandou a equipe.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — nasce com a tela; veredito vem do CI do PR (Pest ComunicacaoVisual MySQL e vitest)."
 ---
 
@@ -25,6 +25,10 @@ last_run_ci: "2026-12-24 — conserto dos casos reprovados na avaliação indepe
 | UC-CVATE-08 | Várias equipes, um responsável | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
 | UC-CVATE-10 | Perguntar em português | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
 | UC-CVATE-11 | Nada de outra empresa | must `[T0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-14 | Terceiro atrasado só avisa com a função ligada | must `[T0]` | US-COMVIS-077/US-COMVIS-027 · pedido do [W] em 2026-12-30 | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-15 | Terceiro só ameaça a instalação com a função ligada | must `[T0]` | US-COMVIS-077/US-COMVIS-027 · pedido do [W] em 2026-12-30 | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-16 | Serviço a mais só avisa com a função ligada | must `[T0]` | US-COMVIS-077/US-COMVIS-065 · pedido do [W] em 2026-12-30 | `AtencaoDoDiaContratoTest` | 🧪 |
+| UC-CVATE-17 | A sugestão só espera o terceiro com a função ligada | must `[T0]` | US-COMVIS-077/US-COMVIS-027 · achado no mesmo conserto, em 2026-12-30 | `AtencaoDoDiaContratoTest` | 🧪 |
 | UC-CVIA-01 | Medida pela foto | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` · `tests/js/cv-rede-e-atencao.test.tsx` | 🧪 |
 | UC-CVIA-02 | Estimativa não vai para a produção | must `[V0]` | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
 | UC-CVIA-03 | A arte bate com o cadastro | must | US-COMVIS-077/US-COMVIS-078/US-COMVIS-079 · lista de casos da comunicação visual | `IaDaRuaContratoTest` | 🧪 |
@@ -48,7 +52,7 @@ Status: 🧪
 
 ### UC-CVATE-02 · Instalação ameaçada · `must`
 
-**Dado** uma instalação amanhã e a OS em produção, parada ou esperando terceiro **Então** aparece com a causa; com folga, não aparece.
+**Dado** uma instalação amanhã e a OS em produção, parada ou esperando terceiro **Então** aparece com a causa; com folga, não aparece. O terceiro só entra na causa com a função "Serviço de terceiro" ligada (UC-CVATE-15).
 Teste: `AtencaoDoDiaContratoTest`.
 
 Status: 🧪
@@ -62,7 +66,7 @@ Status: 🧪
 
 ### UC-CVATE-04 · Terceiro atrasado · `must`
 
-**Dado** a data prometida vencida **Então** aparece com os dias de atraso e o texto de cobrança pronto.
+**Dado** a função "Serviço de terceiro" ligada e a data prometida vencida **Então** aparece com os dias de atraso e o texto de cobrança pronto. Com a função desligada, não aparece (UC-CVATE-14).
 Teste: `AtencaoDoDiaContratoTest`.
 
 Status: 🧪
@@ -76,7 +80,7 @@ Status: 🧪
 
 ### UC-CVATE-06 · Sugerir dia e equipe · `must`
 
-**Quando** peço **Então** vêm até três opções com o motivo, sem choque, respeitando terceiro, documento e treinamento; nada é agendado.
+**Quando** peço **Então** vêm até três opções com o motivo, sem choque, respeitando terceiro, documento e treinamento, cada um com a função dele ligada (UC-CVATE-17); nada é agendado.
 Teste: `AtencaoDoDiaContratoTest`.
 
 Status: 🧪
@@ -225,7 +229,7 @@ Status: 🧪
 
 ### UC-CVFIC-08 · Chamado, serviço a mais e dano · `should` `[T0]`
 
-**Então** aparecem o chamado que vence até amanhã, o serviço a mais sem resposta do cliente e o dano sem acerto; nada da vizinha.
+**Dado** a função de cada assunto ligada (o serviço a mais pede "Equipe de rua" e "Serviço a mais no local": UC-CVATE-16) **Então** aparecem o chamado que vence até amanhã, o serviço a mais sem resposta do cliente e o dano sem acerto; nada da vizinha.
 Teste: `SaldoDaOsContratoTest`.
 
 Status: 🧪
@@ -241,5 +245,37 @@ Status: 🧪
 
 **Dada** a visita com fotos **Quando** abro a simulação **Então** uso uma delas num toque, sem procurar o arquivo.
 Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
+
+Status: 🧪
+
+## Função desligada não avisa (US-COMVIS-077, 027 e 065)
+
+> Origem: pedido do [W] em 2026-12-30. A gráfica liga a função, usa e desliga com algo em aberto. A rota que daria baixa responde 404 com a função desligada, e o aviso lia o registro no banco: ficava no painel e no sino até a OS ser encerrada. Agora cada aviso segue a chave da função dele na empresa. O registro fica, e ligar de novo traz o aviso de volta. Nenhum valor nem estoque muda: só o que a tela avisa. É a regra do `RUNBOOK-ordens.md` §3: desligar volta ao comportamento de antes, sem apagar dado.
+
+### UC-CVATE-14 · Terceiro atrasado só avisa com a função ligada · `must` `[T0]`
+
+**Dado** um corte a laser que o terceiro prometeu para anteontem e a função "Serviço de terceiro" desligada depois disso **Quando** abro a atenção do dia **Então** o atraso não aparece na tela nem no resumo do sino; registrar a volta responde 404 e o serviço continua como enviado. Ligada de novo, o mesmo serviço volta a avisar até a volta ser registrada. Com a função ligada nada muda, e a chave de outra empresa não conta.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-15 · Terceiro só ameaça a instalação com a função ligada · `must` `[T0]`
+
+**Dado** uma instalação marcada, um serviço da OS ainda no terceiro e a função "Serviço de terceiro" desligada depois disso **Quando** abro a atenção do dia **Então** o terceiro não entra na causa da ameaça; a instalação que a produção ameaça continua aparecendo. Ligada de novo, o mesmo serviço volta a ameaçar até ser recebido. Com a função ligada nada muda, e a chave de outra empresa não conta.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-16 · Serviço a mais só avisa com a função ligada · `must` `[T0]`
+
+**Dado** um serviço a mais esperando o sim do cliente e a função "Serviço a mais no local" desligada depois disso **Quando** abro a atenção do dia **Então** o aviso não aparece, mesmo com a "Equipe de rua" ligada; pedir outro link e cancelar respondem 404 e o pedido continua esperando. Ligada de novo, o mesmo pedido volta a avisar até a resposta ou o cancelamento. Com as duas funções ligadas nada muda, e a chave de outra empresa não conta.
+Teste: `AtencaoDoDiaContratoTest`.
+
+Status: 🧪
+
+### UC-CVATE-17 · A sugestão só espera o terceiro com a função ligada · `must` `[T0]`
+
+**Dado** um serviço da OS no terceiro, prometido para sexta, e a função "Serviço de terceiro" desligada depois disso **Quando** peço a sugestão de dia e equipe **Então** ela começa amanhã e não cita o terceiro. Ligada de novo, volta a começar depois do dia prometido, até o serviço ser recebido. Com a função ligada nada muda, e a chave de outra empresa não conta.
+Teste: `AtencaoDoDiaContratoTest`.
 
 Status: 🧪

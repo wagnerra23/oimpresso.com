@@ -131,7 +131,8 @@ class SicrediApiDriver implements PaymentDriverContract
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Sicredi baixa falhou ({$response->status()}): " . $this->mensagem($response)
+                "Sicredi baixa falhou ({$response->status()}): " . $this->mensagem($response),
+                $response->status(),
             );
         }
     }

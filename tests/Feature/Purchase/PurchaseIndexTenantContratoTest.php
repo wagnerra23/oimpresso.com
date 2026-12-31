@@ -50,6 +50,8 @@ use Spatie\Permission\Models\Permission;
  *
  * @covers-uc UC-PURIDX-02  lista escopada por business_id
  * @covers-uc UC-PURIDX-03  lista escopada por permitted_locations
+ * @covers-uc UC-PURIDX-10  cada data do período vale sozinha
+ * @covers-uc UC-PURIDX-11  a lista cheia diz quantas compras existem
  *
  * @see app/Http/Controllers/PurchaseController.php::indexInertia
  * @see app/Utils/TransactionUtil.php::getListPurchases
@@ -66,7 +68,7 @@ uses(DatabaseTransactions::class);
 const PURIDX_TENANT = 98;
 
 /** Cria uma compra crua na `transactions`. */
-function puridxCriarCompra(int $businessId, int $locationId, int $userId, string $refNo): int
+function puridxCriarCompra(int $businessId, int $locationId, int $userId, string $refNo, ?string $data = null): int
 {
     $agora = now();
 
@@ -78,7 +80,7 @@ function puridxCriarCompra(int $businessId, int $locationId, int $userId, string
         'status' => 'received',
         'payment_status' => 'due',
         'ref_no' => $refNo,
-        'transaction_date' => $agora,
+        'transaction_date' => $data ?? $agora,
         'total_before_tax' => 500.00,
         'final_total' => 500.00,
         'tax_amount' => 0,
@@ -167,15 +169,15 @@ beforeEach(function () {
     }
     $this->user->givePermissionTo(['purchase.view', 'access_all_locations']);
 
-    $this->abrirLista = fn () => $this->actingAs($this->user)
+    $this->abrirLista = fn (array $filtros = []) => $this->actingAs($this->user)
         ->withSession(['user' => ['business_id' => PURIDX_TENANT, 'id' => $this->user->id]])
         ->withHeaders([
             'X-Inertia' => 'true',
             'X-Inertia-Version' => puridxInertiaVersion(),
-            'X-Inertia-Partial-Data' => 'rows',
+            'X-Inertia-Partial-Data' => 'rows,total,filters',
             'X-Inertia-Partial-Component' => 'Purchase/Index',
         ])
-        ->get('/purchases');
+        ->get('/purchases' . ($filtros ? '?' . http_build_query($filtros) : ''));
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -295,4 +297,56 @@ it('UC-PURIDX-03 (B · contrato T0) com UMA filial permitida, a compra da OUTRA 
         'VAZAMENTO TIER 0: a compra da filial NAO permitida apareceu. O recorte de '
         . 'permitted_locations em indexInertia virou filtro de conveniencia.'
     );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-PURIDX-10 — cada data do período vale sozinha
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('UC-PURIDX-10 cada data filtra sozinha, e o dia escolhido entra inteiro', function (array $datas, array $esperado) {
+    foreach (['DIA-10' => '2026-03-10 08:00:00', 'DIA-20' => '2026-03-20 23:30:00', 'DIA-30' => '2026-03-30 08:00:00'] as $ref => $data) {
+        puridxCriarCompra(PURIDX_TENANT, $this->locationA, $this->user->id, $ref, $data);
+    }
+
+    $payload = ($this->abrirLista)(['location_id' => $this->locationA] + $datas)->assertOk()->json();
+
+    expect(puridxRefsDoPayload($payload))->toBe($esperado)
+        ->and($payload['props']['total'])->toBe(count($esperado));
+})->with([
+    'sem data' => [[], ['DIA-30', 'DIA-20', 'DIA-10']],
+    'só a inicial' => [['start_date' => '2026-03-20'], ['DIA-30', 'DIA-20']],
+    'só a final' => [['end_date' => '2026-03-20'], ['DIA-20', 'DIA-10']],
+    'as duas' => [['start_date' => '2026-03-11', 'end_date' => '2026-03-29'], ['DIA-20']],
+]);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-PURIDX-11 — a lista cheia diz quantas compras existem
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('UC-PURIDX-11 com 200 compras mostra todas; passando disso, mostra as 200 mais recentes e o total do filtro', function () {
+    $inicio = \Illuminate\Support\Carbon::parse('2026-01-01 08:00:00');
+    foreach (range(1, 200) as $n) {
+        puridxCriarCompra(PURIDX_TENANT, $this->locationA, $this->user->id, "NOVA-{$n}", (string) $inicio->copy()->addHours($n));
+    }
+    // De outra filial: não pode entrar no total do filtro.
+    puridxCriarCompra(PURIDX_TENANT, $this->locationB, $this->user->id, 'OUTRA-FILIAL');
+
+    $cheia = ($this->abrirLista)(['location_id' => $this->locationA])->assertOk()->json();
+    expect(puridxRefsDoPayload($cheia))->toHaveCount(200)
+        ->and($cheia['props']['total'])->toBe(200);
+
+    foreach ([1, 2, 3] as $n) {
+        puridxCriarCompra(PURIDX_TENANT, $this->locationA, $this->user->id, "ANTIGA-{$n}", "2025-12-0{$n} 08:00:00");
+    }
+
+    $passou = ($this->abrirLista)(['location_id' => $this->locationA])->assertOk()->json();
+    $refs = puridxRefsDoPayload($passou);
+    expect($refs)->toHaveCount(200)
+        ->and($passou['props']['total'])->toBe(203)
+        ->and(array_filter($refs, fn (string $r) => str_starts_with($r, 'ANTIGA')))->toBe([]);
+
+    // A que ficou de fora aparece quando o período a alcança.
+    $antigas = ($this->abrirLista)(['location_id' => $this->locationA, 'end_date' => '2025-12-31'])->assertOk()->json();
+    expect(puridxRefsDoPayload($antigas))->toBe(['ANTIGA-3', 'ANTIGA-2', 'ANTIGA-1'])
+        ->and($antigas['props']['total'])->toBe(3);
 });

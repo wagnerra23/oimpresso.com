@@ -69,7 +69,7 @@ interface Props {
   associadas?: Associada[];
   total_no_filtro?: number;
   /** ADR 0470: contagem por situação da mensalidade, sem o filtro de mensalidade (para os KPIs). */
-  contagem_mensalidade?: { todas: number; em_dia: number; atrasada: number; sem_mensalidade: number };
+  contagem_mensalidade?: { todas: number; em_dia: number; atrasada: number; sem_mensalidade: number } | null;
   /** PR U1: rótulo do filtro que veio de um número do Início (ex.: Associados com o aceite pendente). */
   atalho?: string | null;
 }
@@ -656,9 +656,9 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
         )}
         <Grid fit="sm" gap={3} data-contract="kpis-mensalidade">
           {kpi('', 'Todos', c?.todas ?? lista.length, 'default')}
-          {kpi('em_dia', 'Em dia', c?.em_dia ?? 0, 'success')}
-          {kpi('inadimplentes', 'Com atraso', c?.atrasada ?? 0, 'danger')}
-          {kpi('sem_mensalidade', 'Sem mensalidade', c?.sem_mensalidade ?? 0, 'warning')}
+          {c !== null && kpi('em_dia', 'Em dia', c?.em_dia ?? 0, 'success')}
+          {c !== null && kpi('inadimplentes', 'Com atraso', c?.atrasada ?? 0, 'danger')}
+          {c !== null && kpi('sem_mensalidade', 'Sem mensalidade', c?.sem_mensalidade ?? 0, 'warning')}
         </Grid>
         <div data-contract="filtros" className="flex flex-wrap gap-3">
           <DeferredComErro data="associacoes" titulo="Não foi possível carregar as associações." fallback={<Skeleton className="h-9 w-56" />}>

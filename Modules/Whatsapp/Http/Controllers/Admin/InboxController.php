@@ -24,6 +24,7 @@ use Modules\Whatsapp\Jobs\DispatchCsatJob;
 use Modules\Whatsapp\Jobs\SendInteractiveJob;
 use Modules\Whatsapp\Jobs\SendMediaJob;
 use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
+use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 use Modules\Whatsapp\Services\Notes\SlashCommandParser;
 use Modules\Whatsapp\Services\Notes\SlashCommandRegistry;
 use Modules\Whatsapp\Services\Notes\SlashCommandResult;
@@ -457,31 +458,10 @@ class InboxController extends Controller
         ];
     }
 
-    /**
-     * US-WA-072 — Resolve URL pública/assinada do media path.
-     *
-     * - Disco `s3`/`gcs`: `Storage::temporaryUrl()` 24h (TTL config).
-     * - Disco `public`: `Storage::url()` direto (sem TTL — caminho público).
-     *   Defense-in-depth do path inclui {business_id} + UUID v4 (~122 bits
-     *   entropia) → não enumerável por força bruta.
-     *
-     * `temporaryUrl()` lança RuntimeException em drivers que não suportam
-     * (local) — try/catch faz fallback gracioso pra `url()` plain.
-     */
+    /** US-WA-072 — a mídia mora em disco privado: a tela abre pela rota da Caixa, que confere a empresa. */
     protected function resolveMediaUrl(?string $relativePath): ?string
     {
-        if (! $relativePath) {
-            return null;
-        }
-        $disk = config('whatsapp.media.disk', 'public');
-        $ttl = (int) config('whatsapp.media.signed_url_ttl_seconds', 86400);
-        $storage = Storage::disk($disk);
-
-        try {
-            return $storage->temporaryUrl($relativePath, now()->addSeconds($ttl));
-        } catch (\Throwable) {
-            return $storage->url($relativePath);
-        }
+        return $relativePath ? route('atendimento.midia.show', ['path' => $relativePath]) : null;
     }
 
     /**
@@ -745,6 +725,11 @@ class InboxController extends Controller
             'assigned_to_me' => ['nullable', 'boolean'],
             'bot_handling' => ['nullable', 'boolean'],
         ]);
+
+        // "Atribuir a mim" muda o responsável: mesma permissão da rota `atendimento.inbox.assign`.
+        if (array_key_exists('assigned_to_me', $payload)) {
+            abort_unless((bool) auth()->user()?->can('whatsapp.assign'), 403, 'Sem permissão para atribuir conversa.');
+        }
 
         // Captura status ANTES da mutação pra detectar a transição → resolved
         // (CSAT dispara só na transição, não em re-save de conversa já resolvida).
@@ -1198,7 +1183,7 @@ class InboxController extends Controller
      *   - `caption` (string opcional, vira `body` da Message)
      *
      * Valida MIME contra `Message::MEDIA_MIME_WHITELIST` (bloqueia SVG/HTML),
-     * size <= 16MB. Salva no disco config('whatsapp.media.disk', 'public')
+     * size <= 16MB. Salva no disco privado (`MidiaDaConversa`)
      * em `whatsapp/{business_id}/{yyyy-mm}/{uuid}.{ext}`.
      *
      * Persiste Message em `status='queued'` ANTES de dispatchar `SendMediaJob`
@@ -1258,8 +1243,6 @@ class InboxController extends Controller
             return back()->withErrors(['send_media' => 'Em treinamento, só texto: ele vai ao supervisor antes do cliente.']);
         }
 
-        // Salva o arquivo no disco public
-        $disk = config('whatsapp.media.disk', 'public');
         $uuid = Str::uuid()->toString();
         $ext = $file->getClientOriginalExtension() ?: 'bin';
         $relativePath = sprintf(
@@ -1269,7 +1252,7 @@ class InboxController extends Controller
             $uuid,
             $ext,
         );
-        Storage::disk($disk)->put($relativePath, file_get_contents($file->getRealPath()));
+        MidiaDaConversa::gravar($relativePath, (string) file_get_contents($file->getRealPath()));
 
         // Type derivado do MIME — mesmo mapping do webhook inbound
         $type = match (true) {

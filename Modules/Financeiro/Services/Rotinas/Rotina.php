@@ -74,11 +74,19 @@ abstract class Rotina
 
     protected const DINHEIRO = 'SUM(b.valor_baixa + b.juros + b.multa - b.desconto)';
 
-    /** @return list<string> basta uma */
+    /** @return list<string> para a rotina aparecer; basta uma */
     public function permissoes(): array
     {
         return ['financeiro.dashboard.view'];
     }
+
+    /**
+     * A permissão da ação que a rotina faz, além da de cima; basta uma. Vazio só para quem não grava. Não tem padrão de
+     * propósito: rotina nova sem dizer a dela não compila.
+     *
+     * @return list<string>
+     */
+    abstract public function paraFazer(): array;
 
     /** Arquivos que a rotina montou, para baixar na tela. @return list<array{nome: string, situacao: string, url: string|null}> */
     public function arquivos(int $biz): array
@@ -104,7 +112,7 @@ abstract class Rotina
 
     protected static function reais(int $centavos): string
     {
-        return 'R$ '.number_format($centavos / 100, 2, ',', '.');
+        return ($centavos < 0 ? '-' : '').'R$ '.number_format(abs($centavos) / 100, 2, ',', '.');
     }
 
     protected static function centavos(mixed $valor): int

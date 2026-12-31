@@ -141,6 +141,7 @@ module: Forja
 - [Candidata.php](../../../Modules/Forja/Services/Motor/Candidata.php)
 - [CartaoDoTitulo.php](../../../Modules/Forja/Services/Motor/CartaoDoTitulo.php)
 - [CartoesDoTrabalhoDoMotor.php](../../../Modules/Forja/Services/Motor/CartoesDoTrabalhoDoMotor.php)
+- [CasosComparaveis.php](../../../Modules/Forja/Services/Motor/CasosComparaveis.php)
 - [AvisoAoDonoNoApp.php](../../../Modules/Forja/Services/Motor/Celular/AvisoAoDonoNoApp.php)
 - [AvisoAoDonoNoCelular.php](../../../Modules/Forja/Services/Motor/Celular/AvisoAoDonoNoCelular.php)
 - [AvisoAoResponsavel.php](../../../Modules/Forja/Services/Motor/Celular/AvisoAoResponsavel.php)
@@ -261,6 +262,7 @@ module: Forja
 - [MemoriaDoDonoParaJana.php](../../../Modules/Forja/Services/Motor/Memoria/MemoriaDoDonoParaJana.php)
 - [MemoriaPelaConversa.php](../../../Modules/Forja/Services/Motor/Memoria/MemoriaPelaConversa.php)
 - [MotivoDoNao.php](../../../Modules/Forja/Services/Motor/Memoria/MotivoDoNao.php)
+- [NaturezaDoValor.php](../../../Modules/Forja/Services/Motor/NaturezaDoValor.php)
 - [OrcamentoPedidoPeloDono.php](../../../Modules/Forja/Services/Motor/Orcamentos/OrcamentoPedidoPeloDono.php)
 - [PainelDoDono.php](../../../Modules/Forja/Services/Motor/PainelDoDono.php)
 - [PesosEntreEmpresas.php](../../../Modules/Forja/Services/Motor/PesosEntreEmpresas.php)
@@ -327,6 +329,7 @@ module: Forja
 ## Events / Listeners
 
 - [AplicarRegrasDaEquipe.php](../../../Modules/Forja/Listeners/AplicarRegrasDaEquipe.php)
+- [AtualizarEnvioDaTarefa.php](../../../Modules/Forja/Listeners/AtualizarEnvioDaTarefa.php)
 
 ## Console / Commands
 

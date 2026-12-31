@@ -22,19 +22,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
 import SupplierCombobox from '@/Pages/Purchase/_components/SupplierCombobox';
+import EscolherClienteDoCadastro from './_components/EscolherClienteDoCadastro';
+import { casasDe } from '@/Lib/numberPtBR';
 import { pedir } from '@/Lib/pedir';
+import { linkWhatsApp } from '@/Lib/whatsapp';
 import { router } from '@inertiajs/react';
 import { Download, Plus, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 type Tom = 'success' | 'warning' | 'destructive' | 'neutral';
-type TipoDeColuna = 'texto' | 'qtd' | 'dinheiro' | 'custo' | 'pct' | 'data' | 'selo';
+type TipoDeColuna = 'texto' | 'qtd' | 'dinheiro' | 'custo' | 'pct' | 'data' | 'selo' | 'conversa' | 'abrir';
 
 export interface Campo {
   chave: string;
   rotulo: string;
-  tipo: 'texto' | 'area' | 'numero' | 'dinheiro' | 'data' | 'hora' | 'escolha' | 'produto' | 'fornecedor' | 'local' | 'sim' | 'itens';
+  tipo: 'texto' | 'area' | 'numero' | 'dinheiro' | 'data' | 'hora' | 'escolha' | 'produto' | 'fornecedor' | 'cliente' | 'local' | 'sim' | 'itens';
   livre?: boolean;
   /** A pessoa não acrescenta, tira nem troca: a lista veio pronta. */
   fixo?: boolean;
@@ -62,6 +65,8 @@ export interface PainelPageProps {
   assuntos: { chave: string; titulo: string }[];
   assunto: { chave: string; titulo: string; explica: string; botao: string };
   busca: string;
+  /** Datas que escolhem o que a lista mostra. */
+  filtros?: { chave: string; rotulo: string; valor: string }[];
   colunas: { chave: string; rotulo: string; tipo: TipoDeColuna }[];
   linhas: Linha[];
   total: number;
@@ -79,6 +84,9 @@ interface Escolhido {
 const NUMERICA: TipoDeColuna[] = ['qtd', 'dinheiro', 'custo', 'pct'];
 
 function mostrar(v: unknown, tipo: TipoDeColuna): ReactNode {
+  // Só abre a conversa com o texto pronto: quem envia é a pessoa.
+  if (tipo === 'conversa') return Array.isArray(v) ? <Button asChild size="sm" variant="outline"><a href={linkWhatsApp(String(v[0]), String(v[1]))} target="_blank" rel="noopener noreferrer">Abrir conversa</a></Button> : null;
+  if (tipo === 'abrir') return Array.isArray(v) ? <Button asChild size="sm"><a href={String(v[1])}>{String(v[0])}</a></Button> : null;
   if (v === null || v === undefined || v === '') return <span className="text-muted-foreground">sem dado</span>;
   if (tipo === 'selo' && Array.isArray(v)) return <Badge variant={v[1] as Tom} dot>{String(v[0])}</Badge>;
   if (tipo === 'data') return String(v).slice(0, 10).split('-').reverse().join('/');
@@ -93,18 +101,18 @@ function mostrar(v: unknown, tipo: TipoDeColuna): ReactNode {
 
 const vazio = (campos: Campo[], ja: Valores = {}): Valores => Object.fromEntries(campos.map((c) => [c.chave, ja[c.chave] ?? c.inicial ?? (c.tipo === 'itens' ? [] : c.tipo === 'sim' ? false : null)]));
 
-/** O que vai ao servidor: produto e fornecedor guardam o nome na tela e mandam só o número. */
+/** O que vai ao servidor: produto, fornecedor e cliente guardam o nome na tela e mandam só o número. */
 const limpar = (campos: Campo[], v: Valores): Valores => Object.fromEntries(campos.map((c) => {
   const x = v[c.chave];
   if (c.tipo === 'itens') return [c.chave, (x as Valores[]).map((i) => limpar(c.campos ?? [], i))];
-  return [c.chave, c.tipo === 'produto' || c.tipo === 'fornecedor' ? ((x as Escolhido | null)?.id ?? null) : x];
+  return [c.chave, ['produto', 'fornecedor', 'cliente'].includes(c.tipo) ? ((x as Escolhido | null)?.id ?? null) : x];
 }));
 
 function EntradaDoCampo({ campo, id, valor, onChange }: { campo: Campo; id: string; valor: unknown; onChange: (v: unknown) => void }) {
   switch (campo.tipo) {
     case 'numero':
     case 'dinheiro':
-      return <NumericInputPtBR id={id} value={Number(valor ?? 0)} precision={campo.tipo === 'dinheiro' ? 2 : 4} onChange={onChange} />;
+      return <NumericInputPtBR id={id} value={Number(valor ?? 0)} precision={campo.tipo === 'dinheiro' ? 2 : casasDe(Number(valor ?? 0))} onChange={onChange} />;
     case 'escolha':
     case 'local':
       return (
@@ -124,6 +132,8 @@ function EntradaDoCampo({ campo, id, valor, onChange }: { campo: Campo; id: stri
     }
     case 'fornecedor':
       return <SupplierCombobox value={valor as Escolhido | null} onChange={onChange} />;
+    case 'cliente':
+      return <EscolherClienteDoCadastro id={id} valor={valor as Escolhido | null} onChange={onChange} />;
     case 'area':
       return <Textarea id={id} rows={4} value={String(valor ?? '')} onChange={(e) => onChange(e.target.value)} />;
     default:
@@ -151,7 +161,7 @@ function Campos({ campos, valores, prefixo, apertado, onChange }: { campos: Camp
     <Grid {...(apertado ? { fit: 'xs' as const } : { min: 'sm' as const })} gap={3}>
       {campos.map((c) => {
         const id = `${prefixo}-${c.chave}`;
-        const largo = ['itens', 'area', 'produto', 'fornecedor'].includes(c.tipo);
+        const largo = ['itens', 'area', 'produto', 'fornecedor', 'cliente'].includes(c.tipo);
         const muda = (v: unknown) => onChange({ ...valores, [c.chave]: v });
         if (c.fixo && c.tipo === 'texto') return <p key={c.chave} className="col-span-full text-sm font-medium">{String(valores[c.chave] ?? '')}</p>;
         if (c.tipo === 'sim') {
@@ -217,15 +227,21 @@ function Janela({ titulo, confirma, botao, campos, valores, url, onFechar }: {
   );
 }
 
-export function Painel({ grupo, assuntos, assunto, busca, colunas, linhas, total, numeros, campos, acoes }: PainelPageProps) {
+export function Painel({ grupo, assuntos, assunto, busca, filtros = [], colunas, linhas, total, numeros, campos, acoes }: PainelPageProps) {
   const base = `/suprimentos/${grupo.chave}/${assunto.chave}`;
   const [texto, setTexto] = useState(busca);
+  const [datas, setDatas] = useState<Record<string, string>>(() => Object.fromEntries(filtros.map((f) => [f.chave, f.valor])));
   const [nova, setNova] = useState(false);
   const [agindo, setAgindo] = useState<{ linha: Linha; nome: string } | null>(null);
   const acao = agindo ? acoes[agindo.nome] : undefined;
   const temAcoes = linhas.some((l) => l.acoes.length > 0);
   const botoes = (l: Linha) => l.acoes.map((nome) => <Button key={nome} type="button" size="sm" variant="outline" onClick={() => setAgindo({ linha: l, nome })}>{acoes[nome]?.rotulo}</Button>);
-  const planilha = `${base}?${new URLSearchParams({ ...(busca ? { busca } : {}), planilha: '1' })}`;
+  const planilha = `${base}?${new URLSearchParams({ ...(busca ? { busca } : {}), ...Object.fromEntries(filtros.map((f) => [f.chave, f.valor])), planilha: '1' })}`;
+
+  const buscar = () => {
+    const q = new URLSearchParams({ ...(texto.trim() ? { busca: texto.trim() } : {}), ...datas }).toString();
+    router.visit(q ? `${base}?${q}` : base);
+  };
 
   return (
     <div>
@@ -264,7 +280,13 @@ export function Painel({ grupo, assuntos, assunto, busca, colunas, linhas, total
         )}
 
         <Inline asChild wrap gap={2}>
-          <form onSubmit={(e) => { e.preventDefault(); router.visit(`${base}${texto.trim() ? `?${new URLSearchParams({ busca: texto.trim() })}` : ''}`); }}>
+          <form onSubmit={(e) => { e.preventDefault(); buscar(); }}>
+            {filtros.map((f) => (
+              <Inline key={f.chave} gap={2}>
+                <Label htmlFor={`filtro-${f.chave}`}>{f.rotulo}</Label>
+                <Input id={`filtro-${f.chave}`} type="date" required value={datas[f.chave] ?? ''} onChange={(e) => setDatas((d) => ({ ...d, [f.chave]: e.target.value }))} />
+              </Inline>
+            ))}
             <div className="w-64"><Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></div>
             <Button type="submit" variant="outline">Buscar</Button>
             <Button asChild variant="ghost"><a href={planilha}><Download className="mr-1 h-4 w-4" /> Planilha</a></Button>

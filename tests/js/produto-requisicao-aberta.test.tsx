@@ -30,7 +30,7 @@ const detalhe = (parte: Partial<DetalheProdutoDados> = {}): DetalheProdutoDados 
   composicao_total_exc: null,
   estoque: [],
   estoque_totais: null,
-  fiscal: { ncm: '', cest: '', cfop_interno: '', cfop_externo: '', cst_csosn: '', cst_pis: '', cst_cofins: '', cst_ipi: '', origem: '0', origem_por_produto: true, link_modulo: null },
+  fiscal: { ncm: '', cest: '', origem: '0', origem_por_produto: true, link_modulo: null },
   prateleiras: { colunas: { prateleira: false, fileira: false, posicao: false }, linhas: [] },
   roteiro: null,
   ...parte,

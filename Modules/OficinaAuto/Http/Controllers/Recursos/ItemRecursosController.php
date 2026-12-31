@@ -9,11 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
 use Modules\OficinaAuto\Exceptions\RegraDaOficina;
+use Modules\OficinaAuto\Services\Recursos\CascoDoFornecedor;
 use Modules\OficinaAuto\Services\Recursos\ComissaoDoMecanico;
 use Modules\OficinaAuto\Services\Recursos\FichaDaOs;
 use Modules\OficinaAuto\Services\Recursos\PecasDaOs;
 use Modules\OficinaAuto\Services\Recursos\RecursosDaOficina;
 use Modules\OficinaAuto\Services\Recursos\TemposDaOs;
+use Modules\OficinaAuto\Services\Recursos\ValoresDaOs;
 
 /** Ações das funções por empresa sobre um item da OS. */
 class ItemRecursosController extends RecursoController
@@ -42,6 +44,9 @@ class ItemRecursosController extends RecursoController
         $campos = array_filter(self::FICHA, fn ($c) => in_array($c[0], $on, true));
         abort_if($campos === [], 404);
         $dados = $r->validate(array_map(fn ($c) => ['sometimes', ...$c[1]], $campos));
+        if (! app(ValoresDaOs::class)->veCusto()) {
+            unset($dados['custo_previsto']); // a tela não recebeu o custo: o que voltou dela não vale por cima do gravado
+        }
         $soDepois = array_filter($dados, fn ($k) => self::FICHA[$k][2], ARRAY_FILTER_USE_KEY);
         $linha = $this->item($order, $item, count($soDepois) !== count($dados));
         foreach (['mecanico_id' => 'users', 'fornecedor_id' => 'contacts'] as $campo => $tabela) {
@@ -77,11 +82,44 @@ class ItemRecursosController extends RecursoController
         return $this->ok('Retirada registrada.');
     }
 
-    public function casco(ServiceOrder $order, int $item, FichaDaOs $ficha): JsonResponse
+    public function casco(Request $r, ServiceOrder $order, int $item, FichaDaOs $ficha, CascoDoFornecedor $casco): JsonResponse
     {
-        $ficha->salvarItem($this->item($order, $item, false), ['casco_devolvido_em' => now()]);
+        $item = $this->item($order, $item, false);
+        if ($casco->ligado((int) $order->business_id)) {
+            $d = $r->validate(['quantidade' => ['nullable', 'numeric', 'gt:0', 'max:999999']]);
+            $casco->voltou($item, isset($d['quantidade']) ? (float) $d['quantidade'] : null, auth()->id());
+        } else {
+            $ficha->salvarItem($item, ['casco_devolvido_em' => now()]);
+        }
 
         return $this->ok('Casco devolvido.');
+    }
+
+    public function cascoRecusado(Request $r, ServiceOrder $order, int $item, CascoDoFornecedor $casco): JsonResponse
+    {
+        $item = $this->itemDoCasco($order, $item, $casco);
+        $d = $r->validate(['quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'], 'motivo' => ['required', 'string', 'max:190']]);
+        $casco->recusou($item, (float) $d['quantidade'], $d['motivo'], auth()->id());
+
+        return $this->ok('Casco recusado. O valor entrou no custo da OS.');
+    }
+
+    public function cascoCredito(Request $r, ServiceOrder $order, int $item, CascoDoFornecedor $casco): JsonResponse
+    {
+        $item = $this->itemDoCasco($order, $item, $casco);
+        $d = $r->validate(['valor' => ['nullable', 'numeric', 'gt:0', 'max:9999999'], 'como' => ['nullable', 'string', 'max:190']]);
+        $casco->recebeu($item, isset($d['valor']) ? (float) $d['valor'] : null, $d['como'] ?? null, auth()->id());
+
+        return $this->ok('Crédito do casco registrado.');
+    }
+
+    /** É dinheiro: além de mudar a OS, a pessoa precisa poder ver valores. */
+    private function itemDoCasco(ServiceOrder $order, int $item, CascoDoFornecedor $casco): \Modules\OficinaAuto\Entities\ServiceOrderItem
+    {
+        abort_unless($casco->ligado((int) $order->business_id), 404);
+        abort_unless(app(ValoresDaOs::class)->podeVer(), 403);
+
+        return $this->item($order, $item, false);
     }
 
     public function defeito(Request $r, ServiceOrder $order, int $item, PecasDaOs $pecas): JsonResponse

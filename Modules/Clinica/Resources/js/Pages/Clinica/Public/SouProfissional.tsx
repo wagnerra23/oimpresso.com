@@ -11,6 +11,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Escolha } from '../_components/Escolha';
+import { UFS } from '../_components/ufs';
 
 interface Profissao { chave: string; rotulo: string; conselho: string }
 interface Recurso { chave: string; titulo: string; ganho: string }
@@ -27,7 +28,6 @@ interface Props {
 }
 interface Flash { success?: 0 | 1; msg?: string }
 
-const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ').map((u) => ({ chave: u, rotulo: u }));
 const dataBr = (iso: string) => iso.split('-').reverse().join('/');
 
 function Campo({ id, rotulo, erro, children }: { id: string; rotulo: string; erro?: string; children: React.ReactNode }) {

@@ -215,3 +215,13 @@ Feriado cadastrado no RH da empresa não conta como dia útil.
 - **Teste:** `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` — `UC-VDIMP-18 · feriado cadastrado no RH da empresa não conta como dia útil`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-VDIMP-19 · Hora de amanhã e custo não informado · `must`
+
+Hora trabalhada num dia que ainda não chegou é recusada. Sem o custo da hora em Ajustes de venda, a ficha não mostra custo nem sobra: diz onde informar.
+
+- **Teste:** `Modules/Crm/Tests/Feature/Vendas/PercursoDaDemonstracaoTest.php` — `UC-VDIMP-19 · hora trabalhada não é de amanhã, e sem o custo da hora a conta diz que não sabe`.
+
+Status: 🧪 — verde em MySQL local em 2026-12-28; o veredito do CI entra no manifesto quando a lane rodar no PR.

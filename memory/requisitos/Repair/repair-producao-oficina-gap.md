@@ -19,3 +19,12 @@ gerado_em: 2026-09-06
 | Arrastar e soltar | HTML5 nativo + atualização otimista + `POST /repair/producao-oficina/{id}/move` (Index.tsx:136-165; Routes/web.php:44; US-REPAIR-PROD-4) | Nada — vivo à frente. O mockup só move estado local, gated por `repair_status.update` (repair-page.jsx:109-121, 658-663); no vivo a permissão é do endpoint. UC-RPOE-06 já registra que o card não é operável por teclado — defeito medido, dono é o casos. |
 | Drawer da OS | `JobDrawer` (Index.tsx:477-578): cabeçalho real (code／item／brand) e `VendaDerivadaCard` real quando pronto (Index.tsx:528-530). O resto é texto fixo no `.tsx`: sintoma (Index.tsx:533-536, com vocabulário automotivo — suspensão, volante, km/h), fotos placeholder (539-550), itens sugeridos com preços literais (552-565), linha do tempo (567-574); banner de aprovação com "enviado há 2h via WhatsApp" fixo e botão "Reenviar" sem `onClick` (Index.tsx:505-519), que nunca renderiza com dado real (`pending_approval` sempre `false`) | **Decidir.** O `FolhaDrawer` do mockup liga cada seção ao dado da folha — defeitos (repair-page.jsx:479), checklist do modelo (490-498), peças (500-512), atividades (515-524). O charter lista o drawer como Goal entregue (l.38, "sintoma + fotos + peças + linha do tempo"), mas o código renderiza copy fixa, não a OS clicada. Ligar aos dados reais (peças ⚠️ toca valor — só exibir) ou declarar no charter que o drawer é mock; UC-RPOE-04 (drawer é o único container) vale nas duas saídas. |
 | Modais e paleta ⌘K | Nenhum modal (UC-RPOE-04 exige zero modal e zero `<form>`) | Nada — decisão registrada. `StatusModal`／`ImprimirModal`／`LoteModal` e a paleta (repair-page.jsx:529-630) contrariam o UX anti-pattern do charter (l.93), defendido por teste. |
+
+---
+
+## Revalidação 2026-12-22 (auditoria do Repair, lote 5.2)
+
+- **igual** (código) — o drawer não mostra mais sintoma, fotos e peças fictícios; leva à folha da OS (`ProducaoOficina/Index.tsx:614-622`).
+- **diferente** — o cartão da OS com dado real sai sem slot/área/uso e com `pending_approval` falso (`ProducaoOficinaController.php:65,102`).
+
+Inventário completo, com `arquivo:linha` e a coluna de forma medida: [6telas-index-visual-comparison.md §7](6telas-index-visual-comparison.md). As medidas de 2026-09-18 em `governance/design/targets/medidas/Repair--*` usavam o mesmo `design.json` para as 6 telas e não valem.

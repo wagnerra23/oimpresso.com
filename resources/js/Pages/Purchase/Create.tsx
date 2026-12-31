@@ -19,6 +19,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
 import { Label } from '@/Components/ui/label';
@@ -41,7 +42,7 @@ import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCo
 import { pedir } from '@/Lib/pedir';
 import NotaDoFornecedor from '@/Pages/Purchase/_components/NotaDoFornecedor';
 import { juntarLinhas, numero, prazoDaNota, dinheiroDaNota, type NotaDaCompra } from '@/Pages/Purchase/_components/contasDaNota';
-import { linhaDaCompraParaServidor, valoresDaCompraParaServidor } from '@/Pages/Purchase/_components/numerosDaCompra';
+import { CASAS_DA_COMPRA, CASAS_DA_EDICAO, digitadoEmReais, folhasDoPeso, linhaDaCompraParaServidor, linhaDeVoltaAosReais, linhaEmKg, linhaPeloCambio, naMoedaDaCompra, valoresDaCompraParaServidor, type CustoEmReais } from '@/Pages/Purchase/_components/numerosDaCompra';
 
 // ---------- Tipos ----------
 
@@ -102,6 +103,12 @@ interface PurchaseLineDraft {
   bonificacao?: boolean;
   acima_do_ultimo?: number;
   pedido_custo?: number;
+  /** Compra em outra moeda: o custo do cadastro ou do pedido, em reais, para seguir o câmbio. */
+  em_reais?: CustoEmReais;
+  /** US-ESTOQUE-040: papel cadastrado. Com `em_kg`, quantidade e preço da linha são por kg, e o servidor grava em folhas. */
+  kg_por_folha?: number;
+  em_kg?: boolean;
+  papel_em_kg?: boolean;
 }
 
 export interface PurchaseCreatePageProps {
@@ -157,6 +164,8 @@ type GradeLayout = {
   cols: { id: string | number; label: string }[];
   cellVariationMap: Record<string, number>;
   unit_cost: number;
+  /** US-ESTOQUE-040: kg por folha de cada variação que é papel cadastrado. */
+  papel?: Record<string, number> | null;
 };
 
 // ---------- Helpers ----------
@@ -168,7 +177,6 @@ const brl = (v: number) =>
 
 function PurchaseCreate({
   business_locations,
-  taxes,
   order_statuses,
   default_purchase_status,
   currency,
@@ -202,6 +210,7 @@ function PurchaseCreate({
   const [gradeInicial, setGradeInicial] = useState<Record<string, number>>({});
   const [gradeVersao, setGradeVersao] = useState(0);
   const [gradeUnitCost, setGradeUnitCost] = useState(0);
+  const [gradeCustoEmReais, setGradeCustoEmReais] = useState<number | null>(null);
   const [gradeLoading, setGradeLoading] = useState(false);
   const [gradeErro, setGradeErro] = useState<string | null>(null);
   const [erroItens, setErroItens] = useState<string | null>(null);
@@ -257,7 +266,18 @@ function PurchaseCreate({
   const [erroParcelas, setErroParcelas] = useState<string | null>(null);
   // O servidor grava tudo na moeda da empresa: valor digitado vezes o câmbio. A nota do fornecedor já vem em reais.
   const outraMoeda = cambio !== null && !notaNova;
+  const simbolo = cambio !== null && !outraMoeda ? 'R$' : currency.symbol;
   const totalNaEmpresa = totais.final * (outraMoeda ? form.data.exchange_rate || 0 : 1);
+  const moeda = (v: number) =>
+    outraMoeda ? `${currency.symbol} ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : brl(v);
+  // O custo do cadastro e o do pedido estão em reais: na compra em outra moeda entram divididos pelo câmbio.
+  const comCustoEmReais = (l: PurchaseLineDraft): PurchaseLineDraft =>
+    outraMoeda ? linhaPeloCambio({ ...l, em_reais: { pp_without_discount: l.pp_without_discount, item_tax: l.item_tax } }, form.data.exchange_rate) : l;
+  const mudarCambio = (v: number) => {
+    form.setData('exchange_rate', v);
+    setLinhas((prev) => prev.map((l) => linhaPeloCambio(l, v)));
+    if (gradeCustoEmReais !== null) setGradeUnitCost(naMoedaDaCompra(gradeCustoEmReais, v));
+  };
   const aParcelar = totalNaEmpresa - (parcelas_compra?.pago ?? 0);
 
   const removerLinha = (idx: number) => {
@@ -273,6 +293,7 @@ function PurchaseCreate({
       prev.map((l, i) => {
         if (i !== idx) return l;
         const next = { ...l, [campo]: valor };
+        if (campo === 'pp_without_discount') delete next.em_reais;
         if (campo === 'pp_without_discount' || campo === 'discount_percent') {
           const base = Number(next.pp_without_discount) || 0;
           const desc = (Number(next.discount_percent) || 0) / 100;
@@ -289,10 +310,24 @@ function PurchaseCreate({
     const primeira = !nota;
     setNota(n);
     if (n.compra_id) return;
+    // A nota vem em reais e a tela passa para reais: o que já estava em outra moeda vem junto, uma vez só.
+    const c = form.data.exchange_rate;
+    if (outraMoeda) {
+      setLinhas((prev) => prev.map((l) => linhaDeVoltaAosReais(l, c)));
+      setGradeUnitCost(gradeCustoEmReais ?? digitadoEmReais(gradeUnitCost, c));
+      setGradeCustoEmReais(null);
+    }
     setLinhas((prev) => juntarLinhas(prev, n));
     setErroItens(null);
     form.setData({
       ...form.data,
+      ...(outraMoeda
+        ? {
+            discount_amount: form.data.discount_type === 'percentage' ? form.data.discount_amount : digitadoEmReais(form.data.discount_amount, c),
+            tax_amount: digitadoEmReais(form.data.tax_amount, c),
+            shipping_charges: digitadoEmReais(form.data.shipping_charges, c),
+          }
+        : {}),
       contact_id: n.fornecedor ? String(n.fornecedor.id) : form.data.contact_id,
       contact_name: n.fornecedor?.nome ?? form.data.contact_name,
       ref_no: form.data.ref_no || n.numero,
@@ -314,7 +349,7 @@ function PurchaseCreate({
   // Cada linha entra com o que falta receber; a pessoa ajusta para o que chegou e o resto fica
   // no pedido. Os preços são os da linha do pedido.
   const trazerDoPedido = (pedido: PedidoAberto) => {
-    setLinhas((prev) => [...prev, ...linhasDoPedido(pedido)]);
+    setLinhas((prev) => [...prev, ...linhasDoPedido(pedido).map(comCustoEmReais)]);
     form.setData('purchase_order_ids', [...form.data.purchase_order_ids, pedido.id]);
     setErroItens(null);
   };
@@ -356,7 +391,8 @@ function PurchaseCreate({
   const adicionarLinhasGrade = (
     items: { variation_id: number | null; qty: number; sufixo: string }[],
     layout: GradeLayout,
-    unitCost: number
+    unitCost: number,
+    emReais: boolean
   ) => {
     const novos: PurchaseLineDraft[] = items
       .filter((i) => i.qty > 0 && i.variation_id != null)
@@ -373,7 +409,9 @@ function PurchaseCreate({
         tax_id: null,
         purchase_price: unitCost,
         purchase_price_inc_tax: unitCost,
-      }));
+        ...(layout.papel?.[String(i.variation_id)] ? { kg_por_folha: layout.papel[String(i.variation_id)] } : {}),
+      }))
+      .map((l) => (emReais ? comCustoEmReais(l) : l));
     if (novos.length) setLinhas((prev) => [...prev, ...novos]);
   };
 
@@ -408,11 +446,12 @@ function PurchaseCreate({
       }
       const data = (await res.json()) as GradeLayout;
       const custo = Number(data.unit_cost) || 0;
-      setGradeUnitCost(custo);
+      setGradeCustoEmReais(outraMoeda ? custo : null);
+      setGradeUnitCost(outraMoeda ? naMoedaDaCompra(custo, form.data.exchange_rate) : custo);
       if (data.mode === 'single') {
         // Item simples — adiciona 1 linha direto, sem abrir a matriz.
         const vid = data.cellVariationMap['single__qtd'] ?? null;
-        adicionarLinhasGrade([{ variation_id: vid, qty: qtd, sufixo: '' }], data, custo);
+        adicionarLinhasGrade([{ variation_id: vid, qty: qtd, sufixo: '' }], data, custo, true);
         return data.mode;
       }
       setGrade(data);
@@ -458,7 +497,7 @@ function PurchaseCreate({
       const sufixo = grade.mode === '2d' ? `${rl}/${cl}` : rl;
       return { variation_id: c.variationId, qty: c.qty, sufixo };
     });
-    adicionarLinhasGrade(items, grade, gradeUnitCost);
+    adicionarLinhasGrade(items, grade, gradeCustoEmReais ?? gradeUnitCost, gradeCustoEmReais !== null);
     fecharGrade();
   };
 
@@ -501,7 +540,11 @@ function PurchaseCreate({
       // createOrUpdatePurchaseLines lê `purchase_line_tax_id` (não `tax_id`) sem isset →
       // a chave precisa existir em TODA linha (manual + grade), senão o warning vira 500.
       ...campoDasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date),
-      purchases: linhas.map((l) => ({ ...linhaDaCompraParaServidor(l), purchase_line_tax_id: l.tax_id ?? '' })),
+      // Papel em kg vai com mais casas: com 4, o custo da folha não fecharia com o valor pago.
+      purchases: linhas.map(({ em_reais: _doCadastro, kg_por_folha: _peso, papel_em_kg: daNotaEmKg, ...l }) => ({
+        ...linhaDaCompraParaServidor(l, l.em_kg || daNotaEmKg ? CASAS_DA_EDICAO : CASAS_DA_COMPRA),
+        purchase_line_tax_id: l.tax_id ?? '',
+      })),
       ...valoresDaCompraParaServidor(dados, totais),
       ...(outraMoeda ? {} : { exchange_rate: 1 }),
       // UC-PURCRE-22: salvar a compra que a Jana preencheu fecha o rascunho dela.
@@ -693,13 +736,16 @@ function PurchaseCreate({
                 <div className="flex items-center gap-3 flex-wrap">
                   <div className="text-[13px] font-medium text-foreground">{grade.product_name}</div>
                   <div className="flex items-center gap-1.5">
-                    <Label>Custo unit. (R$)</Label>
+                    <Label>Custo unit. ({outraMoeda ? currency.symbol : 'R$'})</Label>
                     <Input
                       type="number"
                       step="0.01"
                       min={0}
                       value={gradeUnitCost}
-                      onChange={(e) => setGradeUnitCost(Number(e.target.value) || 0)}
+                      onChange={(e) => {
+                        setGradeCustoEmReais(null);
+                        setGradeUnitCost(Number(e.target.value) || 0);
+                      }}
                       className="h-8 w-24 text-[12.5px] text-right tabular-nums"
                       aria-label="Custo unitário da grade"
                     />
@@ -786,6 +832,20 @@ function PurchaseCreate({
                           )}
                         </p>
                       )}
+                      {linha.kg_por_folha != null && (
+                        <label className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+                          <Checkbox
+                            checked={!!linha.em_kg}
+                            onCheckedChange={(v) => setLinhas((prev) => prev.map((l, i) => (i === idx ? linhaEmKg(l, v === true) : l)))}
+                          />
+                          Comprei em kg
+                          {linha.em_kg && (
+                            <span>
+                              · {numero(linha.quantity)} kg = {numero(folhasDoPeso(linha.quantity, linha.kg_por_folha))} folhas
+                            </span>
+                          )}
+                        </label>
+                      )}
                       {linha.item_da_nota != null && (
                         <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
                           Nota: {numero(linha.nota_quantidade ?? 0)} {linha.nota_unidade}
@@ -832,7 +892,7 @@ function PurchaseCreate({
                       />
                     </td>
                     <td className="px-2 text-right tabular-nums">
-                      {brl(linha.purchase_price_inc_tax * linha.quantity)}
+                      {moeda(linha.purchase_price_inc_tax * linha.quantity)}
                     </td>
                     <td className="px-2 text-right">
                       <Button
@@ -858,7 +918,7 @@ function PurchaseCreate({
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card className="gap-2 py-3" data-contract="purchase-descontos">
           <CardHeader className="px-4">
-            <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Descontos / Impostos / Frete</h3>
+            <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Descontos / Frete</h3>
           </CardHeader>
           <CardContent className="px-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -872,7 +932,7 @@ function PurchaseCreate({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="fixed">Valor fixo ({currency.symbol})</SelectItem>
+                    <SelectItem value="fixed">Valor fixo ({simbolo})</SelectItem>
                     <SelectItem value="percentage">Percentual (%)</SelectItem>
                   </SelectContent>
                 </Select>
@@ -891,24 +951,7 @@ function PurchaseCreate({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Imposto global</Label>
-                <Select
-                  value={form.data.tax_id || '__none__'}
-                  onValueChange={(v) => form.setData('tax_id', v === '__none__' ? '' : v)}
-                >
-                  <SelectTrigger aria-label="Imposto global" className="mt-1 w-full text-[13px]">
-                    <SelectValue placeholder="Nenhum" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">Nenhum</SelectItem>
-                    {taxes.map((t) => (
-                      <SelectItem key={t.id} value={String(t.id)}>{t.name} ({t.amount}%)</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="shipping_charges">Frete ({currency.symbol})</Label>
+                <Label htmlFor="shipping_charges">Frete ({simbolo})</Label>
                 <Input
                   id="shipping_charges"
                   type="number"
@@ -922,7 +965,7 @@ function PurchaseCreate({
             {outraMoeda && (
               <div>
                 <Label htmlFor="exchange_rate">Câmbio: quanto vale 1 {currency.symbol} em reais</Label>
-                <NumericInputPtBR id="exchange_rate" className="mt-1 h-9 text-[13px] tabular-nums" value={form.data.exchange_rate} precision={3} onChange={(v) => form.setData('exchange_rate', v)} />
+                <NumericInputPtBR id="exchange_rate" className="mt-1 h-9 text-[13px] tabular-nums" value={form.data.exchange_rate} precision={3} onChange={mudarCambio} />
                 <p className="mt-1 text-xs text-muted-foreground">Digite preços, frete e desconto em {currency.symbol}. O estoque e o custo ficam em reais.</p>
               </div>
             )}
@@ -934,11 +977,11 @@ function PurchaseCreate({
             <h3 className="text-[11px] uppercase tracking-[0.08em] leading-[1.2] text-[var(--text-mute)] font-medium">Totais</h3>
           </CardHeader>
           <CardContent className="px-4 text-[13px] space-y-1.5">
-            <div className="flex justify-between"><span>Subtotal itens</span><span className="tabular-nums">{brl(totais.subtotal)}</span></div>
-            <div className="flex justify-between"><span>Desconto</span><span className="tabular-nums text-destructive">- {brl(totais.descontoValor)}</span></div>
-            <div className="flex justify-between"><span>Impostos</span><span className="tabular-nums">+ {brl(totais.totalImpostos)}</span></div>
+            <div className="flex justify-between"><span>Subtotal itens</span><span className="tabular-nums">{moeda(totais.subtotal)}</span></div>
+            <div className="flex justify-between"><span>Desconto</span><span className="tabular-nums text-destructive">- {moeda(totais.descontoValor)}</span></div>
+            <div className="flex justify-between"><span>Impostos</span><span className="tabular-nums">+ {moeda(totais.totalImpostos)}</span></div>
             {totais.frete > 0 && (
-              <div className="flex justify-between"><span>Frete</span><span className="tabular-nums">+ {brl(totais.frete)}</span></div>
+              <div className="flex justify-between"><span>Frete</span><span className="tabular-nums">+ {moeda(totais.frete)}</span></div>
             )}
             {Math.abs(foraDosItens) >= 0.01 && (
               <Inline justify="between">
@@ -948,7 +991,7 @@ function PurchaseCreate({
             )}
             <div className="flex justify-between border-t border-border pt-2 mt-2">
               <span className="font-semibold">Total final</span>
-              <span className="tabular-nums font-semibold text-[15px]">{!outraMoeda ? brl(totais.final) : `${currency.symbol} ${totais.final.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</span>
+              <span className="tabular-nums font-semibold text-[15px]">{moeda(totais.final)}</span>
             </div>
             {outraMoeda && (
               <Inline justify="between" className="text-muted-foreground"><span>Em reais</span><span className="tabular-nums">{brl(totalNaEmpresa)}</span></Inline>

@@ -297,8 +297,9 @@ it('UC-MOTOR-82 · "quanto rendeu" compara tratado e controle dos últimos 30 di
 
     $r = conversaMotorPerguntar(1, 'Quanto o motor rendeu?');
 
-    expect($r['resposta'])->toContain('Com o motor (aprovadas por você): 2 de 3 renderam (67%), R$ 1.600,00 recuperado.')
-        ->and($r['resposta'])->toContain('Sem o motor (grupo de controle): 1 de 2 renderam (50%), R$ 300,00 recuperado.')
+    expect($r['resposta'])->toContain('Com o motor (aprovadas por você): 2 de 3 renderam (67%), R$ 1.600,00 recebido.')
+        ->and($r['resposta'])->toContain('Sem o motor (grupo de controle): 1 de 2 renderam (50%), R$ 300,00 recebido.')
+        ->and($r['resposta'])->toContain('não é o ganho do motor')
         ->and($r['resposta'])->not->toContain('8.888')
         ->and($r['resposta'])->not->toContain('5.000')
         ->and($r['fontes'])->toBe([['tipo' => 'resultados', 'id' => 'ultimos_30_dias']]);

@@ -31,7 +31,7 @@ import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
 import ChamadosNaConversa from './_components/unica/ChamadosNaConversa';
 import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
-import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
+import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, TIPO_TITULOS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJana';
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
@@ -42,6 +42,7 @@ import FaixaIaFora, { FaixaLimiteDaIa, type IaFora } from './_components/unica/F
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
+import TitulosAoLado from './_components/unica/TitulosAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import DivisaDoLado from './_components/unica/DivisaDoLado';
 import { useDivisa } from './_components/unica/useDivisa';
@@ -51,7 +52,7 @@ import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
 import { lerNota, LINHAS_DA_NOTA } from './_components/unica/fotoDeNota';
-import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaDecidir, totalParaHoje, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -68,6 +69,7 @@ type Props = Partial<PartesDoDono> & {
   metas?: Meta[];
   podeGerenciarMetas: boolean;
   podeVerCaixa?: boolean;
+  podeConectarClaude?: boolean;
   modulos?: ModuloNaJana[];
   /** Ajustes › Plano: respostas da Jana na empresa neste mês (UC-JUNICA-49). */
   usoDaIa?: UsoDaIa;
@@ -204,7 +206,10 @@ export default function TelaUnica(daTela: Props) {
   const corpoRef = useRef<HTMLDivElement>(null);
   const ladoRef = useRef<HTMLDivElement>(null);
   const divisa = useDivisa(corpoRef, ladoRef, ficha ? 'registro' : 'lista', Boolean(cabe && (lado || ficha)));
+  // O número conta as tarefas em aberto; a bolinha aparece quando alguma delas é para hoje ([W] 2026-12-30).
   const esperando = totalParaDecidir(props);
+  const paraHoje = totalParaHoje(props);
+  const bolinha = <span data-contract="unica-para-hoje" aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />;
   const estado = estadoDaJana(props);
 
   const lembrarDeOnde = () => {
@@ -356,6 +361,18 @@ export default function TelaUnica(daTela: Props) {
         <Carregando />
       )}
     </MolduraDoLado>
+  ) : ficha?.tipo === TIPO_TITULOS ? (
+    <TitulosAoLado
+      registro={ficha}
+      focoVez={focoVez}
+      releitura={releitura}
+      onAbrir={setFicha}
+      onVoltar={lado ? () => mudarAbas(esconder) : undefined}
+      onFechar={() => abrir(null)}
+      semCabecalho={cabe}
+      porCima={!cabe}
+      abas={abasEstreitas}
+    />
   ) : ficha ? (
     <FichaAoLado
       registro={ficha}
@@ -378,6 +395,7 @@ export default function TelaUnica(daTela: Props) {
       metas={props.metas}
       podeGerenciarMetas={props.podeGerenciarMetas}
       podeVerCaixa={props.podeVerCaixa}
+      podeConectarClaude={props.podeConectarClaude}
       modulos={props.modulos}
       usoDaIa={props.usoDaIa}
       onAbrir={abrir}
@@ -396,7 +414,7 @@ export default function TelaUnica(daTela: Props) {
   const novos = artefatosNovos(props);
   const contagem = (l: Lado) => (l === 'tarefas' ? esperando : l === 'artefatos' ? novos : 0);
   const nome = (l: Lado, rotulo: string) => {
-    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} para decidir`;
+    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} em aberto${paraHoje > 0 ? `, ${paraHoje} para hoje` : ''}`;
     if (l === 'artefatos' && novos > 0) return `${rotulo}, ${novos === 1 ? '1 novo' : `${novos} novos`}`;
     return rotulo;
   };
@@ -480,6 +498,7 @@ export default function TelaUnica(daTela: Props) {
                           {contagem(l)}
                         </Badge>
                       )}
+                      {l === 'tarefas' && paraHoje > 0 && bolinha}
                     </Button>
                   );
                 })}
@@ -510,6 +529,7 @@ export default function TelaUnica(daTela: Props) {
                     <Button variant="ghost" size="sm" className="min-h-11 min-w-11" aria-label={ehDono ? nome('tarefas', 'Abrir') : 'Abrir'}>
                       <Menu className="h-5 w-5" aria-hidden />
                       {ehDono && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
+                      {ehDono && paraHoje > 0 && bolinha}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">

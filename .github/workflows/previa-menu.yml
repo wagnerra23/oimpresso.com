@@ -144,6 +144,7 @@ jobs:
         run: |
           php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
           npx wait-on http://127.0.0.1:8000 --timeout 90000
+          export PREVIA_PLATAFORMA=$(node -p "JSON.parse(require('fs').readFileSync('storage/app/e2e/usabilidade-u2.json','utf8')).plataforma.user_id")
           npx playwright test e2e/menu-por-ramo-fotos.spec.ts
       - name: Guardar as fotos no ramo
         if: always()

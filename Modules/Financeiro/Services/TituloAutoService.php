@@ -4,6 +4,7 @@ namespace Modules\Financeiro\Services;
 
 use App\CashRegister;
 use App\Contracts\Financeiro\RecebeParcelaDoAcordo;
+use App\Contracts\Financeiro\RecebimentoDeFora;
 use App\Transaction;
 use App\TransactionPayment;
 use App\Util\OtelHelper;
@@ -57,7 +58,7 @@ class TituloAutoService implements RecebeParcelaDoAcordo
     private const VENCIMENTO_DA_ORIGEM = 'vencimento_da_origem';
 
     /** O mesmo, para o título que segue o plano de parcelas da venda. */
-    private const VENCIMENTO_DO_PLANO = 'vencimento_do_plano';
+    public const VENCIMENTO_DO_PLANO = 'vencimento_do_plano';
 
     private const CAMPOS_DO_PRAZO = ['due_date', 'pay_term_number', 'pay_term_type', 'transaction_date'];
 
@@ -73,7 +74,9 @@ class TituloAutoService implements RecebeParcelaDoAcordo
     public function sincronizarDeTransacao(Transaction $tx): ?Titulo
     {
         return OtelHelper::spanBiz('financeiro.titulo_auto.sincronizar', function () use ($tx): ?Titulo {
-            return $this->sincronizarDeTransacaoInternal($tx);
+            return $tx->type === 'purchase' && $this->temParcelasDaCompra($tx)
+                ? app(\Modules\Financeiro\Services\Recursos\AlcadaDePagamento::class)->refazendoPlano((int) $tx->business_id, (int) $tx->id, fn () => $this->sincronizarDeTransacaoInternal($tx))
+                : $this->sincronizarDeTransacaoInternal($tx);
         }, [
             'transaction_id' => $tx->id,
             'transaction_type' => $tx->type,
@@ -994,7 +997,9 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             // (cenário PME que opera só PIX/dinheiro — caso real Larissa biz=4 ROTA LIVRE).
             // UI mostra pill "conta indefinida" + CTA "vincular conta agora".
             // Reconciliação pós-cadastro: `php artisan financeiro:vincular-baixas-sem-conta {biz} {conta_id}`.
-            $contaBancaria = $this->resolverContaBancaria($tx->business_id, $tp->account_id);
+            // UC-V436: sem conta escolhida no pagamento da venda, vale a combinada na parcela antes da primeira da empresa.
+            $combinada = $origem === 'venda' && ! $tp->account_id ? $this->contaCombinadaNaParcela($titulo, $tp) : null;
+            $contaBancaria = $combinada ?? $this->resolverContaBancaria($tx->business_id, $tp->account_id);
 
             if (! $contaBancaria) {
                 // D7.a Wave 14 — log informativo via FinanceiroAuditLogger (PII redacted).
@@ -1375,6 +1380,45 @@ class TituloAutoService implements RecebeParcelaDoAcordo
             ->where('business_id', $businessId)
             ->orderBy('id')
             ->first();
+    }
+
+    /**
+     * UC-V436: a conta combinada na parcela que este pagamento da venda quita. Com a 1ª já paga, o pagamento entra no título
+     * da venda, mas abate a próxima em aberto: a conta é a dela. Um pagamento é uma baixa só: o que passa de uma parcela
+     * para a outra fica na conta da primeira que ele quita.
+     *
+     * null = nada combinado, e segue a regra de sempre. Fica de fora o que o banco avisou: esse dinheiro já está na conta da
+     * cobrança. O troco sai de onde o pagamento dele entrou.
+     */
+    private function contaCombinadaNaParcela(Titulo $titulo, TransactionPayment $tp): ?ContaBancaria
+    {
+        if (str_starts_with((string) $tp->transaction_no, RecebimentoDeFora::MARCA_DA_COBRANCA)) {
+            return null;
+        }
+        $biz = (int) $titulo->business_id;
+        $contaId = null;
+
+        if ((int) $tp->is_return === 1) {
+            $pagamento = TransactionPayment::query()->where('business_id', $biz)->where('transaction_id', $tp->transaction_id)
+                ->where('is_return', 0)->where('id', '<', $tp->id)->orderByDesc('id')->first();
+            if ($pagamento?->account_id) {
+                return null;
+            }
+            $contaId = $pagamento === null ? null : $this->baixaAtivaPorTp($biz, $pagamento)?->conta_bancaria_id;
+        }
+
+        if ($contaId === null) {
+            $parcela = (float) $titulo->valor_aberto > 0.005 ? $titulo
+                // SUPERADMIN: Observer sem session — parcelas do plano pelo business_id do título da venda
+                : Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $biz)
+                    ->where('titulo_pai_id', $titulo->id)->where('origem', 'venda')->whereNotNull('parcela_numero')
+                    ->whereIn('status', ['aberto', 'parcial'])->where('valor_aberto', '>', 0)->orderBy('parcela_numero')->first();
+            $contaId = $parcela?->conta_bancaria_id;
+        }
+
+        // SUPERADMIN: Observer sem session — conta só da própria empresa; a excluída não volta
+        return $contaId === null ? null : ContaBancaria::query()->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $biz)->whereKey($contaId)->first();
     }
 
     private function tituloComRetencaoNfse(Transaction $tx): ?Titulo

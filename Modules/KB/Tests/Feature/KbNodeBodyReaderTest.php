@@ -217,6 +217,37 @@ it('L6 CONTROLE NEGATIVO: sem a permissao coarse o 403 continua 403', function (
     expect($r->getContent())->not->toContain('CORPO-L6');
 });
 
+// ── Nome com `:`, `/` e `.` — a rota recusava e 521 documentos da lista não abriam ──
+it('L7: documento do git com ":" "/" e "." no nome abre e re-verifica (UC-KBV2-14)', function (string $slug) use ($permKb) {
+    kbActAsUser(bizId: 1, permissions: $permKb);
+    $seed = kbSeedBridgedNode(1, $slug, "# N\n\nCORPO-L7-{$slug}\n");
+
+    $r = $this->getJson("/kb/nodes/{$slug}");
+    $r->assertOk();
+    expect($r->json('node.slug'))->toBe($slug);
+    expect($r->json('content_md'))->toBe($seed['markdown']);
+
+    $this->postJson("/kb/nodes/{$slug}/reverify")->assertOk();
+})->with(['charter:Teste/Admin/Painel', 'briefing:Teste', '9007-teste-claude-4.8-aware']);
+
+it('L8: o histórico não é lido como documento, e nome com barra não atravessa empresa nem restrição (UC-KBV2-14)', function () use ($permKb) {
+    kbCreateBusinessRow(99);
+    kbSeedBridgedNode(99, 'charter:Outra/Tela', "# S\n\nSEGREDO-L8-99\n");
+    kbActAsUser(bizId: 1, permissions: $permKb);
+    kbSeedBridgedNode(1, 'adr-9008-historico', "# H\n\nCORPO-L8\n");
+    $restrito = kbSeedBridgedNode(1, 'charter:Restrita/Tela', "# R\n\nSEGREDO-L8-RESTRITO\n");
+    DB::table('mcp_memory_documents')->where('id', $restrito['doc_id'])->update(['admin_only' => 1]);
+
+    // Controle: a sessão lê o que é dela.
+    expect($this->getJson('/kb/nodes/adr-9008-historico')->assertOk()->json('content_md'))->toContain('CORPO-L8');
+
+    $rota = app('router')->getRoutes()->match(Illuminate\Http\Request::create('/kb/nodes/adr-9008-historico/versions'));
+    expect($rota->getName())->toBe('kb.versions.index');
+
+    $this->getJson('/kb/nodes/charter:Outra/Tela')->assertNotFound();
+    $this->getJson('/kb/nodes/charter:Restrita/Tela')->assertNotFound();
+});
+
 // ── Piso da rota — anônimo não lê corpo nenhum ─────────────────────────────
 it('L4: GET /kb/nodes/{slug} anonimo nao devolve corpo (auth exigida)', function () {
     $response = $this->get('/kb/nodes/adr-9004-qualquer');

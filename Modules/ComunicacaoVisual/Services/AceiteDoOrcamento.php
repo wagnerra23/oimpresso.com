@@ -124,6 +124,7 @@ final class AceiteDoOrcamento
             'aceita_parte' => $aceitaParte,
             'opcoes' => ($abertas = app(OpcoesDaProposta::class)->abertas($biz, $orc->opcao_grupo === null ? null : (int) $orc->opcao_grupo)),
             'opcao_id' => $abertas === [] ? null : (int) $orc->id,
+            'versao' => self::versao($orc, $this->retrato($biz, $orc)),
             'proximos' => $link->decisao === 'aceito' ? $this->proximosPassos($biz, (int) $orc->id) : null,
             'pede_nome' => app(CombinadoComCliente::class)->pedeNome($biz, $orc->contato_id === null ? null : (int) $orc->contato_id),
         ];
@@ -149,28 +150,32 @@ final class AceiteDoOrcamento
      */
     public function trocarOpcao(string $token, int $orcamentoId): void
     {
-        DB::transaction(function () use ($token, $orcamentoId) {
-            $link = $this->link($token) ?? throw new \DomainException('Este link não existe.');
-            $biz = (int) $link->business_id;
-            $orc = DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $link->orcamento_id)->lockForUpdate()->first();
-            if ($orc === null || $this->situacao($link, $orc) !== 'aberto' || $orc->opcao_grupo === null
+        $achado = $this->link($token) ?? throw new \DomainException('Este link não existe.');
+        DB::transaction(function () use ($achado, $orcamentoId) {
+            $biz = (int) $achado->business_id;
+            $orc = DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $achado->orcamento_id)->lockForUpdate()->first();
+            $link = DB::table('comvis_orcamento_aceites')->where('business_id', $biz)->where('id', $achado->id)->lockForUpdate()->first();
+            if ($orc === null || $link === null || (int) $link->orcamento_id !== (int) $orc->id || $this->situacao($link, $orc) !== 'aberto' || $orc->opcao_grupo === null
                 || ! in_array($orcamentoId, array_column(app(OpcoesDaProposta::class)->abertas($biz, (int) $orc->opcao_grupo), 'id'), true)) {
                 throw new \DomainException('Esta opção não está mais disponível.');
             }
             DB::table('comvis_orcamentos')->where('business_id', $biz)->where('id', $orcamentoId)->where('status', 'rascunho')->update(['status' => 'enviado', 'updated_at' => now()]);
             DB::table('comvis_orcamento_aceites')->where('business_id', $biz)->where('id', $link->id)->update(['orcamento_id' => $orcamentoId, 'updated_at' => now()]);
-        });
+        }, 3);
     }
 
     /**
      * `$itens` (ids) = o cliente aceitou só essas peças (US-COMVIS-030, função "aceite_parcial" ligada): o resto vira
      * outro orçamento em aberto. `$totalVisto` é o valor que a página mostrou; se não for o do servidor, nada é gravado.
      *
+     * `$versao` é a que a página recebeu (UC-CVACEP-15): outra aba pode ter trocado a opção deste mesmo link, e o cliente
+     * aprovaria uma proposta olhando outra. Na proposta com opções ela é obrigatória; nas demais, editar já fecha o link.
+     *
      * @param  list<int>|null  $itens
      * @return array{decisao: string, os_numero: string|null}
      * @throws \DomainException o cliente não pode decidir por este link
      */
-    public function decidir(string $token, string $decisao, ?string $comentario = null, ?string $ip = null, ?string $userAgent = null, ?array $itens = null, ?string $totalVisto = null, ?string $quem = null): array
+    public function decidir(string $token, string $decisao, ?string $comentario = null, ?string $ip = null, ?string $userAgent = null, ?array $itens = null, ?string $totalVisto = null, ?string $quem = null, ?string $versao = null): array
     {
         if (! in_array($decisao, ['aceito', 'ajuste'], true)) {
             throw new \DomainException('Escolha aceitar ou pedir ajuste.');
@@ -180,11 +185,13 @@ final class AceiteDoOrcamento
             throw new \DomainException('Conte o que precisa mudar no orçamento.');
         }
 
-        return DB::transaction(function () use ($token, $decisao, $comentario, $ip, $userAgent, $itens, $totalVisto, $quem) {
-            $achado = $this->link($token);
-            if ($achado === null) {
-                throw new \DomainException('Este link não existe.');
-            }
+        // Lido fora da gravação: dentro dela a primeira leitura tem de ser a trava (ver OsViraVenda::faturarEntrega).
+        $achado = $this->link($token);
+        if ($achado === null) {
+            throw new \DomainException('Este link não existe.');
+        }
+
+        return DB::transaction(function () use ($achado, $decisao, $comentario, $ip, $userAgent, $itens, $totalVisto, $quem, $versao) {
             $biz = (int) $achado->business_id;
             // Trava o orçamento antes do link, a mesma ordem de gerar() e da edição: quem edita espera
             // a decisão, ou a decisão vê o link já fechado. Nunca as duas ao mesmo tempo.
@@ -204,6 +211,9 @@ final class AceiteDoOrcamento
 
             $agora = now();
             $retrato = $this->retrato($biz, $orc);
+            if ((int) $link->orcamento_id !== (int) $orc->id || ($versao === null ? $orc->opcao_grupo !== null : ! hash_equals(self::versao($orc, $retrato), $versao))) {
+                throw new \DomainException('O orçamento desta página mudou. Confira o que está aparecendo agora e responda de novo.');
+            }
             $osNumero = null;
             if ($decisao === 'aceito') {
                 // US-COMVIS-043: com pessoas autorizadas cadastradas, só o nome de uma delas aprova; fica no retrato.
@@ -226,7 +236,7 @@ final class AceiteDoOrcamento
             ]);
 
             return ['decisao' => $decisao, 'os_numero' => $osNumero];
-        });
+        }, 3);
     }
 
     /** @param list<int> $itens @return int|null orçamento com o que ficou de fora (null = aceitou tudo) */
@@ -274,6 +284,17 @@ final class AceiteDoOrcamento
             'total'            => $orc->total,
             'itens'            => $itens->map(fn ($i) => (array) $i)->all(),
         ];
+    }
+
+    /**
+     * Impressão do que o cliente está vendo: qual orçamento e com que números e peças. Só o total não serve, porque duas
+     * opções podem custar o mesmo.
+     *
+     * @param  array<string, mixed>  $retrato
+     */
+    private static function versao(object $orc, array $retrato): string
+    {
+        return hash('sha256', (string) json_encode([(int) $orc->id, $retrato], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
     /** aberto | decidido | vencido | fora_da_validade | indisponivel */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Services\Fiscal;
 
+use App\Services\Pessoas\LojasDaPessoa;
 use Illuminate\Support\Facades\DB;
 use Modules\Fisio\Entities\ReciboSaude;
 use Modules\Fisio\Entities\ReciboSaudeDaBaixa;
@@ -33,7 +34,7 @@ final class FilaFiscalDoDia
             ->join('contacts as c', 'c.id', '=', 't.contact_id')
             ->where('tp.business_id', $businessId)->where('t.business_id', $businessId)
             ->where('t.type', 'sell')->where('tp.is_return', 0)
-            ->whereDate('tp.paid_on', $dia)
+            ->whereDate('tp.paid_on', $dia)->whereRaw(LojasDaPessoa::sql('t'))
             ->orderBy('tp.paid_on')
             ->get(['tp.id', 'tp.amount', 'tp.paid_on', 'c.name', 'c.cpf_cnpj', 'p.id as patient_id']);
 
@@ -140,7 +141,7 @@ final class FilaFiscalDoDia
         return DB::table('transaction_payments as tp')
             ->join('transactions as t', 't.id', '=', 'tp.transaction_id')
             ->join('fisio_patients as p', fn ($j) => $j->on('p.contact_id', '=', 't.contact_id')->where('p.business_id', $businessId))
-            ->where('tp.id', $paymentId)->where('tp.business_id', $businessId)->where('t.business_id', $businessId)
+            ->where('tp.id', $paymentId)->where('tp.business_id', $businessId)->where('t.business_id', $businessId)->whereRaw(LojasDaPessoa::sql('t'))
             ->exists();
     }
 }

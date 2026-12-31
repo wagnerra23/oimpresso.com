@@ -1160,7 +1160,7 @@ class PayrollController extends Controller
             $payrolls[$transaction->expense_for]['bank_details'] = json_decode($transaction->transaction_for->bank_details, true);
         }
 
-        $payment_types = $this->transactionUtil->payment_types();
+        $payment_types = app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($this->transactionUtil->payment_types(), (int) $business_id);
         $accounts = $this->moduleUtil->accountsDropdown($business_id, true, false, true);
 
         return view('essentials::payroll.pay_payroll_group')

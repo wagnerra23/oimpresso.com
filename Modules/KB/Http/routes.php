@@ -63,8 +63,14 @@ Route::group(
         // Nós (kb_nodes) — endpoints REST. Tem prefixo /nodes pra não colidir com legacy /kb/{slug}/show.
         Route::get('/nodes',                              'KbNodeController@index')->name('kb.nodes.index');
         Route::post('/nodes',                             'KbNodeController@store')->name('kb.nodes.store');
+        // Documento vindo do git tem nome com `:`, `/` e `.` (ex.: `charter:Jana/Painel`). Quem lê e quem
+        // re-verifica aceita esses nomes; criar e editar seguem no formato curto (KbTenantRules::SLUG_REGEX).
+        // Como o nome pode ter `/`, o histórico vem ANTES: senão `x/versions` seria lido como um documento.
+        $nomeDeDocumento = '[A-Za-z0-9\-_.:\/]+';
+        Route::get('/nodes/{slug}/versions',              'KbVersionController@index')
+            ->where('slug', '[A-Za-z0-9\-_]+')->name('kb.versions.index');
         Route::get('/nodes/{slug}',                       'KbNodeController@show')
-            ->where('slug', '[A-Za-z0-9\-_]+')->name('kb.nodes.show');
+            ->where('slug', $nomeDeDocumento)->name('kb.nodes.show');
         Route::put('/nodes/{slug}',                       'KbNodeController@update')
             ->where('slug', '[A-Za-z0-9\-_]+')->name('kb.nodes.update');
         Route::delete('/nodes/{slug}',                    'KbNodeController@destroy')
@@ -72,11 +78,9 @@ Route::group(
         Route::post('/nodes/{slug}/restore',              'KbNodeController@restore')
             ->where('slug', '[A-Za-z0-9\-_]+')->name('kb.nodes.restore');
         Route::post('/nodes/{slug}/reverify',             'KbNodeController@reverify')
-            ->where('slug', '[A-Za-z0-9\-_]+')->name('kb.nodes.reverify');
+            ->where('slug', $nomeDeDocumento)->name('kb.nodes.reverify');
 
-        // Versões.
-        Route::get('/nodes/{slug}/versions',              'KbVersionController@index')
-            ->where('slug', '[A-Za-z0-9\-_]+')->name('kb.versions.index');
+        // Versões (a listagem está acima, antes do documento).
         Route::post('/nodes/{slug}/restore-version',      'KbVersionController@restoreVersion')
             ->where('slug', '[A-Za-z0-9\-_]+')->name('kb.versions.restore');
 

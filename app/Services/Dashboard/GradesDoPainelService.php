@@ -2,6 +2,7 @@
 
 namespace App\Services\Dashboard;
 
+use App\Services\Pessoas\LojasDaPessoa;
 use App\Transaction;
 use App\Utils\ProductUtil;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -308,6 +309,7 @@ class GradesDoPainelService
             ->where('transactions.business_id', $businessId)
             ->where('transactions.type', $tipo)
             ->where('transactions.payment_status', '!=', 'paid')
+            ->whereRaw(LojasDaPessoa::sql()) // US-FIN-102
             ->whereRaw("DATEDIFF({$vencimento}, ?) <= 7", [now()->format('Y-m-d H:i:s')]);
 
         if ($tipo === 'sell') {

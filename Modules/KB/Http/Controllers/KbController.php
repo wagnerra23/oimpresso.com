@@ -10,6 +10,8 @@ use Modules\KB\Entities\KbCategory;
 use Modules\KB\Entities\KbDecisionTree;
 use Modules\KB\Entities\KbPath;
 use Modules\KB\Entities\KbSubcategory;
+use Modules\KB\Http\Middleware\LeituraDaKb;
+use Modules\KB\Services\AcessoDaKb;
 use Modules\KB\Services\KbArticleService;
 
 /**
@@ -27,6 +29,8 @@ use Modules\KB\Services\KbArticleService;
  *   - /copiloto/memoria (runtime facts, LGPD opt-out usuário-final, fica no Copiloto)
  *   - /memcofre/memoria (Cofre de Memórias / DocVault — workflow ingest→inbox)
  *
+ * Abre a quem gerencia e, na empresa com os níveis ligados, a quem só lê ({@see LeituraDaKb}).
+ *
  * Permissão Spatie atual: `jana.mcp.memory.manage` (mantida pra evitar
  * migration de rename — dívida técnica registrada pra rename em PR separado
  * pra `kb.manage` ou `kb.softdelete`).
@@ -37,10 +41,13 @@ use Modules\KB\Services\KbArticleService;
  */
 class KbController extends Controller
 {
+    /** Teto de nós no payload da /kb. Acima dele a tela avisa que a lista está incompleta (US-KB-008). */
+    private const LISTA_MAX = 10000;
+
     public function __construct()
     {
         $this->middleware('auth');
-        $this->middleware('can:jana.mcp.memory.manage');
+        $this->middleware(LeituraDaKb::class);
     }
 
     /**
@@ -68,11 +75,11 @@ class KbController extends Controller
      * "Buscando em: «empresa ativa»" ao lado da busca — leitura, não seletor.
      *
      * LIMITES HONESTOS (follow-ups, não bloqueiam a lista):
-     *  - Carrega TODOS os nós do business em 1 payload (a tela filtra client-side, como o
-     *    mock fazia). Leve hoje (biz=1: 543 nós, ~251 KB — corpo vive na fonte, não em
-     *    kb_nodes). NÃO escala pra 10k+ nós: aí precisa paginação+filtro server-side (exige
-     *    mudar o .tsx → gate visreg). Cap explícito de 2000 abaixo — se exceder, o
-     *    paginator.total mostra o número real e a lista fica curta (visível, não silencioso).
+     *  - Carrega TODOS os nós do business em 1 payload: filtro, ⌘K, contagens e saúde são
+     *    calculados no cliente, então nó que não vem simplesmente não existe para a tela
+     *    (com o teto antigo de 2000, 782 documentos da empresa sumiram sem aviso — US-KB-008).
+     *    O corpo não vem junto (vive na fonte). Passando de LISTA_MAX, a tela avisa que a
+     *    lista está incompleta (`nodes.total` > linhas recebidas); aí é hora de filtrar no servidor.
      *  - O LEITOR (pane direito) mostra título+excerpt mas não o corpo completo dos docs
      *    bridgeados (o `KbBridgeFromMcpJob` copia metadata, não `body_blocks`). Bridge do
      *    corpo OU fetch-on-click = próximo passo.
@@ -80,13 +87,15 @@ class KbController extends Controller
     public function indexV2(Request $request, KbArticleService $articles): Response
     {
         $user = $request->user();
+        // Quem só lê não recebe trilha, árvore nem botão que a rota recusaria.
+        $gere = app(AcessoDaKb::class)->gere($user);
 
         // buildListQuery já é scopado pelo global scope + aplica os filtros da query.
-        // paginate(2000): 1 página com todos os nós do business (a tela filtra no cliente).
+        // 1 página com todos os nós do business (a tela filtra no cliente).
         $nodes = $articles->buildListQuery($request)
             ->orderByDesc('pinned')
             ->orderByDesc('updated_at')
-            ->paginate(2000)
+            ->paginate(self::LISTA_MAX)
             ->withQueryString();
 
         return Inertia::render('kb/Index.v2', [
@@ -111,12 +120,13 @@ class KbController extends Controller
             // Trilhas e árvores de decisão da empresa (charter Index.v2 §1, US-KB-004/005).
             // Só abrem num diálogo, então vão adiadas: a primeira pintura não espera por elas.
             // Escopo de empresa vem do BelongsToBusinessTrait dos models (ADR 0093).
-            'paths'          => Inertia::defer(fn () => $this->buildPathsPayload()),
-            'decision_trees' => Inertia::defer(fn () => $this->buildDecisionTreesPayload()),
+            'paths'          => Inertia::defer(fn () => $gere ? $this->buildPathsPayload() : []),
+            'decision_trees' => Inertia::defer(fn () => $gere ? $this->buildDecisionTreesPayload() : []),
             'can' => [
-                'write'                => (bool) ($user?->can('kb.write') ?? false),
-                'favorite'             => true,
-                'comment'              => (bool) ($user?->can('kb.comment') ?? false),
+                'write'                => $gere && (bool) $user?->can('kb.write'),
+                'favorite'             => $gere,
+                'paths'                => $gere,
+                'comment'              => $gere && (bool) $user?->can('kb.comment'),
                 // `kb.ai.ask` — o nome DECLARADO no registry (Resources/permissions.php)
                 // e o mesmo que o endpoint exige (`KbAiController`: can:kb.ai.ask|jana.mcp.memory.manage).
                 // Era `kb.ai`, que não existe em lugar nenhum: o flag caía sempre em false
@@ -124,8 +134,8 @@ class KbController extends Controller
                 // teria liberado. Achado pelo permission-drift (US-GOV-059).
                 'ai_ask'               => (bool) ($user?->can('kb.ai.ask') ?? false),
                 'graph_view'           => true,
-                'publish_path'         => (bool) ($user?->can('kb.write') ?? false),
-                'publish_troubleshoot' => (bool) ($user?->can('kb.write') ?? false),
+                'publish_path'         => $gere && (bool) $user?->can('kb.write'),
+                'publish_troubleshoot' => $gere && (bool) $user?->can('kb.write'),
             ],
         ]);
     }

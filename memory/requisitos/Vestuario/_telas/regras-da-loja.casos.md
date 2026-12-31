@@ -5,7 +5,7 @@ irmaos: ../SPEC.md
 tecnica: Caso de uso = narrativa de quem usa a loja + critério de aceite verificável (Dado/Quando/Então)
 por_que: os casos da loja de roupa mexem em dinheiro e em estoque; cada um tem de estar provado e o que muda o dia a dia só vale para a empresa que ligou.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-28"
 last_run_ci: "0 UC executado na lane: nasce neste PR"
 related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 ---
@@ -1367,6 +1367,13 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Aceite:** Dado uma nota com 4 cintos já cadastrados e 12 vestidos novos, desconto 35,00, frete 20,00 e IPI 15,00 · Quando confere e gera · Então a compra é de 700,00, o estoque ganha 4 e 12, o vestido nasce com a grade, o fornecedor entra no cadastro e há uma conta a pagar de 700,00
 - **Teste:** `tests/Feature/Domain/Loja/EntradaXmlTest.php`
 - **Regressão que defende:** digitar a nota inteira, ou total da compra diferente do da nota
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-813 · IPI e ST da nota entram no custo da peça · `[V0]`
+- **Persona:** compradora
+- **Aceite:** Dado 4 cintos por 100,00 com IPI 8,00 e ST 4,00 na linha · Quando gera a compra · Então cada cinto custa 28,00, no estoque e no cadastro, e o total da compra continua o da nota · E, se a empresa recupera PIS, Cofins e IPI, o cinto custa 24,00 e os 16,00 a recuperar ficam no valor a pagar
+- **Teste:** `tests/Feature/Domain/Loja/EntradaXmlTest.php`
+- **Regressão que defende:** margem calculada sobre custo menor que o pago, diferente da tela Nova compra (UC-EST-50)
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
 
 ## UC-VLOJ-301 · a mesma nota não entra duas vezes
@@ -2960,7 +2967,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-617 · sem a chave, não há desfazer recebimento na Visão Unificada
 - **Persona:** financeiro
-- **Aceite:** Dado a chave `crediario` desligada · Quando tenta desfazer pelo computador · Então responde 404 e nada muda, e o botão de receber da venda propõe o valor de sempre
+- **Aceite:** Dado a chave `crediario` desligada · Quando tenta desfazer pelo computador · Então responde 404 e nada muda · E o botão de receber da venda propõe a parcela que vai receber (40,00 de uma venda de 100,00 em 40 e 60), com ou sem a chave (desde 2026-12-29; regra em `Sells/Index.casos.md`)
 - **Teste:** `tests/Feature/Domain/Loja/EstornoPeloComputadorTest.php`
 - **Regressão que defende:** função nova aparecer para empresa que não ligou
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
@@ -4132,4 +4139,32 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Aceite:** Dado um recebimento confirmado pelo banco · Quando alguém muda o valor ou a forma dele na tela de editar · Então recusa, e a observação continua podendo mudar. Dada uma venda de 60,00 + 40,00 com 50,00 já devolvidos · Quando exclui o de 60,00 · Então recusa, e o de 40,00 pode sair
 - **Teste:** `tests/Feature/Domain/Loja/ExclusaoDoRecebimentoTest.php` e `tests/Feature/Domain/Loja/DevolverNaHoraTest.php`
 - **Regressão que defende:** boleto de 100,00 editado para 1,00, e cliente devendo a peça que devolveu
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-812 · a loja liga a consignação com revendedora em Regras da loja
+- **Persona:** dona da loja
+- **Aceite:** Dado a consignação desligada no servidor · Quando a dona liga "Consignação com revendedora" · Então Vendas › Consignações abre só para a empresa dela, com saída, acerto e volta; com peça na rua a regra não desliga e diz quantas; sem peça na rua, desliga e a tela some. Empresa ligada pelo servidor segue como estava
+- **Teste:** `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php`
+- **Regressão que defende:** 404 para a loja que trabalha com sacoleira, sem jeito de ela mesma ligar
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-821 · a tela da venda abre de novo com a internet fora, e a venda guardada entra uma vez só
+- **Persona:** vendedora no balcão
+- **Aceite:** Dado "Vender sem internet" ligada e a tela aberta uma vez com internet nas últimas 24 horas · Quando a internet cai, a venda de 80,00 é salva, o navegador é fechado e aberto de novo ainda sem rede · Então a tela abre e diz "1 venda esperando para enviar"; quando a rede volta, a venda entra com a hora em que foi feita; enviar a mesma de novo não repete: uma venda, estoque de 10 para 9 e caixa de 100,00 para 180,00. A cópia da tela é da pessoa e da empresa: some quando ela sai, quando outra entra, quando troca de empresa, quando perde o acesso à venda e quando a regra é desligada, e não leva CPF, custo nem ficha de cliente; com internet vale sempre a do servidor. Dada a tela aberta da cópia do dia anterior e a rede de volta · Quando vende com internet sem mexer na data · Então a venda entra com a hora do servidor, e não com a da cópia; a data escolhida fica. Dadas vendas da Ana esperando e a Bia na sessão do mesmo navegador · Então elas não saem no nome da Bia, a tela diz que é preciso entrar com o usuário de quem vendeu, e com a Ana de volta saem sozinhas
+- **Teste:** `e2e/venda-sem-internet.spec.ts`, `tests/js/venda-abre-sem-internet.test.ts` e `tests/Feature/Domain/Loja/VendaSemInternetTest.php`
+- **Regressão que defende:** navegador fechado sem querer durante a queda: a tela não abria e a loja parava de vender até a internet voltar; e quem entra direto na venda, com a sessão nova, ficar sem a empresa: nada era guardado e a venda ia para uma fila que ninguém envia
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente das lanes e2e e domain-pest)
+
+## UC-VLOJ-814 · peça com defeito vai para Perdas, e a tela não diz que ela volta ao estoque
+- **Persona:** quem recebe a devolução
+- **Aceite:** Dado uma peça devolvida com destino Perdas (pelo motivo, pela escolha ou pelo laudo "Avariado") · Quando confere · Então a linha diz "Vai para Perdas · NF-e de devolução" e o cartão do total diz "vai para Perdas"; se parte volta e parte se perde, o cartão diz as duas; com destino no estoque, o texto é o de antes
+- **Teste:** `tests/js/devolucao-desconto-da-venda.test.tsx`
+- **Regressão que defende:** a mesma tela dizendo "Item vai para Perdas" e "volta ao estoque"
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane vitest)
+
+## UC-VLOJ-820 · O anúncio de kit recebe quantos kits o componente mais escasso permite
+- **Persona:** quem cuida do marketplace
+- **Aceite:** Dado o kit de 2 P + 1 B anunciado, com P = 5 e B = 4 · Quando o saldo é enviado · Então vão 2; vendido o componente, o anúncio do kit é agendado de novo; a margem de segurança sai de cada componente; kit sem composição vai com 0; com a chave desligada nada sai
+- **Teste:** `tests/Feature/Domain/Loja/SaldoDoCanalTest.php`
+- **Regressão que defende:** anúncio de kit sempre com zero, ou com kit que não dá para montar
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

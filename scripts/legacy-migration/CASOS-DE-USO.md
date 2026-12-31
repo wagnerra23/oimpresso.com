@@ -51,7 +51,7 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-PRD-03 | Rodar de novo não duplica produto, variação nem unidade | `test_import_produtos.py::test_recarga_nao_duplica_nada` · `test_unidades.py::test_recarga_nao_duplica_nada` | ✅ |
 | UC-MIG-PRD-04 | Cada grafia de unidade entra como está, só na empresa alvo. "ML" e "ml" são unidades diferentes | `test_unidades.py::test_cada_grafia_de_unidade_como_esta_e_so_na_empresa` · `test_so_fiscal_nao_cria_unidade` | ✅ |
 | UC-MIG-PRD-05 | O tipo sai do **modelo** (`PRODUTO.CODPRODUTO_TIPO` → `PRODUTO_TIPO.CLASSIFICACAO`), nunca do nome. Ver a tabela abaixo | `test_produto_tipos.py::test_cada_modelo_vira_o_tipo_combinado` | ✅ |
-| UC-MIG-PRD-06 | O tipo é gravado **na criação** do produto, com o nome e o modelo originais (`tipo_origem_nome`, `tipo_origem_modelo`) | `test_import_produtos.py::TipoNaCriacao` (#12524) | 🟡 |
+| UC-MIG-PRD-06 | O tipo é gravado **na criação** do produto. O nome e o modelo do Delphi não vão para o produto (UC-MIG-01) | `test_import_produtos.py::TipoNaCriacao` (#12524) | 🟡 |
 | UC-MIG-PRD-07 | Um banco sem `CLASSIFICACAO` ou com modelo fora da lista fica sem tipo, com aviso, sem adivinhar pelo nome | `test_produto_tipos.py::test_banco_sem_o_modelo_nao_adivinha_pelo_nome` · `TipoNaCriacao::test_banco_sem_o_modelo_nao_adivinha_pelo_nome` (#12524) | ✅ / 🟡 |
 | UC-MIG-PRD-08 | O que parece errado vem como está, com um aviso "a conferir" por motivo: sem nome, sem NCM, sem tipo, nome que diverge do modelo, fórmula sem lista, variação | `test_produto_tipos.py::test_um_aviso_para_cada_motivo` | ✅ |
 | UC-MIG-PRD-09 | Item com nome de serviço e modelo `PRODUTO` continua **produto** (regra 1); bem de consumo vira **uso e consumo** (regra 2) | `test_produto_tipos.py::test_cada_modelo_vira_o_tipo_combinado` | ✅ |
@@ -140,13 +140,23 @@ A carga de junho do 164 pendurou itens de venda em compras de mesmo número, por
 |---|---|---|---|
 | UC-MIG-SIM-01 | Antes da carga, a pessoa vê por assunto quanto há hoje, quanto haveria depois, o que entra, o que muda e o que sai, e o que fica de fora com o motivo. O terminal só conta; nomes e valores ficam no CSV | `test_simular_carga_completa.py::test_empresa_nova_mostra_o_que_entra_e_o_que_fica_de_fora` · `test_com_o_cadastro_de_pessoas_o_fornecedor_entra_e_a_compra_tambem` | ✅ |
 | UC-MIG-SIM-02 | A simulação não tem caminho que grave: o banco fica idêntico, e um comando que não seja leitura para tudo | `test_simular_carga_completa.py::test_o_mysql_so_recebe_leitura_da_propria_empresa` · `test_nao_ha_como_mandar_sql_de_fora_pelo_leitor` · `test_o_delphi_so_aceita_select` | ✅ |
-| UC-MIG-SIM-03 | O previsto é o que a carga grava, e simular depois da carga não mostra mudança nenhuma | `test_simular_carga_completa.py::test_o_previsto_e_o_que_a_carga_grava_e_repetir_nao_muda_nada` | ✅ |
+| UC-MIG-SIM-03 | O previsto é o que a carga grava, e simular depois da carga não mostra mudança nenhuma. A carga de compras apaga e põe de volta os itens de cada nota: o item igual não conta como entrada nem saída, e sai numa linha à parte ("apagado e posto de volta igual", só o número interno troca) | `test_simular_carga_completa.py::test_o_previsto_e_o_que_a_carga_grava_e_repetir_nao_muda_nada` · `test_item_de_compra_regravado_igual_nao_conta_como_mudanca` | ✅ |
 | UC-MIG-SIM-04 | Numa empresa que já tem dados, aparece cada campo que a carga trocaria, com o valor de antes e o de depois (por exemplo, venda recebida aqui que voltaria a em aberto) | `test_simular_carga_completa.py::test_mostra_o_que_a_carga_mudaria_em_registro_que_ja_existe` | ✅ |
 | UC-MIG-SIM-05 | Carga que pararia no meio, ou valor que o banco recusaria, aparece como aviso com o ponto exato. A simulação não esconde o erro nem inventa número | `test_simular_carga_completa.py::test_importador_que_para_vira_aviso_e_nao_numero_errado` · `test_o_que_o_mysql_recusaria_aparece` | ✅ |
 | UC-MIG-SIM-06 | Só lê a empresa pedida; local e usuário de outra empresa são recusados | `test_simular_carga_completa.py::test_local_e_usuario_tem_de_ser_da_empresa` · `test_tabela_sem_dono_conhecido_nao_e_lida` | ✅ |
+| UC-MIG-SIM-07 | Produtos cujo código só difere no acento ou na maiúscula (`AÇO`, `ACO`, `aço`) entram como produtos separados, e a simulação avisa quantos grupos há e lista os códigos. Antes, um gravava por cima do outro, porque para o MySQL os três são o mesmo texto | `test_simular_carga_completa.py::test_codigo_que_so_muda_no_acento_entra_separado_e_e_avisado` · `test_import_produtos.py::test_codigo_que_so_muda_no_acento_e_outro_produto` | ✅ |
+
+## Certificado e nota de serviço
+
+| Id | Regra | Teste | |
+|---|---|---|---|
+| UC-MIG-CER-01 | O certificado A1 vai do Delphi direto para o cofre do oimpresso. O arquivo e a senha não aparecem em comando, tela, log nem arquivo; sem `--gravar`, só confere | `test_certificado_e_nfse.py::test_segredo_so_vai_pela_entrada_do_ssh` · `test_so_grava_com_a_opcao` · Pest `ReceberCertificadoDoDelphiTest` | ✅ |
+| UC-MIG-CER-02 | Banco com mais de uma empresa com certificado pede a escolha; o servidor recusa certificado vencido ou de outra raiz de CNPJ | `test_certificado_e_nfse.py::test_duas_empresas_pede_a_escolha` · Pest `ReceberCertificadoDoDelphiTest` | ✅ |
+| UC-MIG-NFS-01 | O Delphi diz se o cliente emite NF-e, NFS-e ou as duas, e com que serviço, ISS e município. Coluna que a versão do banco não tem é avisada | `test_certificado_e_nfse.py::test_separa_o_que_cada_empresa_emite` · `test_versao_antiga_sem_nfse_avisa` | ✅ |
 
 ## O que falta provar
 
+- **UC-MIG-NFS-02:** gravar no oimpresso o serviço e o ISS que o `extract-nfse.py` lê; hoje ele só gera o CSV.
 - **UC-MIG-PRD-15:** receita na Fabricação a partir da lista de materiais.
 - **UC-MIG-CMP-07 e 08:** US-COM-035 e US-COPI-153.
 - **UC-MIG-CMP-09:** decisão do [W] sobre as notas que não são compra. CMP-10 e CMP-11 vêm depois dela.

@@ -140,4 +140,17 @@ class SupportAccessService
 
         return in_array(strtolower((string) $user->username), explode(',', strtolower($list)), true);
     }
+
+    /**
+     * Equipe da plataforma: usuários ativos da empresa operadora que são superadmin. É quem recebe o
+     * aviso das conferências diárias (dinheiro e estoque). Mora aqui para o núcleo não depender de módulo.
+     *
+     * @return Collection<int, User>
+     */
+    public function equipeDaPlataforma(): Collection
+    {
+        // SUPERADMIN: rotina de plataforma sem sessão; a empresa operadora vem do config, nunca do chamador.
+        return User::query()->where('business_id', $this->operatorBusinessId())->where('status', 'active')->get()
+            ->filter(fn (User $u) => trim((string) $u->username) !== '' && $this->isSuperadmin($u))->values()->toBase();
+    }
 }

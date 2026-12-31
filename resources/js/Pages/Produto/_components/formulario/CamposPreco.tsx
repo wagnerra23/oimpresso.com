@@ -20,8 +20,21 @@ interface Props {
   margemMinima?: number | null;
 }
 
+/** O que lê quem não vê o custo, no Editar e na edição em massa. */
+export const AVISO_SEM_CUSTO = 'O preço de compra e a % de lucro não aparecem no seu acesso. Ao salvar, o custo do produto fica como está.';
+
+const exibir = (n: number) => formatDecimalPtBR(arredondar(n), CASAS_PRECO);
+
 export function CamposPreco({ valor, mudar, aliquota, margemMinima }: Props) {
-  const exibir = (n: number) => formatDecimalPtBR(arredondar(n), CASAS_PRECO);
+  // UC-EST-92: a % de lucro revela o custo, então os três somem juntos.
+  if (valor.semCusto) {
+    return (
+      <Grid cols={5} gap={4} className="col-span-full" role="group" aria-label="Preço do produto">
+        <CamposDeVenda valor={valor} mudar={mudar} aliquota={aliquota} />
+        <p className="col-span-full text-[12px] text-muted-foreground">{AVISO_SEM_CUSTO}</p>
+      </Grid>
+    );
+  }
 
   return (
     <Grid cols={5} gap={4} className="col-span-full" role="group" aria-label="Preço do produto">
@@ -61,6 +74,14 @@ export function CamposPreco({ valor, mudar, aliquota, margemMinima }: Props) {
           </p>
         )}
       </div>
+      <CamposDeVenda valor={valor} mudar={mudar} aliquota={aliquota} />
+    </Grid>
+  );
+}
+
+function CamposDeVenda({ valor, mudar, aliquota }: Pick<Props, 'valor' | 'mudar' | 'aliquota'>) {
+  return (
+    <>
       <div>
         <Label htmlFor="single_dsp">Venda sem imposto</Label>
         <NumericInputPtBR
@@ -81,6 +102,6 @@ export function CamposPreco({ valor, mudar, aliquota, margemMinima }: Props) {
           className="text-right"
         />
       </div>
-    </Grid>
+    </>
   );
 }

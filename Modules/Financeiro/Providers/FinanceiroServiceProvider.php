@@ -118,8 +118,10 @@ class FinanceiroServiceProvider extends ServiceProvider
     {
         \Modules\Financeiro\Services\Recursos\MesFechado::vigiar(); // US-FIN-100: a trava vem antes de quem grava
         \Modules\Financeiro\Services\Recursos\AlcadaDePagamento::vigiar(); // US-FIN-101
+        \Modules\Financeiro\Services\Recursos\MesDoRecebido::vigiar(); // UC-FUNI-46
         \Modules\Financeiro\Services\Recursos\Trilha::vigiar();
         \Modules\Financeiro\Services\Recursos\SaldoPelaBaixa::vigiar(); // US-FIN-104
+        \Modules\Financeiro\Services\Recursos\GavetaDaBaixa::vigiar(); // US-FIN-117
         \Modules\Financeiro\Services\RateioService::vigiar(); // US-FIN-100: a divisão acompanha o valor
         \Modules\Financeiro\Services\Rotinas\Medicao::vigiar();
         \Modules\Financeiro\Services\Rotinas\Negativar::vigiar(); // US-FIN-107: paga a conta, sai a negativação
@@ -147,6 +149,8 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Financeiro\RecebimentoDeFora::class, \Modules\Financeiro\Services\Recursos\DesfazerBaixa::class);
         $this->app->bind(\App\Contracts\Financeiro\TitulosDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasDaLoja::class);
         $this->app->bind(\App\Contracts\Financeiro\ContasDaPessoa::class, \Modules\Financeiro\Services\Recursos\ContasReservadas::class);
+
+        $this->app->scoped(\Modules\Financeiro\Services\Recursos\GavetaDaBaixa::class); // US-FIN-117: guarda o aviso do pedido
 
         // US-FIN-079 — banco que paga título a pagar. Só é chamado por PagamentoBancoService,
         // atrás de FINANCEIRO_PAGAMENTO_BANCO_ENABLED e da aprovação do usuário.
@@ -231,6 +235,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\SimularRegraRecebidoCommand::class,
                 // ADR 0482 D2 — liga por empresa e regulariza (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD2Command::class,
+                // US-FIN-110 / ADR 0482 D9 — ICMS-ST fora da receita: prévia, e desligar/religar numa empresa (dry-run por padrão).
+                \Modules\Financeiro\Console\Commands\AplicarRegraD9Command::class,
                 // UC-FJV-06 — baixa os pagamentos de venda/compra a receber que ficaram sem baixa (simula por padrão).
                 \Modules\Financeiro\Console\Commands\BaixarPagamentosSemBaixaCommand::class,
                 // UC-FDC-01 — abate como desconto concedido a sobra de centavos do título de venda paga (simula por padrão).
@@ -239,6 +245,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\FinanceiroHealthCommand::class,
                 // Conferência baixas × títulos × vendas × caixa (só leitura; o agendamento nasce desligado).
                 \Modules\Financeiro\Console\Commands\ConferirDinheiroCommand::class,
+                // US-FIN-109 — cada venda, compra e despesa chegou à DRE? (só leitura, sem agendamento).
+                \Modules\Financeiro\Console\Commands\ConferirDreCommand::class,
                 // US-FIN-099 — liga e desliga por empresa as funções novas.
                 \Modules\Financeiro\Console\Commands\RecursosDoFinanceiroCommand::class,
                 \Modules\Financeiro\Console\Commands\ConciliarSozinhoCommand::class,

@@ -54,7 +54,7 @@ final class MigracaoService
             ->where('m.business_id', $operadora)->orderByRaw("FIELD(m.situacao, 'virada', 'marcada', 'simulada', 'preparando', 'voltou', 'fila', 'confirmada', 'desistiu')")->orderByRaw('m.onda IS NULL, m.onda')->orderByDesc('m.prioridade')->orderByDesc('l.ultimo')
             ->limit(1000)->get(['m.*', 'b.name', 'l.maquinas', 'l.ultimo', 'l.versao', 'u.first_name'])
             ->map(fn ($m) => ['id' => (int) $m->id, 'empresa_id' => (int) $m->empresa_id, 'empresa' => (string) $m->name, 'situacao' => (string) $m->situacao, 'proximos' => self::PASSOS[$m->situacao], 'onda' => $m->onda !== null ? (int) $m->onda : null, 'prioridade' => (int) $m->prioridade,
-                'maquinas' => (int) $m->maquinas, 'ultimo_uso' => $m->ultimo ? Carbon::parse($m->ultimo)->format('d/m/Y') : null, 'versao' => $m->versao, 'virada_em' => $m->virada_em, 'juntos_ate' => $m->juntos_ate, 'responsavel' => $m->first_name,
+                'maquinas' => (int) $m->maquinas, 'ultimo_uso' => $m->ultimo ? Carbon::parse($m->ultimo)->format('d/m/Y') : null, 'versao' => $m->versao, 'virada_em' => $m->virada_em, 'juntos_ate' => $m->juntos_ate, 'responsavel' => $m->first_name, 'responsavel_id' => $m->responsavel_id !== null ? (string) $m->responsavel_id : null,
                 'conferencia' => json_decode((string) $m->conferencia, true), 'historico' => array_map(fn ($h) => array_diff_key($h, ['user_id' => 1]) + ['quem' => $nomes[$h['user_id'] ?? 0] ?? null], array_reverse(json_decode((string) $m->historico, true) ?: []))])->all();
     }
 

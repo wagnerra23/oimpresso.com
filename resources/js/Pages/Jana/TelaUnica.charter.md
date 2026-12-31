@@ -24,7 +24,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 20
+charter_version: 22
 permissao: jana.access
 ---
 
@@ -47,15 +47,16 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
 - Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome. Tocar na aba à vista leva ao painel; esconder é o botão "Esconder o painel", ao lado das abas enquanto um registro está aberto. Até 1.100 px, com abas, o estado da Jana fica só na bolinha (UC-JUNICA-23).
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
-- O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
+- O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes". Vários títulos ficam num botão só, "Ver os N títulos", que abre ao lado a lista com número, vencimento e valor (UC-JUNICA-97).
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
 - Ctrl+Enter aprova a decisão à vista, fora de campos e do painel ao lado (UC-JUNICA-42).
 - No campo, o dono escreve "pare" e "volte" para pausar e tirar da pausa; "aprova" escrito não aprova, manda tocar no Sim (UC-JUNICA-50).
 - No campo, um microfone quando o navegador tem ditado: a pausa na fala envia e a resposta é lida em voz alta. O "+" mostra só o que a Jana atende para a pessoa: orçamento (com a ferramenta dele) e lembrete (dono) (UC-JUNICA-51).
 - Acima do campo, quatro perguntas prontas até a pessoa falar; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
-- A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
+- A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões estão em aberto, com uma bolinha quando alguma é para hoje (UC-JUNICA-87).
 - No celular, a barra tem um ícone só, que abre Tarefas, Artefatos (quando há), Ajustes e Conversas.
 - No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
+- Toda configuração da Jana se abre por Ajustes: Metas, o que ela lembra, Conectar meu Claude e o Plano. Com o menu por ramo, nenhuma delas é aba do alto, nem Decisões, que é Tarefas (UC-JUNICA-88).
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
 - Em Ajustes, a seção Plano diz o plano da Jana pelo pacote da empresa e o uso do mês; no Pro, contra a franquia que vem do servidor. Sem o Pro, abre ali o comparativo. Sem teste grátis por enquanto (UC-JUNICA-49).
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
@@ -136,7 +137,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
 - Nunca achar na busca conversa de outra pessoa ou de outra empresa, nem mensagem de sistema.
 - Nunca mudar a agenda do dono pela tela única: a agenda é só leitura.
-- Nunca abrir a decisão como aba: ela já está na conversa. Aba é só registro, e um registro tem uma aba só.
+- Nunca abrir a decisão como aba: ela já está na conversa. Aba é registro, arquivo de Artefatos ou a lista de títulos de uma decisão (UC-JUNICA-97), e cada um tem uma aba só.
 
 ## UX Targets
 

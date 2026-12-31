@@ -1,7 +1,7 @@
 // Consulta de vendas — a gaveta da venda segue o protótipo: cabeçalho, painel Etapa e abas.
 //
-// Cobre UC-SIDX-17 e o lugar de faturar e receber na gaveta, UC-SH-10 e UC-SH-15
-// (resources/js/Pages/Sells/Index.casos.md). Gabarito: `VendaDetailDrawer` em
+// Cobre UC-SIDX-17, o lugar de faturar e receber na gaveta, UC-SH-10 e UC-SH-15, e quanto o "Receber" recebe,
+// UC-SH-30 e UC-SH-31 (resources/js/Pages/Sells/Index.casos.md). Gabarito: `VendaDetailDrawer` em
 // prototipo-ui/cowork/Wagner/vendas-page.jsx + `OiEtapaPainel` em fsm-etapa.jsx.
 //
 // Lane: Vitest do `Frontend / Vite build` (.github/workflows/ci.yml).
@@ -302,6 +302,93 @@ describe('UC-SH-15 · O a receber e o "Receber" ficam na aba Pagamento, no cart�
     fireEvent.click(botao);
     expect(await screen.findByText('Recebimento registrado. A venda está recebida.')).toBeTruthy();
     expect(pedidos.filter((p) => p.includes('/sheet-data')).length).toBe(leiturasAntes + 1);
+  });
+});
+
+// Venda de 1.520,00 em 3 parcelas de 500,00 · 500,00 · 520,00, com quem pode receber. `baixas` guarda o que foi enviado.
+const PARCELADA = { valor_a_cobrar: 500, parcela: { numero: 1, total: 3, ha_outras: true } };
+
+async function abrirReceber(recebivel: Record<string, unknown>) {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const baixas: string[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes('/sheet-data')) return resposta(VENDA);
+      if (u.includes('fsm-actions')) return resposta(FSM);
+      if (u.includes('timeline-unified')) return resposta(LINHA);
+      if (u.includes('/baixar')) {
+        baixas.push(`${u} ${new URLSearchParams(String(init?.body)).get('valor_baixa')}`);
+        return { ok: false, status: 0, json: async () => ({}) };
+      }
+      if (u.includes('/faturar-receber')) {
+        return resposta({ data: { ...FATURAR.data, pode: { receber: true }, recebivel: { ...FATURAR.data.recebivel, ...recebivel } } });
+      }
+      return resposta({});
+    }),
+  );
+  render(<SaleSheet saleId={42} open onOpenChange={() => {}} initialAba="pagamento" />);
+  const campo = (await screen.findByLabelText('Valor', {}, { timeout: 15_000 })) as HTMLInputElement;
+  const botao = screen.getByRole('button', { name: 'Receber' }) as HTMLButtonElement;
+  const digitar = (texto: string) => {
+    fireEvent.focus(campo);
+    fireEvent.change(campo, { target: { value: texto } });
+    fireEvent.blur(campo);
+  };
+  return { campo, botao, digitar, baixas, bloco: document.querySelector('[data-contract="sale-receber"]') as HTMLElement };
+}
+
+describe('UC-SH-30 · O campo Valor vem com a parcela que o "Receber" vai receber', () => {
+  it('UC-SH-30 em parcelas: mostra qual é, propõe o valor dela (não o aberto da venda) e é esse que vai na baixa', async () => {
+    const { campo, botao, baixas, bloco } = await abrirReceber(PARCELADA);
+    expect(within(bloco).getByText('Parcela')).toBeTruthy();
+    expect(within(bloco).getByText('1 de 3')).toBeTruthy();
+    expect(campo.value).toBe('500,00');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.click(botao);
+    await waitFor(() => expect(baixas).toEqual(['/financeiro/unificado/9/baixar 500.00']));
+  });
+
+  it('UC-SH-30 sem parcelas: propõe o aberto inteiro e não fala em parcela', async () => {
+    const { campo, bloco } = await abrirReceber({});
+    expect(campo.value).toBe('1.520,00');
+    expect(within(bloco).queryByText('Parcela')).toBeNull();
+  });
+});
+
+describe('UC-SH-31 · Valor acima da parcela não é registrado pela metade em silêncio', () => {
+  it('UC-SH-31 acima da parcela: avisa quanto falta dela, trava o botão e não envia nada; até o valor dela, volta', async () => {
+    const { campo, botao, digitar, baixas } = await abrirReceber(PARCELADA);
+    digitar('1520,00');
+    const aviso = screen.getByRole('alert');
+    expect(aviso.textContent).toMatch(/Falta receber R\$\s500,00 desta parcela\. Receba esse valor primeiro; a próxima aparece aqui em seguida\./);
+    expect(campo.getAttribute('aria-describedby')).toBe(aviso.id);
+    expect(botao.disabled).toBe(true);
+    fireEvent.click(botao);
+    digitar('500,01'); // um centavo a mais já avisa
+    expect(botao.disabled).toBe(true);
+    expect(baixas).toEqual([]);
+
+    digitar('500,00');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(botao.disabled).toBe(false);
+    digitar('200,00'); // receber parte da parcela segue valendo
+    fireEvent.click(botao);
+    await waitFor(() => expect(baixas).toEqual(['/financeiro/unificado/9/baixar 200.00']));
+  });
+
+  it('UC-SH-31 na última parcela e na venda sem parcelas o aviso não promete uma próxima', async () => {
+    const ultima = await abrirReceber({ valor_recebido: 1000, valor_aberto: 520, parcela: { numero: 3, total: 3, ha_outras: false } });
+    ultima.digitar('600');
+    expect(screen.getByRole('alert').textContent).toMatch(/Falta receber R\$\s520,00 desta parcela\. Digite até esse valor\./);
+    cleanup();
+
+    const semParcelas = await abrirReceber({});
+    semParcelas.digitar('2000');
+    expect(screen.getByRole('alert').textContent).toMatch(/Falta receber R\$\s1\.520,00 nesta venda\. Digite até esse valor\./);
+    expect(semParcelas.botao.disabled).toBe(true);
   });
 });
 

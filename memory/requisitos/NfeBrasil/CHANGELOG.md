@@ -8,6 +8,43 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Imposto antigo aposentado — 2026-12-28
+
+- O imposto do UltimatePOS (`tax_rates`) sai do produto, da venda, da compra, da despesa, das configurações e do menu. Só aparece
+  em registro que já o tem. A ponte `SyncFiscalRuleToTaxRate` sai. O motor é a única fonte (ADR ARQ-0008, substitui a ARQ-0005).
+
+### Kit na nota: só o kit ou as peças — 2026-12-28
+
+- A empresa escolhe, em Funções da nota, se a venda com kit lista só o kit (padrão, como hoje) ou as peças, com o preço do kit
+  repartido entre elas e fechando no centavo. Cada kit pode ter a própria escolha no cadastro. A nota emitida guarda o modo que usou,
+  então a devolução e a consulta não mudam quando a opção muda (R-NFE-052). Vale para NF-e, NFC-e, venda separada, ST do caixa,
+  devolução e Nota de Crédito.
+- Prova: `NfeKitDaVendaTest`, `IcmsStNaVendaContratoTest` (UC-VST-07), `EditarProdutoNadaMudaTest` (UC-PEDIT-44).
+
+### Saldo de estoque no SPED (Bloco K) — 2026-12-28
+
+- **`sped_saldos`**, desligada por empresa: o SPED leva o saldo do último dia do mês (K200), separando o que é da empresa e está com
+  outro e o que é de outro e está com ela, e corrige mês já entregue (K280) a partir do arquivo guardado na tela do SPED.
+- O inventário de fevereiro (Bloco H) passa a contar a peça em trânsito e a baixada pela etapa da OS depois de 31/12. Antes, o
+  saldo de 31/12 saía menor nesses dois casos.
+- O Bloco K e o Bloco H contam a transferência que saiu até o último dia e ainda não chegou (decisão [W] 2026-12-28).
+- Guardar o arquivo entregue só vale para o mês aberto, e trocar o já guardado pede confirmação.
+- Prova: `SpedSaldosTest` (UC-FSPED-28 a 37) e `fiscal-sped-saldos.test.tsx` (30, 31, 36 e 38).
+
+### Kit na nota — 2026-12-28
+
+- A nota da venda com kit listava o kit e os componentes, com os produtos em dobro e o excesso abatido como desconto. Passa a levar
+  só o kit, com o mesmo total (R-NFE-051). Vale para NF-e, NFC-e, venda separada em NF-e + NFS-e e o ST do fechamento, que leem as
+  mesmas linhas. Nota antiga continua abrindo e devolvendo.
+- Prova: `NfeKitDaVendaTest`.
+
+### Certificado vindo do Delphi — 2026-12-28
+
+- `php artisan nfe:receber-certificado {empresa}` recebe pela entrada padrão o A1 que o Delphi guarda e grava no cofre. Sem
+  `--gravar`, só confere. Recusa certificado vencido, de outra raiz de CNPJ ou empresa sem CNPJ, e não troca um certificado que
+  vence depois. A saída não tem senha nem conteúdo do arquivo.
+- Prova: `ReceberCertificadoDoDelphiTest`.
+
 ### O que a volta nas telas achou — 2026-12-25
 
 - **Pedido do cliente:** a função levava o número à nota, mas nenhuma tela da venda tinha onde digitar. Nova venda e Editar venda

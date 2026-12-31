@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 98 |
+| US no SPEC | 101 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 8 |
-| Telas com `casos.md` | 8 |
-| UC declarados | 199 |
-| UC com teste que os cita | 197 |
+| Telas (.tsx) | 9 |
+| Telas com `casos.md` | 9 |
+| UC declarados | 220 |
+| UC com teste que os cita | 218 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -134,6 +134,9 @@ authority: generated
 | US-COPI-147 | `todo` | Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 pro |
 | US-COPI-148 | `todo` | Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memór |
 | US-COPI-151 | `todo` | Jana propõe ação, usuário confirma no cartão, só então grava |
+| US-COPI-154 | `desconhecido` | A chave do Claude de um cliente só enxerga a empresa dele |
+| US-COPI-155 | `desconhecido` | Conectar meu Claude: o dono liga e desliga sozinho |
+| US-COPI-156 | `desconhecido` | Conexões de IA: quem ligou o Claude, uso e corte |
 | US-COPI-153 | `todo` | Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2** |
 
 ## UC por status
@@ -163,8 +166,28 @@ authority: generated
 | UC-ALERTA-02 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-03 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-04 | Alertas | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-01 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-02 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-03 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-04 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CLAUDE-05 | ConectarClaude | 🧪 aguarda veredito da lane |
+| UC-CONIA-01 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CONIA-02 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CONIA-03 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CONIA-04 | ConexoesIa | 🧪 aguarda veredito da lane |
+| UC-CONIA-05 | ConexoesIa | 🧪 aguarda veredito da lane |
 | UC-CVOSF-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-FLX-08 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-01 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-02 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-03 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-04 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-05 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-06 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-09 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-10 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-11 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-IALIM-12 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JCHAT-01 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-02 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-03 | Chat | 🧪 aguarda veredito da lane |
@@ -183,6 +206,9 @@ authority: generated
 | UC-JCHAT-16 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-17 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-18 | Chat | 🧪 aguarda veredito da lane |
+| UC-JCHAT-19 | Chat | 🧪 aguarda veredito da lane |
+| UC-JMETA-01 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JMETA-02 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JPAIN-01 | Index | 🧪 aguarda veredito da lane |
 | UC-JPAIN-02 | Index | 🧪 aguarda veredito da lane |
 | UC-JPAIN-03 | Index | 🧪 aguarda veredito da lane |
@@ -325,11 +351,6 @@ authority: generated
 | UC-MOTOR-464 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MOTOR-470 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-PCAPA-08 | TelaUnica | 🧪 aguarda veredito da lane |
-| UC-PLAT-00 | Plataforma | 🧪 aguarda veredito da lane |
-| UC-PLAT-01 | Plataforma | 🧪 aguarda veredito da lane |
-| UC-PLAT-02 | Plataforma | 🧪 aguarda veredito da lane |
-| UC-PLAT-03 | Plataforma | 🧪 aguarda veredito da lane |
-| UC-PLAT-04 | Plataforma | 🧪 aguarda veredito da lane |
 | UC-PRO-01 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-02 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-03 | Pro | 🧪 aguarda veredito da lane |
@@ -337,8 +358,11 @@ authority: generated
 | UC-PRO-05 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-06 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-07 | Pro | 🧪 aguarda veredito da lane |
+| UC-PRO-08 | Pro | 🧪 aguarda veredito da lane |
 | UC-PURCRE-22 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-SB-24 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-VOZ-39 | TelaUnica | 🧪 aguarda veredito da lane |
 
 ---
 

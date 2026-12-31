@@ -477,3 +477,46 @@ it('UC-RMA-07 [T0] o 99 não envia, resolve, cancela nem vê o RMA do 98 (404); 
         ->and(EstoqueFixture::currentStock($this->r, 0, $this->locOutro))->toBe($estoqueVitima)
         ->and(DB::table('devolucao_rmas')->where('business_id', $this->outroBizId)->count())->toBe(0);
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    rma5ExigeFinanceiro();
+    $rma = (int) rma5Abrir($this, $this->item, 2.0)->assertOk()->json('id') ?: (int) DB::table('devolucao_rmas')->where('business_id', $this->bizId)->max('id');
+    rma5Post($this, "/vendas/devolucoes/rma/{$rma}/enviar")->assertOk();
+    rma5Post($this, "/vendas/devolucoes/rma/{$rma}/resolver", ['resultado' => 'creditado', 'valor_credito' => 150])->assertOk();
+    $titulo = (int) rma5Rma($this->bizId, $rma)->titulo_id;
+    $ve = function () use ($rma): array {
+        $p = rma5Inertia($this, "/vendas/devolucoes/rma?ver={$rma}");
+
+        return [array_sum(array_column($p['abas'], 'n')), collect($p['rmas']['data'])->pluck('valor_credito', 'id')->all(), $p['detalhe']['titulo']['valor'] ?? null, $p['detalhe']['valor_credito'] ?? null];
+    };
+    $parcelas = fn () => rma5Inertia($this, '/vendas/devolucoes?ver='.$this->ocorrencia->id)['detalhe']['financeiro']['parcelas'];
+    DB::table('fin_titulos')->insert(['business_id' => $this->bizId, 'numero' => 'RMA5-1', 'tipo' => 'receber', 'status' => 'aberto', 'valor_total' => 1000, 'valor_aberto' => 1000, 'emissao' => today(), 'vencimento' => today()->addDays(30),
+        'competencia_mes' => today()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $this->venda['transaction_id'], 'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now()]);
+    expect($ve())->toEqual([1, [$rma => 150], 150, 150])->and($parcelas())->toHaveCount(1);
+
+    // O rastro da devolução mostra as baixas que ela fez no Financeiro.
+    $abatida = (int) DB::table('fin_titulos')->where('business_id', $this->bizId)->where('numero', 'RMA5-1')->value('id');
+    DB::table('fin_titulo_baixas')->insert(['business_id' => $this->bizId, 'titulo_id' => $abatida, 'valor_baixa' => 30, 'data_baixa' => today(), 'meio_pagamento' => 'desconto', 'idempotency_key' => (string) Illuminate\Support\Str::uuid(),
+        'devolucao_ocorrencia_id' => $this->ocorrencia->id, 'created_by' => $this->usuario->id, 'created_at' => now()]);
+    $baixas = fn () => array_column(app(App\Domain\Devolucao\Services\RazaoDaDevolucao::class)->rastro($this->bizId, $this->ocorrencia->fresh())['baixas'], 'titulo');
+    expect($baixas())->toBe(['RMA5-1']);
+
+    $da = Tests\Support\PessoaLimitada::limitar(rma5Usuario($this->bizId, ['access_sell_return']), $tipo);
+    rma5Como($this, $da);
+    expect($baixas())->toBe([]);
+    if ($tipo === 'loja') {
+        // De outra loja: nem a lista, nem a gaveta, nem as ações.
+        expect($ve())->toEqual([0, [], null, null]);
+        rma5Post($this, "/vendas/devolucoes/rma/{$rma}/cancelar", ['motivo' => 'teste'])->assertNotFound();
+        Spatie\Permission\Models\Permission::findOrCreate("location.{$this->loc}", 'web');
+        $da->givePermissionTo("location.{$this->loc}");
+        rma5Como($this, App\User::findOrFail($da->id));
+        expect($parcelas())->toHaveCount(1); // a venda é da loja dela
+    } else {
+        // O RMA não tem centro de custo: aparece, sem o dinheiro que ela não vê no Financeiro.
+        expect($parcelas())->toBe([]);
+    }
+    expect($ve())->toEqual([1, [$rma => null], null, null]);
+    DB::table('fin_titulos')->where('id', $titulo)->update(['created_by' => $da->id]);
+    expect($ve())->toEqual([1, [$rma => 150], 150, 150]);
+})->with(Tests\Support\PessoaLimitada::TIPOS);

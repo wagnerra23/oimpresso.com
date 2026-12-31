@@ -18,14 +18,14 @@ uses(PontoTestCase::class);
  * o art. 84 da Portaria MTP 671/2021 (espelho com acesso do trabalhador ao menos mensal) e a
  * ADR 0413 (competência fechada não reabre — logo é o único espelho que não muda depois).
  *
- * Tier 0: tenant fictício 98 (ADR 0358) contra o business 2 semeado pela lane. Transação
+ * Tier 0: tenant fictício 98 (ADR 0358) contra o 99, adversário padrão do módulo e semeado pela lane. Transação
  * revertida por caso. Guard api via Passport::actingAs.
  *
  * @covers-us US-PONTO-020
  */
 
 const CIEN_BIZ = 98;
-const CIEN_BIZ_OUTRO = 2;
+const CIEN_BIZ_OUTRO = 99;
 const CIEN_MES = '2025-03';
 
 function cienUsuario(int $biz): User
@@ -146,7 +146,7 @@ it('UC-REPP-21 · competência fechada só em OUTRO empregador não libera a ci�
         $this->markTestSkipped('O mês de controle já foi fechado no tenant 98 por outro teste.');
     }
     $outro = DB::table('users')->where('business_id', CIEN_BIZ_OUTRO)->value('id')
-        ?? $this->markTestSkipped('Sem user no business 2.');
+        ?? $this->markTestSkipped('Sem user no business 99.');
     cienFechar(CIEN_BIZ_OUTRO, (int) $outro, $mes);
     Passport::actingAs($eu, [], 'api');
 

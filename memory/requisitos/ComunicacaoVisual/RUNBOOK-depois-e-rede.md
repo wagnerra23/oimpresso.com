@@ -7,7 +7,7 @@ module: ComunicacaoVisual
 page: /comunicacao-visual/atencao
 component: resources/js/Pages/ComunicacaoVisual/Atencao.tsx
 status: rascunho
-updated_at: 2026-12-24
+updated_at: 2026-12-30
 version: 0.1
 owner: W
 ---
@@ -26,8 +26,18 @@ owner: W
 ## 1. Ligar e desligar
 
 Chaves `manutencao`, `rede_de_lojas`, `pontos_instalados`, `terceirizados`, `portfolio`, `atencao_do_dia`,
-`simular_arte` e `ia_da_rua`, em Materiais ou pelo comando `comunicacao-visual:funcoes`. Desligada, tudo responde 404,
+`simular_arte` e `ia_da_rua`, em Materiais ou pelo comando `comunicacao-visual:funcoes`. Já vêm ligadas em quem tem o
+pacote e nunca escolheu (US-COMVIS-089). Desligada, tudo responde 404,
 inclusive o link que já foi mandado. A garantia por parte só é fixada nas entregas feitas depois de ligar.
+
+Na atenção do dia, cada aviso segue também a chave da função dele. O terceiro atrasado, o terceiro que ameaça a
+instalação e a espera pelo terceiro na sugestão de dia pedem `terceiros`; o serviço a mais sem resposta pede
+`equipe_de_rua` e `extras_no_local`; pendência, treinamento, terceirizado, contrato, chamado, ponto instalado, dano e
+saldo pedem a deles. Desligou com algo em aberto: o aviso some da tela, do sino e da resposta da Jana, porque a tela de
+dar baixa some junto, e o registro fica; ligando de novo, o aviso volta pelo mesmo registro (UC-CVATE-14..17). É a
+regra de [`RUNBOOK-ordens.md`](RUNBOOK-ordens.md) §3: desligar volta ao comportamento de antes, sem apagar dado.
+Conferir o que ficou: `select * from comvis_terceiros where business_id = ? and situacao = 'enviado'` e
+`select * from comvis_extras where business_id = ? and situacao = 'esperando'`.
 
 ## 2. A rotina da manhã
 
@@ -44,5 +54,6 @@ medida estimada na produção é código.
 ## 4. Verificação
 
 - Pest: `ManutencaoContratoTest`, `RedeDeLojasContratoTest`, `PontosETerceirizadosContratoTest`,
-  `AtencaoDoDiaContratoTest` e `IaDaRuaContratoTest` (tenant 98 × 99, MySQL, IA simulada).
+  `AtencaoDoDiaContratoTest` e `IaDaRuaContratoTest` (tenant 98 × 99, MySQL, IA simulada). Os avisos que dependem de
+  outra função estão em UC-CVATE-14..17: liga, cria pela rota, vê o aviso, desliga e ele some, liga e ele volta.
 - vitest: `tests/js/cv-rede-e-atencao.test.tsx`.

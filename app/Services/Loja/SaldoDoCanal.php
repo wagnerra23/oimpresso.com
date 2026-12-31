@@ -35,13 +35,17 @@ final class SaldoDoCanal
     /** @param  float  $saldo  o saldo do local do canal, já lido por quem chama */
     public function paraEnviar(int $biz, string $canal, int $local, int $variacao, float $saldo): float
     {
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($biz); // US-ESTOQUE-020: o canal não oferece o que não vende
+        if (in_array($local, $fora, true)) {
+            return 0.0;
+        }
         if (! $this->ligada($biz)) {
             return $saldo;
         }
         $c = $this->config($biz, $canal);
         $lojas = [$local];
         if ($c['todas_as_lojas']) {
-            $lojas = DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')->pluck('id')->map(fn ($i) => (int) $i)->all();
+            $lojas = DB::table('business_locations')->where('business_id', $biz)->where('is_active', 1)->whereNull('deleted_at')->whereNotIn('id', $fora)->pluck('id')->map(fn ($i) => (int) $i)->all();
             $saldo = (float) DB::table('variation_location_details')->where('variation_id', $variacao)->whereIn('location_id', $lojas)->sum('qty_available');
         }
         $reservado = (float) DB::table('stock_reservations as r')->where('r.business_id', $biz)->where('r.variation_id', $variacao)->whereIn('r.location_id', $lojas)->where('r.status', 'active')

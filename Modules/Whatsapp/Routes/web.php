@@ -21,6 +21,7 @@ use Modules\Whatsapp\Http\Controllers\Api\CustomerProfileController;
 use Modules\Whatsapp\Http\Controllers\Api\EmployeeScorecardController;
 use Modules\Whatsapp\Http\Controllers\Publico\AjudaController;
 use Modules\Whatsapp\Http\Controllers\Publico\FeedbackFormController;
+use Modules\Whatsapp\Http\Controllers\Publico\MidiaParaProvedorController;
 
 /*
 |--------------------------------------------------------------------------
@@ -63,6 +64,14 @@ Route::prefix('feedback')->name('feedback.')->middleware('signed')->group(functi
         ->name('submit')
         ->middleware('throttle:10,1');
 });
+
+// US-WA-072 — o provedor baixa aqui a mídia que vamos enviar. Sem login de propósito (quem chama é
+// o daemon): vale o link assinado, preso a uma mensagem e com prazo curto. `relative`: a assinatura
+// cobre o caminho, não o domínio, porque quem gera o link é a fila.
+Route::get('/atendimento/midia-provedor/{mensagem}', MidiaParaProvedorController::class)
+    ->whereNumber('mensagem')
+    ->middleware(['signed:relative', 'throttle:300,1'])
+    ->name('atendimento.midia.provedor');
 
 // Rotas de instalação 1-click (via /manage-modules → botão Install)
 // Pattern: ADR 0024 / feedback_pattern_install_modulos
@@ -219,7 +228,7 @@ Route::group([
     // user do MESMO business — Tier 0 validado no Controller).
     Route::patch('/inbox/{id}/assign', [InboxController::class, 'assign'])
         ->whereNumber('id')
-        ->middleware('can:whatsapp.send')
+        ->middleware('can:whatsapp.assign')
         ->name('atendimento.inbox.assign');
 
     // US-WA-305: mover conversa entre filas (override manual vence heurística;
@@ -463,7 +472,7 @@ Route::group([
     // (gap P0 #4 do COMPARATIVO-MERCADO-2026-05-12). Lê snapshot diário
     // agregado em `whatsapp_conversation_metricas` (cron 02:30 BRT).
     Route::get('/metricas', [MetricsController::class, 'index'])
-        ->middleware('can:whatsapp.access')
+        ->middleware('can:whatsapp.metricas.view')
         ->name('atendimento.metricas.index');
 
     // PR-6 CYCLE-07 — Dashboard CSAT (pesquisa pós-resolução).

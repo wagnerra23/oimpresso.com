@@ -36,6 +36,9 @@ on:
       - 'tests/Feature/TransactionPayment/TransactionPaymentDestroyEscopoTest.php'
       - 'tests/Feature/Expense/DespesasIndexContratoTest.php'
       - 'tests/Feature/Expense/CategoriasDespesaContratoTest.php'
+      - 'app/Services/Contas/DespesaUmaVezSo.php'
+      - 'tests/Feature/Expense/DespesaUmaVezSoTest.php'
+      - 'tests/Feature/Expense/DespesaCliquesJuntosTest.php'
       - 'tests/Feature/TransactionPayment/**'
       - 'app/Http/Controllers/TransactionPaymentController.php'
       - 'resources/js/Pages/TransactionPayment/**'
@@ -89,7 +92,10 @@ on:
 
 concurrency:
   group: financeiro-pest-${{ github.ref }}
-  cancel-in-progress: true
+  # Só PR cancela o anterior (mesmo padrão do domain-pest e do e2e-gate). No main, no máximo
+  # 1 rodando + 1 pendente, trocado pelo push mais novo. Com `true` para todos, 87 dos 100
+  # pushes de 29 e 30/12/2026 no main saíram `cancelled` e 12 terminaram (execução de ~18 min).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pest:
@@ -114,6 +120,9 @@ jobs:
               - 'tests/Feature/TransactionPayment/TransactionPaymentDestroyEscopoTest.php'
               - 'tests/Feature/Expense/DespesasIndexContratoTest.php'
               - 'tests/Feature/Expense/CategoriasDespesaContratoTest.php'
+              - 'app/Services/Contas/DespesaUmaVezSo.php'
+              - 'tests/Feature/Expense/DespesaUmaVezSoTest.php'
+              - 'tests/Feature/Expense/DespesaCliquesJuntosTest.php'
               - 'tests/Feature/TransactionPayment/**'
               - 'app/Http/Controllers/TransactionPaymentController.php'
               - 'resources/js/Pages/TransactionPayment/**'
@@ -245,6 +254,9 @@ jobs:
           echo 'tests/Feature/Middleware/SetSessionDataRebuildTest.php' >> /tmp/run.txt
           echo 'tests/Feature/Expense/DespesasIndexContratoTest.php' >> /tmp/run.txt
           echo 'tests/Feature/Expense/CategoriasDespesaContratoTest.php' >> /tmp/run.txt
+          # 2026-12-28 — clique repetido em Salvar grava uma despesa só (UC-DESPES-10).
+          echo 'tests/Feature/Expense/DespesaUmaVezSoTest.php' >> /tmp/run.txt
+          echo 'tests/Feature/Expense/DespesaCliquesJuntosTest.php' >> /tmp/run.txt
           # 2026-10-14 — E1: contrato de /payments/v2 (UC-TPIDX/TPSHW/TPEDT). NASCEM SEM RUN.
           echo 'tests/Feature/TransactionPayment/TransactionPaymentIndexContratoTest.php' >> /tmp/run.txt
           echo 'tests/Feature/TransactionPayment/TransactionPaymentShowContratoTest.php' >> /tmp/run.txt

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a tela garante é o agregado do dia (valor, forma de pagamento, origem, caixa aberto) — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-30"
 last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -203,6 +203,41 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Aceite:** Dado quem pode vender e ainda não abriu o caixa · Quando informa o troco e toca em "Abrir caixa e vender" · Então o turno abre com esse troco, na loja escolhida entre as dela, e a tela de venda aparece. Quem chega por `/cash-register/create` e vê o Caixa do dia cai aqui; o reparo segue na tela antiga. "Fechar caixa" leva à contagem desta tela.
 - **Teste:** `SellsCaixaContratoTest` — `UC-SCAIXA-25`; tela: `tests/js/loja-de-roupa-demonstracao.test.tsx`.
 - **Regressão que defende:** mandar a vendedora a um endereço do sistema para abrir o caixa; fechar numa página solta, sem a contagem.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-26 · O dinheiro do Financeiro passa pelo caixa aberto `[must]`
+- **Fonte:** US-FIN-117, percurso da demonstração da gráfica em 29/12/2026.
+- **Aceite:** Dado `gaveta_completa` ligada e um caixa aberto com 50,00 de troco · Quando recebo 100,00 e pago 30,00 em dinheiro no Financeiro · Então o esperado na gaveta é 120,00, com juros, multa e desconto; o que não é dinheiro fica fora; aparece com nome próprio, fora das vendas, e o fechamento não vira receita de novo. Desligada, segue 50,00.
+- **Teste:** `Modules/Financeiro/Tests/Feature/GavetaDaBaixaContratoTest.php` — `UC-SCAIXA-26`.
+- **Regressão que defende:** contar a gaveta e achar sobra que ninguém explica.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-27 · Desfazer no Financeiro devolve ao caixa `[must]`
+- **Fonte:** US-FIN-117, percurso da demonstração da gráfica em 29/12/2026.
+- **Aceite:** Dado uma conta recebida em dinheiro no Financeiro · Quando é desfeita com o mesmo caixa aberto · Então a gaveta volta ao que era; com aquele caixa já fechado, ele não muda e o dinheiro sai do caixa aberto de quem desfaz.
+- **Teste:** `Modules/Financeiro/Tests/Feature/GavetaDaBaixaContratoTest.php` — `UC-SCAIXA-27`.
+- **Regressão que defende:** mudar um caixa já conferido.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-28 · Sem caixa aberto, recebe do mesmo jeito `[must]`
+- **Fonte:** US-FIN-117, percurso da demonstração da gráfica em 29/12/2026.
+- **Aceite:** Dado quem recebe sem ter caixa aberto · Quando confirma o recebimento em dinheiro · Então a conta é recebida, nenhum caixa muda, nem o de outra pessoa, e o aviso diz que não entrou em caixa.
+- **Teste:** `Modules/Financeiro/Tests/Feature/GavetaDaBaixaContratoTest.php` — `UC-SCAIXA-28`.
+- **Regressão que defende:** travar o Financeiro de quem não tem caixa, ou pôr o dinheiro no caixa do colega.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-29 · Mais de um caixa aberto `[must]`
+- **Fonte:** US-FIN-117, percurso da demonstração da gráfica em 29/12/2026.
+- **Aceite:** Dado uma pessoa com dois caixas abertos e o caixa por loja ligado · Quando recebe a conta de uma venda · Então entra no caixa da loja da venda.
+- **Teste:** `Modules/Financeiro/Tests/Feature/GavetaDaBaixaContratoTest.php` — `UC-SCAIXA-29`.
+- **Regressão que defende:** o dinheiro de uma loja na gaveta da outra.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-30 · O sinal da OS fica no caixa em que entrou `[must]`
+- **Fonte:** leitura do avaliador em 30/12/2026, sobre o US-FIN-117.
+- **Aceite:** Dado `gaveta_completa` e "OS vira venda" ligadas e um sinal de 500,00 recebido em dinheiro · Quando a OS vira venda, no mesmo dia, no dia seguinte ou pela mão de outra pessoa · Então os 500,00 seguem no caixa de quem recebeu e nenhum outro caixa muda; na entrega em partes também. O recebimento desfeito, a devolução e o pagamento apagado na venda saem do caixa, só no valor deles.
+- **Teste:** `Modules/ComunicacaoVisual/Tests/Feature/SinalDaOsNoCaixaContratoTest.php` — `UC-SCAIXA-30`.
+- **Regressão que defende:** o caixa do dia seguinte, ou o do colega, amanhecer com o valor do sinal a menos.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 - `[BACKLOG]` Contagem por cédula (denominações) na tela — segue no modal legado `/cash-register/close-register/{id}`.

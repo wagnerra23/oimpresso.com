@@ -1,6 +1,6 @@
 ---
 name: migracao-blade-react
-description: ATIVAR quando user pedir "migrar tela X", "migrar Blade pra React", "substituir o layout React pelo Claude Design", "planejar a migração visual em ondas", "migração massiva", "/migracao-blade-react <modulo>/<tela>", OU em Edit/Write em Blade com rota ativa. Porta única do pipeline Blade↔React↔Claude Design. Para programa multi-tela, dispara `.claude/workflows/migracao-layout-em-ondas.js`: plano mestre read-only → dossiê read-only de UMA onda → execução somente após dois aceites explícitos. A implementação continua pertencendo ao processo `aplicar-prototipo` + MWART; não substitui Controller nem regra de negócio (ADR 0093/0141/0277).
+description: "ATIVAR quando user pedir 'migrar tela X', 'migrar Blade pra React', 'substituir o layout React pelo Claude Design', 'planejar a migração visual em ondas', 'migração massiva', '/migracao-blade-react <modulo>/<tela>'."
 tier: B
 status: active
 version: 0.2.0
@@ -197,3 +197,9 @@ Cada template tem checklist específico do tipo + shared components obrigatório
 - **v0.1.0 (2026-05-11):** spec inicial, 6 steps, 5 templates, piloto Crm/Compras
 - **v0.2 (planejado pós-piloto):** refinamentos templates baseados em ≥5 telas reais
 - **v1.0 (planejado pós-50 telas):** publicar como guia oficial do projeto
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando user pedir "migrar tela X", "migrar Blade pra React", "substituir o layout React pelo Claude Design", "planejar a migração visual em ondas", "migração massiva", "/migracao-blade-react <modulo>/<tela>", OU em Edit/Write em Blade com rota ativa. Porta única do pipeline Blade↔React↔Claude Design. Para programa multi-tela, dispara `.claude/workflows/migracao-layout-em-ondas.js`: plano mestre read-only → dossiê read-only de UMA onda → execução somente após dois aceites explícitos. A implementação continua pertencendo ao processo `aplicar-prototipo` + MWART; não substitui Controller nem regra de negócio (ADR 0093/0141/0277).

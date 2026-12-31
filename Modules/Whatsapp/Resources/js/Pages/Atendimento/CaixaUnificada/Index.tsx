@@ -16,7 +16,7 @@
 //   - Banner amarelo "em homologação" pra canais preview-only
 //   - Sidebar direita 8 sections (Fila/Atribuído/Canal/Tags/OS/Saldo/Histórico/Último/Ações)
 //   - Composer com toggle Resp/Nota inline (⌘⇧N)
-//   - Topnav direita: Filas | Canais | Broadcast | + Nova conversa (placeholders TODO)
+//   - Cabeçalho à direita: avisos e presença | Envio em massa (se ligado) | Guia (?) | Canais e contas (ícone) | + Nova conversa
 //
 // Coexiste com /atendimento/inbox durante canary 7d. Cutover (substituir
 // rota Inbox legacy) em PR seguinte após Wagner aprovar a tela.
@@ -29,20 +29,12 @@ import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
-import { Centrifuge } from 'centrifuge';
-import { ChevronDown, Loader2, MessageSquareText, Sparkles } from 'lucide-react';
+import { TEMPO_REAL_PUBLICACAO } from '@/Lib/tempo-real';
+import { CircleHelp, Loader2, Plug } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Card } from '@/Components/ui/card';
 import EmptyState from '@/Components/shared/EmptyState';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/Components/ui/dropdown-menu';
 
 import BroadcastSheet from './_components/BroadcastSheet';
 import InboxCheatSheet from './_components/InboxCheatSheet';
@@ -57,6 +49,8 @@ import ConversationListV4 from './_components/ConversationListV4';
 import ConversationThreadV4 from './_components/ConversationThreadV4';
 import ContextSidebarV4 from './_components/ContextSidebarV4';
 import { criarGuardaDeTroca } from './_components/trocaDeConversa';
+import { pedidoDeNovaConversaNaUrl, tirarPedidoDeNovaConversaDaUrl } from './_components/novaConversaNaUrl';
+import { pedidoDeFilasNaUrl, tirarPedidoDeFilasDaUrl } from './_components/filasNaUrl';
 import type {
   AccountItem,
   AssigneeItem,
@@ -95,6 +89,8 @@ interface Props {
   /** US-WA-301 (ADR 0267) — rows completas pro painel Filas (Sheet CRUD). */
   queuesAdmin?: import('./_components/helpers').QueueAdminItem[];
   canManageQueues?: boolean;
+  /** `whatsapp.assign` — sem ela o responsável aparece, mas não dá para trocar. */
+  canAssign?: boolean;
 
   businessId: number;
   /**
@@ -132,21 +128,29 @@ interface Props {
 
 export default function CaixaUnificadaIndex({
   conversations, stats, availableChannels, availableAccounts, availableTags, availableAssignees, availableTemplates,
-  queuesAdmin, canManageQueues,
+  queuesAdmin, canManageQueues, canAssign,
   businessId: _businessId,
   statusFilter, channelTypeFilter, accountFilter, queueFilter, q,
-  thread, messages, customerContext, centrifugoConfig, unhealthyChannels,
+  thread, messages, customerContext, unhealthyChannels,
   queues, defaultQueue: _defaultQueue,
   within24h, unlinked, mediaInbound24h, inboundAging, orderBy, activeTagIds, broadcastDisparoHabilitado = false,
   atendimento, avisos = [], minhaPresenca = { ausente: false, motivo: null }, digitando = [],
 }: Props) {
   // US-WA-301 — painel Filas (Sheet in-place)
   const noMenu = useAbasNoShell(); // menu por ramo (ADR 0511)
-  const [filasOpen, setFilasOpen] = useState(false);
+  // `?filas=1` (aba Configurar › Filas) já abre a gaveta (UC-CXU-97).
+  const [filasOpen, setFilasOpen] = useState(pedidoDeFilasNaUrl);
+  useEffect(() => {
+    // A aba pode ser clicada com esta tela já aberta: a visita não remonta a página quando preserva o estado.
+    const parar = (router as unknown as { on?: (e: string, f: () => void) => () => void }).on?.('navigate', () => {
+      if (pedidoDeFilasNaUrl()) setFilasOpen(true);
+    });
+    return () => parar?.();
+  }, []);
   // US-WA-304 — drawer Canais e contas (Sheet in-place, charter §5)
   const [canaisOpen, setCanaisOpen] = useState(false);
-  // US-WA-307 — dialog + Nova conversa
-  const [novaConvOpen, setNovaConvOpen] = useState(false);
+  // US-WA-307 — dialog + Nova conversa. `?new=1` (botão "Nova conversa" do menu) já abre (UC-CXU-95).
+  const [novaConvOpen, setNovaConvOpen] = useState(pedidoDeNovaConversaNaUrl);
   // US-WA-306 — broadcast fase 1 (pre-flight + draft; disparo é fase 2 ADR 0268)
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [encerrarOpen, setEncerrarOpen] = useState(false);
@@ -169,12 +173,11 @@ export default function CaixaUnificadaIndex({
 
   // Centrifugo real-time (US-WA-068 anti-flash com preserveScroll + preserveState)
   useEffect(() => {
-    if (!centrifugoConfig) return;
-
-    const c = new Centrifuge(centrifugoConfig.wsUrl, { token: centrifugoConfig.token });
-    const sub = c.newSubscription(centrifugoConfig.channel);
-
-    sub.on('publication', (ctx: { data: Record<string, unknown> }) => {
+    // A conexão é a do layout (UC-SHELL-32), uma só por aba: a Caixa escuta o que ela repassa.
+    // US-WA-069 — o servidor inscreve a conexão nos canais que o token lista (só os liberados
+    // para este usuário). A tela não escolhe canal: escuta o que chegar na conexão.
+    const aoReceber = (evento: Event) => {
+      const ctx = { data: (evento as CustomEvent<Record<string, unknown>>).detail ?? {} };
       // UC-CXU-24 — troca de conversa em curso: a recarga voltaria com a URL antiga.
       if (!guardaTroca.podeRecarregar()) return;
       // US-WA-308 realtime — saúde de canal: o webhook publica `whatsmeow.*` em
@@ -185,6 +188,7 @@ export default function CaixaUnificadaIndex({
       if (
         healthEvent === 'whatsmeow.disconnected' ||
         healthEvent === 'whatsmeow.ban_detected' ||
+        healthEvent === 'whatsmeow.channel_alert' ||
         healthEvent === 'whatsmeow.paired'
       ) {
         router.reload({
@@ -216,16 +220,14 @@ export default function CaixaUnificadaIndex({
           preserveState: true,
         });
       }
-    });
+    };
 
-    sub.subscribe();
-    c.connect();
+    window.addEventListener(TEMPO_REAL_PUBLICACAO, aoReceber);
 
     return () => {
-      try { sub.unsubscribe(); } catch { /* ignore */ }
-      c.disconnect();
+      window.removeEventListener(TEMPO_REAL_PUBLICACAO, aoReceber);
     };
-  }, [centrifugoConfig?.token, centrifugoConfig?.channel, centrifugoConfig?.wsUrl, thread?.id]);
+  }, [thread?.id]);
 
   // Polling fallback 5s — defense in depth (US-WA-066)
   // SEMPRE roda em paralelo ao WSS; cliente real cancelou contrato por msg perdida.
@@ -412,100 +414,45 @@ export default function CaixaUnificadaIndex({
           </div>
         </div>
 
-        {/* Topnav direita: 5 ações (Templates funcional, 3 placeholders TODO US-WA-XXX) */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        {/* Cabeçalho = ações DESTA tela (decisão [W] 2026-12-30). Lugar é aba: Painel, Canais e Modelos saíram
+            daqui porque já são abas do Atendimento. As Filas abrem pela aba Configurar; o Guia virou o "?". */}
+        <div className="flex items-center gap-1.5 flex-wrap" data-testid="caixa-unif-topnav">
           <AvisosEPresenca avisos={avisos} presenca={minhaPresenca} onAbrir={selectThread} />
-          {canManageQueues && (
-            <a href={route('atendimento.painel.index')} className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors" data-testid="caixa-unif-topnav-painel">
-              Painel
-            </a>
+          {/* US-WA-306/323 — só aparece na empresa com o disparo ligado ([W] 2026-12-30: sem o disparo o botão
+              só montava rascunho que não saía, e confundia). Desligado, nada muda no servidor. */}
+          {broadcastDisparoHabilitado && (
+            <button
+              type="button"
+              onClick={() => setBroadcastOpen(true)}
+              className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
+              title="Mandar a mesma mensagem para vários clientes"
+              data-testid="caixa-unif-topnav-broadcast"
+            >
+              Envio em massa
+            </button>
           )}
-          {/* Templates — dropdown que agrupa Jana + HSM (rotas existentes) */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
-                title="Templates Jana + HSM Meta"
-                data-testid="caixa-unif-topnav-templates"
-              >
-                Templates
-                <ChevronDown size={12} aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
-                Bibliotecas de templates
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <a
-                  href="/atendimento/canais/jana-templates"
-                  className="flex items-center gap-2 cursor-pointer"
-                  data-testid="caixa-unif-topnav-templates-jana"
-                >
-                  <Sparkles size={14} className="text-primary" aria-hidden />
-                  <div className="flex flex-col">
-                    <span className="text-[12px] font-medium">Templates Jana</span>
-                    <span className="text-[10.5px] text-muted-foreground">Prompts internos IA</span>
-                  </div>
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <a
-                  href="/whatsapp/templates"
-                  className="flex items-center gap-2 cursor-pointer"
-                  data-testid="caixa-unif-topnav-templates-hsm"
-                >
-                  <MessageSquareText size={14} className="text-success" aria-hidden />
-                  <div className="flex flex-col">
-                    <span className="text-[12px] font-medium">Templates HSM</span>
-                    <span className="text-[10.5px] text-muted-foreground">Meta-aprovados (fora 24h)</span>
-                  </div>
-                </a>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {/* US-WA-301 (ADR 0267) — painel Filas (Sheet CRUD, DB whatsapp_queues) */}
-          <button
-            type="button"
-            onClick={() => setFilasOpen(true)}
-            className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
-            title="Configurar filas de atendimento"
-            data-testid="caixa-unif-topnav-filas"
-          >
-            Filas
-          </button>
-          {/* US-WA-304 — vira drawer in-place (Sheet); página completa fica no link
-              "Gerenciar" dentro do drawer */}
-          <button
-            type="button"
-            onClick={() => setCanaisOpen(true)}
-            className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
-            title="Canais e contas (drawer)"
-            data-testid="caixa-unif-topnav-canais"
-          >
-            Canais
-          </button>
-          {/* US-WA-306 — fase 1: pre-flight + rascunho (disparo = fase 2 ADR 0268) */}
-          <button
-            type="button"
-            onClick={() => setBroadcastOpen(true)}
-            className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
-            title="Broadcast cross-canal — audiência + rascunho (disparo na fase 2)"
-            data-testid="caixa-unif-topnav-broadcast"
-          >
-            Broadcast
-          </button>
           {/* Guia (port inbox-cur) — troubleshooters + trilhas de onboarding */}
           <button
             type="button"
             onClick={() => setGuiaOpen(true)}
-            className="inline-flex items-center px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
+            className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title="Guia — diagnóstico guiado de atendimento + trilhas de onboarding"
+            aria-label="Guia do atendimento"
             data-testid="caixa-unif-topnav-guia"
           >
-            Guia
+            <CircleHelp size={15} aria-hidden />
+          </button>
+          {/* US-WA-304 — gaveta só de leitura: quais canais e contas estão ligados. A página completa é a aba
+              Configurar › Canais; as Filas abrem pela aba Configurar › Filas (`?filas=1`). */}
+          <button
+            type="button"
+            onClick={() => setCanaisOpen(true)}
+            className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            title="Canais e contas ligados"
+            aria-label="Canais e contas"
+            data-testid="caixa-unif-topnav-canais"
+          >
+            <Plug size={15} aria-hidden />
           </button>
           {/* US-WA-307 — abre dialog (find-or-create + thread aberta) */}
           <button
@@ -616,7 +563,10 @@ export default function CaixaUnificadaIndex({
         {/* US-WA-301 — painel Filas (Sheet CRUD whatsapp_queues) */}
         <QueuesSheet
           open={filasOpen}
-          onOpenChange={setFilasOpen}
+          onOpenChange={(aberto) => {
+            setFilasOpen(aberto);
+            if (!aberto) tirarPedidoDeFilasDaUrl();
+          }}
           queues={queuesAdmin ?? []}
           availableTags={availableTags ?? []}
           canManage={canManageQueues ?? false}
@@ -635,7 +585,11 @@ export default function CaixaUnificadaIndex({
         {/* US-WA-307 — + Nova conversa (find-or-create + abre thread) */}
         <NewConversationDialog
           open={novaConvOpen}
-          onOpenChange={setNovaConvOpen}
+          onOpenChange={(aberto) => {
+            setNovaConvOpen(aberto);
+            // Fechou: recarregar a página não deve reabrir o diálogo.
+            if (!aberto) tirarPedidoDeNovaConversaDaUrl();
+          }}
           accounts={availableAccounts ?? []}
         />
 
@@ -674,6 +628,7 @@ export default function CaixaUnificadaIndex({
                 queues={queues}
                 availableTags={availableTags ?? []}
                 availableAssignees={availableAssignees ?? []}
+                canAssign={canAssign ?? false}
                 open={true}
                 onToggle={() => setCtxDrawerOpen(false)}
                 onAbrir={selectThread}

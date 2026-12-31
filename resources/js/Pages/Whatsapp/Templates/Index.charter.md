@@ -31,7 +31,7 @@ Listagem dos templates de mensagem WhatsApp (HSM Meta + locais Z-API/Baileys) da
 
 - Lista dos templates (cards em grid) com nome, categoria, idioma e status
 - Distinção entre templates HSM Meta (aprovados) e locais (Z-API/Baileys)
-- AppShellV2 + PageHeader shared, tokens DS
+- AppShellV2 + `PageHeader` canon (`@/Components/PageHeader`, migrado em 2026-12-30), tokens DS
 - `EmptyState` quando não há templates
 
 ---

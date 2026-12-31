@@ -8,7 +8,7 @@ status: live
 last_validated: "2026-06-02"
 parent_module: Sells
 related_adrs: [110, 107, 104, 93, 105]
-related_us: [US-SELL-001, US-SELL-007, US-SELL-008]
+related_us: [US-SELL-001, US-SELL-007, US-SELL-008, US-SELL-088]
 tier: A
 charter_version: 2
 ---
@@ -45,7 +45,7 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - Venda recusada pelo limite de desconto: a gerente libera só aquela venda, com usuário e senha, no próprio aviso (chave `desconto_do_item_no_limite`). A senha não entra no rascunho nem no log (UC-SDLJ-06/07)
 - Crediário (chave `crediario`): venda a prazo em N parcelas, com a lista de vencimentos e valores e quem retirou; a última fecha o centavo e o servidor recusa plano que não soma (`_components/CrediarioParcelas`, UC-VLOJ-130 a 132)
 - 11 campos colapsáveis em `<details>` "Mais opções" (o 11º é o sinal para liberar a produção, P-026, que vem do cliente) com persist localStorage `oimpresso.sells.create.advanced.open`
-- ProductSearchAutocomplete (debounce + min query) + tabela editável produtos (5 cols)
+- ProductSearchAutocomplete (debounce + min query) + tabela editável produtos (5 cols) · "Configurar campos de busca" com o EAN à parte do SKU e o nome que a empresa deu aos campos personalizados (UC-V459, 2026-12-29)
 - PaymentRow split de pagamento + indicador saldo (falta/troco/exato)
 - Footer sticky no bottom: Cancelar + Salvar venda (sempre visíveis em form longo)
 - Atalho Cmd+Enter / Ctrl+Enter submete (US-SELL-007)
@@ -134,3 +134,15 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 ## 2026-12-24 · Aviso de venda sem estoque
 
 - A linha avisa quando a venda leva mais do que a busca mostrou de saldo na loja (`_components/AvisoSemSaldo.tsx`). Só texto: não trava nem muda valor; quem decide se grava é o servidor (UC-VLOJ-608).
+
+## 2026-12-28 · Balcão de peças (regras de suprimentos da empresa)
+
+- `similares_na_venda`, `peca_pelo_carro` e `venda_perdida` (`_components/BalcaoDePecas.tsx`): a venda oferece a peça similar quando falta saldo, acha a peça pelo carro e anota o que o cliente pediu e não havia. A tela nunca troca a peça sozinha.
+- `casco_na_venda` (`_components/CascoNaVenda.tsx`): mostra o casco à parte, com o total da venda, o casco e a soma a receber. O casco não entra no total da venda, na nota nem no faturamento; quem calcula e cobra é o servidor.
+- Desligadas, a tela e o que ela envia são os de antes. Casos: UC-SUPRI-100 a 107 em `resources/js/Pages/Suprimentos/Painel.casos.md`.
+
+## 2026-12-28 · Peça reservada (US-SELL-088)
+
+- A linha com reserva de outra venda ou OS mostra "7 disponíveis, 3 reservadas" e avisa quando a venda passa do disponível (`@/Components/shared/AvisoPecaReservada`, dados de `GET /sells/pecas-reservadas`). Sem reserva, nada muda na tela.
+- A tela nunca trava. Só a empresa que desliga "Vender peça reservada" na Configuração da empresa tem a venda recusada, e quem recusa é o servidor, na trava que já guardava a peça da cliente (`SeparacaoDaLoja::guardadas`, UC-VLOJ-532).
+- Pedido do [W] em 2026-12-28. Casos: UC-SRES-01 a 11.

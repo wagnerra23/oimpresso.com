@@ -14,7 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Página pública em que o cliente aceita ou recusa o serviço a mais pedido no local (US-COMVIS-065).
  *
- * A empresa vem do token (só o sha256 fica no banco), nunca da URL. Token desconhecido = 404, sem dizer por quê.
+ * A empresa vem do token (só o sha256 fica no banco), nunca da URL. Token desconhecido, ou função `extras_no_local`
+ * desligada na empresa dele = 404, sem dizer por quê (UC-CVRUA-35).
  */
 class ExtraPublicoController extends Controller
 {

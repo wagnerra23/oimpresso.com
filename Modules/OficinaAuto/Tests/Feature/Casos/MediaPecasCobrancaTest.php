@@ -265,3 +265,18 @@ it('M43 · conversa do WhatsApp fica presa à OS, e só a da própria empresa', 
     $this->f->fazer('post', $os, 'conversa', ['conversa_id' => $nova((int) DB::table('business')->where('id', '!=', $this->f->biz)->value('id'))])->assertStatus(422);
     expect($this->f->fazer('get', $os, 'link')->json('conversas'))->toBe([$minha]);
 });
+
+it('UC-EST-95 · na empresa que esconde o custo, a OS não mostra custo nem lucro da peça, e salvar a ficha não o apaga', function () {
+    $this->f->ligar('pecas');
+    [$os, $itens] = $this->f->osOrcada('em_diagnostico');
+    $this->f->fazer('patch', $os, "items/{$itens['peca']}/ficha", ['custo_previsto' => 87.31])->assertOk();
+    app(App\Services\Suprimentos\RegrasDeSuprimentos::class)->definir($this->f->biz, 'custo_so_para_quem_ve', true);
+    $pode = ['oficinaauto.service_order.view', 'oficinaauto.service_order.update'];
+    $this->f->como($this->f->usuario($pode));
+    $r = $this->f->fazer('get', $os, 'recursos')->assertOk();
+    expect($r->json('lucro'))->toBeNull()->and($r->getContent())->not->toContain('87.31');
+    $this->f->fazer('patch', $os, "items/{$itens['peca']}/ficha", ['custo_previsto' => null, 'condicao' => 'original'])->assertOk();
+    expect((float) $this->f->ficha($itens['peca'])->custo_previsto)->toBe(87.31);
+    $this->f->como($this->f->usuario([...$pode, 'view_purchase_price']));
+    expect($this->f->fazer('get', $os, 'recursos')->json('lucro'))->not->toBeNull();
+});

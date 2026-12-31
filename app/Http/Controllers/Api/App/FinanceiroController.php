@@ -636,7 +636,8 @@ class FinanceiroController extends Controller
             ->mapWithKeys(fn ($l) => [$l->tipo => $l->total]);
 
         $recebido = round((float) ($mov['receber'] ?? 0), 2);
-        $pago = round((float) ($mov['pagar'] ?? 0) + \Modules\Financeiro\Services\Recursos\SoDinheiro::despesasPagas($bizId, $ini, $fim)['valor'], 2);
+        $pago = round((float) ($mov['pagar'] ?? 0) + \Modules\Financeiro\Services\Recursos\SoDinheiro::despesasPagas($bizId, $ini, $fim, $so === null ? null
+            : \Modules\Financeiro\Models\Titulo::where('business_id', $bizId)->whereRaw('('.$this->soDaLoja($bizId, 'fin_titulos').')'))['valor'], 2);
 
         return [
             'mes' => $hoje->format('Y-m'),
@@ -667,9 +668,11 @@ class FinanceiroController extends Controller
             ->sum('valor_aberto'), 2);
     }
 
-    /** Contas bancárias do Financeiro; saldo `null` quando o ERP não tem o saldo em cache. */
+    /** Contas bancárias do Financeiro; saldo `null` quando o ERP não tem o saldo em cache ou a pessoa só vê a própria loja. */
     private function contas(int $bizId): array
     {
+        $semSaldo = $this->soDaLoja($bizId) !== null; // o saldo é da empresa inteira (US-FIN-102)
+
         return DB::table('fin_contas_bancarias as f')
             ->leftJoin('accounts as a', function ($j) use ($bizId) {
                 $j->on('a.id', '=', 'f.account_id')->where('a.business_id', '=', $bizId);
@@ -683,7 +686,7 @@ class FinanceiroController extends Controller
                 'id' => (int) $c->id,
                 'nome' => (string) ($c->name ?? 'Conta ' . $c->id),
                 'detalhe' => trim((new \Modules\Financeiro\Models\ContaBancaria(['banco_codigo' => (string) $c->banco_codigo]))->banco_nome . ($c->agencia ? ' · ag. ' . $c->agencia : '')),
-                'saldo' => $c->saldo_cached === null ? null : round((float) $c->saldo_cached, 2),
+                'saldo' => $semSaldo || $c->saldo_cached === null ? null : round((float) $c->saldo_cached, 2),
             ])->all();
     }
 }

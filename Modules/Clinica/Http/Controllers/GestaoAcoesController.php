@@ -338,8 +338,9 @@ class GestaoAcoesController extends Controller
     {
         [$biz] = $this->exigir($r, 'gestao', 'materiais');
         $d = $r->validate(['servico_id' => ['required', 'integer'], 'material_id' => ['required', 'integer'], 'quantidade' => ['required', 'numeric', 'gt:0']]);
+        // Controlado e vacina saem pela tela deles, com o paciente e a dose: nunca sozinhos ao atender.
+        abort_unless(DB::table('clinica_materiais')->where('business_id', $biz)->where('id', (int) $d['material_id'])->where('tipo', MateriaisDaClinica::COMUM)->exists(), 404);
         $this->pertence('clinica_servicos', $biz, (int) $d['servico_id']);
-        $this->pertence('clinica_materiais', $biz, (int) $d['material_id']);
 
         return $this->fazer(fn () => $this->com('Material ligado ao serviço.', fn () => DB::table('clinica_servico_materiais')->updateOrInsert(['business_id' => $biz, 'servico_id' => $d['servico_id'], 'material_id' => $d['material_id']], ['quantidade' => $d['quantidade'], 'created_at' => now(), 'updated_at' => now()])));
     }

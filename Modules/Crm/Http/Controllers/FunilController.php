@@ -175,10 +175,7 @@ class FunilController extends Controller
             $q->where('d.owner_user_id', (int) $filtros['responsavel']);
         }
         if (! empty($filtros['q'])) {
-            $termo = '%'.$filtros['q'].'%';
-            $q->where(fn ($w) => $w->where('d.titulo', 'like', $termo)
-                ->orWhere('c.name', 'like', $termo)
-                ->orWhere('c.supplier_business_name', 'like', $termo));
+            $this->funil->buscar($q, $filtros['q'], 'd');
         }
 
         return $q;

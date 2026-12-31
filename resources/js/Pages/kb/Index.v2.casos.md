@@ -5,8 +5,18 @@ irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3, removido em 202
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
 status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
-last_run: "2026-12-22"
+last_run: "2026-12-29"
 ---
+
+> ℹ️ **`last_run` 2026-12-23 → 2026-12-29 (G-6).** A tela mudou nos UC-KBV2-10, 16 e 18. Rodados nesta data, em vitest:
+> UC-KBV2-07, 08 (parte de teclado), 10, 11, 16, 17 e 18. Os demais dependem das lanes de Pest e de navegador do PR; os `Status:` seguem 🧪.
+
+> ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6): a mudança na tela é a do próprio #13263, que escreveu os casos dela.**
+> O único toque em `Index.v2.tsx` depois de 2026-12-22 é o merge do [#13263](https://github.com/wagnerra23/oimpresso.com/pull/13263)
+> (lotes 0–4 da auditoria do KB), em 2026-12-23. Os sub-PRs dele foram escritos em 2026-12-22 e trouxeram,
+> junto com a mudança da tela, os UC que a descrevem (UC-KBV2-10, 11, 12, 15 e UC-KB-02) e os testes
+> citados em cada `Status:`. O bump vem no PR do lote 5, que só acrescenta a tabela UC → CU → US no fim
+> deste arquivo; **nenhum UC foi reexecutado por ele**, e os `Status:` seguem 🧪 até o manifesto da lane dizer o contrário.
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-12-17 (G-6): o toque em `Index.v2.tsx` foi a troca do cabeçalho, não comportamento.**
 > No PR da decisão D2 ("fica a v2") o cabeçalho passou de `@/Components/shared/PageHeader` para o canon
@@ -109,7 +119,7 @@ Status: 🧪 (`Modules/KB/Tests/Feature/KbNodeBodyReaderTest.php` — L1 corpo v
 
 Wagner abre um ADR na lista e **lê o documento inteiro** no painel direito — não o excerpt truncado. O corpo **não vem** de `kb_nodes`: o `KbBridgeFromMcpJob` mantém `body_blocks = NULL` + `is_editable = false` (invariante Tier 0, declarada 3× no job e validada pelo `KbNodeObserver` — [ADR 0061](../../../memory/decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md): doc do git não vira editável no app, senão vira segunda fonte da verdade contra o repositório). O texto vem por **JOIN** com `mcp_memory_documents.content_md`, servido pelo endpoint que **já existia e ninguém chamava**: `GET /kb/nodes/{slug}` → `KbNodeController@show` (contrato em [`NodeReader.charter.md`](_components/NodeReader.charter.md) Goal 2). O que faltava era o **consumidor**: `NodeReader` renderizava um placeholder *"virá com Agent A (ONDA 1)"* — medido 2026-07-29, **21 de 21** menções a `/kb/nodes` em `resources/js/` eram comentário/doc, **zero** `fetch`. Agora `_lib/useKbNodeBody.ts` busca sob demanda e o `BridgeBody` renderiza markdown (GFM — o corpus é cheio de tabela). Rota **nova não foi criada**: um segundo endpoint pro mesmo dado seria 2º oráculo ([proibicoes.md §5](../../../memory/proibicoes.md), "duplica régua consolidada").
 
-**Pronto quando:** (a) `GET /kb/nodes/{slug}` de nó bridgeado devolve `content_md` **igual** ao markdown do doc canônico (igualdade estrita — não "tem a chave", não o excerpt) + `github_url` apontando pro `git_path`; (b) depois de servir o corpo, o nó **continua** `body_blocks IS NULL` e `is_editable = 0` no banco, e `PUT /kb/nodes/{slug}` devolve **422 `NODE_NOT_EDITABLE`** sem alterar o título; (c) Tier 0 — atuando como biz=1, o corpo de um nó de **biz=99** devolve **404** e o conteúdo secreto não aparece na resposta ([ADR 0093](../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)); (d) anônimo não recebe 200. Lados client-side (skeleton de carregamento · erro explícito · "documento sem corpo indexado" · link "Ver no GitHub") = smoke/visual — jsdom não tem layout engine, e o `fetch` é do browser.
+**Pronto quando:** (a) `GET /kb/nodes/{slug}` de nó bridgeado devolve `content_md` **igual** ao markdown do doc canônico (igualdade estrita — não "tem a chave", não o excerpt) + `github_url` apontando pro `git_path`; (b) depois de servir o corpo, o nó **continua** `body_blocks IS NULL` e `is_editable = 0` no banco, e `PUT /kb/nodes/{slug}` devolve **422 `NODE_NOT_EDITABLE`** sem alterar o título; (c) Tier 0 — atuando como biz=1, o corpo de um nó de **biz=99** devolve **404** e o conteúdo secreto não aparece na resposta ([ADR 0093](../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)); (d) anônimo não recebe 200; (e) documento com `:`, `/` ou `.` no nome (`charter:Jana/Painel`) abre e re-verifica como os outros, com o mesmo isolamento (L7 e L8; a URL em `tests/js/kb-node-body-url.test.ts`) — até 2026-12-30 a rota recusava esses nomes e 521 dos 2.605 documentos da WR2 davam erro ao abrir. Lados client-side (skeleton de carregamento · erro explícito · "documento sem corpo indexado" · link "Ver no GitHub") = smoke/visual — jsdom não tem layout engine, e o `fetch` é do browser.
 
 ### 🧾 Recibo — o endpoint já respondia; faltava o consumidor (medição em PRODUÇÃO)
 
@@ -141,7 +151,9 @@ Até 2026-12-22 o diálogo de **Trilhas** caía em `MOCK_PATHS` e o **Troublesho
 **Pronto quando:** (a) o primeiro pedido de `GET /kb` não traz `paths` nem `decision_trees` (adiadas); (b) o pedido adiado traz só as **publicadas** da empresa — trilha com os passos e o nó de cada passo, árvore com os passos em ordem; (c) nada de outra empresa (teste: empresa 98 vê a sua, a da 99 não aparece) e rascunho não aparece; (d) na tela, enquanto a prop não chegou o diálogo diz *"Carregando…"*, e sem dado diz que a empresa ainda não tem trilha/troubleshooter — nunca cai em exemplo (`MOCK_*` só vale fora do controller, `usingMock`).
 
 ## UC-KBV2-10 — Nenhuma ação afirma sucesso sem gravar; nenhum botão que não abre nada `[must]`
-Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-10, 5 casos; roda no job *Frontend / Vite build* do `ci.yml`.) + `tests/Browser/KB/KbIndexBrowserTest.php` (no navegador, com axe; step advisory do `visual-regression.yml`)
+Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-10, 6 casos; roda no job *Frontend / Vite build* do `ci.yml`.) + `tests/Browser/KB/KbIndexBrowserTest.php` (no navegador, com axe; step advisory do `visual-regression.yml`)
+
+Desde 2026-12-29 ([W]: *"Esconder"*), Resumir IA, Histórico, Apresentar, Imprimir SOP, Editar e Grafo também não aparecem: só respondiam "em breve". Cada um volta com a função dele; a página `/kb/graph` segue no ar pelo endereço.
 
 Até 2026-12-22 quatro ações respondiam `toast.success` sem gravar nada (voto útil, voto desatualizado, re-verificar, anexar à OS), e "Perguntar ao KB" e "Novo SOP" mudavam estado sem abrir diálogo nenhum (charter §6 Anti-hook). Agora: **re-verificar** chama `POST /kb/nodes/{slug}/reverify` (`kb.nodes.reverify`), só para quem tem `kb.write`, e diz sucesso só depois do 2xx — em erro, diz que nada foi gravado. **Voto** e **anexar à OS** não aparecem enquanto não houver backend (o `NodeReader` esconde o botão sem handler). **Perguntar ao KB**, **Novo SOP** e os atalhos `a`/`n` ficam fora até a decisão B9 de [W] (quais vistas do protótipo entram). Os "em breve" (resumo IA, apresentar, imprimir, histórico, editar) seguem como `toast.info` — avisam, não afirmam.
 
@@ -160,6 +172,61 @@ Status: 🧪 (`tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-1
 Categoria seeded mas vazia para a empresa ativa prometia conteúdo que o escopo de empresa nunca libera (charter §6). `CategorySidebar` agora filtra `count > 0` antes de renderizar; "Tudo" sempre fica. Com o `category_id` NULL na quase totalidade dos nós (charter §3), a lateral pode mostrar só "Tudo" — é o comportamento certo, não um defeito.
 
 **Pronto quando:** com uma categoria com documento e outra sem, a lateral mostra a primeira e "Tudo", e não mostra a vazia.
+
+## UC-KBV2-16 — A lista cobre o acervo inteiro da empresa `[must]`
+Status: 🧪 (`Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` — V9, 2.005 nós na empresa 98 · `tests/js/kb-index-v2-honestidade.test.tsx` — describe UC-KBV2-16. Aguarda run verde.)
+
+Até 2026-12-29 o `indexV2` mandava só os 2.000 nós atualizados por último. Como filtro, `⌘K`, contagens e painel de saúde são calculados sobre o que chegou, documento mais antigo não aparecia em lugar nenhum, sem aviso (US-KB-008).
+
+**Pronto quando:** (a) com mais de 2.000 nós, o mais antigo da empresa chega à tela, e nenhum de outra empresa; (b) a lista desenha em blocos de 100, mas conta e filtra todos; (c) se o servidor tiver mais nós do que mandou, a tela diz quantos a lista cobre.
+
+## UC-KBV2-17 — O manual do Essenciais abre na `/kb` com tabela, código e quebra de linha
+Status: 🧪 (`tests/js/kb-blocos-manual.test.tsx` — describe UC-KBV2-17; a conversão é provada em `Modules/KB/Tests/Feature/KbOrganizarTest.php`, na lane `kb-pest`.)
+
+**Pronto quando:** a tabela tem cabeçalho e linhas, o código aparece como texto com o recuo original, e o parágrafo mantém as quebras de linha.
+
+## UC-KBV2-18 — A lateral é enxuta e o texto aparece sem marcas de markdown
+Status: 🧪 (`tests/js/kb-tela-limpa.test.tsx` — describe UC-KBV2-18.)
+
+[W] 2026-12-29: *"diminuir os atalhos (ocupa muito)"*.
+
+**Pronto quando:** (a) os atalhos ocupam uma linha e abrem ao clicar, só com teclas que funcionam; (b) aparecem 8 etiquetas, o resto em "Ver mais", e a que filtra nunca some; (c) título e prévia vêm sem crase, `#` ou `**`, a prévia não repete o título e o corpo aberto não o mostra duas vezes.
+
+## UC-KBV2-19 — Com os níveis ligados, a equipe abre a `/kb` só para ler
+Status: 🧪 (`Modules/KB/Tests/Feature/KbLeituraDaEquipeTest.php` — UC-KBV2-19 · `tests/js/kb-index-v2-honestidade.test.tsx`.)
+
+[W] 2026-12-29: a equipe lê os manuais, o nível interno lê também os documentos, e só quem gerencia edita e apaga.
+
+**Pronto quando:** (a) `kb.view` ou o nível interno abre a tela na empresa que ligou `kb.niveis_de_acesso`, e em nenhuma outra; (b) o documento interno não aparece na lista, na busca nem pelo endereço (404) para a equipe; (c) toda rota que grava, o histórico, as trilhas, as árvores e as ligações respondem 403 a quem só lê; (d) o menu mostra a `/kb` só a quem a rota deixa entrar; (e) "Trilhas" e "Troubleshooter" somem para quem só lê.
+
+## Rastreabilidade UC → CU (SDD §6)
+
+> Liga cada caso desta tela ao caso de uso do [SDD do módulo](../../../../memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md) (v1.1, 2026-12-28).
+> Não muda nenhum UC acima; só declara de qual CU ele é prova.
+
+| UC | CU do SDD | US do SPEC |
+|---|---|---|
+| UC-KBV2-02 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-12 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-16 | CU-KB-01 | US-KB-008 |
+| UC-KBV2-18 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-11 | CU-KB-01 | US-KB-001 |
+| UC-KBV2-05 | CU-KB-02 | US-KB-001 |
+| UC-KB-02 | CU-KB-02 | US-KB-001 |
+| UC-KBV2-19 | CU-KB-02 | US-KB-016 |
+| UC-KBV2-14 | CU-KB-03 | US-KB-001 |
+| UC-KBV2-17 | CU-KB-03 | US-KB-015 |
+| UC-KBV2-01 | CU-KB-08 | US-KB-001 |
+| UC-KBV2-03 | CU-KB-08 | US-KB-001 |
+| UC-KBV2-04 | CU-KB-08 | US-KB-001 |
+| UC-KBV2-07 | CU-KB-10 | US-KB-001 |
+| UC-KBV2-08 | CU-KB-10 | US-KB-001 |
+| UC-KBV2-09 | CU-KB-10 | US-KB-001 |
+| UC-KBV2-15 | CU-KB-11 | US-KB-004 |
+| UC-KBV2-15 | CU-KB-12 | US-KB-005 |
+| UC-KBV2-07 | CU-KB-13 | US-KB-001 |
+| UC-KBV2-13 | CU-KB-14 | US-KB-010 |
+| UC-KBV2-10 | CU-KB-14 | US-KB-010 |
 ---
 
 > **Decisão pendente (metabolismo — charter §7):**

@@ -3,6 +3,7 @@
 namespace App\Services\Sells;
 
 use App\Services\Acesso\LojasPermitidas;
+use App\Services\Pessoas\LojasDaPessoa;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -44,21 +45,24 @@ class SellsCockpitAggregator
      * KPIs counters da grade Sells (Total / Paga / Pendente / Parcial / Estourada).
      *
      * Origem: extraído verbatim de SellController@index linhas 649-665.
+     *
+     * @param  bool  $dividaDaPessoa  o que falta receber conta só a dívida que a pessoa vê (US-FIN-102); na grade de vendas conta as linhas dela
      */
-    public function buildSellKpis(int $businessId): array
+    public function buildSellKpis(int $businessId, bool $dividaDaPessoa = false): array
     {
         $kpiBase = \App\Transaction::where('business_id', $businessId)
             ->tap(LojasPermitidas::limite())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type');
+        $devendo = (clone $kpiBase)->when($dividaDaPessoa, fn ($q) => $q->whereRaw(LojasDaPessoa::sql()));
 
         return [
             'total' => (clone $kpiBase)->count(),
             'paid' => (clone $kpiBase)->where('payment_status', 'paid')->count(),
-            'due' => (clone $kpiBase)->where('payment_status', 'due')->count(),
-            'partial' => (clone $kpiBase)->where('payment_status', 'partial')->count(),
-            'overdue' => (clone $kpiBase)
+            'due' => (clone $devendo)->where('payment_status', 'due')->count(),
+            'partial' => (clone $devendo)->where('payment_status', 'partial')->count(),
+            'overdue' => (clone $devendo)
                 ->whereIn('payment_status', ['due', 'partial'])
                 ->whereNotNull('pay_term_number')
                 ->whereNotNull('pay_term_type')
@@ -165,17 +169,26 @@ class SellsCockpitAggregator
             ? ['name' => trim((string) $topSellerRow->name), 'total' => (float) $topSellerRow->total]
             : null;
 
-        // PIX hoje — soma transaction_payments method='custom_pay_1' (canon UPOS).
-        $pixHojeTotal = (float) DB::table('transaction_payments')
-            ->join('transactions', 'transactions.id', '=', 'transaction_payments.transaction_id')
+        // PIX hoje — das vendas de hoje, o que entrou em PIX: pagamentos da venda (custom_pay_1, canon UPOS) e o que foi
+        // recebido só pelo Financeiro (UC-SH-25). `recebimentosForaDaVenda` já tira o que está nos dois lugares.
+        $vendasDeHoje = DB::table('transactions')
             ->where('transactions.business_id', $businessId)
             ->tap(LojasPermitidas::limite())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
-            ->whereDate('transactions.transaction_date', $today)
+            ->whereDate('transactions.transaction_date', $today);
+        $pixHojeTotal = (float) (clone $vendasDeHoje)
+            ->join('transaction_payments', 'transactions.id', '=', 'transaction_payments.transaction_id')
             ->where('transaction_payments.method', 'custom_pay_1')
             ->sum('transaction_payments.amount');
+        $ids = (clone $vendasDeHoje)->whereIn('transactions.payment_status', ['paid', 'partial'])->pluck('transactions.id')->map(fn ($id) => (int) $id)->all();
+        foreach (array_chunk($ids, 500) as $lote) {
+            foreach (app(PagamentoDaVendaPeloFinanceiro::class)->recebimentosForaDaVenda($businessId, $lote) as $baixas) {
+                $pixHojeTotal += array_sum(array_column(array_filter($baixas, fn (array $b): bool => $b['meio'] === 'pix'), 'valor'));
+            }
+        }
+        $pixHojeTotal = round($pixHojeTotal, 2);
 
         return [
             'sparkline' => $sparkline,
@@ -200,7 +213,7 @@ class SellsCockpitAggregator
      *   - ageingBuckets: ['0-30d','30-90d','90-365d','>365d'] => float (overdue por idade)
      *   - methodsAgg: array<{method, total}> (top 5 por payment_method_label) — método da última payment
      *   - topClientes: array<{name, total}> (top 5 customer_name pra base atual)
-     *   - topDevedor: {name, total}|null — maior venda overdue do tenant
+     *   - topDevedor: {name, total}|null — maior venda overdue do tenant, dentro da dívida que a pessoa vê
      *   - ticketMedio: float — média final_total das vendas final
      *   - totalAReceber: float — sum final_total onde payment_status != 'paid'
      */
@@ -245,7 +258,9 @@ class SellsCockpitAggregator
             COALESCE(contacts.supplier_business_name, contacts.name) as customer_label
         ";
 
-        $overdueRows = (clone $base)
+        // Devedor, vencido e total a receber: só a dívida que a pessoa vê (US-FIN-102). Quem vê tudo soma tudo.
+        $dividaDaPessoa = LojasDaPessoa::sql();
+        $overdueRows = (clone $base)->whereRaw($dividaDaPessoa)
             ->whereIn('transactions.payment_status', ['due', 'partial'])
             ->whereNotNull('transactions.pay_term_number')
             ->whereNotNull('transactions.pay_term_type')
@@ -376,7 +391,7 @@ class SellsCockpitAggregator
 
         // Ticket médio + total a receber.
         $aggregates = (clone $base)
-            ->selectRaw('COUNT(*) as c, SUM(final_total) as s, SUM(CASE WHEN payment_status != \'paid\' THEN final_total ELSE 0 END) as a_receber')
+            ->selectRaw("COUNT(*) as c, SUM(final_total) as s, SUM(CASE WHEN payment_status != 'paid' AND ({$dividaDaPessoa}) THEN final_total ELSE 0 END) as a_receber")
             ->first();
 
         $ticketMedio = ($aggregates && $aggregates->c > 0) ? (float) ($aggregates->s / $aggregates->c) : 0.0;

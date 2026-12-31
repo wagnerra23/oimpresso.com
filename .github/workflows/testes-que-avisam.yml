@@ -1,0 +1,122 @@
+name: Testes que avisam (MySQL + tela)
+
+# Três testes: salvar sem mexer não muda nada; quem não pode é recusado em cada rota que grava; a mesma ação em quatro
+# telas grava uma vez. Lane própria porque o primeiro precisa de Node e PHP no mesmo processo.
+#
+# No PR, só os casos do que ele tocou: scripts/tests/testes-que-avisam.php decide, e sem nada a rodar o job acaba antes de
+# subir o banco. De madrugada, tudo: a rodada do CT 100 não tem Node.
+#
+# O log é público: o teste das rotas escreve só a contagem, e daqui não sai JUnit nem artefato.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '40 5 * * *' # 2h40 de Brasília
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    branches: [main]
+    paths:
+      - 'routes/**'
+      - 'Modules/*/Routes/**'
+      - 'app/Http/Controllers/**'
+      - 'Modules/*/Http/Controllers/**'
+      - 'Modules/*/Api/**'
+      - 'resources/js/Pages/**'
+      - 'resources/views/**'
+      - 'Modules/RecurringBilling/**'
+      - 'Modules/Financeiro/Services/**'
+      - 'Modules/OficinaAuto/Services/Recursos/**'
+      - 'tests/Feature/SalvarSemMexer/**'
+      - 'tests/Feature/Concorrencia/DinheiroEEstoqueJuntosTest.php'
+      - 'tests/Feature/Architecture/RotaQueGravaTest.php'
+      - 'tests/Feature/Architecture/rotas-*'
+      - 'tests/Support/**'
+      - 'scripts/tests/testes-que-avisam.php'
+      - '.github/workflows/testes-que-avisam.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-que-avisam-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  avisa:
+    name: Testes que avisam
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TESTES_QUE_AVISAM: '1'
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: oimpresso_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # o PR é a diferença entre o merge e o primeiro pai dele
+
+      - name: O que este PR tocou
+        id: rodar
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          if [ "$EVENTO" != "pull_request" ]; then
+            php scripts/tests/testes-que-avisam.php | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/mudou.txt"
+          git diff -U0 HEAD^1 HEAD -- routes 'Modules/*/Routes' | grep -E '^[+-][^+-]' >> "$RUNNER_TEMP/mudou.txt" || true
+          test -s "$RUNNER_TEMP/mudou.txt"
+          echo "MUDOU=$RUNNER_TEMP/mudou.txt" >> "$GITHUB_ENV"
+          php scripts/tests/testes-que-avisam.php "$RUNNER_TEMP/mudou.txt" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Pest MySQL setup
+        id: banco
+        if: steps.rodar.outputs.algo == 'sim'
+        uses: ./.github/actions/pest-mysql-setup
+
+      - name: Manifesto do Vite de mentira
+        if: steps.rodar.outputs.algo == 'sim'
+        run: |
+          mkdir -p public/build-inertia
+          echo '{"resources/css/inertia.css":{"file":"assets/inertia.css","src":"resources/css/inertia.css","isEntry":true},"resources/js/app.tsx":{"file":"assets/app.tsx","src":"resources/js/app.tsx","isEntry":true}}' > public/build-inertia/manifest.json
+
+      - uses: actions/setup-node@v4
+        if: steps.rodar.outputs.salvar != ''
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: npm ci
+        if: steps.rodar.outputs.salvar != ''
+        run: npm ci --ignore-scripts
+
+      - name: Rota de edição nova tem prova
+        if: steps.rodar.outputs.algo == 'sim'
+        run: vendor/bin/pest --no-coverage --fail-on-skipped tests/Feature/SalvarSemMexer/RotasDeEdicaoTest.php
+
+      - name: Salvar sem mexer não muda nada
+        if: '!cancelled() && steps.banco.outcome == ''success'' && steps.rodar.outputs.salvar != '''''
+        env:
+          FILTRO: ${{ steps.rodar.outputs.salvar }}
+        run: >-
+          vendor/bin/pest --no-coverage --fail-on-skipped --filter "$FILTRO"
+          tests/Feature/SalvarSemMexer/FinanceiroTest.php
+          tests/Feature/SalvarSemMexer/VendaCompraEstoqueTest.php
+          tests/Feature/SalvarSemMexer/CadastrosTest.php
+          tests/Feature/SalvarSemMexer/ContratoNotaETelasTest.php
+
+      - name: A mesma ação em quatro telas grava uma vez
+        if: '!cancelled() && steps.banco.outcome == ''success'' && steps.rodar.outputs.juntos != '''''
+        env:
+          FILTRO: ${{ steps.rodar.outputs.juntos }}
+        run: vendor/bin/pest --no-coverage --fail-on-skipped --filter "$FILTRO" tests/Feature/Concorrencia/DinheiroEEstoqueJuntosTest.php
+
+      - name: Quem não pode é recusado em cada rota que grava
+        if: '!cancelled() && steps.banco.outcome == ''success'' && steps.rodar.outputs.rotas != '''''
+        run: vendor/bin/pest --no-coverage --fail-on-skipped tests/Feature/Architecture/RotaQueGravaTest.php

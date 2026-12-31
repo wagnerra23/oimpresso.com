@@ -16,11 +16,14 @@ module: Clinica
 
 ## Controllers
 
+- [AcessoAoEstoqueClinico.php](../../../Modules/Clinica/Http/Controllers/AcessoAoEstoqueClinico.php)
 - [CadastroProfissionalController.php](../../../Modules/Clinica/Http/Controllers/CadastroProfissionalController.php)
 - [ClinicaController.php](../../../Modules/Clinica/Http/Controllers/ClinicaController.php)
 - [ConsultasController.php](../../../Modules/Clinica/Http/Controllers/ConsultasController.php)
 - [DataController.php](../../../Modules/Clinica/Http/Controllers/DataController.php)
 - [EquipeController.php](../../../Modules/Clinica/Http/Controllers/EquipeController.php)
+- [EstoqueClinicoAcoesController.php](../../../Modules/Clinica/Http/Controllers/EstoqueClinicoAcoesController.php)
+- [EstoqueClinicoController.php](../../../Modules/Clinica/Http/Controllers/EstoqueClinicoController.php)
 - [GestaoAcoesController.php](../../../Modules/Clinica/Http/Controllers/GestaoAcoesController.php)
 - [GestaoController.php](../../../Modules/Clinica/Http/Controllers/GestaoController.php)
 - [InstallController.php](../../../Modules/Clinica/Http/Controllers/InstallController.php)
@@ -39,6 +42,7 @@ module: Clinica
 - [AgendaDaClinica.php](../../../Modules/Clinica/Services/AgendaDaClinica.php)
 - [AgendaDaClinicaNoApp.php](../../../Modules/Clinica/Services/AgendaDaClinicaNoApp.php)
 - [Atendimentos.php](../../../Modules/Clinica/Services/Atendimentos.php)
+- [BloqueioDeLote.php](../../../Modules/Clinica/Services/BloqueioDeLote.php)
 - [CentralDeMarcacao.php](../../../Modules/Clinica/Services/CentralDeMarcacao.php)
 - [ClinicaAcesso.php](../../../Modules/Clinica/Services/ClinicaAcesso.php)
 - [ConveniosDaClinica.php](../../../Modules/Clinica/Services/ConveniosDaClinica.php)
@@ -48,6 +52,8 @@ module: Clinica
 - [HorariosDaClinica.php](../../../Modules/Clinica/Services/HorariosDaClinica.php)
 - [ImportacaoDePacientes.php](../../../Modules/Clinica/Services/ImportacaoDePacientes.php)
 - [IndicacoesDaPlataforma.php](../../../Modules/Clinica/Services/IndicacoesDaPlataforma.php)
+- [LancamentosPorLote.php](../../../Modules/Clinica/Services/LancamentosPorLote.php)
+- [LivroDeControlados.php](../../../Modules/Clinica/Services/LivroDeControlados.php)
 - [LoteTiss.php](../../../Modules/Clinica/Services/LoteTiss.php)
 - [MateriaisDaClinica.php](../../../Modules/Clinica/Services/MateriaisDaClinica.php)
 - [NiveisDaClinica.php](../../../Modules/Clinica/Services/NiveisDaClinica.php)
@@ -62,6 +68,7 @@ module: Clinica
 - [SatisfacaoDaClinica.php](../../../Modules/Clinica/Services/SatisfacaoDaClinica.php)
 - [SeriesDaClinica.php](../../../Modules/Clinica/Services/SeriesDaClinica.php)
 - [TeleconsultaDaClinica.php](../../../Modules/Clinica/Services/TeleconsultaDaClinica.php)
+- [VacinasDaClinica.php](../../../Modules/Clinica/Services/VacinasDaClinica.php)
 
 ## Models / Entities
 
@@ -86,6 +93,8 @@ module: Clinica
 - [2026_12_03_600001_create_clinica_tables.php](../../../Modules/Clinica/Database/Migrations/2026_12_03_600001_create_clinica_tables.php)
 - [2026_12_04_100001_create_clinica_consultas_e_rascunhos.php](../../../Modules/Clinica/Database/Migrations/2026_12_04_100001_create_clinica_consultas_e_rascunhos.php)
 - [2026_12_24_300001_create_clinica_gestao_tables.php](../../../Modules/Clinica/Database/Migrations/2026_12_24_300001_create_clinica_gestao_tables.php)
+- [2026_12_29_030001_create_clinica_controlados_vacinas_e_lote_recolhido.php](../../../Modules/Clinica/Database/Migrations/2026_12_29_030001_create_clinica_controlados_vacinas_e_lote_recolhido.php)
+- [2026_12_29_030002_add_permissoes_de_lote_controlado_e_vacina.php](../../../Modules/Clinica/Database/Migrations/2026_12_29_030002_add_permissoes_de_lote_controlado_e_vacina.php)
 
 ## Config
 
@@ -144,6 +153,7 @@ module: Clinica
 - [RegistroProfissional.php](../../../Modules/Clinica/Contracts/RegistroProfissional.php)
 - [api.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/api.ts)
 - [celular.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/celular.ts)
+- [ufs.ts](../../../Modules/Clinica/Resources/js/Pages/Clinica/_components/ufs.ts)
 - [composer.json](../../../Modules/Clinica/composer.json)
 - [module.json](../../../Modules/Clinica/module.json)
 - [SCOPE.md](../../../memory/requisitos/Clinica/SCOPE.md)

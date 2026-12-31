@@ -5,8 +5,20 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — mudou comportamento.** O cabeçalho da Caixa só tem ação desta tela (UC-CXU-96, novo): Painel, Templates e
+> Canais saíram, o Guia virou "?", "Canais e contas" virou um ícone e o envio em massa só aparece com o disparo ligado. As Filas
+> abrem pela aba Configurar › Filas, endereço `?filas=1` (UC-CXU-97, novo).
+> Teste escrito para o CI; os outros UCs não foram reexecutados.
+
+> ⚠️ **2026-12-28, segundo toque (G-6) — mudou comportamento.** Atribuir conversa, "atribuir a mim" e escolher quem recebe ao passar de
+> nível (UC-CXU-05, 60) exigem `whatsapp.assign`. Teste escrito para o CI; os outros UCs não foram reexecutados.
+
+> ⚠️ **2026-12-28 (G-6) — o lote da auditoria entrou por cima do atendimento completo.** O caso do botão "Nova conversa", que no lote era
+> UC-CXU-30, virou UC-CXU-95 (o 30 já era de outro caso). O aviso da equipe sai no canal da própria pessoa e o pedido de exclusão
+> (UC-CXU-62) apaga o arquivo também do disco privado. Os outros UCs não foram reexecutados por causa desta nota.
 
 > ⚠️ **2026-12-25 (G-6) — mudou comportamento.** O que mudava para todas as empresas virou chave: reabrir a conversa e soltar a de quem
 > saiu (UC-CXU-31, 86) só na empresa que ligou; menu e pesquisa seguem como estavam no WhatsApp antigo (UC-CXU-36, 40). O assunto do
@@ -19,6 +31,13 @@ last_run: "2026-12-28"
 > ⚠️ **2026-12-24 (G-6) — mudou comportamento.** Conversa resolvida ou arquivada reabre quando o cliente volta a escrever
 > (UC-CXU-31), o filtro de fila conta a fila inteira e não só a página (UC-CXU-34) e a resposta pronta sai no canal em uso e só
 > muda a conversa se saiu (UC-CXU-35). Executado: MySQL local `CasosDoAtendimentoTest` 8 passed. Os UCs anteriores não foram reexecutados.
+
+> ⚠️ **2026-12-22 (G-6) — mudou comportamento.** O botão "Nova conversa" do menu passa a abrir o diálogo (UC-CXU-95, novo).
+> Só o UC-CXU-95 foi executado (vitest local). Os UCs anteriores não foram reexecutados.
+
+> ⚠️ **2026-12-24 (G-6) — mudou comportamento.** No cabeçalho, o nome longo é cortado e o código do Delphi fica
+> sempre visível (UC-CXU-28). Conferido em produção antes do conserto: 1280 e 1440 mostravam a linha inteira, 1024 cortava o
+> código. Os outros UCs não foram reexecutados.
 
 > ⚠️ **2026-12-21 (G-6) — mudou comportamento.** A conversa passa a ser ligada ao cliente pelo telefone
 > (UC-CXU-27), o cabeçalho mostra o cliente ou oferece vincular à mão (UC-CXU-28) e o backfill das conversas
@@ -93,7 +112,7 @@ last_run: "2026-12-28"
 ## UC-CXU-01 · A caixa abre com as conversas da empresa e a fila já derivada
 - **Persona:** atendente do business — abre `/atendimento/caixa-unificada` no começo do turno.
 - **Aceite:** Dado um business com canal ativo e conversas · Quando abro a tela · Então o Inertia responde com a lista de conversas do business e cada conversa já vem com a fila derivada (heurística tag→fila), sem eu precisar escolher nada.
-- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-01 · R-WA-CAIXA-UNIF-001 — happy path render com props básicas + queue derivada`.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-01 · R-WA-CAIXA-UNIF-001 — happy path render com props básicas + queue derivada`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
 - **Regressão que defende:** é o **release** do par bite/release desta suíte — sem ele, "403/vazio em tudo" (ex.: derrubar a rota ou o scope) passaria como se fosse segurança. É o caso que continua verde quando os de isolamento falham, provando que eles falham pelo isolamento e não por a tela ter sumido.
 - **Status: 🧪** — passa no CT 100 na lane sqlite (16/16, 129 assertions, 2026-08-24); ✅ quando `casos:results` regravar o manifesto.
 
@@ -102,7 +121,7 @@ last_run: "2026-12-28"
 ## UC-CXU-02 · A conversa de outro cliente nunca aparece na minha caixa
 - **Persona:** atendente do business 1 — outro tenant (business 99) atende os clientes dele na mesma instalação.
 - **Aceite:** Dado que existem conversas no business 99 · Quando abro a caixa logado no business 1 · Então nenhuma conversa do 99 aparece na lista, nos contadores ou nos payloads.
-- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-02 · R-WA-CAIXA-UNIF-002 — cross-tenant biz=99 invisível pra biz=1 (Tier 0)`.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CaixaUnificadaControllerTest.php` — `UC-CXU-02 · R-WA-CAIXA-UNIF-002 — cross-tenant biz=99 invisível pra biz=1 (Tier 0)`. Na tela, com axe: `tests/Browser/Whatsapp/AtendimentoTelasBrowserTest.php` (lane `visual-regression`, advisory).
 - **Regressão que defende:** **Tier 0 IRREVOGÁVEL** (ADR 0093). Uma query desta tela que esqueça o global scope não devolve erro — devolve a conversa do vizinho, com o telefone e o texto do cliente dele. Falha silenciosa e irreversível: o dado já foi lido.
 - **Status: 🧪** — passa no CT 100 na lane sqlite (2026-08-24); ✅ com o manifesto regravado.
 
@@ -305,10 +324,10 @@ last_run: "2026-12-28"
 
 ## UC-CXU-28 · O cabeçalho mostra o cliente, ou deixa vincular à mão
 - **Persona:** atendente que quer saber, sem abrir o Contexto, com qual cliente está falando.
-- **Aceite:** Dado uma conversa ligada · Quando a thread abre · Então o cabeçalho mostra "Cliente: Nome · Delphi código" (sem o código quando o contato não veio do Delphi) numa linha própria, abaixo da linha de canal e telefone, cortada com reticências e com o nome inteiro no `title`, e o telefone real no lugar do LID; a coluna do nome tem largura mínima de 12rem e o cabeçalho quebra linha, então em 1024px os botões (Contexto, Resolver) descem e o nome continua legível; Dado uma conversa sem cliente · Então aparece "Vincular cliente", que abre o seletor de contatos já com o telefone e grava pelo `PATCH atendimento.inbox.link_contact`, e o vínculo à mão também atualiza a memória do cliente (método `manual`, troca o contato automático).
-- **Teste:** `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx` — os 3 casos `UC-CXU-28 · …` (o 3º trava a linha própria, a largura mínima e o `title`); `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — `UC-CXU-28 · o cabeçalho recebe o cliente…` e `UC-CXU-28 · vínculo à mão…`.
-- **Regressão que defende:** o cabeçalho só mostrava o LID (um número de 15 dígitos sem sentido para o atendente) e o seletor do Contexto vinha pré-preenchido com ele, por isso nunca achava o contato. E, na mesma linha do telefone, o nome do cliente encolhia a 7px em 1280 (largura da ROTA LIVRE) e a 0 em 1024 — medido em produção em 2026-12-21.
-- **Status: 🧪** — vitest local 2026-12-21: 3 passed (o 3º reprova com o cabeçalho anterior); CT 100 MySQL 2026-12-21 (no arquivo do UC-CXU-27).
+- **Aceite:** Dado uma conversa ligada · Quando a thread abre · Então o cabeçalho mostra "Cliente: Nome · Delphi código" (sem o código quando o contato não veio do Delphi) numa linha própria, abaixo da linha de canal e telefone, em que só o nome é cortado com reticências (o código do Delphi fica sempre visível) e com o nome inteiro no `title`, e o telefone real no lugar do LID; a coluna do nome tem largura mínima de 12rem e o cabeçalho quebra linha, então em 1024px os botões (Contexto, Resolver) descem e o nome continua legível; Dado uma conversa sem cliente · Então aparece "Vincular cliente", que abre o seletor de contatos já com o telefone e grava pelo `PATCH atendimento.inbox.link_contact`, e o vínculo à mão também atualiza a memória do cliente (método `manual`, troca o contato automático).
+- **Teste:** `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx` — os 5 casos `UC-CXU-28 · …` (o 3º trava a linha própria, a largura mínima e o `title`; o 4º, que o código do Delphi não encolhe; o 5º, o cliente sem código); `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — `UC-CXU-28 · o cabeçalho recebe o cliente…` e `UC-CXU-28 · vínculo à mão…`.
+- **Regressão que defende:** o cabeçalho só mostrava o LID (um número de 15 dígitos sem sentido para o atendente) e o seletor do Contexto vinha pré-preenchido com ele, por isso nunca achava o contato. E, na mesma linha do telefone, o nome do cliente encolhia a 7px em 1280 (largura da ROTA LIVRE) e a 0 em 1024 — medido em produção em 2026-12-21. Já em linha própria, em 1024 um nome longo ainda escondia o código do Delphi (236px para 319px de texto) — medido em produção em 2026-12-24.
+- **Status: 🧪** — vitest local 2026-12-21: 3 passed (o 3º reprova com o cabeçalho anterior); o 4º e o 5º, de 2026-12-24, rodam no CI do PR; CT 100 MySQL 2026-12-21 (no arquivo do UC-CXU-27).
 
 ## UC-CXU-29 · As conversas antigas se ligam por um comando, rodado à mão
 - **Persona:** [W], depois do merge, ligando as conversas que já existiam.
@@ -508,7 +527,7 @@ last_run: "2026-12-28"
 
 ## UC-CXU-60 · Passar de nível leva o motivo
 - **Persona:** atendente que não consegue resolver.
-- **Aceite:** Quando passo para o nível 2 · Então o motivo vai junto e só recebe quem enxerga o canal.
+- **Aceite:** Quando passo para o nível 2 · Então o motivo vai junto e só recebe quem enxerga o canal. Escolher quem recebe exige `whatsapp.assign`; sem ela, a conversa fica na fila.
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-60 · …`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL local 2026-12-24.
@@ -709,6 +728,29 @@ last_run: "2026-12-28"
 - **Regressão que defende:** função nova; o e-mail só saía, não chegava.
 - **Status: 🧪** — MySQL e vitest locais 2026-12-24. O serviço de e-mail é simulado.
 
+## UC-CXU-95 · O botão "Nova conversa" do menu abre o diálogo de nova conversa
+- **Persona:** atendente que está em outra tela e quer falar com um cliente agora.
+- **Aceite:** Dado o botão "Nova conversa" do menu Atendimento, que leva a `/atendimento?new=1` · Quando a Caixa abre · Então o diálogo "Nova conversa" já vem aberto; Quando fecho o diálogo · Então o `new` sai da URL (os outros filtros ficam) e recarregar a página não o reabre; Dado a Caixa sem `new=1` · Então o diálogo fica fechado até eu clicar em "+ Nova conversa".
+- **Teste:** `tests/js/caixa-unificada-nova-conversa-url.test.tsx` — os 3 casos `UC-CXU-95 · …`.
+- **Regressão que defende:** até 2026-12-22 o menu mandava `?new=1` e nenhum código lia o parâmetro: o botão principal do módulo só abria a lista (auditoria Whatsapp, lote 4).
+- **Status: 🧪** — vitest local 2026-12-22.
+
+---
+
+## UC-CXU-96 · O cabeçalho da Caixa só tem ação desta tela
+- **Persona:** atendente que olha o topo da tela e precisa saber o que cada controle faz.
+- **Aceite:** Dado a Caixa aberta, mesmo por quem administra o atendimento · Então nenhum controle do cabeçalho leva a outra tela (Painel, Canais e Modelos são abas do Atendimento), não existe botão de Filas e os controles de primeiro nível são, nessa ordem, "?" (Guia), o ícone "Canais e contas" e "+ Nova conversa"; Quando clico no "?" · Então o Guia abre; Quando clico no ícone de canais · Então a gaveta de canais e contas abre; Dado o disparo de campanha desligado na empresa · Então não existe botão de envio em massa; Dado o disparo ligado · Então o botão aparece como "Envio em massa" e abre a gaveta.
+- **Teste:** `tests/js/caixa-unificada-cabecalho-acoes.test.tsx` — os 6 casos `UC-CXU-96 · …`.
+- **Regressão que defende:** até 2026-12-30 o cabeçalho tinha seis links de texto iguais com três comportamentos (trocar de página, abrir menu, abrir gaveta) e repetia abas com outro nome ("Templates" × "Modelos", "Canais" duas vezes); o Painel só era alcançado por ali.
+- **Status: 🧪** — escrito em 2026-12-30; roda no CI do PR (sem `node_modules` na máquina desta sessão).
+
+## UC-CXU-97 · O Atendimento tem três abas, e a aba Filas abre a gaveta de filas
+- **Persona:** quem administra o atendimento e procura onde se configura cada coisa.
+- **Aceite:** Dado o menu por ramo ligado e todas as permissões · Então o Atendimento mostra Conversas, Relatórios (Painel, Métricas, Satisfação) e Configurar (Canais, Filas, Modelos da Jana, Modelos do WhatsApp, Macros); Dado o endereço `/atendimento/caixa-unificada?filas=1` · Quando a Caixa abre · Então a gaveta de Filas já vem aberta; Quando fecho a gaveta · Então o `filas` sai da URL (os outros filtros ficam) e montar a tela de novo não a reabre; Dado o menu anterior · Então "Filas" aparece nos atalhos só para quem tem `whatsapp.settings.manage`.
+- **Teste:** `tests/js/caixa-unificada-cabecalho-acoes.test.tsx` — os 3 casos `UC-CXU-97 · …`; `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-CXU-97 · o Atendimento tem três abas…`; `Modules/Whatsapp/Tests/Feature/MenuGhostsPermissaoContratoTest.php` — `R-WA-MENU-PERM-02` e `05`.
+- **Regressão que defende:** sete abas no mesmo nível misturavam o trabalho do dia (Conversas) com relatório e configuração, e as Filas só existiam atrás de um botão do cabeçalho.
+- **Status: 🧪** — escrito em 2026-12-30; roda no CI do PR.
+
 ---
 
 ## Backlog (prosa honesta — sem UC até ganhar teste que o cite)
@@ -716,7 +758,7 @@ last_run: "2026-12-28"
 O charter descreve estes comportamentos e eles existem na tela, mas **não têm teste** hoje —
 então não viram UC (G-2 pune UC órfão, e UC sem prova é afirmação, não contrato):
 
-- [BACKLOG] Real-time: Centrifugo `omnichannel:business:{id}` + polling 5s SEMPRE em paralelo, com pausa quando a aba está inativa (US-WA-066 — cliente real cancelou contrato por mensagem perdida).
+- [BACKLOG] Real-time: Centrifugo `omnichannel:business:{id}:channel:{canal}` + polling 5s SEMPRE em paralelo, com pausa quando a aba está inativa (US-WA-066 — cliente real cancelou contrato por mensagem perdida).
 - [BACKLOG] `preserveScroll` + `preserveState` em todo `router.reload` — sem eles a thread pula quando chega mensagem (US-WA-068).
 - [BACKLOG] Switch de conversa recarrega só `thread`+`messages` no `only:[]`, nunca a lista inteira (lição de performance D-14).
 - [BACKLOG] Abrir conversa preserva TODOS os filtros da URL atual (aba, canal, conta, fila, 24h, tags, ordem) — regressão real 2026-09-25: `?tab=unread` virava `?tab=all&thread=N`.

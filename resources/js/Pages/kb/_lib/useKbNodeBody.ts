@@ -41,9 +41,12 @@ export interface KbNodeBodyState {
 
 const IDLE: KbNodeBodyState = { status: 'idle', body: null, error: null };
 
-/** Exportado só pro teste client-side conseguir montar a URL esperada. */
+/**
+ * Endereço do documento. O nome pode ter `/` (`charter:Jana/Painel`): cada parte é codificada
+ * sozinha, para a barra chegar como barra — `%2F` pode ser recusado antes de chegar no Laravel.
+ */
 export function kbNodeBodyUrl(slug: string): string {
-  return `/kb/nodes/${encodeURIComponent(slug)}`;
+  return `/kb/nodes/${slug.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 /**

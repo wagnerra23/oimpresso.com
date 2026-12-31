@@ -58,6 +58,8 @@ class ColecaoController extends Controller
             'periodo' => (int) ($f['periodo'] ?? Remanejamento::DIAS_PADRAO),
         ];
 
+        $semCusto = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($biz) ? [] : ['custo'];
+
         return Inertia::render('Loja/Colecao/Index', [
             'aba' => $aba, 'abas' => $abas, 'filtros' => $filtros,
             'colecoes' => $this->colecao->ligada($biz) ? $this->colecao->usadas($biz) : [],
@@ -67,8 +69,8 @@ class ColecaoController extends Controller
             'dados' => Inertia::defer(fn () => match ($aba) {
                 'desempenho' => $desempenho->montar($biz, $loja === null ? $todas : [$loja => $todas[$loja]],
                     ['colecao' => $colecao, 'dias' => $filtros['dias'], 'giro' => $filtros['giro']], (bool) auth()->user()->can('view_purchase_price')),
-                'remanejar' => ['transferencias' => $remanejamento->sugerir($biz, $ativas, $filtros['periodo'], $colecao)],
-                default => ['transferencias' => $colecao === null || $destino === null ? [] : $remanejamento->recolher($biz, $ativas, $colecao, $destino)],
+                'remanejar' => ['transferencias' => \App\Services\Estoque\CustoSoParaQuemVe::tirar($remanejamento->sugerir($biz, $ativas, $filtros['periodo'], $colecao), $semCusto)],
+                default => ['transferencias' => $colecao === null || $destino === null ? [] : \App\Services\Estoque\CustoSoParaQuemVe::tirar($remanejamento->recolher($biz, $ativas, $colecao, $destino), $semCusto)],
             }),
         ]);
     }

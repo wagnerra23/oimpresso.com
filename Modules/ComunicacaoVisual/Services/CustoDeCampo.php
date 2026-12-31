@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -46,7 +47,7 @@ final class CustoDeCampo
     public function porInstalador(int $businessId, Carbon $de, Carbon $ate): array
     {
         $valor = self::centavos(self::regra($businessId, 'pagamento_instalacao') ?? 0);
-        $linhas = DB::table('cv_instalacoes as i')->leftJoin('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
+        $linhas = DB::table('cv_instalacoes as i')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'i.os_id', $businessId))->leftJoin('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'i.os_id')->on('o.business_id', '=', 'i.business_id'))
             ->where('i.business_id', $businessId)->whereNull('i.deleted_at')->where('i.status', 'concluida')->where('i.data_realizada', '>=', $de->copy()->startOfDay())->where('i.data_realizada', '<', $ate->copy()->addDay()->startOfDay())
             ->get(['i.id', 'i.equipe_user_ids_json', 'i.ida', 'i.data_realizada', 'i.minutos_no_local', 'o.data_prazo']);
         $remarcadas = DB::table('comvis_os_mudancas')->where('business_id', $businessId)->where('tipo', 'instalacao_remarcada')->whereIn('instalacao_id', $linhas->pluck('id'))->distinct()->pluck('instalacao_id')->flip();

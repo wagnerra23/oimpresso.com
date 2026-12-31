@@ -36,6 +36,8 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { Textarea } from '@/Components/ui/textarea';
 import { Aviso, Lbl, MoneyInput, Pill } from './primitivos';
 import { useCockpit } from './cockpit-portal';
+import AvisoPecaReservada from '@/Components/shared/AvisoPecaReservada';
+import type { ReservaDaPeca } from '@/Components/shared/usePecasReservadas';
 import {
   abaixoDoPiso as ehAbaixoDoPiso,
   areaUnitaria,
@@ -67,6 +69,8 @@ export type ProdutoCatalogo = {
   tipo: 'produto' | 'servico';
   ean: string | null;
   fabrica: string | null;
+  /** Todos os códigos de fábrica, um por fornecedor (UC-V454); `fabrica` é o que a linha mostra. */
+  fabricas?: string[];
   categoria: string | null;
 };
 
@@ -129,6 +133,8 @@ export function LancarItem({
   podeEditarPreco,
   piso,
   estoqueBloqueia = false,
+  reserva = null,
+  jaNaVenda = 0,
   gravando = false,
   casas = CASAS_PADRAO,
   grafica = null,
@@ -142,6 +148,10 @@ export function LancarItem({
   piso?: number | null;
   /** Gravando sem `allow_overselling`: acima do estoque a venda não grava. */
   estoqueBloqueia?: boolean;
+  /** Peça com reserva de outra venda ou OS nesta loja (UC-V451); null = nada a dizer. */
+  reserva?: ReservaDaPeca | null;
+  /** Quanto desta peça já está nas linhas da venda. */
+  jaNaVenda?: number;
   /** Gravação ligada (UC-V408): as informações adicionais não chegam à gravação, e as listas de
    *  local e de impressão eram de demonstração. A dobra dá lugar a um aviso. */
   gravando?: boolean;
@@ -419,6 +429,7 @@ export function LancarItem({
                 )}
               </div>
             )}
+            <AvisoPecaReservada reserva={reserva} pedida={qtd + jaNaVenda} />
             {semEstoque && (
               <div className="mt-2">
                 <Aviso tom="destructive" titulo="Quantidade acima do estoque">

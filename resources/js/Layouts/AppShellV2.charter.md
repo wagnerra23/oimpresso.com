@@ -7,7 +7,7 @@ module: _Shell
 status: draft
 created: 2026-09-02
 owner: wagner
-related_adrs: [0094-constituicao-v2-7-camadas-8-principios, 0114-prototipo-ui-cowork-loop-formalizado, 0511-menu-por-ramo-atras-de-chave-por-empresa]
+related_adrs: [0094-constituicao-v2-7-camadas-8-principios, 0114-prototipo-ui-cowork-loop-formalizado, 0511-menu-por-ramo-atras-de-chave-por-empresa, 0515-menu-por-ramo-padrao-em-todas-emenda-0511]
 related_ui_adrs: [0013-constituicao-ui-v2-camadas, 0023-sidebar-dark-fixo-preto-definitivo-supersede-0019, 0029-prototipo-soberano-sobre-adr-ui, 0030-sidebar-auto-rail-responsivo]
 prototypes: [prototipo-ui/cowork/Wagner/app.jsx]
 ---
@@ -84,7 +84,8 @@ Sidebar é **PRETA (dark-fixo)** nos dois temas — [UI-0023](../../../memory/re
 
 - 🚫 **Não** dar acesso pelo menu por ramo ([ADR 0511](../../../memory/decisions/0511-menu-por-ramo-atras-de-chave-por-empresa.md),
   UC-SHELL-18 a 25). `config/menu_novo.php` só arruma o que os módulos já publicaram para a pessoa; quem decide é a rota.
-- 🚫 **Não** mudar o shell da empresa sem a chave `menu_por_ramo`: `shell.menu_novo` nulo é o menu de sempre.
+- 🚫 **Não** oferecer o menu anterior à pessoa ([ADR 0515](../../../memory/decisions/0515-menu-por-ramo-padrao-em-todas-emenda-0511.md)): quem devolve
+  uma empresa a ele é o superadmin. `shell.menu_novo` nulo é o menu anterior, e ele tem de continuar funcionando até sair do código.
 
 ## UX Target
 

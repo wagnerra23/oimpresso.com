@@ -1,0 +1,233 @@
+// @covers-us US-SELL-084
+// O que a venda diz na tela: a forma pelo nome, o que entrou pelo Financeiro (também no papel) e o que é serviço.
+// Cobre UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34, 35 (Show.casos.md). Tudo fictício. As folhas em si: sells-papel-da-venda.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import postcss from 'postcss';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+vi.mock('@inertiajs/react', () => ({
+  Deferred: ({ children }: { children: ReactNode }) => <>{children}</>,
+  Head: () => null,
+  usePage: () => ({ props: {}, url: '/sells' }),
+  router: { get: vi.fn(), visit: vi.fn(), post: vi.fn(), reload: vi.fn(), on: () => () => {} },
+  Link: ({ href, children, ...resto }: { href: string; children: ReactNode }) => <a href={href} {...resto}>{children}</a>,
+}));
+vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+
+import Show from '@/Pages/Sells/Show';
+import FiscalSection from '@/Pages/Sells/_components/FiscalSection';
+import SalePresentationMode from '@/Pages/Sells/_components/SalePresentationMode';
+import SaleSheet from '@/Pages/Sells/_components/SaleSheet';
+import VdNextActionPanel from '@/Pages/Sells/_components/VdNextActionPanel';
+
+const EMPRESA = {
+  nome: 'Gráfica Fictícia', cnpj: '11.222.333/0001-81', ie: '250.123.456', // pii-allowlist (CNPJ de exemplo, empresa fictícia)
+  endereco: 'Rua das Flores, 10, Tubarão/SC, 88700-000', telefone: '(48) 3000-0000', email: null, site: null,
+};
+const linha = { id: 1, product_name: 'Banner', product_sku: 'B-1', quantity: 1, unit_price: 60, discount: 0, subtotal: 60, tax_amount: 0, unit: 'un' };
+const cabecalho = {
+  id: 7, invoice_no: '7', transaction_date: '2026-12-25T10:00:00', final_total: 60, total_paid: 60, payment_status: 'paid',
+  status: 'final', current_stage_key: null, customer: null, location: { id: 1, name: 'Loja 1' },
+};
+const recebimentos = [{ id: 90, data: '2026-12-25', forma: 'PIX', valor: 60 }];
+const texto = () => document.body.textContent ?? '';
+
+afterEach(() => { cleanup(); document.body.innerHTML = ''; document.body.className = ''; vi.unstubAllGlobals(); });
+
+const detalhe = (mais: object = {}) => ({
+  lines: [linha], payments: [], empresa_no_papel: EMPRESA, recebimentos_financeiro: [],
+  taxes: { order_taxes: {}, line_taxes: {} }, activities: [], shipping: { details: '', address: '', cost: 0, status: null }, notes: null,
+  sub_type: null, sales_orders: [], statuses: {}, shipping_statuses: {}, is_warranty_enabled: false, ...mais,
+});
+const pagina = (mais: object, topo: object = {}) => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })));
+  render(<Show {...({
+    saleId: 7, headline: { ...cabecalho, ...topo }, detail: detalhe(mais), permissions: { edit: false, delete: false, print: true },
+    urls: { edit: '/x', destroy: '/x', print: '/x', sheet_data: '/x', back: '/sells' },
+  } as never)} />);
+};
+
+describe('UC-VSHOW-34 · a venda mostra o que entrou pelo Financeiro numa lista própria', () => {
+  it('data, forma e valor, sem virar pagamento da venda nem ter botão de excluir', () => {
+    pagina({ recebimentos_financeiro: recebimentos });
+    const lista = screen.getByTestId('recebimentos-financeiro');
+    expect(lista.textContent?.replace(/\s/g, ' ')).toMatch(/PIX25\/12\/2026R\$ 60,00/);
+    expect(within(lista).queryByRole('button')).toBeNull();
+    expect(texto()).toContain('1 lançamento');
+    expect(texto()).not.toContain('a forma e a data estão no Financeiro');
+  });
+
+  it('convive com o pagamento da própria venda, cada um na sua lista', () => {
+    pagina({ payments: [{ id: 5, amount: 20, method: 'custom_pay_4', forma: 'Vale da casa', paid_on: null, note: null }], recebimentos_financeiro: [{ ...recebimentos[0], valor: 40 }] });
+    expect(texto()).toContain('2 lançamentos');
+    expect(texto()).toContain('Vale da casa');
+    expect(screen.getByTestId('recebimentos-financeiro').textContent).not.toContain('Vale da casa');
+  });
+
+  it('o recibo de 80 mm traz as duas formas, somadas quando são a mesma', async () => {
+    const pix = { id: 5, amount: 20, method: 'custom_pay_1', forma: 'PIX', paid_on: null, note: null };
+    pagina({ payments: [pix, { ...pix, id: 6, amount: 5, method: 'cash', forma: 'Dinheiro' }], recebimentos_financeiro: [{ ...recebimentos[0], valor: 30 }, { ...recebimentos[0], id: 91, forma: 'Boleto', valor: 5 }] });
+    fireEvent.keyDown(screen.getByRole('button', { name: /Imprimir/ }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Recibo térmico/ }));
+    const pago = document.querySelector('.vd-folha .vd-rcp-pgto')?.textContent?.replace(/R\$\s/g, '=');
+    expect(pago).toBe('PIX=50,00DINHEIRO=5,00BOLETO=5,00PAGO=60,00');
+  });
+
+  it('sem baixa no Financeiro a seção fica como era', () => {
+    pagina({}, { total_paid: 0, payment_status: 'due' });
+    expect(screen.queryByTestId('recebimentos-financeiro')).toBeNull();
+    expect(texto()).toContain('Nenhum pagamento registrado');
+  });
+});
+
+describe('UC-VSHOW-35 · venda só de serviço não oferece NF-e de mercadoria', () => {
+  const painel = (soServico: boolean | undefined, acoes: object | null) => {
+    vi.stubGlobal('fetch', vi.fn(async () => (acoes ? new Response(JSON.stringify(acoes)) : new Response('{}', { status: 404 }))));
+    render(<VdNextActionPanel saleId={7} saleStatus="final" fiscalStatus={null} soServico={soServico} onOpenEmit={() => {}} />);
+  };
+  const bloqueada = { transaction_id: 7, in_pipeline: true, current_stage: { key: 'a', name: 'Aprovado', color: null },
+    actions: [{ key: 'f', label: 'Faturar', target_stage: null, is_critical: false, requires_confirmation: false, has_side_effect: false, can_execute: false }] };
+
+  it.each([['fora das etapas', null], ['com a etapa travada', bloqueada]])('%s: só a NFS-e', async (_nome, acoes) => {
+    painel(true, acoes);
+    expect(await screen.findByRole('button', { name: /NFS-e/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /NF-e/ })).toBeNull();
+    expect(texto()).not.toMatch(/Emita NF-e/);
+  });
+
+  it.each([['fora das etapas', null], ['com a etapa travada', bloqueada]])('com mercadoria, %s: as duas, como antes', async (_nome, acoes) => {
+    painel(false, acoes);
+    expect(await screen.findByRole('button', { name: /NF-e/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /NFS-e/ })).toBeTruthy();
+  });
+});
+
+describe('UC-VSHOW-35 · a aba Fiscal da gaveta segue o que a venda tem', () => {
+  const post = vi.fn();
+  const abrir = (props: object, resposta: () => Response = () => new Response('{}')) => {
+    post.mockReset();
+    vi.stubGlobal('fetch', vi.fn(async (url: string, opcoes?: RequestInit) => {
+      if (opcoes?.method !== 'POST') return new Response(JSON.stringify({ data: [], emissoes: [] }));
+      post(url, opcoes.body);
+      return resposta();
+    }));
+    render(<FiscalSection saleId={7} total={60} {...props} />);
+  };
+  const emitir = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Emitir NFS-e' }));
+    expect(post).not.toHaveBeenCalled(); // o primeiro clique só pergunta
+    expect(texto().replace(/\s/g, ' ')).toContain('total da venda, R$ 60,00');
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e emitir' }));
+  };
+
+  it('só serviço: pergunta, manda uma NFS-e sem valor da tela e não oferece outra', async () => {
+    abrir({ soServico: true });
+    await emitir();
+    expect(await screen.findByText(/enviada para a prefeitura/)).toBeTruthy();
+    expect(post.mock.calls).toEqual([['/nfse/transactions/7/emitir', '{}']]);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(texto()).not.toMatch(/NFC-e|NFe\b|NF-e\b/);
+  });
+
+  it.each([
+    ['sem permissão', () => new Response('{}', { status: 403 }), 'Você não tem permissão para emitir NFS-e.'],
+    ['recusa do servidor', () => new Response(JSON.stringify({ message: 'Configure o provedor NFS-e antes de emitir.' }), { status: 422 }), 'Configure o provedor NFS-e antes de emitir.'],
+    ['sem resposta', () => { throw new TypeError('rede'); }, 'A resposta não chegou. Confira em Fiscal, NFS-e, antes de emitir de novo.'],
+  ])('%s: diz o motivo', async (_nome, resposta, motivo) => {
+    abrir({ soServico: true }, resposta);
+    await emitir();
+    expect((await screen.findByRole('status')).textContent).toBe(motivo);
+  });
+
+  it('já emitida: diz onde está e não oferece outra', () => {
+    abrir({ soServico: true, notaEmitida: true });
+    expect(texto()).toContain('já foi emitida');
+    expect(screen.getByRole('link', { name: 'Ver as NFS-e' }).getAttribute('href')).toBe('/fiscal/nfse');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('com mercadoria, a aba fica como era', async () => {
+    abrir({ soServico: false });
+    expect(await screen.findByRole('button', { name: /Emitir NFC-e/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Emitir NFe/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /NFS-e/ })).toBeNull();
+  });
+
+  it('a gaveta passa adiante o que o servidor diz da venda', async () => {
+    const venda = { id: 7, invoice_no: '7', transaction_date: '2026-12-25T08:50:00', final_total: 60, total_paid: 0, tax_amount: 0, discount_amount: 0, discount_type: 'fixed', shipping_charges: 0,
+      payment_status: 'due', shipping_status: null, status: 'final', additional_notes: null, customer: null, location: null, lines: [linha], payments: [], urls: { edit: '/x', print: '/x' },
+      cobranca: null, fiscal_liberado: true, so_servico: true, nota_emitida: false };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('sheet-data') ? venda : {}))));
+    render(<SaleSheet saleId={7} open onOpenChange={() => {}} initialAba="fiscal" />);
+    expect(await screen.findByRole('button', { name: 'Emitir NFS-e' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Emitir NFC-e|Emitir NFe/ })).toBeNull();
+  });
+});
+
+describe('UC-SH-26 · a apresentação e a mensagem dizem a empresa e a forma pelo nome', () => {
+  const VENDA = {
+    id: 42, invoice_no: '42', transaction_date: '2026-12-25T08:50:00', final_total: 60, total_paid: 60, tax_amount: 0, discount_amount: 0,
+    discount_type: 'fixed', shipping_charges: 0, payment_status: 'paid', shipping_status: null, status: 'final', additional_notes: null,
+    customer: null, location: { id: 1, name: 'Loja 1' }, lines: [linha],
+    payments: [{ id: 1, amount: 20, method: 'custom_pay_1', forma: 'Pix da loja', paid_on: null, note: null }],
+    empresa_no_papel: EMPRESA, vendedor: 'Ana Lima', forma_pagamento: 'Pix da loja + Boleto', recebimentos_financeiro: [{ ...recebimentos[0], forma: 'Boleto', valor: 40 }],
+    urls: { edit: '/x', print: '/x' }, cobranca: null, fiscal_liberado: false,
+  };
+  const abrir = async (mais: object = {}, aba: 'itens' | 'pagamento' = 'itens') => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('sheet-data') ? { ...VENDA, ...mais } : {}), { status: String(url).includes('sheet-data') ? 200 : 404 })));
+    render(<SaleSheet saleId={42} open onOpenChange={() => {}} initialAba={aba} />);
+    await screen.findByRole('button', { name: /Resumo/ });
+  };
+
+  it('UC-VSHOW-34 · o resumo impresso traz a forma recebida pelo Financeiro, e não o desconto da baixa', async () => {
+    await abrir({ recebimentos_financeiro: [{ ...recebimentos[0], forma: 'Boleto', valor: 38, forma_de_pagar: true }, { ...recebimentos[0], id: 91, forma: 'Desconto', valor: 2, forma_de_pagar: false }] });
+    screen.getByRole('button', { name: /Resumo/ }).click();
+    const folha = await waitFor(() => { const f = document.querySelector('.vd-folha .vd-transcript-page'); expect(f).not.toBeNull(); return f as HTMLElement; });
+    expect(within(folha).getByText('Pix da loja + Boleto')).toBeTruthy();
+    expect(folha.textContent).not.toMatch(/custom_pay|Desconto/);
+  });
+
+  it('UC-VSHOW-34 · a aba Pagamento conta também o que entrou pelo Financeiro, e venda paga não oferece cobrança nova', async () => {
+    const semCobranca = { kind: 'none' };
+    await abrir({ cobranca: semCobranca }, 'pagamento');
+    expect(texto()).toContain('Pagamentos (2)');
+    expect(texto()).not.toMatch(/Emitir cobrança/i);
+    expect(document.querySelector('.vd-msg-bubble')?.textContent).toMatch(/Situação: \S/);
+    cleanup();
+    await abrir({ cobranca: semCobranca, payment_status: 'due', payments: [], recebimentos_financeiro: [], total_paid: 0 }, 'pagamento');
+    expect(texto()).toContain('Pagamentos (0)');
+    expect(texto()).toMatch(/Emitir cobrança/i);
+  });
+
+  it('na apresentação, e nada de código da forma na mensagem ao cliente', async () => {
+    render(<SalePresentationMode open onClose={() => {}} venda={{ customer_name: null, final_total: 60, payment_status: 'paid', lines: [], business_name: 'Gráfica Fictícia' }} />);
+    expect(document.querySelector('.vd-slide-intro small')?.textContent).toBe('Gráfica Fictícia');
+    cleanup();
+    await abrir({}, 'pagamento');
+    expect(document.querySelector('.vd-msg-bubble')?.textContent).toContain('via Pix da loja + Boleto');
+    expect(texto()).not.toContain('custom_pay');
+    expect(screen.getByTestId('recebimentos-financeiro').textContent).toContain('Boleto · 25/12/2026');
+  });
+
+  it('UC-SH-28 · "Criar OS" some para a empresa sem oficina nem produção, e fala simples para as outras', async () => {
+    await abrir({ os_liberada: false });
+    expect(screen.queryByRole('button', { name: /Criar OS/ })).toBeNull();
+    cleanup();
+    for (const os_liberada of [true, undefined]) {
+      await abrir({ os_liberada });
+      expect(screen.getByRole('button', { name: /Criar OS/ })).toBeTruthy();
+      expect(texto()).not.toMatch(/Idempotente|modo|\bpra\b/);
+      cleanup();
+    }
+  });
+});
+
+it('UC-SH-26 · o botão "Baixar PDF" tem o mesmo fundo dos vizinhos', () => {
+  const comFundo: string[] = [];
+  postcss.parse(readFileSync(resolve(process.cwd(), 'resources/css/sells-cowork-distribuicao.css'), 'utf8'))
+    .walkDecls('background', (d) => { comFundo.push(...((d.parent as postcss.Rule).selectors ?? [])); });
+  expect(comFundo).toContain('.vd-transcript-pdf');
+});

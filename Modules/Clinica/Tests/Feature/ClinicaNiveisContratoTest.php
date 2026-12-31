@@ -182,14 +182,21 @@ it('UC-CLINEQ-05 · quem já tem login na empresa entra na equipe com o mesmo us
     expect(c4nEquipe($this)['pessoas'])->toContain(['chave' => (string) $u->id, 'rotulo' => 'Nina Fixture'])
         ->and(collect(c4nEquipe($this)['pessoas'])->pluck('chave')->all())->not->toContain((string) $this->rt->id);
 
+    // O registro no conselho grava de verdade aqui, para conferir o estado (a fixture usa um dublê).
+    app()->bind(\Modules\Clinica\Contracts\RegistroProfissional::class, \Modules\Clinica\Services\RegistroPeloConselho::class);
     // Nome, usuário e senha que venham junto não são lidos.
-    $r = $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'profissional', 'profissao' => 'medicina', 'nome' => 'Outro Nome', 'usuario' => 'outro.login', 'senha' => 'x'])->assertCreated();
+    // UC-CLINEQ-06 · Número sem o estado não some em silêncio: a tela pede o estado do conselho.
+    $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'profissional', 'profissao' => 'medicina', 'numero' => '0001234'])
+        ->assertStatus(422)->assertJsonValidationErrors('uf_conselho');
+    $r = $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'profissional', 'profissao' => 'medicina', 'numero' => '0001234', 'uf_conselho' => 'RS', 'nome' => 'Outro Nome', 'usuario' => 'outro.login', 'senha' => 'x'])->assertCreated();
     expect($r->json('id'))->toBe((int) $u->id)->and(collect($r->json('pessoas'))->pluck('chave')->all())->not->toContain((string) $u->id)
         ->and(collect($r->json('membros'))->firstWhere('id', $u->id))->toMatchArray(['nome' => 'Nina Fixture', 'nivel' => 'profissional', 'profissao' => 'medicina'])
         ->and((array) DB::table('users')->where('id', $u->id)->first(['username', 'email', 'password', 'first_name', 'business_id']))->toBe($antes)
         ->and(DB::table('users')->count())->toBe($logins)
         ->and(User::query()->findOrFail($u->id)->hasRole('Vendas#'.$biz))->toBeTrue()
         ->and(collect(app(AgendaDaClinica::class)->profissionais($biz))->pluck('id')->all())->toContain((int) $u->id);
+
+    expect(DB::table('lc_registros_conselho')->where('business_id', $biz)->where('user_id', $u->id)->value('uf'))->toBe('RS');
 
     // De novo: recusa, e continua uma vez só, no mesmo nível.
     $this->postJson('/clinica/equipe', ['user_id' => $u->id, 'nivel' => 'leitura', 'profissao' => 'medicina'])->assertStatus(422)->assertJsonPath('errors.user_id.0', 'Esta pessoa já está na equipe.');

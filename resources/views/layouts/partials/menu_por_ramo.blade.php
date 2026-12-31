@@ -1,10 +1,7 @@
-{{-- Menu por ramo na tela antiga (ADR 0511): só com a chave da empresa ligada, e o menu anterior fica a um clique.
+{{-- Menu por ramo na tela antiga (ADR 0511 e 0515).
      Sem JavaScript, ou se o arquivo dele não carregar, a classe sai do <html> e o menu de sempre volta sozinho. --}}
 <script>
     (function (raiz) {
-        var anterior = false;
-        try { anterior = localStorage.getItem('oimpresso.menu') === 'anterior'; } catch (e) {}
-        if (anterior) return;
         raiz.classList.add('menu-por-ramo');
         window.addEventListener('load', function () {
             if (!document.getElementById('menu-por-ramo').shadowRoot) raiz.classList.remove('menu-por-ramo');
@@ -14,7 +11,7 @@
 <style>
     #menu-por-ramo { display: none; }
     .menu-por-ramo #menu-por-ramo { display: block; position: relative; z-index: 1030; flex: none; width: 260px; height: 100vh; }
-    .menu-por-ramo .side-bar, .menu-por-ramo .small-view-button, .menu-por-ramo .side-bar-collapse, .menu-por-ramo .menu-por-ramo-voltar { display: none !important; }
+    .menu-por-ramo .side-bar, .menu-por-ramo .small-view-button, .menu-por-ramo .side-bar-collapse { display: none !important; }
     /* O cabeçalho antigo vira uma faixa fina e clara: o que o menu novo já tem (PDV, reparo, pessoa, data) sai dela, e
        ficam o atalho de criar, a calculadora, o lucro do dia, os avisos e a volta de quem entrou como outra pessoa. */
     .menu-por-ramo .cabecalho-antigo { height: auto !important; min-height: 0 !important; background: #fff !important; border-bottom: 1px solid #e7e5e0; }
@@ -36,7 +33,10 @@
     }
     @media print { .menu-por-ramo #menu-por-ramo, #menu-por-ramo-barra { display: none; } }
 </style>
-@php($dadosDoMenu = ['menu' => $menuPorRamo, 'casa' => app(\App\Http\Middleware\HandleInertiaRequests::class)->cockpitShellProps(request(), auth()->user(), session('user.business_id'))])
+@php
+    $doShell = app(\App\Http\Middleware\HandleInertiaRequests::class);
+    $dadosDoMenu = ['menu' => $menuPorRamo, 'casa' => $doShell->cockpitShellProps(request(), auth()->user(), session('user.business_id')), 'numeros' => $doShell->numerosDoMenu(request(), (int) session('user.business_id'))];
+@endphp
 <script type="application/json" id="menu-por-ramo-dados">@json($dadosDoMenu, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE)</script>
 <div id="menu-por-ramo" class="no-print"></div>
 {{ $arquivoDoMenu }}

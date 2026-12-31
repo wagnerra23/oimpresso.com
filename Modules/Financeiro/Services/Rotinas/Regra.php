@@ -21,6 +21,11 @@ abstract class Regra extends Rotina
         return ['business_settings.access'];
     }
 
+    public function paraFazer(): array
+    {
+        return ['business_settings.access'];
+    }
+
     /** @return array<string, mixed> */
     protected function atual(int $biz): array
     {

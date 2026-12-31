@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Jana\Entities\Mcp\McpMemoryDocument;
 use Modules\KB\Entities\Concerns\BelongsToBusinessTrait;
+use Modules\KB\Services\AcessoDaKb;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -48,6 +49,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null $category_id
  * @property int|null $subcategory_id
  * @property string|null $nivel
+ * @property string|null $nivel_acesso  equipe | interno; vazio = interno. Fora do $fillable: não muda pelo formulário
  * @property string|null $equip
  * @property array|null  $tags
  * @property int     $reads_count
@@ -179,9 +181,20 @@ class KbNode extends Model
      * UC-KB-02 [T0]: nó-ponte cujo documento canônico é `admin_only`, ou pede `scope_required` que o
      * usuário não tem, não aparece nem entrega o corpo. A regra é a do próprio documento
      * ({@see McpMemoryDocument::scopeAcessiveisPara}); artigo sem documento de origem passa.
+     *
+     * Na empresa com `kb.niveis_de_acesso` ligada, quem não vê documento interno só lê os de nível `equipe`.
+     * A chave é lida da empresa do próprio documento, então vale também sem sessão (fila, robô, IA).
+     * `$comNiveis` aplica o nível mesmo desligado: é a simulação de quem veria o quê.
      */
-    public function scopeAcessivelPara(Builder $q, ?\App\User $user): Builder
+    public function scopeAcessivelPara(Builder $q, ?\App\User $user, bool $comNiveis = false): Builder
     {
+        if (! app(AcessoDaKb::class)->veInternos($user)) {
+            $q->where(fn (Builder $w) => $w->where('kb_nodes.nivel_acesso', AcessoDaKb::EQUIPE)
+                ->when(! $comNiveis, fn (Builder $x) => $x->orWhereNotExists(fn ($e) => $e->from('empresa_funcoes')
+                    ->whereColumn('empresa_funcoes.business_id', 'kb_nodes.business_id')
+                    ->where('area', AcessoDaKb::AREA)->where('funcao', AcessoDaKb::FUNCAO)->where('ligada', true))));
+        }
+
         return $q->where(function (Builder $w) use ($user) {
             $w->whereNull('source_doc_id')
                 ->orWhereHas('sourceDoc', function (Builder $d) use ($user): void {

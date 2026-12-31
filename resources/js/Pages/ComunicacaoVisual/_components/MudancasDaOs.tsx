@@ -5,7 +5,7 @@
  * Cada bloco só existe com a função ligada na empresa (`mudancas.ligado`). A tela não decide nada: quem confere
  * permissão, saldo e regra é a API; a recusa dela aparece no alerta "Não gravado" da ficha.
  */
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { AlertTriangle, History, PackageCheck, Printer, Truck, Wrench } from 'lucide-react';
 
@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { chamar } from '../_lib/campo';
+import { novaChaveDeEnvio } from '@/Lib/chave-de-envio';
 import { parseDecimalPtBR } from '@/Lib/numberPtBR';
 
 const API = '/comunicacao-visual/api';
@@ -44,8 +45,19 @@ export interface Mudancas {
   venda_nao_nasceu?: boolean;
   /** US-COMVIS-082: o que falta para produzir. Valor do sinal nulo para quem não vê preço. */
   liberacao?: { arte: { em: string; por: string } | null; /** A aprovação caiu com a OS já em produção: a máquina espera a nova. */ de_novo?: boolean; /** Serviço de chamado: não tem arte. */ sem_arte?: boolean; sinal: { pct: number; exigido: string | null; pago: string | null } | null; falta: string[] } | null;
-  /** US-COMVIS-083: material que saiu do estoque por esta OS. */
-  consumo?: { saiu: { material: string; m2: number; sem_compra: number; custo: number | null }[]; sem_estoque: string[] } | null;
+  /** US-COMVIS-083: material que saiu do estoque por esta OS, o que ainda sai na entrega e por que a peça gasta mais que a área. */
+  consumo?: { saiu: { material: string; m2: number; sem_compra: number; custo: number | null }[]; vai_sair?: { material: string; m2: number }[]; pecas?: { id: number; m2: number; motivo: string }[]; sem_estoque: string[] } | null;
+  /** US-COMVIS-085: o que a OS ainda usa, o que está garantido para ela e o que falta. Nulo com a função desligada. */
+  reserva?: { material: string; product_id: number; precisa: number; guardado: number; falta: number; de_outra: boolean; reservou: boolean }[] | null;
+  /** US-COMVIS-086: o metro da bobina a confirmar e o já confirmado, previsto contra real. Custo nulo para quem não vê custo. */
+  bobina?: {
+    confirmar: { material_id: number; material: string; largura_m: number; previsto_m: number; previsto_so_esta_m: number; os: { id: number; numero: string }[] }[];
+    usos: {
+      id: number; material: string; previsto_m: number; real_m: number; diferenca_m: number; diferenca_pct: number | null; m2: number; custo: number | null; impressao_m: number; perdidos_m: number; motivo: string | null;
+      juntas: number; lote: string | null; sobra_m: number | null; sobra_esperada_m: number | null; quando: string; pode_desfazer: boolean;
+    }[];
+    motivos: string[]; guarda_sobra: boolean;
+  } | null;
   arte?: { feitas: number; limite: number | null; valor: number | null } | null;
   retalhos?: { id: number; material: string; largura_m: number; altura_m: number; onde: string | null; serve_para: string }[];
   retalhos_usados?: { id: number; material: string; largura_m: number; altura_m: number }[];
@@ -272,9 +284,11 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
   const [obs, setObs] = useState('');
   const [frete, setFrete] = useState({ transportadora: '', rastreio: '' });
   const [lugar, setLugar] = useState(m.prateleira ?? '');
+  const chave = useRef(''); // UC-CVMUD-19: uma por formulário aberto; gravar de novo o mesmo não repete a entrega
   const falta = m.saldo.reduce((s, p) => s + p.falta, 0);
 
   function abrir(novo: 'entrega' | 'avaria') {
+    chave.current = novaChaveDeEnvio();
     setQtd(Object.fromEntries(m.saldo.map((p) => [p.id, novo === 'entrega' && p.falta > 0 ? String(p.falta) : ''])));
     setObs('');
     setRecebeu('');
@@ -288,6 +302,7 @@ export function Entregas({ osId, m, podeMudar, ocupado, agir, enviar, podeFatura
       await enviar(`${API}/os/${osId}/entregas`, {
         tipo: modo, itens: m.saldo.map((p) => ({ id: p.id, quantidade: Number(qtd[p.id] || 0) })).filter((i) => i.quantidade > 0),
         recebido_por: recebeu || null, volumes: Number(volumes) || 1, observacoes: obs || null, transportadora: frete.transportadora || null, rastreio: frete.rastreio || null,
+        chave: chave.current,
       });
       setModo(null);
     });

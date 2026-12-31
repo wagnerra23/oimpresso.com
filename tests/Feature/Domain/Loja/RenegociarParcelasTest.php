@@ -128,3 +128,28 @@ it('UC-VLOJ-158 · recusas: desconto sem permissão, conta que não fecha, clien
     ($this->renegociar)([])->assertNotFound();
     expect(($this->valores)())->toBe([80.0, 40.0]);
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function () {
+    ($this->renegociar)([])->assertSessionHasNoErrors();
+    $acordo = ($this->acordo)();
+    DB::table('fin_recursos')->updateOrInsert(['business_id' => $this->loja->biz, 'recurso' => 'por_loja'], ['ligado' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $de = function (int $loja): \App\User {
+        \Spatie\Permission\Models\Permission::findOrCreate("location.{$loja}", 'web');
+        $quem = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.contas_receber.view', 'financeiro.contas_receber.baixar'], $this->loja->empresa);
+        $quem->givePermissionTo("location.{$loja}");
+
+        return $quem->fresh();
+    };
+
+    $this->loja->como($de(EstoqueFixture::locationId($this->loja->biz, '-RL-'.uniqid())));
+    foreach (['carne', 'promissoria'] as $papel) {
+        $this->get("/financeiro/unificado/acordos/{$acordo}/{$papel}")->assertNotFound();
+    }
+    $this->post("/financeiro/unificado/agrupamentos/{$acordo}/desfazer", ['motivo' => 'cliente desistiu'])->assertNotFound();
+    expect(($this->valores)())->toBe([60.0, 60.0]);
+
+    $this->loja->como($de($this->loja->loc));
+    $this->get("/financeiro/unificado/acordos/{$acordo}/carne")->assertOk();
+    $this->post("/financeiro/unificado/agrupamentos/{$acordo}/desfazer", ['motivo' => 'cliente desistiu'])->assertSessionHasNoErrors()->assertSessionHas('success');
+    expect(($this->valores)())->toBe([80.0, 40.0]);
+});

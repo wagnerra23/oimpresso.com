@@ -38,6 +38,8 @@ class AssetManagementServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        // US-ASSET-013: empréstimo de bem a contato, usado pela gestão da associação.
+        $this->app->bind(\App\Contracts\Patrimonio\EmprestimoDeBens::class, \Modules\AssetManagement\Services\EmprestimosDoPatrimonio::class);
     }
 
     /**

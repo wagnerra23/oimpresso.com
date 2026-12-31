@@ -15,6 +15,11 @@ final class ReabrirMes extends Rotina
         return 'fechar_mes';
     }
 
+    public function paraFazer(): array
+    {
+        return ['business_settings.access'];
+    }
+
     public function nome(): string
     {
         return 'Reabrir o mês';

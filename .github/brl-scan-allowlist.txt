@@ -505,6 +505,14 @@ valor="R$ 40,00" forma="Dinheiro"
 Excluir o recebimento de R$ 40,00
 10 vendas, R$ 1.433,33 vendidos, R$ 913,33 recebidos.
 
+# ── Relatório do motor: recebido × estimado (2026-12-28) ─────────────────────
+# Contas inventadas dos testes MotorRelatorioTest e MotorConversaTest. Nenhum é valor de cliente.
+2 de 3 renderam (67%), R$ 1.600,00 recebido.
+1 de 2 renderam (50%), R$ 300,00 recebido.
+atribuível ao motor no mês: R$ 800,00
+estimado atribuível no mês: R$ 800,00
+trouxe R$ 700,00 a mais que o controle
+
 # ── Loja de roupa, quinto pacote (2026-12-28) ────────────────────────────────
 # Valores inventados dos testes de tela (totais do turno, mais vendidas, troco). Nenhum é valor de cliente.
 1R$ 316,50—
@@ -512,3 +520,38 @@ Excluir o recebimento de R$ 40,00
 ['Total do turno', 'R$ 250,00', 'R$ 0,00', 'R$ 50,00']
 ['Fora das vendas: vale-presente, sinal e crédito', 'R$ 30,00', '']
 Troco de R$ 10,00
+
+# ── Relatórios de venda na tela nova (2026-12-28) ────────────────────────────
+# Valores inventados dos testes (CSV e listas do vendedor). Nenhum é valor de cliente.
+->toContain('Azul royal')->toContain('R$ 10,00')
+"VPP Adesivos";15,00;6,00;"R$ 185,00"
+"VPP Marca 1";17,00;7,00;"R$ 205,00"
+total_paid: '<span data-orig-value="">R$ 0,00</span>'
+getByTestId('lista-rodape-final_total').textContent).toBe('R$ 380.00')
+getByTestId('lista-rodape-total_paid').textContent).toBe('R$ 0.00')
+
+# ── DRE por porte de empresa (2026-12-29) ────────────────────────────────────
+# Valores inventados dos testes Dre{MicroPequena,Media,Grande}ContratoTest, empresas fictícias 98 e 99.
+# Vetor de asserção (ADR 0407), a linha inteira de cada um. Nenhum é valor de cliente.
+expect($linhas)->toEqual(['Vendas RP' => ['R$ 19.500,00', 'R$ 12.000,00'], 'Material RP' => ['R$ -8.000,00', 'R$ -7.500,00'], 'Aluguel RP' => ['R$ -6.500,00', 'R$ -5.500,00']])
+->and($resumo)->toBe(['Resultado pelo vendido' => 'R$ 5.000,00', 'Resultado pelo recebido' => 'R$ -1.000,00']);
+expect($p->json('linhas'))->toBe([['03/04/2031', 'RP-1', 'Cliente A', 'Vendas RP', 'R$ 1.000,00'], ['08/04/2031', 'RP-2', 'Cliente B', 'Vendas RP', 'R$ 250,00']])
+->and($p->json('resumo'))->toBe([['Lançamentos', '2'], ['Soma', 'R$ 1.250,00'], ['Número na tela do resultado', 'R$ 1.250,00']])
+expect($resumo['Soma'])->toBe('R$ 250,00')->and($avisos)->toHaveCount(1)->and($avisos[0])->toContain('R$ 1.000,00');
+expect($ver())->toEqual(['Aluguel RP' => ['R$ 5.000,00', 'R$ 5.000,00', 'R$ 0,00'], 'Frete RP' => ['R$ 3.000,00', 'R$ 3.800,00', 'R$ 800,00 (passou)'], 'Marketing RP' => ['Sem previsão', 'R$ 1.200,00', 'R$ 1.200,00']]);
+expect($ver()['Frete RP'])->toBe(['R$ 3.000,00', 'R$ 3.900,00', 'R$ 900,00 (passou)']);
+expect($linhas)->toEqual(['Produção RP' => ['R$ 0,00', 'R$ 600,00', 'R$ -600,00'], 'Administrativo RP' => ['R$ 0,00', 'R$ 400,00', 'R$ -400,00'], 'Sem centro' => ['R$ 0,00', 'R$ 50,00', 'R$ -50,00']])
+->and($resumo['Gastos'])->toBe('R$ 1.050,00');
+['Contas a receber vencidas', '2', 'R$ 300,00'], ['Contas a pagar vencidas', '1', 'R$ 80,00'], ['Linhas do extrato sem conferir', '2', '']]);
+expect($linhas['Frete RP'])->toBe(['R$ -100,00', 'R$ -200,00', 'R$ -300,00', 'R$ -400,00', 'R$ -500,00', 'R$ -600,00', 'R$ -700,00', 'R$ -800,00', 'R$ -900,00', 'R$ -1.000,00', 'R$ -1.100,00', 'R$ -1.200,00', 'R$ -7.800,00'])
+->and($linhas['Vendas RP'])->toBe([...array_fill(0, 12, 'R$ 2.000,00'), 'R$ 24.000,00'])
+->and([$linhas['Resultado operacional'][0], $linhas['Resultado operacional'][11], $linhas['Resultado operacional'][12]])->toBe(['R$ 1.900,00', 'R$ 800,00', 'R$ 16.200,00'])
+expect($linhas)->toEqual(['Centro RP' => ['R$ 80.000,00', 'R$ 74.000,00', 'R$ 6.000,00'], 'Norte RP' => ['R$ 50.000,00', 'R$ 38.000,00', 'R$ 12.000,00'], 'Sem loja' => ['R$ 0,00', 'R$ 9.000,00', 'R$ -9.000,00']])
+->and($resumo)->toBe(['Receitas' => 'R$ 130.000,00', 'Gastos' => 'R$ 121.000,00', 'Resultado' => 'R$ 9.000,00'])
+[$nome($this->biz), 'R$ 50.000,00', 'R$ 35.000,00', 'R$ 15.000,00'], [$nome($this->viz), 'R$ 30.000,00', 'R$ 22.000,00', 'R$ 8.000,00'],
+['Tirado: o que uma cobra da outra', 'R$ -5.000,00', 'R$ -5.000,00', 'R$ 0,00']])
+->and($p->json('resumo'))->toBe([['Grupo', 'Grupo RP'], ['Receitas', 'R$ 75.000,00'], ['Gastos', 'R$ 52.000,00'], ['Resultado', 'R$ 23.000,00']])
+expect($avisos)->toHaveCount(1)->and($avisos[0])->toContain('não bate')->toContain('R$ 5.000,00')->toContain('R$ 4.000,00');
+expect($linhas)->toEqual(['Receita líquida' => ['R$ 42.000,00', 'R$ 42.000,00', 'Igual'], 'Frete RP' => ['R$ 120,00', 'R$ 100,00', 'R$ 20,00']])
+expect($p->json('linhas'))->toContain(['Resultado operacional', 'R$ 5.000,00', 'R$ 5.300,00', 'R$ 300,00'])
+->toContain(['Entrou depois de fechado: RP-TARDE Chegou depois', '', 'R$ 300,00', 'em 16/04/2031'])

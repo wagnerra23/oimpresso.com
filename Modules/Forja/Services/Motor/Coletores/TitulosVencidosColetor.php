@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor\Coletores;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\TituloBaixa;
 
 /**
  * Sinal do objetivo Caixa: títulos a receber vencidos, agrupados por cliente.
@@ -70,6 +72,72 @@ final class TitulosVencidosColetor
         ksort($grupos);
 
         return array_values($grupos);
+    }
+
+    /**
+     * Quanto entrou destes títulos desde o dia da proposta, pelas baixas: sem estorno e sem perda, e
+     * no máximo o que cada um tinha em aberto. Título cancelado sai do aberto sem ninguém pagar, por
+     * isso "saiu do aberto" não serve de recebimento. Null = instalação sem a tabela de baixas.
+     *
+     * @param  array<int|string, float|int|string>  $titulos  id => valor em aberto na proposta
+     */
+    public function recebidoDesde(int $businessId, array $titulos, CarbonImmutable $desde): ?float
+    {
+        $baixas = $this->baixasDesde($businessId, $titulos, $desde);
+
+        return $baixas === null ? null : round(array_sum($baixas), 2);
+    }
+
+    /**
+     * A mesma conta, por baixa: id da baixa => quanto dela conta. Guardada com o resultado para o relatório não somar o
+     * mesmo pagamento em duas ações ({@see \Modules\Forja\Services\Motor\CasosComparaveis::semBaixaRepetida()}).
+     *
+     * @param  array<int|string, float|int|string>  $titulos  id => valor em aberto na proposta
+     * @return array<int, float>|null
+     */
+    public function baixasDesde(int $businessId, array $titulos, CarbonImmutable $desde): ?array
+    {
+        if ($businessId <= 0 || ! Schema::hasTable('fin_titulo_baixas')) {
+            return null;
+        }
+        $tenancy = 'business_id'; // marker NoMissingTenantScopeRule — filtro explícito abaixo
+        $q = DB::table('fin_titulo_baixas as b')
+            ->where('b.business_id', $businessId)
+            ->whereIn('b.titulo_id', array_map('intval', array_keys($titulos)))
+            ->whereDate('b.data_baixa', '>=', $desde->toDateString());
+        if (Schema::hasColumn('fin_titulo_baixas', 'estorno_de_id')) {
+            $q->leftJoin('fin_titulo_baixas as e', static function (JoinClause $j): void {
+                $j->on('e.estorno_de_id', '=', 'b.id')->on('e.business_id', '=', 'b.business_id');
+            })->whereNull('b.estorno_de_id')->whereNull('e.id');
+        }
+        if (Schema::hasColumn('fin_titulo_baixas', 'meio_pagamento')) {
+            TituloBaixa::semPerda($q, 'b.meio_pagamento');
+        }
+
+        return self::ateOAberto($q->orderBy('b.id')->get(['b.id', 'b.titulo_id', 'b.valor_baixa']), $titulos);
+    }
+
+    /**
+     * Cada baixa vale até completar o que o título tinha em aberto na proposta.
+     *
+     * @param  iterable<object>  $baixas  com id, titulo_id e valor_baixa
+     * @param  array<int|string, float|int|string>  $titulos
+     * @return array<int, float>
+     */
+    public static function ateOAberto(iterable $baixas, array $titulos): array
+    {
+        $falta = array_map('floatval', $titulos);
+        $conta = [];
+        foreach ($baixas as $b) {
+            $t = (int) $b->titulo_id;
+            $vale = round(min($falta[$t] ?? 0.0, (float) $b->valor_baixa), 2);
+            if ($vale > 0) {
+                $falta[$t] -= $vale;
+                $conta[(int) $b->id] = $vale;
+            }
+        }
+
+        return $conta;
     }
 
     /**

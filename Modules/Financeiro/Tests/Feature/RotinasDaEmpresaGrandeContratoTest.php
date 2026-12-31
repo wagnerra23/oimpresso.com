@@ -123,7 +123,7 @@ it('US-FIN-101 · resultado pelo vendido e pelo recebido; por centro e por loja;
 
     $centro = (int) DB::table('fin_centros_custo')->insertGetId(['business_id' => $this->biz, 'nome' => 'Loja A RG', 'codigo' => 'RG1', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('fin_titulo_rateios')->insert(['business_id' => $this->biz, 'titulo_id' => $p, 'centro_custo_id' => $centro, 'valor' => 300, 'percentual' => 100, 'created_at' => now(), 'updated_at' => now()]);
-    expect(rgLinhas($this, 'resultado-por-centro', ['mes' => '2031-04', 'por' => 'centro']))->toBe([['Loja A RG', 'R$ 0,00', 'R$ 300,00', 'R$ -300,00'], ['Sem centro', 'R$ 1.000,00', 'R$ 0,00', 'R$ 1.000,00']])
+    expect(rgLinhas($this, 'resultado-por-centro', ['mes' => '2031-04', 'por' => 'centro']))->toBe([['Loja A RG', 'R$ 0,00', 'R$ 300,00', '-R$ 300,00'], ['Sem centro', 'R$ 1.000,00', 'R$ 0,00', 'R$ 1.000,00']])
         ->and(rgResumo($this, 'resultado-por-centro', ['mes' => '2031-04', 'por' => 'loja'])['Resultado'])->toBe('R$ 700,00');
 
     // Vencida em 20/02: 54 dias, faixa de 31 a 60, 10% de R$ 600,00. A do empréstimo venceu em 10/04: 5 dias, 1% de R$ 5.000,00.

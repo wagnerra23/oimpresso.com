@@ -37,6 +37,7 @@ module: PaymentGateway
 ## Services
 
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
+- [BoletoNoBanco.php](../../../Modules/PaymentGateway/Services/BoletoNoBanco.php)
 - [BoletosDaVendaParaAnexo.php](../../../Modules/PaymentGateway/Services/BoletosDaVendaParaAnexo.php)
 - [CnabBoletoAdapter.php](../../../Modules/PaymentGateway/Services/Cnab/CnabBoletoAdapter.php)
 - [CnabRetornoLeitura.php](../../../Modules/PaymentGateway/Services/Cnab/CnabRetornoLeitura.php)
@@ -120,6 +121,7 @@ module: PaymentGateway
 
 ## Console / Commands
 
+- [C6ConferirBoletosCommand.php](../../../Modules/PaymentGateway/Console/Commands/C6ConferirBoletosCommand.php)
 - [CorrigirStatusVazioCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/CorrigirStatusVazioCobrancasCommand.php)
 - [EmitTrialExpiredCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php)
 - [InterConferirBoletosCommand.php](../../../Modules/PaymentGateway/Console/Commands/InterConferirBoletosCommand.php)
@@ -221,6 +223,7 @@ module: PaymentGateway
 - [EmitirCobrancaInput.php](../../../Modules/PaymentGateway/Dto/EmitirCobrancaInput.php)
 - [TefRespostaTerminal.php](../../../Modules/PaymentGateway/Dto/TefRespostaTerminal.php)
 - [CardDeclinedException.php](../../../Modules/PaymentGateway/Exceptions/CardDeclinedException.php)
+- [CobrancaJaPagaException.php](../../../Modules/PaymentGateway/Exceptions/CobrancaJaPagaException.php)
 - [CredentialMisconfiguredException.php](../../../Modules/PaymentGateway/Exceptions/CredentialMisconfiguredException.php)
 - [DividaJaCobradaException.php](../../../Modules/PaymentGateway/Exceptions/DividaJaCobradaException.php)
 - [DriverNotSupportedException.php](../../../Modules/PaymentGateway/Exceptions/DriverNotSupportedException.php)

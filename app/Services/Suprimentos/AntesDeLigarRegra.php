@@ -9,6 +9,7 @@ use App\Contracts\Compras\Alcada;
 use App\Contracts\Compras\CustoMedio;
 use App\Services\Loja\RegrasDaLoja;
 use App\User;
+use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +28,10 @@ final class AntesDeLigarRegra
         'recontar_acima_de' => ['rotulo' => 'Limite em % do saldo', 'tipo' => 'numero', 'obrigatorio' => true],
         'bloquear_ate_conferir' => ['rotulo' => 'Compras a partir de', 'tipo' => 'data', 'obrigatorio' => true],
         'periodo_fechado_ate' => ['rotulo' => 'Fechado até', 'tipo' => 'data', 'obrigatorio' => true],
+        'desmontar_aparelho' => ['rotulo' => '1 = quem pede também aprova', 'tipo' => 'numero', 'obrigatorio' => false],
         'impostos_fora_do_custo' => ['rotulo' => 'Soma: 1 ICMS, 2 PIS e Cofins, 4 IPI', 'tipo' => 'numero', 'obrigatorio' => true],
+        'papel_em_kg' => ['rotulo' => 'Diferença aceita na balança, em % (vazio = 4)', 'tipo' => 'numero', 'obrigatorio' => false],
+        'casco_na_venda' => ['rotulo' => 'Dias para trazer a peça velha (0 = sem prazo; vazio = 30)', 'tipo' => 'numero', 'obrigatorio' => false],
     ];
 
     /** Até onde olhar para dizer que alguém trabalha com aquilo hoje. */
@@ -72,10 +76,10 @@ final class AntesDeLigarRegra
         if ($sem === []) {
             return $motivos;
         }
-        $nomes = implode(', ', array_slice($sem, 0, 5)).(count($sem) > 5 ? ' e mais '.(count($sem) - 5) : '');
+        $nomes = self::nomes($sem);
 
-        return $motivos + ['custo_so_para_quem_ve' => (count($sem) === 1 ? "{$nomes} lançou" : "{$nomes} lançaram").' transferência, ajuste ou cotação nos últimos '.self::DIAS
-            .' dias sem a permissão de ver preço de compra, e a regra esconderia o custo. Dê antes a permissão a quem precisa dele.'];
+        return $motivos + ['custo_so_para_quem_ve' => (count($sem) === 1 ? "{$nomes} lançou" : "{$nomes} lançaram").' compra, pedido, devolução, estoque inicial, transferência, ajuste ou cotação nos últimos '.self::DIAS
+            .' dias sem a permissão de ver preço de compra, e a regra esconderia o custo ou fecharia a tela. Dê antes a permissão a quem precisa dele.'];
     }
 
     /**
@@ -132,21 +136,50 @@ final class AntesDeLigarRegra
     /** O que vale saber antes de ligar, sem impedir. @return array<string, string> */
     private function avisos(int $businessId): array
     {
+        $semLucro = $this->ativosSem($businessId, 'view_purchase_price', ['profit_loss_report.view', 'view_product_stock_value']);
+
         return array_filter([
+            'custo_so_para_quem_ve' => $semLucro === [] ? null : 'Deixam de ver lucro e valor do estoque, porque revelam o custo: '.self::nomes($semLucro).'.',
+            'fechar_o_mes' => ($ate = app(FechamentoMensal::class)->daEmpresa($businessId)) === null ? null : 'A empresa fechou até '.Carbon::createFromFormat('!Ymd', (string) $ate)?->format('d/m/Y').': desligar solta esse fechamento.',
             'cambio_na_compra' => DB::table('business')->where('id', $businessId)->value('purchase_in_diff_currency') ? null : 'Esta empresa não compra em outra moeda: ligar não muda nada.',
             'compra_dentro_da_alcada' => app()->bound(Alcada::class) && app(Alcada::class)->config($businessId)['ativo'] ? null : 'A alçada de compras desta empresa está desligada: ligar não muda nada.',
+            'validade_do_preparo' => DB::table('business')->where('id', $businessId)->value('enable_product_expiry') ? null : 'O controle de validade desta empresa está desligado: a data não será calculada.',
+            'consumo_da_receita' => $this->regras->ligada($businessId, 'contagem_de_estoque') ? null : 'O relatório compara duas contagens: ligue também a contagem de estoque.',
+            SeriesDaOs::REGRA => $this->regras->ligada($businessId, 'numero_de_serie') ? null : 'Ligue também o número de série: sem ele, ligar não muda nada.',
         ]);
     }
 
-    /** Quem lançou transferência, ajuste ou cotação há pouco e não tem a permissão de ver preço de compra. @return list<string> */
+    /** Quem lançou há pouco algo com custo e não tem a permissão de ver preço de compra. @return list<string> */
     private function usamOCustoSemPermissao(int $businessId): array
     {
         $desde = now()->subDays(self::DIAS);
-        $quem = DB::table('transactions')->where('business_id', $businessId)->whereIn('type', ['sell_transfer', 'stock_adjustment'])->where('created_at', '>=', $desde)->distinct()->pluck('created_by')
+        $quem = DB::table('transactions')->where('business_id', $businessId)->where('created_at', '>=', $desde)
+            // `opening_stock` sem produto é movimento interno (sobra, contagem), que não pede custo a ninguém.
+            ->where(fn ($q) => $q->whereIn('type', ['sell_transfer', 'stock_adjustment', 'purchase', 'purchase_order', 'purchase_return'])->orWhere(fn ($i) => $i->where('type', 'opening_stock')->whereNotNull('opening_stock_product_id')))
+            ->distinct()->pluck('created_by')
             ->merge(DB::table('compras_cotacoes')->where('business_id', $businessId)->where('created_at', '>=', $desde)->distinct()->pluck('created_by'))->unique();
 
-        return array_values(User::query()->where('business_id', $businessId)->whereIn('id', $quem)->where('allow_login', 1)->where('status', 'active')->with(['roles.permissions', 'permissions'])->get()
-            ->reject(fn (User $u) => $u->roles->contains('name', 'Admin#'.$businessId) || $u->getAllPermissions()->contains('name', 'view_purchase_price'))
+        return $this->ativosSem($businessId, 'view_purchase_price', [], $quem->all());
+    }
+
+    /** @param  list<string>  $nomes */
+    private static function nomes(array $nomes): string
+    {
+        return implode(', ', array_slice($nomes, 0, 5)).(count($nomes) > 5 ? ' e mais '.(count($nomes) - 5) : '');
+    }
+
+    /**
+     * Pessoas ativas sem uma permissão, e com alguma das outras quando pedidas.
+     *
+     * @param  list<string>  $masCom
+     * @param  array<int, mixed>|null  $entre
+     * @return list<string>
+     */
+    private function ativosSem(int $businessId, string $permissao, array $masCom = [], ?array $entre = null): array
+    {
+        return array_values(User::query()->where('business_id', $businessId)->when($entre !== null, fn ($q) => $q->whereIn('id', $entre))->where('allow_login', 1)->where('status', 'active')->with(['roles.permissions', 'permissions'])->get()
+            ->reject(fn (User $u) => $u->roles->contains('name', 'Admin#'.$businessId) || $u->getAllPermissions()->contains('name', $permissao)
+                || ($masCom !== [] && $u->getAllPermissions()->whereIn('name', $masCom)->isEmpty()))
             ->map(fn (User $u): string => trim("{$u->first_name} {$u->last_name}") ?: (string) $u->username)->all());
     }
 }

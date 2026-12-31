@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 
 /**
- * Porta das funções que nascem desligadas (US-COMVIS-024): confere permissão, depois a chave da empresa. Chave
+ * Porta das funções ligadas por empresa (US-COMVIS-024): confere permissão, depois a chave da empresa. Chave
  * desligada responde 404, como se a rota não existisse. Tier 0 (ADR 0093): a empresa vem da sessão.
  */
 trait ExigeRecurso

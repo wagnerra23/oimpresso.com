@@ -20,6 +20,11 @@ final class AtualizarCambio extends Rotina
         return 'moeda';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create'];
+    }
+
     public function nome(): string
     {
         return 'Atualizar pela cotação';

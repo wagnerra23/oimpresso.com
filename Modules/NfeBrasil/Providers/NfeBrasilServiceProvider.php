@@ -5,16 +5,12 @@ namespace Modules\NfeBrasil\Providers;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
-use Modules\NfeBrasil\Events\FiscalRuleCreated;
-use Modules\NfeBrasil\Events\FiscalRuleDeleted;
-use Modules\NfeBrasil\Events\FiscalRuleUpdated;
 use Modules\NfeBrasil\Events\NFCeAutorizada;
 use Modules\NfeBrasil\Events\NFeAutorizada;
 use Modules\NfeBrasil\Listeners\EmitirNFeAoReceberPagamento;
 use Modules\NfeBrasil\Listeners\EmitirNfceAoFinalizarVenda;
 use Modules\NfeBrasil\Listeners\EnviarDanfeNFCePorEmail;
 use Modules\NfeBrasil\Listeners\EnviarDanfePorEmail;
-use Modules\NfeBrasil\Listeners\SyncFiscalRuleToTaxRate;
 use Modules\RecurringBilling\Events\InvoicePaid;
 
 class NfeBrasilServiceProvider extends ServiceProvider
@@ -53,13 +49,6 @@ class NfeBrasilServiceProvider extends ServiceProvider
         // cliente liga via UI quando quer envio automático). Resolve email via
         // Transaction.contact (venda POS) — diferente de NFe55 que usa Invoice.contact.
         Event::listen(NFCeAutorizada::class, EnviarDanfeNFCePorEmail::class);
-
-        // ADR ARQ-0005: bridge nfe_fiscal_rules → tax_rates (core UPos compat).
-        // 1 listener handles 3 events via método explícito (não confiável p/ Laravel
-        // discovery automático — registra cada par event→method).
-        Event::listen(FiscalRuleCreated::class, [SyncFiscalRuleToTaxRate::class, 'handleCreated']);
-        Event::listen(FiscalRuleUpdated::class, [SyncFiscalRuleToTaxRate::class, 'handleUpdated']);
-        Event::listen(FiscalRuleDeleted::class, [SyncFiscalRuleToTaxRate::class, 'handleDeleted']);
     }
 
     /**
@@ -79,6 +68,9 @@ class NfeBrasilServiceProvider extends ServiceProvider
 
         // UC-FLX-31 · UC-PIDX-31 — a consulta de produto (núcleo) mostra e filtra a natureza fiscal.
         $this->app->bind(\App\Contracts\Fiscal\NaturezaDoProduto::class, \Modules\NfeBrasil\Services\Tributacao\NaturezaDoProdutoConsulta::class);
+
+        // O kit na nota (só o kit ou as peças), para o caixa e o cadastro do produto (R-NFE-052).
+        $this->app->bind(\App\Contracts\Fiscal\KitsDaNota::class, \Modules\NfeBrasil\Services\Venda\KitsDaNotaNfeBrasil::class);
 
         // Etapa 5 da tela única da Jana: o sim do dono no cartão da nota rejeitada retransmite pelo
         // mesmo caminho do botão Retransmitir do Fiscal (chave por empresa `janaSimCorrigirNfe`).
@@ -141,6 +133,7 @@ class NfeBrasilServiceProvider extends ServiceProvider
             \Modules\NfeBrasil\Console\Commands\RetentarContingenciaCommand::class,
             \Modules\NfeBrasil\Console\Commands\EnviarXmlContadorCommand::class,
             \Modules\NfeBrasil\Console\Commands\ImportarRegrasCsvCommand::class,
+            \Modules\NfeBrasil\Console\Commands\ReceberCertificadoDoDelphiCommand::class,
             \Modules\NfeBrasil\Console\Commands\MoverArquivosFiscaisCommand::class,
             \Modules\NfeBrasil\Console\Commands\AcertarContadorNfceCommand::class,
         ]);

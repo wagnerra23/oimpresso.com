@@ -35,6 +35,7 @@ final class RegrasDaLoja
         'troca_pelo_valor_pago' => 'A troca e a devolução creditam o que a cliente pagou na peça que teve desconto na linha.',
         'aniversario_da_ficha_na_regua' => 'A régua de relacionamento usa o aniversário preenchido na ficha do cliente.',
         'condicional' => 'Peças que o cliente leva para provar em casa, com prazo e comprovante; o que não volta vira venda (número: dias de prazo sugeridos).',
+        'consignacao_com_revendedora' => 'A revendedora leva as peças para vender: saída com a lista, acerto do que vendeu (vira venda) e volta do que sobrou.',
         'contagem_de_estoque' => 'Tela de contagem de estoque com leitor, por setor e sem fechar a loja; só a diferença aprovada mexe no saldo.',
         'crediario' => 'Venda de balcão em parcelas com carnê e promissória, renegociação das parcelas, quem pode comprar na ficha, e a dívida recebida entra no turno do caixa, pela ordem do vencimento, com baixa no Financeiro. Também desfaz recebimento na Visão Unificada.',
         'juros_no_crediario' => 'Receber parcela vencida, pelo Financeiro, pela ficha do cliente ou pela venda, soma a multa e os juros da loja, e o acréscimo entra como receita à parte. Quem não pode dispensar também não os apaga mudando a data, o prazo ou o vencimento.',

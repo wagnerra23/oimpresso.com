@@ -152,6 +152,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-whatsapp-junit.xml \
+            Modules/Whatsapp/Tests/Feature/AclPorCanalAbrirMidiaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AppAtendimentoApiContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AssistenteVirtualContratoTest.php \
             Modules/Whatsapp/Tests/Feature/AvisoVendaWhatsappApiContratoTest.php \
@@ -167,18 +168,29 @@ jobs:
             Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php \
             Modules/Whatsapp/Tests/Feature/DanfePorWhatsappContratoTest.php \
             Modules/Whatsapp/Tests/Feature/EmployeePerformanceDiasAtivosTest.php \
+            Modules/Whatsapp/Tests/Feature/EmpresaEmMacroEFeedbackContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/EntregueELidoWhatsmeowTest.php \
             Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php \
             Modules/Whatsapp/Tests/Feature/FetchTemplatesTest.php \
+            Modules/Whatsapp/Tests/Feature/IdEstavelNoRetryContratoTest.php \
             Modules/Whatsapp/Tests/Feature/IsolamentoTabelasSemCoberturaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/LegacyConversationsRemovedTest.php \
+            Modules/Whatsapp/Tests/Feature/MenuGhostsPermissaoContratoTest.php \
             Modules/Whatsapp/Tests/Feature/MessageHasArquivosTraitTest.php \
+            Modules/Whatsapp/Tests/Feature/MidiaPrivadaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/NotificadorClienteWhatsappContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/PerfilClienteAclCanalContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/PermissaoAtribuirEMetricasContratoTest.php \
             Modules/Whatsapp/Tests/Feature/PropagateTraceparentTest.php \
             Modules/Whatsapp/Tests/Feature/RecebimentoOmnicanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/RegisterWhatsappPermissionsCommandTest.php \
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoConfigContratoTest.php \
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/RespostaDoEnvioWhatsmeowTest.php \
             Modules/Whatsapp/Tests/Feature/SaidaPadraoPorCanalContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/TempoRealDoLayoutTest.php \
+            Modules/Whatsapp/Tests/Feature/TempoRealPorCanalContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/TokenWhatsmeowDoCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/TranscricaoPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/Wave23SaturationTest.php \
             Modules/Whatsapp/Tests/Feature/Wave25WhatsappSaturationTest.php \
@@ -186,6 +198,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/Wave27WhatsappSaturationTest.php \
             Modules/Whatsapp/Tests/Feature/Wave28WhatsappPolishTest.php \
             Modules/Whatsapp/Tests/Feature/WebhookCanaryCommandTest.php \
+            Modules/Whatsapp/Tests/Feature/WebhookLimitePorEmpresaContratoTest.php \
             Modules/Whatsapp/Tests/Feature/WebhookSignatureCheckerTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowAuthHeaderTest.php \
             Modules/Whatsapp/Tests/Feature/WhatsmeowHealthProbeDecisionTest.php \

@@ -883,13 +883,17 @@ function App() {
   if (route === "fin-dda") content = <window.FinDdaPagamentoDemo />;else
   if (route === "oficina-aprovacao-publica") content = <window.OficinaAprovacaoPublica />;else
   // Cards novos da Nova compra/edição/detalhe (proposta de forma antes do cutover das Blades).
-  if (route === "cmp-cards-novos") content = <window.ComprasCardsNovosPage />;else
   // Nova compra em tela cheia (botão "Nova compra" e tecla N da lista de Compras).
-  if (route === "cmp-nova") content = <window.ComprasNovaCompraPage />;else
+  // cmp-cards-novos saiu do menu: link antigo cai na Nova compra, que tem os mesmos cards.
+  if (route === "cmp-nova" || route === "cmp-cards-novos") content = <window.ComprasNovaCompraPage />;else
   // Reposição e curva ABC: página React com os componentes do DS (antes HTML solto no ProtoHtmlPage).
   if (route === "cmp-reposicao") content = <window.ComprasReposicaoAbcPage />;else
   // Entrada por XML: idem, conferência da NF-e do fornecedor.
   if (route === "cmp-entrada-xml") content = <window.ComprasEntradaXmlPage />;else
+  // Cotações: comparar fornecedores e gerar o pedido de quem ganhou (US-COM-036).
+  if (route === "cmp-cotacoes") content = <window.ComprasCotacoesPage />;else
+  // Conferir mercadoria: aberta pela gaveta da compra recebida (US-COM-034); não tem item no menu.
+  if (route === "cmp-conferencia") content = <window.ComprasConferenciaPage />;else
   // fin-link-pagar/fin-portal-cliente: o #9961 usava "fin-pagar", que já é Contas a pagar e casava antes.
   if (route === "fin-link-pagar" || route === "fin-portal-cliente") content = <window.FinPagamentoPublicoPage key={route} view={route === "fin-link-pagar" ? "pagar" : "portal"} />;else
   if (route === "fin-contabil") content = <window.FinContabilPage />;else

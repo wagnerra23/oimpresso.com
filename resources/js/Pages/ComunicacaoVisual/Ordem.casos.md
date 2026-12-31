@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o estoque e vira venda (UC-CVLIB, UC-CVBXA, UC-CVFEC); veredito vem do CI do PR. ---- 2026-12-24 — conserto dos casos reprovados na avaliação independente; veredito vem do CI do PR. ---- 2026-12-24 — envelopamento (UC-CVENV-01..08); os outros UCs seguem como estavam. ---- 2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
@@ -26,7 +26,7 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVOSF-05 | A Agenda aberta pela ficha já vem com a OS escolhida; OS da 99 é ignorada | should `[T0]` | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-06 | A tela do instalador sabe a OS da instalação, para abrir a ficha | should `[T0]` | `OsFichaContratoTest` | 🧪 |
 | UC-CVOSF-07 | OS faturada mostra a venda gerada, só se a venda for desta empresa | should `[T0]` | `OsFichaContratoTest` | 🧪 |
-| UC-CVMUD-01 | Toda função nova nasce desligada | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-01 | Função desligada responde 404 e nada muda | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-02 | Remarcar guarda o motivo e respeita a agenda | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-03 | Cancelar a instalação libera a equipe | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMUD-04 | A equipe foi e não instalou | must | `MudancasDoCombinadoContratoTest` | 🧪 |
@@ -43,6 +43,11 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVMUD-16 | Ligar por empresa, em grupos | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVMUD-17 | A entrega diz o que saiu, e mudar o pedido pede confirmação | must | `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
 | UC-CVMUD-18 | OS cancelada ainda fecha terceiro e peça do cliente | must | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-19 | A mesma entrega enviada de novo não conta duas vezes | must `[V0]` | `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
+| UC-CVMUD-20 | As três funções consertadas nascem ligadas, e cada empresa desliga | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-21 | As funções só de tela nascem ligadas em quem tem o pacote, e cada empresa desliga · US-COMVIS-089 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-22 | A empresa que recebe o pacote depois abre o módulo com elas ligadas · US-COMVIS-089 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-23 | Cada função é só de tela ou das que agem sozinhas · US-COMVIS-089 | must | `FuncoesCommandContratoTest` | 🧪 |
 | UC-CVDIA-01 | Parar esperando o cliente | must | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-02 | Parada há mais de 30 dias | should | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-03 | Alteração de arte além do combinado | must `[V0]` | `DiaADiaDaOsContratoTest` | 🧪 |
@@ -53,6 +58,11 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVDIA-08 | Nada de outra empresa | must `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
 | UC-CVDIA-09 | OS parada não muda de etapa | must | `DiaADiaDaOsContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` | 🧪 |
 | UC-CVDIA-10 | Desfazer o uso do retalho | should `[T0]` | `DiaADiaDaOsContratoTest` | 🧪 |
+| UC-CVMUD-24 | Serviço no terceiro com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-25 | Entrega em partes com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-26 | Peça do cliente com a função desligada não prende a OS | must `[T0]` | `MudancasDoCombinadoContratoTest` | 🧪 |
+| UC-CVMUD-27 | As funções que agem sozinhas nascem ligadas em quem tem o pacote, e cada empresa desliga · US-COMVIS-089 | must `[T0]` | `FuncoesCommandContratoTest` | 🧪 |
+| UC-CVMUD-28 | O aviso de pronto que falha não desfaz a etapa · US-COMVIS-031 | must | `MudancasDoCombinadoContratoTest` | 🧪 |
 | UC-CVMGR-01 | Só quem o cliente autorizou aprova | must | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-02 | Padrão de cor com prova | should | `CombinadoMediaEGrandeContratoTest` | 🧪 |
 | UC-CVMGR-03 | Multa por atraso do contrato | must `[V0]` | `CombinadoMediaEGrandeContratoTest` | 🧪 |
@@ -64,6 +74,7 @@ last_run_ci: "2026-12-24 — a OS da calculadora espera arte e sinal, tira o est
 | UC-CVFPE-02 | Centavo que não divide | must `[V0]` | `FaturaPorEntregaContratoTest` | 🧪 |
 | UC-CVFPE-03 | O que não pode ser cobrado | must | `FaturaPorEntregaContratoTest` | 🧪 |
 | UC-CVFPE-04 | Quem não usa segue igual | must `[T0] | `FaturaPorEntregaContratoTest` | 🧪 |
+| UC-CVFPE-05 | Duas entregas faturadas juntas não cobram em dobro | must `[V0]` | `FaturaPorEntregaAoMesmoTempoTest` | 🧪 |
 | UC-CVAUT-07 | A IA revisa o texto da arte | should `[T0]` | `AutomacaoDaGraficaContratoTest` | 🧪 |
 
 ## UC-CVOSF-01 · A ficha abre a OS desta empresa com peças, arquivo e instalação; a OS da 99 é 404 · `must` `[T0]`
@@ -157,9 +168,9 @@ Status: 🧪
 
 > Origem: lista de casos da gráfica por porte pedida pelo [W]. Cada bloco só aparece com a função ligada na empresa.
 
-### UC-CVMUD-01 · Toda função nova nasce desligada · `must` `[T0]`
+### UC-CVMUD-01 · Função desligada responde 404 e nada muda · `must` `[T0]`
 
-**Dado** uma empresa que não ligou nada **Quando** alguém chama remarcar, cancelar, terceiro, entrega, pendência, mudar ou repetir **Então** a rota responde 404 e nada muda; a ficha não mostra nenhum bloco novo. Só quem cuida do cadastro (`comvis.material.manage`) liga, e só na própria empresa.
+**Dado** uma empresa com as funções desligadas **Quando** alguém chama remarcar, cancelar, terceiro, entrega, pendência, mudar ou repetir **Então** a rota responde 404 e nada muda; a ficha não mostra nenhum bloco novo. Só quem cuida do cadastro (`comvis.material.manage`) liga, e só na própria empresa.
 Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
 
 Status: 🧪
@@ -215,7 +226,7 @@ Status: 🧪
 
 ### UC-CVMUD-09 · Serviço de terceiro · `must` `[V0]`
 
-**Dado** um corte a laser enviado com custo 120,50 **Quando** tento mandar a OS para a entrega **Então** é recusado até ele voltar; voltou com defeito, tem de ser refeito. O custo entra no custo real da OS e não muda o preço. Equipamento alugado custa e não segura a saída. Fornecedor de outra empresa é recusado.
+**Dado** um corte a laser enviado com custo 120,50 **Quando** tento mandar a OS para a entrega **Então** é recusado até ele voltar; voltou com defeito, tem de ser refeito. O custo entra no custo real da OS e não muda o preço. Equipamento alugado custa e não segura a saída. Fornecedor de outra empresa é recusado. Com a função desligada, o serviço que ficou fora não segura a OS (UC-CVMUD-24).
 Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
@@ -224,7 +235,7 @@ Na tela, o custo digitado com ponto (`150.50`) vale o mesmo que com vírgula: `c
 
 ### UC-CVMUD-10 · Entrega em partes · `must`
 
-**Dado** 2 faixas **Quando** entrego 1 **Então** falta 1 e a OS não conclui; não dá para entregar mais do que falta; a peça que voltou com avaria volta a faltar; as etiquetas saem numeradas "1 de 3".
+**Dado** 2 faixas **Quando** entrego 1 **Então** falta 1 e a OS não conclui; não dá para entregar mais do que falta; a peça que voltou com avaria volta a faltar; as etiquetas saem numeradas "1 de 3". Com a função desligada, o que falta entregar não segura a OS (UC-CVMUD-25).
 Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
@@ -284,6 +295,41 @@ Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪
 
+### UC-CVMUD-19 · A mesma entrega enviada de novo não conta duas vezes · `must` `[V0]`
+
+**Dado** uma entrega gravada cuja resposta se perdeu **Quando** a pessoa grava de novo o mesmo formulário, mesmo na última entrega ou com a OS já concluída **Então** vale a que já entrou e o que falta não muda; com outra quantidade, recusa. Uma segunda entrega igual, em outro formulário, conta.
+Teste: `MudancasDoCombinadoContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVMUD-20 · As três funções consertadas nascem ligadas, e cada empresa desliga · `must` `[T0]`
+
+**Dado** uma empresa com o pacote da Comunicação Visual que nunca escolheu **Quando** esta versão é publicada **Então** a proposta com opções, a entrega em partes e o faturar por entrega ficam ligados nela; quem já tinha desligado continua sem, e qualquer uma desliga na tela Materiais. Faturar por entrega só aparece onde a venda da OS está ligada.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-21 · As funções só de tela nascem ligadas em quem tem o pacote, e cada empresa desliga · `must` `[T0]`
+
+**Dado** uma empresa com o pacote da Comunicação Visual **Quando** esta versão é publicada **Então** ficam ligadas nela as funções que só acrescentam tela, botão ou aviso interno e que ela nunca escolheu. A que ela já tinha desligado continua desligada, e a que ela ligou por conta própria continua ligada. Empresa sem o pacote não recebe nada. Desfazer a publicação tira só o que ela ligou e ninguém mexeu depois.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-22 · A empresa que recebe o pacote depois abre o módulo com elas ligadas · `must` `[T0]`
+
+**Dado** uma empresa que recebeu o pacote depois da publicação **Quando** alguém dela abre o orçamento ou Materiais **Então** as funções que ela nunca escolheu ficam ligadas, as só de tela e as que agem sozinhas, e as telas do módulo abrem com todas juntas, até a do dia da equipe de rua. O administrador do sistema navegando não liga nada, a empresa sem o pacote não abre, e a empresa vizinha fica como estava. O que foi desligado em Materiais não volta a ligar.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-23 · Cada função é só de tela ou das que agem sozinhas · `must`
+
+**Dado** a lista de funções da gráfica **Quando** uma função é criada **Então** ela entra em uma lista só: a das que só acrescentam tela, ou a das que agem sozinhas, com a frase do que ela muda. A venda no financeiro e a mensagem ao cliente nunca entram na primeira. Cada lista tem a sua publicação, com as mesmas funções da lista.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
 ### UC-CVDIA-09 · OS parada não muda de etapa · `must`
 
 **Dado** uma OS parada esperando o cliente **Quando** alguém (ou a Jana) tenta mudar a etapa **Então** a tela recusa, diz o motivo e pede "Voltar a produzir". Com a função desligada, a OS não fica presa.
@@ -328,7 +374,7 @@ Status: 🧪
 
 ### UC-CVDIA-05 · Peça do cliente · `must`
 
-**Dado** um veículo deixado para envelopar **Quando** registro o estado, um dano e tento entregar a OS **Então** a OS só conclui depois da devolução.
+**Dado** um veículo deixado para envelopar **Quando** registro o estado, um dano e tento entregar a OS **Então** a OS só conclui depois da devolução. Com a função desligada, a peça que ficou na gráfica não segura a OS (UC-CVMUD-26).
 Teste: `DiaADiaDaOsContratoTest` · `tests/js/cv-regras-de-preco.test.tsx`.
 
 Status: 🧪
@@ -370,6 +416,9 @@ Status: 🧪
 - 2026-12-24 · [CC] UC-CVMUD-17, 18, UC-CVDIA-09, 10: consertos do primeiro uso numa empresa de demonstração.
 - 2026-12-24 · [CC] UC-CVMUD-01..15: remarcar, cancelar, terceiro, entrega em partes, pendências e aviso de pronto, desligados por empresa.
 - 2026-12-24 · [CC] UC-CVOSF-02: a ficha passa a dizer quantos ilhós e quantos metros de bainha; antes só o nome chegava à produção (ensaio na empresa de demonstração).
+- 2026-12-30 · [CC] UC-CVMUD-21..23: as funções só de tela ficam ligadas em quem tem o pacote e nunca escolheu; UC-CVMUD-01 passa a falar da função desligada.
+- 2026-12-30 · [CC] UC-CVMUD-24..26: serviço no terceiro, entrega em partes e peça do cliente só seguram a OS com a função ligada; desligar com algo em aberto não prende mais.
+- 2026-12-30 · [CC] UC-CVMUD-27 e 28, UC-CVFEC-08..10, UC-CVLIB-07: as funções que agem sozinhas também nascem ligadas; a venda da OS cria os produtos na primeira venda e deixa como está a OS entregue antes; desligar a liberação solta a OS que esperava arte ou sinal.
 
 ### UC-CVRUA-18 · Licença, ART e autorização com os dados que o fiscal pede · `must`
 
@@ -515,6 +564,13 @@ Teste: `FaturaPorEntregaContratoTest`.
 
 Status: 🧪
 
+### UC-CVFPE-05 · Duas entregas faturadas juntas não cobram em dobro · `must` `[V0]`
+
+**Dado** duas entregas da mesma OS **Quando** duas pessoas faturam uma cada no mesmo instante **Então** a soma cobrada é o valor do que saiu, e a segunda responde que não há valor novo. A mesma entrega faturada duas vezes vira uma venda só.
+Teste: `FaturaPorEntregaAoMesmoTempoTest`.
+
+Status: 🧪
+
 ## Depois do percurso de 24/12
 
 ### UC-CVRUA-26 · Licença vencida não trava a obra para sempre · `must`
@@ -582,7 +638,7 @@ Teste: `tests/js/cv-rede-e-atencao.test.tsx`.
 
 Status: 🧪
 
-## Arte aprovada e sinal pago antes de produzir (US-COMVIS-082, desligada)
+## Arte aprovada e sinal pago antes de produzir (US-COMVIS-082, por empresa)
 
 ### UC-CVLIB-01 · Não produz sem arte e sinal · `must` `[V0]`
 
@@ -626,7 +682,14 @@ Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx`
 
 Status: 🧪
 
-## Material que sai do estoque (US-COMVIS-083, desligada)
+### UC-CVLIB-07 · Desligar solta a OS mesmo com a espera do cliente ligada · `must` `[T0]`
+
+**Dado** a liberação da produção e a espera do cliente ligadas, uma OS parada esperando a arte e outra que a equipe parou porque falta o cliente mandar algo **Quando** desligo a liberação em Materiais **Então** a que esperava a arte volta ao trabalho, com o prazo andando os dias parados, e vai para a produção; a parada por outro motivo continua parada. A OS que a equipe para à mão por arte ou sinal com a liberação já desligada fica como a equipe deixou; parada assim com a liberação ligada, ela também volta ao desligar, porque as duas ficam gravadas do mesmo jeito.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+## Material que sai do estoque (US-COMVIS-083, por empresa)
 
 ### UC-CVBXA-01 · Sai o impresso e o perdido · `must` `[V0]`
 
@@ -649,7 +712,172 @@ Teste: `OsDaCalculadoraContratoTest`.
 
 Status: 🧪
 
-## A OS entregue vira venda, por empresa (US-COMVIS-084, desligada)
+### UC-CVBXA-04 · Chapa inteira cobrada, chapa inteira baixada · `must` `[V0]`
+
+**Dado** 3 placas de 1 × 1 m em chapa de 2,44 × 1,22, que o orçamento cobrou como 2 chapas **Quando** a OS é entregue sem apontamento **Então** saem 5,954 m², e não 3; mudar o cadastro depois não muda a conta, entregar de novo não tira outra vez, e o pós-cálculo usa esse custo.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-05 · A perda sai junto, o mínimo não · `must` `[V0]`
+
+**Dado** material com 10% de perda **Quando** a OS é entregue sem apontamento **Então** 8 m² tiram 8,8. A peça menor que o mínimo tira a área dela com a perda: o mínimo é só preço.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-06 · O medido vale mais que o previsto · `must` `[V0]`
+
+**Então** a peça apontada inteira não tira mais nada na entrega, mesmo com perda no cadastro; a apontada em parte tira o resto da área na proporção do orçamento (8 m² com 10% de perda, 3 bons e 1 perdido: saem 4 ao terminar e 5 × 1,10 = 5,5 na entrega); o perdido não conta como peça pronta nem como sobra; na chapa apontada também vale o medido, sem completar até a chapa inteira (decisão do dono pendente); e o que uma peça gastou a mais não abate da peça que ninguém apontou.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-07 · Chapa não sai de quem não deve · `must` `[T0]`
+
+**Então** nada sai com o material do cliente, com a função desligada, nem do estoque de outra empresa.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-08 · Sobra que virou retalho não sai duas vezes · `must` `[V0]`
+
+**Dado** a sobra da chapa guardada como retalho com a OS de origem já entregue **Quando** outra OS marca esse retalho **Então** a peça que cabe nele não tira material, nem ao imprimir nem ao entregar. Retalho sem OS de origem, ou cuja sobra ainda não saiu do estoque, não muda a baixa.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-09 · Impressão em andamento segura a entrega · `must` `[V0]`
+
+**Dado** um trabalho começado e não terminado na OS, com a função ligada **Quando** tento entregar **Então** a etapa é recusada, com quem e em qual máquina. Trabalho terminado depois da entrega fica registrado e não tira material de novo. Desligada, a entrega segue como antes.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-10 · Retalho que cobre parte ou tudo · `must` `[V0]`
+
+**Dado** 3 placas orçadas em 2 chapas e 1 delas saindo de retalho **Então** a entrega tira 1 chapa, que é o que as outras 2 gastam. Quando o retalho cobre a OS inteira, nada sai e o custo do material é zero no pós-cálculo e no lucro; sem essa prova, o custo continua desconhecido.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVBXA-11 · A ficha explica o material · `must` `[V0]`
+
+**Então** a peça mostra o material previsto com o motivo ("2 chapas inteiras", "com 10% de perda") e, antes da entrega, a ficha diz "Vai sair na entrega: X m²". O número é o que a entrega tira, calculado no servidor.
+Teste: `OsDaCalculadoraContratoTest` · `tests/js/cv-os-da-calculadora.test.tsx` · `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+## Material guardado para a OS (US-COMVIS-085, por empresa)
+
+### UC-CVRES-01 · Desligada, nada é guardado · `must` `[T0]`
+
+**Então** aprovar não guarda nada e nenhuma OS é segurada. A função também não vale sem a baixa do estoque ligada.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-02 · Aprovou, guardou; a falta chega a quem compra · `must` `[V0]`
+
+**Dado** 40 m² de lona **Quando** a OS A (30 m²) e depois a B (15 m²) são aprovadas **Então** o saldo segue 40, ficam 10 livres, a ficha da B diz que faltam 5 e a lista de compras pede 5. Aprovar de novo não guarda duas vezes.
+Teste: `ReservaEMetroDaBobinaContratoTest` · `tests/js/cv-material-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVRES-03 · A outra OS não usa o que está guardado · `must` `[V0]`
+
+**Então** a B não vai para a produção nem começa a imprimir enquanto a A tem material guardado na frente, e a mensagem diz quanto falta. A impressão da A consome a reserva dela, sem tirar duas vezes. Se ninguém está na frente, a falta de saldo só avisa.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-04 · Cancelar solta uma vez só · `must` `[V0]`
+
+**Quando** a A é cancelada **Então** os 30 m² voltam a ficar livres uma vez e a falta da B some. Reaberta, a A guarda de novo, atrás da B. Excluir também solta.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-05 · Passar a vez e guardar OS antiga · `must`
+
+**Então** quem reservou depois passa na frente pelo botão; a OS aprovada antes de ligar a função guarda pelo botão, e o segundo clique não repete.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-06 · A entrega consome a reserva · `must` `[V0]`
+
+**Quando** a OS é entregue sem apontamento **Então** sai do saldo e do lote o que estava guardado. Reaberta, não guarda o que já saiu.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVRES-07 · Recusa na rota; desligar solta · `must` `[T0]`
+
+**Então** quem só vê recebe 403, a OS da 99 é 404, com a função desligada a rota é 404, e desligar solta todas as reservas.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+## Metro real da bobina (US-COMVIS-086, por empresa)
+
+### UC-CVBOB-01 · Desligada, o apontamento tira na hora · `must` `[T0]`
+
+**Então** nada muda: sai o impresso e o perdido ao terminar, e a rota do metro é 404.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-02 · Duas OS juntas na bobina · `must` `[V0]`
+
+**Dado** 4 peças de 0,75 × 0,60 de duas OS, com o arranjo aceito na bobina de 1,50 **Quando** o operador confirma 1,20 m **Então** sai 1,80 m² do saldo e do lote, e cada OS fica com 0,60 m e metade do custo. A segunda confirmação, pela outra OS, é recusada, e a entrega não tira de novo.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-03 · Previsto, real e diferença · `must` `[V0]`
+
+**Dado** previsto 4 m **Quando** saem 5 m, com 0,5 perdido **Então** a ficha mostra 1 m a mais (25%), o custo real vai para a OS e o perdido entra nos números do mês pelo motivo. Perda sem motivo, perda maior que o usado e metro que não dá as peças são recusados. O mesmo envio repetido não grava de novo. Quem não vê custo não recebe o valor.
+Teste: `ReservaEMetroDaBobinaContratoTest` · `tests/js/cv-material-da-os.test.tsx`.
+
+Status: 🧪
+
+### UC-CVBOB-04 · Desfazer uma vez só · `must` `[V0]`
+
+**Então** o material volta ao mesmo lote e ao saldo uma vez. Depois da entrega não se desfaz.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-05 · Ninguém informou o metro · `must` `[V0]`
+
+**Então** a entrega tira o impresso e o perdido apontados, como sem a função. Se o metro foi informado, vale o metro.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-06 · Imprimiu só uma parte · `must` `[V0]`
+
+**Então** o previsto passa a ser o que falta, e o resto sai na próxima confirmação ou na entrega.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-07 · A sobra do rolo · `should` `[V0]`
+
+**Dado** o lote da bobina informado **Então** a ficha compara a sobra medida com a da conta. Com retalhos ligados, a sobra pode ser guardada; ela continua no saldo, e desfazer a retira da prateleira.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+### UC-CVBOB-08 · Recusa na rota; consome a reserva · `must` `[T0]`
+
+**Então** quem não aponta recebe 403, a OS da 99 é 404 e só quem muda a OS desfaz. O metro confirmado consome o que estava guardado, e desfazer guarda de novo.
+Teste: `ReservaEMetroDaBobinaContratoTest`.
+
+Status: 🧪
+
+## A OS entregue vira venda, por empresa (US-COMVIS-084)
 
 ### UC-CVFEC-01 · Venda com comissão, sinal e parcelas · `must` `[V0]`
 
@@ -697,6 +925,27 @@ Status: 🧪
 
 **Dado** o administrador do oimpresso dentro da empresa de um cliente pelo modo suporte **Quando** liga "Venda da OS entregue" **Então** a função liga só nessa empresa. Quem não é administrador, mesmo no modo suporte, é recusado com o motivo.
 Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVFEC-08 · Tudo ligado por padrão: da OS parada à venda que fecha · `must` `[V0]`
+
+**Dado** uma empresa com o pacote que nunca escolheu, sem os dois produtos da venda, e uma lona com 50 m² de saldo, comprada a 20 **Quando** as 60 funções ligam por padrão e um orçamento de 900 (8 m² de lona por 400, 2 m² de vinil por 200 e instalação de 300) vira OS **Então** ela nasce parada esperando a arte, o saldo da lona segue em 50 e a produção é recusada. Aprovada a arte e entregue, nasce uma venda só, de 900, no cliente do orçamento, com 600 no produto de material e 300 no de serviço, sem pagamento lançado; os dois produtos nascem nessa hora, sem controle de estoque; a lona sai uma vez, 8 m² ao custo de 160, e o saldo fica em 42. Pedir de novo a venda e a baixa da OS entregue devolve a mesma venda e não tira outra vez. Quem cuida do cadastro não desliga a venda da OS (403); o administrador desliga, e com a baixa e a liberação também desligadas a OS seguinte não para, não vira venda e não mexe no estoque.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVFEC-09 · A OS entregue antes de a venda ligar fica como está · `must` `[V0]`
+
+**Dado** OS entregues na véspera e na manhã do dia em que a função liga, uma delas entregue pela tela e gravada de novo depois de ligar, outras entregues depois de ligar, e uma ainda na entrega **Então** as de antes não prometem venda nem aparecem como venda que faltou nascer: a ficha segue mandando lançar a venda, e "Criar a venda" recusa com "lance a venda à mão", sem criar nada. No dia de ligar vale a hora em que a entrega foi gravada na trilha da OS; sem trilha, a última gravação da OS. As entregues depois de ligar contam, e a que ainda não foi entregue promete a venda sem aviso de venda faltando. Desligada a função, nenhuma promete.
+Teste: `OsDaCalculadoraContratoTest`.
+
+Status: 🧪
+
+### UC-CVFEC-10 · Duas primeiras vendas ao mesmo tempo criam um par de produtos só · `must` `[V0]`
+
+**Dado** a empresa com a venda da OS ligada, sem os dois produtos, e duas OS entregues, uma de 470 e outra de 240 **Quando** as duas viram venda no mesmo instante **Então** existem dois produtos, e não quatro. A venda que esperou a outra nasce normalmente ou é recusada com "Crie a venda de novo", sem deixar nada pela metade; criada de novo, cada OS tem a sua venda, uma só, e as duas somam 710.
+Teste: `PrimeiraVendaDaOsAoMesmoTempoTest`.
 
 Status: 🧪
 
@@ -883,5 +1132,48 @@ Status: 🧪
 
 **Dado** o veículo recebido e a vistoria ainda sem assinatura **Quando** olho "Começar o trabalho" **Então** a tela avisa qual veículo falta.
 Teste: `tests/js/cv-ficha-da-os.test.tsx`.
+
+Status: 🧪
+
+## Função desligada não prende a OS (US-COMVIS-027, 028 e 037)
+
+> Origem: pedido do [W] em 2026-12-30. A gráfica liga a função, usa e desliga com algo em aberto. A rota que daria baixa responde 404 com a função desligada, e a trava lia a pendência no banco: a OS ficava sem saída. Agora cada uma das três travas só vale com a função dela ligada. O registro fica, e ligar de novo traz a trava de volta. Nenhum valor nem estoque muda: só quando a OS pode mudar de etapa.
+
+### UC-CVMUD-24 · Serviço no terceiro com a função desligada não prende a OS · `must` `[T0]`
+
+**Dado** um corte a laser que ainda não voltou e a função "Serviço de terceiro" desligada depois disso **Quando** mando a OS para a entrega **Então** ela segue, e a ficha libera o botão da etapa, sem o motivo embaixo; registrar a volta responde 404 e o serviço continua como enviado. Ligada de novo, o mesmo serviço volta a segurar até a volta ser registrada. Com a função ligada nada muda, e a chave de outra empresa não conta.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-25 · Entrega em partes com a função desligada não prende a OS · `must` `[T0]`
+
+**Dado** 2 faixas, 1 entregue, e a função "Entrega em partes" desligada depois disso **Quando** marco a OS como entregue **Então** ela conclui; registrar o resto responde 404, a entrega feita continua registrada e o valor da OS não muda. Com a função ligada nada muda: falta 1 e a OS não conclui.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-26 · Peça do cliente com a função desligada não prende a OS · `must` `[T0]`
+
+**Dado** uma placa do cliente guardada na gráfica e a função "Peça do cliente" desligada depois disso **Quando** marco a OS como entregue **Então** ela conclui; devolver responde 404 e a peça continua registrada como não devolvida. Ligada de novo, a devolução ainda se registra. Com a função ligada nada muda: a OS só conclui depois da devolução.
+Teste: `MudancasDoCombinadoContratoTest`.
+
+Status: 🧪
+
+## Funções que agem sozinhas ligadas em quem tem o pacote (US-COMVIS-089)
+
+> Origem: pedido do [W] em 2026-12-30, "pode ligar as 17 também", depois de ler a recomendação de ligar uma a uma por empresa. As 17 que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente passam a nascer ligadas como as só de tela. Nada gravado é recalculado: muda o que acontece daqui em diante, e cada empresa desliga em Materiais. O que cada uma faz com números está nos casos dela (UC-CVLIB, UC-CVBXA, UC-CVRES, UC-CVBOB, UC-CVFEC, UC-CVPNL-16 e 25).
+
+### UC-CVMUD-27 · As funções que agem sozinhas nascem ligadas em quem tem o pacote, e cada empresa desliga · `must` `[T0]`
+
+**Dado** uma empresa com o pacote da Comunicação Visual **Quando** esta versão é publicada **Então** ficam ligadas nela as funções que agem sozinhas e que ela nunca escolheu, e a venda da OS passa a valer dali em diante. A que ela já tinha desligado continua desligada, a que ela ligou por conta própria continua ligada, e publicar de novo não muda nada. Empresa sem o pacote não recebe nada. O que ela desliga, liga de novo ou ajusta depois passa a ser escolha dela. Desfazer a publicação tira só o que ela ligou e ninguém mexeu depois.
+Teste: `FuncoesCommandContratoTest`.
+
+Status: 🧪
+
+### UC-CVMUD-28 · O aviso de pronto que falha não desfaz a etapa · `must`
+
+**Dado** o aviso de pronto ligado e o envio falhando (canal fora do ar, erro de quem escuta o evento) **Quando** mando a OS para a entrega **Então** a resposta é de sucesso, a etapa fica gravada com a hora em que ficou pronta, e o aviso foi tentado uma vez. A falha vai para o log.
+Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪

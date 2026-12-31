@@ -68,11 +68,11 @@ export default function VendasIndex({ periodo, tem_relatorios, so_os_meus, hoje,
       <CrmCorpo>
       <DeferredComErro data="hoje" titulo="Não foi possível carregar o que pede atenção." fallback={<Skeleton className="h-56 w-full" />}>
         <Grid fit="md" gap={4} className="items-start">
-          <Lista data-contract="vendas-tarefas" titulo="Fazer hoje" vazio="Nada para hoje. Que tal marcar o próximo passo dos negócios abertos?" itens={(hoje?.tarefas ?? []).map((t) => ({
+          <Lista data-contract="vendas-tarefas" titulo="Fazer hoje" vazio="Nada para hoje." itens={(hoje?.tarefas ?? []).map((t) => ({
             id: `t${t.id}`, href: `/crm/negocios/${t.negocio_id}`, nome: t.titulo, nota: `${t.negocio}${so_os_meus ? '' : ` · ${t.responsavel}`}`, selo: <CrmPilula tom={t.atrasada ? 'neg' : 'mute'}>{dataHora(t.vence_em).slice(0, 5)} {dataHora(t.vence_em).slice(11)}</CrmPilula>,
           }))} />
           <Lista data-contract="vendas-propostas" titulo="Propostas para dar retorno" vazio="Nenhuma proposta esperando você." itens={(hoje?.propostas ?? []).map((o) => ({ id: `o${o.id}`, href: `/crm/negocios/${o.negocio_id}`, nome: o.titulo, nota: o.motivo }))} />
-          <Lista data-contract="vendas-parados" titulo="Negócios sem próximo passo" vazio="Todo negócio aberto tem tarefa e está no prazo." itens={(hoje?.parados ?? []).map((d) => ({
+          <Lista data-contract="vendas-parados" titulo="Negócios parados ou sem tarefa" vazio="Nenhum negócio esquecido." itens={(hoje?.parados ?? []).map((d) => ({
             id: `d${d.id}`, href: `/crm/negocios/${d.id}`, nome: d.titulo, nota: `${d.etapa} · ${brl(d.valor)}. ${d.sugestao}`, selo: <CrmPilula tom={d.parado ? 'warn' : 'mute'}>{d.parado ? `parado há ${d.dias} dias` : 'sem tarefa'}</CrmPilula>,
           }))} />
         </Grid>

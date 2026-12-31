@@ -20,6 +20,9 @@ final class AtencaoDeVendas
         'negociacao' => 'Oi, {nome}! O que falta para a gente começar {titulo}?',
     ];
 
+    /** Com proposta aceita e o negócio ainda aberto, perguntar se o cliente viu a proposta soa como descuido. */
+    private const ACEITOU = 'Oi, {nome}! Que bom que a proposta deu certo. Qual é o melhor dia para a gente começar?';
+
     public function __construct(
         private readonly FunilDaEmpresa $funil,
         private readonly TarefasDoNegocio $tarefas,
@@ -55,12 +58,13 @@ final class AtencaoDeVendas
                 $l = $this->funil->negocios($businessId, $f['id'], $donos)->where('stage', $e['id'])
                     ->select(['id', 'titulo', 'contact_id', 'owner_user_id', 'valor_estimado', 'etapa_desde', 'created_at'])
                     ->selectSub(DB::table('crm_negocio_tarefas as t')->whereColumn('t.deal_id', 'crm_deals.id')->whereNull('t.feita_em')->selectRaw('COUNT(*)'), 'com_tarefa')
+                    ->selectSub(DB::table('crm_ofertas as o')->whereColumn('o.deal_id', 'crm_deals.id')->where('o.situacao', 'aceita')->selectRaw('COUNT(*)'), 'aceitas')
                     ->havingRaw('com_tarefa = 0'.($limite !== null ? ' OR COALESCE(etapa_desde, created_at) < ?' : ''), $limite !== null ? [$limite->toDateTimeString()] : [])
                     ->orderByRaw('COALESCE(etapa_desde, created_at)')->limit(100)->get();
                 foreach ($l as $d) {
                     $dias = (int) Carbon::parse($d->etapa_desde ?? $d->created_at)->diffInDays(now(), true);
                     $saida[] = ['id' => (int) $d->id, 'titulo' => (string) $d->titulo, 'etapa' => $e['rotulo'], 'dias' => $dias, 'valor' => (float) $d->valor_estimado, 'sem_tarefa' => (int) $d->com_tarefa === 0,
-                        'parado' => $e['prazo_dias'] > 0 && $dias >= $e['prazo_dias'], 'sugestao' => $this->sugerir($e['id'], $dias, (int) $d->com_tarefa === 0)];
+                        'parado' => $e['prazo_dias'] > 0 && $dias >= $e['prazo_dias'], 'sugestao' => $this->sugerir($e['id'], $dias, (int) $d->com_tarefa === 0, (int) $d->aceitas > 0)];
                 }
             }
         }
@@ -73,9 +77,9 @@ final class AtencaoDeVendas
     public function mensagem(int $businessId, object $deal): string
     {
         $propria = (array) $this->ajustes->ler($businessId, 'mensagens')['por_etapa'];
-        $nome = trim((string) DB::table('contacts')->where('business_id', $businessId)->where('id', $deal->contact_id)->value('name'));
-        $modelo = (string) (($propria[$deal->stage] ?? '') ?: (self::MENSAGENS[$deal->stage] ?? 'Oi, {nome}! Está tudo certo por aí?'));
-        $primeiro = $nome !== '' ? explode(' ', $nome)[0] : '';
+        $aceitou = in_array($deal->stage, ['proposta', 'negociacao'], true) && PropostasAceitas::do($businessId, (int) $deal->id) !== null;
+        $modelo = $aceitou ? self::ACEITOU : (string) (($propria[$deal->stage] ?? '') ?: (self::MENSAGENS[$deal->stage] ?? 'Oi, {nome}! Está tudo certo por aí?'));
+        $primeiro = ComoChamar::primeiroNome($businessId, (int) $deal->id, $deal->contact_id !== null ? (int) $deal->contact_id : null);
 
         return trim(str_replace(['Oi, {nome}!', '{nome}', '{titulo}'], [$primeiro !== '' ? "Oi, {$primeiro}!" : 'Oi!', $primeiro, (string) $deal->titulo], $modelo));
     }
@@ -104,9 +108,10 @@ final class AtencaoDeVendas
         return ['nota' => array_sum(array_column($tem, 0)), 'motivos' => array_column($tem, 1)];
     }
 
-    private function sugerir(string $etapa, int $dias, bool $semTarefa): string
+    private function sugerir(string $etapa, int $dias, bool $semTarefa, bool $aceitou): string
     {
         return match (true) {
+            $aceitou => 'Proposta aceita: combinar o começo e marcar como ganho',
             $etapa === 'lead' => 'Fazer o primeiro contato',
             $etapa === 'qualificacao' => 'Marcar a demonstração',
             $etapa === 'proposta' => $dias >= 7 ? 'Ligar e perguntar o que falta para decidir' : 'Confirmar se a proposta chegou',

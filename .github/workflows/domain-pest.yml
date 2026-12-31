@@ -123,7 +123,11 @@ on:
 
 concurrency:
   group: domain-pest-${{ github.ref }}
-  cancel-in-progress: true
+  # Só PR cancela o anterior (mesmo padrão do e2e-gate). No main, no máximo 1 rodando + 1 pendente:
+  # quem começou termina, e o pendente é trocado pelo push mais novo, que já contém os anteriores.
+  # Com `true` para todos, 89 dos 100 pushes de 29 e 30/12/2026 no main saíram `cancelled` e 10
+  # terminaram: a lane leva ~29 min e o push seguinte chegava antes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pest:

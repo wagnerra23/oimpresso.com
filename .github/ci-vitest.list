@@ -27,16 +27,20 @@ tests/js/recurring-*.test.tsx
 tests/js/superadmin-visao-geral.test.tsx
 # Comportamento React — KB, a tela /kb não diz sucesso sem gravar (UC-KBV2-10 a 12)
 tests/js/kb-index-v2-honestidade.test.tsx
+tests/js/kb-node-body-url.test.ts
 # Comportamento React — Nova compra, Sugerir pela curva
 tests/js/purchase-sugerir-curva.test.tsx
 # Comportamento React — Planilhas, Luckysheet com versão exata e SRI (auditoria Spreadsheet lote 4)
 tests/js/spreadsheet-luckysheet-sri.test.ts
 # Comportamento React — Planilhas, árvore aberta, esqueleto e menu de quem recebeu (UC-PLAN-11/12)
 tests/js/spreadsheet-index-estados.test.tsx
+tests/js/spreadsheet-editor-importar.test.tsx
+tests/js/spreadsheet-editor-conflito.test.tsx
 # Comportamento React — Vestuário, valor digitado na remarcação
 tests/js/vestuario-remarcacao-valor.test.tsx
 # Comportamento React — Restaurante, preço do modificador na gaveta sem arredondar (UC-MODIF-06)
 tests/js/restaurante-modificador-preco.test.ts
+tests/js/restaurante-modificador-insumo.test.tsx
 # Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
 tests/js/sells-adiantamento-sugerido.test.ts
 # Comportamento React — Vendas, prazo de recebimento por extenso na lista
@@ -108,8 +112,17 @@ tests/js/nfe-tributacao-template-confirmacao.test.tsx
 tests/js/nfe-tributacao-regra-regime.test.tsx
 # Usabilidade — coletor de uso real, fila e contagens sem dado pessoal (vitest)
 tests/js/usabilidade-coletor.test.ts
+# Comportamento React — Financeiro, casos que estavam sem prova (UC-ADVD-02, UC-DRE-02, UC-EXT-02, UC-EXT-03)
+tests/js/financeiro-casos-de-uso-sem-prova.test.tsx
+tests/js/financeiro-cancelar-com-pagamento.test.tsx
+tests/js/financeiro-rotinas.test.tsx
+tests/js/financeiro-unificado-usabilidade.test.tsx
 # Comportamento React — Financeiro, "hoje" é o dia de Brasília também depois das 21h (UC-FUNI-20 · UC-COB-20)
 tests/js/financeiro-hoje-no-fuso-do-brasil.test.tsx
+tests/js/financeiro-nomes-da-lista.test.tsx
+# Comportamento React — Financeiro, editar a conta mantém o link para a venda (UC-FUNI-38)
+tests/js/financeiro-editar-mantem-a-origem.test.tsx
+tests/js/financeiro-salvar-sem-mexer.test.tsx
 # Comportamento React — lista de vendas, Excluir avisa a recusa do servidor (UC-SIDX-08)
 tests/js/sells-index-excluir-recusa.test.tsx
 # Comportamento React — lista de vendas, ícone de imprimir da linha imprime o recibo (UC-SIDX-09)
@@ -168,6 +181,7 @@ tests/js/cliente-operacoes-subabas-prototipo.test.tsx
 # Comportamento React — notificações, total da Nova despesa, formulário e lista de produtos, portais no .cockpit, totais da consulta de vendas
 tests/js/notificacoes-selecao.test.tsx
 tests/js/notificacoes-editor.test.tsx
+tests/js/despesas-clique-repetido.test.tsx
 tests/js/despesas-total-envio.test.ts
 tests/js/transaction-payment-edit.test.tsx
 tests/js/produto-formulario.test.tsx
@@ -223,6 +237,7 @@ tests/js/produto-politica-preco.test.tsx
 tests/js/produto-campos-personalizados.test.tsx
 tests/js/produto-subcampos.test.tsx
 tests/js/produto-bipar-cadastro-rapido.test.tsx
+tests/js/produto-ean.test.tsx
 tests/js/produto-sku-duplicado.test.tsx
 tests/js/produto-duplicar-sku.test.tsx
 tests/js/produto-duplicar-preco.test.tsx
@@ -235,6 +250,10 @@ tests/js/nfe-naturezas-lista.test.tsx
 tests/js/produto-preco-limites.test.ts
 # Comportamento React — Essentials, "hoje" é o dia de Brasília também depois das 21h
 tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx
+# Comportamento React — Essentials, tamanho do documento, polling de mensagens e onda F (auditoria 2026-12-22, D19)
+tests/js/essentials-documents-tamanho.test.tsx
+tests/js/essentials-messages-polling-visibilidade.test.tsx
+tests/js/essentials-onda-f-usabilidade.test.tsx
 # Comportamento React — Ponto, aprovações, redação de CPF/PIS, escalas, celular, sub-abas e onda F
 tests/js/ponto-aprovacoes-forma.test.tsx
 tests/js/ponto-aprovacoes-lote-dialogo.test.tsx
@@ -279,16 +298,52 @@ tests/js/repair-jobsheet-lista.test.tsx
 tests/js/repair-jobsheet-show-ux.test.tsx
 tests/js/repair-show-timeline.test.tsx
 tests/js/repair-device-models-filtro.test.tsx
+# Repair — teclado da Produção, abas do Editar OS e linha vazia das peças
+tests/js/repair-producao-teclado.test.tsx
+tests/js/repair-jobsheet-edit-abas.test.tsx
+tests/js/repair-jobsheet-addparts-linha-vazia.test.tsx
 # Comportamento React — Jurídico e Direitos, "hoje" é o dia de Brasília também depois das 21h
 tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx
 # Comportamento React — Vendas e implantação do CRM, telas com o que o servidor manda (US-CRM-099 a 113)
 tests/js/crm-vendas-telas.test.tsx
 # Comportamento React — Atendimento completo, função desligada não aparece e o que falhou não se perde (US-WA-335)
 tests/js/caixa-unificada-atendimento-completo.test.tsx
+# Comportamento React — Caixa Unificada, cabeçalho só com ação da tela e aba Filas abrindo a gaveta (UC-CXU-96, UC-CXU-97)
+tests/js/caixa-unificada-cabecalho-acoes.test.tsx
 # Comportamento React — telas de Gestão e ponto batido sem internet (UC-COMI-02, UC-REPP-25)
 tests/gestao-telas.test.tsx
 tests/ponto-offline.test.tsx
 
 # Venda que nasceu de uma OS — valores à parte e o link da OS (UC-VSHOW-32)
 tests/js/sells-venda-da-oficina.test.tsx
+tests/js/sells-tela-da-venda.test.tsx
+tests/js/sells-papel-da-venda.test.tsx
 tests/js/seguranca-tabelas.test.tsx
+
+# Loja de roupa: regras da loja e venda sem internet (UC-VLOJ-*, UC-V2OFF-*)
+tests/js/loja-*.test.ts*
+tests/js/venda-abre-sem-internet.test.ts
+tests/js/venda-sem-internet.test.tsx
+# Orçamento da tela antiga reaberto na venda nova — embalagem, despesa, imposto e arredondamento ficam (UC-V457)
+tests/js/sells-v3-valores-gravados.test.tsx
+# Histórico da venda — o tempo relativo conta pela hora da empresa (UC-VSHOW-38)
+tests/js/sells-historico-relogio.test.tsx
+# Comportamento React — Connector, painel da API: exclusão recusada, trocar credencial, webhooks e documentação (UC-CONN-29, 31, 35 a 38, 51, 60)
+tests/js/connector-*.test.tsx
+# Etiqueta do preparo e relatório com período (UC-SUPRI-162 e 166)
+tests/js/etiqueta-do-preparo.test.tsx
+tests/js/suprimentos-periodo.test.tsx
+tests/js/cobranca-cancelar.test.tsx
+tests/js/cobranca-no-banco.test.tsx
+tests/js/cliente-pagamentos-abrir.test.tsx
+tests/js/custo-escondido.test.tsx
+tests/js/purchase-editar-sem-perda.test.tsx
+# Comportamento React — Balcão de peças na venda: similar, carro, casco e venda perdida (UC-SUPRI-100 a 106)
+tests/js/balcao-de-pecas.test.tsx
+# Editar venda: a recusa mantém o digitado e o número travado mostra o motivo (UC-SEDIT-46, 49 e 51)
+tests/js/sells-edit-recusa-mantem-o-digitado.test.tsx
+tests/js/sells-edit-descartar-rascunho.test.tsx
+tests/js/sells-edit-divida-total.test.tsx
+tests/js/sells-edit-serie-travada.test.tsx
+# Comportamento React — Venda V3, campos em que a busca de produto procura (UC-V459)
+tests/js/campos-da-busca.test.tsx

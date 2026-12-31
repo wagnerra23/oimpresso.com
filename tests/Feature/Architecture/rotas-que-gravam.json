@@ -1,0 +1,1370 @@
+{
+    "DELETE brands/{brand}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-07 · marca em uso não sai; marca livre sai"
+    },
+    "DELETE estoque/contagens/{contagem}/itens/{variacao}": {
+        "arquivo": "tests/Feature/Estoque/ContagemPelaRegraTest.php",
+        "teste": "it UC-SUPRI-52 · diferença acima do limite só fecha depois de contar o item de novo, e a recusa não diz o saldo"
+    },
+    "DELETE expense-categories/{expense_category}": {
+        "arquivo": "tests/Feature/Expense/CategoriasDespesaContratoTest.php",
+        "teste": "it UC-CATD-04 · excluir leva as minhas subcategorias junto e não alcança outro negócio"
+    },
+    "DELETE expenses/{expense}": {
+        "arquivo": "tests/Feature/Expense/DespesasIndexContratoTest.php",
+        "teste": "it UC-DESPES-05 · excluir pela tela apaga a minha despesa e não alcança a de outro negócio"
+    },
+    "DELETE financeiro/configuracoes/contador/{accessId}": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/Advisor/AdvisorRotasContratoTest.php",
+        "teste": "it UC-CTD-03 · revogar grava a data e o acesso de outra empresa devolve 404"
+    },
+    "DELETE financeiro/unificado/{id}/conferir": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/UnificadoControllerTest.php",
+        "teste": "it Unconferir: DELETE /unificado/{id}/conferir limpa user + timestamp"
+    },
+    "DELETE manufacturing/production/{production}": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-74 · com a conferência de filial ligada, ninguém exclui ajuste nem ordem de outra filial"
+    },
+    "DELETE nfe-brasil/tributacao/regras/{id}": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/TributacaoAuditLogContratoTest.php",
+        "teste": "it UC-NFRF-13 · criar, editar e apagar regra gravam activity com autor e business_id"
+    },
+    "DELETE oficina-auto/ordens-servico/{order}": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/EscritaEntreEmpresasContratoTest.php",
+        "teste": "it controle: apagar a OS da própria empresa remove"
+    },
+    "DELETE oficina-auto/ordens-servico/{order}/items/{item}": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-17 · item incluído depois do sim do cliente pede outro sim, e nada é enviado sozinho"
+    },
+    "DELETE payments/{payment}": {
+        "arquivo": "tests/Feature/Sells/TurnoDoCaixaTest.php",
+        "teste": "it UC-SCAIXA-20 [V0] pagamento trocado ou removido acerta o turno, e o turno fechado não muda"
+    },
+    "DELETE pos/{po}": {
+        "arquivo": "tests/Feature/Sells/QaVendasCasosTest.php",
+        "teste": "it UC-VEXC-04 · venda com boleto ou Pix em aberto não se exclui; cobrança cancelada libera"
+    },
+    "DELETE products/{product}": {
+        "arquivo": "tests/Feature/Produto/ProdutoExcluirRestaurarTest.php",
+        "teste": "it UC-PIDX-45 · excluir guarda tudo: some da lista, aparece em Excluídos, com estoque e variações"
+    },
+    "DELETE purchase-order/{purchase_order}": {
+        "arquivo": "tests/Feature/Estoque/RegrasDeSuprimentosTest.php",
+        "teste": "it UC-EST-44 · pedido que já recebeu só não exclui na empresa que ligou a regra with dataset \"desligada, como nasce\""
+    },
+    "DELETE purchases/{purchase}": {
+        "arquivo": "tests/Feature/Estoque/DuasPessoasNoMesmoDocumentoTest.php",
+        "teste": "it UC-EST-71 · o comando conta, só lendo, onde o estoque pode ter andado em dobro"
+    },
+    "DELETE recurring-billing/planos/{id}": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php",
+        "teste": "it plano · a 99 não edita nem apaga plano da 98; a 98 edita e apaga o mesmo"
+    },
+    "DELETE recurring-billing/{subscriptionId}/notes/{noteId}": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php",
+        "teste": "it notas · a 99 não apaga nem fixa nota da 98; a 98 fixa e apaga a mesma nota"
+    },
+    "DELETE sell-return/{sell_return}": {
+        "arquivo": "tests/Feature/Estoque/DevolucaoContratoTest.php",
+        "teste": "it CU-DEV-05 · excluir a devolução devolve o estoque ao estado anterior"
+    },
+    "DELETE sells/{sell}": {
+        "arquivo": "tests/Feature/Sells/SellsQuotationsContratoTest.php",
+        "teste": "it UC-QUO-13 [T0] quotation.delete exclui a cotação da própria empresa — com só view_own, só a própria; rascunho comum e venda ficam"
+    },
+    "DELETE settings/payment-gateways/{credentialId}": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/Settings/PaymentGatewaysPermissaoContratoTest.php",
+        "teste": "it UC-PGSET-08 [T0] destroy sem a permissão devolve 403 e a credencial fica; com ela é apagada"
+    },
+    "DELETE stock-adjustments/{stock_adjustment}": {
+        "arquivo": "tests/Feature/Estoque/QaEstoqueCasosTest.php",
+        "teste": "it UC-EST-23 · o ajuste de vários produtos liga cada linha uma vez ao seu lote, e excluir desfaz tudo"
+    },
+    "DELETE stock-transfers/{stock_transfer}": {
+        "arquivo": "tests/Feature/Estoque/QaEstoqueCasosTest.php",
+        "teste": "it UC-EST-27 · excluir a transferência que saiu de dois lotes devolve os dois"
+    },
+    "DELETE taxonomies/{taxonomy}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-11 · categoria com subcategoria não sai; depois de esvaziada, sai"
+    },
+    "DELETE units/{unit}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-06 · unidade livre sai"
+    },
+    "DELETE variation-templates/{variation_template}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-15 · variação em uso não sai; variação livre sai"
+    },
+    "DELETE warranties/{warranty}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-25 · excluir garantia: sai se nada usa, recusa em uso e não alcança a do vizinho"
+    },
+    "PATCH api/app/financeiro/lancamentos/{id}": {
+        "arquivo": "tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php",
+        "teste": "it pagar uma parte leva a aprovação para o restante; restante com outro valor volta a esperar, e juntar de volta também"
+    },
+    "PATCH financeiro/assinaturas/{assinatura}": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/AssinaturaPermissaoPatchContratoTest.php",
+        "teste": "it UC-ASS-05 · salvar não cria fatura e o log não carrega o valor"
+    },
+    "PATCH financeiro/plano-contas/{id}/classe-custo": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/CusteioRkwContratoTest.php",
+        "teste": "it UC-PCCH-08 classificar a conta como fixa entra no custeio; outra empresa, outro tipo e sem permissão não gravam"
+    },
+    "PATCH oficina-auto/ordens-servico/{order}/ficha": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php",
+        "teste": "it G11, G12 e G19 · plano por km, dias e horímetro, com a lista dos vencidos"
+    },
+    "PATCH oficina-auto/ordens-servico/{order}/items/{item}/ficha": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php",
+        "teste": "it M28 · índice de retorno por mecânico"
+    },
+    "PATCH products/{id}/armazenagem": {
+        "arquivo": "tests/Feature/Produto/ProdutoArmazenagemPermissaoTest.php",
+        "teste": "it UC-PEDIT-22 · só com product.armazenagem grava os locais e ignora nome, imposto e qualquer outro campo"
+    },
+    "POST account/deposit": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/RecorrenciaContaEMesContratoTest.php",
+        "teste": "it US-FIN-095 · transferência e depósito só mexem em conta da própria empresa"
+    },
+    "POST account/fund-transfer": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/RecorrenciaContaEMesContratoTest.php",
+        "teste": "it US-FIN-095 · transferência e depósito só mexem em conta da própria empresa"
+    },
+    "POST api/app/agendamentos": {
+        "arquivo": "tests/Feature/Sells/AppOficinaAgendaApiContratoTest.php",
+        "teste": "it agenda veículo + cliente + dia e hora + observação; devolve o item e lista em ordem de início"
+    },
+    "POST api/app/agendamentos/{id}/cancelar": {
+        "arquivo": "tests/Feature/Sells/AppOficinaAgendaApiContratoTest.php",
+        "teste": "it cancela com motivo; cancelar de novo é 422 estado_invalido"
+    },
+    "POST api/app/financeiro/lancamentos": {
+        "arquivo": "tests/Feature/Sells/AppFinanceiroPerfisContratoTest.php",
+        "teste": "it criar: só no lado que a pessoa pode; plano de contas da outra empresa não serve"
+    },
+    "POST api/app/financeiro/lancamentos/{id}/anexos": {
+        "arquivo": "tests/Feature/Sells/AppFinanceiroPerfisContratoTest.php",
+        "teste": "it comprovante: o endereço assinado de uma empresa não abre o arquivo com a empresa trocada, nem sem assinatura"
+    },
+    "POST api/app/financeiro/lancamentos/{id}/baixar": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/BaixaManualMarcaFaturaPagaContratoTest.php",
+        "teste": "it UC-RB066-03 · estorno da baixa reabre a fatura (aberta, sem data de pagamento) e não solta outro InvoicePaid"
+    },
+    "POST api/app/financeiro/lancamentos/{id}/estornar": {
+        "arquivo": "tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php",
+        "teste": "it pagar uma parte leva a aprovação para o restante; restante com outro valor volta a esperar, e juntar de volta também"
+    },
+    "POST api/app/financeiro/lancamentos/{id}/excluir": {
+        "arquivo": "tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php",
+        "teste": "it excluir e reativar: sai e volta das somas; motivo no detalhe; liquidado e lançamento de venda não se excluem"
+    },
+    "POST api/app/financeiro/lancamentos/{id}/pedir-aprovacao": {
+        "arquivo": "tests/Feature/Sells/AppFinanceiroPerfisContratoTest.php",
+        "teste": "it ações do lançamento: cada perfil só faz o que pode, e a outra empresa recebe 404 sem mudar nada with ('pagar')"
+    },
+    "POST api/app/financeiro/lancamentos/{id}/reativar": {
+        "arquivo": "tests/Feature/Sells/AppFinanceiroLancamentoAcoesApiContratoTest.php",
+        "teste": "it excluir e reativar: sai e volta das somas; motivo no detalhe; liquidado e lançamento de venda não se excluem"
+    },
+    "POST api/app/financeiro/recorrencias/{id}/interromper": {
+        "arquivo": "tests/Feature/Sells/AppFinanceiroRecorrenciasApiContratoTest.php",
+        "teste": "it interromper conta fixa: marca recur_stopped_on, não toca na despesa nem nas filhas; exige expense.edit; alheia 404"
+    },
+    "POST api/app/orcamentos": {
+        "arquivo": "tests/Feature/Sells/AppOrcamentoRapidoContratoTest.php",
+        "teste": "it UC-APPOR-06 · dois itens: 234,00 + (0,50 × 0,50 × 4 = 1,00 m² × 65,00 = 65,00) = 299,00"
+    },
+    "POST api/app/os": {
+        "arquivo": "tests/Feature/Sells/AppOficinaAgendaApiContratoTest.php",
+        "teste": "it Abrir OS recusa agendamento de outro veículo ou cancelado, sem criar OS"
+    },
+    "POST api/app/pagamentos/{id}/cancelar": {
+        "arquivo": "tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest.php",
+        "teste": "it UC-COB-15 com permissão e motivo: cancela no banco com o motivo e registra quem cancelou"
+    },
+    "POST api/app/vendas": {
+        "arquivo": "tests/Feature/Sells/AppVendaRapidaCriarApiContratoTest.php",
+        "teste": "it UC-APPVR-14 · sem estoque e o business não vende sem estoque: 422 na quantidade e nada gravado; vendendo sem estoque, grava e o saldo fica negativo (controle)"
+    },
+    "POST api/fiscal/vendas/{venda}/nota": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/OutroSistemaTest.php",
+        "teste": "it UC-FNFE-135 · pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma"
+    },
+    "POST api/products/{id}/bom": {
+        "arquivo": "tests/Feature/Produto/ProdutoBomContratoTest.php",
+        "teste": "it UC-PBOM-03 · o BOM gravado pela API é o que o resolver baixa, com a quantidade multiplicada"
+    },
+    "POST asset/vida/conferir": {
+        "arquivo": "tests/Feature/Estoque/VidaDoBemTest.php",
+        "teste": "it UC-VIDA-04 · a etiqueta lida confere o bem, avisa se está na filial errada e mostra quem falta"
+    },
+    "POST asset/vida/{bem}/baixar": {
+        "arquivo": "tests/Feature/Estoque/VidaDoBemTest.php",
+        "teste": "it UC-VIDA-01 · baixar 3 tira 3 e mostra o resultado sobre o residual; desfazer devolve, uma vez"
+    },
+    "POST asset/vida/{bem}/eventos/{evento}/desfazer": {
+        "arquivo": "tests/Feature/Estoque/VidaDoBemTest.php",
+        "teste": "it UC-VIDA-01 · baixar 3 tira 3 e mostra o resultado sobre o residual; desfazer devolve, uma vez"
+    },
+    "POST asset/vida/{bem}/manutencao": {
+        "arquivo": "tests/Feature/Estoque/VidaDoBemTest.php",
+        "teste": "it UC-VIDA-03 · o plano vence por dias ou por uso, e a manutenção feita marca a próxima e soma o custo"
+    },
+    "POST asset/vida/{bem}/planos": {
+        "arquivo": "tests/Feature/Estoque/VidaDoBemTest.php",
+        "teste": "it UC-VIDA-03 · o plano vence por dias ou por uso, e a manutenção feita marca a próxima e soma o custo"
+    },
+    "POST asset/vida/{bem}/planos/{plano}/encerrar": {
+        "arquivo": "tests/Feature/Estoque/VidaDoBemTest.php",
+        "teste": "it UC-VIDA-03 · o plano vence por dias ou por uso, e a manutenção feita marca a próxima e soma o custo"
+    },
+    "POST asset/vida/{bem}/planos/{plano}/uso": {
+        "arquivo": "tests/Feature/Estoque/VidaDoBemTest.php",
+        "teste": "it UC-VIDA-03 · o plano vence por dias ou por uso, e a manutenção feita marca a próxima e soma o custo"
+    },
+    "POST asset/vida/{bem}/transferir": {
+        "arquivo": "tests/Feature/Estoque/VidaDoBemTest.php",
+        "teste": "it UC-VIDA-02 · mudar de filial guarda de onde e para onde"
+    },
+    "POST attach-medias-to-model": {
+        "arquivo": "tests/Feature/Sells/SellsShipmentsContratoTest.php",
+        "teste": "it UC-REM-12 anexar pela rota de sempre põe o arquivo na remessa, e na de outra empresa não [T0]"
+    },
+    "POST brands": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-19 · drawer de marca cria e edita no meu negócio; marca do vizinho não muda [T0]"
+    },
+    "POST business/update": {
+        "arquivo": "tests/Feature/Sells/AppAjustesEmpresaContratoTest.php",
+        "teste": "it UC-APPAJ-04: salvar as configurações desliga ajuste de padrão ligado e não apaga a chave que a aba não edita"
+    },
+    "POST cash-register": {
+        "arquivo": "tests/Feature/Sells/JornadaLojaDeRoupaTest.php",
+        "teste": "it UC-SCAIXA-24 · o dia da loja fecha: dinheiro, cartão, vale da troca e fiado somam o que foi vendido"
+    },
+    "POST cash-register/close-register": {
+        "arquivo": "tests/Feature/Sells/TurnoDoCaixaTest.php",
+        "teste": "it UC-SCAIXA-20 [V0] pagamento trocado ou removido acerta o turno, e o turno fechado não muda"
+    },
+    "POST compras/cotacoes": {
+        "arquivo": "tests/Feature/Estoque/CotacaoEConferenciaTest.php",
+        "teste": "it UC-SUPRI-09 · o fornecedor responde pelo link, sem login, e só vê o que é dele"
+    },
+    "POST compras/cotacoes/{cotacao}/fechar": {
+        "arquivo": "tests/Feature/Estoque/CotacaoEConferenciaTest.php",
+        "teste": "it UC-COTA-01 · compara preço, prazo e frete, e fechar gera um pedido por fornecedor com o frete dele"
+    },
+    "POST compras/cotacoes/{cotacao}/link": {
+        "arquivo": "tests/Feature/Estoque/CotacaoEConferenciaTest.php",
+        "teste": "it UC-SUPRI-09 · o fornecedor responde pelo link, sem login, e só vê o que é dele"
+    },
+    "POST compras/cotacoes/{cotacao}/responder": {
+        "arquivo": "tests/Feature/Estoque/CotacaoEConferenciaTest.php",
+        "teste": "it UC-SUPRI-09 · o fornecedor responde pelo link, sem login, e só vê o que é dele"
+    },
+    "POST compras/install": {
+        "arquivo": "Modules/Compras/Tests/Feature/ComprasInstallGravaVersaoTest.php",
+        "teste": "it atualizar mantém uma chave só, e desinstalar a remove"
+    },
+    "POST compras/notas": {
+        "arquivo": "tests/Feature/Estoque/CompraPelaNotaTest.php",
+        "teste": "it UC-EST-58 · fornecedor e produto que não existem nascem da nota, já ligados, sem duplicar"
+    },
+    "POST compras/notas/{nota}/fornecedor": {
+        "arquivo": "tests/Feature/Estoque/CompraPelaNotaTest.php",
+        "teste": "it UC-EST-58 · fornecedor e produto que não existem nascem da nota, já ligados, sem duplicar"
+    },
+    "POST compras/notas/{nota}/ligar": {
+        "arquivo": "tests/Feature/Estoque/CompraPelaNotaTest.php",
+        "teste": "it UC-SUPRI-43 · cada parcela da nota vira uma conta a pagar com o vencimento dela, e o pagamento abate na ordem"
+    },
+    "POST compras/notas/{nota}/produto": {
+        "arquivo": "tests/Feature/Estoque/CompraPelaNotaTest.php",
+        "teste": "it UC-EST-58 · fornecedor e produto que não existem nascem da nota, já ligados, sem duplicar"
+    },
+    "POST compras/propostas-preco/{id}/aprovar": {
+        "arquivo": "Modules/Compras/Tests/Feature/PropostasDePrecoContratoTest.php",
+        "teste": "it UC-PURSHW-09 · US-COM-028 · rota exige product.update e não alcança proposta de outra empresa"
+    },
+    "POST compras/{compra}/conferencia": {
+        "arquivo": "tests/Feature/Estoque/CotacaoEConferenciaTest.php",
+        "teste": "it UC-CONF-02 · na conferência cega a quantidade da compra não sai do servidor até conferir"
+    },
+    "POST comunicacao-visual/api/acabamentos": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST comunicacao-visual/api/instalacoes/{id}/assinatura": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST comunicacao-visual/api/instalacoes/{id}/concluir": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST comunicacao-visual/api/instalacoes/{id}/fotos": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST comunicacao-visual/api/materiais": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST comunicacao-visual/api/materiais/catalogo-pronto": {
+        "arquivo": "tests/Feature/Sells/OrcamentoPorM2JornadaTest.php",
+        "teste": "it UC-V448 · do catálogo pronto ao PDF do cliente sem reabrir: salvo, o orçamento fica na tela com o link e o texto"
+    },
+    "POST comunicacao-visual/api/orcamentos": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST comunicacao-visual/api/orcamentos/{id}/link": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST comunicacao-visual/api/os/{os}/etapa": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST comunicacao-visual/api/os/{os}/instalacao": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-02 · da arte à instalação: um clique por etapa, agenda sem horário repetido e só fecha com foto e assinatura"
+    },
+    "POST contacts": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST discount": {
+        "arquivo": "tests/Feature/Sells/DescontosContratoTest.php",
+        "teste": "it UC-DSC-05 nome vazio segue sem gravar nada, igual a antes (o FormRequest não mudou o que é aceito)"
+    },
+    "POST discount/mass-deactivate": {
+        "arquivo": "tests/Feature/Sells/DescontosContratoTest.php",
+        "teste": "it UC-DSC-03 desativar em massa e reativar mudam só a situação"
+    },
+    "POST estoque/contagens": {
+        "arquivo": "tests/Feature/Estoque/ContagemPelaRegraTest.php",
+        "teste": "it UC-SUPRI-52 · diferença acima do limite só fecha depois de contar o item de novo, e a recusa não diz o saldo"
+    },
+    "POST estoque/contagens/{contagem}/aprovar": {
+        "arquivo": "tests/Feature/Estoque/ContagemPelaRegraTest.php",
+        "teste": "it UC-SUPRI-53 · quem abriu não aprova quando a empresa pede outra pessoa, nem sendo administrador"
+    },
+    "POST estoque/contagens/{contagem}/fechar": {
+        "arquivo": "tests/Feature/Estoque/ContagemPelaRegraTest.php",
+        "teste": "it UC-SUPRI-52 · diferença acima do limite só fecha depois de contar o item de novo, e a recusa não diz o saldo"
+    },
+    "POST estoque/contagens/{contagem}/leituras": {
+        "arquivo": "tests/Feature/Estoque/ContagemPelaRegraTest.php",
+        "teste": "it UC-SUPRI-52 · diferença acima do limite só fecha depois de contar o item de novo, e a recusa não diz o saldo"
+    },
+    "POST expense-categories": {
+        "arquivo": "tests/Feature/Expense/CategoriasDespesaContratoTest.php",
+        "teste": "it UC-CATD-02 · criar grava no negócio da sessão; como subcategoria, grava o pai"
+    },
+    "POST expenses": {
+        "arquivo": "tests/Feature/Expense/DespesasIndexContratoTest.php",
+        "teste": "it UC-DESPES-06 · nova despesa: o total que a tela manda grava 1234.56, e as duas listas leem 1234.56"
+    },
+    "POST financeiro/caixa/{id}/lancar": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/CaixaLancarRetroativoContratoTest.php",
+        "teste": "it UC-FCX-06 · dois POSTs geram um título só, com o valor do caixa"
+    },
+    "POST financeiro/caixa/{turno}/aprovar": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php",
+        "teste": "it US-FIN-099 · UC-FCX-09 · UC-SCAIXA-22 · o fechamento guarda a sobra e a falta por forma, e outra pessoa confere"
+    },
+    "POST financeiro/caixa/{turno}/movimentos": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php",
+        "teste": "it US-FIN-099 · UC-SCAIXA-21 · sangria e suprimento mudam o esperado do caixa em todas as telas"
+    },
+    "POST financeiro/cobranca/sem-destino/{id}/baixar-em-titulo": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/CobrancaPagaNaContaCertaContratoTest.php",
+        "teste": "it US-FIN-097 · dinheiro sem destino aplicado na conta de uma venda atualiza a venda with dataset \"quita\""
+    },
+    "POST financeiro/cobranca/sem-destino/{id}/devolver": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/CobrancaPagaNaContaCertaContratoTest.php",
+        "teste": "it US-FIN-097 · boleto do sistema antigo pago inteiro numa conta já recebida em parte: a sobra é do cliente, não juros"
+    },
+    "POST financeiro/cobranca/sem-destino/{id}/devolvido-pelo-banco": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/DinheiroQueNaoSePerdeContratoTest.php",
+        "teste": "it US-FIN-103 · UC-COB-23 · o banco devolve um pagamento já baixado: uma pendência, e quem decide registra a saída e cobra de novo"
+    },
+    "POST financeiro/cobranca/{id}/cancelar-no-banco": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php",
+        "teste": "it UC-COB-34 com permissão e motivo: cancela no banco, a conta segue aberta e fica registrado quem cancelou"
+    },
+    "POST financeiro/cobranca/{id}/consultar-no-banco": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php",
+        "teste": "it UC-COB-33 em aberto não muda nada; cancelado no banco fica cancelado aqui e a conta segue aberta"
+    },
+    "POST financeiro/cobranca/{id}/enviar": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest.php",
+        "teste": "it trava ligada · a cobrança emitida não vai por e-mail, fica registrada e não sai depois; a 2ª via pedida na tela sai"
+    },
+    "POST financeiro/conciliacao/aplicar-regras": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php",
+        "teste": "it US-FIN-099 · a baixa automática só age quando não há dúvida"
+    },
+    "POST financeiro/conciliacao/upload": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ConciliacaoExtratoFielContratoTest.php",
+        "teste": "it US-FIN-098 · valor com vírgula entra inteiro"
+    },
+    "POST financeiro/conciliacao/{lineId}/lancar": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php",
+        "teste": "it US-FIN-099 · UC-FCC-26 · tarifa do banco lançada pela linha nasce paga; desfazer cancela o lançamento"
+    },
+    "POST financeiro/conciliacao/{lineId}/match": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ConciliacaoExtratoFielContratoTest.php",
+        "teste": "it US-FIN-098 · reabrir devolve a linha, deixa registro de quem fez e não mexe no título"
+    },
+    "POST financeiro/conciliacao/{lineId}/reabrir": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ConciliacaoExtratoFielContratoTest.php",
+        "teste": "it US-FIN-098 · reabrir devolve a linha, deixa registro de quem fez e não mexe no título"
+    },
+    "POST financeiro/configuracoes/contador/grant": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ContadorConviteEEmailContratoTest.php",
+        "teste": "it US-FIN-098 · e-mail já usado em outro CNPJ avisa no campo e não cria nada"
+    },
+    "POST financeiro/contas-bancarias": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-03 · da OS entregue ao dinheiro, à mão: a venda não nasce sozinha, a lançada vira título e a baixa pede uma conta cadastrada"
+    },
+    "POST financeiro/contas-bancarias/{accountId}": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-03 · da OS entregue ao dinheiro, à mão: a venda não nasce sozinha, a lançada vira título e a baixa pede uma conta cadastrada"
+    },
+    "POST financeiro/impostos/lancar": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/RecebidoSemEstornoGuiaDasContratoTest.php",
+        "teste": "it US-FIN-098 · lançar o DAS duas vezes deixa uma guia; cancelada, pode lançar de novo"
+    },
+    "POST financeiro/rb-invoices/{invoice}/boleto": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/QaBoletosCasosTest.php",
+        "teste": "it UC-RBFAT-32 · mensalidade com boleto: gerar pelo Financeiro devolve o mesmo, pelo líquido de quem retém"
+    },
+    "POST financeiro/rb-invoices/{invoice}/cancelar": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php",
+        "teste": "it cancelar fatura · a 99 não cancela fatura da 98; a 98 cancela a mesma"
+    },
+    "POST financeiro/rotinas/{rotina}": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/RotinasDeIntegracaoContratoTest.php",
+        "teste": "it US-FIN-102 · banco de reserva: assume quando o da vez recusa, e não assume quando ele não responde"
+    },
+    "POST financeiro/unificado": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-03 · da OS entregue ao dinheiro, à mão: a venda não nasce sozinha, a lançada vira título e a baixa pede uma conta cadastrada"
+    },
+    "POST financeiro/unificado/agrupamentos/{id}/desfazer": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/AgrupamentoEParcelasNaOrigemContratoTest.php",
+        "teste": "it US-FIN-096 · desfazer o agrupamento devolve as vendas a receber"
+    },
+    "POST financeiro/unificado/bulk": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/AgrupamentoEParcelasNaOrigemContratoTest.php",
+        "teste": "it US-FIN-096 · desfazer o agrupamento devolve as vendas a receber"
+    },
+    "POST financeiro/unificado/ocr-boleto": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/BoletoLidoConfereComALinhaContratoTest.php",
+        "teste": "it US-FIN-098 · a IA errou o valor e o vencimento: a tela recebe os da linha digitável"
+    },
+    "POST financeiro/unificado/{id}/baixar": {
+        "arquivo": "tests/Feature/Sells/JornadaGraficaComunicacaoVisualTest.php",
+        "teste": "it UC-CVJOR-03 · da OS entregue ao dinheiro, à mão: a venda não nasce sozinha, a lançada vira título e a baixa pede uma conta cadastrada"
+    },
+    "POST financeiro/unificado/{id}/conferir": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/UnificadoRiscosQaContratoTest.php",
+        "teste": "it UC-FUNI-27 · quem só vê contas a receber não altera título a pagar with dataset \"conferir\""
+    },
+    "POST financeiro/unificado/{id}/estornar": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ReprovadosDaSextaAvaliacaoContratoTest.php",
+        "teste": "it US-FIN-108 · G06 · medir 600, pagar 500, excluir o resto e desfazer os 500: o contrato de 1.000 continua em 1.000"
+    },
+    "POST financeiro/unificado/{id}/perda": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php",
+        "teste": "it US-FIN-099 · UC-FUNI-33 · dívida perdida sai do que há a receber sem virar dinheiro recebido"
+    },
+    "POST financeiro/unificado/{id}/solicitar-aprovacao": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ReprovadosDoAvaliadorContratoTest.php",
+        "teste": "it US-FIN-106 · G02 · alçada: quem pediu a aprovação não aprova, nem quem trocou o favorecido depois"
+    },
+    "POST financeiro/unificado/{tituloId}/boleto": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/FuncoesDoFinanceiroContratoTest.php",
+        "teste": "it US-FIN-099 · segunda via de conta vencida sai com multa e juros, e o pagamento quita a conta"
+    },
+    "POST financeiro/unificado/{tituloId}/link-pagamento": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/LinkPagamentoTituloContratoTest.php",
+        "teste": "it UC-FINPAG-03 · uma empresa não gera link nem baixa título de outra"
+    },
+    "POST fiscal/acoes/nfe/inutilizar": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php",
+        "teste": "it a inutilização sai com o CNPJ e a UF da empresa"
+    },
+    "POST fiscal/acoes/nfe/{emissao}/correcao": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/CorrecaoDaRecusaTest.php",
+        "teste": "it UC-FNFE-124 · mostra o que muda no cliente pela SEFAZ e só corrige e reenvia com o sim"
+    },
+    "POST fiscal/acoes/nfe/{emissao}/devolucao": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php",
+        "teste": "it a mesma devolução pedida duas vezes seguidas devolve a quantidade uma vez só"
+    },
+    "POST fiscal/config/contador": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/ContadorCadastroTest.php",
+        "teste": "it UC-FCFG-09 · papel Contador sem venda, financeiro, cliente ou configuração"
+    },
+    "POST fiscal/config/emitente": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/EmitenteDaEmpresaTest.php",
+        "teste": "it UC-FCFG-34 · CNPJ diferente do certificado é recusado; filial com o mesmo certificado passa"
+    },
+    "POST fiscal/config/envio": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/ConfigControllerTest.php",
+        "teste": "it UC-FCFG-16 · o envio automático do DANFE é escolhido por empresa e grava só na empresa da sessão"
+    },
+    "POST fiscal/config/funcoes": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/OutroSistemaTest.php",
+        "teste": "it UC-FCFG-29 · o aviso vai para o endereço da empresa quando a nota muda, sem nome nem valor, e uma vez só"
+    },
+    "POST fiscal/contabilidade/enviar": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/ContabilidadeEnvioTest.php",
+        "teste": "it UC-FNFE-94 · o e-mail vai ao contador da empresa, registra, e reenviar exige pedido explícito"
+    },
+    "POST fiscal/sped/entregue": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/SpedSaldosTest.php",
+        "teste": "it UC-FSPED-36 · só guarda o arquivo do mês aberto, e trocar o já guardado pede confirmação"
+    },
+    "POST fiscal/transporte/cte": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/TransporteControllerTest.php",
+        "teste": "it UC-FTX-15 · CT-e grava rascunho; contato de outra empresa é recusado"
+    },
+    "POST fiscal/transporte/mdfe": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/TransporteControllerTest.php",
+        "teste": "it UC-FTX-13 · POST do MDF-e grava rascunho na empresa da sessão"
+    },
+    "POST fiscal/transporte/{tipo}/{id}/{acao}": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php",
+        "teste": "it UC-FTX-29 · a transmissão nasce desligada, e ligada só quem tem permissão transmite, encerra e cancela"
+    },
+    "POST fluxos/modelo": {
+        "arquivo": "tests/Feature/Sells/OrcamentoPorM2JornadaTest.php",
+        "teste": "it UC-V447 · material, orçamento com medida e acabamento, PDF, venda e OS fecham no centavo, com 3 casas na medida"
+    },
+    "POST import-opening-stock/store": {
+        "arquivo": "tests/Feature/Estoque/QaEstoqueCasosTest.php",
+        "teste": "it UC-EST-20 · o estoque inicial importado com três casas entra igual no lote e no saldo"
+    },
+    "POST import-product-price": {
+        "arquivo": "tests/Feature/Produto/ProdutoAtualizarPrecoContratoTest.php",
+        "teste": "it UC-PATPRC-06 · o import() grava só no próprio negócio quando o SKU coincide com o de outro (P0 Tier 0)"
+    },
+    "POST import-products/store": {
+        "arquivo": "tests/Feature/Estoque/QaEstoqueCasosTest.php",
+        "teste": "it UC-EST-20 · o produto importado com estoque de três casas entra igual no lote e no saldo with ('variable')"
+    },
+    "POST import-sales": {
+        "arquivo": "tests/Feature/Sells/ImportSalesContratoTest.php",
+        "teste": "it UC-IMPV-01 · abaixo do limite importa na hora: 2 vendas, 130,00 + 150,00, estoque P 10 → 5 e Q 10 → 9"
+    },
+    "POST ledger-discount": {
+        "arquivo": "tests/Feature/Sells/DescontoRazaoContatoEmpresaTest.php",
+        "teste": "it grava desconto para contato da própria empresa (controle positivo)"
+    },
+    "POST manufacturing/production": {
+        "arquivo": "tests/Feature/Estoque/AndamentoDaOrdemTest.php",
+        "teste": "it UC-EST-64 · terminar 4 de 10 põe 4 no estoque, baixa a parte do insumo, e o resto continua em rascunho"
+    },
+    "POST manufacturing/production/{id}/reabrir": {
+        "arquivo": "tests/Feature/Estoque/RegrasDeSuprimentosTest.php",
+        "teste": "it UC-EST-45 · reabrir a ordem tira o produto, devolve o insumo ao saldo e ao lote, e ela pode ser finalizada de novo"
+    },
+    "POST manufacturing/production/{id}/terminar-parte": {
+        "arquivo": "tests/Feature/Estoque/ControlesDeCustoEFabricacaoTest.php",
+        "teste": "it UC-SUPRI-33 · o serviço feito fora entra no custo, e a ordem só termina quando tudo volta"
+    },
+    "POST manufacturing/production/{id}/trocar-insumo": {
+        "arquivo": "tests/Feature/Estoque/AndamentoDaOrdemTest.php",
+        "teste": "it UC-EST-65 · trocar o insumo muda só esta ordem, refaz o custo, e quem sai do estoque é o novo"
+    },
+    "POST nfe-brasil/configuracao/certificado/ambiente": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php",
+        "teste": "it UC-FCFG-07 · com as duas provas a troca acontece E vira evento com o motivo"
+    },
+    "POST nfe-brasil/transactions/{tx}/emitir": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php",
+        "teste": "it com a nota cancelada, o botão emite outra na mesma venda e a cancelada fica guardada"
+    },
+    "POST nfe-brasil/tributacao/auto-emission/toggle": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/PacoteFiscalRotasContratoTest.php",
+        "teste": "it 3.3 · empresa sem o pacote não liga a emissão automática, mesmo com a permissão"
+    },
+    "POST nfe-brasil/tributacao/naturezas": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/NaturezaOperacaoTelaTest.php",
+        "teste": "it UC-NFTR-46 · rota: salvar grava a forma da tela e um erro de conferência não grava nada"
+    },
+    "POST nfe-brasil/tributacao/regras": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/TributacaoAuditLogContratoTest.php",
+        "teste": "it UC-NFRF-13 · criar, editar e apagar regra gravam activity com autor e business_id"
+    },
+    "POST nfe-brasil/tributacao/revisoes/link": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/RevisaoContadorLinkTest.php",
+        "teste": "it UC-NFTR-22 · link assinado + código, 14 dias, um business"
+    },
+    "POST nfe-brasil/tributacao/revisoes/{id}/aceitar": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/AceiteContadorTest.php",
+        "teste": "it UC-NFTR-21 · sem aceite emite normal"
+    },
+    "POST nfe-brasil/tributacao/revisoes/{id}/ajuste": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/AceiteContadorTest.php",
+        "teste": "it UC-NFTR-20 · pedir ajuste com comentário"
+    },
+    "POST nfe-brasil/tributacao/sugestoes/gerar": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/SugestaoFiscalTest.php",
+        "teste": "it UC-NFTR-13 · IA indisponível não bloqueia fiscal"
+    },
+    "POST nfe-brasil/tributacao/sugestoes/{id}/aceitar": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/SugestaoFiscalTest.php",
+        "teste": "it UC-NFTR-12 · sugestão isolada por tenant"
+    },
+    "POST nfse/configuracao": {
+        "arquivo": "Modules/NFSe/Tests/Feature/NfseConfiguracaoContratoTest.php",
+        "teste": "it UC-FCFG-23 · config com a série antiga \"RPS\" abre com \"1\" e salvar o card passa"
+    },
+    "POST nfse/configuracao/classificacao": {
+        "arquivo": "Modules/NFSe/Tests/Feature/NfseClassificacaoRtcTest.php",
+        "teste": "it UC-FCFG-20 · grava a classificação RTC só com dígitos, na empresa da sessão, com o gate da tela"
+    },
+    "POST oficina-auto/agenda": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/agenda/{agendamento}/falta": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php",
+        "teste": "it M02 · remarcar leva para o dia novo com a mesma checagem, e a falta fica registrada"
+    },
+    "POST oficina-auto/agenda/{agendamento}/remarcar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php",
+        "teste": "it M02 · remarcar leva para o dia novo com a mesma checagem, e a falta fica registrada"
+    },
+    "POST oficina-auto/agenda/{agendamento}/reservar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php",
+        "teste": "it M05 e G30 · lotação do dia por box e por mecânico, dentro da escala"
+    },
+    "POST oficina-auto/assistente/ditar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php",
+        "teste": "it I01 · ditar devolve o texto e não grava nada"
+    },
+    "POST oficina-auto/assistente/perguntar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php",
+        "teste": "it I09 · pergunta em linguagem comum vira consulta da própria empresa"
+    },
+    "POST oficina-auto/automacao/mensagens": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php",
+        "teste": "it A02 · deixa pronta a mensagem de orçamento parado, carro pronto e agenda de amanhã, e não envia nada"
+    },
+    "POST oficina-auto/automacao/pedidos/{pedido}/aceitar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php",
+        "teste": "it A06 · o cliente pede horário pelo link; a agenda só muda quando a oficina aceita"
+    },
+    "POST oficina-auto/automacao/pedidos/{pedido}/recusar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AutomacaoTest.php",
+        "teste": "it A06 · o cliente pede horário pelo link; a agenda só muda quando a oficina aceita"
+    },
+    "POST oficina-auto/frotas/{contato}/fatura": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php",
+        "teste": "it M50 e G32 · uma fatura no mês juntando as OS; a contestada fica de fora até ter resposta"
+    },
+    "POST oficina-auto/frotas/{contato}/leituras": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php",
+        "teste": "it G28 · km e horas chegam da planilha ou do sistema da frota e refazem a manutenção, só nos carros daquele cliente"
+    },
+    "POST oficina-auto/frotas/{contato}/relatorio": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php",
+        "teste": "it I10 · relatório da frota sai sem placa para a IA e volta com ela"
+    },
+    "POST oficina-auto/ordens-servico": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/ordens-servico/{order}/aprovacao": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php",
+        "teste": "it P10 e P12 · cliente aprova parte; o recusado sai da conta, fica no carro e volta na próxima visita"
+    },
+    "POST oficina-auto/ordens-servico/{order}/assinatura": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-13 · da agenda ao recebimento: 560,00 aprovados pelo cliente, 2 peças baixadas uma vez e título quitado"
+    },
+    "POST oficina-auto/ordens-servico/{order}/assistente/causas": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php",
+        "teste": "it I04 · causas possíveis vêm com o que conferir, e sem queixa não gasta chamada"
+    },
+    "POST oficina-auto/ordens-servico/{order}/assistente/escrever": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php",
+        "teste": "it I05 · resumo do carro usa só o histórico dele, e carro novo não gasta chamada"
+    },
+    "POST oficina-auto/ordens-servico/{order}/assistente/foto": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php",
+        "teste": "it I07 · foto da peça sugere a situação e o serviço; foto ruim pede outra"
+    },
+    "POST oficina-auto/ordens-servico/{order}/assistente/servicos": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php",
+        "teste": "it I03 · serviço sugerido só passa se for da casa, com o preço da casa"
+    },
+    "POST oficina-auto/ordens-servico/{order}/assistente/vistoria": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/AssistenteIaTest.php",
+        "teste": "it I06 · fala da vistoria vira itens para confirmar, sem categoria inventada"
+    },
+    "POST oficina-auto/ordens-servico/{order}/avisar-pronto": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php",
+        "teste": "it P55 · avisa o cliente que o carro está pronto, uma vez, e diz quando não saiu"
+    },
+    "POST oficina-auto/ordens-servico/{order}/complemento": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M44 · complemento é cobrado da seguradora, e a glosa vai para o cliente ou fica com a oficina"
+    },
+    "POST oficina-auto/ordens-servico/{order}/consumo": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php",
+        "teste": "it P50 · óleo por litro baixa a fração, e o material de consumo entra com teto, numa linha só"
+    },
+    "POST oficina-auto/ordens-servico/{order}/contestacao": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php",
+        "teste": "it M50 e G32 · uma fatura no mês juntando as OS; a contestada fica de fora até ter resposta"
+    },
+    "POST oficina-auto/ordens-servico/{order}/contestacao/resolver": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php",
+        "teste": "it M50 e G32 · uma fatura no mês juntando as OS; a contestada fica de fora até ter resposta"
+    },
+    "POST oficina-auto/ordens-servico/{order}/conversa": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M43 · conversa do WhatsApp fica presa à OS, e só a da própria empresa"
+    },
+    "POST oficina-auto/ordens-servico/{order}/cotacao": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M18 · cotação com vários fornecedores nasce da OS"
+    },
+    "POST oficina-auto/ordens-servico/{order}/desconto": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/DefeitosDoAvaliadorTest.php",
+        "teste": "it M46 · item cobrado na etapa não muda nem sai; o que passar disso é outro item, e tudo é cobrado"
+    },
+    "POST oficina-auto/ordens-servico/{order}/dvi": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/ordens-servico/{order}/dvi/{item}/photo": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/ordens-servico/{order}/dvi/{item}/to-orcamento": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/ordens-servico/{order}/encerrar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaControleTest.php",
+        "teste": "it P05 · orçamento recusado com diagnóstico cobrado"
+    },
+    "POST oficina-auto/ordens-servico/{order}/enviar-aprovacao": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/ordens-servico/{order}/etapa": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M46 · OS longa cobrada por etapa: nada em dobro e a soma é o total"
+    },
+    "POST oficina-auto/ordens-servico/{order}/fotos": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-13 · da agenda ao recebimento: 560,00 aprovados pelo cliente, 2 peças baixadas uma vez e título quitado"
+    },
+    "POST oficina-auto/ordens-servico/{order}/glosa": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M44 · complemento é cobrado da seguradora, e a glosa vai para o cliente ou fica com a oficina"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/casco": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaPecasTest.php",
+        "teste": "it P59 · casco da peça à base de troca fica pendente até voltar"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/casco-credito": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php",
+        "teste": "it UC-OSH-52 · 3 cascos de 150: voltaram 2, o fornecedor deve 300 e 150 ficam pendentes; o recusado vira custo da OS"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/casco-recusado": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/CascoDoFornecedorTest.php",
+        "teste": "it UC-OSH-52 · 3 cascos de 150: voltaram 2, o fornecedor deve 300 e 150 ficam pendentes; o recusado vira custo da OS"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/compra": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M17 · compra ligada à OS traz o custo real para o lucro"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/defeito": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M47 · peça com defeito: o que o fornecedor devolve volta para o lucro da OS"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/iniciar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php",
+        "teste": "it UC-OGE-06 · a OS conta quem está com o serviço, os planos do carro e os nomes, sem número solto"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/receber": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M47 · peça com defeito: o que o fornecedor devolve volta para o lucro da OS"
+    },
+    "POST oficina-auto/ordens-servico/{order}/items/{item}/retirar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M26 · guarda quem retirou a peça no estoque"
+    },
+    "POST oficina-auto/ordens-servico/{order}/liberar-entrega": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php",
+        "teste": "it P23 · entregar sem receber só com liberação do gerente"
+    },
+    "POST oficina-auto/ordens-servico/{order}/ocorrencia": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php",
+        "teste": "it P42 · reclamação de dano guarda as fotos de entrada e saída e o que foi anotado na chegada"
+    },
+    "POST oficina-auto/ordens-servico/{order}/planos/{plano}": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php",
+        "teste": "it G11, G12 e G19 · plano por km, dias e horímetro, com a lista dos vencidos"
+    },
+    "POST oficina-auto/ordens-servico/{order}/qualidade": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M27 · sem conferência de qualidade não entrega"
+    },
+    "POST oficina-auto/ordens-servico/{order}/reabrir": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M46 · OS longa cobrada por etapa: nada em dobro e a soma é o total"
+    },
+    "POST oficina-auto/ordens-servico/{order}/recusados/{recusado}": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php",
+        "teste": "it P10 e P12 · cliente aprova parte; o recusado sai da conta, fica no carro e volta na próxima visita"
+    },
+    "POST oficina-auto/ordens-servico/{order}/retorno": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php",
+        "teste": "it M28 · índice de retorno por mecânico"
+    },
+    "POST oficina-auto/ordens-servico/{order}/separar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php",
+        "teste": "it trocar a peça ligada solta a que estava separada e separa a nova"
+    },
+    "POST oficina-auto/ordens-servico/{order}/servico": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php",
+        "teste": "it P07 e G26 · serviço pronto lança peça, mão de obra, tempo e garantia de uma vez, igual em toda unidade"
+    },
+    "POST oficina-auto/ordens-servico/{order}/teste-de-rua": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php",
+        "teste": "it P53 · teste de rua guarda quem dirigiu e quanto rodou"
+    },
+    "POST oficina-auto/ordens-servico/{order}/unidade": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/GrandeUnidadesTest.php",
+        "teste": "it G03 · comparar unidades é de quem vê todas"
+    },
+    "POST oficina-auto/planos/{plano}/parar": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php",
+        "teste": "it todo plano de manutenção aparece, vencido ou em dia, e sai da lista quando se tira"
+    },
+    "POST oficina-auto/relatos/{relato}/os": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/GrandeFrotaTest.php",
+        "teste": "it G14, G32 e G34 · página da frota mostra só o que é dela, e por ela o gestor contesta e o motorista relata"
+    },
+    "POST oficina-auto/residuos": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaEntregaTest.php",
+        "teste": "it P62 · descarte de óleo e resíduo com coletor e comprovante"
+    },
+    "POST oficina-auto/service-orders/{order}/fsm/execute": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/service-orders/{order}/fsm/start-pipeline": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PercursoDaDemonstracaoTest.php",
+        "teste": "it UC-OBD-18 · oficina nova: a OS aberta antes das etapas entra no fluxo pelo botão"
+    },
+    "POST oficina-auto/servicos": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/PequenaOrcamentoTest.php",
+        "teste": "it P07 e G26 · serviço pronto lança peça, mão de obra, tempo e garantia de uma vez, igual em toda unidade"
+    },
+    "POST oficina-auto/veiculos": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-14 · a empresa vizinha não vê nem mexe na OS e no veículo, e o cliente não aprova duas vezes"
+    },
+    "POST oficina-auto/veiculos/{veiculo}/planos": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php",
+        "teste": "it UC-OGE-06 · a OS conta quem está com o serviço, os planos do carro e os nomes, sem número solto"
+    },
+    "POST opening-stock/salvar-da-janela": {
+        "arquivo": "tests/Feature/Produto/EstoqueInicialJanelaTest.php",
+        "teste": "it UC-PIDX-15 · data e validade: grava o que foi informado, e salvar de novo sem mexer não muda a data"
+    },
+    "POST opening-stock/save": {
+        "arquivo": "tests/Feature/Produto/EstoqueInicialContratoTest.php",
+        "teste": "it UC-PINIC-02 · produto de outro business não recebe estoque inicial (Tier 0)"
+    },
+    "POST paymentgateway/tef/cobrancas": {
+        "arquivo": "tests/Feature/Sells/TefCaixaContratoTest.php",
+        "teste": "it UC-TEF-04 cartão recusado volta como negada, sem preencher autorização"
+    },
+    "POST payments": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ReprovadosDaQuintaAvaliacaoContratoTest.php",
+        "teste": "it US-FIN-107 · UC-SCAIXA-23 · gaveta: com o crediário e os juros da loja, o recebido entra uma vez e inteiro with dataset \"só os juros\""
+    },
+    "POST payments/pay-contact-due": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ReprovadosDaQuintaAvaliacaoContratoTest.php",
+        "teste": "it US-FIN-107 · UC-SCAIXA-23 · gaveta: com o crediário e os juros da loja, o recebido entra uma vez e inteiro with dataset \"só os juros\""
+    },
+    "POST pos": {
+        "arquivo": "tests/Feature/Sells/QaVendasCasosTest.php",
+        "teste": "it UC-VALC-03 · com a trava ligada, vendedor sem permissão não vende abaixo do preço de tabela"
+    },
+    "POST producao/roteiros": {
+        "arquivo": "tests/Feature/Sells/OrcamentoPorM2JornadaTest.php",
+        "teste": "it UC-V447 · material, orçamento com medida e acabamento, PDF, venda e OS fecham no centavo, com 3 casas na medida"
+    },
+    "POST products": {
+        "arquivo": "tests/Feature/Sells/JornadaLojaDeRoupaTest.php",
+        "teste": "it UC-SCAIXA-24 · o dia da loja fecha: dinheiro, cartão, vale da troca e fiado somam o que foi vendido"
+    },
+    "POST products/bulk-update": {
+        "arquivo": "tests/Feature/Produto/ProdutoBulkEditRecusaTest.php",
+        "teste": "it UC-PBULK-08 · preço zero e lucro negativo continuam aceitos [V0]"
+    },
+    "POST products/bulk-update-location": {
+        "arquivo": "tests/Feature/Produto/ProdutoVinculoDeOutraEmpresaTest.php",
+        "teste": "it UC-PIDX-59 · pôr local em vários produtos recusa o local de outra empresa [T0]"
+    },
+    "POST products/bulk-update-ncm": {
+        "arquivo": "tests/Feature/Produto/ProdutoExcluirRestaurarTest.php",
+        "teste": "it UC-PIDX-45 · \"Informar NCM\" em lote deixa o excluído de fora e conta só o que mudou"
+    },
+    "POST products/cadastro-rapido": {
+        "arquivo": "tests/Feature/Produto/ProdutoListaCadastroRapidoTest.php",
+        "teste": "it UC-PIDX-14 · campo que a janela não tem não chega à gravação"
+    },
+    "POST products/mass-delete": {
+        "arquivo": "tests/Feature/Produto/ProdutoExcluirRestaurarTest.php",
+        "teste": "it UC-PIDX-45 · Excluir selecionados exclui os da empresa e não toca o de outra"
+    },
+    "POST products/restaurar/{id}": {
+        "arquivo": "tests/Feature/Produto/ProdutoExcluirRestaurarTest.php",
+        "teste": "it UC-PIDX-45 · o painel do produto sabe que ele está excluído (e deixa de saber ao restaurar)"
+    },
+    "POST products/save-selling-prices": {
+        "arquivo": "tests/Feature/Produto/TabelaPrecoContratoTest.php",
+        "teste": "it UC-PTAB-03 · preço fracionário com ponto NÃO infla ×100k (vetor do incidente num_uf)"
+    },
+    "POST products/save_quick_product": {
+        "arquivo": "tests/Feature/Produto/QuickAddProdutoContratoTest.php",
+        "teste": "it UC-PQCK-04 · SKU vazio no quick-add é gerado pelo servidor (não fica em branco)"
+    },
+    "POST products/{id}/conferencias/{conferencia}/conferir": {
+        "arquivo": "tests/Feature/Produto/ProdutoAConferirTest.php",
+        "teste": "it UC-PIDX-58 · aviso de outro produto ou de outra empresa não é marcado"
+    },
+    "POST products/{id}/midia": {
+        "arquivo": "tests/Feature/Produto/ProdutoMidiaTest.php",
+        "teste": "it UC-PEDIT-29 · grava a imagem e o folheto e devolve o que a tela mostra"
+    },
+    "POST purchase-order": {
+        "arquivo": "tests/Feature/Estoque/ControlesDeCompraTest.php",
+        "teste": "it UC-SUPRI-01 · requisição só vira pedido depois que outra pessoa aprova"
+    },
+    "POST purchase-order/{id}/encerrar": {
+        "arquivo": "tests/Feature/Estoque/RegrasDeSuprimentosTest.php",
+        "teste": "it UC-EST-62 · encerrar o pedido tira o que falta de \"a chegar\", guarda o motivo, e reabrir devolve"
+    },
+    "POST purchase-order/{id}/reabrir": {
+        "arquivo": "tests/Feature/Estoque/RegrasDeSuprimentosTest.php",
+        "teste": "it UC-EST-62 · encerrar o pedido tira o que falta de \"a chegar\", guarda o motivo, e reabrir devolve"
+    },
+    "POST purchase-requisition": {
+        "arquivo": "tests/Feature/Estoque/ControlesDeCompraTest.php",
+        "teste": "it UC-SUPRI-01 · requisição só vira pedido depois que outra pessoa aprova"
+    },
+    "POST purchase-return": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-76 · pelas telas: corrigir o preço da compra e devolver ao fornecedor refazem o custo médio"
+    },
+    "POST purchase-return/compra/{compra}/concluir": {
+        "arquivo": "tests/Feature/Estoque/AcertoEHoraDasComprasTest.php",
+        "teste": "it UC-SUPRI-67 · abatimento em duas parcelas: a lista fecha no centavo com o que sobrou a pagar"
+    },
+    "POST purchase-return/ocorrencia/{ocorrencia}/cancelar": {
+        "arquivo": "tests/Feature/Estoque/AcertoEHoraDasComprasTest.php",
+        "teste": "it UC-SUPRI-65 · sem a regra nada muda de valor, e a lista avisa a devolução a acertar; com ela, abater desconta na hora e cancelar desfaz"
+    },
+    "POST purchase-return/save": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-77 · mês fechado não muda por nenhuma porta: devolução avulsa, venda, reabrir ordem, sobra, despesa e estoque inicial"
+    },
+    "POST purchase-return/update": {
+        "arquivo": "tests/Feature/Purchase/LinhaDeCompraPorTransacaoTenantTest.php",
+        "teste": "it UC-DEVC-06 (controle positivo) editar a devolucao com a PROPRIA linha grava a quantidade nova"
+    },
+    "POST purchases": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-76 · pelas telas: corrigir o preço da compra e devolver ao fornecedor refazem o custo médio"
+    },
+    "POST purchases/update-status": {
+        "arquivo": "tests/Feature/Estoque/PortaDoMovimentoTest.php",
+        "teste": "it UC-EST-31 · compra pendente de 2,125 marcada como recebida entra 2,125, e repetir não soma de novo"
+    },
+    "POST recurring-billing": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php",
+        "teste": "it UC-RBSUB-28 · valor combinado igual ao de um plano desativado não prende o contrato nele"
+    },
+    "POST recurring-billing/contratos/acordo": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-31 · acordo pela tela: prévia, fecha uma vez e exige quem pode cancelar fatura"
+    },
+    "POST recurring-billing/contratos/cupons/{id}/encerrar": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-88 · a empresa vê os cupons dela e encerra um: ninguém mais aplica, e quem já aplicou segue com o desconto"
+    },
+    "POST recurring-billing/contratos/desbloquear/{contato}": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php",
+        "teste": "it UC-RBCTR-68 · bloqueado por engano volta na hora, com aviso pronto, e não bloqueia de novo na mesma noite; pagamento estornado bloqueia"
+    },
+    "POST recurring-billing/contratos/faturas/{fatura}/devolver": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php",
+        "teste": "it UC-RBFAT-41 · devolver o valor de uma fatura paga: crédito na próxima ou conta a pagar, nunca mais do que foi pago, e o reenvio vale uma vez"
+    },
+    "POST recurring-billing/contratos/faturas/{fatura}/perda": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php",
+        "teste": "it UC-RBFAT-40 · fatura dada como perda: sai do que há a receber sem virar dinheiro, uma vez, e não vale se o banco não cancelar"
+    },
+    "POST recurring-billing/contratos/faturas/{fatura}/vencimento": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBFAT-35 · mudar a data de uma fatura: só com a função, só a própria empresa, só aquela fatura"
+    },
+    "POST recurring-billing/contratos/funcoes": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-31 · ligar pela tela, ver a prévia da troca e aplicar"
+    },
+    "POST recurring-billing/contratos/importar": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-33 · planilha: confere linha a linha, só grava no aceite e não repete"
+    },
+    "POST recurring-billing/contratos/indices": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php",
+        "teste": "it UC-RBCTR-74 · os índices entram pelo botão e pela rotina do mês, e o Banco Central fora do ar vira recado"
+    },
+    "POST recurring-billing/contratos/reajuste": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-36 · reajuste pela tela: prévia sem gravar, gravação com a soma vista, desfazer, e só para quem mexe em preço"
+    },
+    "POST recurring-billing/contratos/reajuste/{lote}/{acao}": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-36 · reajuste pela tela: prévia sem gravar, gravação com a soma vista, desfazer, e só para quem mexe em preço"
+    },
+    "POST recurring-billing/{id}/cancelar": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/CancelarAssinaturaFaturasContratoTest.php",
+        "teste": "it UC-RBSUB-24 · pela tela a resposta é redirecionamento com a mensagem, não JSON cru"
+    },
+    "POST recurring-billing/{id}/contrato/arquivo": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-34 · contrato assinado guardado em disco privado, baixado só por quem é da empresa"
+    },
+    "POST recurring-billing/{id}/contrato/{acao}": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-41 · anotação, histórico e troca de valor guardam quem fez, com o antes e o depois"
+    },
+    "POST recurring-billing/{id}/pausar": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php",
+        "teste": "it UC-RBSUB-41 · pausar e reativar no meio do teste grátis continua o teste; depois dele, volta pagando"
+    },
+    "POST recurring-billing/{id}/pix-automatico": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php",
+        "teste": "it UC-RBPA-13 · pela rota: flag desligada 404, outra empresa 404, sem credencial 422; com tudo certo devolve o QR"
+    },
+    "POST recurring-billing/{id}/reativar": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/CarteiraDeContratosContratoTest.php",
+        "teste": "it UC-RBSUB-41 · pausar e reativar no meio do teste grátis continua o teste; depois dele, volta pagando"
+    },
+    "POST recurring-billing/{subscriptionId}/events": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php",
+        "teste": "it eventos · a 99 não lê nem escreve na linha do tempo da 98; a 98 lê e escreve na mesma"
+    },
+    "POST recurring-billing/{subscriptionId}/favorite": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php",
+        "teste": "it favorito · a 99 não favorita assinatura da 98; a 98 favorita a mesma"
+    },
+    "POST recurring-billing/{subscriptionId}/notes": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ContratosTelaContratoTest.php",
+        "teste": "it UC-RBCTR-41 · anotação, histórico e troca de valor guardam quem fez, com o antes e o depois"
+    },
+    "POST recurring-billing/{subscriptionId}/notes/{noteId}/pin": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php",
+        "teste": "it notas · a 99 não apaga nem fixa nota da 98; a 98 fixa e apaga a mesma nota"
+    },
+    "POST repair/device-models": {
+        "arquivo": "Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php",
+        "teste": "it UC-DMCRE-03: o novo modelo nasce no tenant da sessão mesmo quando o payload pede outro (Tier 0)"
+    },
+    "POST repair/job-sheet": {
+        "arquivo": "Modules/Repair/Tests/Feature/JobSheetCreateContratoTest.php",
+        "teste": "it UC-JSC-02: a OS nasce fora do pipeline FSM, com estágio vazio"
+    },
+    "POST repair/job-sheet/save-parts/{id}": {
+        "arquivo": "Modules/Repair/Tests/Feature/JobSheetAddPartsContratoTest.php",
+        "teste": "it UC-JSP-02: salvar substitui a lista inteira de peças, não faz merge"
+    },
+    "POST repair/producao-oficina/{id}/move": {
+        "arquivo": "Modules/Repair/Tests/Feature/RepairPermissoesBancadaPainelContratoTest.php",
+        "teste": "it mover card com job_sheet.edit troca o status e grava status_changed"
+    },
+    "POST repair/repair-settings": {
+        "arquivo": "Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php",
+        "teste": "it UC-RSET-03: submit parcial APAGA as chaves ausentes (contrato vigente, não defeito a consertar aqui)"
+    },
+    "POST repair/status": {
+        "arquivo": "Modules/Repair/Tests/Feature/RepairStatusContratoTest.php",
+        "teste": "it UC-RSTIDX-10: criar e editar status grava a marca de aviso; valor fora da lista vira \"não avisa\"; status de outra empresa não muda"
+    },
+    "POST repair/update-repair-jobsheet-settings": {
+        "arquivo": "Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php",
+        "teste": "it UC-RSET-06: updateJobsheetSettings() grava a etiqueta e NÃO toca business.repair_settings"
+    },
+    "POST repair/update-repair-status": {
+        "arquivo": "Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php",
+        "teste": "it status de reparo de outra empresa não é gravado na venda"
+    },
+    "POST sell-return": {
+        "arquivo": "tests/Feature/Estoque/DevolucaoGuardaContratoTest.php",
+        "teste": "it CU-DEV-08 · devolver 100 de uma venda de 10 é RECUSADO e não credita estoque"
+    },
+    "POST sell-return/vale-troca-da-venda/{vendaId}": {
+        "arquivo": "tests/Feature/Sells/ValeTrocaContratoTest.php",
+        "teste": "it UC-SRADDV-01 a tela de registro pede o vale pela venda de origem"
+    },
+    "POST sell-return/{id}/vale-troca": {
+        "arquivo": "tests/Feature/Sells/ValeTrocaContratoTest.php",
+        "teste": "it UC-SRETVT-01 a devolução vira saldo do cliente e fica paga"
+    },
+    "POST selling-price-group": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-23 · drawer de grupo de preço cria e edita só no meu negócio [T0]"
+    },
+    "POST sells/{id}/orcamento-link": {
+        "arquivo": "tests/Feature/Sells/OrcamentoAceiteLinkContratoTest.php",
+        "teste": "it UC-OAC-01 gerar devolve o link e guarda só o sha256 do token, com validade de 7 dias"
+    },
+    "POST sells/{id}/quick-payment": {
+        "arquivo": "tests/Feature/Sells/SellsBonificacaoVisivelContratoTest.php",
+        "teste": "it UC-SBON-05 [T0] pagamento rápido fica fora da bonificação e o drawer não abre a de outra empresa"
+    },
+    "POST settings/payment-gateways": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/Settings/PaymentGatewaysPermissaoContratoTest.php",
+        "teste": "it UC-PGSET-08 [T0] store sem a permissão devolve 403 e não cria credencial; com ela cria"
+    },
+    "POST settings/payment-gateways/{credentialId}/cnab-retorno": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/Settings/PaymentGatewaysPermissaoContratoTest.php",
+        "teste": "it UC-PGSET-08 [T0] retorno CNAB sem a permissão devolve 403, não grava upload nem enfileira; com ela grava"
+    },
+    "POST settings/payment-gateways/{credentialId}/toggle": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/Settings/PaymentGatewaysPermissaoContratoTest.php",
+        "teste": "it UC-PGSET-08 [T0] toggle sem a permissão devolve 403 e não muda ativo; com ela inverte"
+    },
+    "POST stock-adjustments": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-83 · na empresa que esconde o custo, a lista, o detalhe e a impressão da transferência e do ajuste não mandam o valor a quem não vê"
+    },
+    "POST stock-transfers": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-75 · lote vencido não entra na fabricação de quem ligou a regra, nem na empresa que vende sem estoque"
+    },
+    "POST stock-transfers/update-status/{id}": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-72 · transferir não cria nem some valor: o destino recebe o custo dos lotes que saíram with dataset \"concluída depois\""
+    },
+    "POST suprimentos/{grupo}/{assunto}": {
+        "arquivo": "tests/Feature/Estoque/ControlesDeCustoEFabricacaoTest.php",
+        "teste": "it UC-SUPRI-33 · o serviço feito fora entra no custo, e a ordem só termina quando tudo volta"
+    },
+    "POST suprimentos/{grupo}/{assunto}/{id}/{acao}": {
+        "arquivo": "tests/Feature/Estoque/ControlesDeCustoEFabricacaoTest.php",
+        "teste": "it UC-SUPRI-33 · o serviço feito fora entra no custo, e a ordem só termina quando tudo volta"
+    },
+    "POST taxonomies": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-20 · drawer de categoria: subcategoria só sob categoria principal do meu negócio [T0]"
+    },
+    "POST units": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-17 · drawer de unidade grava o múltiplo pela mesma rota e a edição devolve o que leu"
+    },
+    "POST variation-templates": {
+        "arquivo": "tests/Feature/Sells/JornadaLojaDeRoupaTest.php",
+        "teste": "it UC-SCAIXA-24 · o dia da loja fecha: dinheiro, cartão, vale da troca e fiado somam o que foi vendido"
+    },
+    "POST vendas/devolucoes/venda/{venda}/concluir": {
+        "arquivo": "tests/Feature/Sells/JornadaLojaDeRoupaTest.php",
+        "teste": "it UC-SCAIXA-24 · o dia da loja fecha: dinheiro, cartão, vale da troca e fiado somam o que foi vendido"
+    },
+    "POST vendas/devolucoes/{ocorrencia}/reembolso": {
+        "arquivo": "tests/Feature/Sells/TurnoDoCaixaTest.php",
+        "teste": "it UC-SCAIXA-19 [V0] o reembolso em dinheiro sai do turno de quem pagou; cancelar a devolução devolve"
+    },
+    "POST vestuario/remarcacao": {
+        "arquivo": "tests/Feature/Sells/JornadaLojaDeRoupaTest.php",
+        "teste": "it UC-VREM-09 · loja de roupa: da grade à compra, venda, troca, remarcação e fechamento do caixa"
+    },
+    "POST warranties": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-22 · drawer de garantia cria e edita; a lista devolve o prazo cru pro drawer; a do vizinho não muda [T0]"
+    },
+    "PUT api/app/perfil-menu": {
+        "arquivo": "tests/Feature/Sells/AppPerfilMenuApiContratoTest.php",
+        "teste": "it UC-APP30-02: a escolha fica gravada no ERP, na ordem, e volta no Início; lista vazia volta ao padrão"
+    },
+    "PUT brands/{brand}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-19 · drawer de marca cria e edita no meu negócio; marca do vizinho não muda [T0]"
+    },
+    "PUT compras/insumos/{variation}/metodo-custo": {
+        "arquivo": "Modules/Compras/Tests/Feature/InsumoMetodoCustoEndpointTest.php",
+        "teste": "it UC-INSMET-06 · UC-FLX-38 · gravar o método pela gaveta muda o custo por insumo, e trocar não duplica a linha"
+    },
+    "PUT comunicacao-visual/api/materiais/{id}": {
+        "arquivo": "tests/Feature/Sells/OrcamentoPorM2JornadaTest.php",
+        "teste": "it UC-V447 · material, orçamento com medida e acabamento, PDF, venda e OS fecham no centavo, com 3 casas na medida"
+    },
+    "PUT connector/api/expense/{expense}": {
+        "arquivo": "tests/Feature/SalvarSemMexer/VendaCompraEstoqueTest.php",
+        "teste": "it integração: despesa com um campo só muda só aquele campo; vazio de propósito apaga"
+    },
+    "PUT discount/{discount}": {
+        "arquivo": "tests/Feature/Sells/DescontosContratoTest.php",
+        "teste": "it UC-DSC-01 [V0] editar grava a mesma linha que o controller gravava antes do FormRequest"
+    },
+    "PUT expense-categories/{expense_category}": {
+        "arquivo": "tests/Feature/Expense/CategoriasDespesaContratoTest.php",
+        "teste": "it UC-CATD-03 · editar altera a minha categoria e não alcança a de outro negócio"
+    },
+    "PUT expenses/{expense}": {
+        "arquivo": "tests/Feature/Expense/ExpensesBaselineTest.php",
+        "teste": "it baseline: editar altera a despesa do negócio e não alcança a de outro"
+    },
+    "PUT financeiro/exportacao-contabil/de-para": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/ExportacaoContabilSemContaContratoTest.php",
+        "teste": "it US-FIN-098 · conta bancária sem código segue travando, e origem inventada é recusada"
+    },
+    "PUT financeiro/unificado/{id}": {
+        "arquivo": "Modules/Financeiro/Tests/Feature/TituloAjustesDaListaContratoTest.php",
+        "teste": "it US-FIN-096 · vencimento trocado numa parcela da venda dividida fica depois de um pagamento"
+    },
+    "PUT manufacturing/production/{production}": {
+        "arquivo": "tests/Feature/Estoque/RegrasDeSuprimentosTest.php",
+        "teste": "it UC-EST-45 · reabrir a ordem tira o produto, devolve o insumo ao saldo e ao lote, e ela pode ser finalizada de novo"
+    },
+    "PUT nfe-brasil/tributacao/regras/{id}": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/TributacaoAuditLogContratoTest.php",
+        "teste": "it UC-NFRF-13 · criar, editar e apagar regra gravam activity com autor e business_id"
+    },
+    "PUT oficina-auto/escala/{usuario}": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaEquipeTest.php",
+        "teste": "it M05 e G30 · lotação do dia por box e por mecânico, dentro da escala"
+    },
+    "PUT oficina-auto/frotas/{contato}": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/TelasDosRecursosTest.php",
+        "teste": "it UC-OGE-04 · só o gerente muda turnos, contratos e ajustes; quem não vê valores não vê contratos"
+    },
+    "PUT oficina-auto/ordens-servico/{order}": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/EscritaEntreEmpresasContratoTest.php",
+        "teste": "it controle: editar a OS da própria empresa grava"
+    },
+    "PUT oficina-auto/ordens-servico/{order}/items/{item}": {
+        "arquivo": "tests/Feature/Sells/JornadaOficinaTest.php",
+        "teste": "it UC-OBD-17 · item incluído depois do sim do cliente pede outro sim, e nada é enviado sozinho"
+    },
+    "PUT oficina-auto/recursos/ajustes": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php",
+        "teste": "it M22 · preço sugerido pela faixa de custo"
+    },
+    "PUT oficina-auto/veiculos/{vehicle}": {
+        "arquivo": "Modules/OficinaAuto/Tests/Feature/Casos/DaAgendaAoPixTest.php",
+        "teste": "it UC-OVC-05 · o carro nasce e é corrigido com dono, marca e modelo, e a lista só tem cliente da empresa"
+    },
+    "PUT payments/{payment}": {
+        "arquivo": "tests/Feature/Sells/TurnoDoCaixaTest.php",
+        "teste": "it UC-SCAIXA-20 [V0] pagamento trocado ou removido acerta o turno, e o turno fechado não muda"
+    },
+    "PUT pos/{po}": {
+        "arquivo": "tests/Feature/Sells/QaVendasCasosTest.php",
+        "teste": "it rascunho de 2 caixas com 12 baixa 24 unidades ao virar venda"
+    },
+    "PUT producao/roteiros/{id}/padrao": {
+        "arquivo": "tests/Feature/Sells/OrcamentoPorM2JornadaTest.php",
+        "teste": "it UC-V447 · material, orçamento com medida e acabamento, PDF, venda e OS fecham no centavo, com 3 casas na medida"
+    },
+    "PUT producao/roteiros/{id}/produtos": {
+        "arquivo": "tests/Feature/Sells/GraficaVirtualJornadaTest.php",
+        "teste": "it UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada passo medido e nada sai para fora"
+    },
+    "PUT products/{product}": {
+        "arquivo": "tests/Feature/Produto/CadastroProdutoPesoDimensoesTest.php",
+        "teste": "it UC-PEDIT-13 · editar grava o peso líquido e as dimensões"
+    },
+    "PUT purchase-order/{purchase_order}": {
+        "arquivo": "tests/Feature/Estoque/ControlesDeCompraTest.php",
+        "teste": "it UC-SUPRI-56 · trocar fornecedor ou produto com o mesmo total pede aprovação de novo, e a trilha guarda a troca"
+    },
+    "PUT purchases/{purchase}": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-76 · pelas telas: corrigir o preço da compra e devolver ao fornecedor refazem o custo médio"
+    },
+    "PUT recurring-billing/planos/{id}": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php",
+        "teste": "it plano · a 99 não edita nem apaga plano da 98; a 98 edita e apaga o mesmo"
+    },
+    "PUT recurring-billing/{id}": {
+        "arquivo": "Modules/RecurringBilling/Tests/Feature/ConsertosDaMensalidadeContratoTest.php",
+        "teste": "it UC-RBCTR-69 · mudar o valor na edição: a resposta diz por quanto a próxima fatura sai, e é por isso que ela sai"
+    },
+    "PUT repair/device-models/{device_model}": {
+        "arquivo": "Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php",
+        "teste": "it UC-DMEDT-03: salvar a edição não move o registro para outro tenant (Tier 0)"
+    },
+    "PUT repair/job-sheet/{job_sheet}": {
+        "arquivo": "Modules/Repair/Tests/Feature/JobSheetEditContratoTest.php",
+        "teste": "it UC-JSE-03: mudar o status da OS anuncia a mudança"
+    },
+    "PUT repair/status/{status}": {
+        "arquivo": "Modules/Repair/Tests/Feature/RepairStatusContratoTest.php",
+        "teste": "it UC-RSTIDX-10: criar e editar status grava a marca de aviso; valor fora da lista vira \"não avisa\"; status de outra empresa não muda"
+    },
+    "PUT selling-price-group/{selling_price_group}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-23 · drawer de grupo de preço cria e edita só no meu negócio [T0]"
+    },
+    "PUT sells/update-shipping/{id}": {
+        "arquivo": "tests/Feature/Sells/SellsShipmentsContratoTest.php",
+        "teste": "it UC-REM-11 a gaveta traz os anexos e o histórico da remessa, só desta venda"
+    },
+    "PUT settings/payment-gateways/{credentialId}": {
+        "arquivo": "Modules/PaymentGateway/Tests/Feature/Settings/PaymentGatewaysPermissaoContratoTest.php",
+        "teste": "it UC-PGSET-08 [T0] update sem a permissão devolve 403 e não troca config_json; com ela troca"
+    },
+    "PUT stock-transfers/{stock_transfer}": {
+        "arquivo": "tests/Feature/Estoque/CustoLoteEFilialTest.php",
+        "teste": "it UC-EST-83 · a edição antiga da transferência também não leva o custo no código da página, e salvar por ela grava o certo"
+    },
+    "PUT units/{unit}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-17 · drawer de unidade grava o múltiplo pela mesma rota e a edição devolve o que leu"
+    },
+    "PUT update-purchase-orders/{id}/status": {
+        "arquivo": "tests/Feature/Purchase/ComprasStatusPermissaoUnidadeTest.php",
+        "teste": "it UC-PEDC-09 (controle positivo) troca o status do pedido para um da lista"
+    },
+    "PUT update-sales-orders/{id}/status": {
+        "arquivo": "tests/Feature/Sells/SalesOrderIndexContratoTest.php",
+        "teste": "it UC-SORD-02 [T0] mudar status grava só no pedido do próprio business"
+    },
+    "PUT variation-templates/{variation_template}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-21 · drawer de variação renomeia valor pelo id e acrescenta valor novo"
+    },
+    "PUT warranties/{warranty}": {
+        "arquivo": "tests/Feature/Produto/ProdutoCadastrosContratoTest.php",
+        "teste": "it UC-PCADAP-22 · drawer de garantia cria e edita; a lista devolve o prazo cru pro drawer; a do vizinho não muda [T0]"
+    }
+}

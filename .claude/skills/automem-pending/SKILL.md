@@ -1,6 +1,6 @@
 ---
 name: automem-pending
-description: BLOQUEADOR — quando user mencionar tópico/módulo OU Edit/Read em path com auto-mem stale pendente migração (ADR 0061), esta skill carrega manifesto AUTO-MEM-PENDING.md, lê auto-mem relacionada, e força decisão "migrar pro git OU deletar". NUNCA ignorar auto-mem sem ler. Ativa quando — (1) Edit/Read em `Modules/{NfeBrasil,Officeimpresso,Copiloto,Cms,Financeiro,Form,PontoWr2}/`; (2) user pergunta sobre cliente RotaLivre / Larissa / biz=4; (3) Bash com SSH pra Hostinger/CT 100 ou composer install em servidor; (4) referência a Asaas/concorrentes/revenue/Delphi/MCP endpoints; (5) DataController hooks UltimatePOS; (6) `session('business')`, sidebar, topnav, datatables.
+description: "BLOQUEADOR — quando user mencionar tópico/módulo OU Edit/Read em path com auto-mem stale pendente migração (ADR 0061), esta skill carrega manifesto AUTO-MEM-PENDING.md, lê auto-mem relacionada, e força decisão 'migrar pro git OU deletar'."
 trust_level: L2
 owner: wagner
 parent_adr: 0061
@@ -85,3 +85,9 @@ Ver manifesto completo + status de cada uma em [memory/requisitos/Infra/AUTO-MEM
 - [PLANO-MIGRACAO-AUTOMEM.md](../../memory/requisitos/Infra/PLANO-MIGRACAO-AUTOMEM.md) — plano original 7 fases (F1+F4+F5 done; F2+F3+F6 pending)
 - [AUTO-MEM-PENDING.md](../../memory/requisitos/Infra/AUTO-MEM-PENDING.md) — manifesto vivo das 52 restantes
 - Skill irmã: [`memory-sync`](../memory-sync/SKILL.md) — push pro MCP via webhook GitHub
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+BLOQUEADOR — quando user mencionar tópico/módulo OU Edit/Read em path com auto-mem stale pendente migração (ADR 0061), esta skill carrega manifesto AUTO-MEM-PENDING.md, lê auto-mem relacionada, e força decisão "migrar pro git OU deletar". NUNCA ignorar auto-mem sem ler. Ativa quando — (1) Edit/Read em `Modules/{NfeBrasil,Officeimpresso,Copiloto,Cms,Financeiro,Form,PontoWr2}/`; (2) user pergunta sobre cliente RotaLivre / Larissa / biz=4; (3) Bash com SSH pra Hostinger/CT 100 ou composer install em servidor; (4) referência a Asaas/concorrentes/revenue/Delphi/MCP endpoints; (5) DataController hooks UltimatePOS; (6) `session('business')`, sidebar, topnav, datatables.

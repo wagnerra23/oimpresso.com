@@ -1,6 +1,6 @@
 // Menu por ramo (ADR 0511): o que o servidor manda em `shell.menu_novo` e as contas que o shell faz com ele.
 // Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-18 a UC-SHELL-25).
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { alinharTela, recuoDa } from './alinhar';
 
 export interface TelaDoMenu {
@@ -9,8 +9,12 @@ export interface TelaDoMenu {
   inertia: boolean;
   /** Onde a tela para depois do redirecionamento do servidor. */
   abre?: string;
+  /** Outros começos de endereço desta aba: a ficha que a tela abre e que mora em outro caminho (`/crm/negocios/12` é do Funil). */
+  tambem?: string[];
   /** Fica no botão Mais, a não ser que seja a tela aberta. */
   mais?: boolean;
+  /** Não é aba nem vai em Mais: a porta é dentro da própria tela do lugar. A busca acha. */
+  fora?: boolean;
   /** Nomes que a tela tinha no menu anterior: a busca acha por eles. */
   antes?: string[];
   /** Palavras que a pessoa digita e não estão no nome ("boleto" acha Cobrança). */
@@ -57,7 +61,7 @@ export interface OndeEstou {
 }
 
 /** O endereço do lugar no menu: a primeira tela que não está em Mais. */
-export const enderecoDo = (l: LugarDoMenu): string => (l.telas.find((t) => !t.mais) ?? l.telas[0])?.href ?? '#';
+export const enderecoDo = (l: LugarDoMenu): string => (l.telas.find((t) => !t.mais && !t.fora) ?? l.telas[0])?.href ?? '#';
 
 const BASE = 'http://x';
 const limparBarra = (p: string) => p.replace(/\/+$/, '') || '/';
@@ -87,11 +91,12 @@ export function ondeEstou(menu: MenuNovo, endereco: string): OndeEstou | null {
       melhor = onde;
     }
   };
+  const quanto = (t: TelaDoMenu) => Math.max(...[t.href, ...(t.abre ? [t.abre] : []), ...(t.tambem ?? [])].map((h) => casa(h, url)));
   const varrer = (lugar: LugarDoMenu, grupo?: GrupoDoMenu) => {
     for (const aba of lugar.telas) {
       // A filha é testada antes: no empate (a mãe abre a primeira filha), a marca vai para as duas linhas.
-      for (const filha of aba.dentro ?? []) testar(casa(filha.href, url), { lugar, grupo, aba, filha });
-      testar(Math.max(casa(aba.href, url), aba.abre ? casa(aba.abre, url) : 0), { lugar, grupo, aba });
+      for (const filha of aba.dentro ?? []) testar(quanto(filha), { lugar, grupo, aba, filha });
+      testar(quanto(aba), { lugar, grupo, aba });
     }
     // Botão de ação abre o lugar sem marcar aba; endereço extra do módulo vale menos que uma tela de verdade.
     for (const acao of lugar.acoes) testar(casa(acao.href, url), { lugar, grupo });
@@ -140,9 +145,10 @@ export function quantasCabem(larguras: number[], aberta: number, teto: number, e
 
 /** Abas da primeira linha: até `teto`, e o resto em Mais. Sobrando espaço, quem era de Mais fica à vista. */
 export function repartir(lugar: LugarDoMenu, teto = 7): { ordem: TelaDoMenu[]; aVista: number } {
-  if (lugar.telas.length <= teto) return { ordem: lugar.telas, aVista: lugar.telas.length };
-  const frente = lugar.telas.filter((t) => !t.mais);
-  return { ordem: [...frente, ...lugar.telas.filter((t) => t.mais)], aVista: Math.min(teto, frente.length || teto) };
+  const telas = lugar.telas.filter((t) => !t.fora);
+  if (telas.length <= teto) return { ordem: telas, aVista: telas.length };
+  const frente = telas.filter((t) => !t.mais);
+  return { ordem: [...frente, ...telas.filter((t) => t.mais)], aVista: Math.min(teto, frente.length || teto) };
 }
 
 // ── busca ──────────────────────────────────────────────────────────────
@@ -257,43 +263,6 @@ export function procurar(menu: MenuNovo, texto: string, teto = 8): Achado[] {
     .sort((a, b) => b.pontos - a.pontos)
     .slice(0, teto)
     .map((x) => x.achado);
-}
-
-// ── escolha da pessoa: menu novo ou o anterior ─────────────────────────
-
-const CHAVE = 'oimpresso.menu';
-const ANTERIOR = 'anterior';
-const ouvintes = new Set<() => void>();
-let naMemoria: string | null = null;
-
-const lerEscolha = (): string | null => {
-  try {
-    return window.localStorage.getItem(CHAVE);
-  } catch {
-    return naMemoria; // sem storage, vale até fechar a página
-  }
-};
-
-export function usarMenuAnterior(anterior: boolean): void {
-  naMemoria = anterior ? ANTERIOR : null;
-  try {
-    if (anterior) window.localStorage.setItem(CHAVE, ANTERIOR);
-    else window.localStorage.removeItem(CHAVE);
-  } catch {
-    /* naMemoria cobre */
-  }
-  ouvintes.forEach((avisar) => avisar());
-}
-
-export function useMenuAnterior(): boolean {
-  return useSyncExternalStore(
-    (avisar) => {
-      ouvintes.add(avisar);
-      return () => ouvintes.delete(avisar);
-    },
-    () => lerEscolha() === ANTERIOR,
-    () => false,
-  );
 }
 
 // ── para as barras de abas que as telas já tinham ──────────────────────

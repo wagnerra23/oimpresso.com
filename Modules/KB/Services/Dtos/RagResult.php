@@ -21,15 +21,15 @@ final class RagResult
 {
     /**
      * @param  string                                                                                                $answer            Resposta PT-BR sintetizada, com citações inline [1][2]
-     * @param  array<int,array{kb_node_id:int,slug:string,type:string,title:string,snippet:string,score:float}>     $sources           Top-N nodes que alimentaram o prompt (ordem = numeração [1][2]…)
+     * @param  array<int,array{kb_node_id:int,slug:string,type:string,title:string,snippet:string}>     $sources           Top-N nodes que alimentaram o prompt (ordem = numeração [1][2]…)
      * @param  int                                                                                                   $latencyMs         Duração total da chamada ask() (retrieval + LLM)
      * @param  int                                                                                                   $tokensIn          Tokens de input cobrados (system + prompt + sources)
      * @param  int                                                                                                   $tokensOut         Tokens de output cobrados (resposta)
      * @param  float                                                                                                 $costEstimatedBrl  Custo estimado em R$ (modelo × tokens × USD→BRL)
-     * @param  string                                                                                                $confidence        alta|media|baixa (estimado pelo LLM ou pelo nº de sources com score ≥0.6)
+     * @param  string                                                                                                $confidence        alta|media|baixa (estimado pelo LLM quando o formato não vem, 'media')
      * @param  string|null                                                                                           $corpusVersionHash Hash do corpus no momento da query (max updated_at) — usado pra cache invalidation
      * @param  bool                                                                                                  $cacheHit          true se a resposta veio do Redis (não chamou LLM)
-     * @param  array<int,string>                                                                                     $degradations      Razões de degradação (KbCorpusBuilder::DEGRADED_* / KbRagService::DEGRADED_*); vazio = pipeline íntegro
+     * @param  array<int,string>                                                                                     $degradations      Razões de degradação (KbRagService::DEGRADED_*); vazio = pipeline íntegro
      */
     public function __construct(
         public readonly string $answer,
@@ -49,7 +49,7 @@ final class RagResult
      * saiu mesmo assim — disponibilidade preservada, confiabilidade reduzida.
      *
      * `sources === []` sozinho NÃO responde isso: um KB que legitimamente não tem
-     * o assunto e um Meilisearch fora do ar produzem exatamente o mesmo array vazio.
+     * o assunto e uma busca fora do ar produzem exatamente o mesmo array vazio.
      */
     public function degraded(): bool
     {

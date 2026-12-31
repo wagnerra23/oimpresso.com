@@ -280,12 +280,34 @@ class AsaasDriver implements CartaoNaPaginaDriver, NegativacaoDriver, PaymentDri
 
         $todas = $this->parcelamento($cobranca);
         $response = HttpClientFactory::send(fn () => $this->client($cred)->delete($todas !== '' ? "/installments/{$todas}" : "/payments/{$extId}"));
-        if ($response->failed()) {
+        if ($response->failed() && ! $this->jaNaoExiste($cobranca, $cred)) {
             throw new GatewayUnavailableException(
                 "Asaas cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
                 $response->status(),
             );
         }
+    }
+
+    /**
+     * A cobrança foi apagada no painel do Asaas? Só vale com ele dizendo: marcada como apagada, ou não encontrada na mesma conta
+     * em que está o cliente dela. Com a chave de outra conta tudo parece não existir, e soltar deixaria a cobrança viva lá.
+     */
+    private function jaNaoExiste(object $cobranca, object $cred): bool
+    {
+        $ler = fn (string $rota, array $q = []) => HttpClientFactory::send(fn () => $this->client($cred)->get($rota, $q));
+        if (($todas = $this->parcelamento($cobranca)) !== '') {
+            $parcelas = $ler("/installments/{$todas}/payments", ['limit' => 100]);
+            if (($parcelas->failed() && $parcelas->status() !== 404) || self::vivas($parcelas->json('data'))->isNotEmpty()) {
+                return false;
+            }
+        }
+        $r = $ler('/payments/'.$cobranca->gateway_external_id);
+        if ($r->successful()) {
+            return $r->json('deleted') === true;
+        }
+        $cliente = (string) (((array) $cobranca->payload_gateway)['customer'] ?? '');
+
+        return $r->status() === 404 && $cliente !== '' && $ler("/customers/{$cliente}")->successful();
     }
 
     public function refund(object $cobranca, object $cred, ?int $valorCentavos, string $motivo): void

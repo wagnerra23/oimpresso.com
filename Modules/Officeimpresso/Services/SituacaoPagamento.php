@@ -116,6 +116,25 @@ final class SituacaoPagamento
         return $this->paraEmpresas([$empresaId])[$empresaId];
     }
 
+    /**
+     * Esta empresa-cliente já paga (ou vai pagar) a mensalidade por contrato? Procura na empresa das mensalidades e na operadora,
+     * porque o contrato fechado no funil nasce na empresa do negócio. Pausado e em atraso contam; cancelado não. CNPJ vazio = não.
+     *
+     * Quem cobra o fim do teste pergunta antes, para o mesmo cliente não ser cobrado pelos dois caminhos (US-RB-086).
+     */
+    public function temContrato(int $empresaId): bool
+    {
+        $cnpj = self::digitos(DB::table('business')->where('id', $empresaId)->value('cnpj'));
+        if ($cnpj === '') {
+            return false;
+        }
+        $quemCobra = array_values(array_unique(array_filter([(int) config('officeimpresso.mensalidade_business_id', 0), (int) config('app.saas_owner_business_id', 0)], fn (int $id) => $id > 0 && $id !== $empresaId)));
+
+        return $quemCobra !== [] && DB::table('rb_subscriptions as s')->join('contacts as c', fn ($j) => $j->on('c.id', '=', 's.contact_id')->on('c.business_id', '=', 's.business_id'))
+            ->whereIn('s.business_id', $quemCobra)->whereNull('s.deleted_at')->where('s.status', '!=', 'canceled')->whereNull('c.deleted_at')
+            ->whereRaw(self::sqlDigitos('c.tax_number').' = ?', [$cnpj])->exists();
+    }
+
     private static function digitos(?string $v): string
     {
         return preg_replace('/\D+/', '', (string) $v) ?? '';

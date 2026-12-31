@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Menu;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Espaco\EspacoDaEmpresa;
 use App\Services\FeatureFlagService;
 use App\Services\Funcoes\FuncoesDaEmpresa;
@@ -16,13 +17,14 @@ use App\User;
  * prova: nenhuma tela aparece aqui sem estar lá, ou sem passar na permissão da própria rota (`pede`). E nada do
  * que está lá se perde: o endereço que a config não lista entra no mesmo lugar dos irmãos dele, em "Mais".
  *
- * @phpstan-type Tela array{nome: string, href: string, inertia: bool, mais?: true, antes?: list<string>, busca?: list<string>, propria?: string, dentro?: list<array<string, mixed>>}
+ * @phpstan-type Tela array{nome: string, href: string, inertia: bool, mais?: true, fora?: true, tambem?: list<string>, antes?: list<string>, busca?: list<string>, propria?: string, dentro?: list<array<string, mixed>>}
  */
 final class MenuPorRamo
 {
     public const AREA = 'menu_novo';
 
-    public const FUNCAO = 'menu_por_ramo';
+    /** Ligada, a empresa volta ao menu anterior (ADR 0515). Sem linha gravada, vale o menu por ramo. */
+    public const VOLTA = 'menu_anterior';
 
     /** @var array<string, array{href: string, inertia: bool, nomes: list<string>, item: int, acao: bool, usada: bool}> */
     private array $publicadas = [];
@@ -45,7 +47,7 @@ final class MenuPorRamo
 
     public function ligado(int $empresa): bool
     {
-        return $empresa > 0 && $this->funcoes->ligada($empresa, self::AREA, self::FUNCAO);
+        return $empresa > 0 && ! $this->funcoes->ligada($empresa, self::AREA, self::VOLTA);
     }
 
     /**
@@ -179,7 +181,7 @@ final class MenuPorRamo
     private function liberada(array $def): bool
     {
         $propria = (string) ($def['prova'] ?? $def[1]);
-        if ($this->prova($def) === null && ! isset($this->publicadas[$def['junto'] ?? ''])) {
+        if ($this->prova($def) === null && array_intersect_key(array_flip((array) ($def['junto'] ?? [])), $this->publicadas) === []) {
             return false;
         }
         $publicada = isset($this->publicadas[$propria]);
@@ -201,6 +203,7 @@ final class MenuPorRamo
                 $p === 'administrador' => $this->pessoa->hasRole('Admin#'.$this->empresa),
                 str_starts_with($p, 'funcao:') => $this->funcaoLigada(substr($p, 7)),
                 str_starts_with($p, 'chave:') => $this->flags->isOn(substr($p, 6), ['business_id' => $this->empresa]),
+                $p === 'contas:todas' => ! ContasDaPessoa::limitada($this->empresa, $this->pessoa),
                 default => $this->pessoa->canAny(explode('|', $p)),
             };
             if (! $ok) {
@@ -269,7 +272,7 @@ final class MenuPorRamo
         $dentro = array_values(array_filter(array_map(fn ($t) => $this->tela($t, $lugar), (array) ($def['dentro'] ?? []))));
         $propria = $def[1] !== null && $this->liberada($def) ? $this->usar($def, $lugar) : null;
         if ($propria === null && isset($def['ou'])) {
-            return $this->tela([1 => $def['ou']] + array_diff_key($def, ['ou' => 1, 'junto' => 1, 'prova' => 1]), $lugar);
+            return $this->tela([1 => $def['ou']] + array_intersect_key($def['ou_so'] ?? [], ['junto' => 1, 'pede' => 1]) + array_diff_key($def, ['ou' => 1, 'ou_so' => 1, 'junto' => 1, 'prova' => 1]), $lugar);
         }
         if ($propria === null && $dentro === []) {
             return null;
@@ -278,11 +281,17 @@ final class MenuPorRamo
         if (! empty($def['mais'])) {
             $saida['mais'] = true;
         }
+        if (! empty($def['fora'])) {
+            $saida['fora'] = true;
+        }
         if (! empty($def['busca'])) {
             $saida['busca'] = $def['busca'];
         }
         if (! empty($def['abre'])) {
             $saida['abre'] = $def['abre'];
+        }
+        if (! empty($def['tambem'])) {
+            $saida['tambem'] = $def['tambem'];
         }
         if (! empty($def['propria'])) {
             $saida['propria'] = $def['propria'];
@@ -361,7 +370,9 @@ final class MenuPorRamo
             }
         }
 
-        $avulsos = [];
+        $sobras = (array) config('menu_novo.sobras');
+        $lugarNaLista = array_flip(array_keys($sobras));
+        $avulsos = $ordem = [];
         foreach ($porItem as $n => $paginas) {
             $item = $bruto[$n];
             $telas = $acoes = [];
@@ -379,15 +390,22 @@ final class MenuPorRamo
             if ($telas === []) {
                 continue;
             }
-            $trecho = explode('/', trim((string) preg_replace('/[?#].*$/', '', $telas[0]['href']), '/'))[0];
+            $partes = explode('/', trim((string) preg_replace('/[?#].*$/', '', $telas[0]['href']), '/'));
+            $trecho = isset($partes[1], $sobras["{$partes[0]}/{$partes[1]}"]) ? "{$partes[0]}/{$partes[1]}" : $partes[0];
             $doItem = (string) ($item['group'] ?? '');
-            $grupo = config('menu_novo.sobras')[$trecho] ?? config('menu_novo.grupo_do_modulo')[$doItem] ?? $doItem;
+            [$grupo, $icone] = $sobras[$trecho] ?? [config('menu_novo.grupo_do_modulo')[$doItem] ?? $doItem, (string) ($item['icon'] ?? 'Circle')];
             $grupo = in_array($grupo, $grupos, true) ? $grupo : (in_array('sistema', $grupos, true) ? 'sistema' : $grupos[count($grupos) - 1]);
             $avulsos[$grupo][] = [
-                'chave' => 'item_'.$n, 'nome' => (string) $item['label'], 'icone' => (string) ($item['icon'] ?? 'Circle'), 'telas' => $telas, 'acoes' => $acoes,
+                'chave' => 'item_'.$n, 'nome' => (string) $item['label'], 'icone' => $icone, 'telas' => $telas, 'acoes' => $acoes,
             ] + array_intersect_key($item, ['pendentes' => 1, 'rotas' => 1]);
+            $ordem['item_'.$n] = $lugarNaLista[$trecho] ?? PHP_INT_MAX;
         }
 
-        return $avulsos;
+        // Na ordem da config, e não na que os módulos publicaram; quem não está nela fica no fim, como veio.
+        return array_map(function (array $lugares) use ($ordem): array {
+            usort($lugares, fn (array $a, array $b) => $ordem[$a['chave']] <=> $ordem[$b['chave']]);
+
+            return $lugares;
+        }, $avulsos);
     }
 }

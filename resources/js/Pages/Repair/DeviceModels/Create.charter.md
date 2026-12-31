@@ -16,6 +16,7 @@ mwart_pattern_reuse:
   blueprint_screenshot_approval: "n/a"
   derived_screens: [Create]
   divergence_from_blueprint: "página dedicada substitui modal Blade legacy"
+related_runbook: memory/requisitos/Repair/RUNBOOK-device-models.md
 ---
 
 # Page Charter — /repair/device-models/create

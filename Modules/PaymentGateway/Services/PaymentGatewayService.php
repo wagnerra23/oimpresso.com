@@ -7,6 +7,7 @@ namespace Modules\PaymentGateway\Services;
 use App\Account;
 use Illuminate\Container\Container;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Modules\PaymentGateway\Contracts\CartaoNaPaginaDriver;
 use Modules\PaymentGateway\Contracts\CobrancaRecorrenteDriver;
 use Modules\PaymentGateway\Contracts\NegativacaoDriver;
@@ -17,6 +18,7 @@ use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
 use Modules\PaymentGateway\Dto\CobrancaStatus;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Events\CobrancaEmitida;
+use Modules\PaymentGateway\Exceptions\CobrancaJaPagaException;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DividaJaCobradaException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
@@ -24,6 +26,7 @@ use Modules\PaymentGateway\Exceptions\EmissaoSemRespostaException;
 use Modules\PaymentGateway\Exceptions\GatewayUnavailableException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
+use Modules\PaymentGateway\Exceptions\PaymentGatewayException;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Cnab\CnabBoletoAdapter;
@@ -360,7 +363,11 @@ class PaymentGatewayService implements PaymentGatewayContract
         if ($cobranca->status === 'pending' && $cobranca->updated_at?->gt(now()->subMinutes(CobrancaVivaDaDivida::MINUTOS_DO_PEDIDO))) {
             throw new EmissaoSemRespostaException($cobranca);
         }
-        $cred = $this->credentialForCobranca($cobranca);
+        // Pergunta a quem recebeu o pedido, e não ao banco que vai emitir agora: o Inter não sabe de uma página do Asaas.
+        $cred = PaymentGatewayCredential::withoutGlobalScopes()->where('business_id', $cobranca->business_id)->find($cobranca->payment_gateway_credential_id); // SUPERADMIN: idem; empresa da cobrança.
+        if ($cred === null) {
+            throw new EmissaoSemRespostaException($cobranca, false);
+        }
         $driver = $this->driverFor($cred);
         if (! $driver instanceof CartaoNaPaginaDriver) {
             return false;
@@ -387,6 +394,10 @@ class PaymentGatewayService implements PaymentGatewayContract
             if ($c->idempotency_key !== $input->idempotencyKey && $this->conferirCartaoSemResposta($c)) {
                 throw new DividaJaCobradaException($c->refresh());
             }
+        }
+        $viva = Container::getInstance()->make(CobrancaVivaDaDivida::class)->cartaoVivo($input->businessId, $input->origemType, $input->origemId);
+        if ($viva !== null && $viva->idempotency_key !== $input->idempotencyKey) {
+            throw new DividaJaCobradaException($viva);
         }
     }
 
@@ -446,15 +457,78 @@ class PaymentGatewayService implements PaymentGatewayContract
         return $driver instanceof NegativacaoDriver ? $driver : throw new DriverNotSupportedException("Gateway '{$cred->gateway_key}' não negativa por aqui");
     }
 
+    /**
+     * Cobrança paga não se cancela (US-FIN-116): pergunta ao banco antes, porque o aviso dele pode atrasar. É o único
+     * caminho até o driver, então vale para toda porta (app, rotina, mensalidade, venda cancelada, valor atualizado).
+     *
+     * @throws CobrancaJaPagaException o cliente já pagou: nada é pedido ao banco nem gravado
+     */
     public function cancelar(object $cobranca, string $motivo): void
     {
+        if ($cobranca instanceof Cobranca && CobrancaVivaDaDivida::podeEstarViva($cobranca)) { // cartão sem resposta: só se cancela o que existe lá
+            if (! $this->conferirCartaoSemResposta($cobranca)) {
+                $cobranca->refresh();
+
+                return;
+            }
+            $cobranca->refresh();
+        }
         $cred = $this->credentialForCobranca($cobranca);
         $driver = $this->driverFor($cred);
-        $driver->cancelar($cobranca, $cred, $motivo);
+
+        $noBanco = $this->situacaoNoBanco($driver, $cobranca, $cred);
+        if ($noBanco === 'paga') {
+            throw new CobrancaJaPagaException();
+        }
+        // Já cancelada lá: o cliente não tem o que pagar, e não se pede de novo.
+        if ($noBanco !== 'cancelada') {
+            try {
+                self::ouvir(fn () => $driver->cancelar($cobranca, $cred, $motivo));
+            } catch (GatewayUnavailableException $e) {
+                throw $this->pagouEnquantoCancelava($driver, $cobranca, $cred) ? new CobrancaJaPagaException($e) : $e;
+            }
+        }
 
         if ($cobranca instanceof Cobranca) {
-            $cobranca->update(['status' => 'cancelada']);
+            $this->gravarCancelada($cobranca);
         }
+    }
+
+    /** O banco por arquivo não responde na hora e devolve null. Se ele não respondeu, lança: na dúvida, não cancela. */
+    private function situacaoNoBanco(PaymentDriverContract $driver, object $cobranca, PaymentGatewayCredential $cred): ?string
+    {
+        try {
+            return self::ouvir(fn () => $driver->consultar($cobranca, $cred))->status;
+        } catch (DriverNotSupportedException) {
+            return null;
+        } catch (GatewayUnavailableException $e) {
+            // Não achada lá: quem decide é o cancelamento, que só solta a cobrança se o banco confirmar que ela não existe.
+            return $e->getCode() === 404 ? null : throw $e;
+        }
+    }
+
+    private function pagouEnquantoCancelava(PaymentDriverContract $driver, object $cobranca, PaymentGatewayCredential $cred): bool
+    {
+        try {
+            return $this->situacaoNoBanco($driver, $cobranca, $cred) === 'paga';
+        } catch (PaymentGatewayException) {
+            return false; // sem resposta de novo: vale o erro do cancelamento
+        }
+    }
+
+    /** O aviso de pagamento pode ter entrado durante o pedido: relê a linha com trava, e `paga` nunca vira `cancelada`. */
+    private function gravarCancelada(Cobranca $cobranca): void
+    {
+        DB::transaction(function () use ($cobranca): void {
+            // SUPERADMIN: roda também em job sem sessão; a empresa da própria cobrança filtra.
+            $agora = Cobranca::withoutGlobalScopes()->where('business_id', $cobranca->getAttribute('business_id'))
+                ->whereKey($cobranca->getKey())->lockForUpdate()->first();
+            if ($agora?->getAttribute('status') === 'paga') {
+                $cobranca->setRawAttributes($agora->getAttributes(), true);
+                throw new CobrancaJaPagaException();
+            }
+            $cobranca->update(['status' => 'cancelada']);
+        });
     }
 
     public function refund(object $cobranca, ?int $valorCentavos, string $motivo): void

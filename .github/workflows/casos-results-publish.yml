@@ -42,6 +42,7 @@ permissions:
   contents: write
   pull-requests: write
   actions: read # baixar os artifacts JUnit dos runs das lanes
+  checks: read # pacote de auditoria: ler o estado das verificações do commit
 
 jobs:
   publish:
@@ -58,6 +59,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p test-results
+          : > "$RUNNER_TEMP/colheita.tsv" # origem de cada download, para o pacote de auditoria (fim do job)
           # LANES: DERIVADAS, nunca listadas à mão (scripts/governance/junit-lanes.mjs).
           # A lista `lane:artifact` que vivia aqui apodreceu: medido 2026-08-04, QUATRO lanes
           # emitiam --log-junit, publicavam artifact e NINGUÉM as lia — essentials-pest ·
@@ -93,6 +95,7 @@ jobs:
               if gh run download "$rid" -n "$art" -D test-results 2>/dev/null; then
                 concl=$(gh run view "$rid" --json conclusion --jq .conclusion 2>/dev/null || echo '?')
                 echo "  ok  $wf (run $rid · $concl) → $art"
+                printf '%s\t%s\t%s\t%s\n' "$wf" "$art" "$rid" "$concl" >> "$RUNNER_TEMP/colheita.tsv"
                 colhido=1; break
               fi
             done
@@ -244,3 +247,46 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.COWORK_BOT_PAT }}
         run: gh pr merge ${{ steps.cpr.outputs.pull-request-number }} --squash --auto --delete-branch
+
+      # ── PACOTE DE AUDITORIA (US-GOV-064) ─────────────────────────────────────────────
+      # TERCEIRA LEITURA da colheita acima: nenhuma coleta nova, nenhum workflow novo (ADR 0298).
+      # Junta num artifact o que quem audita de fora precisa para conferir na origem: de qual
+      # execução e commit veio cada frente, o digest do artifact dela, o resumo por arquivo de
+      # teste (junit-summary, dono do parse), as verificações do commit e a lista dos arquivos
+      # de critério. Não julga nada e não leva XML nem mensagem de falha.
+      #
+      # Por que no FIM do job: nada do anfitrião depende destes dois steps, e eles rodam mesmo
+      # quando a aterrissagem do manifesto falha. Usa $GITHUB_SHA em vez de HEAD: o step do
+      # auto-PR cria ramo e commit neste checkout, e o pacote tem que dizer o commit que foi lido.
+      #
+      # Quando não monta, avisa e NÃO sobe artifact. O `rc` é lido e ramificado: ausência de
+      # pacote é "não medi", nunca "nada a auditar" (§5 2026-07-29).
+      - name: Pacote de auditoria — monta a partir da colheita
+        id: pacote
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          node scripts/governance/pacote-auditoria.mjs \
+            --junit test-results --colheita "$RUNNER_TEMP/colheita.tsv" \
+            --out "$RUNNER_TEMP/pacote-auditoria" --sha "$GITHUB_SHA" 2>&1 | tee /tmp/pacote.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo "gerado=true" >> "$GITHUB_OUTPUT"
+            { echo '## Pacote de auditoria'; echo '```'; cat /tmp/pacote.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "gerado=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::pacote de auditoria NAO gerado (rc=$rc; 2 = colheita vazia, 1 = nao consegui medir) — ausencia de pacote, nao 'nada a auditar'"
+            { echo '## Pacote de auditoria'; echo "> NAO gerado nesta execucao (rc=$rc)."; echo '```'; cat /tmp/pacote.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Pacote de auditoria — publica como artifact
+        if: ${{ !cancelled() && steps.pacote.outputs.gerado == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pacote-auditoria
+          path: ${{ runner.temp }}/pacote-auditoria
+          retention-days: 90
+          if-no-files-found: error

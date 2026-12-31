@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Services\Vendas\AjustesDeVendas;
+use Modules\Crm\Services\Vendas\NegocioService;
 use Modules\Crm\Services\Vendas\OfertaPdf;
 use Modules\Crm\Services\Vendas\OfertaService;
 use Modules\Crm\Services\Vendas\RecursosDeVendas;
@@ -72,7 +73,17 @@ class OfertaController extends VendasController
     {
         $biz = $this->daOferta($id, 'crm.funil.editar');
         try {
-            return response()->json($this->ofertas->link($biz, $id, (int) $this->pessoa()->id));
+            return response()->json(DB::transaction(function () use ($biz, $id) {
+                $o = DB::table('crm_ofertas')->where('business_id', $biz)->where('id', $id)->first(['deal_id', 'enviada_em', 'opcoes']);
+                $link = $this->ofertas->link($biz, $id, (int) $this->pessoa()->id);
+                if ($o->enviada_em === null) { // só na primeira vez: outro link da mesma proposta não mexe no negócio
+                    $emJogo = DB::table('crm_ofertas')->where('business_id', $biz)->where('deal_id', $o->deal_id)->whereNotIn('situacao', ['substituida', 'cancelada', 'recusada'])->count();
+                    $valor = $emJogo === 1 ? (float) (((array) json_decode((string) $o->opcoes, true))[0]['valor_do_negocio'] ?? 0) : 0.0;
+                    app(NegocioService::class)->propostaMandada($biz, (int) $o->deal_id, $valor, (int) $this->pessoa()->id);
+                }
+
+                return $link;
+            }));
         } catch (\DomainException $e) {
             return response()->json(['success' => false, 'msg' => $e->getMessage()], 422);
         }
@@ -86,6 +97,17 @@ class OfertaController extends VendasController
         return $this->tentar(function () use ($biz, $id, $x) {
             $this->ofertas->aprovar($biz, $id, (bool) $x['aprova'], $x['comentario'] ?? null, $this->pessoa());
         }, $x['aprova'] ? 'Desconto aprovado.' : 'Proposta devolvida ao vendedor.');
+    }
+
+    /** O cliente aceitou fora do link; a equipe registra quem aceitou e por onde. */
+    public function aceite(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $biz = $this->daOferta($id, 'crm.funil.editar');
+        $x = $request->validate(['opcao' => ['required', 'integer', 'min:1', 'max:3'], 'nome' => ['required', 'string', 'min:3', 'max:60'], 'como' => ['required', Rule::in(array_keys(OfertaService::COMO))]]);
+
+        return $this->tentar(function () use ($biz, $id, $x) {
+            $this->ofertas->registrarAceite($biz, $id, (int) $x['opcao'], $x['nome'], $x['como'], $this->pessoa());
+        }, 'Aceite registrado.');
     }
 
     public function cancelar(Request $request, int $id): RedirectResponse|JsonResponse

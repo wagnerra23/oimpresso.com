@@ -23,6 +23,11 @@ final class CobrarNoCartao extends Rotina
         return 'cartao_parcelado';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_receber.create', 'financeiro.lancamentos.create'];
+    }
+
     public function campos(int $biz): array
     {
         $noAsaas = ContaBancaria::query()->where('business_id', $biz)->comCredencialGateway(['asaas'])->pluck('id')->flip();

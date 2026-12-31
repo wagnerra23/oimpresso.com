@@ -16,6 +16,11 @@ final class ConvidarEmpresa extends Rotina
         return 'grupo';
     }
 
+    public function paraFazer(): array
+    {
+        return ['business_settings.access'];
+    }
+
     public function nome(): string
     {
         return 'Convidar empresa do grupo';

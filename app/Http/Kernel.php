@@ -59,7 +59,7 @@ class Kernel extends HttpKernel
             // ADR 0475 (U1-01): empresa num espaço (ex.: associação) não abre Vendas, Fiscal, Estoque
             // nem Produção pelo endereço; /home leva ao início do espaço. Regra em config/espacos.php.
             \App\Http\Middleware\RespeitaEspacoDaEmpresa::class,
-            // ADR 0511: com o menu por ramo ligado na empresa, tela antiga ou repetida abre a atual.
+            // ADR 0511: com o menu por ramo, tela antiga ou repetida abre a atual.
             \App\Http\Middleware\TelaAntigaAbreAAtual::class,
             \App\Http\Middleware\RegistraExportacao::class,
             // Documento, limite e salário não saem para a função da qual a empresa os escondeu; sem a regra, nada muda.
@@ -73,6 +73,8 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\ModuloDoPlano::class,
             // Lançamento de outra loja não abre pelo endereço; só com a regra ligada pela empresa.
             \App\Http\Middleware\LojaPermitida::class,
+            // Tela de preço de compra não abre para quem não o vê; só com a regra ligada na empresa.
+            \App\Http\Middleware\PrecoDeCompraSoParaQuemVe::class,
             // Tela sensível pede a senha de novo; só com a regra ligada pela empresa.
             \App\Http\Middleware\SenhaDeNovo::class,
             // Depois da resposta: em que dia a pessoa usou cada área e, com a regra ligada, quem abriu cadastro.
@@ -102,6 +104,7 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $routeMiddleware = [
+        'aviso.mes.entregue' => \App\Http\Middleware\AvisoDeMesEntregue::class,
         'envio.unico' => \App\Http\Middleware\EnvioUnico::class,
         'filtro.simples' => \App\Http\Middleware\FiltroSimples::class,
         'periodo.fechado' => \App\Http\Middleware\PeriodoFechado::class,

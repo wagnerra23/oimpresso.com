@@ -37,6 +37,12 @@ final class HorarioDeTrabalho
         return $gravado === null || $gravado === '' ? null : Carbon::parse($gravado, $this->fuso($biz));
     }
 
+    /** O mesmo instante com o relógio da empresa, que é o que se grava. */
+    public function noFuso(int $biz, Carbon $quando): Carbon
+    {
+        return $quando->copy()->setTimezone($this->fuso($biz));
+    }
+
     private function fuso(int $biz): string
     {
         return $this->fusos[$biz] ??= (string) (DB::table('business')->where('id', $biz)->value('time_zone') ?: config('app.timezone'));

@@ -4,7 +4,7 @@ id: requisitos-whatsapp-runbooks-whatsmeow-daemon-deploy-ct100
 
 # Runbook · Deploy daemon Whatsmeow Go (WuzAPI) no CT 100
 
-> **Status:** canon · **Última atualização:** 2026-05-27
+> **Status:** canon · **Última atualização:** 2026-12-30
 > **Decisão arquitetural:** [ADR 0204](../../../decisions/0204-whatsmeow-driver-substituto-baileys.md)
 > **Substitui:** daemon Node Baileys (descontinuado [ADR 0202](../../../decisions/0202-whatsapp-profissionalizacao-baileys-out.md))
 > **Pré-requisitos:** acesso SSH CT 100 (`root@ct100.oimpresso.local`) + Tailscale + Docker + secret manager
@@ -192,14 +192,51 @@ docker compose ps whatsapp-whatsmeow
 docker compose logs --tail=200 whatsapp-whatsmeow
 ```
 
-### Upgrade WuzAPI
+### Atualizar a build (obrigatório a cada ~60 dias)
+
+> **Por que tem prazo:** o WuzAPI embute o whatsmeow, um cliente não-oficial. O WhatsApp recusa build
+> com cerca de 3 meses: o log do daemon mostra `Client outdated`, a sessão cai e todo
+> `/session/connect` devolve `500 failed to Connect`. Já derrubou a produção duas vezes
+> (2026-09-25 e 2026-12-21, esta por 9 dias — LC-37). **Próxima revisão: até 2027-02-28.**
+
+| Build fixada | Publicada em | Recusada em |
+|---|---|---|
+| `sha256:86b0b26c…` | ~mai/2026 | 2026-09-25 |
+| `sha256:7f2aee54…` | 2026-09-17 | 2026-12-21 |
+| `sha256:c7ede849…` (v1.1.3) | 2026-12-28 | — |
 
 ```bash
 cd /opt/oimpresso/whatsmeow
-docker compose pull
-docker compose up -d  # zero downtime se compose recria com mesma volume
-docker image prune -f  # limpa images velhas
+
+# 1. Backup das sessões ANTES (o banco do daemon migra de esquema na subida)
+tar czf /srv/backup/whatsmeow/whatsmeow-auth-$(date +%Y%m%d-%H%M).tar.gz -C /srv/docker/whatsapp-whatsmeow sessions
+
+# 2. Guarda a imagem atual para rollback e baixa a nova
+docker tag "$(docker inspect --format '{{.Image}}' whatsapp-whatsmeow)" asternic/wuzapi:rollback-$(date +%Y%m%d)
+docker pull asternic/wuzapi:latest
+docker inspect --format '{{index .RepoDigests 0}}' asternic/wuzapi:latest   # este digest vai para o PR
+
+# 3. Sobe e confere
+docker compose up -d
+docker logs --since 5m whatsapp-whatsmeow 2>&1 | grep -ci 'client outdated'   # esperado: 0
 ```
+
+Depois: `GET /session/status` de cada sessão com `connected` e `loggedIn` verdadeiros, e um PR trocando
+o digest em `Modules/Whatsapp/daemon-go/docker-compose.yml` e a tabela acima. O `image:` do servidor é
+o digest do repositório, nunca `:latest`.
+
+**Durante a atualização e logo depois:**
+
+- **Não pare o container para conter erro de webhook.** A retentativa do daemon (5 tentativas, base de
+  30 s) vive em memória; `docker stop` apaga o que estava pendente. Em 2026-12-30 isso custou 186
+  mensagens.
+- **403/503 em rajada no webhook logo após reconectar é, quase sempre, deploy do site** (dura cerca de
+  10 min). Confira uma rota vizinha de `oimpresso.com` e o horário do último deploy antes de concluir
+  bloqueio de IP.
+- **Mensagem que ficou para trás:** com `history=0` no usuário do daemon, o comando
+  `whatsapp:whatsmeow-importar-historico` não tem de onde ler, e pedido de histórico sob demanda
+  (`GET /session/history`) não foi respondido em 14 tentativas. O que recuperou foi parear o aparelho
+  de novo com `POST /session/history {"days_to_sync_history":14}` antes do QR: 178 de 186.
 
 ### Restart sem perder sessões
 
@@ -234,6 +271,8 @@ curl -X DELETE \
 | Channel marcado `banned` após scan | Onda detecção Meta 2026 (whatsmeow issue #810) | Esperado — risco aceito ADR 0204. Fallback Meta Cloud ativa |
 | `429` no webhook receiver | Backpressure queue depth > max | Reduzir taxa ou aumentar `WHATSAPP_QUEUE_MAX_DEPTH` (US-WA-084) |
 | Volume sessões some após reboot | Volume bind path errado | Confere `docker compose config` tem mount `/srv/docker/whatsapp-whatsmeow/sessions:/app/dbdata` |
+| Botão Conectar devolve `500 failed to Connect`; canais `disconnected` sem ninguém ter mexido | `docker logs whatsapp-whatsmeow 2>&1 \| grep -i 'client outdated'` devolve linhas | Build vencida — seção «Atualizar a build». Não adianta reparear nem reiniciar |
+| Rajada de 403/503 no webhook logo após reconectar | `curl -s -o /dev/null -w '%{http_code}' https://oimpresso.com/login` também falha | Deploy do site em curso: esperar. **Não parar o daemon** (a fila de retentativa é em memória) |
 | `Token` header rejeitado (401) | user_token Laravel desincronizado | Re-provisiona channel: `DELETE` no daemon + recria via UI Conectar |
 
 ## Métricas operacionais (Wagner monitorar)

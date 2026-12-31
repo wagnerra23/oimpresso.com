@@ -103,8 +103,8 @@ final class AprovacaoDePagamentoDoTitulo implements AprovacaoDePagamento
 
         return DB::transaction(function () use ($businessId, $tituloId, $user): array {
             // SUPERADMIN: roda também sem sessão (motor); a empresa vem do chamador e filtra abaixo.
-            $titulo = Titulo::withoutGlobalScope(BusinessScopeImpl::class)
-                ->where('business_id', $businessId)
+            $titulo = app(\Modules\Financeiro\Services\Recursos\ContasDaLoja::class)
+                ->limitar(Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId), $businessId, $user) // US-FIN-102
                 ->whereKey($tituloId)
                 ->lockForUpdate()
                 ->first();

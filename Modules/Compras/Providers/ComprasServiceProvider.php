@@ -99,6 +99,8 @@ class ComprasServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Compras\PropostasDePreco::class, \Modules\Compras\Services\PropostasDePreco::class);
         // US-COM-032: a lista de pedidos para aprovar pergunta e decide pela alçada.
         $this->app->bind(\App\Contracts\Compras\Alcada::class, \Modules\Compras\Services\AlcadaDoPedido::class);
+        // UC-V454: a consulta F3 da venda mostra e acha pelo código do item no fornecedor.
+        $this->app->bind(\App\Contracts\Compras\CodigosDeFabrica::class, \Modules\Compras\Services\CodigosDeFabrica::class);
     }
 
     protected function registerTranslations(): void

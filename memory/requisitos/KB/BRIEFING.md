@@ -3,7 +3,7 @@ id: requisitos-kb-briefing
 module: KB
 status: parcial
 status_nota: "backend LIVE em prod (bridge 15-em-15min + schema + CRUD, biz=1); /kb/v2 serve kb_nodes reais desde 2026-07-17; classificação por categoria RESOLVIDA em 2026-07-29 (1628/1628 de biz=1 classificados; o classificador existia desde 07-17 mas nada o invocava, e 2 subcategorias nunca chegaram ao banco) e o bridge passou a classificar no fill (#5017); LEITOR do corpo ligado em 2026-07-29 (#5018) — o corpo NUNCA esteve em kb_nodes (body_blocks=NULL e assim deve continuar, ADR 0061): vem por JOIN de mcp_memory_documents.content_md em GET /kb/nodes/{slug}, endpoint que já existia e não tinha consumidor no .tsx; SEGUE aberto: /kb/graph é fachada (closure sem props, /kb/graph/data hardcoded vazio)"
-updated_at: "2026-12-17"
+updated_at: "2026-12-29"
 distilled_by: "reconciliação MEDIDA contra prod (CT 100 oimpresso-mcp, biz=1, 2026-07-29): §Bloqueador + §Estado real + status_nota reescritos com recibo de query. Corrige a afirmação 'auto_match tem ZERO leitores em PHP', que era falsa desde 2026-07-17 e permaneceu 12 dias — ela mandou uma sessão inteira na direção errada antes de ser medida. Fundido no mesmo dia com o #5018 (leitor do corpo), que corrigiu o outro item da mesma família: 'o bridge copia metadata, não body_blocks' descrevia o mecanismo certo mas soava como dívida do bridge — o gap era o consumidor no .tsx, não o backend. O resto do BRIEFING segue com a foto de 2026-07-17."
 owner: W
 related_adrs:
@@ -13,14 +13,14 @@ related_adrs:
   - 0035-stack-ai-canonica-wagner-2026-04-26
   - 0104-processo-mwart-canonico-unico-caminho
   - 0114-prototipo-ui-cowork-loop-formalizado
-  - 0101-tests-business-id-1-nunca-cliente
+  - 0358-doutrina-de-teste-tenant-98-supersede-0101
 lifecycle: ativo
 piloto: "Wagner / governança (biz=1) — dono do acervo; biz=4 (Larissa/vestuário) só 3 articles"
 ---
 
 # KB Unificado — BRIEFING (estado consolidado 1 página)
 
-**Última atualização:** 2026-07-17 — reescrito pra realidade **medida** no banco de produção (CT 100). A versão de 2026-05-16 dizia "ONDA 0+1+2+4+5 LIVE" e descrevia uma persona ("Larissa operadora gráfica") que **não existe no acervo real**. Este briefing corrige as duas mentiras.
+**Última atualização:** 2026-12-22 — auditoria do KB (lote 5, depois dos lotes 0–4 no #13263): a tela é `/kb` (não `/kb/v2`), trilhas e troubleshooter vêm do banco, criar/editar artigo não tem tela, `/ads/admin/graph` é o grafo que funciona, e a permissão das rotas é a grossa da Jana. Antes: 2026-07-17 — reescrito pra realidade **medida** no banco de produção (CT 100). A versão de 2026-05-16 dizia "ONDA 0+1+2+4+5 LIVE" e descrevia uma persona ("Larissa operadora gráfica") que **não existe no acervo real**. Este briefing corrige as duas mentiras.
 
 **Owner:** [W] Wagner · **Persona real:** **Wagner / governança (biz=1)** — o acervo é 99,8% documento de governança (ADR / session / reference / spec). A "operadora de gráfica" era ficção do corpus mock.
 
@@ -31,6 +31,12 @@ piloto: "Wagner / governança (biz=1) — dono do acervo; biz=4 (Larissa/vestuá
 - 🔴 **`/kb/graph` continua fachada:** a rota é closure `Inertia::render('kb/Graph')` **sem props** e `/kb/graph/data` devolve `{nodes:[],edges:[],kpis:null}` hardcoded → cai em `_lib/mockGraphData.ts`. Nenhum Controller do KB a serve.
 - ✅ **Categoria: RESOLVIDO em 2026-07-29.** A lista por categoria servia vazia porque **100% do acervo de biz=1 estava com `category_id` NULL** — não porque faltasse classificador. ⚠️ *As linhas anteriores diziam "falta o classificador — **zero leitores em PHP**"; era **stale**. O `KbAutoClassifierService` + `kb:classify` existem desde 2026-07-17 ([#4465](https://github.com/wagnerra23/oimpresso.com/pull/4465)); o que faltava era **invocação** (`git grep "kb:classify"` no repo inteiro não achava schedule nem chamador) e **2 subcategorias que nunca chegaram ao banco**.* Ver §Bloqueador pro recibo.
 - ✅ **Uma tela só desde 2026-12-17.** [W]: *"Fica a v2"*. `/kb` serve `kb/Index.v2`; `/kb/v2` e `/sops` são 302 para `/kb` com a query. Saíram a tela antiga (`kb/Index.tsx`, o browser do acervo `mcp_memory_documents`), o charter, o casos, o contrato `KbIndexContratoTest` e os endpoints JSON que só ela chamava (`/kb/{slug}/show`, `history`, `restore`, `DELETE /kb/{slug}`). Perda aceita: histórico, apagar/restaurar documento do acervo e filtro de PII ficam sem tela. Registro: [charter da v2, D2](../../../resources/js/Pages/kb/Index.v2.charter.md).
+- ✅ **Trilhas e troubleshooter com dado real desde o #13263 (2026-12-28).** O `indexV2` envia `paths` e `decision_trees` adiados, só os publicados da empresa (UC-KBV2-15). A checagem de árvore cíclica segue sem existir (US-KB-005).
+- 🟡 **Criar/editar artigo não tem tela.** O CRUD de backend existe; o botão "Novo SOP" é `TODO` e o `Composer.tsx` que a SPEC citava nunca existiu (US-KB-002).
+- ✅ **O grafo que funciona é `/ads/admin/graph`** (US-KB-013): servido pelo `Admin/GraphController` do KB a partir de fontes reais, com a rota na Forja. O `/kb/graph` é que é fachada.
+- 🟡 **Níveis de acesso prontos e desligados (US-KB-016):** na empresa que ligar `kb.niveis_de_acesso`, `kb.view` lê os artigos de nível equipe e o nível interno lê tudo, sem editar.
+- 🟡 **Permissão:** fora essa leitura, as rotas exigem `can:jana.mcp.memory.manage` (grossa); as `kb.*` só governam os flags da tela e a IA. Trocar é decisão [W] ([SCHEMA-DB-V1](SCHEMA-DB-V1.md) §12).
+- ℹ️ **Retenção declarada, não executada** — sem purge, e não se cria ([SCHEMA-DB-V1](SCHEMA-DB-V1.md) §12-bis).
 
 ---
 
@@ -49,7 +55,10 @@ piloto: "Wagner / governança (biz=1) — dono do acervo; biz=4 (Larissa/vestuá
 | CRUD de artigo editável + versões + permissions | ✅ existe | `Modules/KB/Http` / `Entities` |
 | Global scope `business_id` (Tier 0) | ✅ provado (governança não vaza pro cliente) | `BelongsToBusinessTrait` |
 | Troca de empresa (herda o tenant) | ✅ via `CompanyPicker` na Sidebar | `resources/js/Components/cockpit/Sidebar.tsx` |
-| **Tela `/kb/v2` servindo o dado** | ✅ **serve `kb_nodes` reais** desde 2026-07-17 | `KbController@indexV2` / `Index.v2.tsx` |
+| **Tela `/kb` servindo o dado** | ✅ **serve `kb_nodes` reais** desde 2026-07-17 (em `/kb` desde 2026-12-17) | `KbController@indexV2` / `Index.v2.tsx` |
+| Trilhas e troubleshooter na tela | ✅ dado real, adiado (#13263) | `KbController@indexV2` (`paths`, `decision_trees`) · `_lib/arvoreDeDecisao.ts` |
+| Criar/editar artigo na tela | ⬜ não existe ("Novo SOP" é `TODO`) | — |
+| Grafo de governança `/ads/admin/graph` | ✅ dado real (charter `draft`) | `Admin/GraphController` |
 | **Classificador `auto_match` → `category_id`** | ✅ **existe (2026-07-17) E é invocado (2026-07-29)** | `Services/KbAutoClassifierService` · `kb:classify` · chamado no fill pelo `KbBridgeFromMcpJob` |
 | **Corpo do documento no leitor** | ✅ **ligado 2026-07-29** — o corpo vem do **JOIN** (nunca de `body_blocks`, que é invariante Tier 0); o endpoint já existia, faltava o consumidor | `KbNodeController@show` / `_lib/useKbNodeBody.ts` |
 | Template de categorias por vertical | 🟡 **D6 ABERTA — [W] decide** | charter §3 |
@@ -103,10 +112,10 @@ Smoke em prod: a lateral saiu de `Governança 0` para `Governança 1589` (1628 �
 
 Já **seeded** no banco (não inventar, não revogar seeder). Contagens exatas no charter §3 — aqui só a forma:
 
-- **Eixo 1 — `Governança` (interno, igual pra todo business):** uma categoria cujas **subcategorias são os tipos de documento** (ADR · Session · Charter · Runbook · Briefing · Spec), cada uma com `auto_match` por `type` já gravado. É o eixo que a tela serve hoje. Não vaza pro cliente (global scope; ver charter §3 + UC-05: governança de biz=1 não aparece pra outro business).
+- **Eixo 1 — documentos da plataforma:** Decisões · Módulos · Telas · Referência · Diário de trabalho · Manuais ([W] 2026-12-29; antes tudo ficava em `Governança`). As subcategorias são os tipos de documento, com `auto_match` por `type`; em Manuais, são os livros do Essenciais. Quem move o que já existe é o `kb:organizar` (gravado na empresa 1 em 2026-12-29). A aba "Artigos do Essenciais" saiu do menu por ramo. Não vaza pro cliente (global scope).
 - **Eixo 2 — conteúdo do cliente (template POR VERTICAL):** Produção · Equipamentos · Pré-impressão · Atendimento · Fiscal · Sistema · Pessoas. Seeded **idêntico** em biz=1 e biz=4 — e todo de **gráfica**, o que é ficção pra biz=4 (vestuário). **D6 ABERTA:** [W] define as categorias por vertical (ou o agente propõe gráfica/vestuário/oficina e [W] corta). Não bloqueia o Eixo 1.
 
-**Invariante:** a lateral é a árvore `kb_categories → kb_subcategories` **do business**; o tipo do documento é subcategoria de `Governança`, não a categoria raiz. (A antiga formulação "categoria = `kb_nodes.type`" foi **derrubada** — achatava a árvore e apagava o eixo do cliente.)
+**Invariante:** a lateral é a árvore `kb_categories → kb_subcategories` **do business**; o tipo do documento é subcategoria, não a categoria raiz. (A antiga formulação "categoria = `kb_nodes.type`" foi **derrubada** — achatava a árvore e apagava o eixo do cliente.)
 
 ## Indicador da empresa ativa (NOVO-A) + categoria vazia oculta (NOVO-B)
 
@@ -117,8 +126,8 @@ Já **seeded** no banco (não inventar, não revogar seeder). Contagens exatas n
 
 - `business_id` global scope em TODAS as tabelas `kb_*` — provado que governança (biz=1) não vaza pro cliente ([ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md)).
 - `kb_nodes` bridge canônico (`is_editable=false`) NUNCA versiona local — vem só do git ([ADR 0061](../../decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md)).
-- IA/RAG roteia via `Modules/Jana/Ai/` ([ADR 0035](../../decisions/0035-stack-ai-canonica-wagner-2026-04-26.md)) — não criar provider novo.
-- Pest biz=1 canônico + cross-tenant biz=99 fictício; **nunca biz=4** (ROTA LIVRE prod) em teste que escreve ([ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md)).
+- IA/RAG roteia via `Modules/Jana/Ai/` ([ADR 0035](../../decisions/0035-stack-ai-canonica-wagner-2026-04-26.md)) — não criar provider novo. A busca também é a da Jana (`KbAnswerService::retrieve`, [W] 2026-12-29) — não recriar índice próprio do KB. Artigo escrito na própria empresa fica fora dessa busca.
+- Teste automatizado no tenant fictício 98; **nunca biz=4** (ROTA LIVRE prod) em teste, fixture ou smoke ([ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).
 - `Index.v2.tsx` segue MWART 5 fases ([ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md)) + gate visual screenshot [W] antes do merge ([ADR 0114](../../decisions/0114-prototipo-ui-cowork-loop-formalizado.md)).
 
 ## Decisões [W] já tomadas (input, não pergunta)
@@ -138,7 +147,7 @@ Já **seeded** no banco (não inventar, não revogar seeder). Contagens exatas n
 - [SCHEMA-DB-V1.md](SCHEMA-DB-V1.md) — contrato das tabelas `kb_*`.
 - [CAPTERRA-FICHA.md](CAPTERRA-FICHA.md) — benchmark de mercado.
 - `Modules/KB/Jobs/KbBridgeFromMcpJob.php` — o bridge que popula `kb_nodes` e que, **desde 2026-07-29 ([#5017](https://github.com/wagnerra23/oimpresso.com/pull/5017)), classifica no fill**. *(A ressalva "onde o `category_id` **não** é setado hoje" que estava aqui morreu com aquele PR.)*
-- `resources/js/Pages/kb/Index.v2.tsx` — a tela (servida por `KbController@indexV2`) + `Modules/KB/Http/routes.php`.
+- `resources/js/Pages/kb/Index.v2.tsx` — a tela em `/kb` (servida por `KbController@indexV2`) + `Modules/KB/Http/routes.php`.
 - `resources/js/Pages/kb/_components/NodeReader.tsx` + `_lib/useKbNodeBody.ts` — o **leitor do corpo** (JOIN sob demanda). Charter do contrato: [`NodeReader.charter.md`](../../../resources/js/Pages/kb/_components/NodeReader.charter.md) Goal 2.
 
 ## Riscos (re-validar mensalmente)
@@ -147,3 +156,9 @@ Já **seeded** no banco (não inventar, não revogar seeder). Contagens exatas n
 - **R2** Backfill de `category_id` toca 1 nó por vez sob global scope — job usa `withoutGlobalScopes()` + `business_id` explícito (bridge já faz assim).
 - **R3** Multi-tenant leak via bridge — mitigado por `business_id` global scope (KbNode via BelongsToBusinessTrait; prova em charter §3 + UC-05).
 - **R4** Restatement de número de acervo em doc canônico (drift) — mitigado pela lei §5: apontar pro charter §3 / re-medir, nunca copiar o número.
+
+---
+
+**Atualizado:** 2026-12-28 pela auditoria do KB, lote 5 (documentação), depois do #13263
+**Próximo update esperado:** quando próximo PR relevante mergear
+**Mantenedor:** Claude (auto via skill `brief-update`) + Wagner (review)

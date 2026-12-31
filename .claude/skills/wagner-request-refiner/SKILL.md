@@ -1,6 +1,6 @@
 ---
 name: wagner-request-refiner
-description: ATIVAR quando Wagner manda múltiplos pedidos curtos não-estruturados num mesmo turno (ex: lista com 3+ items, "todo: a) b) c)", bullets numerados, screenshots com várias anotações simultâneas, ou texto corrido com várias intenções misturadas). Decompõe em tasks atômicas, infere owner/priority/module/estimate cruzando com SPEC.md + MCP, propõe estrutura ANTES de criar via MCP ou editar código. Anti-pattern: pegar tudo de uma vez e implementar sem cruzar dependências. Wagner valoriza economia de crédito + escopo confirmado antes de execução massiva.
+description: "ATIVAR quando Wagner manda múltiplos pedidos curtos não-estruturados num mesmo turno (ex: lista com 3+ items, 'todo: a) b) c)', bullets numerados, screenshots com várias anotações simultâneas, ou texto corrido com várias intenções misturadas)."
 tier: B
 ---
 
@@ -126,3 +126,9 @@ Referências:
 - [ADR 0105](memory/decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) Cliente como sinal — não criar US sem sinal
 - [ADR 0106](memory/decisions/0106-recalibracao-velocidade-fator-10x-ia-pair.md) Estimates com fator 10×
 - `memory/proibicoes.md` "Não assumir completude" + "confirme escopo com perguntas curtas"
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando Wagner manda múltiplos pedidos curtos não-estruturados num mesmo turno (ex: lista com 3+ items, "todo: a) b) c)", bullets numerados, screenshots com várias anotações simultâneas, ou texto corrido com várias intenções misturadas). Decompõe em tasks atômicas, infere owner/priority/module/estimate cruzando com SPEC.md + MCP, propõe estrutura ANTES de criar via MCP ou editar código. Anti-pattern: pegar tudo de uma vez e implementar sem cruzar dependências. Wagner valoriza economia de crédito + escopo confirmado antes de execução massiva.

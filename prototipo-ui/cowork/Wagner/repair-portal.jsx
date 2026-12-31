@@ -30,7 +30,19 @@ const paraCartao = (f) => {
     orc: f.status === 3 ? "aguardando" : f.custo ? "aprovado" : "avaliacao",
     andamento: atv.length ? atv : [{ ev: "Equipamento recebido", quando: D.d2(f.criado) }],
     codigo: fmtCod(codigoDe(f)), prontoHa: pronto && f.status !== 8 ? Math.max(1, D.dias(f.entrega, D.iso(D.HOJE))) : 0,
-    entregue: f.status === 8 ? { em: D.d2(f.entrega), garantiaAte: D.d2(D.iso(new Date(new Date(f.entrega).getTime() + 90 * 86400000))) } : null };
+    entregue: f.status === 8 ? entregueCom(f) : null };
+};
+
+// Garantia da PRÓPRIA OS (o texto do reparo: "Serviço 90 dias", "Peça 12 meses", "Sem garantia"),
+// nunca um prazo fixo. OS sem garantia não mostra o aviso de garantia.
+const entregueCom = (f) => {
+  const D = R(); const r = (D.REPAROS || []).find((x) => x.folha === f.id);
+  const t = r ? r.garantia : "";
+  const mm = /(\d+)\s*(dia|m[eê]s)/i.exec(t || "");
+  if (!mm) return null;
+  const ate = new Date(f.entrega + "T12:00:00"); // meio-dia local: a data ISO pura seria lida como UTC e voltaria um dia
+  if (/^dia/i.test(mm[2])) ate.setDate(ate.getDate() + Number(mm[1])); else ate.setMonth(ate.getMonth() + Number(mm[1]));
+  return { em: D.d2(f.entrega), garantiaAte: D.d2(D.iso(ate)) };
 };
 
 function Acompanhamento({ f, origem, semCadastro, onAcesso, aprovar, avisar }) {

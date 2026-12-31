@@ -7,11 +7,11 @@ namespace Modules\Forja\Mcp\Tools;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
 use Modules\Forja\Services\BriefGeneratorService;
+use Modules\Jana\Entities\Mcp\McpAuditLog;
 use Throwable;
 
 /**
@@ -23,7 +23,7 @@ use Throwable;
  * brief-first Tier A force essa ordem).
  *
  * Cache 5min: 10 agents na mesma janela hits cache.
- * force_refresh: regenera AGORA (só Wagner, cap 8/dia).
+ * force_refresh: regenera AGORA (só plataforma — jana.mcp.usage.all ou superadmin —, cap 8/dia).
  *
  * Pattern segue Modules/Copiloto/Mcp/Tools/CyclesActiveTool.php — registro
  * via Modules/Forja/Providers/BriefServiceProvider boot().
@@ -40,7 +40,7 @@ class BriefFetchTool extends Tool
     {
         return [
             'force_refresh' => $schema->boolean()
-                ->description('Regenera o brief AGORA antes de retornar. Restrito a agents do Wagner (X-MCP-Agent-Id contém "wagner"). Respeita cap diário de 8 gerações. Default: false (retorna do cache).'),
+                ->description('Regenera o brief AGORA antes de retornar. Restrito à plataforma (permissão jana.mcp.usage.all ou superadmin). Respeita cap diário de 8 gerações. Default: false (retorna do cache).'),
         ];
     }
 
@@ -50,7 +50,7 @@ class BriefFetchTool extends Tool
         $agentId = $this->resolveAgentId($request);
 
         if ($forceRefresh) {
-            $guard = $this->guardForceRefresh($agentId);
+            $guard = $this->guardForceRefresh($request);
             if ($guard !== null) {
                 return Response::text($guard);
             }
@@ -79,7 +79,7 @@ class BriefFetchTool extends Tool
             );
         }
 
-        $this->logAudit($agentId, $brief, $forceRefresh);
+        $this->logAudit($request, $agentId, $brief, $forceRefresh);
         $this->logSkillTelemetry($agentId);
 
         $meta = $this->renderMetaFooter($brief);
@@ -235,10 +235,18 @@ class BriefFetchTool extends Tool
         ];
     }
 
-    private function guardForceRefresh(string $agentId): ?string
+    /**
+     * Regerar é ação da plataforma: a permissão do usuário do token, não o header
+     * `X-MCP-Agent-Id` (texto que o cliente escolhe — "wagner" no nome passava).
+     */
+    private function guardForceRefresh(Request $request): ?string
     {
-        if (! str_contains(strtolower($agentId), 'wagner')) {
-            return '🚫 `force_refresh: true` é restrito a agents do Wagner (`X-MCP-Agent-Id` contendo "wagner"). Sua chamada usou `'.$agentId.'`.';
+        $user = $request->user();
+        $podeRegerar = $user !== null
+            && ($user->can('superadmin') || $user->can('jana.mcp.usage.all'));
+
+        if (! $podeRegerar) {
+            return '🚫 `force_refresh: true` é restrito à plataforma (permissão `jana.mcp.usage.all`).';
         }
 
         $todayCount = DB::table('mcp_briefs')
@@ -262,18 +270,30 @@ class BriefFetchTool extends Tool
         }
     }
 
-    private function logAudit(string $agentId, array $brief, bool $forceRefresh): void
+    /**
+     * Factory canônica (append-only + hash-chain, ADR 0294). O insert cru anterior
+     * mandava `agent_id` (coluna inexistente) e omitia `endpoint` (enum NOT NULL):
+     * falhava sempre e o catch engolia.
+     */
+    private function logAudit(Request $request, string $agentId, array $brief, bool $forceRefresh): void
     {
+        $user = $request->user() ?? auth()->user();
+        if ($user === null) {
+            return; // user_id é NOT NULL + FK
+        }
+
         try {
-            DB::table('mcp_audit_log')->insert([
-                'request_id' => (string) Str::uuid(),
+            McpAuditLog::registrar([
+                'user_id' => (int) $user->getAuthIdentifier(),
+                'business_id' => data_get($user, 'business_id'),
+                'endpoint' => 'tools/call',
                 'tool_or_resource' => 'brief-fetch',
-                'agent_id' => $agentId,
-                'user_id' => auth()->id(),
                 'status' => 'ok',
                 'tokens_out' => $brief['token_count'],
-                'cache_read' => $forceRefresh ? 0 : 1,
-                'created_at' => now(),
+                'payload_summary' => [
+                    'agent_id' => mb_substr($agentId, 0, 120),
+                    'force_refresh' => $forceRefresh,
+                ],
             ]);
         } catch (Throwable) {
             // Audit best-effort — não trava resposta

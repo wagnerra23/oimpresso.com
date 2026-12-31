@@ -15,6 +15,11 @@ final class AceitarConvite extends Rotina
         return 'grupo';
     }
 
+    public function paraFazer(): array
+    {
+        return ['business_settings.access'];
+    }
+
     public function nome(): string
     {
         return 'Entrar em um grupo ou sair';

@@ -68,6 +68,7 @@
         <meta name="apple-mobile-web-app-title" content="{{ $appMarca['curto'] }}" />
         <meta name="application-name" content="{{ $appMarca['curto'] }}" />
     @endif
+    @include('layouts.partials.app-instalavel')
 
     {{-- VISREG — congela `new Date()`/`Date.now()` do navegador. PRIMEIRO script do
          <head> de propósito: qualquer coisa que leia o relógio antes dele leria o

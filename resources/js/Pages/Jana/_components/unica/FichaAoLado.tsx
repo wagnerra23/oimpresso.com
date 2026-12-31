@@ -11,7 +11,7 @@ import { Button } from '@/Components/ui/button';
 import { brl } from './motor';
 import type { RegistroLigado } from './motor';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
-import type { RegistroAberto } from './abas';
+import { comoTitulos, type RegistroAberto } from './abas';
 import { enderecoDoLado } from './telaDoLado';
 import { ehAvisoDaTela } from '@/Lib/tela-ao-lado';
 import type { OfertaDeDesfazer } from './DesfazerNaConversa';
@@ -29,21 +29,36 @@ type Leitura = { estado: 'lendo' } | { estado: 'sem' } | { estado: 'falhou' } | 
 
 const POUCOS = 5;
 
+/** Títulos com o mesmo nome (o motor manda só "Título") viram um botão que abre a lista deles (UC-JUNICA-97). */
+function juntarTitulos(ligadas: RegistroLigado[]): RegistroAberto[] {
+  const repetido = (r: RegistroLigado) => r.tipo === 'titulo' && ligadas.some((o) => o.tipo === 'titulo' && o.id !== r.id && o.rotulo === r.rotulo);
+  const lista = comoTitulos(ligadas.filter(repetido));
+  if (!lista) return ligadas;
+  const primeiro = ligadas.findIndex(repetido);
+  return ligadas.flatMap((r, i) => (i === primeiro ? [lista] : repetido(r) ? [] : [r]));
+}
+
+const nomeDoBotao = (r: RegistroAberto) => {
+  if (r.itens) return `Ver os ${r.rotulo}`;
+  return r.valor == null ? r.rotulo : `${r.rotulo} de ${brl(r.valor)}`;
+};
+
 /** Os registros da decisão, cada um abrindo ao lado. Muitos: mostra os primeiros e o resto a pedido. */
-export function TelasLigadas({ ligadas, onAbrir }: { ligadas: RegistroLigado[]; onAbrir: (r: RegistroLigado) => void }) {
+export function TelasLigadas({ ligadas, onAbrir }: { ligadas: RegistroLigado[]; onAbrir: (r: RegistroAberto) => void }) {
   const [todas, setTodas] = useState(false);
   if (ligadas.length === 0) return null;
-  const visiveis = todas ? ligadas : ligadas.slice(0, POUCOS);
+  const botoes = juntarTitulos(ligadas);
+  const visiveis = todas ? botoes : botoes.slice(0, POUCOS);
   return (
     <Inline wrap gap={2} role="group" aria-label="Telas ligadas" data-contract="telas-ligadas">
       {visiveis.map((r) => (
         <Button key={`${r.tipo}-${r.id}`} size="sm" variant="outline" className="min-h-11 md:min-h-8" onClick={() => onAbrir(r)}>
-          <span className="max-w-64 overflow-hidden text-ellipsis whitespace-nowrap">{r.valor == null ? r.rotulo : `${r.rotulo} de ${brl(r.valor)}`}</span>
+          <span className="max-w-64 overflow-hidden text-ellipsis whitespace-nowrap">{nomeDoBotao(r)}</span>
         </Button>
       ))}
-      {visiveis.length < ligadas.length && (
+      {visiveis.length < botoes.length && (
         <Button size="sm" variant="ghost" className="min-h-11 md:min-h-8" onClick={() => setTodas(true)}>
-          Mais {ligadas.length - visiveis.length}
+          Mais {botoes.length - visiveis.length}
         </Button>
       )}
     </Inline>

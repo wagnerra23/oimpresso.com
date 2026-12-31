@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ComunicacaoVisual\Services;
 
+use App\Scopes\NotasDaLoja;
 use App\Support\AssinaturaPng;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -138,7 +139,7 @@ final class Envelopamento
     /** Veículos na oficina, os atrasados primeiro. @return list<array<string, mixed>> */
     public function naOficina(int $businessId): array
     {
-        return DB::table('comvis_pecas_do_cliente as p')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'p.os_id')->on('o.business_id', '=', 'p.business_id'))
+        return DB::table('comvis_pecas_do_cliente as p')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'p.os_id', $businessId))->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'p.os_id')->on('o.business_id', '=', 'p.business_id'))
             ->where('p.business_id', $businessId)->whereNotNull('p.placa')->whereNull('p.devolvida_em')->orderByRaw('p.devolver_em IS NULL')->orderBy('p.devolver_em')->orderBy('p.id')
             ->get(['p.id', 'p.os_id', 'o.numero', 'p.descricao', 'p.placa', 'p.vaga', 'p.vaga_de', 'p.vaga_ate', 'p.devolver_em', 'p.vistoria_em'])
             ->map(fn ($p) => ['id' => (int) $p->id, 'os_id' => (int) $p->os_id, 'os' => $p->numero, 'descricao' => $p->descricao, 'placa' => $p->placa, 'vaga' => $p->vaga,
@@ -152,7 +153,7 @@ final class Envelopamento
         if (strlen($placa) < 3) {
             return [];
         }
-        $l = DB::table('comvis_pecas_do_cliente as p')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'p.os_id')->on('o.business_id', '=', 'p.business_id'))
+        $l = DB::table('comvis_pecas_do_cliente as p')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'p.os_id', $businessId))->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'p.os_id')->on('o.business_id', '=', 'p.business_id'))
             ->where('p.business_id', $businessId)->where('p.placa', $placa)->orderByDesc('p.id')->limit(50)->get(['p.os_id', 'o.numero', 'o.status_etapa', 'p.descricao', 'p.km', 'p.estado', 'p.dano', 'p.created_at', 'p.devolvida_em']);
         $itens = DB::table('comvis_os_itens as i')->leftJoin('comvis_materiais as m', fn ($j) => $j->on('m.id', '=', 'i.material_id')->on('m.business_id', '=', 'i.business_id'))
             ->where('i.business_id', $businessId)->whereIn('i.os_id', $l->pluck('os_id'))->orderBy('i.ordem')->get(['i.os_id', 'i.descricao', 'm.nome'])->groupBy('os_id');
@@ -188,7 +189,7 @@ final class Envelopamento
 
     private function veiculos(int $businessId): \Illuminate\Database\Query\Builder
     {
-        return DB::table('comvis_pecas_do_cliente as p')->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'p.os_id')->on('o.business_id', '=', 'p.business_id'))->join('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
+        return DB::table('comvis_pecas_do_cliente as p')->tap(fn ($q) => NotasDaLoja::limitarPelaOs($q, 'p.os_id', $businessId))->join('comvis_os as o', fn ($j) => $j->on('o.id', '=', 'p.os_id')->on('o.business_id', '=', 'p.business_id'))->join('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->join('contacts as c', fn ($j) => $j->on('c.id', '=', 'q.contato_id')->on('c.business_id', '=', 'q.business_id'))->where('p.business_id', $businessId)->whereNotNull('p.placa')->whereNull('o.deleted_at');
     }
 

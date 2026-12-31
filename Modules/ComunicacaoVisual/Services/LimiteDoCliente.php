@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Modules\ComunicacaoVisual\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\ComunicacaoVisual\Entities\Orcamento;
 
 /**
  * Cliente devedor ou sem limite não abre pedido novo (US-COMVIS-055). Com a função ligada, o orçamento só vira OS se:
  *
- *  atraso   o cliente não tem venda vencida em aberto (data da venda + prazo dela)
+ *  atraso   o cliente não tem venda vencida em aberto: data da venda + prazo dela; na venda com parcelas combinadas
+ *           (`sell_parcelas`, como a venda da OS), só a parcela que já venceu e a entrada que ficou sem pagar
  *  limite   vendas em aberto + OS abertas ainda não faturadas + este orçamento cabem no limite do cadastro dele
  *
  * Sem limite no cadastro só vale o atraso. O cliente que aceita pelo link lê só "fale com a gráfica", nunca o que deve.
@@ -24,9 +26,17 @@ final class LimiteDoCliente
     public function situacao(int $businessId, int $contatoId, ?int $semOs = null): array
     {
         $pago = '(SELECT COALESCE(SUM(IF(p.is_return = 1, -1 * p.amount, p.amount)), 0) FROM transaction_payments p WHERE p.transaction_id = t.id)';
+        // O plano de parcelas vale enquanto o total da venda é o do plano (`PlanoDeParcelasDaVenda`): entrada + parcelas = total.
+        $doPlano = 'FROM sell_parcelas sp WHERE sp.transaction_id = t.id AND sp.business_id = t.business_id AND sp.total_da_venda = t.final_total';
+        $semPlano = "IF(DATE(IF(t.pay_term_type = 'months', DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) MONTH), DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) DAY))) < ?, GREATEST(t.final_total - {$pago}, 0), 0)";
+        // Com plano, o que já devia ter entrado é a entrada (do dia seguinte ao da venda em diante) mais as parcelas vencidas.
+        $comPlano = "GREATEST(IF(DATE(t.transaction_date) < ?, t.final_total - (SELECT COALESCE(SUM(sp.valor), 0) {$doPlano}), 0) + (SELECT COALESCE(SUM(sp.valor), 0) {$doPlano} AND sp.vencimento < ?) - {$pago}, 0)";
+        $hoje = now()->toDateString();
         $vendas = DB::table('transactions as t')->where('t.business_id', $businessId)->where('t.contact_id', $contatoId)->where('t.type', 'sell')->where('t.status', 'final')
             ->selectRaw("COALESCE(SUM(t.final_total - {$pago}), 0) as devendo")
-            ->selectRaw("COALESCE(SUM(IF(DATE(IF(t.pay_term_type = 'months', DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) MONTH), DATE_ADD(t.transaction_date, INTERVAL COALESCE(t.pay_term_number, 0) DAY))) < ?, GREATEST(t.final_total - {$pago}, 0), 0)), 0) as vencido", [now()->toDateString()])->first();
+            ->when(Schema::hasTable('sell_parcelas'),
+                fn ($q) => $q->selectRaw("COALESCE(SUM(IF(EXISTS (SELECT 1 {$doPlano}), {$comPlano}, {$semPlano})), 0) as vencido", [$hoje, $hoje, $hoje]),
+                fn ($q) => $q->selectRaw("COALESCE(SUM({$semPlano}), 0) as vencido", [$hoje]))->first();
         $producao = DB::table('comvis_os as o')->join('comvis_orcamentos as q', fn ($j) => $j->on('q.id', '=', 'o.orcamento_id')->on('q.business_id', '=', 'o.business_id'))
             ->where('o.business_id', $businessId)->where('q.contato_id', $contatoId)->whereNull('o.deleted_at')->whereNull('o.transaction_id')->where('o.status_etapa', '!=', 'cancelada')
             ->when($semOs !== null, fn ($q) => $q->where('o.id', '!=', $semOs))

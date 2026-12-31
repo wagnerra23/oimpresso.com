@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Fisio\Http\Controllers;
 
 use App\Product;
+use App\Services\Acesso\ContasDaPessoa;
 use App\Transaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -204,12 +205,14 @@ class PacotesController extends Controller
         if ($vendas === [] || ! class_exists(Titulo::class)) {
             return [];
         }
+        $numeros = \App\Transaction::query()->where('business_id', $p->business_id)->whereIn('id', $vendas)->pluck('invoice_no', 'id');
 
-        return Titulo::query()->where('business_id', $p->business_id)->where('tipo', 'receber')
-            ->where('origem', 'venda')->whereIn('origem_id', $vendas)->orderBy('vencimento')
-            ->get(['id', 'numero', 'status', 'valor_total', 'vencimento', 'forma_pagamento'])
+        return ContasDaPessoa::limitar(Titulo::query()->where('business_id', $p->business_id)->where('tipo', 'receber')
+            ->where('origem', 'venda')->whereIn('origem_id', $vendas)->orderBy('vencimento'), (int) $p->business_id)
+            ->get(['id', 'numero', 'origem_id', 'status', 'valor_total', 'vencimento', 'forma_pagamento'])
             ->map(fn (Titulo $t) => [
-                'id' => $t->id, 'numero' => $t->numero, 'status' => $t->status,
+                // O número da venda, o mesmo da lista de vendas e do Financeiro; o do título (R000003) só confundia.
+                'id' => $t->id, 'numero' => trim((string) ($numeros[$t->origem_id] ?? '')) !== '' ? 'Venda '.$numeros[$t->origem_id] : $t->numero, 'status' => $t->status,
                 'valor' => (string) $t->valor_total, 'vencimento' => $t->vencimento?->toDateString(), 'forma' => $t->forma_pagamento,
             ])->values()->all();
     }

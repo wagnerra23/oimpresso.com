@@ -1,6 +1,6 @@
 ---
 name: multi-tenant-patterns
-description: Use ao criar ou alterar Eloquent Model, Controller, Service, Job, Command ou Migration que toca dados de negócio (qualquer entidade com `business_id`). Garante que queries usam global scope, jobs em fila não perdem o tenant, e código de CLI/superadmin trata o caso cross-business explicitamente. UltimatePOS é multi-tenant por `business_id` — vazar dados entre tenants é o pior bug possível neste projeto.
+description: "Use ao criar ou alterar Model, Controller, Service, Job, Command ou Migration com dado de negócio (qualquer coisa com business_id). Garante global scope, empresa no Job em fila e caso de superadmin explícito. Vazar dado entre empresas é o pior bug possível aqui."
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -146,3 +146,9 @@ Antes de mergear código que toca tabela com `business_id`:
 - [ ] Jobs/Commands recebem `business_id` no constructor e usam `withoutGlobalScope`
 - [ ] Test de isolamento positivo + cross-tenant existe
 - [ ] Toda chamada `withoutGlobalScope` tem comentário explicando por quê
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use ao criar ou alterar Eloquent Model, Controller, Service, Job, Command ou Migration que toca dados de negócio (qualquer entidade com `business_id`). Garante que queries usam global scope, jobs em fila não perdem o tenant, e código de CLI/superadmin trata o caso cross-business explicitamente. UltimatePOS é multi-tenant por `business_id` — vazar dados entre tenants é o pior bug possível neste projeto.

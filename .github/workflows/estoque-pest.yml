@@ -169,6 +169,7 @@ on:
       - 'resources/js/Pages/Produto/AtualizarPreco/**'
       # Playbook Produto · thread 04 — SOB TESTE do ProdutoEtiquetasContratoTest.
       - 'app/Http/Controllers/LabelsController.php'
+      - 'resources/views/labels/**'
       - 'resources/js/Pages/Produto/Etiquetas/**'
       - 'app/Category.php'
       # 2026-08-21 — as 2 entradas do BOM, que entraram só no filtro interno em
@@ -205,7 +206,10 @@ on:
 
 concurrency:
   group: estoque-pest-${{ github.ref }}
-  cancel-in-progress: true
+  # Só PR cancela o anterior (mesmo padrão do domain-pest e do e2e-gate). No main, no máximo
+  # 1 rodando + 1 pendente, trocado pelo push mais novo. Com `true` para todos, 84 dos 100
+  # pushes de 29 e 30/12/2026 no main saíram `cancelled` e 15 terminaram (execução de ~15 min).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pest:
@@ -231,6 +235,8 @@ jobs:
               - 'tests/Feature/Stock/**'
               # US-ESTOQUE-002 — contagem de inventário (serviço + migration SOB TESTE).
               - 'app/Services/Estoque/**'
+              - 'app/Services/Loja/SeparacaoDaLoja.php'
+              - 'app/Http/Controllers/Sells/PecasReservadasController.php'
               # US-ESTOQUE-004 — reserva da venda (arquivos SOB TESTE).
               - 'app/Domain/Fsm/SideEffects/ReservarEstoque.php'
               - 'app/Observers/ReservaDaVendaObserver.php'
@@ -274,6 +280,7 @@ jobs:
               - 'resources/js/Pages/Produto/AtualizarPreco/**'
               # Playbook Produto · thread 04 — SOB TESTE do ProdutoEtiquetasContratoTest.
               - 'app/Http/Controllers/LabelsController.php'
+              - 'resources/views/labels/**'
               - 'resources/js/Pages/Produto/Etiquetas/**'
               - 'app/Category.php'
               # Arquivos SOB TESTE do ProdutoBomContratoTest, que saiu da quarentena em

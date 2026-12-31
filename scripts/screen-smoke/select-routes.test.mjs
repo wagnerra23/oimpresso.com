@@ -31,6 +31,11 @@ assert.deepEqual(result.unmatched, ['resources/js/Pages/Jana/_components/JanaAre
 
 result = selectSmokeRoutes(routes, 'resources/js/Pages/Financeiro/Index.tsx,resources/js/Pages/Nova/Index.tsx');
 assert.deepEqual(result.unmatched, ['resources/js/Pages/Nova/Index.tsx']);
+assert.deepEqual(result.routes.map((route) => route.label), ['login', 'vendas', 'financeiro']);
+assert.equal(result.doDiff, 1);
+
+// Só tela sem rota: nada do diff é mensurável (as nav_critical não contam como medição dele).
+assert.equal(selectSmokeRoutes(routes, 'resources/js/Pages/Nova/Index.tsx').doDiff, 0);
 
 // __CLIENTES__: só rotas com `clientes`, independente do diff e do nav_critical.
 const comClientes = [

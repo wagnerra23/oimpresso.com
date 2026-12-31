@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import types
+import unicodedata
 from collections import Counter
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
@@ -26,6 +27,8 @@ PELO_PAI = {
 }
 # Colunas por onde os importadores procuram uma linha de cada vez: sem índice, a simulação grande não acaba.
 BUSCA_RAPIDA = {"transactions": ("ref_no",), "products": ("sku", "officeimpresso_codigo"), "contacts": ("legacy_id", "tax_number")}
+# Onde o acento aparece numa procura. Nas outras o NOCASE do SQLite basta, e é bem mais rápido.
+TEXTO_LIVRE = {"sku", "sub_sku", "officeimpresso_codigo", "codigo", "name", "short_name"}
 SEM_COMPARAR = {"created_at", "updated_at"}
 SO_ESTAS_COLUNAS = {"users": ("id", "business_id", "deleted_at")}  # senha de ninguém sai do banco
 
@@ -45,6 +48,19 @@ def valor(v):
     if isinstance(v, timedelta):
         return str(v)
     return int(v) if isinstance(v, bool) else v
+
+
+def igual_no_mysql(texto: str) -> str:
+    """Dois textos com o mesmo resultado aqui são iguais para o MySQL (utf8mb4_unicode_ci)."""
+    if texto.isascii():
+        return texto.rstrip(" ").lower()
+    solto = unicodedata.normalize("NFKD", texto.rstrip(" "))
+    return "".join(c for c in solto if not unicodedata.combining(c)).casefold()
+
+
+def _comparar(a: str, b: str) -> int:
+    x, y = igual_no_mysql(a), igual_no_mysql(b)
+    return (x > y) - (x < y)
 
 
 def aspas(nomes) -> str:
@@ -150,6 +166,7 @@ class Replica:
     def __init__(self, leitor: LeitorMySQL):
         self.leitor = leitor
         self.sqlite = sqlite3.connect(":memory:")
+        self.sqlite.create_collation("MYSQL", _comparar)
         self.tipos: dict[str, dict[str, str]] = {}  # tabela copiada -> coluna -> tipo no MySQL
         self._ausentes: set[str] = set()
 
@@ -220,12 +237,12 @@ class Replica:
     def _coluna(c: dict) -> str:
         nome, tipo = c["Field"], str(c["Type"]).lower()
         if nome == "id":
-            return "id INTEGER PRIMARY KEY"
+            return "id INTEGER PRIMARY KEY AUTOINCREMENT"  # id apagado não volta, como no MySQL
         nome = f'"{nome}"'
         if re.match(r"(tiny|small|medium|big)?int|decimal|double|float", tipo):
             sql = f"{nome} NUMERIC"
         else:
-            sql = f"{nome} TEXT COLLATE NOCASE"  # como a comparação do MySQL
+            sql = f"{nome} TEXT COLLATE {'MYSQL' if c['Field'] in TEXTO_LIVRE else 'NOCASE'}"
         if str(c["Null"]).upper() == "NO":
             sql += " NOT NULL"
         padrao = c["Default"]
@@ -236,7 +253,10 @@ class Replica:
 
     # -- o resultado ----------------------------------------------------------------------------
     def diferenca(self, tabela: str) -> dict:
-        """O que os importadores mudaram: {entram: [linha], saem: [linha], mudam: [(antes, depois, campos)]}."""
+        """O que os importadores mudaram: {entram, saem: [linha], mudam: [(antes, depois, campos)], regravados: n}.
+
+        Regravada é a linha que o importador apaga e põe de volta igual (itens de compra): só o id troca.
+        """
         self.copiar(tabela)
         nomes = list(self.tipos[tabela])
 
@@ -253,7 +273,25 @@ class Replica:
                       and self._igualar(tabela, n, antes[n]) != self._igualar(tabela, n, depois[n])]
             if campos:
                 mudam.append((antes, depois, campos))
-        return {"entram": entram, "saem": saem, "mudam": mudam}
+        def conteudo(l):
+            return tuple(self._igualar(tabela, n, l[n]) for n in nomes if n != "id" and n not in SEM_COMPARAR)
+
+        iguais = Counter(map(conteudo, entram)) & Counter(map(conteudo, saem)) if saem else Counter()
+        regravados = sum(iguais.values())
+        if regravados:
+            def sem_os_iguais(linhas):
+                falta = iguais.copy()
+                sobra = []
+                for l in linhas:
+                    c = conteudo(l)
+                    if falta[c] > 0:
+                        falta[c] -= 1
+                    else:
+                        sobra.append(l)
+                return sobra
+
+            entram, saem = sem_os_iguais(entram), sem_os_iguais(saem)
+        return {"entram": entram, "saem": saem, "mudam": mudam, "regravados": regravados}
 
     def _igualar(self, tabela, coluna, v):
         """O mesmo valor escrito de dois jeitos não é mudança: 10 e 10.0000, a data com e sem hora."""

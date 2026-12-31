@@ -253,6 +253,7 @@ it('UC-CVACB-08 [V0] a medida da visita leva a bainha e o ilhós junto; o númer
     ($this->responderTudo)($id);
     ($this->api)('POST', "visitas/{$id}/concluir")->assertOk();
     // Função "Ilhós a cada 50 cm" desligada: os 20 ficam como estão. 1000 + 96 + 20 + 30 = 1.146,00.
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'ilhos_automatico', false, null); // a escolha da empresa: abrir o orçamento não liga de volta (UC-CVMUD-22)
     $naTela = fn () => collect(($this->como)($this->user, 'GET', '')->assertOk()->viewData('page')['props']['acabamentos'])->whereIn('id', [$ilhos, $canto])->pluck('a_cada_50cm', 'id')->all();
     ($this->api)('GET', "visitas/{$id}/orcamento")->assertJson(['depois' => '1146.00']);
     expect($naTela())->toEqual([$ilhos => false, $canto => false]);

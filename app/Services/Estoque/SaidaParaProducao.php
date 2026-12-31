@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Estoque;
 
+use App\PurchaseLine;
+use App\Services\Relatorios\MaterialGastoNaOs;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\Utils\ProductUtil;
@@ -38,7 +40,7 @@ final class SaidaParaProducao
     public function tirar(int $businessId, int $localId, int $productId, int $variationId, string $quantidade, string $ref, int $userId, CarbonInterface $momento, ?int $loteId = null, ?bool $vendeSemEstoque = null): array
     {
         $saida = Transaction::create([
-            'business_id' => $businessId, 'location_id' => $localId, 'type' => 'production_sell', 'status' => 'final',
+            'business_id' => $businessId, 'location_id' => $localId, 'type' => 'production_sell', 'sub_type' => MaterialGastoNaOs::SUB_TIPO, 'status' => 'final',
             'payment_status' => 'due', 'transaction_date' => $momento, 'ref_no' => $ref,
             'created_by' => $userId, 'final_total' => 0, 'total_before_tax' => 0, 'essentials_duration' => 0,
         ]);
@@ -75,6 +77,27 @@ final class SaidaParaProducao
             ->update(['final_total' => $custo, 'total_before_tax' => $custo]);
 
         return ['transaction_id' => (int) $saida->id, 'sell_line_id' => (int) $linha->id, 'custo' => $custo, 'sem_lote' => self::quatroCasas((string) $lote->sem_lote)];
+    }
+
+    /**
+     * Desfaz uma saída, uma vez só: a quantidade volta ao lote de onde saiu e ao saldo do local, e a saída vira rascunho.
+     * Quem chama abre a transação. A segunda chamada não acha a saída final e é recusada.
+     *
+     * @throws \DomainException
+     */
+    public function devolver(int $businessId, int $transactionId): void
+    {
+        $saida = Transaction::query()->where('business_id', $businessId)->where('type', 'production_sell')->where('status', 'final')->whereKey($transactionId)->lockForUpdate()->first()
+            ?? throw new \DomainException('A saída de estoque desta baixa não foi encontrada.');
+        foreach (DB::table('transaction_sell_lines')->where('transaction_id', $saida->id)->get(['product_id', 'variation_id', 'quantity']) as $l) {
+            $this->productUtil->updateProductQuantity((int) $saida->location_id, (int) $l->product_id, (int) $l->variation_id, (float) $l->quantity, 0, null, false);
+        }
+        $lotes = DB::table('transaction_sell_lines_purchase_lines as x')->join('transaction_sell_lines as l', 'l.id', '=', 'x.sell_line_id')->where('l.transaction_id', $saida->id)->lockForUpdate()->get(['x.id', 'x.purchase_line_id', 'x.quantity']);
+        foreach ($lotes as $x) {
+            PurchaseLine::query()->whereKey($x->purchase_line_id)->decrement('mfg_quantity_used', (float) $x->quantity);
+        }
+        DB::table('transaction_sell_lines_purchase_lines')->whereIn('id', $lotes->pluck('id'))->delete();
+        $saida->forceFill(['status' => 'draft'])->save();
     }
 
     /** Decimal do MySQL com 4 casas, sem passar por float (regra mestre de valor). */

@@ -39,7 +39,7 @@ Contrato comportamental: [`Index.casos.md`](Index.casos.md).
 - A lista de orçamentos salvos mostra um cartão por orçamento, com cliente, opção, versão e OS, e busca por cliente ou número no servidor (UC-CVSAL-11).
 - Na lista de orçamentos salvos, com a função ligada: Repetir (preço de hoje, com antes e depois) e Perdido, com motivo (UC-CVVER-01, 05). Ao abrir a versão nova de um pedido, a tela diz de qual OS ela é (UC-CVVER-02)
 
-- Com "Regras de preço" ligada (UC-CVREG-01..14): preço da tabela ou da regra por peça, material do cliente, dificuldade e impressão, urgência, instalação por componente e "Começar de um modelo". Com a função ligada a tela confere sozinha e mostra só a conta do servidor; desligada, nada muda.
+- Com "Regras de preço" ligada (UC-CVREG-01..14): preço da tabela ou da regra por peça, material do cliente, dificuldade e impressão, urgência, instalação por componente e "Começar de um modelo". Com a função ligada a tela confere sozinha e mostra só a conta do servidor; desligada, nada muda. A conferência automática espera a que já está em curso: "Salvar orçamento" clicado logo depois de mudar um campo grava (UC-CVREG-23).
 
 ## Estado atual
 

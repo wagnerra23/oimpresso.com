@@ -103,6 +103,15 @@ export function formatDecimalPtBR(value: number | null | undefined, precision: n
 }
 
 /**
+ * Quantas casas o campo precisa para mostrar o número sem zero sobrando: 1 → "1", 1,5 → "1,5". Nunca passa de `max`.
+ * Preço usa `min` 2, para "10,5" aparecer como "10,50".
+ */
+export function casasDe(valor: number, max = 4, min = 0): number {
+  const decimal = Number.isFinite(valor) ? (valor.toFixed(max).split('.')[1] ?? '') : '';
+  return Math.max(min, decimal.replace(/0+$/, '').length);
+}
+
+/**
  * Número → string que `Util::num_uf` (servidor) lê sem ambiguidade: vírgula decimal, sem milhar,
  * zeros à direita da parte decimal removidos (`2` → "2", `1.5` → "1,5", `1234.56` → "1234,56").
  *

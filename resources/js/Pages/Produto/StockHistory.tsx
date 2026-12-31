@@ -290,7 +290,7 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
             rel="noopener noreferrer"
             className="text-primary hover:underline"
           >
-            Abrir relatório completo no sistema legado
+            Abrir o histórico na tela antiga
           </a>
         </p>
       </Stack>

@@ -73,7 +73,7 @@ $jobsheet_settings['contact_custom_fields'] : [];
                 {{$job_sheet->customer->business->name}}<br>
             </strong>
 
-            @if(!empty($jobsheet_settings['show_location_in_label']) && 
+            @if(!empty($jobsheet_settings['show_location_in_label']) && !empty($job_sheet->businessLocation) &&
             ($job_sheet->customer->business->name != $job_sheet->businessLocation->name))
             <span class="font-12">
                 {!!$job_sheet->businessLocation->name!!} <br>

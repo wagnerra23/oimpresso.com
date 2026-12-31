@@ -89,7 +89,7 @@ empresa de teste 98). O que falta é dado, configuração e decisão. Nada abaix
 | # | Dado | Como entra | Situação |
 |---|---|---|---|
 | D1 | Clientes | `scripts/legacy-migration/` (contatos com `legacy_id`) | importador pronto; falta o dry-run no banco da Extreme |
-| D2 | Produtos, tipo, unidade, preço e tabelas | `import-produtos.py`, `import-produto-tipos.py`, `import-tabelas-preco.py` | importadores prontos; o UC-MIG-01 (guardar ou não o tipo de origem) espera decisão no #12549 |
+| D2 | Produtos, tipo, unidade, preço e tabelas | `import-produtos.py`, `import-produto-tipos.py`, `import-tabelas-preco.py` | importadores prontos; o UC-MIG-01 está decidido: o tipo de origem do Delphi não é guardado (#12549) |
 | D3 | Materiais: preço por m², mínimo por peça, perda, bobina, emenda | **não há importador** | o Catálogo pronto traz 10 materiais comuns: conferir preço e regra com os dela; o que faltar sai da lista de produtos vendidos por m² nos últimos 12 meses |
 | D4 | Acabamentos e como cada um é cobrado | **não há importador** | o Catálogo pronto traz 8: conferir preço e cobrança (metro, unidade, m² ou fixo) |
 | D5 | Máquinas e etapas | `VENDA_PRODUTO_CENTRO_TRABALHO` mostra quais centros são usados | virar postos e roteiros da Produção, à mão |
@@ -117,6 +117,6 @@ Antes de D1 a D7: acesso ao banco Firebird da Extreme (cópia recente) e um dry-
 | W2 | Balcão pela Venda V3 ou pela calculadora da Comunicação Visual | Venda V3, porque já gera venda, OS, estoque e título; a calculadora fica para orçamento com instalação e aceite por link |
 | W3 | Estoque baixa a área cobrada (com perda e mínimo) ou a área física | manter a cobrada: é a regra atual da V3 e cobre a sobra da bobina; no mínimo por peça ela baixa mais do que se usa |
 | W4 | Quanto do histórico trazer | clientes, produtos e títulos em aberto; vendas antigas depois |
-| W5 | Tipo de origem do Delphi no produto (#12549) | não guardar, para fechar o D2 |
+| W5 | Tipo de origem do Delphi no produto (#12549) | decidido em 2026-12-29: não guardar (#12549) |
 | W6 | Data da virada e tempo com os dois sistemas ligados | começar por um vendedor e um tipo de serviço, 2 semanas em paralelo |
-| W7 | Nota do trabalho impresso: NF-e, NFS-e ou as duas | resposta do contador da Extreme; até lá, emissão desligada |
+| W7 | Nota do trabalho impresso: NF-e, NFS-e ou as duas | decidido em 2026-12-28: vale o que ela já emite no Delphi (`extract-nfse.py` e `extract-regras-fiscais.py`); falta ler o banco dela |

@@ -220,8 +220,10 @@ export type ResultadoDaSemana = {
   fim: string;
   texto: string;
   suficiente: boolean;
-  a_mais: number | null;
+  a_mais: number | null; // só dinheiro recebido
+  a_mais_estimado: number | null;
   cartoes: number;
+  cartoes_estimados: number;
   sem_base: number;
 };
 
@@ -320,4 +322,5 @@ export const ROTULO_TIPO_ROTINA: Record<RotinaDoDono['tipo'], string> = {
 };
 
 // Contagem de propostas por objetivo (Caixa, Vendas, Entrega...).
-export type Objetivo = { chave: string; rotulo: string; total: number; rs_em_jogo: number };
+/** `hoje`: quantas das `total` o motor marcou para avisar agora ou no resumo do dia. */
+export type Objetivo = { chave: string; rotulo: string; total: number; hoje?: number; rs_em_jogo: number };

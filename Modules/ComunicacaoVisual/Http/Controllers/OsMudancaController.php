@@ -77,10 +77,11 @@ class OsMudancaController extends Controller
         $biz = $this->entrar('entregas', self::MUDAR);
         $d = $request->validate(['tipo' => ['required', Rule::in(['entrega', 'avaria'])], 'itens' => ['required', 'array', 'min:1'], 'itens.*.id' => ['required', 'integer', 'distinct'],
             'itens.*.quantidade' => ['required', 'integer', 'min:0'], 'recebido_por' => ['nullable', 'string', 'max:120'], 'volumes' => ['nullable', 'integer', 'min:1', 'max:999'],
-            'observacoes' => ['nullable', 'string', 'max:500'], 'transportadora' => ['nullable', 'string', 'max:100'], 'rastreio' => ['nullable', 'string', 'max:60']]);
+            'observacoes' => ['nullable', 'string', 'max:500'], 'transportadora' => ['nullable', 'string', 'max:100'], 'rastreio' => ['nullable', 'string', 'max:60'],
+            'chave' => ['nullable', 'uuid']]);
 
         return $this->tentar(fn () => [
-            'id' => $entregas->registrar($biz, $os, $d['tipo'], array_column($d['itens'], 'quantidade', 'id'), $d['recebido_por'] ?? null, (int) ($d['volumes'] ?? 1), $d['observacoes'] ?? null, (int) auth()->id(), ['transportadora' => $d['transportadora'] ?? null, 'rastreio' => $d['rastreio'] ?? null])->id,
+            'id' => $entregas->registrar($biz, $os, $d['tipo'], array_column($d['itens'], 'quantidade', 'id'), $d['recebido_por'] ?? null, (int) ($d['volumes'] ?? 1), $d['observacoes'] ?? null, (int) auth()->id(), ['transportadora' => $d['transportadora'] ?? null, 'rastreio' => $d['rastreio'] ?? null], $d['chave'] ?? null)->id,
             'saldo' => array_values($entregas->saldo($biz, $os)),
         ], 201);
     }

@@ -6,16 +6,15 @@ name: Jana — liga o envio ao cliente na empresa 1
 # continua saindo só depois do sim do dono no cartão; nada muda nas outras empresas.
 # O script também conta, só lendo, quantos cartões de cobrança, lembrete e aviso de atraso as
 # fontes do motor proporiam hoje na empresa 1 (sem nomes nem valores no log).
-# Travado: a empresa está escrita no script, sem input. Roda uma vez quando este arquivo chega ao main.
+# Travado: a empresa está escrita no script, sem input. Rodou quando este arquivo chegou ao main.
 # Rollback: o dono desliga na tela "Decisões do dia".
 # 2026-12-15: a 1ª rodada (run 49433315469) foi cancelada no limite de 140 min esperando o deploy;
 # este comentário só faz a rodada acontecer de novo, com o commit já no servidor.
 
+# Disparo só à mão desde 2026-12-30: este arquivo já rodou ao chegar ao main, e com `push`
+# qualquer edição nele repetiria a gravação na empresa 1 em produção.
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/jana-envio-cliente-liga-biz1.yml
+  workflow_dispatch:
 
 concurrency:
   group: jana-envio-cliente-liga-biz1
@@ -79,8 +78,10 @@ jobs:
       - name: Liga na empresa 1 e confere
         run: |
           set -uo pipefail
-          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/jana-envio-cliente.php ligar" > "$RUNNER_TEMP/raw.txt" 2>&1
-          rc=$?
+          # `|| rc=$?` na linha do comando: o runner roda este bloco com `bash -e`, e um `rc=$?`
+          # depois dele nunca roda quando o comando falha (workflow-pipe-rc.test.mjs, UC-9).
+          rc=0
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/jana-envio-cliente.php ligar" > "$RUNNER_TEMP/raw.txt" 2>&1 || rc=$?
           node - "$RUNNER_TEMP/raw.txt" "$rc" <<'JS'
           const fs = require('fs');
           const raw = fs.readFileSync(process.argv[2], 'utf8');

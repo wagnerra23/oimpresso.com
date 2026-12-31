@@ -10,6 +10,7 @@ use App\CustomerGroup;
 use App\Product;
 use App\PurchaseLine;
 use App\Services\Estoque\PortaDoMovimento;
+use App\Services\Suprimentos\PapelEmKg;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
 use App\TaxRate;
 use App\Transaction;
@@ -33,6 +34,9 @@ class PurchaseController extends Controller
 {
     /** Valores do item que nunca são negativos (US-ESTOQUE-006). */
     private const CUSTOS_DO_ITEM = ['pp_without_discount', 'purchase_price', 'purchase_price_inc_tax', 'item_tax'];
+
+    /** Quantas compras a lista de `/purchases` mostra; ela não tem páginas (charter, Non-Goals). */
+    private const LIMITE_DA_LISTA = 200;
 
     /**
      * All Utils instance.
@@ -126,8 +130,12 @@ class PurchaseController extends Controller
 
             app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $purchases, 'amount_paid');
 
+            $ve = $this->valoresDaCompra((int) $business_id);
+
+            // Procurar ou ordenar pelo total diria o total.
             return Datatables::of($purchases)
-                ->addColumn('action', function ($row) {
+                ->blacklist($ve['total'] ? ['password'] : ['final_total', 'transactions.final_total'])
+                ->addColumn('action', function ($row) use ($ve) {
                     $html = '<div class="btn-group">
                             <button type="button" class="btn-modal tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info tw-w-max dropdown-toggle" 
                                 data-toggle="dropdown" aria-expanded="false">'.
@@ -139,10 +147,10 @@ class PurchaseController extends Controller
                     if (auth()->user()->can('purchase.view')) {
                         $html .= '<li><a href="'.action([\App\Http\Controllers\PurchaseController::class, 'show'], [$row->id]).'" target="_blank" rel="noopener"><i class="fas fa-eye" aria-hidden="true"></i>'.__('messages.view').'</a></li>';
                     }
-                    if (auth()->user()->can('purchase.view')) {
+                    if (auth()->user()->can('purchase.view') && $ve['custo']) {
                         $html .= '<li><a href="#" class="print-invoice" data-href="'.action([\App\Http\Controllers\PurchaseController::class, 'printInvoice'], [$row->id]).'"><i class="fas fa-print" aria-hidden="true"></i>'.__('messages.print').'</a></li>';
                     }
-                    if (auth()->user()->can('purchase.update')) {
+                    if (auth()->user()->can('purchase.update') && $ve['custo']) {
                         $html .= '<li><a href="'.action([\App\Http\Controllers\PurchaseController::class, 'edit'], [$row->id]).'"><i class="fas fa-edit"></i>'.__('messages.edit').'</a></li>';
                     }
                     if (auth()->user()->can('purchase.delete')) {
@@ -151,7 +159,7 @@ class PurchaseController extends Controller
 
                     $html .= '<li><a href="'.action([\App\Http\Controllers\LabelsController::class, 'show']).'?purchase_id='.$row->id.'" data-toggle="tooltip" title="'.__('lang_v1.label_help').'"><i class="fas fa-barcode"></i>'.__('barcode.labels').'</a></li>';
 
-                    if (auth()->user()->can('purchase.view') && ! empty($row->document)) {
+                    if (auth()->user()->can('purchase.view') && ! empty($row->document) && $ve['custo']) {
                         $document_name = ! empty(explode('_', $row->document, 2)[1]) ? explode('_', $row->document, 2)[1] : $row->document;
                         $html .= '<li><a href="'.url('uploads/documents/'.$row->document).'" download="'.$document_name.'"><i class="fas fa-download" aria-hidden="true"></i>'.__('purchase.download_document').'</a></li>';
                         if (isFileImage($document_name)) {
@@ -171,7 +179,7 @@ class PurchaseController extends Controller
                         '" class="view_payment_modal"><i class="fas fa-money-bill-alt" aria-hidden="true" ></i>'.__('purchase.view_payments').'</a></li>';
                     }
 
-                    if (auth()->user()->can('purchase.update')) {
+                    if (auth()->user()->can('purchase.update') && $ve['custo']) {
                         $html .= '<li><a href="'.action([\App\Http\Controllers\PurchaseReturnController::class, 'add'], [$row->id]).
                         '"><i class="fas fa-undo" aria-hidden="true" ></i>'.__('lang_v1.purchase_return').'</a></li>';
                     }
@@ -193,15 +201,15 @@ class PurchaseController extends Controller
 
                     return $html;
                 })
-                ->removeColumn('id')
+                ->removeColumn('id', ...($ve['custo'] ? [] : ['document']), ...($ve['total'] ? [] : ['amount_paid', 'amount_return', 'return_paid']))
                 ->editColumn('ref_no', function ($row) {
                     return ! empty($row->return_exists) ? $row->ref_no.' <small class="label bg-red label-round no-print" title="'.__('lang_v1.some_qty_returned').'"><i class="fas fa-undo"></i></small>' : $row->ref_no;
                 })
                 ->editColumn(
                     'final_total',
-                    '<span class="final_total" data-orig-value="{{$final_total}}">@format_currency($final_total)</span>'
+                    $ve['total'] ? '<span class="final_total" data-orig-value="{{$final_total}}">@format_currency($final_total)</span>' : '—'
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('name', '@if(!empty($supplier_business_name)) {{$supplier_business_name}}, <br> @endif {{$name}}')
                 ->editColumn(
                     'status',
@@ -216,7 +224,10 @@ class PurchaseController extends Controller
                         return (string) view('sell.partials.payment_status', ['payment_status' => $payment_status, 'id' => $row->id, 'for_purchase' => true]);
                     }
                 )
-                ->addColumn('payment_due', function ($row) {
+                ->addColumn('payment_due', function ($row) use ($ve) {
+                    if (! $ve['total']) {
+                        return '—';
+                    }
                     $due = $row->final_total - $row->amount_paid;
                     $due_html = '<strong>'.__('lang_v1.purchase').':</strong> <span class="payment_due" data-orig-value="'.$due.'">'.$this->transactionUtil->num_f($due, true).'</span>';
 
@@ -276,18 +287,29 @@ class PurchaseController extends Controller
         if (! empty(request()->status)) {
             $purchasesQuery->where('transactions.status', request()->status);
         }
-        if (! empty(request()->start_date) && ! empty(request()->end_date)) {
-            $purchasesQuery->whereDate('transactions.transaction_date', '>=', request()->start_date)
-                           ->whereDate('transactions.transaction_date', '<=', request()->end_date);
+        // De e Até valem cada um sozinho (UC-PURIDX-10).
+        if (! empty(request()->start_date)) {
+            $purchasesQuery->whereDate('transactions.transaction_date', '>=', request()->start_date);
+        }
+        if (! empty(request()->end_date)) {
+            $purchasesQuery->whereDate('transactions.transaction_date', '<=', request()->end_date);
         }
         if (! auth()->user()->can('purchase.view') && auth()->user()->can('view_own_purchase')) {
             $purchasesQuery->where('transactions.created_by', request()->session()->get('user.id'));
         }
 
-        $purchases = $purchasesQuery->orderByDesc('transactions.transaction_date')->limit(200)->get();
+        // A 201ª diz se há mais; só então conta o total, com os mesmos filtros (UC-PURIDX-11).
+        $purchases = $purchasesQuery->orderByDesc('transactions.transaction_date')->limit(self::LIMITE_DA_LISTA + 1)->get();
+        $total = $purchases->count();
+        if ($total > self::LIMITE_DA_LISTA) {
+            $total = $purchasesQuery->toBase()->getCountForPagination();
+            $purchases = $purchases->take(self::LIMITE_DA_LISTA);
+        }
         app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago((int) $business_id, $purchases, 'amount_paid');
 
-        $rows = $purchases->map(function ($p) {
+        $acertado = \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::acertado((int) $business_id, $purchases->where('return_exists')->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+        $ve = $this->valoresDaCompra((int) $business_id);
+        $rows = $purchases->map(function ($p) use ($acertado, $ve) {
             $due = (float) ($p->final_total ?? 0) - (float) ($p->amount_paid ?? 0);
             return [
                 'id' => (int) $p->id,
@@ -298,13 +320,13 @@ class PurchaseController extends Controller
                 'supplier_business_name' => $p->supplier_business_name,
                 'status' => $p->status,
                 'payment_status' => $p->payment_status,
-                'final_total' => (float) $p->final_total,
-                'amount_paid' => (float) ($p->amount_paid ?? 0),
-                'payment_due' => $due,
+                'final_total' => $ve['total'] ? (float) $p->final_total : null,
+                'amount_paid' => $ve['total'] ? (float) ($p->amount_paid ?? 0) : null,
+                'payment_due' => $ve['total'] ? $due : null,
                 'added_by_name' => $p->added_by_name ?? '',
                 'return_exists' => (bool) ($p->return_exists ?? false),
-                'return_due' => (float) (($p->amount_return ?? 0) - ($p->return_paid ?? 0)),
-                'document' => $p->document,
+                'return_due' => ! $ve['total'] ? null : max(0.0, round((float) ($p->amount_return ?? 0) - (float) ($p->return_paid ?? 0) - ($acertado[(int) $p->id] ?? 0), 4)),
+                'document' => $ve['custo'] ? $p->document : null, // o anexo é a nota do fornecedor, com os preços
                 // Onda 5: dá para devolver ao fornecedor (recebida e com algum item com saldo).
                 'pode_devolver' => $p->status === 'received' && (int) ($p->linhas_com_saldo ?? 0) > 0,
             ];
@@ -332,6 +354,7 @@ class PurchaseController extends Controller
         $user = auth()->user();
         return Inertia::render('Purchase/Index', [
             'rows' => $rows,
+            'total' => $total,
             'filters' => [
                 'location_id' => (string) (request()->location_id ?? ''),
                 'supplier_id' => (string) (request()->supplier_id ?? ''),
@@ -345,8 +368,10 @@ class PurchaseController extends Controller
             'order_statuses' => $order_statuses,
             'permissions' => [
                 'view' => $user->can('purchase.view'),
-                'create' => $user->can('purchase.create'),
-                'update' => $user->can('purchase.update'),
+                // Lançar, editar, devolver e imprimir trabalham com o preço: só para quem o vê.
+                'create' => $user->can('purchase.create') && $ve['custo'],
+                'update' => $user->can('purchase.update') && $ve['custo'],
+                'print' => $ve['custo'],
                 'delete' => $user->can('purchase.delete'),
                 'update_status' => $user->can('purchase.update_status'),
                 'payments' => $user->can('purchase.payments') || $user->can('edit_purchase_payment') || $user->can('delete_purchase_payment'),
@@ -403,7 +428,7 @@ class PurchaseController extends Controller
         $shortcuts = json_decode($business_details->keyboard_shortcuts, true);
 
         $payment_line = $this->dummyPaymentLine;
-        $payment_types = $this->productUtil->payment_types(null, true, $business_id);
+        $payment_types = app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($this->productUtil->payment_types(null, true, $business_id), (int) $business_id);
 
         //Accounts
         $accounts = $this->moduleUtil->accountsDropdown($business_id, true);
@@ -610,6 +635,7 @@ class PurchaseController extends Controller
         $this->assertPurchaseOrderRefsBelongTo($request); // US-COM-029
         $this->assertPurchaseOrdersAprovados($request); // US-COM-032
         $negocio = (int) $request->session()->get('user.business_id');
+        $this->papelEmFolhas($negocio, $request); // US-ESTOQUE-040: antes de conferir quantidade, pedido e total
         $notaId = $request->integer('nota_id'); // US-COM-003: a compra que nasce da nota do fornecedor
 
         // Validação FORA do try: dentro dele a ValidationException era engolida pelo catch
@@ -739,6 +765,9 @@ class PurchaseController extends Controller
 
             $purchase_lines = [];
             $purchases = $request->input('purchases') ?? [];
+            if ($notaId > 0) {
+                $purchases = array_map(fn (array $l) => ['custo_do_cadastro' => $l['purchase_price_inc_tax']] + $l, $purchases);
+            }
 
             $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
             $custoDaRegra?->aoReceber($transaction);
@@ -937,6 +966,16 @@ class PurchaseController extends Controller
         ]));
 
         $user = auth()->user();
+        $ve = $this->valoresDaCompra((int) $purchase->business_id, (string) $purchase->type);
+        if (! $ve['custo']) {
+            $semCusto = array_fill_keys(['pp_without_discount', 'discount_percent', 'purchase_price', 'item_tax', 'tax_name', 'purchase_price_inc_tax', 'subtotal'], null);
+            $purchase_lines = $purchase_lines->map(fn (array $l) => array_merge($l, $semCusto));
+            $itens_texto = array_map(fn (array $i) => array_merge($i, ['valor_unitario' => null, 'subtotal' => null]), $itens_texto);
+        }
+        if (! $ve['total']) {
+            $payment_lines = $payment_lines->map(fn (array $p) => array_merge($p, ['amount' => null]));
+        }
+        $dinheiro = fn (float $valor): ?float => $ve['total'] ? $valor : null;
 
         return Inertia::render('Purchase/Show', [
             'purchase' => [
@@ -967,41 +1006,43 @@ class PurchaseController extends Controller
                 'location_mobile' => $purchase->location->mobile ?? null,
                 'location_email' => $purchase->location->email ?? null,
                 // Document
-                'document_path' => $purchase->document_path ?? null,
-                'document_name' => $purchase->document_name ?? null,
+                'document_path' => $ve['custo'] ? ($purchase->document_path ?? null) : null, // o anexo é a nota do fornecedor, com os preços
+                'document_name' => $ve['custo'] ? ($purchase->document_name ?? null) : null,
                 // Items + totais
                 'purchase_lines' => $purchase_lines,
                 'itens_texto' => $itens_texto,
-                'itens_texto_total' => $itens_texto_total,
+                'itens_texto_total' => $dinheiro($itens_texto_total),
                 'payment_lines' => $payment_lines,
-                'net_total' => $net_total,
+                'net_total' => $dinheiro($net_total),
                 'discount_type' => (string) ($purchase->discount_type ?? 'fixed'),
-                'discount_amount' => (float) ($purchase->discount_amount ?? 0),
-                'discount_value' => $discount_value,
-                'tax_breakdown' => $tax_breakdown,
-                'shipping_charges' => (float) ($purchase->shipping_charges ?? 0),
-                'additional_expenses' => $this->despesasAdicionaisDaCompra($purchase, true),
-                'final_total' => $final_total,
-                'amount_paid' => $amount_paid,
-                'payment_due' => $final_total - $amount_paid,
+                'discount_amount' => $dinheiro((float) ($purchase->discount_amount ?? 0)),
+                'discount_value' => $dinheiro($discount_value),
+                'tax_breakdown' => $ve['total'] ? $tax_breakdown : [],
+                'shipping_charges' => $dinheiro((float) ($purchase->shipping_charges ?? 0)),
+                'additional_expenses' => $ve['total'] ? $this->despesasAdicionaisDaCompra($purchase, true) : [],
+                'final_total' => $dinheiro($final_total),
+                'amount_paid' => $dinheiro($amount_paid),
+                'payment_due' => $dinheiro($final_total - $amount_paid),
             ],
             // US-COM-028: preços propostos pelo recebimento (null = módulo Compras desligado).
-            'precos_propostos' => Inertia::defer(fn () => app()->bound(\App\Contracts\Compras\PropostasDePreco::class)
+            'precos_propostos' => Inertia::defer(fn () => $ve['custo'] && app()->bound(\App\Contracts\Compras\PropostasDePreco::class)
                 ? app(\App\Contracts\Compras\PropostasDePreco::class)->daCompra((int) $purchase->business_id, (int) $purchase->id)
                 : null),
             // Markup da loja, em %, para sugerir o preço de venda (null = chave `markup_na_compra` desligada ou compra por receber).
-            'markup_na_compra' => $purchase->status === 'received' ? app(\App\Services\Loja\RegrasDaLoja::class)->valor((int) $purchase->business_id, \App\Services\Loja\MarkupNaCompra::REGRA) : null,
+            'markup_na_compra' => $ve['custo'] && $purchase->status === 'received' ? app(\App\Services\Loja\RegrasDaLoja::class)->valor((int) $purchase->business_id, \App\Services\Loja\MarkupNaCompra::REGRA) : null,
             'permissions' => [
-                'update' => $user->can('purchase.update'),
+                'update' => $user->can('purchase.update') && $ve['custo'],
+                'print' => $ve['custo'],
+                'receber' => ! $ve['custo'] && $purchase->status !== 'received' && $user->canAny(['purchase.update', 'purchase.update_status']),
                 // US-COM-034: conferir a mercadoria, na empresa que ligou a inspeção.
                 'conferir' => $purchase->status === 'received' && $user->can('purchase.update')
                     && app(\Modules\Compras\Services\InspecaoDoRecebimento::class)->ativa((int) $purchase->business_id),
                 'delete' => $user->can('purchase.delete'),
                 'payments' => $user->can('purchase.payments') || $user->can('edit_purchase_payment') || $user->can('delete_purchase_payment'),
-                'aprovar_preco' => $user->can('product.update'),
+                'aprovar_preco' => $user->can('product.update') && $ve['custo'],
                 // Onda 5 (Devolução V3.2): devolver ao fornecedor — purchase.update (a permissão da
                 // devolução), compra recebida e algum item com saldo (comprado − vendido − ajustado − devolvido).
-                'devolver' => $user->can('purchase.update') && $purchase->status === 'received'
+                'devolver' => $user->can('purchase.update') && $ve['custo'] && $purchase->status === 'received'
                     && collect($purchase->getAttribute('purchase_lines'))->contains(fn ($l) => (float) $l->quantity - (float) $l->quantity_sold - (float) $l->quantity_adjusted - (float) $l->quantity_returned > 0.00001),
             ],
         ]);
@@ -1263,7 +1304,8 @@ class PurchaseController extends Controller
                 'ref_no' => $purchase->ref_no ?? '',
                 'status' => $purchase->status,
                 'contact_id' => $purchase->contact_id,
-                'contact_name' => $purchase->contact?->name ?? '',
+                // Como na busca: cadastro só com a razão social aparece por ela (UC-PUREDT-21).
+                'contact_name' => trim((string) $purchase->contact?->name) ?: trim((string) $purchase->contact?->supplier_business_name),
                 // A data vem do banco como texto: `optional(...)->format()` devolvia nulo e o campo abria vazio.
                 'transaction_date' => (string) $purchase->getRawOriginal('transaction_date'),
                 'location_id' => $purchase->location_id,
@@ -1304,6 +1346,7 @@ class PurchaseController extends Controller
                 // Barrar de verdade exige gate no servidor (decisão de desenho separada, US-GOV-059).
                 'edit_price' => $user->can('edit_purchase_price'),
                 'view_purchase_price' => $user->can('view_purchase_price'),
+                'create_supplier' => $user->can('supplier.create'),
             ],
         ]);
     }
@@ -1389,7 +1432,8 @@ class PurchaseController extends Controller
             //Reverse exchage rate and save
             //$update_data['exchange_rate'] = number_format(1 / $update_data['exchange_rate'], 2);
 
-            $update_data['transaction_date'] = $this->productUtil->uf_datetime_input($update_data['transaction_date']);
+            $update_data['transaction_date'] = $this->productUtil->comOsSegundos(
+                $this->productUtil->uf_datetime_input($update_data['transaction_date']), $transaction->getRawOriginal('transaction_date'));
 
             //unformat input values
             $update_data['total_before_tax'] = $this->productUtil->num_uf($update_data['total_before_tax'], $currency_details) * $exchange_rate;
@@ -1696,6 +1740,7 @@ class PurchaseController extends Controller
                     $query->where('products.name', 'like', '%'.$term.'%');
                     $query->orWhere('sku', 'like', '%'.$term.'%');
                     $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    $query->orWhere('variations.ean', 'like', '%'.$term.'%');
                 })
                 ->active()
                 ->where('business_id', $business_id)
@@ -2015,7 +2060,23 @@ class PurchaseController extends Controller
             'product_name' => $product->name,
             'type' => $product->type,
             'unit_cost' => (float) (optional($variations->first())->default_purchase_price ?? 0),
+            // US-ESTOQUE-040: kg por folha de cada papel cadastrado; nulo sem a regra.
+            'papel' => app(PapelEmKg::class)->pesos((int) $business_id, $variations->map(fn ($v) => (int) $v->id)->all()) ?: null,
         ], $layout));
+    }
+
+    /** O item comprado em kg vira folha aqui, para dali em diante a compra ser uma compra em folhas como outra qualquer. */
+    private function papelEmFolhas(int $empresa, Request $request): void
+    {
+        $itens = $request->input('purchases');
+        if (! is_array($itens)) {
+            return;
+        }
+        try {
+            $request->merge(['purchases' => app(PapelEmKg::class)->converter($empresa, $itens)]);
+        } catch (\DomainException $e) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['purchases' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -2371,7 +2432,7 @@ class PurchaseController extends Controller
                 $purchase_order_nos = implode(', ', $purchase_orders->pluck('ref_no')->toArray());
                 $order_dates = [];
                 foreach ($purchase_orders as $purchase_order) {
-                    $order_dates[] = $this->transactionUtil->format_date($purchase_order->transaction_date, true);
+                    $order_dates[] = \App\Services\Suprimentos\DataDoDocumento::mostrar($purchase_order->transaction_date);
                 }
                 $purchase_order_dates = implode(', ', $order_dates);
             }
@@ -2403,6 +2464,22 @@ class PurchaseController extends Controller
         } catch (\InvalidArgumentException $e) {
             app(PortaDoMovimento::class)->recusar('nota_id', $e->getMessage());
         }
+    }
+
+    /**
+     * O que a lista e o detalhe mostram a esta pessoa (regra `custo_so_para_quem_ve`, UC-EST-91). `custo` é o preço de cada
+     * item. `total` é o da compra: também vê quem paga ao fornecedor ou tem o relatório de compras, senão não trabalha.
+     * Este endereço também abre ajuste, transferência e ordem de fabricação: neles o total é o custo (UC-EST-94).
+     *
+     * @return array{custo: bool, total: bool}
+     */
+    private function valoresDaCompra(int $business_id, string $tipo = 'purchase'): array
+    {
+        $regra = app(\App\Services\Estoque\CustoSoParaQuemVe::class);
+        $custo = $regra->ve($business_id) && (! str_starts_with($tipo, 'production_') || auth()->user()->can('view_purchase_price'));
+        $compra = in_array($tipo, ['purchase', 'purchase_order', 'purchase_requisition', 'purchase_return', 'sell'], true);
+
+        return ['custo' => $custo, 'total' => $compra ? $regra->veTotal($business_id) : $custo];
     }
 
     private function custoDoRecebimento(int $business_id): ?\App\Contracts\Compras\CustoDoRecebimento
@@ -2464,7 +2541,11 @@ class PurchaseController extends Controller
                 $this->productUtil->updateProductStock($before_status, $transaction, $purchase_line->product_id, $purchase_line->variation_id, $purchase_line->quantity, $purchase_line->quantity, $currency_details);
             }
             if ($before_status !== 'received') {
-                $this->custoDoRecebimento($business_id)?->aoReceber($transaction); // US-COM-026
+                $custoDaRegra = $this->custoDoRecebimento($business_id);
+                $custoDaRegra?->aoReceber($transaction); // US-COM-026
+                if ($custoDaRegra === null && $transaction->status === 'received' && $request->session()->get('business.enable_editing_product_from_purchase')) {
+                    $this->productUtil->custoDoCadastroAoReceber($transaction);
+                }
             }
 
             //Update mapping of purchase & Sell.

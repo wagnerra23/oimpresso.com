@@ -81,6 +81,10 @@ it('UC-CLIGES-02 · a agenda respeita expediente, férias, feriado nacional e fe
     foreach ([['2027-03-09', '12:30'], ['2027-03-09', '11:30'], ['2027-03-13', '09:00'], ['2027-04-06', '09:00'], ['2027-04-21', '09:00'], ['2027-03-26', '09:00']] as [$d, $h]) {
         ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => $d, 'hora' => $h, 'profissional_user_id' => $this->rt->id])->assertSessionHasErrors('hora');
     }
+    // A recusa diz quando a pessoa atende, para quem marca não ter de adivinhar.
+    $recusa = fn (string $d, string $h) => ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => $d, 'hora' => $h, 'profissional_user_id' => $this->rt->id]);
+    $recusa('2027-03-09', '12:30')->assertSessionHasErrors(['hora' => 'Este horário está fora do expediente dessa pessoa. Neste dia ela atende das 08:00 às 12:00 e das 14:00 às 18:00.']);
+    $recusa('2027-03-13', '09:00')->assertSessionHasErrors(['hora' => 'Este horário está fora do expediente dessa pessoa. Ela não atende neste dia da semana.']);
     ($this->acao)('consultas', ['paciente_id' => $p, 'dia' => '2027-03-09', 'hora' => '11:10', 'profissional_user_id' => $this->rt->id])->assertSessionHasNoErrors();
     expect(Consulta::query()->where('business_id', $this->biz)->count())->toBe(1);
 });
@@ -180,6 +184,14 @@ it('UC-CLIGES-09 · repasse sai do que foi recebido, consulta por consulta, e s�
     ($this->acao)('repasses/pagar', $pagar)->assertSessionHasErrors();
     $csv = $this->get('/clinica/gestao/repasses.csv?de=2027-03-01&ate=2027-03-31')->assertOk()->streamedContent();
     expect($csv)->toContain('80,00')->toContain('pago');
+});
+
+it('UC-CLIGES-09 · repasse sem a conta a receber avisa que a consulta particular não entra', function () {
+    ($this->ligar)('repasse');
+    $ajuda = fn () => collect(($this->props)('/clinica/gestao/dinheiro')['blocos'])->firstWhere('id', 'repasses')['ajuda'] ?? null;
+    expect($ajuda())->toContain('Consulta atendida vira conta a receber');
+    ($this->ligar)('financeiro');
+    expect($ajuda())->toBeNull();
 });
 
 it('UC-CLIGES-10 · convênio: autorização, guia, lote TISS, glosa, recurso e conciliação até o caixa', function () {
@@ -669,3 +681,52 @@ it('UC-CLIGES-35 · marcar sem profissional não repete a mesma consulta, e a bu
     ($this->acao)('repasses/pagar', ['user_id' => $this->rt->id, 'de' => ['x'], 'ate' => ['y']])->assertSessionHasErrors();
 });
 
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    ($this->ligar)('financeiro');
+    ($this->ligar)('repasse');
+    [$dela, $outro] = [($this->paciente)('Dela Fixture'), ($this->paciente)('Outro Fixture')];
+    $c = ($this->marcar)($dela, '2027-03-08', '09:00', ['servico_id' => ($this->servico)(100)]);
+    $k = ($this->marcar)($outro, '2027-03-08', '11:00', ['servico_id' => ($this->servico)(777)]);
+    foreach ([$c, $k] as $x) {
+        ($this->acao)("consultas/{$x->id}/atender")->assertSessionHasNoErrors();
+    }
+    DB::table('fin_titulos')->whereIn('id', [($this->titulo)((int) $c->id)->id, ($this->titulo)((int) $k->id)->id])->update(['vencimento' => '2027-03-01']);
+    $dia = fn () => collect(collect(($this->props)('/clinica/gestao/dia?dia=2027-03-08')['blocos'])->firstWhere('id', 'dia')['linhas'])->mapWithKeys(fn ($l) => [$l['id'] => [$l['valor'], $l['pagamento'], $l['aviso']['texto'] ?? null, in_array('receber', $l['_acoes'], true)]])->all();
+    $aberto = fn ($v) => [$v, 'a receber', 'tem conta vencida', true];
+    $tudo = $dia();
+    expect($tudo[$c->id])->toEqual($aberto(100))->and($tudo[$k->id])->toEqual($aberto(777));
+    $abas = fn () => json_encode(($this->props)('/clinica/gestao/dia')['abas']);
+    expect($abas())->toContain('Dinheiro');
+    $this->get('/clinica/gestao/dinheiro')->assertOk();
+    $this->get('/clinica/gestao/repasses.csv?de=2027-03-01&ate=2027-03-08')->assertOk();
+
+    $u = F::membro($this->biz, 'responsavel_tecnico');
+    $u = Tests\Support\PessoaLimitada::limitar($u, $tipo);
+    DB::table('fin_titulos')->where('id', ($this->titulo)((int) $c->id)->id)->update(['created_by' => $u->id]);
+    F::sair($this);
+    F::como($this, $u, $this->biz);
+    // A agenda é a tela de trabalho: a cobrança de cada consulta aparece e é recebida. O que o paciente deve ao todo só soma o que ela vê.
+    expect($dia())->toEqual([$c->id => $aberto(100), $k->id => [777, 'a receber', null, true]])->and($abas())->not->toContain('Dinheiro');
+    $this->get('/clinica/gestao/dinheiro')->assertForbidden();
+    $this->get('/clinica/gestao/repasses.csv')->assertForbidden();
+    ($this->acao)("consultas/{$k->id}/receber", ['valor' => 777, 'meio' => 'pix'])->assertSessionHasNoErrors();
+    ($this->acao)("consultas/{$c->id}/receber", ['valor' => 100, 'meio' => 'pix'])->assertSessionHasNoErrors();
+    expect((float) ($this->titulo)((int) $c->id)->valor_aberto)->toBe(0.0)->and((float) ($this->titulo)((int) $k->id)->valor_aberto)->toBe(0.0);
+})->with(Tests\Support\PessoaLimitada::TIPOS);
+
+it('US-FIN-102 · conserto do filtro por loja · convênio', function (string $tipo) {
+    ($this->ligar)('convenios');
+    $v = (int) DB::table('clinica_convenios')->insertGetId(['business_id' => $this->biz, 'nome' => 'Convênio Fixture', 'registro_ans' => '123456', 'codigo_prestador' => '1', 'prazo_pagamento_dias' => 30, 'created_at' => now(), 'updated_at' => now()]);
+    $c = ($this->marcar)(($this->paciente)(), '2027-03-08', '09:00', ['servico_id' => ($this->servico)(80), 'convenio_id' => $v]);
+    $lote = (int) DB::table('clinica_lotes')->insertGetId(['business_id' => $this->biz, 'convenio_id' => $v, 'numero' => 1, 'valor' => 80, 'valor_pago' => 80, 'retorno_em' => now(), 'xml' => '', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('clinica_guias')->insert(['business_id' => $this->biz, 'consulta_id' => $c->id, 'convenio_id' => $v, 'numero' => 1, 'carteira' => 'x', 'valor' => 80, 'valor_pago' => 80, 'lote_id' => $lote, 'situacao' => 'paga', 'created_at' => now(), 'updated_at' => now()]);
+    app(Modules\Financeiro\Contracts\CriaTituloAReceber::class)->criarAReceber(new Modules\Financeiro\Dto\NovoTituloAReceber(businessId: $this->biz, contatoId: null, valor: 80, vencimento: now(), descricao: 'Lote', origemTipo: 'clinica_lote', origemId: $lote, criadoPor: (int) $this->rt->id, metadata: []));
+    $ve = fn () => Illuminate\Support\Arr::only(app(Modules\Clinica\Services\ConveniosDaClinica::class)->conciliacao($this->biz)[0], ['no_caixa', 'situacao']);
+    expect($ve())->toBe(['no_caixa' => 0.0, 'situacao' => 'liberado, falta cair']);
+    $u = Tests\Support\PessoaLimitada::limitar(F::membro($this->biz, 'responsavel_tecnico'), $tipo);
+    F::sair($this);
+    F::como($this, $u, $this->biz);
+    expect($ve())->toBe(['no_caixa' => null, 'situacao' => 'liberado, falta cair']);
+    ($this->acao)("convenios/lotes/{$lote}/receber")->assertSessionHasNoErrors();
+    expect($ve())->toBe(['no_caixa' => null, 'situacao' => 'conciliado'])->and((float) DB::table('fin_titulos')->where('origem_chave', 'like', "clinica_lote:{$lote}%")->value('valor_aberto'))->toBe(0.0);
+})->with(Tests\Support\PessoaLimitada::TIPOS);

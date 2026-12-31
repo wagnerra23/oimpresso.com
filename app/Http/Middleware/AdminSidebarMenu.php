@@ -459,7 +459,7 @@ class AdminSidebarMenu
                         }
 
                         // Onda 8 do roteiro Devolução V3.2: Vendas › Consignações (remessa ao revendedor e
-                        // acerto), só com a chave VENDAS_CONSIGNACAO ligada para a empresa.
+                        // acerto), só com a consignação ligada para a empresa (Regras da loja ou servidor).
                         if (auth()->user()->can('sell.view')
                             && \App\Domain\Devolucao\Services\ConsignacaoDaVenda::ligadaPara((int) request()->session()->get('user.business_id'))) {
                             $sub->url(
@@ -591,7 +591,9 @@ class AdminSidebarMenu
             }
 
             //stock adjustment dropdown
-            if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase'))) {
+            if (in_array('stock_adjustment', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('view_own_purchase')
+                // US-ESTOQUE-080: quem só fecha o mês também precisa achar a tela.
+                || (auth()->user()->canAny(['estoque.fechar_mes', 'estoque.reabrir_mes']) && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), 'fechar_o_mes')))) {
                 $menu->dropdown(
                     __('stock_adjustment.stock_adjustment'),
                     function ($sub) {
@@ -738,7 +740,7 @@ class AdminSidebarMenu
                             $sub->url('/loja/colecao', 'Desempenho da coleção',
                                 ['icon' => '', 'active' => request()->segment(1) == 'loja' && request()->segment(2) == 'colecao']);
                         }
-                        if (auth()->user()->can('profit_loss_report.view')) {
+                        if (auth()->user()->can('profit_loss_report.view') && app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) session('user.business_id'))) {
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getProfitLoss']),
                                 __('report.profit_loss'),
@@ -1028,14 +1030,6 @@ class AdminSidebarMenu
                             );
                         }
 
-                        if (auth()->user()->can('tax_rate.view') || auth()->user()->can('tax_rate.create')) {
-                            $sub->url(
-                                action([\App\Http\Controllers\TaxRateController::class, 'index']),
-                                __('tax_rate.tax_rates'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'tax-rates']
-                            );
-                        }
-
                         // Mesas e Modificadores: menu do Modules/Restaurante (ADR 0503).
 
                         if (in_array('types_of_service', $enabled_modules) && auth()->user()->can('access_types_of_service')) {
@@ -1070,7 +1064,7 @@ class AdminSidebarMenu
                 $gestao['comissao'] ? ['key' => 'comissao', 'label' => 'Comissão', 'href' => '/gestao/comissao'] : null,
                 $gestao['pessoas'] ? ['key' => 'pessoas', 'label' => 'Pessoas', 'href' => '/gestao/pessoas'] : null,
                 $gestao['folha'] && auth()->user()->can('essentials.view_all_payroll') ? ['key' => 'folha', 'label' => 'Resumo para o contador', 'href' => '/gestao/folha'] : null,
-                $gestao['lucro_cliente'] && auth()->user()->can('profit_loss_report.view') ? ['key' => 'lucro', 'label' => 'Lucro por cliente', 'href' => '/gestao/lucro-por-cliente'] : null,
+                $gestao['lucro_cliente'] && auth()->user()->can('profit_loss_report.view') && app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) session('user.business_id')) ? ['key' => 'lucro', 'label' => 'Lucro por cliente', 'href' => '/gestao/lucro-por-cliente'] : null,
                 $gestao['lucro_cliente'] ? ['key' => 'horas', 'label' => 'Horas por cliente', 'href' => '/gestao/horas'] : null,
                 auth()->user()->can('business_settings.access') ? ['key' => 'funcoes', 'label' => 'Funções', 'href' => '/gestao/funcoes'] : null,
             ]));

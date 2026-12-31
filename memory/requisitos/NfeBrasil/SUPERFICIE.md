@@ -130,6 +130,8 @@ module: NfeBrasil
 - [CidadesDaNota.php](../../../Modules/NfeBrasil/Services/Venda/CidadesDaNota.php)
 - [ComplementosDaNota.php](../../../Modules/NfeBrasil/Services/Venda/ComplementosDaNota.php)
 - [DadosDaVendaNaNota.php](../../../Modules/NfeBrasil/Services/Venda/DadosDaVendaNaNota.php)
+- [KitNaNota.php](../../../Modules/NfeBrasil/Services/Venda/KitNaNota.php)
+- [KitsDaNotaNfeBrasil.php](../../../Modules/NfeBrasil/Services/Venda/KitsDaNotaNfeBrasil.php)
 - [PedidoDoCliente.php](../../../Modules/NfeBrasil/Services/Venda/PedidoDoCliente.php)
 
 ## Models / Entities
@@ -181,7 +183,6 @@ module: NfeBrasil
 - [EmitirNfceAoFinalizarVenda.php](../../../Modules/NfeBrasil/Listeners/EmitirNfceAoFinalizarVenda.php)
 - [EnviarDanfeNFCePorEmail.php](../../../Modules/NfeBrasil/Listeners/EnviarDanfeNFCePorEmail.php)
 - [EnviarDanfePorEmail.php](../../../Modules/NfeBrasil/Listeners/EnviarDanfePorEmail.php)
-- [SyncFiscalRuleToTaxRate.php](../../../Modules/NfeBrasil/Listeners/SyncFiscalRuleToTaxRate.php)
 
 ## Console / Commands
 
@@ -195,6 +196,7 @@ module: NfeBrasil
 - [MoverArquivosFiscaisCommand.php](../../../Modules/NfeBrasil/Console/Commands/MoverArquivosFiscaisCommand.php)
 - [NfeHealthCommand.php](../../../Modules/NfeBrasil/Console/Commands/NfeHealthCommand.php)
 - [PuxarDfesRecebidosCommand.php](../../../Modules/NfeBrasil/Console/Commands/PuxarDfesRecebidosCommand.php)
+- [ReceberCertificadoDoDelphiCommand.php](../../../Modules/NfeBrasil/Console/Commands/ReceberCertificadoDoDelphiCommand.php)
 - [RetentarContingenciaCommand.php](../../../Modules/NfeBrasil/Console/Commands/RetentarContingenciaCommand.php)
 
 ## Providers

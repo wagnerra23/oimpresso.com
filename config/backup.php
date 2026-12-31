@@ -5,13 +5,17 @@
 // Anexos de paciente/associação: os disks locais do Arquivos (documentos, fotos, PDFs), o vault
 // (sensíveis) e o fiscal (XML/PDF de nota). Mesma raiz que config/filesystems.php (o config/ é
 // carregado em ordem alfabética, então o env é lido aqui com o mesmo padrão). O nfe_certs (A1 +
-// senha) fica fora como o .env: segredo mora no Vaultwarden.
+// senha) e o cobranca (certificado e chave do banco) ficam fora como o .env: segredo mora no Vaultwarden.
 $include = [
     public_path('uploads'),
     env('ARQUIVOS_DISK_ROOT', storage_path('app/arquivos')),
     env('ARQUIVOS_VAULT_ROOT', storage_path('app/vault')),
     storage_path('app/nfe-fiscal'),
     storage_path('app/public'),
+    // Mídia das conversas do Whatsapp e documentos do Essentials: saíram do webroot para discos próprios
+    // e ficaram sem cópia. Disco local novo entra aqui (BackupSegurancaTest cobra).
+    storage_path('app/whatsapp-midia'),
+    storage_path('app/essentials-privado'),
     // Auditoria que já saiu do banco e a lista dos selos: sem isto, o que foi arquivado não teria cópia.
     storage_path('app/auditoria'),
 ];
@@ -343,6 +347,9 @@ return [
         'disco' => env('BACKUP_EXPORTACAO_EMPRESA_DISCO', 'copias_da_empresa'),
         'horas_validade' => (int) env('BACKUP_EXPORTACAO_EMPRESA_HORAS', 24),
     ],
+
+    // Onde quem entrega a cópia para outro servidor anota o último arquivo levado inteiro (scripts/infra/backup-externo-servir.sh).
+    'copia_de_fora' => storage_path('app/copia-de-fora.txt'),
 
     // O combinado para uma parada: quanto de dado se aceita perder e em quanto tempo o sistema volta.
     // `backup:ensaiar --conexao` mede e avisa quando passa.

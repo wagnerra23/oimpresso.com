@@ -601,7 +601,7 @@ class OrcamentoController extends Controller
 
             // Itens (mínimo 1)
             'itens'          => ['required', 'array', 'min:1'],
-            'itens.*.material_id'       => ['nullable', 'integer', 'min:1'],
+            'itens.*.material_id'       => $this->regraMaterial(),
             'itens.*.descricao'         => ['required', 'string', 'max:500'],
             'itens.*.largura_m'         => ['required', 'numeric', 'gt:0'],
             'itens.*.altura_m'          => ['required', 'numeric', 'gt:0'],
@@ -645,6 +645,7 @@ class OrcamentoController extends Controller
             'itens.*.quantidade.required' => 'A quantidade do item é obrigatória.',
             'itens.*.quantidade.min'   => 'A quantidade do item deve ser pelo menos 1.',
             'itens.*.preco_unitario_m2.gt' => 'O preço por m² deve ser maior que zero.',
+            'itens.*.material_id.exists' => 'O material informado não existe nesta empresa.',
             'itens.*.posto_id.exists'  => 'O posto informado não existe nesta empresa.',
             'itens.*.horas_maquina.min' => 'As horas de máquina não podem ser negativas.',
         ]);
@@ -668,6 +669,17 @@ class OrcamentoController extends Controller
         return ['nullable', 'integer', 'min:1', Rule::exists('users', 'id')
             ->where('business_id', $this->businessId())
             ->whereNull('deleted_at')];
+    }
+
+    /**
+     * Material do item: do cadastro da empresa da sessão (Tier 0, ADR 0093), mesmo quando o vendedor
+     * digita o preço e o servidor não precisa buscá-lo. O material apagado do cadastro continua
+     * valendo: o orçamento antigo que o usa tem de seguir salvando.
+     */
+    private function regraMaterial(): array
+    {
+        return ['nullable', 'integer', 'min:1', Rule::exists('comvis_materiais', 'id')
+            ->where('business_id', $this->businessId())];
     }
 
     /**

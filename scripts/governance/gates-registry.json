@@ -721,7 +721,7 @@
       "promote_by_razao": "0 falhas em >=100 runs (medido 2026-08-05) — eixo de autorização de UI, quality. (prazo anterior: 2026-07-26; decisão [W] 2026-08-05, ADR 0369 §Decisão)"
     },
     "casos-results-publish.yml": {
-      "nome": "Casos results publish — colhe o JUnit das lanes (que já emitem --log-junit) e aterrissa o veredito por-UC em scripts/casos-test-results.json, fonte do G-7 do casos-gate; auto-PR + auto-merge (main protegido = GH013)",
+      "nome": "Casos results publish — colhe o JUnit das lanes (que já emitem --log-junit) e aterrissa o veredito por-UC em scripts/casos-test-results.json, fonte do G-7 do casos-gate; auto-PR + auto-merge (main protegido = GH013); no fim, publica o artifact `pacote-auditoria` com a origem de cada frente, o resumo por arquivo, as verificações do commit e a lista de critérios (US-GOV-064)",
       "classe": "automacao",
       "terminal": "cron",
       "anchor": "ADR 0264 (G-7: Status do UC vem do veredito REAL do teste) · custo medido 2026-07-16: manifesto alimentado À MÃO fazia exec_backed_pct medir CADÊNCIA DE BOOKKEEPING, não qualidade — UC-F04/UC-F05 com Pest verde na lane required financeiro-pest valiam 0, e UC-S02 (vetor da venda inflada ×100k, fix #2279) idem; colheita real dos 7 JUnits: 15 → 25 UCs (10% → 17%)"
@@ -997,7 +997,7 @@
       "anchor": "#12399 trocou o modelo padrão da Jana para gpt-6-luna; o modelo que responde em produção e as variáveis que o fixam só existem no servidor, inalcançável pela sessão"
     },
     "jana-aviso-dono-liga-biz1.yml": {
-      "nome": "Jana — liga os avisos no WhatsApp do dono só na empresa 1 pelo mesmo caminho do botão (resumo_whatsapp + reserva do celular do cadastro) quando o arquivo chega ao main; não grava se o celular não está cadastrado; confere só lendo 1, 4, 98 e 99",
+      "nome": "Jana — liga os avisos no WhatsApp do dono só na empresa 1 pelo mesmo caminho do botão (resumo_whatsapp + reserva do celular do cadastro), só por disparo manual; não grava se o celular não está cadastrado; confere só lendo 1, 4, 98 e 99",
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "decisão [W] 2026-12-14: avisos da Jana no WhatsApp do dono na empresa 1 (RUNBOOK-tela-unica §3); a sessão não tem SSH"
@@ -1009,7 +1009,7 @@
       "anchor": "decisão [W] 2026-12-14 ('Ligue e ative tudo', só na empresa 1): chaves da etapa 5 ligadas depois do merge de #12436 e #12438; a sessão não tem SSH nem acesso ao GrowthBook"
     },
     "jana-envio-cliente-liga-biz1.yml": {
-      "nome": "Jana — liga o envio ao cliente (forja_motor_politicas.envio_cliente) só na empresa 1 pelo mesmo caminho do botão da tela Decisões do dia quando o arquivo chega ao main; conta só lendo os cartões de cobrança, lembrete e atraso que o motor proporia; confere 1, 4, 98 e 99",
+      "nome": "Jana — liga o envio ao cliente (forja_motor_politicas.envio_cliente) só na empresa 1 pelo mesmo caminho do botão da tela Decisões do dia, só por disparo manual; conta só lendo os cartões de cobrança, lembrete e atraso que o motor proporia; confere 1, 4, 98 e 99",
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "decisão [W] 2026-12-14: envio ao cliente na empresa 1 para teste com números de teste; cada mensagem só sai com o sim do dono no cartão; a sessão não tem SSH"
@@ -1019,12 +1019,6 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15: avisos no WhatsApp do dono (#12435) parados por dono não reconhecido; a sessão não tem SSH"
-    },
-    "envio-teste-numero-do-dono-biz1.yml": {
-      "nome": "Envio — com a trava do envio a cliente ligada, prova que outro número é barrado e manda uma mensagem de teste de cada tipo só ao WhatsApp do Wagner; nunca a cliente, sem número no log",
-      "classe": "automacao",
-      "terminal": "automacao",
-      "anchor": "pedidos [W] 2026-12-23: só teste para nossos números, e envie as mensagens para o meu número; a sessão não tem SSH"
     },
     "conferencia-dinheiro-confere.yml": {
       "nome": "Financeiro — confere uma vez, só lendo, que a conferência diária do dinheiro ficou ligada, agendada para 5h40 e com alguém da equipe para receber; não roda a conferência nem imprime dado de cliente",
@@ -1075,6 +1069,21 @@
       "anchor": "sinal de custo 2026-12-24: oito defeitos nos importadores (cliente, saldo, nota e data errados ao repetir a carga) com o CI verde, porque os testes de scripts/legacy-migration/tests só rodavam à mão. Bancos de mentira em memória, nenhum dado real.",
       "promote_by": "2027-03-25",
       "promote_by_razao": "Nasce advisory (ADR 0275); reavaliar com o histórico de execuções."
+    },
+    "simultaneas-mariadb-pest.yml": {
+      "nome": "Gravações simultâneas · Pest (MariaDB 11.8)",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-01-31",
+      "anchor": "Auditoria independente de 2026-12-29: a producao e MariaDB 11.8 e todas as lanes sobem mysql:8.0. Da 11.6.2 em diante o MariaDB liga innodb_snapshot_isolation e a venda concorrente que o MySQL 8 deixa esperar e recusada com o erro 1020. Reproduzido em banco descartavel: de tres caixas juntos, um gravava. So os testes de concorrencia rodam aqui, com paths, para nao pesar a fila do CI.",
+      "promote_by_razao": "Nasce advisory (ADR 0275); promocao a required e flip [W] com mordida provada (ADR 0336): o 1o commit do PR traz os testes sem o conserto e a lane fica vermelha."
+    },
+    "testes-que-avisam.yml": {
+      "nome": "Testes que avisam (MySQL + tela): salvar sem mexer não muda nada; quem não pode é recusado em cada rota que grava; a mesma ação em quatro telas grava uma vez",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-02-28",
+      "anchor": "Decisão [W] 2026-12-28 (três testes automáticos que só avisam). Sinal de custo: no mesmo dia, editar e salvar no Financeiro apagava a marca da venda (#13528, conserto #13535) com os testes da rota e da tela verdes, porque cada um montava a sua metade à mão."
     }
   }
 }

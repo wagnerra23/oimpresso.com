@@ -2,8 +2,10 @@
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use Illuminate\Routing\Controller;
 use Menu;
+use Modules\Associacoes\Services\AlimentosDoados;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 
 /**
@@ -38,6 +40,9 @@ class DataController extends Controller
         return [
             ['value' => 'associacoes.access', 'label' => 'Associacoes: acessar o modulo', 'default' => false],
             ['value' => 'associacoes.editar', 'label' => 'Associacoes: cadastrar associacoes, documentos e associadas', 'default' => false],
+            ['value' => AlimentosDoados::PERMISSAO, 'label' => 'Associacoes: receber alimentos doados e ver o estoque deles', 'default' => false],
+            ['value' => AlimentosDoados::PERMISSAO_FAMILIAS, 'label' => 'Associacoes: montar cestas, ver as famílias atendidas e entregar', 'default' => false],
+            ['value' => AlimentosDoados::PERMISSAO_AUTORIZAR, 'label' => 'Associacoes: autorizar a segunda cesta no mesmo mês', 'default' => false],
         ];
     }
 
@@ -81,6 +86,10 @@ class DataController extends Controller
                 // US-ASSOC-060: contas, assembleia, votação, eventos, doações, voluntários, histórico e funções.
                 ['key' => 'gestao',       'label' => 'Gestão',                 'href' => '/associacoes/gestao',       'icon' => 'landmark'],
             ];
+            // A lista de Mensalidades soma a empresa: quem só vê parte das contas recebe pela ficha do associado (US-FIN-102).
+            if (ContasDaPessoa::limitada((int) session('user.business_id'))) {
+                $abas = array_values(array_filter($abas, fn (array $x) => $x['key'] !== 'mensalidades'));
+            }
             // Plataforma ([W] 2026-12-02 · ADR 0469): só o superadmin fora da empresa de uma
             // associação — painel agregado, lista das fichas, leis, mapeamento e empresas.
             if ($plataforma) {

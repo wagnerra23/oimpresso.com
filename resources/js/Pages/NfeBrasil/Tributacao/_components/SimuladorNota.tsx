@@ -41,7 +41,7 @@ interface Resultado {
   base: number;
   tributos: Tributo[];
   total_destacado: number;
-  reforma?: Reforma;
+  reforma?: Reforma | null;
 }
 
 /** Preço do mesmo item em 2027 (PrecoNaReforma): só mostra, não muda o cadastro. */

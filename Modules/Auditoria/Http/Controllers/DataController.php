@@ -2,6 +2,7 @@
 
 namespace Modules\Auditoria\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
 use Menu;
@@ -73,7 +74,7 @@ class DataController extends Controller
         }
 
         $usuario_pode_ver = auth()->user()->can('superadmin')
-            || auth()->user()->can('auditoria.view');
+            || (auth()->user()->can('auditoria.view') && ContasDaPessoa::veAEmpresaInteira(auth()->user()));
 
         if (! $usuario_pode_ver) {
             return;

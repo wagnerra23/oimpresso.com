@@ -298,6 +298,9 @@ class AppServiceProvider extends ServiceProvider
             $cadastro::observe(\App\Observers\ExclusaoNaTrilhaObserver::class);
         }
 
+        // UC-MODIF-17: antes da margem mínima, que mede o insumo que vai sair.
+        \App\Transaction::observe(\App\Observers\InsumoDoRascunhoObserver::class);
+
         // UC-DRAFT-05: orçamento abaixo da margem mínima da empresa só vira venda com
         // `sell.aprovar_margem_baixa`. Sem margem configurada, não age.
         \App\Transaction::observe(\App\Observers\TransactionMargemMinimaObserver::class);
@@ -314,8 +317,12 @@ class AppServiceProvider extends ServiceProvider
         \App\Transaction::observe(\App\Observers\TrilhaDeComprasObserver::class);
         // US-ESTOQUE-014: mês fechado pela empresa não muda, seja qual for a tela, a importação ou a API.
         $this->app->scoped(\App\Services\Suprimentos\PeriodoDoEstoque::class);
+        // US-ESTOQUE-016: a regra da empresa é lida uma vez por pedido, não uma por linha da lista.
+        $this->app->scoped(\App\Services\Suprimentos\DataDoDocumento::class);
         \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t));
         \App\Transaction::deleting(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\PeriodoDoEstoque::class)->doDocumento($t, true));
+        // US-ESTOQUE-020: do local marcado como "não vende" não sai venda, seja qual for a tela, a importação ou a API.
+        \App\Transaction::saving(static fn (\App\Transaction $t) => app(\App\Services\Suprimentos\LocalForaDaVenda::class)->daVenda($t));
 
         // FSM (parecer juiz 2026-07-21): zera o singleton FsmAuthorizationFlag
         // ANTES de cada job — impede que uma flag não-consumida (exceção antes
@@ -402,6 +409,9 @@ class AppServiceProvider extends ServiceProvider
         // Projetos e emendas da Captação vistos pela associação (D5 · ADR 0485): a Captação registra
         // a implementação real; sem ela, a associação não mostra projeto nem emenda.
         $this->app->bindIf(\App\Contracts\Rede\ProjetosDaCaptacao::class, \App\Contracts\Rede\Nulo\SemProjetosDaCaptacao::class);
+        // Bens emprestados a associado (US-ASSOC-062): o Patrimônio registra a implementação real; sem ele,
+        // a associação não oferece empréstimo.
+        $this->app->bindIf(\App\Contracts\Patrimonio\EmprestimoDeBens::class, \App\Contracts\Patrimonio\Nulo\SemPatrimonio::class);
         // A Jana pergunta ao motor de decisão, só leitura (UC-MOTOR-179): a Forja registra a
         // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
         $this->app->bindIf(\App\Contracts\Motor\TelaDoDono::class, \App\Contracts\Motor\Nulo\SemTelaDoDono::class);

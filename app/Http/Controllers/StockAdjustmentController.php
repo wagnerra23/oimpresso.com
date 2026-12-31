@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\BusinessLocation;
 use App\PurchaseLine;
 use App\Services\Estoque\PortaDoMovimento;
+use App\Services\Suprimentos\EnderecosDoEstoque;
+use App\Services\Suprimentos\Painel\Listas;
 use App\Transaction;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
@@ -136,7 +138,7 @@ class StockAdjustmentController extends Controller
                     }
                 )
                 ->editColumn('additional_notes', fn ($row) => \App\Services\Loja\MotivoDoAjuste::comObservacao($row->motivo_do_ajuste, $row->additional_notes))
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->editColumn('adjustment_type', function ($row) {
                     return __('stock_adjustment.'.$row->adjustment_type);
                 })
@@ -345,6 +347,7 @@ class StockAdjustmentController extends Controller
             }
 
             $products = $request->input('products');
+            $doBloqueado = 0.0;
 
             if (! empty($products)) {
                 $product_data = [];
@@ -380,6 +383,7 @@ class StockAdjustmentController extends Controller
                     'location_id' => $input_data['location_id'],
                 ];
                 $this->transactionUtil->mapPurchaseSell($business, $stock_adjustment->stock_adjustment_lines, 'stock_adjustment');
+                $doBloqueado = app(EnderecosDoEstoque::class)->baixarDoBloqueado((int) $business_id, (int) $stock_adjustment->id, (int) $input_data['location_id'], $stock_adjustment->getRelationValue('stock_adjustment_lines')); // UC-SUPRI-71
 
                 event(new StockAdjustmentCreatedOrModified($stock_adjustment, 'added'));
 
@@ -387,7 +391,7 @@ class StockAdjustmentController extends Controller
             }
 
             $output = ['success' => 1,
-                'msg' => __('stock_adjustment.stock_adjustment_added_successfully'),
+                'msg' => __('stock_adjustment.stock_adjustment_added_successfully').($doBloqueado > 0 ? ' Do endereço bloqueado saíram '.Listas::br($doBloqueado).'.' : ''),
             ];
 
             DB::commit();
@@ -541,7 +545,9 @@ class StockAdjustmentController extends Controller
         }
 
         // Consignação (onda 8): o ajuste da remessa só sai cancelando a remessa.
-        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->doAjuste((int) $business_id, (int) $id);
+        // US-ESTOQUE-061/062: o aparelho desmontado e a peça do técnico se desfazem na tela deles.
+        $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->doAjuste((int) $business_id, (int) $id)
+            ?? app(\App\Services\Suprimentos\AjusteDaAssistencia::class)->trava((int) $business_id, (int) $id);
         if ($trava !== null) {
             return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
         }
@@ -575,6 +581,7 @@ class StockAdjustmentController extends Controller
 
                     $this->transactionUtil->mapPurchaseQuantityForDeleteStockAdjustment($line_ids);
                 }
+                app(EnderecosDoEstoque::class)->devolverAoBloqueado((int) $business_id, (int) $stock_adjustment->id); // UC-SUPRI-71
                 $stock_adjustment->delete();
 
                 event( new StockAdjustmentCreatedOrModified($stock_adjustment, 'deleted'));
@@ -727,6 +734,7 @@ class StockAdjustmentController extends Controller
                     'location_id' => $purchase_line->transaction->location_id,
                 ];
                 $this->transactionUtil->mapPurchaseSell($business, $stock_adjustment->stock_adjustment_lines, 'stock_adjustment', false, $purchase_line->id);
+                app(EnderecosDoEstoque::class)->baixarDoBloqueado((int) $business_id, (int) $stock_adjustment->id, (int) $stock_adjustment->getAttribute('location_id'), $stock_adjustment->getRelationValue('stock_adjustment_lines')); // UC-SUPRI-71
 
                 DB::commit();
 

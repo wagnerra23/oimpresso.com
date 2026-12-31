@@ -182,6 +182,20 @@ last_run: "2026-12-24"
 - **Teste:** `tests/js/paymentgateway-inter-por-arquivo.test.tsx` — `UC-PGSET-17 …`
 - **Status: 🧪** sem veredito.
 
+## UC-PGSET-18 · O cadastro aceita o certificado e a chave que o banco manda
+- **Persona:** dono da empresa ligando o C6, o Inter ou a Cora pela API.
+- **Aceite:** Dado o `.crt` e o `.key` em texto (PEM) que o banco enviou · Quando salvo o gateway ou troco os arquivos · Então a credencial é gravada com os dois. Arquivo com o nome certo e o conteúdo errado é recusado, com a explicação na tela, e nada é criado.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/Settings/PaymentGatewaysPermissaoContratoTest.php` — `UC-PGSET-18 …` (2 casos).
+- **Regressão que defende:** QA do C6 em 2026-12-29. A regra adivinhava o tipo pelo conteúdo, via texto puro e recusava certificado de verdade.
+- **Status: ⬜** contrato nasce neste PR; veredito pendente da lane.
+
+## UC-PGSET-19 · O cadastro do C6 não trava nem recebe a senha do oimpresso
+- **Persona:** dono da empresa ligando o C6.
+- **Aceite:** Dado o cadastro do C6 no último passo · Quando o site está em atualização ou a conexão cai · Então o botão volta de "Criando…" para "Criar gateway" e dá para tentar de novo. O Client Secret é marcado como segredo novo, para o navegador não o preencher com a senha do oimpresso.
+- **Teste:** `tests/js/paymentgateway-c6-credencial.test.tsx` — `UC-PGSET-19 …`.
+- **Regressão que defende:** cadastro da Eliana em 2026-12-29, preso em "Criando…" durante uma publicação.
+- **Status: ⬜** contrato nasce neste PR; veredito pendente da lane.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
@@ -198,6 +212,7 @@ last_run: "2026-12-24"
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-29 · [W+C] `UC-PGSET-18`: o envio do certificado e da chave aceita o arquivo em texto que o banco manda.
 - 2026-12-24 · [W+C] `UC-PGSET-17`: Inter por arquivo no cadastro.
 - 2026-12-22 · [W+C] Aba Webhook: endereço completo vindo do servidor, "Copiar" ligado e segredo gravado pelo Salvar; sai o "Rotacionar". Novo `UC-PGSET-16`.
 - 2026-12-22 · [W+C] Gavetas e janelas passam a `Sheet`/`Dialog`/`Input`/`Button`/`Switch`/`Segmented` do DS; o foco volta por `useDevolverFoco` (hook compartilhado, no lugar do `useFocoNoDialogo` desta pasta). Novo `UC-PGSET-15`.

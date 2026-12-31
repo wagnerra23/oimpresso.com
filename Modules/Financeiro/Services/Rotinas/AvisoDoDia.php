@@ -43,7 +43,7 @@ final class AvisoDoDia extends Regra
         if ($u === null || ! $u->can('financeiro.dashboard.view') || $u->notifications()->where('type', AvisoDoDiaNotification::class)->where('data->dia', $dia)->exists()) {
             return null;
         }
-        $c = app(ContasDoDia::class)->ver($biz, $dia);
+        $c = app(ContasDoDia::class)->ver($biz, $dia, $u);
         $partes = [];
         foreach ([['receber', 'a receber'], ['pagar', 'a pagar']] as [$tipo, $nome]) {
             foreach ([['hoje', 'quantas_hoje', 'vence hoje', 'vencem hoje'], ['atrasado', 'quantas_atrasadas', 'está em atraso', 'estão em atraso']] as [$valor, $n, $um, $varias]) {

@@ -692,9 +692,9 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 
 ### US-CRM-096 · Captura de lead com origem e UTM — o lead entra no funil já com a origem
 
-**Implementado em:** `Modules/Crm/Http/Controllers/CapturaLeadController.php` · `Modules/Crm/Services/CapturaDeLead.php` · `Modules/Crm/Routes/api.php` · `Modules/Crm/Entities/FormularioCaptura.php`
+**Implementado em:** `Modules/Crm/Http/Controllers/CapturaLeadController.php` · `Modules/Crm/Services/CapturaDeLead.php` · `Modules/Crm/Routes/api.php` · `Modules/Crm/Entities/FormularioCaptura.php` · `Modules/Crm/Services/ContatoDoSiteNoFunil.php` · `app/Contracts/Crm/RecebeContatoDoSite.php`
 
-**Testado em:** `Modules/Crm/Tests/Feature/CrmCapturaLeadContratoTest.php`
+**Testado em:** `Modules/Crm/Tests/Feature/CrmCapturaLeadContratoTest.php` · `Modules/Cms/Tests/Feature/ContatoNoFunilTest.php`
 
 > owner: — · priority: p2 · estimate: 6h · type: story
 > blocked_by: —
@@ -709,6 +709,9 @@ _Aprovação pendente: Wagner via ADR `memory/decisions/proposals/drafts/crm-pre
 5. Nome e e-mail ou telefone obrigatórios (422 sem gravar).
 6. Anti-spam: campo-armadilha `website` preenchido responde sucesso e não grava; 10 envios por minuto por IP (o 11º recebe 429).
 7. Formulário criado por `php artisan crm:formulario-captura {business_id} {owner_user_id} {nome} [--obrigado=URL]` (responsável tem de ser da mesma empresa). Tela de gestão de formulários e a origem no cartão do funil ficam para o PR seguinte.
+8. O contato do site do oimpresso (`/c/submit-contact-form`) entra pela mesma captura quando `CRM_SITE_FORMULARIO_CHAVE` traz a chave de um formulário ativo e a captura está ligada (geral ou na empresa). Vazia (padrão), segue só o e-mail.
+9. O visitante só lê "recebido" quando o contato chegou ao funil ou ao e-mail. Falha de um caminho não derruba o outro.
+10. Visitante logado em outra empresa não muda a empresa que recebe.
 
 ### US-CRM-098 · Segmentação RFM — recência, frequência e valor por cliente
 

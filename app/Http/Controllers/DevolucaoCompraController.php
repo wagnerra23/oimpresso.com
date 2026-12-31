@@ -14,6 +14,7 @@ use App\Domain\Devolucao\Services\NotaDoFornecedor;
 use App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra;
 use App\PurchaseLine;
 use App\Scopes\ScopeByBusiness;
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\FeatureFlagService;
 use App\Transaction;
 use App\Utils\Util;
@@ -672,6 +673,10 @@ class DevolucaoCompraController extends Controller
         // A tela de compra não formata valor (charter): os números vão também em texto.
         $util = app(Util::class);
         $financeiro = app(FinanceiroDaDevolucaoCompra::class)->situacao($businessId, $compra);
+        $dela = ContasDaPessoa::soAsDela($businessId, $financeiro['parcelas']); // US-FIN-102
+        if (count($dela) < count($financeiro['parcelas'])) {
+            $financeiro = ['parcelas' => $dela, 'em_aberto' => round(array_sum(array_column($dela, 'aberto')), 2)] + $financeiro;
+        }
         $financeiro['em_aberto_texto'] = $util->num_f($financeiro['em_aberto'], true);
         $financeiro['saldo_fornecedor_texto'] = $util->num_f($financeiro['saldo_fornecedor'], true);
         $financeiro['parcelas'] = array_map(fn (array $p) => $p + [

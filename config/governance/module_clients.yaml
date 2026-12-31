@@ -159,7 +159,7 @@ AssetManagement:
 
 Spreadsheet:
   level: none
-  note: scaffold UltimatePOS sem uso
+  note: lista e editor em React desde 2026-12-17 (D1 [W] 2026-10-07); uso por cliente não medido, nível segue com o [W]
 
 ProductCatalogue:
   level: backlog_hipotese

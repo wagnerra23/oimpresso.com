@@ -10,7 +10,6 @@ use Modules\Connector\Http\Controllers\Api\BaseApiController;
 use Modules\Connector\Http\Controllers\Api\CheckUpdateController;
 use Modules\Connector\Http\Controllers\Api\LicencaComputadorController;
 use Modules\Connector\Http\Controllers\Api\OImpressoRegistroController;
-use Modules\Connector\Services\DelphiSyncService;
 
 uses(Tests\TestCase::class);
 
@@ -104,7 +103,6 @@ it('controllers Delphi importam App\\Util\\OtelHelper (instrumentation Tier 0)',
         CheckUpdateController::class => 'Modules/Connector/Http/Controllers/Api/CheckUpdateController.php',
         LicencaComputadorController::class => 'Modules/Connector/Http/Controllers/Api/LicencaComputadorController.php',
         BaseApiController::class => 'Modules/Connector/Http/Controllers/Api/BaseApiController.php',
-        DelphiSyncService::class => 'Modules/Connector/Services/DelphiSyncService.php',
     ];
 
     foreach ($files as $class => $path) {

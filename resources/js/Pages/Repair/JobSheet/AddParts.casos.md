@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "salvar peça não baixa estoque" e "a lista é substituída, não mesclada" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-22"
+last_run: "2026-12-29"
 ---
 
 # Casos de Uso & Aceite — Peças da OS
@@ -15,6 +15,10 @@ last_run: "2026-12-22"
 > [RUNBOOK-jobsheet-add-parts.md](../../../../../memory/requisitos/Repair/RUNBOOK-jobsheet-add-parts.md),
 > mais o contrato real de `JobSheetController::addParts/saveParts` — **não** do `.tsx`
 > (teste derivado da implementação é tautológico, §5 2026-06-05).
+>
+> **Revalidação `last_run` 2026-12-23 — menu montado entre as telas (#13279):** o diff do `.tsx` só passa o
+> `AppShellV2` do JSX para `JobSheetAddParts.layout`. Lido contra a lista de UC: nenhum aceite muda. Nenhum
+> teste foi re-executado para esta nota; os vereditos seguem como estavam.
 >
 > **Status:** ✅ passa (prova no manifesto) · 🧪 teste cita o UC e passa · ⬜ não verificado · ❌ quebrou.
 >
@@ -103,6 +107,38 @@ last_run: "2026-12-22"
 - **Teste:** `VendaDaOsContratoTest` — *"UC-JSP-10: falta de saldo não impede a cobrança, e reabrir volta ao saldo de antes"*.
 - **Status: 🧪** _conferido em MySQL local, em transação revertida, e **na lane** `Verticais · MySQL` ([run 50943262315](https://github.com/wagnerra23/oimpresso.com/actions/runs/50943262315), 2026-12-22)_
 
+## UC-JSP-11 · Aprovado o orçamento, as peças da OS ficam reservadas `[V0]`
+- **Persona:** quem aprovou o conserto com o cliente e não quer que o balcão venda a peça antes do técnico usar.
+- **Aceite:** Dado saldo 10 e uma OS com 3 peças, no fluxo padrão da OS · Quando registro "Cliente aprovou orçamento" · Então 3 ficam reservadas no local da OS, o saldo segue 10 e a consulta de estoque mostra 3 comprometidas. Mudar as peças ou o local depois da aprovação ajusta a reserva; antes dela, salvar peça não reserva.
+- **O que entra:** só produto que controla estoque; kit reserva os componentes. OS com venda ativa não reserva, porque a venda já baixou.
+- **Validade:** 30 dias, ou o `expires_in_days` configurado na ação. A rotina diária (02:25) solta a vencida. Concluir a execução com a reserva vencida baixa a peça do mesmo jeito.
+- **Quem liga:** o efeito da ação no fluxo configurado. Sem o efeito, ou com a OS fora do fluxo, nada reserva.
+- **Regressão que defende:** o efeito só lia linha de venda, e na OS a reserva saía vazia sem avisar.
+- **Teste:** `Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php`, quatro testes *"UC-JSP-11: …"*.
+- **Status: ⬜** _escrito em 2026-12-28; ainda não rodou na lane_
+
+## UC-JSP-12 · A peça reservada sai do estoque uma vez só `[V0]`
+- **Persona:** quem confere o estoque depois que a OS foi concluída, entregue, reaberta ou cancelada.
+- **Aceite:** Dado saldo 10 e uma OS aprovada com 3 peças · Quando concluo a execução · Então o saldo cai a 7. Quando a venda da OS sai (pela entrega ou pelo PDV) · Então o saldo continua 7 e a reserva se encerra. Reabrir a OS concluída no fluxo mantém 7, porque a peça continua no aparelho; reabrir a que só estava aprovada volta a 10, com 3 reservadas. Cancelar ou excluir a OS sem venda solta a reserva e devolve o que a execução baixou, uma vez.
+- **Venda sem a peça:** a venda da OS devolve só o que ela baixou. Faturar só o serviço mantém 7; vender 1 das 3 também, com 1 pela venda e 2 pela execução. A conta é por peça, não por local.
+- **Ao mesmo tempo:** concluir a execução e vender a OS no mesmo instante também dá 7. Os dois travam a OS antes do saldo; quem chega depois espera e relê.
+- **Por que é assim:** a baixa que vale é a da venda. O que a execução já tirou volta na parte vendida, a mesma regra da venda com produção (UC-EST-25). A falta de saldo fica negativa, como no UC-JSP-10.
+- **Limite conhecido:** mudar as peças depois de concluir a execução não baixa a diferença na hora (salvar peça não baixa estoque); quem acerta é a venda. Faturar só o serviço antes de concluir a execução solta a reserva, e concluir depois não baixa a peça. Tirar a peça de uma venda já fechada, voltá-la a rascunho ou excluí-la devolve a peça ao saldo.
+- **Teste:** `Modules/Repair/Tests/Feature/ReservaDaOsContratoTest.php` e `ReservaDaOsAoMesmoTempoTest.php` (pedidos em processos separados), testes *"UC-JSP-12: …"*.
+- **Status: ⬜** _escrito em 2026-12-28; ainda não rodou na lane_
+
+## UC-JSP-13 · Concluir uma OS não conclui outra `[V0]`
+- **Aceite:** Dado que pedi para concluir a OS A e, antes de salvar as peças dela, abri as peças da OS B · Quando salvo as peças da B · Então a B continua aberta, sem venda, e a A continua esperando · E com pedido nas duas, cada uma conclui só com o seu.
+- **Regressão que defende:** o pedido ficava num lugar só da sessão, e a tela em React não conferia de qual OS ele era: a B saía concluída, com venda e baixa.
+- **Teste:** `Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php`
+- **Status: ⬜** _escrito em 2026-12-29_
+
+## UC-JSP-14 · OS concluída ou com venda valendo não muda as peças `[V0]`
+- **Aceite:** Dado uma OS concluída com 3 peças de 20,00 e serviço de 150,00 (venda 210,00, saldo 10 → 7) · Quando mudo ou tiro peças · Então é recusado com o motivo, e peças, venda e saldo ficam iguais · E salvar sem mudar nada passa · E reabrindo a OS a venda é cancelada, o saldo volta a 10, e concluir com 5 peças gera 250,00 e saldo 5 · E a tela mostra o motivo, trava os campos e manda uma vez só no clique duplo. · E com a venda cancelada e a OS ainda concluída, mudar também é recusado, até reabrir. · E a página aberta antes da conclusão, ao ser recusada, volta a mostrar as peças gravadas. · E pedido de conclusão já atendido que sobrou na sessão não libera o salvar; pedido para outra situação continua valendo.
+- **Regressão que defende:** a OS passava a mostrar 5 peças com a venda e o estoque de 3.
+- **Teste:** `Modules/Repair/Tests/Feature/RepairErrosPecasStatusContratoTest.php` · `tests/js/repair-jobsheet-addparts-linha-vazia.test.tsx`
+- **Status: ⬜** _escrito em 2026-12-29_
+
 ## UC-JSP-06 · Registrar peças não move o estágio da OS
 - **Persona:** quem anota peças no meio do atendimento e não deveria, com isso, mudar a situação da OS.
 - **Aceite:** Dado uma OS em qualquer estágio · Quando salvo peças (mesmo enviando um estágio junto no formulário) · Então o estágio da OS permanece o mesmo.
@@ -128,6 +164,7 @@ last_run: "2026-12-22"
 | 03, 05 | `JobSheetAddPartsContratoTest` | Tier 0 — isolamento (ADR 0093) |
 | 04 | `JobSheetAddPartsContratoTest` | permissão |
 | 05, 08, 09, 10 | `VendaDaOsContratoTest` | valor, estoque e isolamento da venda da OS |
+| 11, 12 | `ReservaDaOsContratoTest`, `ReservaDaOsAoMesmoTempoTest` | reserva da peça, da aprovação à venda |
 
 ## Onde estes casos são provados — e onde **não** são
 

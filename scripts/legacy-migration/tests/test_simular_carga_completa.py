@@ -247,6 +247,31 @@ class SimularCargaCompleta(unittest.TestCase):
         self.assertEqual([(r["campo"], r["antes"], r["depois"]) for r in self.csv("produtos-com-saldo-gravado-mudam.csv")],
                          [("qty_available", "7", "4")])
 
+    def test_codigo_que_so_muda_no_acento_entra_separado_e_e_avisado(self):
+        self.delphi.ver("INSERT INTO PRODUTO VALUES ('ACO', 'Chapa lisa', 'UN', 10, 'S', 2)")
+        self.delphi.ver("INSERT INTO PRODUTO VALUES ('AÇO', 'Chapa xadrez', 'UN', 20, 'S', 3)")
+        self.delphi.ver("INSERT INTO PRODUTO VALUES ('aço', 'Chapa antiga', 'UN', 30, 'N', 0)")
+        for n, c in enumerate(("ACO", "AÇO"), 5):
+            self.delphi.ver(f"INSERT INTO PRODUTO_ESTOQUE VALUES ({n}, '{c}', {n})")
+        s = self.simular()
+        self.assertEqual((s["Produtos"], s["Produtos com saldo gravado"]), ((0, 5, 5, 0, 0), (0, 3, 3, 0, 0)))
+        self.assertIn("1 · grupo de produtos com código que só difere no acento", self.texto)
+        self.assertEqual([r["codigos"] for r in self.csv("produtos-com-codigo-parecido.csv")], ["ACO | AÇO | aço"])
+        nomes = {l["sku"]: l["name"] for l in self.csv("produtos-entram.csv")}
+        self.assertEqual((nomes["ACO"], nomes["AÇO"], nomes["aço"]), ("Chapa lisa", "Chapa xadrez", "Chapa antiga"))
+
+    def test_item_de_compra_regravado_igual_nao_conta_como_mudanca(self):
+        self.gravar("contacts", business_id=BIZ, type="supplier", name="F", mobile="", created_by=101, tax_number=DOC_F, legacy_id=DOC_F,
+                    officeimpresso_codigo="21")
+        self.delphi.ver("INSERT INTO NF_ENTRADA SELECT '2-1', " + ", ".join(COLS_NF[1:]) + " FROM NF_ENTRADA")
+        self.delphi.con.execute(f"INSERT INTO NF_ENTRADA_PRODUTOS VALUES ({','.join('?' * len(COLS_ITEM))})", item_compra(2, "2-1", "LONA", 3, 20))
+        self.carregar_de_verdade()
+        s = self.simular()
+        self.assertEqual((s["Compras"], s["Itens de compra"]), ((2, 2, 0, 0, 0), (2, 2, 0, 0, 0)))
+        self.assertIn("2 · Itens de compra: apagado e posto de volta igual", self.texto)
+        self.delphi.ver("UPDATE NF_ENTRADA_PRODUTOS SET QUANT = 4 WHERE CODIGO = 2")
+        self.assertEqual(self.simular()["Itens de compra"], (2, 2, 1, 0, 1))
+
     def test_importador_que_para_vira_aviso_e_nao_numero_errado(self):
         self.delphi.ver("DROP TABLE VENDA_PRODUTO")
         s = self.simular(codigo=1)

@@ -91,7 +91,7 @@ abstract class AcaoAoCliente implements AcaoExecutavel
         }
 
         if ($r['enviado']) {
-            return ['status' => 'enviada', 'motivo' => null, 'canal' => self::CANAL];
+            return ['status' => 'enviada', 'motivo' => null, 'canal' => self::CANAL] + ExecutorDeAcoes::naFila($r);
         }
         $motivo = $r['motivo'];
 

@@ -37,6 +37,7 @@ class ProdutosController extends Controller
         }
         $bizId = (int) $user->business_id;
         $locais = $this->locais($user, $bizId);
+        $fora = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($bizId); // US-ESTOQUE-020: não se repõe
         $busca = trim((string) $request->query('q', ''));
         $categoria = (string) $request->query('categoria', 'todas');
         $pagina = max((int) $request->query('pagina', 1), 1);
@@ -52,7 +53,7 @@ class ProdutosController extends Controller
             ->selectSub(fn ($s) => $s->from('variations as v')->whereColumn('v.product_id', 'p.id')->whereNull('v.deleted_at')->selectRaw('MIN(v.sell_price_inc_tax)'), 'preco')
             ->selectSub(fn ($s) => $s->from('variations as v')->whereColumn('v.product_id', 'p.id')->whereNull('v.deleted_at')->selectRaw('COUNT(*)'), 'n_variacoes')
             ->selectSub(fn ($s) => $this->noLocal($s->from('variation_location_details as vld')->whereColumn('vld.product_id', 'p.id'), $locais)->selectRaw('SUM(vld.qty_available)'), 'qtd')
-            ->selectSub(fn ($s) => $this->baixoQuery($s, $locais)->whereColumn('vld.product_id', 'p.id')->selectRaw('COUNT(*)'), 'n_baixo')
+            ->selectSub(fn ($s) => $this->baixoQuery($s, $locais)->whereNotIn('vld.location_id', $fora)->whereColumn('vld.product_id', 'p.id')->selectRaw('COUNT(*)'), 'n_baixo')
             ->orderBy('p.name')
             ->offset(($pagina - 1) * self::POR_PAGINA)
             ->limit(self::POR_PAGINA + 1)
@@ -197,7 +198,8 @@ class ProdutosController extends Controller
             $like = '%' . $busca . '%';
             $q->where(fn ($w) => $w->where('p.name', 'like', $like)
                 ->orWhere('p.sku', 'like', $like)
-                ->orWhere('v.sub_sku', 'like', $like));
+                ->orWhere('v.sub_sku', 'like', $like)
+                ->orWhere('v.ean', 'like', $like));
         }
 
         return $q;
@@ -314,6 +316,7 @@ class ProdutosController extends Controller
     private function produtosEmAlerta(int $bizId, ?array $locais): int
     {
         return (int) $this->baixoQuery(DB::query(), $locais)
+            ->whereNotIn('vld.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais($bizId)) // US-ESTOQUE-020
             ->where('p2.business_id', $bizId)
             ->where('p2.type', '!=', 'modifier')
             ->distinct()

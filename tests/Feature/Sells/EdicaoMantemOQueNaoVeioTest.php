@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-SEDIT-24, UC-SEDIT-25, UC-SEDIT-26 e UC-VAPI-03 (resources/js/Pages/Sells/Edit.casos.md e Index.casos.md).
+// Cobre UC-SEDIT-24, UC-SEDIT-25, UC-SEDIT-26, UC-SEDIT-52 e UC-VAPI-03 (resources/js/Pages/Sells/Edit.casos.md e Index.casos.md).
 
 declare(strict_types=1);
 
@@ -17,6 +17,8 @@ use Tests\Support\TokenPassport;
 /**
  * Abrir e salvar a venda sem mexer não muda NENHUMA coluna da venda nem do item: a linha inteira do banco é comparada,
  * não uma lista de campos, para o próximo campo novo já nascer coberto. Empresa 98, vizinha 99 (ADR 0358).
+ *
+ * @covers-us US-ESTOQUE-016
  */
 uses(DatabaseTransactions::class);
 
@@ -284,6 +286,49 @@ it('UC-VAPI-04 · pela API, mudar a observação da despesa fixa não a faz para
     // Dizer que não se repete continua valendo.
     TokenPassport::json($this, $token, 'PUT', "/connector/api/expense/{$despesa}", ['is_recurring' => 0])->assertOk();
     expect((int) DB::table('transactions')->where('id', $despesa)->value('is_recurring'))->toBe(0);
+});
+
+it('UC-SEDIT-41 · abrir e salvar a venda não empurra a data: a tela nova e a antiga trazem a que foi gravada', function () {
+    $v = emvVenda($this, ['transaction_date' => '2026-12-20 22:40:00']);
+    $gravada = fn () => (string) DB::table('transactions')->where('id', $v['id'])->value('transaction_date');
+    $m = public_path('build-inertia/manifest.json');
+    $abrir = fn (): string => $this->flushHeaders()->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => file_exists($m) ? md5_file($m) : '1',
+        'X-Inertia-Partial-Component' => 'Sells/Edit', 'X-Inertia-Partial-Data' => 'form'])->get("/sells/{$v['id']}/edit")->assertOk()->json('props.form.transaction.transaction_date');
+    // Três salvamentos com a data que a própria tela trouxe: antes somavam 9 horas, e a venda das 22h40 ia para o dia seguinte.
+    foreach ([1, 2, 3] as $_) {
+        expect($abrir())->toBe('20/12/2026 22:40');
+        $this->flushHeaders()->put("/pos/{$v['id']}", emvDaTela($v, ['transaction_date' => $abrir()]))->assertSessionHasNoErrors();
+        emvSalvou();
+        expect($gravada())->toBe('2026-12-20 22:40:00');
+    }
+    $html = (string) $this->flushHeaders()->get("/sells/{$v['id']}/edit?classico=1")->assertOk()->getContent();
+    expect(preg_match('/<input[^>]*name="transaction_date"[^>]*>/', $html, $campo))->toBe(1)->and($campo[0])->toContain('value="20/12/2026 22:40"');
+});
+
+it('UC-SEDIT-52 · salvar sem trocar a data mantém os segundos; trocar a data ou só metade do prazo grava o que veio', function () {
+    $v = emvVenda($this, ['transaction_date' => '2026-12-20 09:41:27']);
+    $gravada = fn (): array => array_values((array) DB::table('transactions')->where('id', $v['id'])->first(['transaction_date', 'pay_term_number', 'pay_term_type']));
+    $salva = function (array $x, array $sem = []) use ($v): void {
+        $this->put("/pos/{$v['id']}", array_diff_key(emvDaTela($v, $x), array_flip($sem)))->assertSessionHasNoErrors();
+        emvSalvou();
+    };
+
+    $salva(['transaction_date' => '20/12/2026 09:41']); // é o que as telas mostram
+    expect($gravada())->toBe(['2026-12-20 09:41:27', 30, 'days']);
+
+    $salva(['transaction_date' => '20/12/2026 09:41', 'pay_term_number' => 15], ['pay_term_type']);
+    expect($gravada())->toBe(['2026-12-20 09:41:27', 15, 'days']);
+
+    $salva(['transaction_date' => '20/12/2026 09:42']);
+    expect($gravada()[0])->toBe('2026-12-20 09:42:00');
+
+    // A mesma regra serve à compra, ao pedido de compra, à transferência e ao pagamento.
+    $util = app(App\Utils\Util::class);
+    expect($util->comOsSegundos('2026-12-20 09:41:00', '2026-12-20 09:41:27'))->toBe('2026-12-20 09:41:27')
+        ->and($util->comOsSegundos('2026-12-20 09:41:05', '2026-12-20 09:41:27'))->toBe('2026-12-20 09:41:05') // segundos escolhidos valem
+        ->and($util->comOsSegundos('2026-12-21 09:41:00', '2026-12-20 09:41:27'))->toBe('2026-12-21 09:41:00')
+        ->and($util->comOsSegundos('2026-12-20 09:41:00', null))->toBe('2026-12-20 09:41:00')
+        ->and($util->comOsSegundos(null, '2026-12-20 09:41:27'))->toBeNull();
 });
 
 it('UC-SEDIT-40 · outra pessoa mudou a venda com a tela aberta: avisa, não grava, e grava quando a pessoa confirma', function () {

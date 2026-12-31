@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Repair\Events\RepairStatusChanged;
 use Modules\Whatsapp\Console\Commands\AuditChannelAccessCommand;
@@ -31,6 +34,7 @@ use Modules\Whatsapp\Console\Commands\ImportHistoryCommand;
 use Modules\Whatsapp\Console\Commands\LidBackfillCommand;
 use Modules\Whatsapp\Console\Commands\FeedbackReindexCommand;
 use Modules\Whatsapp\Console\Commands\MetricsAggregateCommand;
+use Modules\Whatsapp\Console\Commands\MidiaPrivadaCommand;
 use Modules\Whatsapp\Console\Commands\RegisterWhatsappPermissionsCommand;
 use Modules\Whatsapp\Console\Commands\ReparseMediaFromPayloadCommand;
 use Modules\Whatsapp\Console\Commands\RetryRecentMediaDownloadsCommand;
@@ -94,6 +98,37 @@ use Modules\Whatsapp\Services\Notes\SlashCommandRegistry;
  */
 class WhatsappServiceProvider extends ServiceProvider
 {
+    /**
+     * Conexão única de tempo real do layout: toda tela recebe em `tempo_real` o endereço e o token com os
+     * canais da pessoa, e cada notificação gravada no sino avisa o canal dela.
+     */
+    private function ligarTempoRealDoLayout(): void
+    {
+        \Inertia\Inertia::share('tempo_real', function () {
+            try {
+                $pessoa = auth()->user();
+
+                return $pessoa instanceof \App\User
+                    ? app(\Modules\Whatsapp\Services\Centrifugo\TempoRealDoLayout::class)
+                        ->paraATela($pessoa, (int) session('user.business_id'))
+                    : null;
+            } catch (\Throwable $e) {
+                return null; // sem tempo real a tela segue conferindo sozinha
+            }
+        });
+
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Notifications\Events\NotificationSent::class,
+            function (\Illuminate\Notifications\Events\NotificationSent $evento): void {
+                $pessoa = $evento->notifiable;
+                if ($evento->channel === 'database' && $pessoa instanceof \App\User) {
+                    app(\Modules\Whatsapp\Services\Centrifugo\TempoRealDoLayout::class)
+                        ->avisarSino((int) $pessoa->business_id, (int) $pessoa->id);
+                }
+            },
+        );
+    }
+
     public function boot(): void
     {
         $this->registerConfig();
@@ -101,6 +136,14 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../Resources/views', 'whatsapp');
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'whatsapp');
         $this->registerMiddleware();
+        $this->ligarTempoRealDoLayout();
+
+        // Webhook do daemon whatsmeow: teto por empresa (uuid da rota), nunca por IP — o daemon é um
+        // IP só, e a empresa movimentada derrubava o recebimento das outras. A chave não usa o canal
+        // porque ele vem no corpo, antes da autenticação: variar o nome furaria o teto.
+        RateLimiter::for('whatsapp-webhook-whatsmeow', fn (Request $request) => Limit::perMinute(
+            max(1, (int) config('whatsapp.webhook.rate_limit_per_minute', 600)),
+        )->by('empresa:'.strtolower((string) $request->route('business_uuid'))));
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -118,6 +161,7 @@ class WhatsappServiceProvider extends ServiceProvider
                 ScanMediaDriftCommand::class,           // Camada 5 — scan drift daily
                 BackfillMediaDownloadCommand::class,    // Bonus — backfill one-shot
                 ReparseMediaFromPayloadCommand::class,  // Bonus — extrai meta de payload pré-PR #664
+                MidiaPrivadaCommand::class,             // US-WA-072 — move mídia antiga do disco público pro privado (manual)
                 RetryRecentMediaDownloadsCommand::class, // PR #882 — cron horário retry mídia recente (cron em app/Console/Kernel.php:657)
                 AutoLinkConversationContactsCommand::class, // US-WA-078 — backfill auto-link Contact CRM
                 ImportHistoryCommand::class,            // US-WA-080 — import histórico Baileys 90d
@@ -155,7 +199,7 @@ class WhatsappServiceProvider extends ServiceProvider
 
         // Observer da entidade Message (schema novo omnichannel — ADR 0135)
         // Dispara OmnichannelMessageReceived/Sent para o listener Centrifugo
-        // publicar em `omnichannel:business:{id}` (US-WA-059).
+        // publicar em `omnichannel:business:{id}:channel:{canal}` (US-WA-059).
         Message::observe(MessageObserver::class);
         // US-WA-335: situação, fila ou responsável mudou → registro do atendimento, avisos e distribuição.
         \Modules\Whatsapp\Entities\Conversation::updated(fn ($c) => app(\Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento::class)->conversaMudou($c));
@@ -227,7 +271,7 @@ class WhatsappServiceProvider extends ServiceProvider
         Event::listen(WhatsappMessageSent::class, PublishMessageSentToCentrifugo::class);
 
         // Centrifugo real-time UI omnichannel (US-WA-059 + ADR 0135) — channel
-        // `omnichannel:business:{id}` separado do canal legacy acima.
+        // `omnichannel:business:{id}:channel:{canal}` separado do canal legacy acima.
         Event::listen(OmnichannelMessageReceived::class, PublishOmnichannelToCentrifugo::class);
         // US-WA-324 — bot de menu responde antes do humano (flag whatsapp.bot_menu.enabled, menu por canal).
         Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderMenuDeAtendimento::class, 'handle']);

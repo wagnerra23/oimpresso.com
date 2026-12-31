@@ -25,6 +25,7 @@ contains:
   - "NotasController — (Http/Controllers/Api) notas da empresa para outro sistema: lista, situação, XML e pedido de emissão (função api_notas, desligada por empresa)"
   - "Services/SpedDasNotasService — EFD-ICMS/IPI lida das notas autorizadas, item por item, com compras, ST, DIFAL, IPI e inventário (função sped_das_notas, desligada por empresa)"
   - "Services/SpedContribuicoesService — EFD-Contribuições do Lucro Presumido (função sped_contribuicoes, desligada por empresa)"
+  - "Services/Sped/SaldosDoBlocoK + ArquivoEntregue — Bloco K dos saldos (K200/K280) e a guarda do arquivo entregue em fiscal_sped_entregues (função sped_saldos, desligada por empresa)"
   - "Services/GuiaDeOutroEstado — arquivo da GNRE do DIFAL e da ST que a nota destacou (função gnre, desligada por empresa)"
   - "Services/NotaContraPedido — nota do fornecedor contra o pedido de compra, só leitura (função nota_com_pedido, desligada por empresa)"
   - "Services/AvisoDeNota — aviso a outro sistema quando a nota muda, pelo webhook do Connector (função aviso_nota, desligada por empresa)"
@@ -59,6 +60,8 @@ related_adrs:
 url_prefixes:
   - /fiscal/*
 drift_alerts: []
+db_tables_owned:
+  - fiscal_sped_entregues
 ---
 
 # Modules/Fiscal
