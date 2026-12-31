@@ -4,13 +4,15 @@ casos: Sessões CC · feed + thread · /team-mcp/cc-sessions
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente das lanes PHP / Pest (Unit) e PHP / Pest (Forja · MySQL)"
+last_run: "2026-12-31"
+last_run_ci: "UC-CCS-01 a 08 com veredito pass em scripts/casos-test-results.json (gerado em 2026-12-31)"
 ---
 
 # Casos de uso — /team-mcp/cc-sessions
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (Pest escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
+
+> **Revalidação 2026-12-31 (G-6).** Desde 2026-12-22 a tela mudou só no `layout`: o título virou "Sessões do Claude" e a trilha, "Manutenção › Sessões do Claude" (#12994, #13314). Rota, permissão, feed, filtros e drawer são os mesmos. UC-CCS-01 a 08 reconferidos contra a tela, o controller e os testes: seguem valendo, com **uma correção no UC-CCS-04**, que afirmava mais do que o código garante (ver o defeito registrado no fim).
 
 > Os UC derivam do **contrato** — [`Index.charter.md`](Index.charter.md) (lei) + [`cc-sessions-visual-comparison.md`](../../../../../../../memory/requisitos/TeamMcp/cc-sessions-visual-comparison.md) (aprovado [W] 2026-06-16) + [SDD do hub](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md) (§3, §5.1, CU-TEAM-09/13) + [SPEC-cc-sessions](../../../../../../../memory/requisitos/Jana/SPEC-cc-sessions.md) — **nunca** do `.tsx`. O `CcSessionsController` só confirma o comportamento. Não há Blade nem Delphi para esta tela: ela nasceu Inertia ([SDD §0.2](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md)), logo nenhum caso aqui se justifica por "o legado fazia assim".
 >
@@ -37,10 +39,11 @@ Status: 🧪 (2 testes citam este UC — **(a)** o escopo `acessivelPara` filtra
 Charter §Restrições Tier 0: *"`jana.cc.read.all` libera ver todos, senão só próprias (backend `acessivelPara`)"*; visual-comparison §Matriz: *"RBAC read_all vs próprio — preservado"*.
 **Pronto quando:** sem `read.all`, sessão de outro dev não aparece no feed nem abre no drawer (404).
 
-## UC-CCS-04 — Sessão de outro business nunca aparece, nem para quem tem `read.all` `[T0]`
+## UC-CCS-04 — No feed e no drawer, sessão de outro business não aparece, nem para quem tem `read.all` `[T0]`
 Status: 🧪 (1 teste cita este UC — usuário com `read.team`+`read.all` no tenant de teste (98, [ADR 0358](../../../../../../../memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)); sessão do próprio business abre (controle positivo) e a de outro business dá 404. Só na lane MySQL.)
 `read.all` libera o **time**, nunca outro tenant — [ADR 0093](../../../../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) + charter §Restrições Tier 0 (*"scope de acesso é do backend"*). `mcp_cc_sessions` tem `business_id` próprio ([SDD §5.2](../../../../../../../memory/requisitos/TeamMcp/SDD-tela-hub-team-mcp-v1.0.md)), diferente de `mcp_tasks`.
 **Pronto quando:** a thread de sessão de outro business responde 404 mesmo com `read.all`.
+⚠️ Este caso **não** cobre a busca por conteúdo nem o KPI "Top tools": os dois leem as tabelas sem filtro de business (defeito registrado no fim).
 
 ## UC-CCS-05 — A thread do drawer vem limitada a 500 mensagens, com aviso
 Status: 🧪 (1 teste cita este UC — sessão com 503 mensagens chega com 500 e `truncated=true`; **controle**: sessão com 3 chega inteira e `truncated=false`. Só na lane MySQL.)
@@ -67,6 +70,10 @@ O `hasFilters` conta `from`/`to`; sem zerá-los, o filtro de período ficava ati
 - [BACKLOG] **KPIs respeitam o mesmo recorte do feed** — sem `read.all`, sessões/custo/devs/top tools contam só as próprias. Contrato em 2 fontes (charter §Goals KPIs + SPEC US-COPI-CC-002), mas este PR não o cobre por teste; promover a UC sem teste criaria órfão no G-2.
 - [BACKLOG] **Filtros (busca FULLTEXT, dev, status, projeto) restringem o feed** — charter §Goals + visual-comparison §Matriz. Mesmo motivo.
 - Atalhos (J/K/Enter/`/`/Esc), drawer 640px e DS v6 **não são UC**: o juiz é gate (`conformance-gate`, eslint `ds/*`) e a ratificação visual é [W] — mesma decisão do SDD §6.5 para o `UC-FORJA-06`.
+
+## Defeito registrado `[T0]` (2026-12-31, não consertado aqui)
+
+- **A busca por conteúdo e o "Top tools" não filtram por business.** Em `CcSessionsController`, `search()` (`GET /team-mcp/cc-sessions/search`) e `topTools()` usam `DB::table('mcp_cc_messages')`, que não passa pelo `HasBusinessScope` do model. Com `jana.cc.read.all`, a busca devolve trecho de mensagem de sessão de qualquer business e o KPI conta ferramentas de todos. Sem `read.all` os dois filtram pelo próprio usuário. A tela não chama a busca (só a API existe); o KPI aparece na tela. Lido no código; não reproduzido com dado. Vira UC no PR do conserto, com teste 98 × 99.
 
 ## Divergência aberta (decisão [W], não consertada aqui)
 
