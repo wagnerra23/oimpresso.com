@@ -6,7 +6,8 @@ export type QualLista = 'vendas' | 'comissao' | 'despesas' | 'pagamentos';
 type Tipo = 'texto' | 'dinheiro' | 'situacao' | 'venda';
 export type ColunaDaLista = { rotulo: string; dado: string; nome: string; tipo?: Tipo; busca?: boolean };
 export type Celula = { texto: string; valor: number | null; venda?: number };
-export type LinhaDaLista = { celulas: Celula[]; documento: string | null };
+/** `devolvida`: a venda teve devolução, o sinal que a clássica põe ao lado do número. */
+export type LinhaDaLista = { celulas: Celula[]; documento: string | null; devolvida: boolean };
 export type RespostaDaLista = { linhas: LinhaDaLista[]; total: number };
 
 const VENDAS: ColunaDaLista[] = [
@@ -78,7 +79,7 @@ export function lerCelula(html: unknown): Celula {
   return { texto: (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim(), valor: Number.isNaN(valor) ? null : valor };
 }
 
-type LinhaCrua = Record<string, unknown> & { DT_RowAttr?: { 'data-href'?: string }; transaction_id?: number; document?: string | null };
+type LinhaCrua = Record<string, unknown> & { DT_RowAttr?: { 'data-href'?: string }; transaction_id?: number; document?: string | null; return_exists?: number | string };
 
 export function lerResposta(qual: QualLista, json: { data?: LinhaCrua[]; recordsFiltered?: number; error?: string }): RespostaDaLista {
   if (json.error || !Array.isArray(json.data)) throw new Error('lista');
@@ -91,6 +92,7 @@ export function lerResposta(qual: QualLista, json: { data?: LinhaCrua[]; records
         return c.tipo === 'venda' && venda ? { ...celula, venda } : celula;
       }),
       documento: qual === 'pagamentos' && l.document ? `/uploads/documents/${encodeURIComponent(String(l.document))}` : null,
+      devolvida: Number(l.return_exists ?? 0) > 0,
     };
   });
   return { linhas, total: Number(json.recordsFiltered ?? linhas.length) };
@@ -114,6 +116,6 @@ export function csvDaLista(qual: QualLista, linhas: LinhaDaLista[], dinheiro: (v
     return /[";\r\n]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro;
   };
   const colunas = LISTAS[qual].colunas;
-  const corpo = linhas.map(l => l.celulas.map((c, i) => celula(colunas[i]?.tipo === 'dinheiro' ? dinheiro(c.valor ?? 0) : c.texto)).join(';'));
+  const corpo = linhas.map(l => l.celulas.map((c, i) => celula(colunas[i]?.tipo === 'dinheiro' ? dinheiro(c.valor ?? 0) : colunas[i]?.tipo === 'venda' && l.devolvida ? `${c.texto} (com devolução)` : c.texto)).join(';'));
   return `\uFEFF${[colunas.map(c => celula(c.rotulo)).join(';'), ...corpo].join('\r\n')}\r\n`;
 }

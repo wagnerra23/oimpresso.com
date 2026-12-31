@@ -1867,7 +1867,7 @@ function SidebarUserMenu({
           );
         })}
 
-        {/* Menu por ramo (ADR 0511): a chave é da empresa, e só o superadmin liga. */}
+        {/* Volta da empresa ao menu anterior (ADR 0515): só a equipe vê. */}
         {menuPorRamo != null && (
           <button
             type="button"
@@ -1879,7 +1879,7 @@ function SidebarUserMenu({
             }}
           >
             <Settings size={14} className="ic" />
-            <span className="label text-left">{menuPorRamo ? 'Desligar o menu por ramo' : 'Ligar o menu por ramo'}</span>
+            <span className="label text-left">{menuPorRamo ? 'Voltar a empresa ao menu anterior' : 'Voltar a empresa ao menu novo'}</span>
           </button>
         )}
 
@@ -2251,7 +2251,7 @@ export function SidebarFooter({
   email: string;
   cargo: string;
   iniciais: string;
-  /** Chave do menu por ramo nesta empresa (ADR 0511); nulo para quem não pode ligar. */
+  /** Esta empresa está no menu por ramo (ADR 0515); nulo para quem não pode trocar. */
   menuPorRamo?: boolean | null;
   /** Menu recolhido: só o avatar, com o anel de uso em cima. */
   recolhido?: boolean;

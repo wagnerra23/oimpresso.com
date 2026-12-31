@@ -1,7 +1,7 @@
 // As quatro listas do relatório por vendedor, as abas da versão clássica: vendas adicionadas, vendas com comissão,
 // despesas e, na empresa que paga comissão pelo recebido, pagamentos com comissão. Não calcula valor: ver leituraDasListas.ts.
-import { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Fragment, useEffect, useState } from 'react';
+import { Download, Undo2 } from 'lucide-react';
 import SubNav from '@/Components/shared/SubNav';
 import { Button } from '@/Components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
@@ -10,6 +10,7 @@ import { LinhaVazia } from '../../../Relatorios/_shared/EstadoDaConsulta';
 import { LinkDaVenda } from '../../../Relatorios/_shared/LinkDaVenda';
 import { Paginacao } from '../../../Relatorios/_shared/Paginacao';
 import { RelatoriosBusca } from '../../../Relatorios/_shared/RelatoriosBusca';
+import { DicaDeRolagem } from '../../../Relatorios/_shared/DicaDeRolagem';
 import { classeCarregando } from '../../../Relatorios/_shared/useCarregando';
 import { LISTAS, csvDaLista, lerResposta, rodapeDaLista, urlDaLista, type QualLista, type RespostaDaLista } from './leituraDasListas';
 
@@ -48,7 +49,8 @@ export function ListasDoVendedor({ vendedor, local, inicio, fim, comPagamentos, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qual, pagina, busca, vendedor, local, inicio, fim, tentativa]);
 
-  const trocar = (v: string) => { setResposta(null); setBusca(''); setQual(v as QualLista); };
+  // A aba já aberta não refaz o pedido: limpar a lista aqui a deixaria em "Nenhuma venda".
+  const trocar = (v: string) => { if (v === qual) return; setResposta(null); setBusca(''); setQual(v as QualLista); };
 
   const exportar = async () => {
     try {
@@ -68,6 +70,12 @@ export function ListasDoVendedor({ vendedor, local, inicio, fim, comPagamentos, 
   const abas = (Object.keys(LISTAS) as QualLista[]).filter(k => k !== 'pagamentos' || comPagamentos);
   const direita = (i: number) => lista.colunas[i]?.tipo === 'dinheiro';
   const primeiraConta = lista.colunas.findIndex(c => c.tipo === 'dinheiro' || c.tipo === 'situacao');
+
+  // No celular o primeiro valor vem logo depois do documento, na linha e no total; no computador, no lugar de sempre.
+  const oValor = lista.colunas.findIndex(c => c.tipo === 'dinheiro');
+  const adianta = oValor > 2;
+  const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
+  const soNoComputador = (i: number) => (adianta && i === oValor ? ' max-sm:hidden' : '');
 
   return (
     <Stack data-contract="listas-do-vendedor" gap={3}>
@@ -102,34 +110,42 @@ export function ListasDoVendedor({ vendedor, local, inicio, fim, comPagamentos, 
             </Alert>
           ) : null}
           <p role="status" aria-live="polite" className="sr-only">{carregando ? 'Atualizando a lista…' : ''}</p>
+          <DicaDeRolagem />
           <div data-contract="tabela" aria-busy={carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(carregando)}`}>
             <table className="w-full text-[12.5px]">
               <caption className="sr-only">{lista.rotulo}, página {pagina}</caption>
               <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
                 <tr>
                   {lista.colunas.map((c, i) => (
-                    <th key={c.dado} scope="col" className={`px-[10px] py-[7px] font-semibold whitespace-nowrap ${direita(i) ? 'text-right' : 'text-left'}`}>{c.rotulo}</th>
+                    <Fragment key={c.dado}>
+                      <th scope="col" className={`px-[10px] py-[7px] font-semibold whitespace-nowrap ${direita(i) ? 'text-right' : 'text-left'}${soNoComputador(i)}`}>{c.rotulo}</th>
+                      {adianta && i === 1 ? <th scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap sm:hidden">{lista.colunas[oValor]!.rotulo}</th> : null}
+                    </Fragment>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {linhas.length === 0 ? (
-                  <LinhaVazia colSpan={lista.colunas.length} texto={carregando ? 'Carregando a lista…' : lista.vazio} dica={carregando ? '' : undefined} />
+                  <LinhaVazia colSpan={lista.colunas.length + 1} texto={carregando ? 'Carregando a lista…' : lista.vazio} dica={carregando ? '' : undefined} />
                 ) : linhas.map((l, n) => (
                   <tr key={n} className="border-t">
-                    {l.celulas.map((c, i) => {
+                    {l.celulas.flatMap((c, i) => {
+                      const adiantado = adianta && i === 1 ? <td key="valor-no-celular" className={`${num} sm:hidden`}>{dinheiro(l.celulas[oValor]?.valor ?? 0)}</td> : null;
                       const { dado = String(i), tipo } = lista.colunas[i] ?? {};
-                      if (tipo === 'dinheiro') return <td key={dado} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(c.valor ?? 0)}</td>;
+                      if (tipo === 'dinheiro') return <td key={dado} className={`${num}${soNoComputador(i)}`}>{dinheiro(c.valor ?? 0)}</td>;
                       if (tipo === 'venda') {
-                        return (
+                        return [
                           <td key={dado} className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">
                             <LinkDaVenda id={c.venda} numero={c.texto} />
+                            {l.devolvida ? (
+                              <span role="img" title="Venda com devolução" aria-label="Venda com devolução" className="ml-1.5 inline-flex align-middle text-destructive"><Undo2 size={13} aria-hidden /></span>
+                            ) : null}
                             {l.documento ? <a href={l.documento} download className="ml-2 font-sans text-primary underline-offset-2 hover:underline print:hidden">Baixar documento</a> : null}
-                          </td>
-                        );
+                          </td>, adiantado,
+                        ];
                       }
                       const largo = ['conatct_name', 'customer', 'additional_notes'].includes(dado);
-                      return <td key={dado} className={`px-[10px] py-[5px] ${largo ? 'min-w-48' : 'whitespace-nowrap'}`}>{c.texto}</td>;
+                      return [<td key={dado} className={`px-[10px] py-[5px] ${largo ? 'min-w-48' : 'whitespace-nowrap'}`}>{c.texto}</td>, adiantado];
                     })}
                   </tr>
                 ))}
@@ -137,10 +153,11 @@ export function ListasDoVendedor({ vendedor, local, inicio, fim, comPagamentos, 
               {linhas.length ? (
                 <tfoot className="border-t bg-muted font-semibold">
                   <tr>
-                    <th scope="row" colSpan={primeiraConta} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                    <th scope="row" colSpan={adianta ? 2 : primeiraConta} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                    {adianta ? <><td className={`${num} sm:hidden`}>{dinheiro(Number(rodape[oValor] ?? 0))}</td><td colSpan={primeiraConta - 2} /></> : null}
                     {rodape.slice(primeiraConta).map((v, i) => (
                       typeof v === 'number'
-                        ? <td key={i} data-testid={`lista-rodape-${lista.colunas[primeiraConta + i]?.dado}`} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(v)}</td>
+                        ? <td key={i} data-testid={`lista-rodape-${lista.colunas[primeiraConta + i]?.dado}`} className={`${num}${soNoComputador(primeiraConta + i)}`}>{dinheiro(v)}</td>
                         : <td key={i} className="px-[10px] py-[5px] text-xs font-normal whitespace-nowrap">{v}</td>
                     ))}
                   </tr>

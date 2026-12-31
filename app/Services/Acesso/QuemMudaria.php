@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Acesso;
 
 use App\Http\Middleware\ConfereLeitura;
+use App\Transaction;
 use App\User;
 use Illuminate\Support\Facades\DB;
 
@@ -25,10 +26,10 @@ final class QuemMudaria
     /** Quem abre o fechamento fiscal, que não se divide por loja. */
     private const FECHAMENTO_FISCAL = ['fiscal.sped.export', 'fiscal.access', 'nfebrasil.emit.manage', 'fiscal.nfe.acoes'];
 
-    /** @return array{conferir_leituras: array<int, array{pessoa: string, muda: string}>, conferir_loja: array<int, array{pessoa: string, muda: string}>, conferir_jana: array<int, array{pessoa: string, muda: string}>, conferir_funcao_de_terceiros: array<int, array{pessoa: string, muda: string}>} */
+    /** @return array{conferir_leituras: array<int, array{pessoa: string, muda: string}>, conferir_loja: array<int, array{pessoa: string, muda: string}>, conferir_jana: array<int, array{pessoa: string, muda: string}>, relatorios_so_as_proprias: array<int, array{pessoa: string, muda: string}>, conferir_funcao_de_terceiros: array<int, array{pessoa: string, muda: string}>} */
     public function daEmpresa(int $businessId): array
     {
-        $saida = ['conferir_leituras' => [], 'conferir_loja' => [], 'conferir_jana' => [], 'conferir_funcao_de_terceiros' => []];
+        $saida = ['conferir_leituras' => [], 'conferir_loja' => [], 'conferir_jana' => [], 'relatorios_so_as_proprias' => [], 'conferir_funcao_de_terceiros' => []];
         $pessoas = User::query()->where('business_id', $businessId)->where('user_type', 'user')->where('status', 'active')
             ->where('allow_login', 1)->with(['roles.permissions', 'permissions'])->orderBy('first_name')->get();
         $falamComJana = \Illuminate\Support\Facades\Schema::hasTable('jana_conversas')
@@ -55,6 +56,9 @@ final class QuemMudaria
             }
             if ($falamComJana->has($u->id) && ! $u->canAny(self::NUMEROS_DA_EMPRESA)) {
                 $saida['conferir_jana'][] = ['pessoa' => $nome, 'muda' => 'deixa de receber da Jana faturamento, recebimentos e metas'];
+            }
+            if (Transaction::soVeAsPropriasVendas($u) && $u->canAny(['purchase_n_sell_report.view', 'sales_representative.view'])) {
+                $saida['relatorios_so_as_proprias'][] = ['pessoa' => $nome, 'muda' => 'deixa de ver nos relatórios as vendas dos colegas'];
             }
             if ($u->canAny(['user.create', 'user.update', 'roles.create', 'roles.update'])) {
                 $saida['conferir_funcao_de_terceiros'][] = ['pessoa' => $nome, 'muda' => 'só dá a outra pessoa o que também pode'];

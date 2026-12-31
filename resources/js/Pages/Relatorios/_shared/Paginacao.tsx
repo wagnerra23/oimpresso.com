@@ -25,7 +25,8 @@ function Seta({ lado }: { lado: 'esquerda' | 'direita' }) {
 const borda =
   'inline-flex h-7 items-center justify-center gap-[5px] rounded-[var(--radius-md,6px)] border text-[12.5px] font-medium leading-none';
 
-export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagina: number) => void }) {
+/** `arquivo`: a tela tem Exportar CSV, que traz a lista inteira. */
+export function Paginacao({ info, irPara, arquivo = true }: { info: PaginacaoInfo; irPara: (pagina: number) => void; arquivo?: boolean }) {
   if (info.ultima <= 1) {
     return <p className="text-xs text-muted-foreground">{info.total} {info.total === 1 ? 'registro' : 'registros'}</p>;
   }
@@ -46,15 +47,19 @@ export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagi
       className={`${borda} border-[var(--border)] bg-transparent px-[11px] text-[var(--text)] transition-colors enabled:hover:border-[var(--accent)] enabled:hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:text-[var(--text-mute)] disabled:opacity-45`}
     >
       {lado === 'esquerda' ? <Seta lado="esquerda" /> : null}
-      {rotulo}
+      <span className="max-sm:sr-only">{rotulo}</span>
       {lado === 'direita' ? <Seta lado="direita" /> : null}
     </button>
   );
 
+  // No papel vai para o alto da lista, dizendo que ali está só uma parte dela.
   return (
-    <Inline data-contract="paginacao" justify="end" gap={2}>
-      <nav aria-label="Paginação" className="inline-flex items-center gap-2">
-        <div className="inline-flex items-center gap-1 print:hidden">
+    <Inline data-contract="paginacao" justify="end" gap={2} className="print:order-first print:justify-start">
+      <p data-contract="parte-da-lista" className="hidden text-[9pt] font-semibold print:block">
+        {de !== null && ate !== null ? `Parte da lista: registros ${de} a ${ate} de ${info.total}` : `Parte da lista: página ${info.atual} de ${info.ultima}`}, a página que estava aberta.{arquivo ? ' A lista inteira sai em Exportar CSV.' : ''}
+      </p>
+      <nav aria-label="Paginação" className="flex min-w-0 flex-wrap items-center justify-end gap-2 print:hidden">
+        <div className="flex flex-wrap items-center gap-1">
           {extremo('esquerda', 'Anterior', info.atual <= 1, info.atual - 1)}
           {paginasVisiveis(info.atual, info.ultima).map((p, i) =>
             p === '…' ? (
@@ -77,7 +82,7 @@ export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagi
           )}
           {extremo('direita', 'Próximo', info.atual >= info.ultima, info.atual + 1)}
         </div>
-        <span aria-live="polite" className="ml-1 border-l border-[var(--border)] pl-3 text-[11.5px] leading-none tabular-nums text-[var(--text-mute)]">
+        <span aria-live="polite" className="ml-1 border-l border-[var(--border)] pl-3 text-[11.5px] leading-none whitespace-nowrap tabular-nums max-[23.75rem]:border-l-0 max-[23.75rem]:pl-0 text-[var(--text-mute)]">
           {de !== null && ate !== null ? (
             <>
               <b className="font-semibold text-[var(--text-dim)]">{de}–{ate}</b> de {info.total}
