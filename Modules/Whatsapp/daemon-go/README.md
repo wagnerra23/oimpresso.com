@@ -79,8 +79,7 @@ POST `https://oimpresso.com/api/whatsapp/webhook/whatsmeow/{business_uuid}`
 
 Headers:
 - `Content-Type: application/json`
-- `x-hmac-signature: sha256={hex}` (se HMAC global configurado)
-- `Token: {user_token}` (auth fallback)
+- `x-hmac-signature: {hex}`, HMAC-SHA256 do corpo com a chave do canal (US-WA-338). Até a primeira troca, a URL leva `?wh=`
 
 Eventos suportados (subscribe via campo `events` ao criar user):
 
@@ -94,9 +93,9 @@ Eventos suportados (subscribe via campo `events` ao criar user):
 
 - **Docker secrets > env vars:** tokens em `/run/secrets/whatsmeow_*` (montados pelo compose, lidos via `*_FILE` env vars)
 - **IP whitelist Traefik:** só IP Hostinger 148.135.133.115/32 acessa daemon
-- **HMAC signature:** todos webhooks assinados; Laravel rejeita 401 se header ausente/inválido
+- **Assinatura:** chave por canal, trocada por `whatsapp:whatsmeow-segredo-webhook` ([runbook](../../../memory/requisitos/Whatsapp/runbooks/trocar-segredo-webhook.md))
 - **Volume persistência:** `/srv/docker/whatsapp-whatsmeow/sessions` deve estar em FS encrypted (LUKS) — sessões WhatsApp Web são credenciais sensíveis
-- **Backup:** cron daily `tar czf /srv/backup/whatsmeow-$(date +%F).tar.gz /srv/docker/whatsapp-whatsmeow/`
+- **Backup:** `infra/scripts/backup-whatsmeow-auth.sh` (diário) e cópia cifrada fora do CT 100 (`scripts/infra/whatsmeow-copia-externa.sh`)
 
 ## Operação
 

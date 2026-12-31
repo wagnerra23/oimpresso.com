@@ -121,7 +121,7 @@ function SalesRepresentativeIndex({ vendedores, locais, periodo, base_comissao, 
         <AvisoSoAsProprias ligado={so_as_proprias} />
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           <Filtro rotulo="Vendedor" todos={so_as_proprias ? 'Eu e minha equipe' : 'Todos os usuários'} opcoes={vendedores} valor={vendedor} mudar={setVendedor} />
-          <Filtro rotulo="Local" todos="Todos os locais" opcoes={locais} valor={local} mudar={setLocal} />
+          <Filtro rotulo="Loja" todos="Todas as lojas" opcoes={locais} valor={local} mudar={setLocal} />
           <PeriodoRelatorio inicio={inicio} fim={fim} onChange={(i, f) => { setInicio(i); setFim(f); }} aceitaVazio />
         </Inline>
 

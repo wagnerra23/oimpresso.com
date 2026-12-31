@@ -334,7 +334,7 @@ class VendaRapidaController extends Controller
     {
         return response()->json([
             'erro' => 'sem_local',
-            'mensagem' => 'Seu usuário não tem acesso a nenhum local de venda ativo.',
+            'mensagem' => 'Seu usuário não tem acesso a nenhuma loja ativa.',
         ], 403);
     }
 }

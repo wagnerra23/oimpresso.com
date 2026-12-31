@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · tests/Feature/Sells/SellsPosIndexContratoTest.
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-18 (G-6): o .tsx mudou só no item "Imprimir recibo" do menu da linha (UC-POS-07). Era um

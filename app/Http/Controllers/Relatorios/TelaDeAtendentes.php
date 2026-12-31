@@ -63,7 +63,7 @@ trait TelaDeAtendentes
             'total' => (float) $r->final_total,
         ];
         if ($this->pediuCsv($request)) {
-            return $this->csvDoRelatorio('atendentes', ['Data', 'Venda', 'Atendente', 'Local', 'Subtotal', 'Desconto', 'Imposto', 'Total'],
+            return $this->csvDoRelatorio('atendentes', ['Data', 'Venda', 'Atendente', 'Loja', 'Subtotal', 'Desconto', 'Imposto', 'Total'],
                 $lista->get()->map($linha)->map(fn (array $l) => [$l['data'], $l['venda'], $l['atendente'], $l['local'],
                     ...array_map(fn (string $c) => $this->dinheiroComoNaTela($l[$c], $request), ['subtotal', 'desconto', 'imposto', 'total'])]));
         }

@@ -600,7 +600,7 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                           : 'Não aplicável'
                       }
                     />
-                    <Dt rotulo="Disponível nos locais" valor={d.dados.locais.join(', ') || 'Nenhum'} />
+                    <Dt rotulo="Disponível nas lojas" valor={d.dados.locais.join(', ') || 'Nenhuma'} />
                     <Dt rotulo="Não para venda" valor={d.dados.nao_para_venda ? 'Sim' : 'Não'} />
                     <Dt rotulo="Garantia" valor={d.dados.garantia} />
                     {d.dados.tempo_preparo !== null && <Dt rotulo="Tempo de preparo" valor={`${d.dados.tempo_preparo} min`} />}
@@ -761,10 +761,10 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                     <div className="pt-[6px]" data-contract="produto-detalhe-kits">
                       <TituloDaSecao>Quantos kits dá para vender</TituloDaSecao>
                       <table className="pb-tbl">
-                        <caption className="sr-only">Kits disponíveis por local</caption>
+                        <caption className="sr-only">Kits disponíveis por loja</caption>
                         <thead>
                           <tr>
-                            <th>Local</th>
+                            <th>Loja</th>
                             <th className="r">Kits</th>
                             <th>Limita</th>
                           </tr>
@@ -822,10 +822,10 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                   <IndicadoresDoEstoque d={d} />
                   {/* Espaços do protótipo: tabela → texto 10px, texto → botão 16px. */}
                   <table className="pb-tbl mb-[10px]">
-                    <caption className="sr-only">Estoque por local</caption>
+                    <caption className="sr-only">Estoque por loja</caption>
                     <thead>
                       <tr>
-                        <th>Local</th>
+                        <th>Loja</th>
                         {d.tipo === 'variable' && <th>Variação</th>}
                         <th className="r">Saldo</th>
                         <th className="r">Alerta</th>
@@ -869,7 +869,7 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                       ))}
                     </tbody>
                   </table>
-                  <p className="pb-help mb-4">Saldo e vendido por local, os mesmos de Relatórios → Estoque. O histórico completo fica em Histórico de estoque.</p>
+                  <p className="pb-help mb-4">Saldo e vendido por loja, os mesmos de Relatórios → Estoque. O histórico completo fica em Histórico de estoque.</p>
                   {/* UC-PIDX-41 (D8): giro e últimas compras. Os números vêm prontos do servidor. */}
                   {d.vendido_90_dias != null && (
                     <p className="pb-help mb-3" data-contract="produto-detalhe-giro">
@@ -888,7 +888,7 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                             <tr>
                               <th>Data</th>
                               <th>Fornecedor</th>
-                              <th>Local</th>
+                              <th>Loja</th>
                               <th className="r">Quantidade</th>
                               <th>Compra</th>
                             </tr>
@@ -986,10 +986,10 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                   <p className="pb-help">Nenhuma prateleira cadastrada para este produto.</p>
                 ) : (
                   <table className="pb-tbl">
-                    <caption className="sr-only">Prateleiras por local</caption>
+                    <caption className="sr-only">Prateleiras por loja</caption>
                     <thead>
                       <tr>
-                        <th>Local</th>
+                        <th>Loja</th>
                         {d.prateleiras.colunas.prateleira && <th>Prateleira</th>}
                         {d.prateleiras.colunas.fileira && <th>Fileira</th>}
                         {d.prateleiras.colunas.posicao && <th>Posição</th>}

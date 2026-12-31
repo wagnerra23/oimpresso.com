@@ -456,7 +456,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
 
   const contextoLinha = [
     contexto.empresa,
-    locaisReais.length === 1 ? locaisReais[0]?.nome : `${locaisReais.length} locais`,
+    locaisReais.length === 1 ? locaisReais[0]?.nome : `${locaisReais.length} lojas`,
     lista ? `${total} ${total === 1 ? 'produto' : 'produtos'}` : null,
     `${contexto.grupos_de_preco} ${contexto.grupos_de_preco === 1 ? 'grupo de preço' : 'grupos de preço'}`,
     contexto.papel ? `papel: ${contexto.papel}` : null,
@@ -784,7 +784,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
                     setLocalModal('add');
                   }}
                 >
-                  Adicionar ao local
+                  Adicionar à loja
                 </Button>
               )}
               {pode('update') && (
@@ -796,7 +796,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
                     setLocalModal('remove');
                   }}
                 >
-                  Remover do local
+                  Remover da loja
                 </Button>
               )}
               {/* UC-PIDX-43: só para quem emite nota, como o filtro "Falta NCM". */}
@@ -889,12 +889,12 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
       <Dialog open={localModal !== null} onOpenChange={(o) => !o && setLocalModal(null)}>
         <DialogContent className={MOLDURA_JANELA} container={cockpit}>
           <DialogHeader>
-            <DialogTitle className={TITULO_JANELA}>{localModal === 'add' ? 'Adicionar ao local' : 'Remover do local'}</DialogTitle>
+            <DialogTitle className={TITULO_JANELA}>{localModal === 'add' ? 'Adicionar à loja' : 'Remover da loja'}</DialogTitle>
             <DialogDescription>
               {selecionados.length} produto(s) selecionado(s).{' '}
               {localModal === 'add'
-                ? 'O local passa a vender e estocar estes produtos.'
-                : 'Os produtos deixam de aparecer no local — o estoque já lançado não é apagado.'}
+                ? 'A loja passa a vender e estocar estes produtos.'
+                : 'Os produtos deixam de aparecer na loja — o estoque já lançado não é apagado.'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">

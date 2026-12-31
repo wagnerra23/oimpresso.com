@@ -55,7 +55,7 @@ afterEach(() => cleanup());
 describe('UC-OP-06 · o intervalo De/Até aplica ao escolher, sem botão', () => {
   it('UC-OP-06 controle positivo: o select de Local aplica no change (harness vivo)', () => {
     render(<Index {...baseProps} filters={{}} />);
-    fireEvent.change(screen.getByLabelText('Local'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Loja'), { target: { value: '2' } });
     expect(get).toHaveBeenCalledTimes(1);
   });
 
@@ -110,15 +110,15 @@ describe('UC-OP-10 · os indicadores mostram os números do filtro', () => {
     render(<Index {...baseProps} summary={todas} kpis={doFiltro} filters={{ location_id: 2 }} />);
     expect(screen.getByText(/1\.234,50/)).toBeTruthy();
     expect(screen.queryByText(/9\.999,00/)).toBeNull();
-    expect(screen.getByText('no filtro de local e data')).toBeTruthy();
-    expect(screen.getByText('ordens no filtro de local e data')).toBeTruthy();
+    expect(screen.getByText('no filtro de loja e data')).toBeTruthy();
+    expect(screen.getByText('ordens no filtro de loja e data')).toBeTruthy();
   });
 
   it('UC-OP-10 só uma data preenchida não recorta: a descrição segue "cadastradas"', () => {
     render(<Index {...baseProps} summary={todas} kpis={todas} filters={{ start_date: '2026-09-01' }} />);
     expect(screen.getByText('ordens cadastradas')).toBeTruthy();
     expect(screen.getByText('todas as ordens cadastradas')).toBeTruthy();
-    expect(screen.queryByText('no filtro de local e data')).toBeNull();
+    expect(screen.queryByText('no filtro de loja e data')).toBeNull();
   });
 });
 

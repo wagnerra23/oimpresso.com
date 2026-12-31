@@ -37,7 +37,7 @@ final class CatalogoDeOperacoes
         'consignacao_volta' => ['nome' => 'Receber de volta da consignação', 'nat' => 'DEVOLUCAO DE MERCADORIA EM CONSIGNACAO', 'cfop' => '?918', 'entrada' => true, 'origem' => true, 'imposto' => true],
         'futura_fatura' => ['nome' => 'Faturar para entregar depois', 'nat' => 'SIMPLES FATURAMENTO PARA ENTREGA FUTURA', 'cfop' => '?922', 'cst' => '41', 'cobra' => true],
         'futura_remessa' => ['nome' => 'Entregar o que já foi faturado', 'nat' => 'REMESSA DE VENDA PARA ENTREGA FUTURA', 'cfop' => '?117', 'origem' => true, 'imposto' => true, 'ibs' => true],
-        'transferencia' => ['nome' => 'Transferir para outra filial', 'nat' => 'TRANSFERENCIA DE MERCADORIA', 'cfop' => '?152', 'cst' => '41', 'classe' => '410002', 'filial' => true],
+        'transferencia' => ['nome' => 'Transferir para outra loja', 'nat' => 'TRANSFERENCIA DE MERCADORIA', 'cfop' => '?152', 'cst' => '41', 'classe' => '410002', 'filial' => true],
         'exportacao' => ['nome' => 'Exportar', 'nat' => 'EXPORTACAO DE MERCADORIA', 'cfop' => '7102', 'cst' => '41', 'csosn' => '300', 'pc' => '08', 'classe' => '410004', 'cobra' => true, 'exterior' => true,
             'fabrica' => true, 'campos' => self::PAIS + ['embarque_uf' => 'Estado do embarque (2 letras)', 'embarque_local' => 'Porto, aeroporto ou fronteira']],
         'importacao' => ['nome' => 'Receber importação', 'nat' => 'COMPRA NO EXTERIOR', 'cfop' => '3102', 'entrada' => true, 'imposto' => true, 'ibs' => true, 'exterior' => true, 'fabrica' => true, 'campos' => self::PAIS + [

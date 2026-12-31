@@ -596,7 +596,7 @@ export default function ProductSearchAutocomplete({
 
       {!locationId && (
         <p className="mt-1 text-xs text-muted-foreground">
-          Selecione um local antes de buscar produtos.
+          Selecione uma loja antes de buscar produtos.
         </p>
       )}
 

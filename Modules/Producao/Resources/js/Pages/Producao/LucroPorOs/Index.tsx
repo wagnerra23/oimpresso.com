@@ -101,7 +101,7 @@ function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtr
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Cliente', 'Todos os clientes', clientes, 'contact_id')}
           {filtro('Etapa', 'Todas as etapas', etapas, 'stage_id')}
           <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>

@@ -576,7 +576,7 @@ final class OsViraVenda
             }
         }
 
-        throw new \DomainException('Empresa sem local de venda ativo com numeração de venda (série) configurada.');
+        throw new \DomainException('Empresa sem loja ativa com numeração de venda (série) configurada.');
     }
 
     /** O cliente do orçamento, se for desta empresa; sem cliente, o consumidor final da empresa. */

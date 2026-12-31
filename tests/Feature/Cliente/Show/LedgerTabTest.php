@@ -34,7 +34,7 @@ test('LedgerTab.tsx — filtros: range datas + format 1/2/3 + location', functio
         ->toContain("'ledger-format-format_1'")
         ->toContain("'ledger-format-format_2'")
         ->toContain("'ledger-format-format_3'")
-        ->toContain('Local')
+        ->toContain('Loja')
         ->toContain('Todos');
 });
 

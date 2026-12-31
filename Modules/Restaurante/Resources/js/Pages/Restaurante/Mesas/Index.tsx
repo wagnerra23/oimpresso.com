@@ -107,7 +107,7 @@ function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar, locais }: 
 
   const colunas: ColumnDef<Mesa, unknown>[] = [
     { id: 'nome', header: 'Mesa', cell: ({ row: { original: m } }) => <span className="font-medium">{m.nome}</span> },
-    { id: 'local', header: 'Local do negócio', cell: ({ row: { original: m } }) => m.local },
+    { id: 'local', header: 'Loja', cell: ({ row: { original: m } }) => m.local },
     { id: 'descricao', header: 'Descrição', cell: ({ row: { original: m } }) => <span className="text-muted-foreground">{m.descricao || '—'}</span> },
     {
       id: 'situacao', header: 'Situação',
@@ -161,7 +161,7 @@ function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar, locais }: 
                 <div className="relative min-w-64 flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input ref={busca} className="cw-input-icon-left" value={q} onChange={(e) => setQ(e.target.value)}
-                    placeholder="Buscar mesa ou local…" aria-label="Buscar mesa pelo nome ou local" />
+                    placeholder="Buscar mesa ou loja…" aria-label="Buscar mesa pelo nome ou loja" />
                 </div>
               </Inline>
               <DataTable columns={colunas} data={visiveis} caption="Todas as suas mesas" rowKey={(m) => m.id}
@@ -169,7 +169,7 @@ function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar, locais }: 
             </Stack>
           ) : (
             <div data-contract="vazio">
-              <EmptyState title="Nenhuma mesa cadastrada" description="Cadastre as mesas de cada local para o PDV e a cozinha."
+              <EmptyState title="Nenhuma mesa cadastrada" description="Cadastre as mesas de cada loja para o PDV e a cozinha."
                 action={<Button onClick={() => setEditando(null)}><Plus className="size-4" /> Nova mesa</Button>} />
             </div>
           )}

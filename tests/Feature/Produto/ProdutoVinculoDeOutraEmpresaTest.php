@@ -125,7 +125,7 @@ it('UC-PCAD-35 · Novo e cadastro rápido recusam o local do negócio de outra e
     $nome = 'Produto UC-PCAD-35 local ' . uniqid();
 
     $this->post($rota, vincNovo($biz, $nome, ['product_locations' => [$meu, $alheio]]))
-        ->assertSessionHasErrors(['product_locations' => 'Um dos locais escolhidos não é desta empresa.']);
+        ->assertSessionHasErrors(['product_locations' => 'Uma das lojas escolhidas não é desta empresa.']);
     expect(Product::where('name', $nome)->exists())->toBeFalse();
 
     $this->post($rota, vincNovo($biz, $nome, ['product_locations' => [$meu]]))->assertSessionHasNoErrors();
@@ -273,7 +273,7 @@ it('UC-PIDX-59 · pôr local em vários produtos recusa o local de outra empresa
     $p = Product::findOrFail(EstoqueFixture::singleProduct($biz, false)->productId);
     $lote = fn (int $local) => $this->post('/products/bulk-update-location', ['products' => (string) $p->id, 'update_type' => 'add', 'product_location' => [$local]]);
 
-    $lote(EstoqueFixture::locationId((int) $this->vizinho->id))->assertJson(['success' => 0, 'msg' => 'Um dos locais escolhidos não é desta empresa.']);
+    $lote(EstoqueFixture::locationId((int) $this->vizinho->id))->assertJson(['success' => 0, 'msg' => 'Uma das lojas escolhidas não é desta empresa.']);
     expect($p->product_locations()->count())->toBe(0);
 
     $meu = EstoqueFixture::locationId($biz);

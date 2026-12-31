@@ -145,6 +145,8 @@ class HandleInertiaRequests extends Middleware
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.
                 'slash'   => fn () => $session->get('slash'),
+                // Retransmitir recusado antes do envio: {message, acao}, a mesma forma do Emitir (UC-FNFE-153). A janela mostra no lugar.
+                'recusa_da_nota' => fn () => $session->get('recusa_da_nota'),
             ],
             'shell' => [
                 // Menu lazy: só computa quando a página precisa

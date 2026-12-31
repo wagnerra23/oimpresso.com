@@ -63,7 +63,7 @@ final class AntesDeLigar
         $unidades = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1)->whereNull('deleted_at')->count();
         $m = [];
         if ($unidades === 0) {
-            $m = array_fill_keys(['venda', 'pecas', 'cobranca'], 'A empresa não tem local de estoque ativo.');
+            $m = array_fill_keys(['venda', 'pecas', 'cobranca'], 'A empresa não tem loja ativa.');
         }
         if ($unidades < 2) {
             $m['unidades'] = 'A empresa tem uma unidade só.';

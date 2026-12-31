@@ -165,7 +165,7 @@ trait TelaDeItens
             $valor = fn (?float $v) => $v === null ? '' : $this->dinheiroComoNaTela($v, $request);
 
             return $this->csvDoRelatorio('itens',
-                ['Produto', 'SKU', 'Descrição', 'Data da compra', 'Compra', 'Lote', 'Fornecedor', ...($ve_custo ? ['Preço de compra'] : []), 'Data da saída', 'Saída', 'Tipo', 'Cliente', 'Local', 'Qtd.', 'Devolvido', 'Preço de venda', 'Subtotal'],
+                ['Produto', 'SKU', 'Descrição', 'Data da compra', 'Compra', 'Lote', 'Fornecedor', ...($ve_custo ? ['Preço de compra'] : []), 'Data da saída', 'Saída', 'Tipo', 'Cliente', 'Loja', 'Qtd.', 'Devolvido', 'Preço de venda', 'Subtotal'],
                 $ordenada->get()->map($linha)->map(fn (array $l) => [
                     $l['produto'], $l['sku'], $l['descricao'], $l['compra_em'], $l['compra'], $l['lote'], $l['fornecedor'], ...($ve_custo ? [$valor($l['custo'])] : []),
                     $l['saida_em'], $l['saida'], $l['baixa'] === '' ? 'Venda' : mb_strtoupper(mb_substr($l['baixa'], 0, 1)).mb_substr($l['baixa'], 1), $l['cliente'], $l['local'], $this->quantidadeComoNaTela($l['quantidade'], $l['unidade']),

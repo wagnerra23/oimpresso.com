@@ -108,7 +108,7 @@ export default function NovaDespesaSheet({ aberta, fechar, opcoes, gravou }: {
         </header>
         <Stack gap={4} className="p-5 text-sm">
           <Grid cols={2} gap={3}>
-            <Escolha id="nd-local" rotulo="Local" valor={f.location_id} opcoes={opcoes.locais} muda={muda('location_id')} obrigatorio />
+            <Escolha id="nd-local" rotulo="Loja" valor={f.location_id} opcoes={opcoes.locais} muda={muda('location_id')} obrigatorio />
             <Stack gap={1}>
               <label htmlFor="nd-data">Data *</label>
               <Input id="nd-data" type="datetime-local" value={data} onChange={(e) => setData(e.target.value)} />

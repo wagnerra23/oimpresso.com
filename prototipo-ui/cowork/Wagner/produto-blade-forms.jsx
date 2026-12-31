@@ -216,7 +216,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
 
           <Fld label="Categoria"><Sel value={f.cat} onChange={(v) => setF((s) => ({ ...s, cat: v, sub: "" }))} options={CATEGORIES} vazio="Selecione…" /></Fld>
           <Fld label="Subcategoria"><Sel value={f.sub} onChange={set("sub")} options={SUBCATEGORIES[f.cat] || []} vazio="Selecione…" /></Fld>
-          <Fld label="Locais do negócio" dica="Em branco, o produto aparece em todos os locais.">
+          <Fld label="Lojas" dica="Em branco, o produto aparece em todas as lojas.">
             <div className="pb-tags">
               {LOCATIONS.map((l) => (
                 <button key={l.id} className="pb-tag" style={{ opacity: f.locs.includes(l.id) ? 1 : 0.4 }} onClick={() => toggleLoc(l.id)}>
@@ -265,27 +265,27 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
         {f.stockOn && <>
         <h4 style={{ margin: "16px 0 4px", fontSize: 11, letterSpacing: ".06em", textTransform: "uppercase", color: "var(--text-mute)", display: "flex", alignItems: "center" }}>Locais de armazenagem<Novo /></h4>
         <p className="pb-help" style={{ margin: "0 0 8px" }}>
-          Em qual estoque o produto fica e onde, dentro dele. O padrão é o local sugerido na compra, na transferência e na separação; a venda baixa do local onde ela é feita.
-          {edit && " A quantidade muda por compra, venda, ajuste ou transferência, não aqui; por isso só dá para tirar um local sem saldo."}
+          Em qual loja o produto fica e onde, dentro dele. O padrão é a loja sugerida na compra, na transferência e na separação; a venda baixa da loja onde ela é feita.
+          {edit && " A quantidade muda por compra, venda, ajuste ou transferência, não aqui; por isso só dá para tirar uma loja sem saldo."}
         </p>
         <table className="pb-tbl">
-          <thead><tr><th style={{ width: 64 }}>Padrão</th><th>Local de estoque</th><th>Prateleira</th><th>Fileira</th><th>Posição</th><th style={{ width: 120, textAlign: "right" }}>{edit ? "Em estoque" : "Qtd. inicial"}</th><th style={{ width: 44 }}></th></tr></thead>
+          <thead><tr><th style={{ width: 64 }}>Padrão</th><th>Loja</th><th>Prateleira</th><th>Fileira</th><th>Posição</th><th style={{ width: 120, textAlign: "right" }}>{edit ? "Em estoque" : "Qtd. inicial"}</th><th style={{ width: 44 }}></th></tr></thead>
           <tbody>
             {f.armaz.map((x, i) => {
               const nomeLocal = (LOCATIONS.find((l) => String(l.id) === x.local) || {}).name || "local";
               const temSaldo = edit && num(x.saldo) > 0;
               return (
                 <tr key={i}>
-                  <td style={{ textAlign: "center" }}><input type="radio" name="armaz-padrao" checked={f.padrao === i} onChange={() => set("padrao")(i)} aria-label={"Local padrão: " + nomeLocal} style={{ accentColor: "var(--accent)" }} /></td>
-                  <td><select className="cell" value={x.local} onChange={(e) => setArmaz(i, "local", e.target.value)} aria-label={"Local de estoque, linha " + (i + 1)}>{LOCATIONS.map((l) => <option key={l.id} value={String(l.id)}>{l.name}</option>)}</select></td>
+                  <td style={{ textAlign: "center" }}><input type="radio" name="armaz-padrao" checked={f.padrao === i} onChange={() => set("padrao")(i)} aria-label={"Loja padrão: " + nomeLocal} style={{ accentColor: "var(--accent)" }} /></td>
+                  <td><select className="cell" value={x.local} onChange={(e) => setArmaz(i, "local", e.target.value)} aria-label={"Loja, linha " + (i + 1)}>{LOCATIONS.map((l) => <option key={l.id} value={String(l.id)}>{l.name}</option>)}</select></td>
                   <td><input className="cell" value={x.rack} onChange={(e) => setArmaz(i, "rack", e.target.value)} placeholder="Prateleira" /></td>
                   <td><input className="cell" value={x.row} onChange={(e) => setArmaz(i, "row", e.target.value)} placeholder="Fileira" /></td>
                   <td><input className="cell" value={x.pos} onChange={(e) => setArmaz(i, "pos", e.target.value)} placeholder="Posição" /></td>
                   <td style={{ textAlign: "right" }}>{edit
                     ? <span className="num">{num(x.saldo).toLocaleString("pt-BR")} {f.unit}</span>
                     : <input className="cell num" value={x.qtd} onChange={(e) => setArmaz(i, "qtd", e.target.value)} placeholder="0" />}</td>
-                  <td><button className="icon-btn" disabled={temSaldo || f.armaz.length === 1} aria-label={"Remover local, linha " + (i + 1)}
-                    title={temSaldo ? "Tem saldo neste local. Transfira ou ajuste o estoque antes de tirar." : "Remover local"}
+                  <td><button className="icon-btn" disabled={temSaldo || f.armaz.length === 1} aria-label={"Remover loja, linha " + (i + 1)}
+                    title={temSaldo ? "Tem saldo nesta loja. Transfira ou ajuste o estoque antes de tirar." : "Remover loja"}
                     onClick={() => setF((s) => ({ ...s, armaz: s.armaz.filter((_, k) => k !== i), padrao: s.padrao === i ? 0 : s.padrao > i ? s.padrao - 1 : s.padrao }))}>✕</button></td>
                 </tr>
               );
@@ -293,7 +293,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
           </tbody>
         </table>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-          <button className="os-btn sm" onClick={() => setF((s) => ({ ...s, armaz: [...s.armaz, { local: String(LOCATIONS[0].id), rack: "", row: "", pos: "", qtd: "", saldo: edit ? 0 : null }] }))}>+ Adicionar local de estoque</button>
+          <button className="os-btn sm" onClick={() => setF((s) => ({ ...s, armaz: [...s.armaz, { local: String(LOCATIONS[0].id), rack: "", row: "", pos: "", qtd: "", saldo: edit ? 0 : null }] }))}>+ Adicionar loja</button>
           <span className="pb-help">Total: <b className="num" style={{ color: "var(--text)" }}>{totalArmaz.toLocaleString("pt-BR")} {f.unit}</b></span>
         </div>
         </>}
@@ -533,7 +533,7 @@ function Historico({ produto, avisar, onIr }) {
         {onIr && <button className="os-btn sm" style={{ marginBottom: 10 }} onClick={() => onIr("detalhe", p)}>← Voltar ao produto</button>}
         <div className="pb-grid">
           <Fld label="Produto"><Sel value={pid} onChange={(v) => { setPid(v); const np = PRODUCTS.find((x) => x.id === Number(v)); setVarSku(np.variations[0].sku); }} options={PRODUCTS.map((x) => ({ id: x.id, name: x.name + " — " + x.sku }))} /></Fld>
-          <Fld label="Local do negócio"><Sel value={loc} onChange={setLoc} options={LOCATIONS} /></Fld>
+          <Fld label="Loja"><Sel value={loc} onChange={setLoc} options={LOCATIONS} /></Fld>
           <Fld label="Variação"><Sel value={varSku} onChange={setVarSku} options={p.variations.map((x) => ({ id: x.sku, name: x.name + " (" + x.sku + ")" }))} /></Fld>
         </div>
         {PeriodBar && <div style={{ marginTop: 12 }}><PeriodBar label="Período" value={periodo} onChange={setPeriodo} /></div>}
@@ -590,7 +590,7 @@ function Historico({ produto, avisar, onIr }) {
                 {hist.length === 0 &&
                   <tr><td colSpan={7} style={{ padding: 24, textAlign: "center", color: "var(--text-mute)" }}>
                     <b style={{ display: "block", color: "var(--text)" }}>Sem movimentação registrada</b>
-                    Não há entradas, saídas ou ajustes para a variação e o local selecionados. Amplie o período acima.
+                    Não há entradas, saídas ou ajustes para a variação e a loja selecionadas. Amplie o período acima.
                   </td></tr>}
                 {hist.map((h, i) => (
                   <tr key={i}>
@@ -705,7 +705,7 @@ function Massa({ onSair, avisar }) {
         Revise cada linha antes de confirmar. Não há desfazer automático — apenas re-edição manual.
       </Alert>}
       <Widget titulo={<><Ic name="pencil" size={13} /> Edição em massa · {n} {n === 1 ? "produto" : "produtos"}</>} nota={n + " produtos"}>
-        <p className="pb-help" style={{ marginBottom: 10 }}>Categoria, subcategoria, marca, imposto e locais mudam por produto; preços por variação. Busque outro produto pra somar à lista.</p>
+        <p className="pb-help" style={{ marginBottom: 10 }}>Categoria, subcategoria, marca, imposto e lojas mudam por produto; preços por variação. Busque outro produto pra somar à lista.</p>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}>
           <input placeholder="Buscar produto pra editar…" style={{ font: "inherit", fontSize: 12.5, height: 30, padding: "0 9px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--surface)", color: "var(--text)", width: 320 }}
             onKeyDown={(e) => {
@@ -721,7 +721,7 @@ function Massa({ onSair, avisar }) {
         {linhas.map((l) => (
           <div key={l.id} style={{ border: "1px solid var(--border)", borderRadius: 10, marginBottom: 12, overflowX: "auto" }}>
             <table className="pb-tbl">
-              <thead><tr><th>Produto</th><th>Categoria</th><th>Subcategoria</th><th>Marca</th><th>Imposto</th><th>Locais</th></tr></thead>
+              <thead><tr><th>Produto</th><th>Categoria</th><th>Subcategoria</th><th>Marca</th><th>Imposto</th><th>Lojas</th></tr></thead>
               <tbody>
                 <tr>
                   <td><b>{l.name}</b><small>{l.sku}</small></td>

@@ -4,7 +4,7 @@ casos: Forja · desenvolvimento da empresa de software · /forja/desenvolvimento
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — Desenvolvimento da empresa de software
@@ -531,4 +531,20 @@ Status: 🧪 (teste em [`DesenvolvimentoLadosTest.php`](../../../../../../../Mod
 
 ## UC-DEV-175 — No celular, a aba aberta fica à vista e nada cobre o título da gaveta
 Status: 🧪 (teste em [`forja-desenvolvimento.test.tsx`](../../../../../../../tests/js/forja-desenvolvimento.test.tsx) e nas fotos do UC-DEV-170.)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-176 — Na segunda, o que já está no ar e tem linha para o cliente vira um rascunho só
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-177 — O dono publica a novidade da semana com o texto dele, ou dispensa
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-178 — Quem pediu acha a novidade a partir do chamado
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-179 — A versão pega a correção pelo PR que está no ar, não pela data do sim
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
 **Pronto quando:** o teste que cita este caso passa.

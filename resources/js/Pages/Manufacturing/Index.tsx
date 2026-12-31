@@ -143,7 +143,7 @@ function formatQuantity(value: number): string {
 const COLUNAS: ColumnDef<Production, unknown>[] = [
   { id: 'data', accessorFn: (p) => p.transaction_date ?? '—', header: 'Data', meta: { mono: true } },
   { id: 'ref', accessorFn: (p) => p.ref_no ?? '—', header: 'Referência', meta: { mono: true } },
-  { id: 'local', accessorFn: (p) => p.location_name ?? '—', header: 'Local' },
+  { id: 'local', accessorFn: (p) => p.location_name ?? '—', header: 'Loja' },
   {
     id: 'produto',
     header: 'Produto',
@@ -372,7 +372,7 @@ function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, bus
           className={KPI_LEITURA}
           label="Total"
           value={indicadores?.total_count ?? 0}
-          description={recorteDosIndicadores ? 'no filtro de local e data' : 'ordens cadastradas'}
+          description={recorteDosIndicadores ? 'no filtro de loja e data' : 'ordens cadastradas'}
         />
         <KpiCard
           variant="filter"
@@ -395,7 +395,7 @@ function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, bus
           className={KPI_LEITURA}
           label="Valor total"
           value={formatCurrency(indicadores ? indicadores.total_value : 0)}
-          description={recorteDosIndicadores ? 'ordens no filtro de local e data' : 'todas as ordens cadastradas'}
+          description={recorteDosIndicadores ? 'ordens no filtro de loja e data' : 'todas as ordens cadastradas'}
         />
       </div>
 
@@ -414,7 +414,7 @@ function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, bus
             <Stack gap={1} asChild>
               <label htmlFor="mfg-op-local">
                 <span className={ROTULO_CAMPO}>
-                  Local
+                  Loja
                 </span>
                 {/* Seta própria e padding 7 28 7 10, como o `Select` do DS (Input.jsx L111-113). */}
                 <span className="relative">
@@ -429,7 +429,7 @@ function Index({ productions = [], paginacao, custo_da_lista, summary, kpis, bus
                       })
                     }
                   >
-                    <option value="">Todos os locais</option>
+                    <option value="">Todas as lojas</option>
                     {locationEntries.map(([id, name]) => (
                       <option key={id} value={id}>
                         {String(name)}

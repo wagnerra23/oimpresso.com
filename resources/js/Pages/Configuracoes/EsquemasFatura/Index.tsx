@@ -187,7 +187,7 @@ function EsquemasFaturaIndex({ fatura, tipos_numero }: Props) {
               </div>
             ) : (
               <div data-contract="vazio">
-                <EmptyState title="Nenhum esquema de fatura" description="O esquema define prefixo e numeração das notas de cada local." />
+                <EmptyState title="Nenhum esquema de fatura" description="O esquema define prefixo e numeração das notas de cada loja." />
               </div>
             )}
             <Stack gap={2} data-contract="layouts-lista">
@@ -197,7 +197,7 @@ function EsquemasFaturaIndex({ fatura, tipos_numero }: Props) {
                 <Inline key={l.id} gap={3} className="rounded-md border p-3 text-sm">
                   <Stack gap={0} className="flex-1">
                     <Inline gap={2}><span className="font-medium">{l.nome}</span>{l.padrao && <Badge variant="secondary">padrão</Badge>}</Inline>
-                    <span className="text-xs text-muted-foreground">{l.locais.length ? `Usado em: ${l.locais.join(', ')}` : 'Nenhum local usa este layout'}</span>
+                    <span className="text-xs text-muted-foreground">{l.locais.length ? `Usado em: ${l.locais.join(', ')}` : 'Nenhuma loja usa este layout'}</span>
                   </Stack>
                   <a className="text-sm font-medium underline" href={`/invoice-layouts/${l.id}/edit`}>Editar layout</a>
                 </Inline>

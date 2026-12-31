@@ -65,7 +65,7 @@ export default function RelatorioEstoqueAba({
               <th>Produto</th>
               <th>Variação</th>
               <th>Categoria</th>
-              <th>Local</th>
+              <th>Loja</th>
               {preco && <th className="r">Preço unitário</th>}
               <th className="r">Estoque atual</th>
               {valor && (

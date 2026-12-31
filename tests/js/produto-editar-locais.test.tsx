@@ -129,7 +129,7 @@ describe('UC-PEDIT-34 · Locais de armazenagem mostram o local com saldo e sem e
 describe('UC-PEDIT-34 · Locais do negócio no Editar', () => {
   it('mostra o campo com os locais gravados marcados', () => {
     editar()
-    expect(screen.getByRole('group', { name: 'Locais do negócio' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Lojas' })).toBeTruthy()
     expect(screen.getByRole('checkbox', { name: 'WR2 Sistemas' }).getAttribute('data-state')).toBe('checked')
     expect(screen.getByRole('checkbox', { name: 'Depósito' }).getAttribute('data-state')).toBe('unchecked')
   })

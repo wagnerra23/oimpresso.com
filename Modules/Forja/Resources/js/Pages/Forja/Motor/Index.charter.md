@@ -147,6 +147,9 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
   ação na lista `envio_cliente_acoes` (cobrar_cliente, lembrar_antes_vencimento), horário comercial
   seg a sex 08h às 18h, no máximo 1 por cliente a cada 48 h, opt-out e regra "não cobrar"
   respeitados; o grupo de controle (10%) nunca recebe. O flash e a tela dizem a verdade sobre isso.
+- O cartão mostra primeiro o que decide: título, valor em jogo, atraso, para quem, a mensagem, o próximo
+  passo e os botões; chance, tempo, objetivo e conta da nota ficam em "Ver detalhes" (UC-MOTOR-551). A
+  decisão `parquear` aparece como "Deixar para depois" (UC-MOTOR-552).
 - Lote: os cartões com mensagem pronta têm caixinha; "Aprovar as N" manda cada um com o seu hash.
 - Estado do cartão decidido: "Esperando o cliente" (enviada), "Resolvido: entrou R$ X" (baixa no
   título depois do envio, sem estorno), "Parado" com o motivo (horário, 48 h, opt-out, envio
@@ -202,7 +205,7 @@ front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de m
 ## Cartão dentro da tela do trabalho (onda D · `_components/CartoesNoTrabalho.tsx`)
 
 O dono decide o cartão sem sair da tela do trabalho, com a mesma decisão do título
-(`_components/DecisaoDoCartao.tsx`: texto exato, hash do que viu, editar, parquear, recusar com motivo).
+(`_components/DecisaoDoCartao.tsx`: texto exato, hash do que viu, editar, deixar para depois, recusar com motivo).
 
 - Passo 1, na tela do trabalho, pelo contrato do núcleo `App\Contracts\Motor\CartoesDoTrabalho`
   (origens `venda`, `op`, `orcamento_grafica`, `os_grafica`): `GET /sells/{id}/cartoes-do-gerente`

@@ -391,7 +391,7 @@ class BusinessController extends BaseController
                 'teto' => $pacoteVigente ? (int) $pacoteVigente->user_count : null,
             ],
             [
-                'rotulo' => 'Locais',
+                'rotulo' => 'Lojas',
                 'usado' => DB::table('business_locations')->where('business_id', $negocioId)->count(),
                 'teto' => $pacoteVigente ? (int) $pacoteVigente->location_count : null,
             ],

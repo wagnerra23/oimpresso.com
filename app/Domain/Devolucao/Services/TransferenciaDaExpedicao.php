@@ -85,8 +85,8 @@ final class TransferenciaDaExpedicao
                 $produto = (string) DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
                     ->where('p.business_id', $businessId)->where('v.id', $variationId)->value('p.name');
                 throw new DevolucaoCompraRecusada(
-                    "O local {$local} tem {$this->legivel(max($livre, 0.0))} de {$produto} para sair e a devolução pede {$this->legivel($quantidade)}. "
-                    .'Transfira a mercadoria para lá ou escolha outro local de saída.'
+                    "A loja {$local} tem {$this->legivel(max($livre, 0.0))} de {$produto} para sair e a devolução pede {$this->legivel($quantidade)}. "
+                    .'Transfira a mercadoria para lá ou escolha outra loja de saída.'
                 );
             }
         }
@@ -152,7 +152,7 @@ final class TransferenciaDaExpedicao
                 false
             );
         } catch (PurchaseSellMismatch $e) {
-            throw new DevolucaoCompraRecusada('A mercadoria não tem entrada suficiente no local de saída: '.$e->getMessage());
+            throw new DevolucaoCompraRecusada('A mercadoria não tem entrada suficiente na loja de saída: '.$e->getMessage());
         }
 
         $this->transactionUtil->activityLog($saida, 'added', null, [], true, $businessId);

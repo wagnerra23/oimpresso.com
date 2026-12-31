@@ -73,7 +73,7 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Fornecedor', 'Todos os fornecedores', fornecedores, 'supplier_id')}
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
           <RelatoriosBusca rotulo="Buscar produto" dica="Produto, SKU, fornecedor ou ref." valor={filtros.q} buscar={q => navegar({ q })} />

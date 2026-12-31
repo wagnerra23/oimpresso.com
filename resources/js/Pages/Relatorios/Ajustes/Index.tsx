@@ -61,9 +61,9 @@ function AjustesIndex({ totais, por_motivo, linhas, ve_lista, abre_ajuste, pagin
       </div>
       <Stack gap={4} className="px-6 pt-4">
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
-          <SeletorDoFiltro rotulo="Local" todos="Todos os locais" opcoes={locais} valor={filtros.location_id} escolher={location_id => navegar({ location_id })} />
+          <SeletorDoFiltro rotulo="Loja" todos="Todas as lojas" opcoes={locais} valor={filtros.location_id} escolher={location_id => navegar({ location_id })} />
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} />
-          {ve_lista ? <RelatoriosBusca rotulo="Buscar na lista" dica="Ref., observação ou local" valor={filtros.q} buscar={q => navegar({ q })} /> : null}
+          {ve_lista ? <RelatoriosBusca rotulo="Buscar na lista" dica="Ref., observação ou loja" valor={filtros.q} buscar={q => navegar({ q })} /> : null}
         </Inline>
 
         <Inline justify="end">
@@ -124,7 +124,7 @@ function AjustesIndex({ totais, por_motivo, linhas, ve_lista, abre_ajuste, pagin
                     <th scope="col" className={`${th} text-left`}>Data</th>
                     <th scope="col" className={`${th} text-left`}>Ref.</th>
                     {totais ? <th scope="col" className={`${th} text-right sm:hidden`}>Total</th> : null}
-                    <th scope="col" className={`${th} text-left`}>Local</th>
+                    <th scope="col" className={`${th} text-left`}>Loja</th>
                     <th scope="col" className={`${th} text-left`}>Tipo</th>
                     {totais ? <th scope="col" className={`${th} text-right max-sm:hidden`}>Total</th> : null}
                     {totais ? <th scope="col" className={`${th} text-right`}>Recuperado</th> : null}

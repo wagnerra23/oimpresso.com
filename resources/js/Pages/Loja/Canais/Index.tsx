@@ -40,7 +40,7 @@ function CartaoDoCanal({ c }: { c: Canal }) {
       <CardHeader><CardTitle className="text-base">{c.nome}</CardTitle></CardHeader>
       <CardContent>
         <Stack gap={3} align="stretch">
-          <p className="text-sm text-muted-foreground">{c.local ? `Vende o estoque de ${c.local}.` : 'Ainda sem conexão ou sem local de venda escolhido. O que salvar aqui vale quando conectar.'}</p>
+          <p className="text-sm text-muted-foreground">{c.local ? `Vende o estoque de ${c.local}.` : 'Ainda sem conexão ou sem loja de venda escolhida. O que salvar aqui vale quando conectar.'}</p>
           <Inline gap={2} wrap>
             <Label htmlFor={`guardar-${c.canal}`}>Guardar de cada tamanho</Label>
             <NumericInputPtBR id={`guardar-${c.canal}`} className="w-20!" precision={0} value={guardar} onChange={setGuardar} />
@@ -86,7 +86,7 @@ export default function Canais({ canais, anuncios, contas }: CanaisProps) {
             <CardContent>
               <Stack gap={4} align="stretch">
                 {!conta && <p role="status" className="text-sm">Nenhuma conta conectada. <a className="text-primary underline" href="/marketplaces/pedidos">Conectar o Mercado Livre</a></p>}
-                {conta && (!conta.ativa || !conta.local) && <p role="alert" className="text-sm text-destructive">A conta {conta.nome} {conta.ativa ? 'está sem local de venda' : 'precisa ser conectada de novo'}. <a className="underline" href="/marketplaces/pedidos">Resolver</a></p>}
+                {conta && (!conta.ativa || !conta.local) && <p role="alert" className="text-sm text-destructive">A conta {conta.nome} {conta.ativa ? 'está sem loja de venda' : 'precisa ser conectada de novo'}. <a className="underline" href="/marketplaces/pedidos">Resolver</a></p>}
                 {conta?.local_id && (
                   <Stack gap={2} align="stretch">
                     <Label htmlFor="anuncio-item">Ligar um anúncio a um produto</Label>
@@ -109,7 +109,7 @@ export default function Canais({ canais, anuncios, contas }: CanaisProps) {
                             <Stack gap={0} align="start">
                               <Inline gap={2} wrap><span className="font-medium">{a.produto}</span><Badge variant={a.ligado ? (a.erro ? 'warning' : 'success') : 'neutral'}>{a.ligado ? (a.erro ? 'Com problema' : 'Ligado') : 'Desligado'}</Badge></Inline>
                               <span className="text-xs text-muted-foreground">{a.item}. {a.quando ? `Enviado ${a.enviado ?? 0} em ${a.quando.slice(8, 10)}/${a.quando.slice(5, 7)} ${a.quando.slice(11)}` : 'Ainda não enviado'}</span>
-                              {a.ligado && <span className="text-xs">Vai agora: {a.tamanhos.map((t) => `${t.sku} ${t.vai}`).join(', ') || 'escolha o local de venda da conta'}</span>}
+                              {a.ligado && <span className="text-xs">Vai agora: {a.tamanhos.map((t) => `${t.sku} ${t.vai}`).join(', ') || 'escolha a loja de venda da conta'}</span>}
                               {a.erro && <span role="alert" className="text-sm text-destructive">{a.erro}</span>}
                             </Stack>
                             {a.ligado && (

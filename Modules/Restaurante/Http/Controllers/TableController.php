@@ -311,8 +311,8 @@ class TableController extends Controller
             'name.required' => 'Informe o nome da mesa.',
             'name.max' => 'O nome da mesa tem no máximo 191 caracteres.',
             'description.max' => 'A descrição tem no máximo 191 caracteres.',
-            'location_id.required' => 'Escolha o local do negócio.',
-            'location_id.in' => 'Escolha um local do seu negócio.',
+            'location_id.required' => 'Escolha a loja.',
+            'location_id.in' => 'Escolha uma loja do seu negócio.',
         ];
     }
 }

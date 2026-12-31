@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Modules\Whatsapp\Services\Webhook\SegredoDoWebhook;
 
 /**
  * Canário do webhook Whatsmeow — Fase 1 (camadas 1 + 5) do padrão de ingestão
@@ -74,14 +75,15 @@ class WebhookCanaryCommand extends Command
             return $this->report(['skipped' => true, 'reason' => 'canário desabilitado (whatsapp.canary.enabled=false)'], self::SUCCESS);
         }
 
-        $secret = (string) config('whatsapp.whatsmeow.webhook_url_secret', '');
-        if ($secret === '') {
-            // Sem segredo o caminho ?wh= é inerte (dev/CI) — nada a provar. Não
-            // grava cache: o check de frescor trata "ausente" como cold-start.
-            return $this->report(['skipped' => true, 'reason' => 'WHATSMEOW_WEBHOOK_URL_SECRET não configurado (dev/CI)'], self::SUCCESS);
-        }
-
         $baseUrl = $this->resolveBaseUrl();
+        // Empresa que já assina: o canário entra pela mesma porta do daemon (US-WA-338).
+        $chave = $baseUrl === null ? null : $this->chaveDaEmpresa($baseUrl);
+        $secret = (string) config('whatsapp.whatsmeow.webhook_url_secret', '');
+        if ($chave === null && $secret === '') {
+            // Sem chave nem segredo não há porta a provar (dev/CI). Não grava
+            // cache: o check de frescor trata "ausente" como cold-start.
+            return $this->report(['skipped' => true, 'reason' => 'sem chave de canal e WHATSMEOW_WEBHOOK_URL_SECRET não configurado (dev/CI)'], self::SUCCESS);
+        }
         if ($baseUrl === null) {
             return $this->report(['skipped' => true, 'reason' => 'sem business alvo (config whatsapp.canary.business_uuid e nenhum channel whatsmeow ativo)'], self::SUCCESS);
         }
@@ -92,10 +94,11 @@ class WebhookCanaryCommand extends Command
         $error = null;
 
         try {
+            $corpo = self::syntheticPresenceBody();
             $response = Http::timeout($timeout)
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->withBody(self::syntheticPresenceBody(), 'application/json')
-                ->post($baseUrl . '?wh=' . rawurlencode($secret));
+                ->withHeaders(['Content-Type' => 'application/json'] + ($chave === null ? [] : ['x-hmac-signature' => hash_hmac('sha256', $corpo, $chave)]))
+                ->withBody($corpo, 'application/json')
+                ->post($chave === null ? $baseUrl . '?wh=' . rawurlencode($secret) : $baseUrl);
             $status = $response->status();
         } catch (\Throwable $e) {
             // Timeout / conexão recusada / DNS — tudo conta como quebra do caminho.
@@ -192,6 +195,17 @@ class WebhookCanaryCommand extends Command
         }
 
         return route('whatsapp.webhook.whatsmeow.handle', ['business_uuid' => $uuid]);
+    }
+
+    private function chaveDaEmpresa(string $baseUrl): ?string
+    {
+        try {
+            $businessId = DB::table('business')->where('uuid', basename((string) parse_url($baseUrl, PHP_URL_PATH)))->value('id');
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $businessId === null ? null : app(SegredoDoWebhook::class)->chaveParaAssinar((int) $businessId);
     }
 
     private function resolveBusinessUuid(): ?string

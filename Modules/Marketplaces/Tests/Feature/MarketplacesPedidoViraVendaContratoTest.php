@@ -189,7 +189,7 @@ it('US-MKT-007 · total que não bate, pedido não pago ou conta sem local não 
 
     $this->conta->forceFill(['location_id' => null])->save();
     $semLocal = ($this->pedido)();
-    expect(app(PedidoParaVenda::class)->converter($semLocal))->toBe('conta sem local de venda escolhido');
+    expect(app(PedidoParaVenda::class)->converter($semLocal))->toBe('conta sem loja de venda escolhida');
 
     // SUPERADMIN: confere que nenhum dos três ganhou venda.
     expect(PedidoMarketplace::withoutGlobalScopes()->whereIn('id', [$semBater->id, $naoPago->id, $semLocal->id])->whereNotNull('transaction_id')->count())->toBe(0)

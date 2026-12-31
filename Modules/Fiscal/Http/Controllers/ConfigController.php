@@ -478,7 +478,7 @@ class ConfigController extends Controller
                 ->get(['l.serie_nfe', 'l.serie_nfce', 'bl.name']);
 
             foreach ($locais as $l) {
-                $nome = (string) ($l->name ?? 'Local sem nome');
+                $nome = (string) ($l->name ?? 'Loja sem nome');
                 if ($l->serie_nfe !== null && $l->serie_nfe !== '') {
                     $add('55', (string) $l->serie_nfe, $nome);
                 }

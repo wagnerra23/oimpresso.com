@@ -439,7 +439,7 @@ final class NotaDeOperacao
     {
         $e = $local > 0 ? $this->nfe->resolverEmitente($business, $local, '55')['emit'] : [];
         if ($e === [] || $e['cnpj'] === ($emitente['emit']['cnpj'] ?? preg_replace('/\D/', '', (string) $business->cnpj))) {
-            throw new RuntimeException('Escolha uma filial com CNPJ próprio, cadastrada como local emissor.');
+            throw new RuntimeException('Escolha uma loja com CNPJ próprio, cadastrada para emitir nota.');
         }
 
         return ['cnpj' => $e['cnpj'], 'nome' => mb_substr($e['razao_social'], 0, 60), 'ind_ie_dest' => '1', 'ie' => preg_replace('/\D/', '', $e['ie']), 'logradouro' => $e['logradouro'],

@@ -298,6 +298,19 @@ it('UC-SH-14 · natureza fiscal, local com série e certificado A1 dizem o que f
     DB::table('business_locations')->where('id', $this->loc)->update(['invoice_scheme_id' => $serieAlheia]);
     $i = sfrItens($this->prontidao->daVenda($this->biz, $this->venda));
     expect($i['local_serie']['ok'])->toBeFalse()->and($i['local_serie']['link'])->toBe('/invoice-schemes');
+    // Nas três frases a unidade se chama loja, e a linha é aviso: a loja sem série não impede a nota, que tem série própria.
+    $aviso = function (string $texto): void {
+        $linha = sfrItens($this->prontidao->daVenda($this->biz, $this->venda))['local_serie'];
+        expect($linha['texto'])->toContain($texto)->and($linha['ok'])->toBeFalse()->and($linha['informativo'])->toBeTrue()
+            ->and($linha['texto'].$linha['onde'])->not->toMatch('/\blocal\b|\blocais\b/i');
+    };
+    $aviso('não tem série de numeração');
+    DB::table('business_locations')->where('id', $this->loc)->update(['is_active' => 0]);
+    $aviso('está desativada');
+    DB::table('business_locations')->where('id', $this->loc)->update(['is_active' => 1]);
+    DB::table('transactions')->where('id', $this->venda)->update(['location_id' => null]);
+    $aviso('não tem loja desta empresa');
+    DB::table('transactions')->where('id', $this->venda)->update(['location_id' => $this->loc]);
 
     $serie = (int) DB::table('invoice_schemes')->insertGetId(['business_id' => $this->biz, 'name' => 'SFR-PROPRIA',
         'scheme_type' => 'blank', 'created_at' => now(), 'updated_at' => now()]);

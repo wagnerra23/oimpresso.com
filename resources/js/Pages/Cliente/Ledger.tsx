@@ -114,7 +114,7 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
     baixarPlanilha(`Extrato ${contact.name}`, [
       {
         titulo: `Extrato: ${contact.name}`,
-        colunas: ['Data', 'Documento', 'Descrição', 'Local', 'Débito', 'Crédito', 'Saldo'],
+        colunas: ['Data', 'Documento', 'Descrição', 'Loja', 'Débito', 'Crédito', 'Saldo'],
         linhas: ledger.lines.map((l) => [
           formatDate(l.date), l.ref_no, l.description, l.location,
           l.debit > 0 ? decimal(l.debit) : '', l.credit > 0 ? decimal(l.credit) : '', decimal(l.balance),
@@ -189,9 +189,9 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
             </div>
             {props.locations.length > 0 && (
               <div className="flex-1 min-w-[160px]">
-                <span className="text-xs font-medium text-muted-foreground mb-1.5 block">Local</span>
+                <span className="text-xs font-medium text-muted-foreground mb-1.5 block">Loja</span>
                 <Select value={locationId || '__none__'} onValueChange={(v) => setLocationId(v === '__none__' ? '' : v)}>
-                  <SelectTrigger className="w-full" aria-label="Local">
+                  <SelectTrigger className="w-full" aria-label="Loja">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -214,7 +214,7 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
           <EmptyState
             icon="file-text"
             title="Nenhum lançamento no período selecionado"
-            description="Mude as datas ou o local para ver outros lançamentos."
+            description="Mude as datas ou a loja para ver outros lançamentos."
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border bg-card">
@@ -224,7 +224,7 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
                   <Th>Data</Th>
                   <Th>Documento</Th>
                   <Th>Descrição</Th>
-                  <Th>Local</Th>
+                  <Th>Loja</Th>
                   <Th className="text-right">Débito</Th>
                   <Th className="text-right">Crédito</Th>
                   <Th className="text-right">Saldo</Th>

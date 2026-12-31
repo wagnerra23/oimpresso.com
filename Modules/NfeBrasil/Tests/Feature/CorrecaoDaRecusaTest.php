@@ -89,3 +89,16 @@ it('UC-FNFE-125 · não corrige inscrição baixada, outra recusa, outra empresa
 
     expect($this->reenvios)->toBe(0)->and(DB::table('contacts')->where('id', $this->cliente)->value('ind_ie_dest'))->toEqual(9);
 });
+
+it('UC-FNFE-153 · corrigido o cliente, a nota que ainda não pode sair diz o motivo e o botão que resolve', function () {
+    ($this->entrar)(['fiscal.access', 'fiscal.nfe.acoes', 'customer.update']);
+    app()->forgetInstance(NfeService::class);
+    $nfe = Mockery::mock(app(NfeService::class))->makePartial();
+    $nfe->shouldReceive('retransmitir')->andThrow(new RuntimeException("Business {$this->biz} não tem certificado A1 ativo. Envie o certificado em /nfe-brasil/configuracao/certificado."));
+    app()->instance(NfeService::class, $nfe);
+
+    $r = $this->postJson($this->url, ['ie' => '251040852'])->assertStatus(422)->json();
+    expect($r['message'])->toBe('Cliente corrigido. A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo.')
+        ->and($r['acao']['label'])->toBe('Enviar o certificado');
+    expect(DB::table('contacts')->where('id', $this->cliente)->value('ie'))->toBe('251040852');
+});

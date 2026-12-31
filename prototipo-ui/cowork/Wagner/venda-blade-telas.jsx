@@ -247,7 +247,7 @@ function VendaImportPreview({ arquivo, onVoltar, avisar }) {
     if (!tem("unit_price")) e.push("Mapeie o preço unitário.");
     const usados = mapa.filter(Boolean);
     if (new Set(usados).size !== usados.length) e.push("Um campo não pode ser usado em duas colunas.");
-    if (!loc) e.push("Escolha o local do negócio.");
+    if (!loc) e.push("Escolha a loja.");
     return e;
   }, [mapa, loc]);
 
@@ -259,7 +259,7 @@ function VendaImportPreview({ arquivo, onVoltar, avisar }) {
           <Fld label="Agrupar linhas da venda por" req dica="As linhas com o mesmo valor nessa coluna viram uma única venda.">
             <Sel value={grupo} onChange={setGrupo} options={PLANILHA[0]} />
           </Fld>
-          <Fld label="Local do negócio" req><Sel value={loc} onChange={setLoc} options={(D().LOCAIS || []).map((l) => l.name)} vazio="Selecione" /></Fld>
+          <Fld label="Loja" req><Sel value={loc} onChange={setLoc} options={(D().LOCAIS || []).map((l) => l.name)} vazio="Selecione" /></Fld>
         </div>
       </Widget>
       <Widget flush titulo={<><Ic name="sheet" size={13} /> Mapeamento das colunas</>} nota={PLANILHA.length - 1 + " linha(s) na prévia"}>
@@ -320,7 +320,7 @@ function VendaPedidos({ avisar, densa, setDensa, Grade, Toolbar, Filtros }) {
     { key: "num", label: "Nº do pedido", width: 150, mono: true, sortable: true },
     { key: "cli", label: "Cliente", width: 220, sortable: true },
     { key: "tel", label: "Contato", width: 140, mono: true },
-    { key: "loc", label: "Local", width: 126 },
+    { key: "loc", label: "Loja", width: 126 },
     { key: "status", label: "Status", width: 130 },
     { key: "envio", label: "Status de envio", width: 142 },
     { key: "restante", label: "Quantidade restante", width: 160, align: "right", mono: true },
@@ -344,9 +344,9 @@ function VendaPedidos({ avisar, densa, setDensa, Grade, Toolbar, Filtros }) {
   if (!Widget) return null;
   return (
     <>
-      <Filtros nota="Filtros do blade de pedidos: local, cliente, período, status, status de envio e usuário."
+      <Filtros nota="Filtros do blade de pedidos: loja, cliente, período, status, status de envio e usuário."
         f={f} setF={setF} campos={[
-          { k: "loc", l: "Local do negócio", op: (D().LOCAIS || []).map((l) => l.name) },
+          { k: "loc", l: "Loja", op: (D().LOCAIS || []).map((l) => l.name) },
           { k: "cli", l: "Cliente", op: D().CLIENTES || [] },
           { k: "status", l: "Status", op: SO_STATUS },
           { k: "envio", l: "Status de envio", op: D().ENVIO || [] },
