@@ -54,7 +54,7 @@ class PessoasController extends Controller
         ]);
     }
 
-    /** Horário e setor da pessoa. Sem horário, volta a valer o turno da empresa. */
+    /** Horário e setor da pessoa. Campo em branco limpa, e sem horário vale o turno da empresa; campo que não veio fica como está. */
     public function atualizar(Request $request, int $userId): RedirectResponse
     {
         $biz = $this->autorizar($request);
@@ -62,11 +62,11 @@ class PessoasController extends Controller
         abort_unless($pessoa !== null && $pessoa->can('producao.access'), 404);
         $dados = $request->validate([
             'setor' => ['nullable', 'string', 'max:60'],
-            'inicio' => ['nullable', 'date_format:H:i', 'required_with:fim'],
-            'fim' => ['nullable', 'date_format:H:i', 'required_with:inicio', 'after:inicio'],
+            'inicio' => ['present_with:fim', 'nullable', 'date_format:H:i', 'required_with:fim'],
+            'fim' => ['present_with:inicio', 'nullable', 'date_format:H:i', 'required_with:inicio', 'after:inicio'],
         ], ['inicio.required_with' => 'Diga a que horas começa.', 'fim.required_with' => 'Diga a que horas termina.', 'fim.after' => 'O fim vem depois do início.']);
         PessoaDaProducao::query()->updateOrCreate(['business_id' => $biz, 'user_id' => $userId],
-            ['setor' => $dados['setor'] ?? null, 'inicio' => $dados['inicio'] ?? null, 'fim' => $dados['fim'] ?? null, 'updated_by' => $request->user()->id]);
+            $dados + ['updated_by' => $request->user()->id]);
 
         return back()->with('status', ['success' => 1, 'msg' => 'Horário e setor salvos.']);
     }

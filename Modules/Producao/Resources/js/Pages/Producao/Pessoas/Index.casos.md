@@ -61,7 +61,7 @@ Status: 🧪
 
 **Dado** uma pessoa que trabalha das 8h às 12h **Quando** o gestor salva o horário dela **Então** a distribuição respeita ·
 limpar o horário volta ao turno da empresa · fim antes do início é recusado com a mensagem no campo · pessoa de outra empresa →
-404 · o setor serve de desempate: entre dois que podem fazer, no mesmo dia, vai quem é do setor.
+404 · pedido sem o setor não apaga o setor, e pedido com meio horário é recusado · o setor serve de desempate: entre dois que podem fazer, no mesmo dia, vai quem é do setor.
 
 Status: 🧪
 

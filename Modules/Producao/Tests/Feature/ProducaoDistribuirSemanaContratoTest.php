@@ -292,6 +292,10 @@ it('UC-PCPES-06 · horário e setor: salva, limpa, recusa o fim antes do início
     $put($this->g99, $this->ana->id, ['inicio' => '01:00', 'fim' => '02:00'])->assertNotFound();
     $put($this->beto, $this->ana->id, ['inicio' => '01:00', 'fim' => '02:00'])->assertForbidden();
     expect($dela()['inicio'])->toBe('08:00:00');
+    // Campo que não veio não é campo em branco: o setor fica, e meio horário é recusado.
+    $put($this->gestor, $this->ana->id, ['inicio' => '08:00', 'fim' => '12:00'])->assertRedirect();
+    $put($this->gestor, $this->ana->id, ['inicio' => null])->assertStatus(422);
+    expect($dela())->toBe(['setor' => 'Impressão', 'inicio' => '08:00:00', 'fim' => '12:00:00']);
     $put($this->gestor, $this->ana->id, ['setor' => null, 'inicio' => null, 'fim' => null])->assertRedirect();
     expect($dela())->toBe(['setor' => null, 'inicio' => null, 'fim' => null])
         ->and(DB::table('pcp_pessoas')->where('user_id', $this->ana->id)->count())->toBe(1);
