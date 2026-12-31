@@ -16,16 +16,17 @@ const diz = (t: string) => { linhas.push(t); console.log(t); writeFileSync(`${PA
 for (const [larg, alt] of [[1280, 720], [1440, 900]] as const) {
   test(`venda por medida em ${larg}`, async ({ page }) => {
     let passo = 0;
+    page.setDefaultTimeout(12_000); page.setDefaultNavigationTimeout(60_000);
     await page.setViewportSize({ width: larg, height: alt });
     const abrir = async (quem: number, rota: string) => {
       const r = await page.goto(`/_visreg-login/${quem}?to=${encodeURIComponent(rota)}`);
-      await page.waitForLoadState('networkidle').catch(() => undefined);
+      await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
       const c = page.getByRole('button', { name: 'Só essenciais' });
       if (await c.isVisible().catch(() => false)) { await c.click(); await c.waitFor({ state: 'hidden' }).catch(() => undefined); }
       diz(`TELA ${larg} ${quem} ${rota} -> ${new URL(page.url()).pathname}${new URL(page.url()).search} ${r?.status()}`);
     };
     const tira = async (nome: string) => { passo += 1; await page.waitForTimeout(500); await page.screenshot({ path: `${PASTA}/${larg}-${String(passo).padStart(2, '0')}-${nome}.png` }); };
-    const tenta = async (nome: string, f: () => Promise<unknown>) => { await f().catch(async (e: Error) => { diz(`FALHOU ${larg} ${nome}: ${e.message.split('\n').slice(0, 3).join(' | ').slice(0, 400)}`); await tira(`falhou-${nome}`); }); };
+    const tenta = async (nome: string, f: () => Promise<unknown>) => { await f().catch(async (e: Error) => { if (page.isClosed()) throw e; diz(`FALHOU ${larg} ${nome}: ${e.message.split('\n').slice(0, 3).join(' | ').slice(0, 400)}`); await tira(`falhou-${nome}`); }); };
     const janela = () => page.getByRole('dialog');
     const lancar = async (sku: string, nome: RegExp, pecas: string, altura: string, largura: string, fotoDe?: string) => {
       await page.getByLabel('Buscar produto').fill(sku);
@@ -39,8 +40,8 @@ for (const [larg, alt] of [[1280, 720], [1440, 900]] as const) {
     const doisItens = async (com = false) => { await lancar('LONA-440', /Lona 440 g/, '3', '0,73', '2,37', com ? 'lancar-a-medida' : undefined); await lancar('ADES-01', /Adesivo vinil/, '2', '0,50', '1,00'); };
     const cliente = async () => {
       await page.getByRole('button', { name: /Consultar cadastro/ }).click();
-      await page.getByPlaceholder(/Buscar por nome, CNPJ/).fill('Padaria');
-      await page.getByRole('button', { name: /Escolher Padaria/ }).click({ timeout: 15_000 });
+      await page.getByPlaceholder(/Buscar por nome, CNPJ/).fill('Padaria Fict');
+      await page.getByRole('button', { name: /Escolher Padaria Fictícia/ }).click({ timeout: 15_000 });
     };
     /** Cabe na janela sem rolar? Diz o topo e a base de cada peça. */
     const cabe = async (nome: string, alvos: Array<[string, ReturnType<Page['locator']>]>) => {
