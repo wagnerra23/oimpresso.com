@@ -6,7 +6,7 @@ module: Relatorios
 tela: Relatorios/Mesas/Index
 owner: W
 status: ativo
-last_validated: "2026-10-07"
+last_validated: "2026-12-31"
 related_adrs:
   - '0093-multi-tenant-isolation-tier-0'
   - '0104-processo-mwart-canonico-unico-caminho'
@@ -19,8 +19,8 @@ related_adrs:
 
 ## 1. Objetivo
 
-`GET /reports/table-report?tela=nova` responde Inertia `Relatorios/Mesas/Index`: o total vendido por mesa (vendas
-finalizadas) no período, da mesma consulta do DataTable da Blade, 25 por página. Sem `?tela=nova`, Blade.
+`GET /reports/table-report` responde Inertia `Relatorios/Mesas/Index`: o total vendido por mesa (vendas
+finalizadas) no período, da mesma consulta do DataTable da Blade, 25 por página. A Blade abre com `?classico=1`.
 
 ## 2. Pré-condições
 
@@ -31,9 +31,9 @@ Permissão `purchase_n_sell_report.view` (a da Blade). Nada de schema.
 1. **F1** — este RUNBOOK + charter + casos ao lado da Page.
 2. **F2** — `tests/Feature/Relatorios/MesasReportPageTest.php`: total por mesa por três caminhos (o JSON do DataTable da
    Blade, as props da Page e a soma direta em `transactions`), a paginação e o isolamento 98 × 99.
-3. **F3** — a consulta sai do ramo `ajax()` para `consultaMesas()`, chamada pelos dois ramos. O ramo `tela=nova` vem
+3. **F3** — a consulta sai do ramo `ajax()` para `consultaMesas()`, chamada pelos dois ramos. O ramo da Page vem
    antes do `ajax()`.
-4. **F4** — smoke em biz=1 com `?tela=nova`, comparando com a Blade (período padrão: mês corrente; ordem: nome da mesa).
+4. **F4** — smoke em biz=1, comparando com a Blade (período padrão: mês corrente; ordem: nome da mesa).
 
 ## 4. Divergências declaradas e achados
 

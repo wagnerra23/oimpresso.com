@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto o vendedor recebe; número diferente do relatório antigo ou comissão de outro negócio é incidente.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Comissão por vendedor
@@ -107,6 +107,30 @@ last_run: "2026-12-28"
   às vendas, a tabela abre um alerta técnico.
 - **Aceite:** Sem vendedor, as listas de comissão pedem um · Sem acesso, a tela diz que falta o acesso · Com falha, oferece "Tentar de novo" ·
   E HTML que venha numa célula vira texto, nunca roda, e no arquivo texto que viraria fórmula ganha apóstrofo.
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-10 · Totais só da pessoa e da equipe, quando a empresa liga a regra · `must` `[T0]` `[valor]`
+- **Aceite:** Dado a regra de UC-RVP-09 ligada · Então o filtro só oferece a pessoa e a equipe · E vendas, devoluções (pela venda devolvida) e despesas somam só as delas ·
+  E a comissão de outra pessoa é recusada · E quem abre todas as despesas continua vendo o total delas.
+- **Origem:** achado do avaliador na leitura do segundo pacote dos relatórios (2026-12-28). Nasce desligada: ligar é decisão de cada empresa, com o sim de [W].
+- **Teste:** `tests/Feature/Relatorios/SoAsPropriasNosRelatoriosTest.php` e `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-11 · A lista mostra a venda que teve devolução · `should`
+- **Medido antes:** a clássica põe um sinal ao lado do número da venda com devolução; a tela nova não punha (visto em 2026-12-31).
+- **Aceite:** Dado uma venda com devolução nas listas de vendas · Então o número leva o sinal "Venda com devolução", e no arquivo sai "(com devolução)".
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx` e `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-12 · A aba já aberta não esvazia a lista · `should`
+- **Medido antes:** clicar de novo em "Vendas adicionadas" deixava "Nenhuma venda no período", com vendas no total (visto nas fotos de 2026-12-31).
+- **Aceite:** Dado a lista carregada · Quando clico na aba que já está aberta · Então as linhas continuam.
+- **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-COM-13 · No celular, o total vem logo depois da venda · `should`
+- **Aceite:** Dado uma tela de 360 · Então data, documento e total aparecem sem arrastar, na linha e no total da página.
 - **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 

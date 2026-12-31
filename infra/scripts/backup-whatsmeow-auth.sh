@@ -23,6 +23,7 @@
 # Roda em: CT 100 Proxmox (root @ ct100-mcp via Tailscale)
 # Cron:    daily 03:00 BRT — ver infra/cron/baileys-backup
 # Restore: memory/requisitos/Whatsapp/runbooks/restore-auth-state.md
+# Cópia fora do CT 100: scripts/infra/whatsmeow-copia-externa.sh (03:30, cifrada)
 #
 # Deploy (Wagner-gated — NÃO instalar sem aprovação):
 #   base64 infra/scripts/backup-whatsmeow-auth.sh | tailscale ssh root@ct100-mcp 'base64 -d > /opt/scripts/backup-whatsmeow-auth.sh'

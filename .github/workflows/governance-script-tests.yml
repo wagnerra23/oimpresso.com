@@ -531,6 +531,9 @@ jobs:
       - name: Copia externa do backup (so copia conferida entra · copia boa nunca sai por uma ruim · chave so le backup)
         if: always()
         run: bash scripts/infra/backup-externo.test.sh
+      - name: Copia das sessoes do WhatsApp (sai cifrada · so sai a que restaura · a chave do CT 100 so guarda)
+        if: always()
+        run: bash scripts/infra/whatsmeow-copia.test.sh
       - name: Block-test-fora-ct100 PORTE .mjs (logica + E2E · roda em Linux · card #2 cross-platform)
         if: always() && steps.setup.outcome == 'success'
         run: node .claude/hooks/block-test-fora-ct100.test.mjs

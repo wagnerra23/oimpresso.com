@@ -6,7 +6,7 @@ module: Relatorios
 tela: Relatorios/Lotes/Index
 owner: W
 status: ativo
-last_validated: "2026-10-07"
+last_validated: "2026-12-31"
 related_adrs:
   - '0093-multi-tenant-isolation-tier-0'
   - '0104-processo-mwart-canonico-unico-caminho'
@@ -19,9 +19,9 @@ related_adrs:
 
 ## 1. Objetivo
 
-`GET /reports/lot-report?tela=nova` responde Inertia `Relatorios/Lotes/Index`: estoque, vendido e ajustado por lote,
+`GET /reports/lot-report` responde Inertia `Relatorios/Lotes/Index`: estoque, vendido e ajustado por lote,
 da mesma consulta do DataTable da Blade, 25 por página, e o rodapé por unidade somando **só a página** (como o
-`__sum_stock` da Blade). Sem `?tela=nova`, Blade. Regra mestre de VALOR **ou ESTOQUE**: nenhuma quantidade muda.
+`__sum_stock` da Blade). A Blade abre com `?classico=1`. Regra mestre de VALOR **ou ESTOQUE**: nenhuma quantidade muda.
 
 ## 2. Pré-condições
 
@@ -34,12 +34,11 @@ Permissão `stock_report.view` (a da Blade). Nada de schema.
    do DataTable da Blade, as props da Page e a conta direta em `purchase_lines`/`transaction_sell_lines_purchase_lines`),
    paginação e o isolamento 98 × 99.
 3. **F3** — a consulta sai do ramo `ajax()` para `consultaLotes()`, chamada pelos dois ramos (mesmo `(int)` do #9008
-   no `location_id` que entra no SQL cru). O ramo `tela=nova` vem antes do `ajax()`.
-4. **F4** — smoke em biz=1 com `?tela=nova`, comparando a 1ª página com a Blade (ordem: SKU, crescente).
+   no `location_id` que entra no SQL cru). O ramo da Page vem antes do `ajax()`.
+4. **F4** — smoke em biz=1, comparando a 1ª página com a Blade (ordem: SKU, crescente).
 
 ## 4. Divergências declaradas
 
-- Os filtros de subcategoria (carregado por AJAX na Blade) e "só produtos fabricados" (Manufacturing) ficam para depois.
 - O "tempo até vencer" da Blade (texto relativo) vira só a data e a marca "vencido".
 
 ## 5. Falta para o cutover (F5 — decisão [W])

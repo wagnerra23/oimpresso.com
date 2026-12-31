@@ -43,12 +43,21 @@ final class ReativarClienteAcao extends AcaoAoCliente
 
         $contato = $this->contato($businessId, $clienteId);
         $empresa = self::empresa($businessId);
-        $mensagem = self::saudacao((string) ($contato['nome'] ?? ''))
+        $tom = $this->tom($businessId, $clienteId);
+        $mensagem = self::saudacao((string) ($contato['nome'] ?? ''), $tom)
             .($empresa !== '' ? ' Aqui é da '.$empresa.'.' : '')
-            ."\n\nFaz um tempo que não nos falamos: sua última compra conosco foi em ".self::data($ultima).'.'
-            ."\nSe precisar de algo, estamos à disposição. É só responder esta mensagem.";
+            ."\n\n".match ($tom) {
+                'formal'   => 'Sua última compra conosco foi em ',
+                'amigavel' => 'Faz um tempo que a gente não se fala: sua última compra foi em ',
+                default    => 'Faz um tempo que não nos falamos: sua última compra conosco foi em ',
+            }.self::data($ultima).'.'
+            ."\n".match ($tom) {
+                'formal'   => 'Caso precise de algo, permanecemos à disposição. Basta responder a esta mensagem.',
+                'amigavel' => 'Se precisar de algo, conte com a gente. É só responder por aqui!',
+                default    => 'Se precisar de algo, estamos à disposição. É só responder esta mensagem.',
+            };
 
-        return $this->pronto($contato, $mensagem, ['ultima_compra' => $ultima], $t);
+        return $this->pronto($contato, $mensagem, ['ultima_compra' => $ultima, 'tom' => $tom], $t);
     }
 
     private function ultimaCompra(int $businessId, ?int $clienteId): ?string

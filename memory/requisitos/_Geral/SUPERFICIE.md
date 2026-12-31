@@ -53,6 +53,7 @@ module: _Geral
 - [MenuLateral.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/MenuLateral.tsx)
 - [TituloDoMenu.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/TituloDoMenu.tsx)
 - [alinhar.ts](../../../resources/js/Components/cockpit/menu-por-ramo/alinhar.ts)
+- [estilo-isolado.ts](../../../resources/js/Components/cockpit/menu-por-ramo/estilo-isolado.ts)
 - [menu.ts](../../../resources/js/Components/cockpit/menu-por-ramo/menu.ts)
 - [recentes.ts](../../../resources/js/Components/cockpit/menu-por-ramo/recentes.ts)
 - [titulo-na-faixa.ts](../../../resources/js/Components/cockpit/menu-por-ramo/titulo-na-faixa.ts)

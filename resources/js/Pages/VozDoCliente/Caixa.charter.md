@@ -5,7 +5,7 @@ component: resources/js/Pages/VozDoCliente/Caixa.tsx
 related_prototype: prototipo-ui/cowork/Wagner/voz-do-cliente-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-12-22"
+last_validated: "2026-12-31"
 parent_module: VozDoCliente
 related_adrs: [93, 104, 105, 358, 495, 507, 508]
 tier: C
@@ -53,7 +53,8 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 ## Non-Goals
 
 - ❌ Esta tela ainda não promete prazo (SLA) a quem relatou.
-- ❌ NÃO avisa por e-mail, SMS nem WhatsApp: a resposta chega dentro do sistema, em "Meus chamados".
+- ❌ NÃO avisa por e-mail nem SMS: a resposta chega dentro do sistema, em "Meus chamados". Exceção: o chamado aberto numa
+  conversa de WhatsApp recebe a pergunta e a resposta nela, só na empresa que ligou o aviso (UC-VOZ-43, [W] 2026-12-31).
 - ❌ NÃO leva o relato, o nome ou a empresa para o trabalho, que toda a equipe vê.
 - ❌ NÃO edita nem apaga o texto do relato (é registro do que a pessoa disse).
 - ❌ NÃO cruza tenants para quem tem só `vozdocliente.triar` (`business_id` da sessão, Tier 0). **Exceção:** o

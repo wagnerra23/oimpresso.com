@@ -341,7 +341,7 @@ Route::group(
             Route::post('/novidades', 'novidadeSalvar')->name('novidades.salvar');
             Route::post('/novidades/reescrever', 'novidadeReescrever')->name('novidades.reescrever');
             Route::post('/novidades/da-versao/{versao}', 'novidadeDaVersao')->whereNumber('versao')->name('novidades.versao');
-            Route::post('/novidades/{id}/{acao}', 'novidadeAcao')->whereNumber('id')->whereIn('acao', ['publicar', 'retirar', 'atualizar'])->name('novidades.acao');
+            Route::post('/novidades/{id}/{acao}', 'novidadeAcao')->whereNumber('id')->whereIn('acao', ['publicar', 'retirar', 'dispensar', 'atualizar'])->name('novidades.acao');
             Route::post('/horas/decidir', 'horaDecidir')->name('horas.decidir');
             Route::post('/horas/mes/{mes}', 'mesMudar')->where('mes', '20\d\d-(0[1-9]|1[0-2])')->name('horas.mes');
             Route::post('/horas/{id?}', 'horaSalvar')->whereNumber('id')->name('horas.salvar');

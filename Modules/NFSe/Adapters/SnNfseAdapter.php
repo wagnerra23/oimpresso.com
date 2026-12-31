@@ -15,8 +15,10 @@ use Modules\NFSe\Exceptions\PrestadorNaoAutorizadoException;
 use Modules\NFSe\Exceptions\ProviderTimeoutException;
 use Modules\NFSe\Exceptions\RpsDuplicadoException;
 use Modules\NFSe\Exceptions\TomadorInvalidoException;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\Nfse\DpsXml;
 use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
+use Modules\NfeBrasil\Services\Tributacao\SimplesNaReforma;
 use NFePHP\Common\Certificate;
 
 /**
@@ -458,10 +460,12 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
         if ($regime !== '3') {
             return $regime === '1';
         }
-        $regra = (array) config('nfse.ibscbs_simples');
-        $depois = in_array(ltrim($payload->lc116Codigo, '0'), (array) ($regra['subitens_depois'] ?? []), true);
 
-        return $payload->competencia->toDateString() >= (string) ($regra[$depois ? 'depois' : 'desde'] ?? '9999-12-31');
+        // O adiamento é de quem paga dentro do DAS. Quem optou por pagar os dois por fora segue o calendário do regime regular.
+        $porFora = array_intersect(['nfse_por_fora', SimplesNaReforma::FORA], FuncoesDoFiscal::ligadas($payload->businessId)) !== [];
+        $desde = $porFora ? config('nfebrasil.simples_na_reforma.por_fora_desde') : config('nfse.ibscbs_simples_desde');
+
+        return $payload->competencia->toDateString() >= (string) ($desde ?: '9999-12-31');
     }
 
     /**
@@ -471,8 +475,9 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
      * - Sem classificação nenhuma: o grupo não vai (opcional no XSD; a nota sai como antes).
      * - Classificação pela metade: erro, nunca um grupo incompleto rejeitado na Sefin.
      * - O regime normal leva o grupo desde 2026 (ADR 0442). ME e EPP do Simples passam a levar pela
-     *   competência: 01/01/2027 ou, em quatro subitens, 01/03/2027 (Ato Conjunto RFB/CGIBS nº 4/2026,
-     *   art. 1º, § 1º, na redação do nº 7/2026). MEI não leva.
+     *   competência, em 01/03/2027 (Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do
+     *   nº 27/2026), menos quem optou pelo regime regular do IBS e da CBS (função `nfse_por_fora`), que leva
+     *   desde 01/01/2027. MEI não leva.
      *
      * finNFSe 0 = NFS-e regular · indFinal 0 = não é uso ou consumo pessoal (art. 57) ·
      * indDest 0 = o destinatário é o próprio tomador.

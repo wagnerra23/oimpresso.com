@@ -5,22 +5,23 @@ component: resources/js/Pages/Relatorios/ItensPorAtendente/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/relatorios-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-10-08"
+last_validated: "2026-12-31"
 parent_module: Relatorios
 related_adrs: [93, 104, 358]
+related_us: [US-REL-002]
 tier: A
 charter_version: 1
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/relatorios-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Relatorios/ItensPorAtendente]
-  divergence_from_blueprint: "só a aba itens por atendente (a de pedidos vem do SellController)"
+  divergence_from_blueprint: "a leitura Pedidos é outra Page (Relatorios/Atendentes)"
 related_runbook: memory/requisitos/Relatorios/RUNBOOK-itens-por-atendente.md
 ---
 
 # Page Charter — /reports/service-staff-line-orders (DRAFT)
 
-> Draft · thread `sistema/playbook/07` · responde em `?tela=nova` (sem ele, o JSON do DataTable da Blade) · casos: [`Index.casos.md`](./Index.casos.md).
+> Draft · thread `sistema/playbook/07` · responde no endereço de sempre ([W] 2026-12-25 "Começar agora"); o XHR sem `X-Inertia` é o JSON da aba da Blade · casos: [`Index.casos.md`](./Index.casos.md).
 
 ## Mission
 
@@ -40,7 +41,7 @@ Mostrar o que cada atendente vendeu, item a item, e quanto isso somou.
 
 | # | Regra | Onde |
 |---|---|---|
-| R1 | Ver exige `sales_representative.view`, a da página da Blade | `ReportController::serviceStaffLineOrders` (ramo `tela=nova`) |
+| R1 | Ver exige `sales_representative.view`, a da página da Blade | `ReportController::serviceStaffLineOrders` |
 | R2 | Só itens de vendas finalizadas do negócio da sessão com atendente | `consultaItensPorAtendente` |
 | R3 | Desconto percentual = preço antes do desconto × % ÷ 100; total = preço com imposto × quantidade | `telaItensPorAtendente` |
 

@@ -70,7 +70,7 @@ function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda
         />
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          <CampoFiltro rotulo="Local" largura="w-52">
+          <CampoFiltro rotulo="Local" largura={filtros.location_id ? 'w-52' : 'w-52 print:hidden'}>
             <Select value={filtros.location_id || TODOS} onValueChange={v => navegar({ location_id: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -112,7 +112,7 @@ function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda
           </table>
         </div>
 
-        {aba !== 'day' ? <Paginacao info={paginacao} irPara={p => navegar({ page: p })} /> : null}
+        {aba !== 'day' ? <Paginacao arquivo={false} info={paginacao} irPara={p => navegar({ page: p })} /> : null}
       </Stack>
     </>
   );

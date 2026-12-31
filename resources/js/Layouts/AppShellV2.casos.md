@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -170,15 +170,15 @@ last_run: "2026-12-30"
 - **Aceite:** Quando a equipe pergunta · Então respondo ali mesmo · Quando não resolveu · Então explico e o chamado volta.
 - **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-17`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
 
-## UC-SHELL-18 · Menu por ramo só na empresa que ligou, com o anterior a um clique 🧪
-- **Aceite:** Dado uma empresa sem a chave `menu_por_ramo` · Então nada muda: menu, abas e busca são os de sempre. Com a
-  chave · Quando clico em "Usar o menu anterior" · Então o menu de sempre volta, a escolha fica neste navegador e "Usar o
-  menu novo" desfaz.
+## UC-SHELL-18 · Menu por ramo em toda empresa, sem opção de voltar para a pessoa 🧪
+- **Aceite:** Dado qualquer empresa, com ou sem algo gravado na chave antiga (`menu_por_ramo`) · Quando abro uma tela · Então o menu,
+  as abas e a busca são os novos, e nada oferece o anterior · E a escolha que ficou no navegador não vale mais · E a empresa que a
+  equipe devolveu ao menu anterior (ADR 0515) vê só ele · E o cliente no portal não recebe menu nenhum da empresa.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-18`.
 
 ## UC-SHELL-19 · Nenhuma tela se perde na troca de menu 🧪
 - **Aceite:** Todo endereço que o menu de hoje mostra a uma pessoa está no menu por ramo dela, uma vez só. O que a config não
-  lista entra ao lado dos irmãos.
+  lista entra ao lado dos irmãos, com o ícone dela e na ordem da config (a Saúde logo abaixo do Comercial).
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-19`.
 
 ## UC-SHELL-20 · O menu só mostra o que a pessoa abre · `[T0]` 🧪
@@ -189,8 +189,8 @@ last_run: "2026-12-30"
 - **Regressão que defende:** o menu novo virar um segundo lugar que decide acesso. Quem decide é a rota.
 
 ## UC-SHELL-21 · Tela antiga abre a atual 🧪
-- **Aceite:** Dado a chave ligada · Quando abro uma tela antiga ou repetida · Então vou para a atual, com a consulta do
-  endereço · E quem não tem a atual no menu, ou pede `?classico=1`, fica na antiga · E sem a chave nada redireciona · E a
+- **Aceite:** Dado uma empresa no menu por ramo · Quando abro uma tela antiga ou repetida · Então vou para a atual, com a consulta do
+  endereço · E quem não tem a atual no menu, ou pede a clássica (`?classico=1` ou `?legacy=1`), fica na antiga · E na empresa devolvida ao menu anterior nada redireciona · E a
   lista de artigos do Essenciais, que saiu do menu, abre a `/kb`.
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-21`.
 
@@ -198,7 +198,9 @@ last_run: "2026-12-30"
 - **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, só as que
   cabem inteiras, com o resto em "Mais" · E um clique na aba abre a tela uma vez só, sem recarregar · E o título do alto
   fala o lugar e a aba ("Banco · Contas bancárias") e começa sempre no mesmo ponto da tela, com os blocos de baixo na mesma linha (24px; 16px no celular) · E a busca fica à vista quando o
-  menu rola · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
+  menu rola · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado ·
+  E a ficha aberta a partir de uma tela marca a tela de onde ela veio (o negócio é do Funil) · E o lugar aberto nunca fica escondido
+  embaixo da seta de rolar.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-22`.
 
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
@@ -206,21 +208,24 @@ last_run: "2026-12-30"
   caminho dela, e Enter abre. O nome inteiro vem primeiro, depois a palavra que a tela lista ("comissão", "troca"), depois um pedaço de nome; o relatório vem depois da tela em que se trabalha. Antes de digitar, aparecem as últimas telas que abri e as ações de criar. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
 
-## UC-SHELL-24 · Quem liga o menu por ramo 🧪
-- **Aceite:** Só o superadmin vê "Ligar o menu por ramo" no menu da conta, também dentro da empresa em que entrou ·
-  E a chave vale só para aquela empresa · E outra pessoa que tente recebe 403.
+## UC-SHELL-24 · Quem devolve a empresa ao menu anterior 🧪
+- **Aceite:** Só o superadmin vê "Voltar a empresa ao menu anterior" no menu da conta, também dentro da empresa em que entrou ·
+  E a volta vale só para aquela empresa, até ele desfazer · E outra pessoa que tente recebe 403.
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-24`.
 
 ## UC-SHELL-25 · Barra fixa no celular 🧪
 - **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome da empresa e a busca, no lugar do
   botão flutuante · E a ação principal é o botão que a tela já tem, sem um segundo na barra · E os botões do
-  cabeçalho têm 44px de toque e ficam à esquerda, embaixo do título · E na gaveta fica aberto um grupo por vez.
+  cabeçalho têm 44px de toque e ficam à esquerda, embaixo do título · E na gaveta fica aberto um grupo por vez ·
+  E Esc fecha a gaveta e devolve o foco ao botão que a abriu · E a faixa do acesso de suporte não cobre a gaveta.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-25`.
 
 ## UC-SHELL-26 · A tela antiga abre com o menu por ramo 🧪
-- **Aceite:** Dado uma empresa com a chave ligada · Quando abro uma tela que ainda é antiga (Relatórios, Impostos) · Então o menu,
-  as abas do lugar e a busca são os mesmos das telas novas, com a empresa no alto e a pessoa no pé · E o cabeçalho antigo vira uma faixa com o título da tela e só o que o menu não tem · E "Usar o menu anterior" volta ao menu de sempre, que também aparece
-  sozinho se o menu novo não carregar ou faltar no build · E com a chave desligada a tela não muda.
+- **Aceite:** Dado uma empresa no menu por ramo · Quando abro uma tela que ainda é antiga (Relatórios, Impostos) · Então o menu,
+  as abas do lugar e a busca são os mesmos das telas novas, com a empresa no alto e a pessoa no pé · E as cores dos botões e os números da Jana e do Atendimento
+  são os mesmos das telas novas · E o cabeçalho antigo vira uma faixa com o título da tela e só o que o menu não tem · E ela não oferece o menu
+  anterior, que só aparece sozinho se o novo não carregar ou faltar no build · E na empresa devolvida ao menu anterior (ADR 0515) a tela
+  fica como era.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-26`.
 
 ---

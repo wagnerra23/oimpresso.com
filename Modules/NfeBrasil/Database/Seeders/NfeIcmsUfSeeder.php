@@ -26,6 +26,10 @@ use Illuminate\Support\Facades\DB;
  * Ou seja: 12% como regra; 7% de origem no Sul ou Sudeste para destino no Norte, Nordeste,
  * Centro-Oeste ou ES. Origem = destino é operação interna: interestadual NULL.
  *
+ * O Espírito Santo está do lado de quem RECEBE a 7%, e não do de quem vende a 7%: do ES sai 12% para
+ * qualquer estado (Lei 7.000/2001 do ES, art. 20, II, "a"). Até 31/12/2026 o ES estava na lista de
+ * origem, e 20 pares nasciam a 7%. As linhas já gravadas são o assunto do `fiscal:icms-do-es`.
+ *
  * NÃO semeia: a alíquota INTERNA nem o FCP (o contador preenche; sem número sem lei) e os 4% da
  * Resolução do Senado nº 13/2012, que dependem da origem do PRODUTO importado, não do par de UFs.
  *
@@ -41,8 +45,8 @@ class NfeIcmsUfSeeder extends Seeder
         'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
     ];
 
-    /** "Regiões Sul e Sudeste" — origem do parágrafo único. */
-    private const SUL_SUDESTE = ['PR', 'SC', 'RS', 'SP', 'RJ', 'MG', 'ES'];
+    /** Origem dos 7%: Sul e Sudeste, menos o Espírito Santo (ver o docblock da classe). */
+    private const ORIGEM_7 = ['PR', 'SC', 'RS', 'SP', 'RJ', 'MG'];
 
     /** "Regiões Norte, Nordeste e Centro-Oeste e ao Estado do Espírito Santo" — destino. */
     private const DESTINO_7 = [
@@ -110,7 +114,7 @@ class NfeIcmsUfSeeder extends Seeder
             return null;
         }
 
-        return in_array($origem, self::SUL_SUDESTE, true) && in_array($destino, self::DESTINO_7, true)
+        return in_array($origem, self::ORIGEM_7, true) && in_array($destino, self::DESTINO_7, true)
             ? 0.07
             : 0.12;
     }

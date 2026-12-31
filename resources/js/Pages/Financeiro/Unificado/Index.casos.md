@@ -12,6 +12,8 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 
 > ℹ️ **2026-12-31 (G-6): link da ficha da Jana.** O título que vence em outro mês, ou está cancelado, abria uma lista vazia ao lado da conversa (UC-FUNI-18/19). O teste nunca tinha passado: esperava o número na linha, e a linha mostra o nome.
 
+<!-- REVALIDAÇÃO 2026-12-31 (G-6, ADR 0511): a mudança na tela é só o recuo do título e dos blocos, para alinhar com o menu por ramo. Nenhum caso muda. -->
+
 > ℹ️ **2026-12-29 (G-6): plano de contas em lote e na baixa.** A gaveta "Plano de contas em lote" mostra a recusa do servidor (UC-FUNI-43). Os demais UCs não mudam de texto nem foram reexecutados.
 
 > ℹ️ **2026-12-24 (G-6): multa e juros, desfazer recebimento e renegociar.** A gaveta de recebimento propõe multa e juros da parcela vencida (chave `juros_no_crediario`, UC-VLOJ-139 a 144); o recebimento se desfaz com motivo, para quem já tinha a permissão no celular (UC-VLOJ-150 a 153); parcelas da mesma cliente viram um acordo novo (chave `crediario`, UC-VLOJ-154 a 158). Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.

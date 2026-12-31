@@ -71,6 +71,7 @@ it('UC-VOZ-36 recusa campo desconhecido, texto longo demais e link que não é h
 })->with([
     'campo desconhecido' => [['aprovacao' => 'sim']],
     'resposta longa'     => [['resposta' => str_repeat('a', 501)]],
+    'novidade longa'     => [['novidade' => str_repeat('a', 161)]],
     'link sem https'     => [['link' => 'javascript:alert(1)']],
     'vazio'              => [[]],
 ]);

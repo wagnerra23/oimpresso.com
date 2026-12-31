@@ -18,7 +18,8 @@ charter_version: 1
 
 # Page Charter — Direitos/Public/Guia (DRAFT)
 
-> Página pública fora do AppShellV2, no mesmo molde da área da associada (`Associacoes/Public/Membro`).
+> Página pública fora do AppShellV2, no mesmo molde da área da associada (`Associacoes/Public/Membro`). Para quem entrou no
+> sistema, a mesma página abre dentro do AppShellV2 (`MenuParaQuemEntrou`, UC-DRG-04): o menu a oferece e não pode deixar sem volta.
 > Sobe de `draft` → `live` com screenshot aprovado por Wagner.
 
 ## Mission
@@ -34,6 +35,7 @@ fibromialgia" e um checklist de sim/não que mostra o que pode se aplicar, sem g
 - Checklist com as regras do servidor (`ChecklistDireitos`), avaliado no navegador; respostas não saem do aparelho
 - Cada caminho traz o porquê, o próximo passo e a lista de documentos
 - Aviso educativo no topo e no fim; links para as leis da cidade e os modelos do site da Uniafibro
+- Dentro do sistema, com o menu da empresa, para quem entrou (UC-DRG-04)
 - Atalho para o dossiê só para quem tem o premium liberado
 
 ## Non-Goals — Features (NÃO faz)

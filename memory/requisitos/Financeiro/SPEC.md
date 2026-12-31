@@ -2495,9 +2495,11 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 ### US-FIN-092 · Título de venda importado do sistema antigo aponta para a venda errada — **P1**
 
-> owner: — · priority: p1 · status: todo · type: bug
+> owner: — · priority: p1 · status: done · type: bug
 
-**Implementado em:** _pendente_ — a leitura da cobrança (gaveta da nota e folha da OS) já ignora título importado, em `Modules/Financeiro/Services/CobrancaDasVendas.php` (2026-12-23). Os dados e os outros leitores seguem como estavam.
+**Implementado em:** `Modules/Financeiro/Console/Commands/SoltarTituloImportadoCommand.php` · `Modules/Financeiro/Services/CobrancaDasVendas.php` (a gaveta da nota e a folha da OS ignoram título importado)
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/SoltarTituloImportadoContratoTest.php`
 
 **Sinal (ADR 0105):** smoke de produção de 2026-12-23 em `/fiscal/nfe`, empresa WR2: 2 das 4 notas com cobrança mostravam o título de outro cliente, uma delas com a venda já paga.
 
@@ -2511,9 +2513,13 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 **Aceite:**
 - [x] A gaveta da nota e a folha da OS não mostram título importado (UC-FNFE-97).
-- [ ] Contagem, por empresa, dos títulos importados cujo `origem_id` coincide com uma venda existente.
-- [ ] Decisão [W]: tirar a ligação falsa dos dados (`origem = 'manual'` e `origem_id` nulo, como o importador atual já grava) ou filtrar em cada leitor. Mexe em dado do Financeiro: dry-run com antes→depois antes de gravar.
-- [ ] Multi-tenant Tier 0: `business_id` explícito (ADR 0093).
+- [x] Contagem, por empresa, medida em produção em 2026-12-31, só leitura: empresa 1, 109 títulos (24 de venda e 85 de despesa); empresa 164, 1 título do mesmo cliente da venda, que fica para conferir à mão; empresa 199, nenhum. Não há colisão nova pela frente: o maior número da carga já ficou abaixo do próximo id de venda.
+- [x] Decisão [W] 2026-12-31: tirar a ligação falsa dos dados, com simulação antes. Só o `origem_id` fica nulo; a `origem` não muda, porque como `manual` o título em aberto entraria nos totais do painel do dono (`ContasDaEmpresa`).
+- [x] Comando `financeiro:soltar-titulo-importado --business=N`: simula por padrão; com `--apply` grava, guarda a ligação antiga em `metadata.ligacao_desfeita` e desfaz tudo se a regra das telas não der o mesmo da simulação. Pega também a despesa importada: a regra das telas soma títulos de qualquer origem com o número da venda, e uma conta a pagar antiga aparecia como recebimento. Título do mesmo cliente da venda, ou com baixa de um pagamento dela, fica de fora para conferir à mão. Teste: `SoltarTituloImportadoContratoTest`.
+- [x] Simulação em produção aprovada pelo [W] em 2026-12-31.
+- [x] `--apply` na empresa 1 em 2026-12-31: 109 títulos, os mesmos números da simulação. Antes e depois, só a ligação mudou: quantidade, valor, saldo e situação dos títulos, baixas e vendas ficaram iguais, e as empresas 164 e 199 também. Rodar de novo diz que não há título ligado. OS00123 conferida na tela de produção.
+- [x] A situação gravada (`payment_status`) diferente dos pagamentos: o comando lista e não altera. Na empresa 1 não havia nenhuma.
+- [x] Multi-tenant Tier 0: `business_id` explícito (ADR 0093), com teste de outra empresa.
 
 ### US-FIN-095 · Recorrência uma vez por ciclo, conta da própria empresa e mês certo no dia 31 — **P0**
 

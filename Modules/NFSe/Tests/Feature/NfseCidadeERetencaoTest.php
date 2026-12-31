@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Validator;
 use Modules\NFSe\Adapters\SnNfseAdapter;
 use Modules\NFSe\DTO\NfseEmissaoPayload;
 use Modules\NFSe\Http\Requests\StoreNfseRequest;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -64,11 +65,30 @@ it('UC-NFSEM-11 · a NFS-e do Simples leva a classificação do IBS e da CBS a p
     $leva = fn (string $mes, string $lc = '14.06', string $regime = 'simples', array $mudar = []) => (ncrDps($mudar + $classe + ['competencia' => Carbon::parse($mes),
         'lc116Codigo' => $lc, 'cTribNac' => str_replace('.', '', str_pad($lc, 5, '0', STR_PAD_LEFT)) . '01', 'regimePrestador' => $regime])['IBSCBS'] ?? null) !== null;
     expect($leva('2026-12-01'))->toBeFalse()
-        ->and($leva('2027-01-01'))->toBeTrue()
-        ->and($leva('2027-01-01', '1.05'))->toBeFalse()
+        ->and($leva('2027-01-01'))->toBeFalse()
+        ->and($leva('2027-02-01', '1.05'))->toBeFalse()
+        ->and($leva('2027-03-01'))->toBeTrue()
         ->and($leva('2027-03-01', '1.05'))->toBeTrue()
-        ->and($leva('2027-01-01', regime: 'mei'))->toBeFalse()
+        ->and($leva('2027-03-01', regime: 'mei'))->toBeFalse()
         ->and($leva('2026-12-01', regime: 'lucro_presumido'))->toBeTrue()
         // Sem classificação cadastrada a nota sai como antes.
-        ->and($leva('2027-01-01', mudar: ['ibsCbsCst' => null, 'ibsCbsClassTrib' => null, 'ibsCbsIndOp' => null]))->toBeFalse();
+        ->and($leva('2027-03-01', mudar: ['ibsCbsCst' => null, 'ibsCbsClassTrib' => null, 'ibsCbsIndOp' => null]))->toBeFalse();
+});
+
+it('UC-NFSEM-11 · quem optou por pagar o IBS e a CBS por fora leva a classificação já em janeiro; os outros do Simples esperam março', function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('MySQL-only: a opção fica nos ajustes da empresa.');
+    }
+    $biz = (int) $this->seededTenant()->id;
+    $leva = fn (string $mes, int $empresa, string $regime = 'simples') => (ncrDps(['businessId' => $empresa, 'competencia' => Carbon::parse($mes), 'regimePrestador' => $regime,
+        'cNbs' => '123019200', 'ibsCbsCst' => '000', 'ibsCbsClassTrib' => '000001', 'ibsCbsIndOp' => '100301'])['IBSCBS'] ?? null) !== null;
+    expect($leva('2027-01-01', $biz))->toBeFalse()->and($leva('2027-03-01', $biz))->toBeTrue();
+
+    DB::table('business')->where('id', $biz)->update(['common_settings' => json_encode([FuncoesDoFiscal::CHAVE => ['ligadas' => ['nfse_por_fora'], 'ajustes' => []]])]);
+    expect($leva('2026-12-01', $biz))->toBeFalse()
+        ->and($leva('2027-01-01', $biz))->toBeTrue()
+        ->and($leva('2027-03-01', $biz))->toBeTrue()
+        ->and($leva('2027-01-01', $biz, 'mei'))->toBeFalse()
+        // A opção é de cada empresa: a vizinha segue esperando março.
+        ->and($leva('2027-01-01', $biz + 1))->toBeFalse();
 });
