@@ -5,9 +5,10 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
 
+> ℹ️ **`last_run` 2026-12-30 → 2026-12-31 (G-6): no `Index.tsx` mudou só um comentário (#13776).** Conferidos na tela em produção, com um boleto do C6 de teste: UC-COB-32 (PDF), UC-COB-33 (em aberto) e UC-COB-36 (conta) funcionam; o UC-COB-34 falhou e é o conserto deste PR. Os demais foram relidos, não reexecutados.
 > ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-26 e 37 (cancelar pelo detalhe e o Pix do Inter).** O detalhe tem um botão de cancelar só, em qualquer banco. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-32..36 (C6 no detalhe e conta certa).** No `Index.tsx` muda só a permissão de cancelar, que passa para o detalhe. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-29 → 2026-12-30 (G-6): nascem UC-COB-27..31 (cancelar).** O `Index.tsx` não muda; a regra é do servidor e vale também para o aplicativo. Os demais UCs foram relidos, não reexecutados.
