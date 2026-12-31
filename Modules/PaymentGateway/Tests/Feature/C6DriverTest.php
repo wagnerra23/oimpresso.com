@@ -254,12 +254,12 @@ it('consultar PAID lê valor, data e forma da lista de pagamentos do banco', fun
         && str_contains($req->url(), 'due_date_to=2027-01-10'));
 });
 
-it('cancelar faz PUT em /cancel', function () {
+it('UC-COB-34 cancelar faz PUT em /cancel sem corpo, que o C6 recusa', function () {
     Http::fake(c6Auth() + ['*/v2/bank_slips/REF1/cancel' => Http::response(null, 204)]);
 
     (new C6Driver())->cancelar((object) ['gateway_external_id' => 'REF1'], $this->cred, 'teste');
 
-    Http::assertSent(fn (Request $req) => $req->method() === 'PUT' && str_ends_with($req->url(), '/v2/bank_slips/REF1/cancel'));
+    Http::assertSent(fn (Request $req) => $req->method() === 'PUT' && str_ends_with($req->url(), '/v2/bank_slips/REF1/cancel') && $req->body() === '');
 });
 
 it('processWebhook acha a cobrança pelo external_reference_id dentro de information', function () {

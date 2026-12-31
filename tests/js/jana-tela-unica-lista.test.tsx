@@ -1,11 +1,12 @@
-/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 a 92). */
+/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 a 94). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
+const casca = vi.hoisted(() => ({ shell: undefined as undefined | { voz_do_cliente: boolean; voz_novidades: number } }));
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ href, children }: { href: string; children?: React.ReactNode }) => <a href={href}>{children}</a>,
-  usePage: () => ({ url: '/ia/unica', props: { errors: {} } }),
+  usePage: () => ({ url: '/ia/unica', props: { errors: {}, shell: casca.shell } }),
   router: { reload: vi.fn(), get: vi.fn(), post: vi.fn(), delete: vi.fn(), on: vi.fn(() => () => undefined) },
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
@@ -21,6 +22,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
 import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
 import { rotuloDoDia, estadoDaDecisao, estadoDoTrabalho, guardarAberta, lerAbertas, linhasDaLista, porDia } from '@/Pages/Jana/_components/unica/linhasDaLista';
+import { larguraQueCabe } from '@/Pages/Jana/_components/unica/useLarguraDaLista';
 import { guardarVista } from '@/Pages/Jana/_components/unica/terminadas';
 
 const AGORA = new Date(2026, 11, 30, 15, 0).getTime();
@@ -41,12 +43,17 @@ const conv = (id: string, p: object = {}) =>
 const dono = (p: object = {}) => ({ propostas: [], decididas: [], trabalhos: [], avisos: [], ...p }) as never;
 const fontes = (p: object = {}) => ({ dono: null, assuntos: [], recentes: [], abertas: new Set<string>(), vistas: [], ...p }) as never;
 
+// O espaço que a tela mede: o jsdom não tem layout.
+let espaco = 1200;
 beforeEach(() => {
   vi.clearAllMocks();
+  casca.shell = undefined;
   window.localStorage.clear();
   window.sessionStorage.clear();
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 1200);
+  espaco = 1200;
+  window.innerWidth = 1440;
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => espaco);
 });
 afterEach(() => {
   cleanup();
@@ -169,8 +176,7 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     abrirLista(comoDono);
     fireEvent.click(linha('d:2'));
     expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '24' }, expect.anything());
-    expect(document.querySelector('[data-contract="unica-historico"]')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    // A lista continua ao lado: só o botão fecha.
     expect(linha('d:2').querySelector('[data-estado="esperando"]')).toBeTruthy();
     expect(linha('d:1').querySelector('[data-estado="nova"]')).toBeTruthy();
   });
@@ -233,7 +239,8 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     expect(linhas()).toEqual(['c:1', 'c:2']);
     filtrar(/^Arquivadas/);
     expect(linhas()).toEqual(['c:3']);
-    fireEvent.click(document.querySelector('[data-linha="c:3"]')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    expect(linhas()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
     expect(linhas()).toEqual(['c:3']);
   });
@@ -251,6 +258,7 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     expect(screen.getByTestId('pedido').textContent).toBe('Confira para mim e traga os dados: notas de dezembro');
     expect(router.post).not.toHaveBeenCalled();
     cleanup();
+    window.localStorage.clear();
 
     abrirLista({ ehDono: false });
     fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
@@ -264,5 +272,163 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     abrirLista({ ehDono: false });
     expect(linha('c:2').querySelector('[data-titulo]')!.hasAttribute('data-corta')).toBe(true);
     expect(linha('c:1').querySelector('[data-titulo]')!.hasAttribute('data-corta')).toBe(false);
+  });
+
+  const caixa = () => document.querySelector('[data-contract="unica-historico"]') as HTMLElement | null;
+  const divisor = () => screen.queryByRole('separator', { name: 'Largura da lista' });
+
+  it('UC-JUNICA-93: a largura vai de 200 a 480 px e não aperta a conversa nem o painel', () => {
+    expect([100, 248, 900].map((px) => larguraQueCabe(px, 1400, false))).toEqual([200, 248, 480]);
+    expect(larguraQueCabe(480, 800, false)).toBe(380);
+    expect(larguraQueCabe(480, 1000, true)).toBe(340);
+    expect(larguraQueCabe(480, 600, false)).toBe(200);
+  });
+
+  it('UC-JUNICA-93: a lista abre ao lado com 248 px; setas, Home, End e duplo clique mudam, e fica guardado', () => {
+    abrirLista({ ehDono: false });
+    expect(caixa()!.style.width).toBe('248px');
+    const tecla = (key: string) => {
+      fireEvent.keyDown(divisor()!, { key });
+      return caixa()!.style.width;
+    };
+    expect(['ArrowRight', 'ArrowLeft', 'End', 'Home'].map(tecla)).toEqual(['264px', '248px', '480px', '200px']);
+    expect(divisor()!.getAttribute('aria-valuenow')).toBe('200');
+    fireEvent.doubleClick(divisor()!);
+    expect(caixa()!.style.width).toBe('248px');
+    tecla('End');
+    cleanup();
+    // Reabre como a pessoa deixou: aberta e na mesma largura, sem tirar o foco de onde ele está.
+    render(<TelaUnica {...(base as never)} ehDono={false} />);
+    expect(caixa()!.style.width).toBe('480px');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('UC-JUNICA-93: arrastar segue o ponteiro só enquanto puxa', () => {
+    abrirLista({ ehDono: false });
+    fireEvent.pointerMove(divisor()!, { clientX: 400 });
+    expect(caixa()!.style.width).toBe('248px');
+    fireEvent.pointerDown(divisor()!, { button: 0, pointerId: 1 });
+    fireEvent(divisor()!, new MouseEvent('pointermove', { bubbles: true, clientX: 320 }));
+    expect(caixa()!.style.width).toBe('320px');
+    fireEvent.lostPointerCapture(divisor()!);
+    fireEvent(divisor()!, new MouseEvent('pointermove', { bubbles: true, clientX: 420 }));
+    expect(caixa()!.style.width).toBe('320px');
+  });
+
+  it('UC-JUNICA-93: com o painel, a lista passa por cima só quando não cabem os três', () => {
+    espaco = 900;
+    abrirLista(comoDono);
+    expect(caixa()!.dataset.porCima).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    expect(caixa()!.dataset.porCima).toBe('true');
+    expect(divisor()).toBeNull();
+    cleanup();
+    window.localStorage.clear();
+    espaco = 1200;
+    abrirLista(comoDono);
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    expect(caixa()!.dataset.porCima).toBeUndefined();
+    expect(divisor()).toBeTruthy();
+  });
+
+  it('UC-JUNICA-93: no celular a lista cobre a conversa, nasce fechada, e escolher uma linha mostra a conversa', () => {
+    window.localStorage.setItem('oimpresso.jana.lista.aberta', '1');
+    espaco = 375;
+    window.innerWidth = 375;
+    render(<TelaUnica {...(base as never)} ehDono={false} />);
+    expect(caixa()).toBeNull();
+    fireEvent.keyDown(document.body, { code: 'KeyC', altKey: true, shiftKey: true });
+    expect(caixa()!.dataset.porCima).toBe('true');
+    fireEvent.click(linha('c:2'));
+    expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '2' }, expect.anything());
+    expect(caixa()).toBeNull();
+    // Fechar no celular não muda o que ficou guardado para a tela larga.
+    expect(window.localStorage.getItem('oimpresso.jana.lista.aberta')).toBe('1');
+  });
+
+  describe('UC-JUNICA-94: chamados e quem responde por uma área', () => {
+    const chamado = (id: number, p: object = {}) =>
+      ({
+        id, texto: 'O total saiu errado', tipo: 'problema', tela: null, quando: em(20), respondido_em: em(30), situacao: 'fim', fim: 'Resolvido', bom: true,
+        resposta: 'Já soma o acabamento.', nova: true, pode_voltar: true, conversa: [], fotos: [], ...p,
+      }) as never;
+    const caminhos: Array<[string, unknown]> = [];
+    const servidor = (respostas: Record<string, unknown>) => {
+      caminhos.length = 0;
+      vi.stubGlobal('fetch', vi.fn(async (url: string, o?: RequestInit) => {
+        caminhos.push([url, o?.body ? JSON.parse(String(o.body)) : null]);
+        return { ok: true, status: 200, json: async () => respostas[url] ?? { ok: true } };
+      }));
+    };
+    const estado = (l: Element) => l.querySelector('[data-estado]')?.getAttribute('data-estado');
+
+    const chegar = (chave: string) => vi.waitFor(() => { expect(linha(chave)).toBeTruthy(); return linha(chave); });
+
+    it('UC-JUNICA-94: o chamado entra quando a equipe fala, na hora em que falou, e não antes', () => {
+      const linhas = linhasDaLista(fontes({
+        chamados: [
+          chamado(83),
+          chamado(84, { nova: false, respondido_em: em(28) }),
+          chamado(85, { situacao: 'pergunta', resposta: null, respondido_em: em(29) }),
+          chamado(86, { situacao: 'recebido', resposta: null, nova: false }),
+          chamado(87, { situacao: 'resolvendo', resposta: null, nova: false }),
+        ],
+      }));
+      expect(linhas.map((l) => [l.chave, l.titulo, l.estado])).toEqual([
+        ['ch:83', 'Seu chamado 83 foi respondido', 'nova'],
+        ['ch:85', 'A equipe tem uma pergunta sobre o chamado 85', 'esperando'],
+        ['ch:84', 'Seu chamado 84 foi respondido', 'concluida'],
+      ]);
+      expect(linhas.every((l) => l.modulo.nome === 'Chamados')).toBe(true);
+    });
+
+    it('UC-JUNICA-94: tocar no chamado mostra a resposta na conversa e marca só ele como lido', async () => {
+      casca.shell = { voz_do_cliente: true, voz_novidades: 1 };
+      servidor({ '/voz-do-cliente/meus': { get chamados() { return [chamado(83, { nova: !caminhos.some(([u]) => u === '/voz-do-cliente/meus/lidos') })]; } } });
+      abrirLista({ ehDono: false });
+      fireEvent.click(await chegar('ch:83'));
+      expect(document.querySelector('[data-contract="jana-chamado-na-conversa"]')?.textContent).toContain('Já soma o acabamento.');
+      await vi.waitFor(() => expect(estado(linha('ch:83'))).toBe('concluida'));
+      expect(caminhos).toContainEqual(['/voz-do-cliente/meus/lidos', { id: 83 }]);
+      // Quem não é o dono da plataforma nem pergunta o que espera decisão.
+      expect(caminhos.map(([u]) => u)).not.toContain('/voz-do-cliente/decisoes');
+    });
+
+    it('UC-JUNICA-94: abrir a pergunta da equipe não a dá por lida, e Responder abre a janela', async () => {
+      casca.shell = { voz_do_cliente: true, voz_novidades: 1 };
+      servidor({ '/voz-do-cliente/meus': { chamados: [chamado(85, { situacao: 'pergunta', resposta: null, conversa: [{ equipe: true, texto: 'Em qual pedido?' }] })] } });
+      const abriu = vi.fn();
+      window.addEventListener('oi:relatar', abriu);
+      abrirLista({ ehDono: false });
+      fireEvent.click(await chegar('ch:85'));
+      fireEvent.click(screen.getByRole('button', { name: 'Responder' }));
+      window.removeEventListener('oi:relatar', abriu);
+      expect(abriu).toHaveBeenCalledTimes(1);
+      expect(estado(linha('ch:85'))).toBe('esperando');
+      expect(caminhos.map(([u]) => u)).not.toContain('/voz-do-cliente/meus/lidos');
+    });
+
+    it('UC-JUNICA-94: o dono da plataforma vê o que espera a decisão dele, e tocar abre o canal Chamados', async () => {
+      servidor({ '/voz-do-cliente/decisoes': { decisoes: [
+        { id: 90, etapa: 'entrega', titulo: 'Boleto no extrato', chegou_em: em(30) },
+        { id: 91, etapa: 'comecar', titulo: 'Busca por CNPJ', chegou_em: em(29) },
+      ] } });
+      abrirLista({ ...comoDono, assuntosLigados: true, assuntos: [{ id: 7, nome: 'Chamados', meu: false, conversa_id: 70 }] });
+      expect(estado(await chegar('cd:90:entrega'))).toBe('pronta');
+      expect(estado(linha('cd:91:comecar'))).toBe('nova');
+      fireEvent.click(linha('cd:91:comecar'));
+      expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '70' }, expect.anything());
+      expect(estado(linha('cd:91:comecar'))).toBe('esperando');
+    });
+
+    it('UC-JUNICA-94: quem responde por uma área vê o que ela adiou e aprovou, e tocar mostra na conversa', () => {
+      abrirLista({
+        ehDono: false,
+        responsavel: { areas: ['Financeiro'], propostas: [cartao(1)], decididas: [cartao(2, { status: 'parqueada' }), cartao(3, { status: 'aprovada' })], motivosRecusa: [], envioLigado: true, emPausa: false },
+      });
+      expect(['d:1', 'd:2', 'd:3'].map((c) => estado(linha(c)))).toEqual(['nova', 'adiada', 'concluida']);
+      fireEvent.click(linha('d:2'));
+      expect(document.querySelector('[data-contract="jana-decisao-passada"]')?.textContent).toContain('Você deixou para depois.');
+    });
   });
 });

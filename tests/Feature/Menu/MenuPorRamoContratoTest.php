@@ -312,14 +312,14 @@ it('UC-SHELL-20 · quem pode criar e não pode ver a lista segue com o botão de
         ->and($os['grupos'][0]['lugares'][0]['nome'])->toBe('Nova OS');
 });
 
-it('UC-SHELL-38 · na faixa da Jana não há configuração nem decisão, e a busca ainda acha essas telas', function () {
+it('UC-SHELL-38 · a Jana fica só com a Conversa, sem faixa, e a busca ainda acha as outras telas', function () {
     $pessoa = ramoEntrar($this);
     $lugares = collect(ramoShell()['menu_novo']['topo'])->keyBy('chave');
     $telas = collect($lugares['jana']['telas']);
     $aba = $telas->reject(fn (array $t) => $t['fora'] ?? false)->pluck('nome')->all();
 
-    expect(array_values($aba))->toBe(['Conversa', 'Painel', 'Alertas', 'Ações'])
-        ->and($telas->where('fora', true)->pluck('nome')->all())->toContain('Memória', 'Metas', 'Jana Pro')
+    expect(array_values($aba))->toBe(['Conversa'])
+        ->and($telas->where('fora', true)->pluck('nome')->all())->toContain('Painel', 'Alertas', 'Ações', 'Memória', 'Metas', 'Jana Pro')
         ->and($telas->pluck('href')->all())->not->toContain('/forja/aprovacoes');
 });
 

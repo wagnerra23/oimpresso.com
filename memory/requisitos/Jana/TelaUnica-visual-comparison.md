@@ -109,6 +109,23 @@ Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3).
 
 Sobra pequena, não corrigida: o `summary` mede 104 px no protótipo e 117 px na produção.
 
+**Lista de assuntos, medida em 2026-12-30** (sonda do `design-diff.mjs`, 1280 × 800, escuro, lista aberta, 20 papéis presentes nos dois lados, duas leituras com 1,2 s de intervalo). De um lado o protótipo servido do git (`origin/claude/jana-financas-sem-perguntas`, `c112d34521`) com o CSS do Design System; do outro a `TelaUnica` do PR com o CSS do app, montada **fora do menu do ERP** e com dados fictícios. Não é medida de produção: falta conferir depois do deploy.
+
+| Elemento | Protótipo | Tela | Resultado |
+|---|---|---|---|
+| Lista | 248 × 754, padding 8, borda direita de 1 px, fundo `--surface` | igual | igual |
+| Busca | 189 × 34, raio 8 | era 193 e raio 12 | corrigido, igual |
+| Botões do filtro e do + | 28 e 34 px, raio 8 | raio 6 | corrigido, igual |
+| Dia | padding 10 × 8 × 3, 12,5 px, 500 | igual | igual |
+| Linha | 32 px de altura, padding 4 × 8, raio 8 | raio 12 | corrigido, igual |
+| Título | `--fs-4`, 600 na nova, apagado na adiada e na concluída | igual | igual |
+| Marca de estado | centro a 25 px da borda; ícone de 17 px, bolinha de 8,4 px pintados | 15 e 9,2 px, em outra posição com a rolagem | corrigido: 17 e 8,2 px, mesma posição |
+| Traço dos ícones | 1,8 | 2 | corrigido, igual |
+| Cores dos estados e da importância | `--warn`, `--pos`, `--neg` e os matizes 195, 250 e 340 | variantes mais apagadas | corrigido, igual (também na legenda do filtro) |
+| Divisa | 7 px, da altura da lista | igual | igual |
+
+Fica diferente, de propósito ou fora desta tela: a tinta do texto (0,965 · 240 no protótipo, 0,94 · 90 na tela) é a família de token já registrada acima, decisão do Design System; fonte e padding dos dois botões da busca não aparecem, porque eles só têm ícone. A lista cede largura antes de a conversa ficar com menos de 420 px, como no protótipo; com o painel aberto a tela reserva 660 px, e o protótipo só 420.
+
 ## Para fechar este inventário
 
 Cada linha vira `igual` / `diferente` só com a sonda nos dois renders (skill `comparar-design-prod`). Até lá, "igualado" não pode ser afirmado.

@@ -101,7 +101,7 @@ function Cartao({ d, decidir }: { d: Decisao; decidir: (acao: string, texto: str
   );
 }
 
-export default function ChamadosNaConversa({ onQuantas }: { onQuantas: (n: number) => void }) {
+export default function ChamadosNaConversa({ onQuantas, escolhido = null }: { onQuantas: (n: number) => void; /** O chamado tocado na lista de assuntos: vem primeiro. */ escolhido?: number | null }) {
   const [lista, setLista] = useState<Decisao[] | null>(null);
   const [feitas, setFeitas] = useState<string[]>([]);
   const [erro, setErro] = useState(false);
@@ -135,7 +135,7 @@ export default function ChamadosNaConversa({ onQuantas }: { onQuantas: (n: numbe
       ) : lista.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum chamado espera a sua decisão.</p>
       ) : (
-        lista.map((d) => <Cartao key={`${d.id}-${d.etapa}`} d={d} decidir={decidir(d)} />)
+        [...lista].sort((a, b) => Number(b.id === escolhido) - Number(a.id === escolhido)).map((d) => <Cartao key={`${d.id}-${d.etapa}`} d={d} decidir={decidir(d)} />)
       )}
     </Stack>
   );

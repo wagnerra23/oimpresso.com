@@ -4,6 +4,7 @@
 // Ordem: só por chegada, o último em cima ([W] 2026-12-30: "é por ordem de chegada os assuntos tudo
 // igual"). Urgente não sobe, concluída não desce, e decidir, adiar ou abrir não muda o lugar de ninguém.
 
+import type { MeuChamado } from '@/Lib/chamados';
 import type { ConversaResumo } from '@/Components/cockpit/shared';
 import type { AssuntoDaJana } from './AssuntosNaLista';
 import { tituloDoAviso } from './tituloDoAviso';
@@ -19,6 +20,10 @@ export type Alvo =
   | { tipo: 'decisao'; id: number; conversa: number | null }
   | { tipo: 'conversa'; id: string }
   | { tipo: 'trabalho'; trabalho: TrabalhoDoGerente }
+  /** Um chamado que a própria pessoa abriu. */
+  | { tipo: 'chamado'; id: number }
+  /** Um chamado que espera o dono da plataforma, no canal Chamados. */
+  | { tipo: 'canal'; id: number }
   | { tipo: 'tarefas' };
 
 export type Linha = {
@@ -39,6 +44,14 @@ const CONVERSA: Modulo = { chave: 'conversa', nome: 'Conversa' };
 const DA_JANA: Modulo = { chave: 'jana', nome: 'Tarefa da Jana' };
 const AVISO: Modulo = { chave: 'aviso', nome: 'Aviso' };
 const RECADO: Modulo = { chave: 'recado', nome: 'Recado' };
+const CHAMADOS: Modulo = { chave: 'assunto-Chamados', nome: 'Chamados' };
+
+/** O que o dono da plataforma decide no canal Chamados (só o que a lista usa). */
+export type ChamadoADecidir = { id: number; etapa: 'comecar' | 'entrega'; titulo: string; chegou_em?: string | null };
+
+/** O título diz o que a equipe fez; o texto do relato fica dentro. */
+export const tituloDoChamado = (c: MeuChamado) =>
+  c.situacao === 'pergunta' ? `A equipe tem uma pergunta sobre o chamado ${c.id}` : c.situacao === 'fim' ? `Seu chamado ${c.id} foi respondido` : `O prazo do chamado ${c.id} mudou`;
 
 const ms = (iso?: string | null) => {
   const v = iso ? Date.parse(iso.length === 10 ? `${iso}T00:00:00` : iso) : NaN;
@@ -69,6 +82,9 @@ export type Fontes = {
   pegadas?: ReadonlySet<number>;
   /** Os cartões de quem responde por uma área (UC-JUNICA-85). */
   doResponsavel?: Cartao[];
+  /** Os chamados que a pessoa abriu e os que esperam o dono da plataforma (UC-JUNICA-94). */
+  chamados?: MeuChamado[];
+  chamadosADecidir?: ChamadoADecidir[];
   assuntos: AssuntoDaJana[];
   recentes: ConversaResumo[];
   /** O que a pessoa já abriu nesta lista, guardado no navegador. */
@@ -76,7 +92,7 @@ export type Fontes = {
   vistas: string[];
 };
 
-export function linhasDaLista({ dono, pegadas, doResponsavel = [], assuntos, recentes, abertas, vistas }: Fontes): Linha[] {
+export function linhasDaLista({ dono, pegadas, doResponsavel = [], chamados = [], chamadosADecidir = [], assuntos, recentes, abertas, vistas }: Fontes): Linha[] {
   const linhas: Linha[] = [];
 
   const minhas = (dono?.propostas ?? []).filter((c) => !comAEquipe(c) || pegadas?.has(c.id));
@@ -91,8 +107,8 @@ export function linhasDaLista({ dono, pegadas, doResponsavel = [], assuntos, rec
       estado,
       importancia: encerrada ? null : c.aviso === 'imediato' ? 'urgente' : c.aviso === 'resumo' ? 'hoje' : null,
       chegou: ms(c.chegou_em ?? c.ciclo_data),
-      // A decidida e a adiada moram em Tarefas, onde dá para trazer de volta; o resto, na conversa.
-      alvo: encerrada ? { tipo: 'tarefas' } : { tipo: 'decisao', id: c.id, conversa: a?.conversa_id ?? null },
+      // A decidida e a adiada do dono moram em Tarefas, onde dá para trazer de volta; o resto, na conversa.
+      alvo: encerrada && dono ? { tipo: 'tarefas' } : { tipo: 'decisao', id: c.id, conversa: a?.conversa_id ?? null },
     });
   }
 
@@ -100,6 +116,17 @@ export function linhasDaLista({ dono, pegadas, doResponsavel = [], assuntos, rec
     // A que só espera cartões já aparece pelos cartões: não conta duas vezes.
     if (t.estado === 'precisa_de_voce' && !t.pode_marcar_feito && !t.trabalho_longo?.relatorio) continue;
     linhas.push({ chave: `t:${t.id}`, modulo: DA_JANA, titulo: t.titulo, estado: estadoDoTrabalho(t, vistas), importancia: null, chegou: ms(t.criado_em), alvo: { tipo: 'trabalho', trabalho: t } });
+  }
+
+  for (const c of chamados) {
+    // Recebido e em andamento não são resposta: só entram quando a equipe fala.
+    if (c.situacao !== 'pergunta' && !c.nova && !(c.situacao === 'fim' && c.resposta)) continue;
+    linhas.push({ chave: `ch:${c.id}`, modulo: CHAMADOS, titulo: tituloDoChamado(c), estado: c.situacao === 'pergunta' ? 'esperando' : c.nova ? 'nova' : 'concluida', importancia: null, chegou: ms(c.respondido_em ?? c.quando), alvo: { tipo: 'chamado', id: c.id } });
+  }
+
+  for (const c of chamadosADecidir) {
+    const chave = `cd:${c.id}:${c.etapa}`;
+    linhas.push({ chave, modulo: CHAMADOS, titulo: c.titulo, estado: c.etapa === 'entrega' ? 'pronta' : abertas.has(chave) ? 'esperando' : 'nova', importancia: null, chegou: ms(c.chegou_em), alvo: { tipo: 'canal', id: c.id } });
   }
 
   for (const a of dono?.avisos ?? []) {

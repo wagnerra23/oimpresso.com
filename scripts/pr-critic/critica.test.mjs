@@ -11,6 +11,7 @@
 import assert from 'node:assert/strict';
 import {
   agregarVotos,
+  comRetry,
   filtrarPorCitacao,
   idAchado,
   MARCADOR_DADOS,
@@ -270,5 +271,29 @@ t('CONTROLE NEGATIVO: sem nenhuma chave de provider, o skip deliberado segue ver
   assert.equal(r.status, 0, 'sem chave o passe é pulado com ::notice — exit 0 é o desenho');
   assert.ok(r.resumo.includes('sem chave de provider'), 'o skip tem que ser honesto no summary');
 });
+
+/** Provedor de mentira: devolve as respostas na ordem e conta as chamadas. Sem rede. */
+function provedor(...respostas) {
+  const p = { chamadas: 0 };
+  p.fazer = async () => {
+    const [status, corpo] = respostas[Math.min(p.chamadas++, respostas.length - 1)];
+    return new Response(JSON.stringify(corpo), { status, headers: { 'retry-after': '0.001' } });
+  };
+  return p;
+}
+
+{
+  const semCredito = provedor([429, { error: { code: 'credit_balance_exhausted' } }]);
+  await assert.rejects(comRetry('X', semCredito.fazer), /SEM CRÉDITO/);
+  t('conta sem crédito: diz a causa e não tenta de novo', () => assert.equal(semCredito.chamadas, 1));
+
+  const rajada = provedor([429, { error: { code: 'rate_limit_exceeded' } }], [200, { ok: 1 }]);
+  const r = await comRetry('X', rajada.fazer);
+  t('CONTROLE NEGATIVO: excesso de chamadas passa na segunda tentativa', () => assert.deepEqual([r, rajada.chamadas], [{ ok: 1 }, 2]));
+
+  const teimoso = provedor([429, { error: { code: 'rate_limit_exceeded' } }]);
+  await assert.rejects(comRetry('X', teimoso.fazer), /3 tentativas esgotadas .*rate_limit_exceeded/);
+  t('esgotou as tentativas: o último código aparece no erro', () => assert.equal(teimoso.chamadas, 3));
+}
 
 console.log(`\ncritica.test.mjs: ${passou} teste(s) OK`);

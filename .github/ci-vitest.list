@@ -347,3 +347,5 @@ tests/js/sells-edit-divida-total.test.tsx
 tests/js/sells-edit-serie-travada.test.tsx
 # Comportamento React — Venda V3, campos em que a busca de produto procura (UC-V459)
 tests/js/campos-da-busca.test.tsx
+# Comportamento React — Visão geral, números do Painel da Jana (UC-DASH-24, UC-DASH-25)
+tests/js/visao-geral-analises.test.tsx
