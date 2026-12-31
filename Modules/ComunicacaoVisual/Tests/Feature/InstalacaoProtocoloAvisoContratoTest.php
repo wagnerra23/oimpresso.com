@@ -59,6 +59,7 @@ beforeEach(function () {
         'type' => Channel::TYPE_WHATSAPP_WHATSMEOW, 'status' => 'active', 'channel_health' => 'healthy',
         'handles_outbound_default' => true, 'display_identifier' => '+55 48 3'.random_int(100, 999).'-'.random_int(1000, 9999),
     ])->id;
+    app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->definir($this->biz->id, 'aviso_instalacao', true, null);
 });
 
 afterEach(fn () => Carbon::setTestNow());

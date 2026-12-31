@@ -56,7 +56,7 @@ it('UC-CVMUD-16 recusa sem gravar: função que fala com o cliente, desconhecida
     $empresas = $comPacote ? (string) $this->biz->id : "{$this->biz->id},{$this->outra->id}";
     expect(Artisan::call('comunicacao-visual:funcoes', ['empresas' => $empresas, '--ligar' => $ligar]))->toBe(1)
         ->and(($this->ligadas)($this->biz->id))->toBe([])->and(($this->ligadas)($this->outra->id))->toBe([]);
-})->with([['aviso_pronto,terceiros', true], ['inventada', true], ['terceiros', false]]);
+})->with([['aviso_pronto,terceiros', true], ['aviso_instalacao', true], ['inventada', true], ['terceiros', false]]);
 
 // @covers-us US-COMVIS-087
 it('UC-CVMUD-20 a publicação liga as três funções em quem tem o pacote e nunca escolheu, e respeita quem desligou', function () {
@@ -162,10 +162,10 @@ it('UC-CVMUD-23 cada função está numa lista só, só de tela ou das que agem 
         return $chaves[1];
     };
     expect([...$telas, ...array_keys($sozinhas)])->toEqualCanonicalizing(array_keys(RecursosDaGrafica::CATALOGO))
-        ->and(array_values(array_intersect($telas, [...RecursosDaGrafica::SO_ADMINISTRADOR, 'aviso_pronto'])))->toBe([]) // a venda da OS e a mensagem ao cliente são das que agem sozinhas
+        ->and(array_values(array_intersect($telas, [...RecursosDaGrafica::SO_ADMINISTRADOR, 'aviso_pronto', 'aviso_instalacao'])))->toBe([]) // a venda da OS e a mensagem ao cliente são das que agem sozinhas
         ->and(array_keys(array_filter($sozinhas, fn (string $motivo) => mb_strlen($motivo) < 30)))->toBe([]) // cada uma diz o que muda
         ->and($publicada('2026_12_30_100000_ligar_as_funcoes_so_de_tela.php'))->toEqualCanonicalizing($telas)
-        ->and($publicada('2026_12_30_110000_ligar_as_funcoes_que_agem_sozinhas.php'))->toEqualCanonicalizing(array_keys($sozinhas));
+        ->and([...$publicada('2026_12_30_110000_ligar_as_funcoes_que_agem_sozinhas.php'), ...$publicada('2026_12_31_100000_ligar_o_aviso_da_instalacao.php')])->toEqualCanonicalizing(array_keys($sozinhas));
 });
 
 // @covers-us US-COMVIS-089
@@ -201,4 +201,18 @@ it('UC-CVMUD-27 a publicação liga as funções que agem sozinhas em quem tem o
     expect(($this->ligadas)($this->biz->id))->toEqualCanonicalizing(['terceiros', 'pendencias', 'liberar_producao'])
         ->and(DB::table('comvis_recursos')->where('business_id', $this->biz->id)->whereIn('recurso', ['aviso_pronto', 'limite_cliente'])->where('ligado', false)->count())->toBe(2)
         ->and(DB::table('comvis_recursos')->where('business_id', $this->biz->id)->count())->toBe(5); // as outras voltam a nunca escolhidas
+});
+
+// @covers-us US-COMVIS-090
+it('UC-CVMUD-29 o aviso da instalação nasce ligado em quem tem o pacote, e desligado em quem já não manda o aviso de pronto', function () {
+    DB::table('comvis_recursos')->whereIn('business_id', [$this->biz->id, $this->outra->id])->delete();
+    app(RecursosDaGrafica::class)->definir($this->outra->id, 'aviso_pronto', false, null);
+    $migration = require base_path('Modules/ComunicacaoVisual/Database/Migrations/2026_12_31_100000_ligar_o_aviso_da_instalacao.php');
+    $this->comPacote = [$this->biz->id];
+    $migration->up();
+    $migration->up();
+    $gravado = fn (int $biz) => DB::table('comvis_recursos')->where('business_id', $biz)->where('recurso', 'aviso_instalacao')->pluck('ligado')->map(fn ($l) => (bool) $l)->all();
+    expect($gravado($this->biz->id))->toBe([true])->and($gravado($this->outra->id))->toBe([false]);
+    app(RecursosDaGrafica::class)->ligarPorPadrao($this->outra->id); // abrir o módulo não religa
+    expect($gravado($this->outra->id))->toBe([false]);
 });
