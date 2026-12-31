@@ -4,6 +4,7 @@
 // Só o gatilho, com o número de novidades. A janela é uma só para a tela toda: ./RelatarChamado.tsx.
 import { usePage } from '@inertiajs/react';
 import { Megaphone } from 'lucide-react';
+import { Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { abrirRelatar, useNovidades } from '@/Lib/chamados';
@@ -49,9 +50,11 @@ export default function ReclamarOuSugerir({ variante = 'sidebar' }: { variante?:
     );
   }
   return (
-    <button {...comum} className="relative grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-text-hi)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] max-md:size-11">
-      <Megaphone size={16} aria-hidden="true" />
-      {n > 0 && <Badge className="absolute -right-1 -top-1 max-md:right-1 max-md:top-1 h-3.5 min-w-3.5 px-1 text-[10px] leading-none tabular-nums" aria-hidden="true">{n}</Badge>}
-    </button>
+    <Inline asChild justify="center" className="relative size-7 shrink-0 cursor-pointer rounded-md text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-text-hi)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] max-md:size-11">
+      <button {...comum}>
+        <Megaphone size={16} aria-hidden="true" />
+        {n > 0 && <Badge className="absolute -right-1 -top-1 max-md:right-1 max-md:top-1 h-3.5 min-w-3.5 px-1 text-[10px] leading-none tabular-nums" aria-hidden="true">{n}</Badge>}
+      </button>
+    </Inline>
   );
 }
