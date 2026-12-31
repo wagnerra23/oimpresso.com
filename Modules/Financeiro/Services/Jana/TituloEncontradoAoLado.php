@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Financeiro\Services\Jana;
 
 use App\Contracts\Jana\EncontraAoLado;
+use App\User;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 
 /**
  * Acha o título a receber ou a pagar pelo que a pessoa pediu na conversa da Jana (UC-JUNICA-31): o
@@ -36,8 +38,7 @@ final class TituloEncontradoAoLado implements EncontraAoLado
             return [];
         }
         // `business_id` explícito: o escopo do model não vale para superadmin.
-        $base = fn () => Titulo::query()
-            ->where('business_id', $businessId)
+        $base = fn () => app(ContasDaLoja::class)->limitar(Titulo::query()->where('business_id', $businessId), $businessId, $usuario instanceof User ? $usuario : null) // US-FIN-102
             ->whereIn('tipo', $tipos)
             ->orderByRaw("CASE WHEN status IN ('aberto', 'parcial') THEN 0 ELSE 1 END")
             ->orderByDesc('id')

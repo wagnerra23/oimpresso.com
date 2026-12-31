@@ -38,7 +38,7 @@ A nota do fornecedor vira compra sem ninguém digitar item por item, e sem entra
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Trocar CFOP, CST ou NCM do produto: é conversa com o contador.
-- ❌ Pôr IPI, ST e frete no custo da peça: entram no total da compra, não no custo.
+- ❌ Pôr frete, seguro e outras despesas no custo da peça: entram no total da compra. O IPI e o ST entram no custo desde 2026-12-28 (UC-VLOJ-813), como na tela Nova compra.
 - ❌ Manifestar a nota na SEFAZ.
 
 ## UX Targets

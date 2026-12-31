@@ -15,6 +15,11 @@ final class PausarLembretes extends Rotina
         return 'pausar_lembretes';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_receber.baixar', 'financeiro.contas_receber.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [['nome' => 'clientes', 'rotulo' => 'Clientes', 'tipo' => 'varios', 'obrigatorio' => true, 'opcoes' => $this->opcoesDeContatos($biz, ['customer', 'both'])],

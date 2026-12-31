@@ -29,11 +29,15 @@ use Throwable;
  */
 class ProximaPerguntaService
 {
+    /** Quem vai ler o bloco; null = o sistema. */
+    private ?int $userId = null;
+
     /**
      * Gera o bloco markdown das perguntas proativas, ou null (desligado / vazio / erro).
      */
-    public function gerarBloco(int $businessId, ?string $businessName = null): ?string
+    public function gerarBloco(int $businessId, ?string $businessName = null, ?int $userId = null): ?string
     {
+        $this->userId = $userId;
         if (! (bool) config('copiloto.advisor_questions.enabled', false)) {
             return null;
         }
@@ -70,10 +74,13 @@ class ProximaPerguntaService
 
         $maxPorPersona = (int) config('copiloto.advisor_questions.max_por_persona', 2);
 
+        // L1 auditoria Jana (P5.4): o resumo leva nomes-chave do negócio ao provedor externo.
+        $redactor = app(\App\Support\Privacy\PiiRedactor::class);
+
         $agent = new ProximaPerguntaAgent(
-            snapshotResumo: $resumo,
+            snapshotResumo: $redactor->redactArray($resumo),
             personas: $personas,
-            businessName: $businessName,
+            businessName: $businessName !== null ? $redactor->redact($businessName) : null,
             maxPorPersona: $maxPorPersona,
         );
 
@@ -134,7 +141,7 @@ class ProximaPerguntaService
      */
     protected function snapshot(int $businessId): array
     {
-        return (new BriefDiarioService($businessId))->snapshot();
+        return (new BriefDiarioService($businessId, $this->userId))->snapshot();
     }
 
     /**

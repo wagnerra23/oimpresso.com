@@ -61,6 +61,18 @@ it('UC-FPK-07 · liga a venda finalizada do paciente ao pacote e não grava tít
         ->and(array_column(F::props($this, $this->u98, "/fisio/pacientes/{$this->pac->id}/pacote", 'Fisio/Pacientes/Pacote', 'vendas'), 'id'))->not->toContain($venda);
 });
 
+it('UC-FPK-07 · a cobrança do pacote sai com o número da venda, e não com o do título', function () {
+    F::como($this, $this->u98);
+    $pacote = $this->saldo->abrir($this->pac, '10 sessões', 10, null, null, $this->u98->id);
+    $venda = fpvVenda($this->b98, $this->pac->contact_id, $this->u98->id);
+    DB::table('transactions')->where('id', $venda)->update(['invoice_no' => 'FPK-0003']);
+    $this->post("/fisio/pacotes/{$pacote->id}/venda", ['transaction_id' => $venda])->assertSessionHasNoErrors();
+    DB::table('fin_titulos')->insert(['business_id' => $this->b98, 'numero' => 'FPK-R3', 'tipo' => 'receber', 'status' => 'aberto', 'valor_total' => 500, 'valor_aberto' => 500,
+        'emissao' => '2031-03-01', 'vencimento' => '2031-03-10', 'competencia_mes' => '2031-03', 'origem' => 'venda', 'origem_id' => $venda, 'created_by' => $this->u98->id]);
+
+    expect(array_column(F::props($this, $this->u98, "/fisio/pacientes/{$this->pac->id}/pacote", 'Fisio/Pacientes/Pacote', 'cobranca'), 'numero'))->toBe(['Venda FPK-0003']);
+});
+
 it('UC-FPK-08 · recusa venda de outro paciente, de outra empresa, não finalizada ou já ligada', function () {
     F::como($this, $this->u98);
     $pacote = $this->saldo->abrir($this->pac, 'P', 4, null, null, $this->u98->id);
@@ -103,3 +115,27 @@ it('UC-FPK-09 · venda cancelada: sobra sai do saldo por estorno, pacote encerra
     app(VendaDoPacoteObserver::class)->deleted(Transaction::query()->findOrFail($venda));
     expect(PacoteLancamento::where('package_id', $p->id)->where('ref', 'venda_cancelada:'.$venda)->count())->toBe(1);
 });
+
+it('US-FIN-102 · conserto do filtro por loja', function (string $tipo) {
+    $da = Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes([F::PERM_ACESSO, F::PERM_EDITAR], $this->seededTenant()), $tipo);
+    $this->u98->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('access_all_locations', 'web'));
+    F::como($this, $this->u98);
+    $pacote = $this->saldo->abrir($this->pac, '10 sessões', 10, null, null, $this->u98->id);
+    $venda = fpvVenda($this->b98, $this->pac->contact_id, $this->u98->id);
+    $this->post("/fisio/pacotes/{$pacote->id}/venda", ['transaction_id' => $venda])->assertSessionHasNoErrors();
+    $titulo = (int) DB::table('fin_titulos')->insertGetId(['business_id' => $this->b98, 'numero' => 'FPK-PL', 'tipo' => 'receber', 'status' => 'aberto', 'valor_total' => 500, 'valor_aberto' => 500, 'moeda' => 'BRL',
+        'emissao' => '2031-03-01', 'vencimento' => '2031-03-10', 'competencia_mes' => '2031-03', 'origem' => 'venda', 'origem_id' => $venda, 'created_by' => $this->u98->id]);
+    $ve = fn ($quem) => array_column(F::props($this, $quem, "/fisio/pacientes/{$this->pac->id}/pacote", 'Fisio/Pacientes/Pacote', 'cobranca'), 'id');
+    expect($ve($this->u98))->toBe([$titulo])->and($ve($da))->toBe([]);
+    // Quem recebe na recepção recebe a venda do pacote pela tela dela, mesmo marcada por outra pessoa na mesma loja.
+    $da->givePermissionTo(collect(['sell.payments', 'direct_sell.view'])->map(fn ($p) => Spatie\Permission\Models\Permission::findOrCreate($p, 'web')));
+    $da = App\User::findOrFail($da->id);
+    DB::table('transactions')->where('id', $venda)->update(['payment_status' => 'due'] + ($tipo === 'loja' ? ['location_id' => $da->permitted_locations($this->b98)[0]] : []));
+    session()->flush();
+    $this->actingAs($da)->post('/payments', ['transaction_id' => $venda, 'amount' => '200,00', 'method' => 'cash', 'paid_on' => now()->format('d/m/Y H:i')])->assertSessionHasNoErrors();
+    expect((float) DB::table('transaction_payments')->where('transaction_id', $venda)->sum('amount'))->toBe(200.0);
+    DB::table('transactions')->where('id', $venda)->update(['location_id' => null]);
+    DB::table('fin_titulos')->where('id', $titulo)->update(['created_by' => $da->id]);
+    $tipo === 'loja' && DB::table('transactions')->where('id', $venda)->update(['location_id' => $da->permitted_locations($this->b98)[0]]);
+    expect($ve($da))->toBe([$titulo]);
+})->with(Tests\Support\PessoaLimitada::TIPOS);

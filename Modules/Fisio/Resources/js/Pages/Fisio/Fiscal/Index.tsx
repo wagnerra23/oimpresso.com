@@ -26,7 +26,7 @@ import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 interface Nota { id: number; numero: string | null; status: string; tomador: string; erro: string | null }
 interface Recibo { payment_id: number | null; baixa_id: number | null; patient_id: number; pagador: string; valor: string; cpf_ok: boolean; cpf_fim: string | null; status: string; numero: string | null }
 interface Lote { tem_cpf: boolean; cpf_fim: string | null; ocupacao: string; registro: string | null }
-interface Props { dia: string; pode_editar: boolean; notas?: Nota[]; recibos?: Recibo[]; nfse_fisioterapia?: { estado: 'sem_nfse' | 'pendente' | 'pronta' }; lote?: Lote }
+interface Props { dia: string; pode_editar: boolean; so_parte?: boolean; notas?: Nota[]; recibos?: Recibo[]; nfse_fisioterapia?: { estado: 'sem_nfse' | 'pendente' | 'pronta' }; lote?: Lote }
 
 const isoLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const somarDias = (dia: string, n: number) => { const d = new Date(`${dia}T12:00:00`); d.setDate(d.getDate() + n); return isoLocal(d); };
@@ -127,7 +127,7 @@ function LoteDoDia({ dia, lote }: { dia: string; lote: Lote }) {
   );
 }
 
-export default function FiscalDoDia({ dia, pode_editar, notas, recibos, nfse_fisioterapia, lote }: Props) {
+export default function FiscalDoDia({ dia, pode_editar, so_parte, notas, recibos, nfse_fisioterapia, lote }: Props) {
   const estadoNfse = nfse_fisioterapia?.estado ?? 'sem_nfse';
   // A aba lembra a última escolha neste aparelho: quem atende como autônomo não reescolhe todo dia.
   const [aba, setAba] = useState<'pj' | 'pf'>(abaGuardada);
@@ -139,6 +139,7 @@ export default function FiscalDoDia({ dia, pode_editar, notas, recibos, nfse_fis
     <>
       <FisioAreaHeader active="fiscal" title="Documentos fiscais do dia" subtitle="Cada pagamento recebido no Fisio gera o documento certo para quem atende." />
       <div className="mx-auto grid w-full max-w-4xl gap-4 p-4">
+        {so_parte && <p role="note" className="text-sm text-muted-foreground">Esta fila mostra só os recebimentos das contas que você vê. Os outros aparecem para quem vê todas.</p>}
         <SubNav variant="segmented" ariaLabel="Tipo de atendimento" value={aba} onChange={(v) => setAba(v === 'pf' ? 'pf' : 'pj')}
           items={[{ value: 'pj', label: 'Clínica (CNPJ)' }, { value: 'pf', label: 'Autônomo (CPF)' }]} />
         <nav aria-label="Dia dos documentos" className="flex flex-wrap items-center gap-2 text-sm">

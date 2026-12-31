@@ -5,7 +5,7 @@ irmaos: memory/requisitos/Estoque/DOC-RAIZ-ESTOQUE.md (contrato — matriz §3 +
 tecnica: Caso de uso = fluxo de negócio que MOVE saldo + critério de aceite (Dado/Quando/Então) verificável por Pest que QUEBRA quando o saldo não move certo.
 por_que: os movimentos do dia-a-dia (venda, compra, devolução, ajuste, transferência, opening, fabricação) não tinham UM teste sequer afirmando o delta de qty_available. Isto é o contrato de não-regressão do estoque (pedido Wagner 2026-07-02).
 owner: wagner
-last_run: "2026-07-02"
+last_run: "2026-12-30"
 ---
 
 # Casos de Uso & Aceite — Movimentação de Estoque
@@ -441,7 +441,7 @@ last_run: "2026-07-02"
 
 ## UC-EST-60 · Lote vencido não é usado na venda
 - **Fluxo:** configuração da empresa "parar de vender" o vencido.
-- **Aceite:** Dado um lote vencido e um bom · Quando a venda baixa 4 · Então sai do lote bom.
+- **Aceite:** Dado um lote vencido e um bom · Quando a venda baixa 4 · Então sai do lote bom. O mesmo vale para o lote que vence dentro dos dias de "parar de vender antes", venham eles da sessão como número ou como texto.
 - **Contrato:** US-ESTOQUE-009.
 - **Teste:** `tests/Feature/Estoque/RegrasDeSuprimentosTest.php`.
 - **Status: 🧪**
@@ -633,6 +633,66 @@ last_run: "2026-07-02"
 - **Aceite:** Dado uma compra com câmbio 0 ou menor · Quando salvo por qualquer porta · Então é recusada com o motivo e o estoque não muda.
 - **Contrato:** US-ESTOQUE-014.
 - **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-88 · O custo sugerido vem da última entrada que chegou `[V0]`
+- **Fluxo:** Estoque › Transferências e Ajustes, item novo; Compras › devolução sem compra. O servidor usa o mesmo valor quando preenche por quem não vê o custo.
+- **Aceite:** Dado 10 peças recebidas a 269,50 e, depois, uma compra pendente, um pedido, uma requisição ou uma transferência a caminho da mesma peça a 10,00 · Quando coloco a peça na transferência, no ajuste ou na devolução · Então o custo sugerido e o gravado são 269,50. Sem nenhuma entrada recebida, vale o custo do cadastro.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-89 · Compra que não chegou não troca o custo do cadastro `[V0]`
+- **Fluxo:** Compras › Nova, na empresa com "Editar produto direto na compra". O custo do cadastro é o que a ordem de fabricação, a perda e a receita usam.
+- **Aceite:** Dado a peça com custo 269,50 no cadastro · Quando lanço uma compra pendente a 10,00 com novo preço de venda · Então o preço de venda muda na hora e o custo segue 269,50. Quando a compra é recebida, por Situação ou por Editar · Então o custo do cadastro passa a 10,00. Item de bonificação não zera o custo, e com a opção desligada nada muda no cadastro.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoLoteEFilialTest.php`.
+- **Status: 🧪**
+
+## UC-EST-90 · A conferência conta o que foi gravado com preço de compra que não tinha chegado
+- **Fluxo:** `php artisan estoque:custo-antes-de-chegar`. Só lê; sai a empresa e contagens.
+- **Aceite:** Dado uma peça recebida a 269,50 e uma compra pendente a 10,00 · Quando há transferências a 10,00, a 269,50 e a 77,00 digitado · Então conta só a primeira. Compra recebida só depois da transferência também conta; recebida antes, não. Nada é alterado.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/ConferirFiliaisCommandTest.php`.
+- **Status: 🧪**
+
+## UC-EST-91 · Quem não vê preço de compra não o recebe nas compras nem lança às cegas `[V0]`
+- **Fluxo:** Compras › Compras (lista, detalhe e a lista antiga), na empresa com `custo_so_para_quem_ve`.
+- **Aceite:** Dado uma compra de 3 peças a 13,57 · Quando quem não tem a permissão de ver preço de compra abre a lista ou o detalhe · Então vê o fornecedor, a situação e a quantidade, e "—" no lugar do valor; o anexo e a impressão somem. Quem paga ao fornecedor ou tem o relatório de compras vê o total, não o custo do item.
+- **Gravar:** Lançar e editar compra, pedido, devolução ao fornecedor, entrada pelo XML e estoque inicial não abrem nem gravam para essa pessoa, com o motivo. A mercadoria ela recebe pelo botão "Marcar como recebida", e o preço gravado fica como está.
+- **Antes de ligar:** a regra não liga enquanto alguém lançou compra, pedido, devolução ou estoque inicial nos últimos 90 dias sem a permissão, e diz quem é.
+- **Contrato:** US-ESTOQUE-014 · US-ESTOQUE-015.
+- **Teste:** `tests/Feature/Estoque/CustoEscondidoTest.php` · `tests/js/custo-escondido.test.tsx`.
+- **Status: 🧪**
+
+## UC-EST-92 · Editar produto sem ver o custo mantém o custo `[V0]`
+- **Fluxo:** Produtos › Editar e Edição em massa, na empresa com `custo_so_para_quem_ve`.
+- **Aceite:** Dado um produto com custo 13,57 e venda 27,14 · Quando quem não vê o custo abre o Editar · Então não recebe o custo nem a % de lucro, que o revela, e a tela antiga também abre a nova. Quando muda a venda para 20,355, ou tenta mandar custo zero · Então o custo segue 13,57 e a % de lucro é refeita em 50%. Trocar o imposto refaz o custo com imposto. Salvar sem mexer em preço não muda nenhum preço. Copiar um produto, que levaria o custo, é recusado com o motivo.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoEscondidoTest.php` · `tests/js/custo-escondido.test.tsx`.
+- **Status: 🧪**
+
+## UC-EST-93 · O relatório de ajustes conta as peças, não o valor, para quem não vê o custo
+- **Fluxo:** Relatórios › Ajuste de estoque, na empresa com `custo_so_para_quem_ve`.
+- **Aceite:** Dado um ajuste de 3 peças que soma 40,71 · Quando quem não vê o custo abre o relatório · Então os quatro totais e o total por motivo vêm vazios e a tela mostra "—"; a quantidade de ajustes e de peças continua.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoEscondidoTest.php`.
+- **Status: 🧪**
+
+## UC-EST-94 · O custo não sai por outra porta: venda, relatório, extrato, mensagem, auditoria, fabricação, API e Jana
+- **Fluxo:** qualquer tela, planilha, impressão ou resposta que traga preço de compra, lucro ou margem.
+- **Aceite, em toda empresa:** Dado o número de uma compra ou de um ajuste · Quando ele é aberto pelo endereço da venda, da assistência, da despesa ou do pagamento de venda · Então não abre, e salvar a despesa não muda a compra. Na fabricação, quem não vê o custo monta, abre e lista a ordem sem ele, e a ordem é gravada com o custo certo. A lista clássica de produtos não manda o preço de compra a quem não o vê.
+- **Aceite, com `custo_so_para_quem_ve`:** Dado um produto de custo 7.391,37 e uma compra de 22.174,11 · Quando quem não vê o custo abre itens vendidos, compras por produto, relatório de estoque, lucro, extrato e estoque do fornecedor, auditoria e trilha de compras · Então o valor vem vazio ("—"), a quantidade continua, e procurar ou ordenar pela coluna não o revela. Lucro e perda, lucro por cliente e valor do estoque não abrem; a mensagem ao fornecedor não sai; a API, o aplicativo e a Jana respondem igual. Quem tem `view_purchase_price` vê tudo; quem paga ao fornecedor vê o total da compra, não o do ajuste nem o da transferência.
+- **Aceite, antes de ligar:** a tela das regras diz quem deixa de ver lucro e valor do estoque.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Estoque/CustoPorOutraPortaTest.php`.
+- **Status: 🧪**
+
+## UC-EST-95 · Loja, oficina e nota fiscal seguem a mesma regra sem gravar custo zerado
+- **Fluxo:** reposição, remanejamento e divisão da compra entre lojas; ordem da oficina; nota sem venda e simulador de imposto.
+- **Aceite:** Dada a empresa com `custo_so_para_quem_ve` · Quando quem não vê o custo usa essas telas · Então a sugestão vem sem o custo e a transferência nasce com o do servidor (3 peças de 10,00 = 30,00); a ordem da oficina não mostra custo nem lucro da peça, e salvar a ficha mantém o custo previsto; a nota sem venda não sugere o custo e recusa item sem valor; o simulador mostra o imposto e não a margem.
+- **Contrato:** US-ESTOQUE-014.
+- **Teste:** `tests/Feature/Domain/Loja/RemanejamentoTest.php`, `MinimoEMaximoTest.php`, `DistribuirCompraTest.php`; `Modules/OficinaAuto/Tests/Feature/Casos/MediaPecasCobrancaTest.php`; `Modules/NfeBrasil/Tests/Feature/NotaDeOperacaoTest.php`, `PrecoNaReformaTest.php`.
 - **Status: 🧪**
 
 ---

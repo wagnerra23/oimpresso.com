@@ -47,7 +47,7 @@ final class ProdutoEncontradoAoLado implements EncontraAoLado
 
         $codigo = $ids($base()->where(fn ($q) => $q->where('products.sku', $termo)
             ->orWhereExists(fn ($v) => $v->from('variations')->whereColumn('variations.product_id', 'products.id')
-                ->whereNull('variations.deleted_at')->where('variations.sub_sku', $termo))));
+                ->whereNull('variations.deleted_at')->where(fn ($c) => $c->where('variations.sub_sku', $termo)->orWhere('variations.ean', $termo)))));
         if ($codigo !== []) {
             return $codigo;
         }

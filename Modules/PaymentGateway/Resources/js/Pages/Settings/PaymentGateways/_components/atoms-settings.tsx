@@ -1,4 +1,6 @@
 // atoms-settings.tsx — DriverChip · HealthBadge · Toggle · FileField
+import TituloDoMenu from '@/Components/cockpit/menu-por-ramo/TituloDoMenu';
+import { useAbasNoShell } from '@/Components/cockpit/menu-por-ramo/menu';
 import { type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Switch } from '@/Components/ui/switch';
@@ -165,10 +167,11 @@ export function PageHeader({ title, breadcrumb, right }: {
   breadcrumb?: ReactNode;
   right?: ReactNode;
 }) {
+  const noMenu = useAbasNoShell();
   return (
-    <header className="h-12 px-6 bg-card border-b border-border flex items-center gap-4 shrink-0">
+    <header className={cn('px-6 bg-card border-b border-border flex items-center gap-4 shrink-0', noMenu ? 'min-h-12 pb-3.5' : 'h-12')}>
       <div className="min-w-0 flex-1 flex items-baseline gap-3">
-        <div className="text-[15px] font-semibold tracking-tight whitespace-nowrap">{title}</div>
+        <h1 className={cn('font-semibold tracking-tight whitespace-nowrap', noMenu ? 'text-[22px]' : 'text-[15px]')}><TituloDoMenu title={title} /></h1>
         <div className="text-[11.5px] text-muted-foreground whitespace-nowrap truncate">{breadcrumb}</div>
       </div>
       <div className="flex items-center gap-2 shrink-0">{right}</div>

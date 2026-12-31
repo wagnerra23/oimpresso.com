@@ -49,9 +49,10 @@ async function abrirNova() {
   render(<main><ClienteIndex {...(props as never)} /></main>);
   fireEvent.click(screen.getAllByRole('button', { name: /novo cliente/i })[0]!);
   await waitFor(() => expect(gaveta()).not.toBeNull());
-  // O tipo PF do cadastro novo grava sozinho ao abrir (UC-CIDX-48).
-  await waitFor(() => expect(gravacoes).toHaveLength(1));
+  // Desde o UC-VLOJ-805 abrir não cria nem grava nada: o cadastro nasce com o nome, e o tipo PF (UC-CIDX-48) vai em seguida.
+  expect(gravacoes).toHaveLength(0);
 }
+const criado = () => waitFor(() => expect(gravacoes).toHaveLength(1));
 const digitaNome = (nome: string) => {
   const campo = within(gaveta()!).getByLabelText(/^nome/i);
   fireEvent.change(campo, { target: { value: nome } });
@@ -80,6 +81,7 @@ describe('A lista depois de salvar na gaveta', () => {
   it('UC-CIDX-56 · gravado antes de fechar: a lista e as contagens recarregam uma vez, ao fechar', async () => {
     await abrirNova();
     digitaNome('Cliente Novo Teste');
+    await criado();
     await responde();
     expect(recarregouTudo()).toBe(0); // com a gaveta aberta, a lista não pula
     fecha('Salvar');
@@ -89,9 +91,10 @@ describe('A lista depois de salvar na gaveta', () => {
 
   it('UC-CIDX-56 · o nome que ainda estava gravando no clique em Salvar também aparece', async () => {
     await abrirNova();
-    await responde(); // o tipo
-    reload.mockClear();
     digitaNome('Cliente Novo Teste');
+    await criado();
+    await responde(); // o tipo
+    digitaNome('Cliente Novo Corrigido');
     fecha('Salvar');
     await waitFor(() => expect(gaveta()).toBeNull());
     reload.mockClear(); // a lista pedida no fechamento saiu antes de o nome chegar ao banco
@@ -100,7 +103,11 @@ describe('A lista depois de salvar na gaveta', () => {
   });
 
   it('UC-CIDX-56 · sem nada gravado, ou com a gravação recusada, fechar não recarrega', async () => {
-    await abrirNova();
+    render(<main><ClienteIndex {...(props as never)} /></main>);
+    fireEvent.click(screen.getByText('Ana Teste'));
+    await waitFor(() => expect(gaveta()).not.toBeNull());
+    digitaNome('Ana Trocada');
+    await criado();
     await responde(422);
     fecha('Cancelar');
     await waitFor(() => expect(gaveta()).toBeNull());

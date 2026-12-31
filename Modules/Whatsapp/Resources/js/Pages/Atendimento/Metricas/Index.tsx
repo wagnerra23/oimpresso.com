@@ -4,7 +4,7 @@
 //   adrs: 0135 (omnichannel arquitetura) · Constituição §4 loop fechado por métrica
 //   spec: memory/requisitos/Whatsapp/SPEC.md
 //   gap-mercado: P0 #4 (COMPARATIVO-MERCADO-2026-05-12.md)
-//   permissao: whatsapp.access (reusa gate Inbox)
+//   permissao: whatsapp.metricas.view
 //
 // Lê snapshot diário pre-agregado em `whatsapp_conversation_metricas`
 // (cron 02:30 BRT). NÃO faz scan runtime de messages — performance
@@ -141,7 +141,7 @@ export default function MetricasIndex({
       <div className="space-y-6">
         <PageHeader
           leading={<BarChart3 className="h-5 w-5 text-primary" aria-hidden="true" />}
-          title="Métricas de atendimento"
+          title="Métricas"
           subtitle={`Período: ${formatDate(startDate)} → ${formatDate(endDate)} (${range} dias)`}
           actions={
             <div className="flex gap-2" role="group" aria-label="Filtro de período">
@@ -475,4 +475,4 @@ export default function MetricasIndex({
 }
 
 // Layout persistente: o menu fica montado entre as telas (UC-SHELL-13).
-MetricasIndex.layout = (page: ReactNode) => <AppShellV2 title="Métricas de atendimento">{page}</AppShellV2>;
+MetricasIndex.layout = (page: ReactNode) => <AppShellV2 title="Métricas">{page}</AppShellV2>;

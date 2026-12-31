@@ -137,10 +137,7 @@ class NfeFiscalRule extends Model
      * aplica `$dados`, nasce com `valida_de` = hoje e aponta `versao_origem_id` para a 1ª versão da
      * cadeia (o override por produto segue achando a vigente).
      *
-     * O vínculo com `tax_rates` (ARQ-0005) PASSA para a versão nova em vez de o listener criar um
-     * `tax_rate` por versão — senão o cadastro de impostos do UltimatePOS ganharia uma alíquota
-     * repetida a cada edição. Os eventos de modelo ficam calados durante a troca e o `Updated` da
-     * versão nova sincroniza os valores no `tax_rate` herdado.
+     * Os eventos de modelo ficam calados durante a troca; só o `Updated` da versão nova dispara.
      */
     public function novaVersao(array $dados, ?string $hoje = null): self
     {
@@ -160,13 +157,6 @@ class NfeFiscalRule extends Model
             $this->saveQuietly();
             $nova->saveQuietly();
 
-            if (Schema::hasTable('nfe_fiscal_rule_tax_rate_links')) {
-                DB::table('nfe_fiscal_rule_tax_rate_links')
-                    ->where('business_id', $this->business_id)
-                    ->where('fiscal_rule_id', $this->id)
-                    ->update(['fiscal_rule_id' => $nova->id, 'updated_at' => now()]);
-            }
-
             FiscalRuleUpdated::dispatch($nova);
             // Thread 15a: a versão nova nasce pendente para o contador; a antiga mantém o aceite.
             RevisaoContadorService::registrar($nova, $antes, (int) $this->id);
@@ -176,8 +166,7 @@ class NfeFiscalRule extends Model
     }
 
     /**
-     * Eloquent boot — dispatch dos events que o Listener `SyncFiscalRuleToTaxRate`
-     * (ADR ARQ-0005) consome pra manter `tax_rates` core sincronizada.
+     * Eloquent boot — eventos da regra e entrada na revisão do contador.
      *
      * `static::created()` em vez de `creating()` pra ter $rule->id disponível.
      */

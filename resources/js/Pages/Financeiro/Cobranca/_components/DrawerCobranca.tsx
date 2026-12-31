@@ -6,6 +6,7 @@ import {
 import { toast } from 'sonner';
 import QRCode from 'react-qr-code';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './atoms';
+import AcoesNoBanco from './AcoesNoBanco';
 import { Button } from '@/Components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/Components/ui/sheet';
 import { useDevolverFoco } from '@/Hooks/useDevolverFoco';
@@ -38,10 +39,11 @@ interface Props {
   cob: Cobranca;
   accounts: Account[];
   today: string;
+  podeCancelarNoBanco?: boolean;
   onClose: () => void;
 }
 
-export default function DrawerCobranca({ cob, accounts, today, onClose }: Props) {
+export default function DrawerCobranca({ cob, accounts, today, podeCancelarNoBanco = false, onClose }: Props) {
   const devolverFoco = useDevolverFoco();
   const drv = DRIVERS[cob.gateway];
   const acct = accounts.find(a => a.id === cob.account_id);
@@ -132,7 +134,15 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
           {cob.tipo === 'pix_recv' && <SectionPixRecv cob={cob} today={today} />}
           {cob.tipo === 'card' && <SectionCard cob={cob} />}
 
-          {cob.status === 'erro' && (
+          {cob.status === 'erro' && cob.pode_cancelar && (
+            <div className="px-5 py-3 border-t border-border space-y-1 text-[12px]">
+              <div className="text-[11px] uppercase tracking-widest text-warning-fg font-medium flex items-center gap-1.5">
+                <AlertCircle className="h-3 w-3" />O banco não respondeu a este pedido
+              </div>
+              <div>A cobrança pode existir lá. Enquanto isso não se resolve, outra cobrança da mesma conta não sai.</div>
+            </div>
+          )}
+          {cob.status === 'erro' && !cob.pode_cancelar && (
             <div className="px-5 py-3 border-t border-border space-y-2" data-contract="cob-erro-proximo-passo">
               <div className="text-[11px] uppercase tracking-widest text-destructive-fg font-medium flex items-center gap-1.5">
                 <AlertCircle className="h-3 w-3" />O banco não aceitou esta cobrança
@@ -168,9 +178,11 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             "Copiar BR Code" (PIX) → clipboard via copiar(). "Baixar PDF / 2ª via"
             voltou em 2026-12-11 (UC-COB-12) com a rota GET /financeiro/cobranca/{id}/boleto,
             e só aparece quando o servidor diz que há PDF (`tem_boleto_pdf`).
-            Seguem fora por falta de rota: "Estornar" (sem rota refund) e "Cancelar"
-            (POST /boletos/{id}/cancelar é pro model legacy BoletoRemessa, não pra
-            PaymentGateway\Cobranca desta tela). */}
+            Consultar e cancelar no banco entraram em 2026-12-30 (UC-COB-26, 33 e 34), só onde o
+            servidor diz que dá (`no_banco` e `pode_cancelar`). "Estornar" segue fora por falta de rota. */}
+        {(cob.no_banco || (podeCancelarNoBanco && cob.pode_cancelar)) && (
+          <AcoesNoBanco id={cob.id} boleto={cob.tipo === 'boleto'} podeConsultar={!!cob.no_banco} podeCancelar={podeCancelarNoBanco && !!cob.pode_cancelar} onMudou={onClose} />
+        )}
         {cob.pode_enviar_ao_cliente && (
           <Inline gap={2} className="border-t border-border p-3 bg-card" data-contract="cob-enviar-cliente">
             <span className="text-xs text-muted-foreground mr-1">Enviar ao cliente</span>

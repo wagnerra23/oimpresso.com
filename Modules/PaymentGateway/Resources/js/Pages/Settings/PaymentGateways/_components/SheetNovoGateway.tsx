@@ -150,6 +150,8 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
         const firstError = Object.values(errors)[0];
         setError(typeof firstError === 'string' ? firstError : 'Erro ao criar credencial');
       },
+      // Site em atualização ou sem conexão não passa por onSuccess nem onError: o botão ficava em "Criando…".
+      onFinish: () => setSubmitting(false),
     });
   }
 
@@ -373,12 +375,14 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
                   <Input
                     value={config.client_id ?? ''}
                     onChange={e => setConfigField('client_id', e.target.value)}
+                    autoComplete="off"
                     className="h-8 text-[11.5px] font-mono"
                   />
                 </Field>
                 <Field label="Client Secret">
                   <Input
                     type="password"
+                    autoComplete="new-password"
                     value={config.client_secret ?? ''}
                     onChange={e => setConfigField('client_secret', e.target.value)}
                     className="h-8 text-[11.5px] font-mono"

@@ -1363,7 +1363,7 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 > Contrato: UC-CVMUD-01, 13, 15.
 
-**Aceite:** Toda função nova nasce desligada em `comvis_recursos`; desligada, a rota responde 404 e as telas ficam como antes.
+**Aceite:** Sem linha em `comvis_recursos`, ou com `ligado` = 0, a função está desligada: a rota responde 404 e as telas ficam como antes. Quais ficam ligadas em quem tem o pacote e nunca escolheu: US-COMVIS-089.
 
 ### US-COMVIS-025 · Remarcar, cancelar e "não deu para instalar" — **P0**
 
@@ -1400,9 +1400,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVMUD-09.
+> Contrato: UC-CVMUD-09, 24.
 
-**Aceite:** Custo no custo real da OS, prazo, defeito com reenvio; serviço fora segura a saída.
+**Aceite:** Custo no custo real da OS, prazo, defeito com reenvio; serviço fora segura a saída enquanto a função está ligada. Desligada, a OS segue e o registro fica.
 
 ### US-COMVIS-028 · Entrega em partes com etiqueta por volume — **P1**
 
@@ -1413,9 +1413,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVMUD-10, 14.
+> Contrato: UC-CVMUD-10, 14, 25.
 
-**Aceite:** Saldo por peça, avaria volta a faltar, etiqueta "1 de 3", prateleira e dias de espera da peça pronta.
+**Aceite:** Saldo por peça, avaria volta a faltar, etiqueta "1 de 3", prateleira e dias de espera da peça pronta. Com entrega registrada, a OS só conclui sem nada faltando enquanto a função está ligada. Desligada, a OS segue e o que saiu continua registrado.
 
 ### US-COMVIS-029 · Pendências antes de instalar — **P1**
 
@@ -1452,9 +1452,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVMUD-12.
+> Contrato: UC-CVMUD-12 e 28.
 
-**Aceite:** Evento ao chegar à etapa Entrega, uma vez, só com a função ligada e com o opt-in do cliente.
+**Aceite:** Evento ao chegar à etapa Entrega, uma vez, só com a função ligada. O aviso sai para o cliente com celular que não recusou WhatsApp (recusa gravada bloqueia; cadastro sem resposta permite), pelo canal de saída padrão da empresa, e passa pela trava geral de envio a cliente (`ENVIO_CLIENTE_TRAVA`, ligada por padrão). Exigir aceite prévio do cliente segue em aberto em [PII-LGPD](PII-LGPD.md). Falha no aviso vira registro no log e não desfaz a etapa.
 
 ---
 
@@ -1540,11 +1540,11 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Implementado em:** `Modules/ComunicacaoVisual/Services/PecasDoCliente.php`
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` (lane `verticais-pest.yml`).
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/DiaADiaDaOsContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVDIA-05.
+> Contrato: UC-CVDIA-05 e UC-CVMUD-26.
 
-**Aceite:** Estado conferido na entrada, dano registrado, e a OS não conclui sem a devolução.
+**Aceite:** Estado conferido na entrada, dano registrado, e a OS não conclui sem a devolução enquanto a função está ligada. Desligada, a OS segue e a peça continua registrada.
 
 ---
 
@@ -1812,9 +1812,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/GraficaGrandeContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVPNL-16. Desligada por empresa em `comvis_recursos`.
+> Contrato: UC-CVPNL-16 e 25. Por empresa em `comvis_recursos`; nasce ligada (US-COMVIS-089).
 
-**Aceite:** Conta vencida ou acima do limite do cadastro não vira OS; pelo link o cliente não lê o que deve.
+**Aceite:** Conta vencida ou acima do limite do cadastro não vira OS; pelo link o cliente não lê o que deve. Vencida é a venda cuja data mais o prazo já passou; na venda com parcelas combinadas (`sell_parcelas`, como a venda da OS), só a parcela que já venceu e a entrada que ficou sem pagar. Se o total da venda mudou depois do plano, vale a data mais o prazo.
 
 ---
 
@@ -1962,9 +1962,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/EquipeDeRuaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVRUA-11 e 17.
+> Contrato: UC-CVRUA-11, 17 e 35.
 
-**Aceite:** Sem o sim do cliente nada é cobrado; com ele, entra na venda da OS uma vez só.
+**Aceite:** Sem o sim do cliente nada é cobrado; com ele, entra na venda da OS uma vez só. Com a função desligada, o link responde 404 para abrir e para responder, e o que já foi aceito continua na venda.
 
 ---
 
@@ -2142,9 +2142,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/AtencaoDoDiaContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVATE-01..07 e 11.
+> Contrato: UC-CVATE-01..07, 11 e 14..17.
 
-**Aceite:** Só o que está gravado, com o que fazer; o texto do lembrete vem pronto e a pessoa manda.
+**Aceite:** Só o que está gravado, com o que fazer; o texto do lembrete vem pronto e a pessoa manda. O terceiro (aviso de atraso, ameaça à instalação e espera na sugestão de dia) e o serviço a mais sem resposta só aparecem com a função deles ligada (US-COMVIS-027 e 065). Desligada, o aviso some e o registro fica.
 
 ---
 
@@ -2217,9 +2217,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVLIB-01..05.
+> Contrato: UC-CVLIB-01..07.
 
-**Aceite:** A OS da calculadora fica parada até a arte e o sinal; quando chegam, volta sozinha e o prazo anda junto.
+**Aceite:** A OS da calculadora fica parada até a arte e o sinal; quando chegam, volta sozinha e o prazo anda junto. Desligar a função devolve ao trabalho a OS que estava parada por arte ou sinal na etapa Arte, com o prazo andando os dias parados, mesmo com a espera do cliente ligada; a parada por outro motivo fica.
 
 ---
 
@@ -2232,9 +2232,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVBXA-01..03, UC-CVPNL-17.
+> Contrato: UC-CVBXA-01..11, UC-CVPNL-08, UC-CVPNL-17.
 
-**Aceite:** Impresso e perdido saem pelo custo do lote, uma vez só, e o lucro do mês usa esse custo.
+**Aceite:** Impresso e perdido saem pelo custo do lote, uma vez só, e o lucro do mês usa esse custo. O que ninguém apontou sai na entrega pelo consumo do orçamento: chapa inteira ou área com a perda.
 
 ---
 
@@ -2247,13 +2247,99 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` (lane `verticais-pest.yml`).
 
-> Contrato: UC-CVFEC-01..06.
+> Contrato: UC-CVFEC-01..07.
 
-**Aceite:** Só o administrador liga. A OS entregue vira uma venda que fecha no centavo; a cancelada, só o combinado. Nota e boleto não saem daqui.
+**Aceite:** Só o administrador liga. A OS entregue vira uma venda que fecha no centavo; a cancelada, só o combinado. Nota e boleto não saem daqui. Desde 2026-12-30 a função nasce ligada em quem tem o pacote (US-COMVIS-089); na tela, ligar e desligar seguem só do administrador.
 
 ---
 
-## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 58 de dezembro = 96 US)
+### US-COMVIS-085 · Guardar o material para a OS aprovada — **P1**
+
+> owner: — · priority: p1 · status: done · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/ReservaDeMaterialDaOs.php` · `Modules/ComunicacaoVisual/Http/Controllers/MaterialDaOsController.php` · `resources/js/Pages/ComunicacaoVisual/_components/MaterialDaOs.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ReservaEMetroDaBobinaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVRES-01..07.
+
+**Aceite:** Com 40 m², a OS de 30 guarda 30 e a de 15 vê que faltam 5; o comprador também. A baixa consome a reserva, e cancelar solta uma vez só.
+
+---
+
+### US-COMVIS-086 · Metro real da bobina, dividido entre as OS — **P1**
+
+> owner: — · priority: p1 · status: done · estimate: 5h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/MetroDaBobina.php` · `Modules/ComunicacaoVisual/Services/BaixaDeMaterial.php` · `app/Contracts/Producao/ArranjosDaBobina.php` · `Modules/Producao/Services/ArranjosDaBobinaService.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ReservaEMetroDaBobinaContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVBOB-01..08.
+
+**Aceite:** O operador confirma os metros; o sistema mostra previsto, real e diferença, divide entre as OS do arranjo e leva o custo real para cada uma. O perdido entra com motivo.
+
+---
+
+### US-COMVIS-087 · Duas telas ao mesmo tempo não aceitam errado, não repetem entrega e não cobram em dobro — **P0**
+
+> owner: — · priority: p0 · status: done · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/AceiteDoOrcamento.php` · `Modules/ComunicacaoVisual/Services/EntregasDaOs.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `resources/js/Pages/ComunicacaoVisual/_components/MudancasDaOs.tsx`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/FaturaPorEntregaAoMesmoTempoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDaFachadaContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVACEP-15, UC-CVMUD-19, UC-CVMUD-20 e UC-CVFPE-05.
+
+**Aceite:** O cliente só aceita a opção que está vendo. A mesma entrega enviada de novo vale uma vez. Duas entregas faturadas juntas somam o valor do que saiu. As três funções ficam ligadas em quem nunca escolheu, e cada empresa desliga.
+
+---
+
+### US-COMVIS-088 · Uma empresa não vê nem altera orçamento, OS e produção de outra: os casos de isolamento rodam de verdade
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story · origin: auditoria-2026-12-30
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`, `Modules/ComunicacaoVisual/Http/Controllers/OrcamentoController.php` (`regraMaterial`)
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ComunicacaoVisualTenantIsolationTest.php`, `Modules/ComunicacaoVisual/Tests/Feature/OrcamentoControllerTest.php`
+
+**Aceite:** (cada item tem um caso no teste)
+- [x] A lista e a busca de orçamentos trazem só os da própria empresa.
+- [x] A tela Ordens e a agenda de instalação mostram só as da própria empresa.
+- [x] A tela Materiais mostra só os materiais e acabamentos da própria empresa.
+- [x] Abrir orçamento, OS ou instalação de outra empresa pelo número dá não encontrado.
+- [x] Salvar por cima ou aprovar o orçamento de outra empresa não muda nada nele nem cria OS.
+- [x] Orçamento novo não aceita cliente de outra empresa, nem busca o preço em material dela.
+- [x] Mudar a etapa da OS ou apagar pendência de outra empresa não altera nada nela.
+- [x] Mudar o preço de material ou acabamento de outra empresa dá não encontrado, e o preço dela fica.
+- [x] A produção de outra empresa não aparece na lista, não termina, não se cancela e não começa daqui.
+- [x] Agendar instalação não aceita a OS nem a equipe de outra empresa.
+- [x] Calcular, gravar e salvar por cima recusam material de outra empresa mesmo com o preço digitado, e o orçamento gravado fica igual. Era o furo que os casos acharam: o servidor só conferia o dono do material quando ia buscar o preço.
+- [x] Orçamento cujo material saiu do cadastro depois continua salvando.
+
+---
+
+### US-COMVIS-089 · Funções da gráfica ligadas em quem tem o pacote — **P1**
+
+> owner: — · priority: p1 · status: done · estimate: 4h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_100000_ligar_as_funcoes_so_de_tela.php` · `Modules/ComunicacaoVisual/Database/Migrations/2026_12_30_110000_ligar_as_funcoes_que_agem_sozinhas.php` · `Modules/ComunicacaoVisual/Routes/web.php` · `Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php` · `Modules/ComunicacaoVisual/Services/OsViraVenda.php` · `Modules/ComunicacaoVisual/Http/Controllers/OrdemController.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/OsDaCalculadoraContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/PrimeiraVendaDaOsAoMesmoTempoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/MudancasDoCombinadoContratoTest.php` (lane `verticais-pest.yml`).
+
+> Contrato: UC-CVMUD-21, 22, 23, 27 e 28; UC-CVFEC-08, 09 e 10.
+> Decisão [W] de 2026-12-30: "pode ligar tudo que foi feito para comunicação visual" e, depois de ler a recomendação de ligar uma a uma por empresa as que agem sozinhas, "pode ligar as 17 também".
+
+**Aceite:** Toda função da gráfica fica ligada em quem tem o pacote e nunca escolheu: na publicação, e na primeira abertura do orçamento ou de Materiais para a empresa que recebe o pacote depois. Vale para as que só acrescentam tela, botão ou aviso interno (`RecursosDaGrafica::SO_TELAS`) e para as que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente (`AGEM_SOZINHAS`, com o que cada uma muda). Quem já ligou ou desligou fica como está, e cada empresa troca em Materiais; a venda da OS e a cobrança por loja, só o administrador. Nada do que já está gravado é recalculado. Os dois produtos da venda da OS nascem na primeira venda da empresa, um par só mesmo com duas vendas no mesmo instante. A OS entregue antes de a venda ligar na empresa fica como está: não vira venda sozinha e a ficha segue mandando lançar. O aviso de pronto que falha não desfaz a etapa gravada. Toda função está em uma das duas listas.
+
+---
+
+## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 66 de dezembro = 104 US)
 
 | Prioridade | US | Total esforço (h IA-pair) |
 |---|---|--:|
@@ -2261,9 +2347,9 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 | **P1** | COMVIS-004, 005, 007, 008, 011 + NEW-002, NEW-004, NEW-007, NEW-008, NEW-010, NEW-013 | ~95h |
 | **P2** | COMVIS-010, 012, 013, 014, 015 + NEW-005 | ~50h |
 | **P3** | COMVIS-016, 018 | ~22h |
-| **Total** | **33 US estimadas** (das 96) | **~277h IA-pair** |
+| **Total** | **33 US estimadas** (das 104) | **~277h IA-pair** |
 
-As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 58 de dezembro (024 a 081) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
+As 5 US de outubro de 2026 entraram depois desta conta e não têm estimativa aqui: P0 020 e 021; P1 019, 022 e 023. As 66 de dezembro (024 a 089) também não entram na conta. Contagem: `grep -c "^### US-COMVIS-" memory/requisitos/ComunicacaoVisual/SPEC.md`.
 
 Recalibrado ADR 0106 fator 10x — tarefas codáveis. Tarefas humano-limitadas (treinamento, canary, monitor) mantém wallclock (ver ROADMAP.md).
 

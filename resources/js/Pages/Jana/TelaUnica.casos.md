@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 ---
+
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entra o UC-JUNICA-97 (vários títulos num botão só), com spec próprio; os UC-JUNICA-16, 23 e 26 foram ajustados e os testes deles rodaram verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
 
@@ -57,7 +59,7 @@ Status: 🧪 (`TelaUnicaTest`)
 ## UC-JUNICA-06 — O painel abre ao lado, e a conversa não sai do lugar
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
-**Aceite:** A tela começa só com a conversa, e o botão Tarefas diz quantas decisões esperam. Metas não tem
+**Aceite:** A tela começa só com a conversa, e o botão Tarefas diz quantas decisões estão em aberto, com uma bolinha quando alguma é para hoje (UC-JUNICA-87). Metas não tem
 botão na barra: abre pela conversa e por Ajustes, e volta para Ajustes. Fechar o painel não remonta a conversa.
 A escolha fica guardada para a próxima visita.
 
@@ -132,7 +134,7 @@ cartão abrir vem do motor, nunca do texto da IA; quem não é dono não monta n
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `FichaAoLadoTest`)
 
 **Aceite:** Em "Ver detalhes" da decisão, cada título que pesou abre ao lado, com o dado usado em destaque e o
-link para a tela do Financeiro. A conversa continua no lugar; "Voltar" traz o painel que estava aberto. Só
+link para a tela do Financeiro. Com vários títulos, eles abrem pela lista (UC-JUNICA-97). A conversa continua no lugar; "Voltar" traz o painel que estava aberto. Só
 mostra o que a pessoa já podia ver na Visão Unificada, na empresa da sessão; fora disso a resposta é uma só.
 
 **Regressão que defende:** mostrar título de outra empresa ou a quem só pode ver o outro tipo de conta.
@@ -228,7 +230,8 @@ saber por quê.
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Na decisão dentro da conversa, os registros em que ela se apoia (título, cliente, venda, OS) aparecem
-como botões à vista, sem abrir "Ver detalhes". Tocar num deles abre o registro ao lado, numa aba.
+como botões à vista, sem abrir "Ver detalhes". Tocar num deles abre o registro ao lado, numa aba. Vários títulos
+ficam num botão só (UC-JUNICA-97).
 
 ## UC-JUNICA-27 — Atalhos de teclado
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
@@ -1054,7 +1057,7 @@ o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
 (`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
 `/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
-o superadmin. A mesa da equipe não é aba da Jana: é a aba "Aprovar" de Chamados (ADR 0507). Decisão [W] 2026-12-17 sobre a
+o superadmin. A mesa da equipe não é aba da Jana, nem para quem a abre: a porta é o botão "Aprovar" da Equipe (ADR 0509). Decisão [W] 2026-12-17 sobre a
 tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
@@ -1175,6 +1178,19 @@ responde por nada e qualquer pessoa de empresa sem o Jana Pro não recebem essa 
 **Regressão que defende:** quem responde por uma área ver cartão de outra área ou de outra empresa, ou abrir a Jana
 e não achar nada para decidir.
 
+## UC-JUNICA-87 — O número conta as tarefas em aberto, e a bolinha avisa do que é para hoje
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/MotorResumoTest.php`)
+
+**Aceite:** Dado o dono com 142 decisões em aberto, 4 delas marcadas pelo motor para avisar agora ou no resumo do dia · Então o
+botão Tarefas mostra 142 e uma bolinha ao lado, e o leitor de tela ouve "Tarefas, 142 em aberto, 4 para hoje" · E sem nada
+para hoje o número fica e a bolinha some · E quem não é dono não vê número nem bolinha · E a conta é só da empresa da sessão.
+
+**Regressão que defende:** a barra mostrava só a fila inteira (142) ao lado da frase "4 coisas precisam de você hoje", sem
+dizer que havia algo para hoje ([W] 2026-12-30: "número conta as tarefas abertas, e o ícone aparece se tem coisa nova").
+
+**Limite conhecido:** a bolinha segue o que o motor marcou para hoje, não o que a pessoa já abriu; "não lida" de verdade
+depende de guardar o que foi aberto, que entra com a lista de assuntos. O item Jana do menu segue só com o número.
+
 ## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
 
@@ -1193,6 +1209,16 @@ ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
 
 **Regressão que defende:** o dono e quem responde decidirem a mesma coisa ao mesmo tempo, ou uma decisão parada com
 a equipe sumir da vista do dono.
+
+## UC-JUNICA-88 — Configuração da Jana fica em Ajustes, não na faixa do alto
+Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-38`)
+
+**Aceite:** Em Ajustes, "Metas", "O que a Jana lembra", "Conectar meu Claude" e o Plano (com o Jana Pro) · E "Conectar meu
+Claude" só aparece para quem abre aquela tela · E com o menu por ramo ligado, Memória, Metas, Conectar meu Claude, Jana Pro e
+Decisões não são abas nem estão em "Mais" · E cada tela segue abrindo pelo endereço e pela busca.
+Decisão [W] 2026-12-30: "isso não deve ser abas, isso é configuração"; "decisões é tarefas".
+
+**Regressão que defende:** a faixa voltar a misturar configuração com o trabalho do dia, ou uma tela ficar sem porta ao sair dela.
 
 ## Limite de IA da empresa
 
@@ -1248,3 +1274,60 @@ teto em reais passa a valer também para as leituras da gráfica e da comunicaç
 
 **Regressão que defende:** as leituras gravavam o uso sem o custo, e o teto de [W] nunca parava por elas.
 
+## UC-IALIM-10 — [T0] A Jana nunca responde em branco, e resposta que falhou não gasta o limite
+Status: 🧪 (`RespostaEmBrancoTest`, `UC-IALIM-10 …`)
+
+**Aceite:** Dado que a IA aceita a pergunta e falha no meio, ou termina sem escrever nada · Quando a resposta acaba · Então a
+conversa mostra "Não consigo responder agora: a IA que eu uso não está respondendo. Tente de novo daqui a pouco.", no lugar do
+espaço vazio, na tela, no painel e no aplicativo · E o que já tinha chegado fica, com o aviso embaixo · E essa resposta não conta
+no limite do mês, nem as que já estavam gravadas em branco ou só com aviso · E nada é apagado da conversa. Se a ferramenta já
+montou um cartão ou um gráfico, ele é a resposta, e a Jana não manda tentar de novo. O gasto em reais segue contando.
+
+**Regressão que defende:** três respostas vazias seguidas, sem aviso, e as três gastando o limite da empresa (visto em 2026-12-28).
+
+## UC-IALIM-11 — [T0] O estado da resposta é gravado com ela
+Status: 🧪 (`RespostaEmBrancoTest`, `UC-IALIM-11 …`)
+
+**Aceite:** Dado uma resposta da Jana · Quando ela é gravada · Então fica anotado se respondeu ou falhou, por quem respondeu e não
+pelo que o texto diz · E o uso do mês conta por essa anotação · E resposta que é só cartão ou gráfico conta como resposta · E as
+gravadas antes da anotação seguem lidas como no UC-IALIM-10.
+
+**Regressão que defende:** o texto de uma resposta decidir se ela conta.
+
+## UC-IALIM-12 — [T0] Duas chamadas na última unidade: uma passa
+Status: 🧪 (`LimiteDeIaTest`, `UC-IALIM-12 …`)
+
+**Aceite:** Dado que falta uma resposta para o limite do mês · Quando duas chamadas chegam juntas · Então a primeira guarda a vaga
+antes de chamar a IA e a segunda recebe o aviso do limite · E se a IA falhar a vaga volta · E a vaga de um processo derrubado
+expira em 10 minutos · E a empresa vizinha não é afetada. Vale para as funções novas, a conversa na tela e o aplicativo.
+
+**Regressão que defende:** o uso era contado só depois da resposta, e duas abas passavam juntas do limite.
+
+## UC-JMETA-01 — [T0] A consulta de uma meta filtra pela empresa
+Status: 🧪 (`ConsultaDaMetaFiltraEmpresaTest`, `SugestaoDonoTest`, `UC-JMETA-01 …`)
+
+**Aceite:** A sugestão da conversa escolhe uma consulta do catálogo pelo nome; SQL que venha nela é ignorado · E consulta gravada
+em que algum SELECT não filtra por `business_id = :business_id` é recusada na apuração, mesmo citando o bind.
+
+**Regressão que defende:** bastava o texto `:business_id` aparecer, em qualquer lugar, para a consulta ser aceita.
+
+## UC-JMETA-02 — Escolher ou rejeitar uma sugestão vale uma vez
+Status: 🧪 (`SugestaoDonoTest`, `UC-JMETA-02 …`)
+
+**Aceite:** Dois cliques em escolher abrem a mesma meta e criam uma só · E sugestão rejeitada não vira meta depois, nem a
+escolhida pode ser rejeitada · E meta, período e fonte são gravados juntos ou nenhum é.
+
+## UC-JUNICA-97 — [T0] Vários títulos da decisão num botão só, com a lista ao lado
+Status: 🧪 (`tests/js/jana-tela-unica-titulos.test.tsx`, os `UC-JUNICA-97 …`)
+
+**Aceite:** Com um título, o botão abre o título (UC-JUNICA-16). Com dois ou mais de mesmo nome, há um botão só,
+"Ver os N títulos", que abre ao lado uma aba com uma linha por título: número, "Vencimento" ou "Venceu em" com a data,
+a parcela quando há, e o valor. Tocar numa linha abre aquele título na aba dele; a lista continua na dela. Cada linha é
+lida pela porta da ficha (`/ia/unica/ficha/titulo/{id}`), que confere empresa e permissão: o que a pessoa não pode ver
+não mostra número, data nem valor, e a lista só diz quantos não aparecem, com a resposta única das fichas. Lê dez por
+vez. O que falhou avisa e deixa tentar de novo. A aba volta com as outras (UC-JUNICA-67) guardando os ids, nunca valor,
+e fica fora da conferência de rascunho ao sair. Cliente, venda, produto e título que já vem com número (na resposta da
+conversa) seguem com o botão deles. Vale na conversa e em Tarefas. Fonte: pedido do [W] em 2026-12-30.
+
+**Regressão que defende:** a cobrança com sete parcelas iguais mostrar quatro botões "Título de R$ …" idênticos e
+"Mais 3", sem dizer qual é qual; ou a lista mostrar título a quem não pode vê-lo.

@@ -58,7 +58,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
     d.setDate(d.getDate() + 7);
     return hojeLocal(d);
   });
-  const [account, setAccount] = useState(accounts[0]?.id || 0);
+  const [account, setAccount] = useState(accounts.find(a => a.driver)?.id || 0);
   const [submitting, setSubmitting] = useState(false);
 
   const driversParaTipo = useMemo<GatewayKey[]>(() => {
@@ -66,9 +66,10 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
     return Object.values(DRIVERS).filter(d => !d.deprecated && d.tipos.includes(tipo)).map(d => d.key);
   }, [tipo]);
 
-  const driverPrincipal = driversParaTipo[0];
+  // O selo do Revisar é o do banco da conta escolhida; sem conta, o primeiro que aceita o tipo.
+  const driverPrincipal = accounts.find(a => a.id === account)?.driver ?? driversParaTipo[0];
 
-  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? valor > 0 && !!vencimento : true;
+  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? valor > 0 && !!vencimento && account > 0 : true;
   const isLast = step === STEPS.length;
 
   /**

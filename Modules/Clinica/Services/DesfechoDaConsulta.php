@@ -185,7 +185,7 @@ final class DesfechoDaConsulta
         });
     }
 
-    /** @param  list<int>  $ids  @return array<int, array{valor: float, aberto: float, status: string}> */
+    /** A cobrança de cada consulta aberta na agenda: segue a permissão da agenda, também para quem só vê parte das contas (US-FIN-102). @param  list<int>  $ids  @return array<int, array{valor: float, aberto: float, status: string}> */
     public function cobrancas(int $businessId, array $ids): array
     {
         if ($ids === []) {

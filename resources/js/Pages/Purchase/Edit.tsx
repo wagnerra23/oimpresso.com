@@ -12,6 +12,7 @@
 // Diferença: prop `purchase` pré-popula form + método PUT em vez de POST.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import SupplierCombobox, { type PickedSupplier } from '@/Pages/Purchase/_components/SupplierCombobox';
 import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
 import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
 import { PageHeader } from '@/Components/PageHeader';
@@ -60,6 +61,7 @@ interface CurrencyDetails {
 interface Permissions {
   edit_price: boolean;
   view_purchase_price: boolean;
+  create_supplier?: boolean;
 }
 
 interface PurchaseLineDraft {
@@ -148,6 +150,13 @@ function PurchaseEdit({
   versao,
 }: PurchaseEditPageProps) {
   const [busca, setBusca] = useState('');
+  // ADR ARQ-0008: imposto antigo só aparece na compra que já o tem.
+  const temImpostoAntigo = !!purchase.tax_id;
+  // UC-PUREDT-21: o fornecedor aparece pelo nome; o servidor continua recebendo só o contact_id.
+  const [fornecedor, setFornecedor] = useState<PickedSupplier | null>(
+    purchase.contact_id ? { id: purchase.contact_id, label: purchase.contact_name || 'Fornecedor sem nome' } : null
+  );
+  const [erroFornecedor, setErroFornecedor] = useState<string | null>(null);
   const [erroItens, setErroItens] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<PurchaseLineDraft[]>(
     purchase.purchase_lines.length > 0 ? purchase.purchase_lines : []
@@ -243,6 +252,8 @@ function PurchaseEdit({
 
   const enviar = (e?: React.FormEvent, porCima = false) => {
     e?.preventDefault();
+    setErroFornecedor(fornecedor ? null : 'Escolha o fornecedor.');
+    if (!fornecedor) return;
     if (linhas.length === 0) {
       setErroItens('A compra precisa de ao menos um item.');
       return;
@@ -330,14 +341,19 @@ function PurchaseEdit({
             </div>
 
             <div>
-              <Label className="text-[12px] text-stone-600">Fornecedor (ID) *</Label>
-              <Input
-                className="mt-1 h-9 text-[13px]"
-                value={form.data.contact_id}
-                onChange={(e) => form.setData('contact_id', e.target.value)}
-                required
+              <Label htmlFor="contact_id" className="text-[12px] text-stone-600">Fornecedor *</Label>
+              <SupplierCombobox
+                podeCadastrar={permissions.create_supplier}
+                value={fornecedor}
+                onChange={(s) => {
+                  setFornecedor(s);
+                  setErroFornecedor(null);
+                  form.setData('contact_id', s ? String(s.id) : '');
+                }}
+                disabled={form.processing}
+                invalid={!!(erroFornecedor ?? form.errors.contact_id)}
               />
-              {form.errors.contact_id && <p className="text-destructive text-[11px] mt-1">{form.errors.contact_id}</p>}
+              {(erroFornecedor ?? form.errors.contact_id) && <p role="alert" className="text-destructive text-[11px] mt-1">{erroFornecedor ?? form.errors.contact_id}</p>}
             </div>
 
             <div>
@@ -482,7 +498,7 @@ function PurchaseEdit({
       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
         <Card>
           <CardHeader className="px-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">Desconto / Impostos / Frete</h3>
+            <h3 className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">{temImpostoAntigo ? 'Desconto / Impostos / Frete' : 'Desconto / Frete'}</h3>
           </CardHeader>
           <CardContent className="px-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -513,6 +529,7 @@ function PurchaseEdit({
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
+              {temImpostoAntigo && (
               <div>
                 <Label className="text-[12px] text-stone-600">Imposto global</Label>
                 <Select
@@ -530,6 +547,7 @@ function PurchaseEdit({
                   </SelectContent>
                 </Select>
               </div>
+              )}
               <div>
                 <Label className="text-[12px] text-stone-600">Frete ({currency.symbol})</Label>
                 <Input

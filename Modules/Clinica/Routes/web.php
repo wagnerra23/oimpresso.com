@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Middleware\SoComTodasAsContas;
 use Illuminate\Support\Facades\Route;
 use Modules\Clinica\Http\Controllers\CadastroProfissionalController;
 use Modules\Clinica\Http\Controllers\ClinicaController;
 use Modules\Clinica\Http\Controllers\ConsultasController;
 use Modules\Clinica\Http\Controllers\EquipeController;
+use Modules\Clinica\Http\Controllers\EstoqueClinicoAcoesController;
+use Modules\Clinica\Http\Controllers\EstoqueClinicoController;
 use Modules\Clinica\Http\Controllers\GestaoAcoesController;
 use Modules\Clinica\Http\Controllers\GestaoController;
 use Modules\Clinica\Http\Controllers\InstallController;
@@ -73,18 +76,18 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::prefix('gestao')->name('gestao.')->group(function () {
             Route::get('/', [GestaoController::class, 'painel'])->name('painel');
             foreach (['dia', 'dinheiro', 'convenios', 'fila', 'materiais', 'cadastros', 'privacidade', 'funcoes'] as $tela) {
-                Route::get($tela, [GestaoController::class, $tela])->name($tela);
+                Route::get($tela, [GestaoController::class, $tela])->middleware($tela === 'dinheiro' ? [SoComTodasAsContas::class] : [])->name($tela);
             }
             Route::get('pacientes.json', [GestaoController::class, 'pacientes'])->name('pacientes');
-            Route::get('repasses.csv', [GestaoAcoesController::class, 'repassesCsv'])->name('repasses.csv');
+            Route::get('repasses.csv', [GestaoAcoesController::class, 'repassesCsv'])->middleware(SoComTodasAsContas::class)->name('repasses.csv');
             Route::get('convenios/lotes/{id}/arquivo', [GestaoAcoesController::class, 'arquivoDoLote'])->whereNumber('id')->name('lote.arquivo');
             Route::post('funcoes/{funcao}', [GestaoAcoesController::class, 'funcao'])->where('funcao', '[a-z_]+')->name('funcoes.definir');
             Route::post('consultas', [GestaoAcoesController::class, 'marcar'])->name('consultas.marcar');
             Route::post('consultas/{id}/{acao}', [GestaoAcoesController::class, 'consulta'])->whereNumber('id')
                 ->whereIn('acao', ['atender', 'faltar', 'desfazer', 'receber', 'guia', 'autorizar', 'video', 'pesquisa', 'oferecer', 'cancelar-serie', 'remarcar', 'cancelar'])->name('consultas.acao');
-            Route::post('repasses/{id}/conferir', [GestaoAcoesController::class, 'conferirRepasse'])->whereNumber('id')->name('repasses.conferir');
-            Route::post('repasses/pagar', [GestaoAcoesController::class, 'pagarRepasse'])->name('repasses.pagar');
-            Route::post('repasses/regras', [GestaoAcoesController::class, 'regraDeRepasse'])->name('repasses.regras');
+            Route::post('repasses/{id}/conferir', [GestaoAcoesController::class, 'conferirRepasse'])->whereNumber('id')->middleware(SoComTodasAsContas::class)->name('repasses.conferir');
+            Route::post('repasses/pagar', [GestaoAcoesController::class, 'pagarRepasse'])->middleware(SoComTodasAsContas::class)->name('repasses.pagar');
+            Route::post('repasses/regras', [GestaoAcoesController::class, 'regraDeRepasse'])->middleware(SoComTodasAsContas::class)->name('repasses.regras');
             Route::post('convenios', [GestaoAcoesController::class, 'convenio'])->name('convenios.store');
             Route::post('convenios/{id}/precos', [GestaoAcoesController::class, 'preco'])->whereNumber('id')->name('convenios.precos');
             Route::post('convenios/lotes', [GestaoAcoesController::class, 'fecharLote'])->name('lotes.fechar');
@@ -101,6 +104,35 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
             Route::post('materiais/entrada', [GestaoAcoesController::class, 'entradaDeMaterial'])->name('materiais.entrada');
             Route::post('materiais/receita', [GestaoAcoesController::class, 'receitaDeMaterial'])->name('materiais.receita');
             Route::post('materiais/lotes/{id}/descartar', [GestaoAcoesController::class, 'descartar'])->whereNumber('id')->name('materiais.descartar');
+            // Lote recolhido, medicamento controlado, vacina e temperatura (US-CLIN-011 a 013).
+            Route::get('lotes', [EstoqueClinicoController::class, 'lotes'])->name('lotes');
+            Route::get('lotes/{id}/pacientes', [EstoqueClinicoController::class, 'pacientesDoLote'])->whereNumber('id')->name('lotes.pacientes');
+            Route::get('lotes/{id}/pacientes.csv', [EstoqueClinicoController::class, 'pacientesDoLoteCsv'])->whereNumber('id')->name('lotes.pacientes.csv');
+            Route::post('lotes/{id}/recolher', [EstoqueClinicoAcoesController::class, 'recolher'])->whereNumber('id')->name('lotes.recolher');
+            Route::post('lotes/{id}/liberar', [EstoqueClinicoAcoesController::class, 'liberar'])->whereNumber('id')->name('lotes.liberar');
+            Route::post('lotes/{id}/pacientes/{contactId}/avisado', [EstoqueClinicoAcoesController::class, 'avisado'])->whereNumber(['id', 'contactId'])->name('lotes.avisado');
+            Route::get('controlados', [EstoqueClinicoController::class, 'controlados'])->name('controlados');
+            Route::get('controlados/{id}/livro', [EstoqueClinicoController::class, 'livro'])->whereNumber('id')->name('controlados.livro');
+            Route::get('controlados/{id}/livro.csv', [EstoqueClinicoController::class, 'livroCsv'])->whereNumber('id')->name('controlados.livro.csv');
+            Route::post('controlados', [EstoqueClinicoAcoesController::class, 'medicamento'])->name('controlados.store');
+            Route::post('controlados/entrada', [EstoqueClinicoAcoesController::class, 'entradaDeControlado'])->name('controlados.entrada');
+            Route::post('controlados/uso', [EstoqueClinicoAcoesController::class, 'usar'])->name('controlados.usar');
+            Route::post('controlados/lotes/{id}/perda', [EstoqueClinicoAcoesController::class, 'perda'])->whereNumber('id')->name('controlados.perda');
+            Route::post('controlados/lotes/{id}/contagem', [EstoqueClinicoAcoesController::class, 'contagem'])->whereNumber('id')->name('controlados.contagem');
+            Route::post('controlados/contagens/{id}/explicar', [EstoqueClinicoAcoesController::class, 'explicar'])->whereNumber('id')->name('controlados.explicar');
+            Route::post('controlados/lancamentos/{id}/estornar', [EstoqueClinicoAcoesController::class, 'estornarControlado'])->whereNumber('id')->name('controlados.estornar');
+            Route::post('controlados/lancamentos/{id}/confirmar', [EstoqueClinicoAcoesController::class, 'confirmar'])->whereNumber('id')->name('controlados.confirmar');
+            Route::get('vacinas', [EstoqueClinicoController::class, 'vacinas'])->name('vacinas');
+            Route::get('vacinas/pacientes/{contactId}', [EstoqueClinicoController::class, 'dosesDoPaciente'])->whereNumber('contactId')->name('vacinas.paciente');
+            Route::post('vacinas', [EstoqueClinicoAcoesController::class, 'vacina'])->name('vacinas.store');
+            Route::post('vacinas/entrada', [EstoqueClinicoAcoesController::class, 'entradaDeVacina'])->name('vacinas.entrada');
+            Route::post('vacinas/aplicar', [EstoqueClinicoAcoesController::class, 'aplicar'])->name('vacinas.aplicar');
+            Route::post('vacinas/lotes/{id}/descartar', [EstoqueClinicoAcoesController::class, 'descartarVacina'])->whereNumber('id')->name('vacinas.descartar');
+            Route::post('vacinas/lotes/{id}/liberar', [EstoqueClinicoAcoesController::class, 'liberarVacina'])->whereNumber('id')->name('vacinas.liberar');
+            Route::post('vacinas/lancamentos/{id}/estornar', [EstoqueClinicoAcoesController::class, 'estornarVacina'])->whereNumber('id')->name('vacinas.estornar');
+            Route::post('vacinas/geladeiras', [EstoqueClinicoAcoesController::class, 'geladeira'])->name('vacinas.geladeiras');
+            Route::post('vacinas/geladeiras/{id}/desativar', [EstoqueClinicoAcoesController::class, 'desativarGeladeira'])->whereNumber('id')->name('vacinas.geladeiras.desativar');
+            Route::post('vacinas/leituras', [EstoqueClinicoAcoesController::class, 'leitura'])->name('vacinas.leitura');
             Route::post('servicos/{id?}', [GestaoAcoesController::class, 'servico'])->whereNumber('id')->name('servicos');
             Route::post('unidades', [GestaoAcoesController::class, 'unidade'])->name('unidades');
             Route::post('salas', [GestaoAcoesController::class, 'sala'])->name('salas');

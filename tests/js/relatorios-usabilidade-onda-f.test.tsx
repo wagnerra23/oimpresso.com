@@ -119,20 +119,40 @@ describe('Período · ano sendo digitado não consulta', () => {
 describe('Abas à vista', () => {
   const filtrosImposto = { location_id: '', contact_id: '', start_date: '2026-12-01', end_date: '2026-12-14' };
 
-  it('UC-RIM-06 · as três abas de imposto ficam à vista, a atual marcada, e trocar mantém o filtro', () => {
+  it('UC-RIM-06 · as abas de imposto ficam à vista, a atual marcada, e trocar mantém o filtro', () => {
     render(
       <ImpostosIndex
         tipo="sell" resumo={{ diferenca: 0 }} aliquotas={[]} linhas={[]} rodape={{ total: 0, impostos: {} }}
         paginacao={paginacao} filtros={filtrosImposto} locais={[]} contatos={[]} moeda={moeda}
       />,
     );
-    const atual = screen.getByRole('tab', { name: 'Imposto de saída (vendas)' });
+    const atual = screen.getByRole('tab', { name: 'Imposto antigo: vendas' });
     expect(atual.getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(screen.getByRole('tab', { name: 'Imposto de entrada (compras)' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Imposto antigo: compras' }));
     expect(router.get).toHaveBeenCalledWith(
       '/reports/tax-details', expect.objectContaining({ tipo: 'purchase', start_date: '2026-12-01', page: 1 }), expect.anything(),
     );
     expect(screen.getByText('Tente um período maior ou tire algum filtro.')).toBeTruthy();
+  });
+
+  it('UC-RIM-08 · nas notas, a tabela mostra os impostos do XML e o aviso, sem o resumo do imposto antigo', () => {
+    render(
+      <ImpostosIndex
+        tipo="nota_saida" resumo={null} aliquotas={[{ id: 'icms', nome: 'ICMS' }, { id: 'st', nome: 'ICMS-ST' }]}
+        linhas={[
+          { data: '10/12/2026', referencia: '12/1', contato: 'Cliente A', documento: '', total: 1132, pagamento: '', desconto: 0, desconto_tipo: '', impostos: { icms: 170, st: 132 }, aviso: '' },
+          { data: '11/12/2026', referencia: '13/1', contato: 'Cliente B', documento: '', total: 0, pagamento: '', desconto: 0, desconto_tipo: '', impostos: { icms: 0, st: 0 }, aviso: 'Nota de teste: não entra na soma.' },
+        ]}
+        rodape={{ total: 1132, impostos: { icms: 170, st: 132 } }} paginacao={paginacao} filtros={filtrosImposto} locais={[]} contatos={[]} moeda={moeda}
+      />,
+    );
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(screen.getByRole('tab', { name: 'Notas emitidas' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByTestId('rim-resumo-diferenca')).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Pagamento' })).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'ICMS-ST' })).toBeTruthy();
+    expect(screen.getByText('Nota de teste: não entra na soma.')).toBeTruthy();
+    expect(screen.getByTestId('rim-rodape-total').textContent).toContain('1.132,00');
   });
 
   it('UC-RLA-05 · as oito leituras de lucro ficam à vista e trocar vai para a rota da aba', () => {

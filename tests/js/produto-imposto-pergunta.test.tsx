@@ -1,5 +1,5 @@
 // Pergunta do imposto no Novo produto, na forma do protótipo (produto-blade-forms.jsx): duas
-// opções com o exemplo de quanto o cliente paga; some quando não há imposto; o título do bloco
+// opções com o exemplo de quanto o cliente paga; o bloco todo some no produto sem imposto (UC-PCAD-43); o título do bloco
 // resume o imposto escolhido. Só forma: o envio segue levando tax_type (UC-PCAD-03).
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
@@ -82,12 +82,20 @@ function enviar(container: HTMLElement) {
 const comImposto = (tax: number | null) => ({ ...duplicado('single'), tax })
 
 describe('Novo produto — pergunta do imposto', () => {
-  it('sem imposto: não pergunta nada e explica por quê', () => {
-    render(<ProdutoCreate {...base} businessLocations={{ 3: 'Loja' }} duplicateProduct={comImposto(null)} />)
+  it('UC-PCAD-43 · produto sem imposto: o campo antigo não aparece e o envio segue sem imposto', () => {
+    const { container } = render(<ProdutoCreate {...base} businessLocations={{ 3: 'Loja' }} duplicateProduct={comImposto(null)} />)
 
-    expect(screen.getByText('Sem imposto escolhido, não há o que perguntar aqui.')).toBeTruthy()
-    expect(screen.queryByRole('radio', { name: 'Não, somar ao preço' })).toBeNull()
-    expect(screen.queryByText(/imposto ICMS 18%/)).toBeNull()
+    expect(screen.queryByText('Imposto aplicável')).toBeNull()
+    expect(screen.queryByText('O preço de venda já tem o imposto?')).toBeNull()
+    expect(screen.getByText('Preços')).toBeTruthy()
+    expect(enviar(container)?.tax || '').toBe('')
+  })
+
+  it('UC-PCAD-43 · produto que já tem imposto: o campo aparece para a pessoa ver ou tirar', () => {
+    render(<ProdutoCreate {...base} businessLocations={{ 3: 'Loja' }} duplicateProduct={comImposto(7)} />)
+
+    expect(screen.getByText('Imposto aplicável')).toBeTruthy()
+    expect(screen.getByText('Impostos e preços')).toBeTruthy()
   })
 
   it('UC-PCAD-03 · com imposto: duas opções, "somar ao preço" marcada, exemplo e resumo no título', () => {

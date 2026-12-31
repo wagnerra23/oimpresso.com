@@ -38,6 +38,7 @@ final class RegistroDeAtendimento
         return DB::transaction(function () use ($biz, $conversaId, $quando) {
             // Conversa travada: duas mensagens juntas abrem um atendimento só.
             $c = DB::table('conversations')->where('business_id', $biz)->where('id', $conversaId)->lockForUpdate()->first(['channel_id', 'contact_id', 'assigned_user_id', 'queue_override']);
+            $quando = $this->horario->noFuso($biz, $quando); // depois da trava, que tem de ser a primeira leitura
             $a = $this->aberto($biz, $conversaId);
             $novo = $a === null;
             if ($novo) {
@@ -64,8 +65,10 @@ final class RegistroDeAtendimento
     /** Uma pessoa da equipe respondeu e a mensagem saiu. */
     public function equipeRespondeu(int $biz, int $conversaId, ?int $userId, Carbon $quando): void
     {
+        $quando = $this->horario->noFuso($biz, $quando);
         $a = $this->aberto($biz, $conversaId);
-        if ($a === null) {
+        // Mensagem do celular que chega atrasada pode ser de antes deste atendimento: não responde a ele nem para o prazo.
+        if ($a === null || $quando->lt($this->horario->ler($biz, $a->aberto_em))) {
             return;
         }
         $mudar = ['responder_ate' => null, 'avisado_em' => null, 'aviso_de_parada_em' => null, 'updated_at' => $quando];

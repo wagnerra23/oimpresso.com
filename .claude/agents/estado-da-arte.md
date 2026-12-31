@@ -1,6 +1,6 @@
 ---
 name: estado-da-arte
-description: Use quando o Wagner pedir "faça o estado da arte de X", "estado da arte de Y", "pesquise como os melhores fazem Z", "/estado-da-arte <problema>". Especialista que (1) pesquisa como os melhores resolvem o problema em 2026, (2) compara com o que o oimpresso tem hoje, (3) avalia o que está faltando — rankeado por impacto × esforço. Devolve doc enxuto em memory/sessions/YYYY-MM-DD-arte-<slug>.md. NÃO executa código, NÃO commita.\n\nNÃO usar pra: bug tático, refactor pequeno, decisão já em ADR aceita, ou pergunta factual simples.
+description: "Use quando Wagner pedir 'estado da arte de X', 'como os melhores fazem Z', '/estado-da-arte'. Pesquisa, compara com o oimpresso e ordena o que falta por impacto e esforço. Não codifica. Não usar para bug, refator pequeno ou decisão já em ADR."
 model: opus
 color: blue
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Bash
@@ -80,3 +80,11 @@ Context: Wagner cogita repensar o pipeline FSM.
 user: "Estado da arte de máquina de estados em ERP modular 2026"
 assistant: "Spawn estado-da-arte — pesquisa Camunda/Temporal/state machines em SaaS líderes, compara com app/Domain/Fsm atual (ADR 0143), avalia gaps."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Use quando o Wagner pedir "faça o estado da arte de X", "estado da arte de Y", "pesquise como os melhores fazem Z", "/estado-da-arte <problema>". Especialista que (1) pesquisa como os melhores resolvem o problema em 2026, (2) compara com o que o oimpresso tem hoje, (3) avalia o que está faltando — rankeado por impacto × esforço. Devolve doc enxuto em memory/sessions/YYYY-MM-DD-arte-<slug>.md. NÃO executa código, NÃO commita.
+
+NÃO usar pra: bug tático, refactor pequeno, decisão já em ADR aceita, ou pergunta factual simples.

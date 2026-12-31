@@ -141,6 +141,24 @@ it('UC-JPAIN-35 · com alvo, `periodoAtual` resolve — é o que dá barra e % d
     expect((float) $meta->periodoAtual->valor_alvo)->toBe(1500.0);
 });
 
+it('UC-JPAIN-35 · a meta do mês tem alvo do primeiro ao último dia, de 0h às 23h59, e só neles', function (string $dia) {
+    $mes = \Illuminate\Support\Carbon::parse($dia);
+    $payload = payloadComAlvo(['data_ini' => $mes->copy()->startOfMonth()->toDateString(), 'data_fim' => $mes->copy()->endOfMonth()->toDateString()]);
+    $this->post('/ia/metas', $payload)->assertRedirect();
+    $alvo = function (\Illuminate\Support\Carbon $agora) use ($payload): ?float {
+        $this->travelTo($agora);
+        $periodo = Meta::where('slug', $payload['slug'])->firstOrFail()->periodoAtual;
+
+        return $periodo === null ? null : (float) $periodo->valor_alvo;
+    };
+
+    expect($alvo($mes->copy()->setTime(15, 30)))->toBe(1500.0, "sem alvo em {$dia}")
+        ->and($alvo($mes->copy()->startOfMonth()))->toBe(1500.0, 'sem alvo no primeiro minuto do mês')
+        ->and($alvo($mes->copy()->endOfMonth()))->toBe(1500.0, 'sem alvo no último minuto do mês')
+        ->and($alvo($mes->copy()->startOfMonth()->subSecond()))->toBeNull('alvo antes de o mês começar')
+        ->and($alvo($mes->copy()->endOfMonth()->addSecond()))->toBeNull('alvo depois de o mês acabar');
+})->with(['2026-12-31', '2027-01-01', '2027-03-31', '2028-02-29']);
+
 it('UC-JPAIN-35 · o período fica no MESMO business da meta (Tier 0, via parent)', function () {
     $payload = payloadComAlvo();
     $this->post('/ia/metas', $payload)->assertRedirect();

@@ -1,6 +1,6 @@
 ---
 name: screen-qa-specialist
-description: ATIVAR quando Wagner pedir "garantir QA da tela X", "testar a tela Y de ponta a ponta", "cobrir a tela Z", "/screen-qa <Mod>/<Tela>", "especialista de teste na tela W", "subir a cobertura de telas", OU como passo de QA antes de marcar uma US de tela como done. Especialista Full Tester + QA que pega UMA tela Inertia e a leva à cobertura sustentável — nota (screen-grade 16-dim por persona) + E2E (Pest 4 Browser) + acessibilidade (axe) + regressão visual + smoke prod — e deixa cada ganho TRAVADO por catraca (impossível regredir sem decisão consciente). Espelha o ciclo agentic Planner→Automator→Maintainer (estado-da-arte 2026) adaptado às regras Tier 0 do oimpresso. NÃO commita, NÃO roda teste local (CT 100 only), NÃO edita a Page sem charter + gate visual Wagner. Também ATIVAR para QA do PROTÓTIPO Cowork antes de o módulo subir ao git/produção ("atue como tester e QA do módulo X", "testa o protótipo antes de subir") — seção **Modo protótipo**.\n\nNÃO usar pra: bug tático numa tela já coberta (Edit direto), auditoria de módulo inteiro (use capterra-senior), ou pesquisa genérica (use estado-da-arte).
+description: "Use para levar UMA tela à cobertura completa ('garantir QA da tela X', '/screen-qa <Mod>/<Tela>') ou testar protótipo antes de subir: nota, E2E, acessibilidade, regressão visual, smoke. Módulo inteiro: capterra-senior."
 model: opus
 color: green
 tools: Read, Grep, Glob, Bash, Write, Edit
@@ -109,3 +109,11 @@ Context: tela nova entrou sem cobertura.
 user: "cobre a tela nova de Financeiro/Conciliacao"
 assistant: "Spawn screen-qa-specialist — se faltar charter, PARA e chama charter-write; depois nota + E2E + axe + visual + smoke, e atualiza o baseline da catraca."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+ATIVAR quando Wagner pedir "garantir QA da tela X", "testar a tela Y de ponta a ponta", "cobrir a tela Z", "/screen-qa <Mod>/<Tela>", "especialista de teste na tela W", "subir a cobertura de telas", OU como passo de QA antes de marcar uma US de tela como done. Especialista Full Tester + QA que pega UMA tela Inertia e a leva à cobertura sustentável — nota (screen-grade 16-dim por persona) + E2E (Pest 4 Browser) + acessibilidade (axe) + regressão visual + smoke prod — e deixa cada ganho TRAVADO por catraca (impossível regredir sem decisão consciente). Espelha o ciclo agentic Planner→Automator→Maintainer (estado-da-arte 2026) adaptado às regras Tier 0 do oimpresso. NÃO commita, NÃO roda teste local (CT 100 only), NÃO edita a Page sem charter + gate visual Wagner. Também ATIVAR para QA do PROTÓTIPO Cowork antes de o módulo subir ao git/produção ("atue como tester e QA do módulo X", "testa o protótipo antes de subir") — seção **Modo protótipo**.
+
+NÃO usar pra: bug tático numa tela já coberta (Edit direto), auditoria de módulo inteiro (use capterra-senior), ou pesquisa genérica (use estado-da-arte).

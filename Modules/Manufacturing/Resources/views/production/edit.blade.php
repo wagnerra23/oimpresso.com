@@ -27,7 +27,7 @@
 						<span class="input-group-addon">
 							<i class="fa fa-calendar"></i>
 						</span>
-						{!! Form::text('transaction_date', @format_datetime($production_purchase->transaction_date), ['class' => 'form-control', 'readonly', 'required']); !!}
+						{!! Form::text('transaction_date', app(\App\Utils\Util::class)->format_date_no_shift($production_purchase->transaction_date, true), ['class' => 'form-control', 'readonly', 'required']); !!}
 					</div>
 				</div>
 			</div>
@@ -119,6 +119,9 @@
 							</span>
 							{!! Form::text('exp_date', !empty($purchase_line->exp_date) ? @format_date($purchase_line->exp_date) : null, ['class' => 'form-control', 'readonly']); !!}
 						</div>
+						@if(app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) session('user.business_id'), \App\Services\Estoque\ValidadeDoPreparo::REGRA))
+							<p class="help-block">Vazia, a validade é calculada pelo prazo do cadastro do produto quando a ordem for finalizada.</p>
+						@endif
 					</div>
 				</div>
 			@endif
@@ -143,17 +146,17 @@
 					<p><strong>
 						{{__('manufacturing::lang.total_production_cost')}}:
 					</strong>
-					<span id="total_production_cost" class="display_currency" data-currency_symbol="true">{{$total_production_cost}}</span></p>
+					@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span id="total_production_cost" class="display_currency" data-currency_symbol="true">{{$total_production_cost}}</span>@else — @endif</p>
 				</div>
 			</div>
 		</div>
 		<div class="row">
 			<div class="col-md-3 col-md-offset-9">
-				{!! Form::hidden('final_total', @num_format($production_purchase->final_total), ['id' => 'final_total']); !!}
+				{!! Form::hidden('final_total', @num_format(\Modules\Manufacturing\Support\OcultaCusto::podeVer() ? $production_purchase->final_total : 0), ['id' => 'final_total']); !!}
 				<strong>
 					{{__('manufacturing::lang.total_cost')}}:
 				</strong>
-				<span id="final_total_text" class="display_currency" data-currency_symbol="true">{{ $production_purchase->final_total }}</span>
+				@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span id="final_total_text" class="display_currency" data-currency_symbol="true">{{ $production_purchase->final_total }}</span>@else — @endif
 			</div>
 		</div>
 		<div class="row">

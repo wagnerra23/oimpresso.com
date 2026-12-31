@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Business;
+use App\Category;
 use App\Contact;
+use App\Contracts\Compras\CodigosDeFabrica;
 use App\Domain\Fsm\Models\SaleProcess;
 use App\Scopes\ScopeByBusiness;
 use App\Services\Sells\AcessoEdicaoVenda;
@@ -11,6 +13,7 @@ use App\Services\Sells\BaseEdicaoVendaV3;
 use App\Services\Sells\EnvioDoOrcamento;
 use App\Services\Sells\IniciarPipelineVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
+use App\Services\Sells\ValoresGravadosV3;
 use App\BusinessLocation;
 use App\SellingPriceGroup;
 use App\Support\BR\CasasDecimais;
@@ -85,16 +88,16 @@ class SellsV3Controller extends Controller
     }
 
     /**
-     * Categoria dos produtos que a busca da venda encontrou — coluna "Categoria" do
-     * "Consultar produto… F3" (UC-V426).
+     * Categoria e código de fábrica dos produtos que a busca da venda encontrou — colunas
+     * "Categoria" (UC-V426) e "Cód. fábrica" (UC-V454) do "Consultar produto… F3".
      *
      * Só leitura e só do business da sessão. A busca de produtos continua sendo o `/products/list`
-     * de sempre (preço, estoque e variação saem de lá, sem mudança): esta rota só completa a
-     * categoria, que o `ProductUtil::filterProduct` não seleciona. O `/products/list` não é
-     * editado porque a tela viva (`Create.tsx`) também o usa.
+     * de sempre (preço, estoque e variação saem de lá, sem mudança): esta rota só completa o que
+     * o `ProductUtil::filterProduct` não seleciona.
      *
-     * Entrada: `ids[]` (ids de produto, no máximo 50). Saída: `{ categorias: { <id>: <nome> } }`,
-     * só com os produtos do business que têm categoria; produto de outro business não aparece.
+     * Entrada: `ids[]` (produtos) e `variacoes[]`, no máximo 50 de cada. Saída: `{ categorias:
+     * { <produto>: <nome> }, fabricas: { <variação>: [<código>, …] } }`, só com o que existe no
+     * business da sessão; o código mais recente vem primeiro.
      */
     public function categoriasDosProdutos()
     {
@@ -104,16 +107,18 @@ class SellsV3Controller extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $ids = collect((array) request()->query('ids', []))
+        $doPedido = fn (string $campo): array => collect((array) request()->query($campo, []))
             ->map(fn ($id) => (int) $id)
             ->filter(fn (int $id) => $id > 0)
             ->unique()
             ->take(50)
             ->values()
             ->all();
+        $ids = $doPedido('ids');
+        $variacoes = $doPedido('variacoes');
 
-        if ($businessId <= 0 || $ids === []) {
-            return response()->json(['categorias' => (object) []]);
+        if ($businessId <= 0 || ($ids === [] && $variacoes === [])) {
+            return response()->json(['categorias' => (object) [], 'fabricas' => (object) []]);
         }
 
         $categorias = DB::table('products')
@@ -125,8 +130,9 @@ class SellsV3Controller extends Controller
             ->where('products.business_id', $businessId)
             ->whereIn('products.id', $ids)
             ->pluck('categories.name', 'products.id');
+        $fabricas = app()->bound(CodigosDeFabrica::class) ? app(CodigosDeFabrica::class)->dasVariacoes($businessId, $variacoes) : [];
 
-        return response()->json(['categorias' => (object) $categorias->all()]);
+        return response()->json(['categorias' => (object) $categorias->all(), 'fabricas' => (object) $fabricas]);
     }
 
     /**
@@ -140,7 +146,8 @@ class SellsV3Controller extends Controller
      * Permissão de quem vende (`sell.create`), não a de quem configura a tributação: só leitura.
      * Tier 0: o produto é do business da sessão; de outra empresa é 404.
      *
-     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna).
+     * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna),
+     * `location_id` e `contact_id` (opcionais; com o cliente, a conta é a da NF-e para ele).
      * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão).
      */
     public function impostosDoItem(int $id)
@@ -153,6 +160,8 @@ class SellsV3Controller extends Controller
             'quantidade' => ['required', 'numeric', 'gt:0', 'max:999999'],
             'valor_unitario' => ['required', 'numeric', 'gt:0', 'max:99999999'],
             'uf_destino' => ['nullable', 'string', 'size:2'],
+            'location_id' => ['nullable', 'integer'],
+            'contact_id' => ['nullable', 'integer'],
         ]);
 
         $businessId = (int) request()->session()->get('user.business_id');
@@ -165,6 +174,8 @@ class SellsV3Controller extends Controller
                 (float) $dados['quantidade'],
                 (float) $dados['valor_unitario'],
                 isset($dados['uf_destino']) ? strtoupper((string) $dados['uf_destino']) : null,
+                isset($dados['location_id']) ? (int) $dados['location_id'] : null,
+                isset($dados['contact_id']) ? (int) $dados['contact_id'] : null,
             );
         } catch (NcmObrigatorioException|TributacaoNaoConfiguradaException|\RuntimeException $e) {
             return response()->json(['bloqueio' => $e->getMessage()], 422);
@@ -261,7 +272,9 @@ class SellsV3Controller extends Controller
         }
 
         $gravacao = $this->dadosDeGravacao($businessId);
-        if ($gravacao === null) {
+        // UC-V457: null = imposto que a V3 não sabe refazer. O editor atual mantém o que está gravado.
+        $valores = app(ValoresGravadosV3::class)->daVenda($venda, $linhas);
+        if ($gravacao === null || $valores === null) {
             return $editorAtual;
         }
         // O local é o da venda, e tem de estar entre os permitidos ao usuário (forDropdown).
@@ -289,7 +302,7 @@ class SellsV3Controller extends Controller
         $nomes = collect($gravacao['funcionarios'])->pluck('nome', 'id')->all();
         $itens = $linhas->map(fn (TransactionSellLine $l) => self::itemDaLinha(
             $l, $produtos[(int) $l->product_id], $variacoes[(int) $l->variation_id], $medidas[(int) $l->id] ?? null, $nomes,
-        ))->values()->all();
+        ) + ['gravado' => ValoresGravadosV3::daLinha($l)])->values()->all();
 
         $base = app(BaseEdicaoVendaV3::class)->daVenda($venda);
         $user = auth()->user();
@@ -305,6 +318,8 @@ class SellsV3Controller extends Controller
                 // Virar venda é criar venda: a alçada do store (SellPosController@store).
                 'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
                 'base' => $base,
+                // UC-V457: embalagem, despesas, imposto, pontos e arredondamento entram no total e aparecem nele.
+                'valores' => $valores,
                 // UC-V448: acabou de gravar, e o que vai ao cliente (o link do PDF e o texto).
                 'recemSalvo' => $recemSalvo,
                 'envio' => $base['status'] === 'quotation' ? EnvioDoOrcamento::dados($venda, $contato) : null,
@@ -619,7 +634,9 @@ class SellsV3Controller extends Controller
     private function dadosDeGravacao(int $businessId): ?array
     {
         $user = auth()->user();
-        $locationId = collect(BusinessLocation::forDropdown($businessId))->keys()->first();
+        $locais = collect(BusinessLocation::forDropdown($businessId));
+        // US-ESTOQUE-020: abre num local que vende; sem nenhum, a tela abre como antes e o servidor recusa ao salvar.
+        $locationId = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem($businessId, $locais)->keys()->first() ?? $locais->keys()->first();
         $cliente = app(ContactUtil::class)->getWalkInCustomer($businessId);
         if (empty($locationId) || empty($cliente['id'])) {
             return null;
@@ -659,6 +676,12 @@ class SellsV3Controller extends Controller
                 ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
+            // Filtro por categoria do "Consultar produto… F3" (UC-V455): as principais, como na coluna.
+            'categorias' => Category::where('business_id', $businessId)->where('category_type', 'product')->onlyParent()->orderBy('name')->get(['id', 'name'])
+                ->map(fn (Category $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values()->all(),
+            'icmsStNaVenda' => \App\Services\Sells\IcmsStDaVenda::podeTer($businessId),
+            // UC-V459: a busca mostra o nome que a empresa deu ao campo personalizado.
+            'nomesDosCampos' => \App\Domain\Produto\NomesDosCampos::daBusca(),
         ];
     }
 

@@ -45,8 +45,8 @@ function avancar() {
 }
 
 /** Percorre Tipo → Pagador → Valores com o texto dado no campo de valor. */
-function preencherAteValores(textoValor: string) {
-  render(<SheetNovaCobranca accounts={accounts} onClose={() => {}} />);
+function preencherAteValores(textoValor: string, contas = accounts) {
+  render(<SheetNovaCobranca accounts={contas} onClose={() => {}} />);
   fireEvent.click(screen.getByText('Boleto'));
   avancar();
   // Pagador pelo ClienteCombobox (UC-COB-19); texto livre basta para avançar.
@@ -97,5 +97,24 @@ describe('Nova cobrança — valor em formato brasileiro', () => {
     preencherAteValores('');
     const botao = screen.getByRole('button', { name: /Avançar/ }) as HTMLButtonElement;
     expect(botao.disabled).toBe(true);
+  });
+});
+
+describe('UC-COB-25 · Nova cobrança — a conta destino é a que tem banco ligado', () => {
+  beforeEach(() => {
+    post.mockReset();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [] }), { status: 200 })));
+  });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it('UC-COB-25 · já vem na 1ª conta com banco ligado, não na 1ª da lista', () => {
+    preencherAteValores('10', [{ id: 3, name: 'Caixa', driver: null }, { id: 9, name: 'Conta C6', driver: 'c6' }] as any);
+    emitirELerCentavos();
+    expect((post.mock.calls[0] as [string, { account_id: number }])[1].account_id).toBe(9);
+  });
+
+  it('UC-COB-25 · sem conta com banco ligado não deixa avançar', () => {
+    preencherAteValores('10', [{ id: 3, name: 'Caixa', driver: null }] as any);
+    expect((screen.getByRole('button', { name: /Avançar/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

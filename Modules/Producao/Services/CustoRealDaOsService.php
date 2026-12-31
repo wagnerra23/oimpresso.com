@@ -42,4 +42,14 @@ final class CustoRealDaOsService implements CustoRealDaOs
 
         return sprintf('%d.%03d', intdiv($milesimos, 1000), $milesimos % 1000);
     }
+
+    public function prontasNoPeriodo(int $businessId, string $de, string $ate): array
+    {
+        if (! Schema::hasTable('pcp_ordens')) {
+            return ['com_custo' => 0, 'total' => 0];
+        }
+        $os = fn () => DB::table('pcp_ordens')->where('business_id', $businessId)->where('pronta_em', '>=', $de)->where('pronta_em', '<', $ate);
+
+        return ['com_custo' => $os()->where('custo_real', '>', 0)->count(), 'total' => $os()->count()];
+    }
 }

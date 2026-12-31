@@ -8,6 +8,7 @@ use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
+use Modules\Financeiro\Services\DreService;
 
 /**
  * DreExport — exporta payload do DreService::montar() pro maatwebsite/excel.
@@ -43,7 +44,7 @@ class DreExport implements FromArray, WithHeadings, ShouldAutoSize, WithTitle
             $v = (float) ($l['v'] ?? 0.0);
             $prev = (float) ($l['prev'] ?? 0.0);
             $pct = $baseRL > 0.0 ? round(($v / $baseRL) * 100.0, 1) : 0.0;
-            $delta = $prev != 0.0 ? round((($v - $prev) / abs($prev)) * 100.0, 1) : 0.0;
+            $delta = round(DreService::variacaoPct($l) ?? 0.0, 1);
 
             $tipoLegivel = match ($type) {
                 'h'        => 'Cabeçalho',

@@ -22,7 +22,7 @@ for (const t of TAMANHOS) {
     await page.setViewportSize({ width: t.width, height: t.height });
     await page.goto('/atendimento/painel');
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Painel do atendimento' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel', exact: true })).toBeVisible();
     await expect(page.getByTestId('painel-filas')).toContainText('Suporte técnico e implantação');
     await expect(page.getByTestId('painel-contratos')).toContainText('Gráfica Modelo');
     await expect(page.getByTestId('painel-tabela')).toBeVisible();

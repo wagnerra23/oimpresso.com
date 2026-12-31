@@ -5,46 +5,57 @@ declare(strict_types=1);
 namespace Modules\Connector\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Validator;
 
 /**
- * StoreCashRegisterApiRequest — Wave 18 D8.f.
+ * POST /connector/api/cash-register. Recusa (422) valor que não é número, abertura ou fechamento negativo, situação inventada, data inválida e caixa sem loja.
  *
- * Extrai validation rules de `Connector\Api\CashRegisterController::store` (POS
- * Android/Delphi/Woo via Passport token). Antes: validação inline no Controller
- * com `$request->validate([...])` — virá pra FormRequest na próxima Wave que
- * tocar o Controller.
- *
- * Tier 0 (ADR 0093): business_id NÃO chega no input — token Passport carrega
- * `user.business_id` em session. CashRegister.business_id é preenchido a partir
- * disso no Controller.
- *
- * Refs: ADR 0093 (multi-tenant) · skill `como-integrar` (FormRequest pattern).
+ * Permissão e posse da loja (Tier 0, ADR 0093) ficam no controller.
  */
 class StoreCashRegisterApiRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Auth ja garantida pelo middleware Passport (`auth:api`). Permission
-        // `cash_register.create` opcional — Controller pode validar adicional.
-        $user = $this->user();
-
-        return $user !== null;
+        return $this->user() !== null;
     }
 
     public function rules(): array
     {
         return [
-            'location_id'       => ['required', 'integer', 'min:1'],
-            'initial_amount'    => ['nullable', 'numeric', 'min:0', 'max:99999999.9999'],
-            'created_at'        => ['nullable', 'date'],
+            'location_id'    => ['required', 'integer', 'min:1'],
+            'status'         => ['sometimes', 'string', 'in:open,close'],
+            'initial_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.9999'],
+            'closing_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.9999'],
+            'created_at'     => ['sometimes', 'nullable', StoreExpenseApiRequest::DATAS],
+            'closed_at'      => ['sometimes', 'nullable', StoreExpenseApiRequest::DATAS],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v) {
+            if ($v->errors()->isEmpty() && $this->filled('created_at') && $this->filled('closed_at')
+                && Carbon::parse($this->input('closed_at'))->lt(Carbon::parse($this->input('created_at')))) {
+                $v->errors()->add('closed_at', 'O caixa não pode fechar antes de abrir.');
+            }
+        });
     }
 
     public function messages(): array
     {
+        $numero = 'O valor deve vir com ponto decimal e sem separador de milhar, como 1234.56.';
+        $data = 'A data deve vir como aaaa-mm-dd hh:mm:ss.';
+
         return [
-            'location_id.required'   => 'O ID da localização é obrigatório.',
-            'initial_amount.numeric' => 'O valor inicial deve ser numérico.',
+            'location_id.required'   => 'Informe a loja (location_id).',
+            'initial_amount.numeric' => $numero,
+            'initial_amount.min'     => 'O valor de abertura não pode ser negativo.',
+            'closing_amount.numeric' => $numero,
+            'closing_amount.min'     => 'O valor de fechamento não pode ser negativo.',
+            'status.in'              => 'A situação do caixa deve ser open ou close.',
+            'created_at.date_format' => $data,
+            'closed_at.date_format'  => $data,
         ];
     }
 }

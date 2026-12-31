@@ -67,6 +67,14 @@ it('UC-CVBXA-02 a ficha diz o que saiu, o que saiu sem compra e o que está fora
   expect(screen.getByText(/Fora do estoque: Papel/)).toBeTruthy();
 });
 
+it('UC-CVBXA-11 antes da entrega a ficha diz quanto vai sair; entregue, não', () => {
+  const consumo = { saiu: [], vai_sair: [{ material: 'Lona', m2: 5.954 }], sem_estoque: [] };
+  const { container, rerender } = render(<MaterialDoEstoque m={m({ consumo })} />);
+  expect(container.textContent).toContain('Vai sair na entrega: 5,954 m² de Lona');
+  rerender(<MaterialDoEstoque m={m({ consumo: { ...consumo, vai_sair: [] } })} />);
+  expect(container.textContent).toBe('');
+});
+
 it('UC-CVFEC-02 cancelada com pagamento a mais: a ficha manda devolver e não oferece receber', async () => {
   responde({ data: { total: '320.50', recebido: '450.00', saldo: '-129.50', a_mais: '0.00', devolver: '129.50', faturada: true, cancelada: true, recebimentos: [], formas: { cash: 'Dinheiro' } } });
   render(<SaldoDaOs osId={5} />);

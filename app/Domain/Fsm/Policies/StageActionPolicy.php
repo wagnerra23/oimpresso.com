@@ -28,6 +28,23 @@ class StageActionPolicy
         \Modules\OficinaAuto\Entities\ServiceOrder::class => 'oficinaauto.service_order.update',
     ];
 
+    /**
+     * Mesma ideia, para subject compartilhado por vários processos (a venda, `Transaction`):
+     * a permissão destrava só AS AÇÕES listadas do processo listado, nunca o subject inteiro
+     * (senão `marketplaces.access` andaria o pipeline do balcão). Ação fora da lista segue só
+     * por papel. `cancelar_pedido` do marketplace pede a mesma permissão de excluir venda: `marketplaces.access`
+     * não cancela (decisão [W], 2026-12-28).
+     *
+     * @var array<string, array<string, string>> chave do processo => chave da ação => permissão
+     */
+    private const PROCESS_ACTION_PERMISSION = [
+        'venda_marketplace' => [
+            'marcar_enviado' => 'marketplaces.access',
+            'confirmar_entrega' => 'marketplaces.access',
+            'cancelar_pedido' => 'sell.delete',
+        ],
+    ];
+
     public function canExecute(?User $user, Model $subject, string $actionKey): bool
     {
         $currentStageId = $subject->current_stage_id ?? null;
@@ -45,7 +62,7 @@ class StageActionPolicy
             return false;
         }
 
-        if ($this->grantsByPermission($user, $subject)) {
+        if ($this->grantsByPermission($user, $subject, $action)) {
             return true;
         }
 
@@ -62,13 +79,17 @@ class StageActionPolicy
      * ExecuteStageActionService — policy e service NUNCA podem divergir, senão a
      * UI mostra can_execute=true e o execute() responde 403.)
      */
-    public function grantsByPermission(?User $user, Model $subject): bool
+    public function grantsByPermission(?User $user, Model $subject, ?SaleStageAction $action = null): bool
     {
         if ($user === null) {
             return false;
         }
 
         $permission = self::SUBJECT_UPDATE_PERMISSION[get_class($subject)] ?? null;
+        if ($permission === null && $action !== null) {
+            $processo = (string) ($action->stage?->getRelationValue('process')?->getAttribute('key') ?? '');
+            $permission = self::PROCESS_ACTION_PERMISSION[$processo][$action->key] ?? null;
+        }
         if ($permission === null) {
             return false;
         }

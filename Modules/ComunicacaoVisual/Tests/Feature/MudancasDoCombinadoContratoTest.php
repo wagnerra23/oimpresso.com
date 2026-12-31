@@ -1,4 +1,5 @@
 <?php
+// @covers-us US-COMVIS-087
 // @covers-us US-COMVIS-024
 // @covers-us US-COMVIS-025
 // @covers-us US-COMVIS-026
@@ -6,6 +7,8 @@
 // @covers-us US-COMVIS-028
 // @covers-us US-COMVIS-029
 // @covers-us US-COMVIS-031
+// @covers-us US-COMVIS-037
+// @covers-us US-COMVIS-089
 
 declare(strict_types=1);
 
@@ -26,7 +29,8 @@ use Tests\Support\WithSeededTenant;
 
 /**
  * Quando o combinado muda na OS da gráfica: remarcar, cancelar, visita perdida, terceiro, entrega em partes,
- * pendências e aviso de pronto. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVMUD-01..15.
+ * pendências e aviso de pronto. Contrato: `resources/js/Pages/ComunicacaoVisual/Ordem.casos.md` UC-CVMUD-01..15 e 28 e, para a
+ * função desligada com algo em aberto, UC-CVMUD-24..26.
  *
  * Âncora: casos da lista de referência da gráfica (2026-12-24, pedido do [W]) — não o código. Tudo pela rota de
  * verdade, com sessão, permissão e chave da empresa. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
@@ -73,7 +77,7 @@ beforeEach(function () {
 
 afterEach(fn () => Carbon::setTestNow());
 
-it('UC-CVMUD-01 toda função nasce desligada: a rota responde 404 e nada muda; só quem cuida do cadastro liga', function () {
+it('UC-CVMUD-01 função desligada: a rota responde 404 e nada muda; só quem cuida do cadastro liga', function () {
     $i = ($this->instalar)($this->biz->id, $this->os->id, '2026-10-21 09:00:00', '2026-10-21 11:00:00');
     expect(array_filter(app(RecursosDaGrafica::class)->daEmpresa($this->biz->id)))->toBe([]);
 
@@ -251,6 +255,26 @@ it('UC-CVMUD-10 entrega em partes: nunca mais do que falta, a avaria volta a fal
     expect($html)->toContain('1 de 3')->toContain('2 de 3')->toContain('3 de 3')->toContain('Prateleira B2')->toContain('2 × Faixa lona')->not->toContain('4 de 3');
 });
 
+it('UC-CVMUD-19 [V0] a mesma entrega enviada de novo não conta duas vezes, nem a última; outra entrega igual conta', function () {
+    ($this->ligar)('entregas');
+    ($this->etapa)('entrega');
+    $item = (int) DB::table('comvis_os_itens')->where('os_id', $this->os->id)->value('id'); // 2 peças
+    $gravar = fn (string $chave, int $q = 1) => ($this->api)('POST', "os/{$this->os->id}/entregas", ['tipo' => 'entrega', 'itens' => [['id' => $item, 'quantidade' => $q]], 'recebido_por' => 'Portaria', 'chave' => $chave]);
+    [$um, $dois] = [(string) \Illuminate\Support\Str::uuid(), (string) \Illuminate\Support\Str::uuid()];
+
+    $id = $gravar($um)->assertCreated()->assertJsonPath('saldo.0.falta', 1)->json('id');
+    $gravar($um)->assertCreated()->assertJsonPath('id', $id)->assertJsonPath('saldo.0.falta', 1);
+    $gravar($um, 2)->assertStatus(422); // a mesma chave com outra quantidade
+    $ultima = $gravar($dois)->assertCreated()->assertJsonPath('saldo.0.falta', 0)->json('id');
+    $gravar($dois)->assertCreated()->assertJsonPath('id', $ultima)->assertJsonPath('saldo.0.falta', 0);
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'concluida'])->assertOk();
+    $gravar($dois)->assertCreated()->assertJsonPath('id', $ultima); // a resposta que se perdeu, com a OS já concluída
+    $gravar('nao-e-chave')->assertStatus(422);
+
+    expect(DB::table('comvis_entregas')->where('os_id', $this->os->id)->count())->toBe(2)
+        ->and((int) DB::table('comvis_entrega_itens')->where('os_item_id', $item)->sum('quantidade'))->toBe(2);
+});
+
 it('UC-CVMUD-11 pendência do local ou documento vencido trava o agendamento; segurança e carga travam a conclusão', function () {
     ($this->ligar)('pendencias');
     $agendar = fn () => ($this->api)('POST', "os/{$this->os->id}/instalacao", ['inicio' => '2026-10-23 09:00', 'fim' => '2026-10-23 11:00', 'equipe' => [$this->instalador->id]]);
@@ -283,6 +307,20 @@ it('UC-CVMUD-12 chegou à etapa Entrega: grava desde quando está pronta e só a
     DB::table('comvis_os')->where('id', $this->os->id)->update(['status_etapa' => 'finalizando', 'pronta_em' => null]);
     ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertOk();
     Event::assertDispatchedTimes(OsPronta::class, 1);
+});
+
+it('UC-CVMUD-28 o aviso de pronto que falha não derruba a etapa que já gravou', function () {
+    ($this->ligar)('aviso_pronto');
+    $tentou = 0;
+    Event::forget(OsPronta::class); // só o ouvinte deste teste: o que manda o WhatsApp é de outro módulo
+    Event::listen(OsPronta::class, function () use (&$tentou) {
+        $tentou++;
+        throw new RuntimeException('canal de saída fora do ar');
+    });
+    ($this->etapa)('finalizando');
+    ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'entrega'])->assertOk();
+    expect([$tentou, DB::table('comvis_os')->where('id', $this->os->id)->value('status_etapa'), (string) DB::table('comvis_os')->where('id', $this->os->id)->value('pronta_em')])
+        ->toBe([1, 'entrega', '2026-10-20 08:00:00']);
 });
 
 it('UC-CVMUD-13 [T0] OS, instalação, terceiro e pendência de outra empresa são 404 e ficam como estavam', function () {
@@ -356,4 +394,82 @@ it('UC-CVMUD-18 OS cancelada ainda fecha o que ficou fora: serviço do terceiro 
     ($this->api)('POST', "pecas-do-cliente/{$p}/devolver", ['devolvida_a' => 'Ana'])->assertOk();
     expect(DB::table('comvis_terceiros')->where('id', $t)->value('situacao'))->toBe('cancelado')
         ->and(DB::table('comvis_pecas_do_cliente')->where('id', $p)->value('devolvida_a'))->toBe('Ana');
+});
+
+/*
+ * Função desligada não prende a OS (UC-CVMUD-24..26). A gráfica liga, usa e desliga com algo em aberto: a rota que daria
+ * baixa responde 404 (ExigeRecurso), então a pendência que ficou no banco não pode segurar a etapa. O registro fica.
+ */
+it('UC-CVMUD-24 [T0] serviço no terceiro com a função desligada não prende a OS; ligada de novo, o mesmo registro volta a segurar', function () {
+    config(['inertia.ssr.enabled' => false]);
+    ($this->ligar)('terceiros');
+    ($this->etapa)('finalizando');
+    $t = ($this->api)('POST', "os/{$this->os->id}/terceiros", ['tipo' => 'servico', 'descricao' => 'Corte a laser'])->assertCreated()->json('id');
+    $ir = fn (string $etapa) => ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => $etapa]);
+    $travas = fn () => $this->actingAs($this->user)->withSession(['user.business_id' => $this->biz->id, 'business.id' => $this->biz->id, 'user.id' => $this->user->id])
+        ->json('GET', "/comunicacao-visual/ordens/{$this->os->id}")->assertOk()->viewData('page')['props']['travas'];
+    $chave = fn (int $biz, bool $ligada) => app(RecursosDaGrafica::class)->definir($biz, 'terceiros', $ligada, null);
+
+    // Ligada, nada muda: a saída é recusada e a ficha diz por quê. A chave da empresa vizinha não conta.
+    $chave($this->outra->id, false);
+    expect($ir('entrega')->assertStatus(422)->json('message'))->toContain('Corte a laser')
+        ->and($travas()['entrega'])->toContain('Corte a laser');
+
+    // Desligada com o serviço ainda fora: registrar a volta responde 404 e a OS segue, mesmo com a vizinha ligada.
+    $chave($this->biz->id, false);
+    $chave($this->outra->id, true);
+    ($this->api)('POST', "terceiros/{$t}/volta", ['situacao' => 'recebido'])->assertNotFound();
+    expect($travas())->toBe([]);
+    $ir('entrega')->assertOk();
+    expect(DB::table('comvis_os')->where('id', $this->os->id)->value('status_etapa'))->toBe('entrega')
+        ->and(DB::table('comvis_terceiros')->where('id', $t)->value('situacao'))->toBe('enviado'); // o registro fica
+
+    // Ligada de novo, o mesmo registro volta a segurar, e a baixa volta a existir.
+    $chave($this->biz->id, true);
+    expect($ir('concluida')->assertStatus(422)->json('message'))->toContain('Corte a laser');
+    ($this->api)('POST', "terceiros/{$t}/volta", ['situacao' => 'recebido'])->assertOk();
+    $ir('concluida')->assertOk();
+});
+
+it('UC-CVMUD-25 [T0] entrega em partes com a função desligada não prende a OS, e o que saiu continua registrado', function () {
+    ($this->ligar)('entregas');
+    ($this->etapa)('entrega');
+    $item = (int) DB::table('comvis_os_itens')->where('os_id', $this->os->id)->value('id'); // 2 faixas
+    $entregar = fn () => ($this->api)('POST', "os/{$this->os->id}/entregas", ['tipo' => 'entrega', 'itens' => [['id' => $item, 'quantidade' => 1]], 'recebido_por' => 'Portaria']);
+    $concluir = fn () => ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'concluida']);
+
+    // Ligada, nada muda: saiu 1 de 2 e a OS não conclui.
+    $entregar()->assertCreated()->assertJsonPath('saldo.0.falta', 1);
+    expect($concluir()->assertStatus(422)->json('message'))->toContain('Falta entregar')->toContain('Faixa lona');
+
+    // Desligada com 1 faixa por entregar: registrar o resto responde 404, e a OS conclui.
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'entregas', false, null);
+    $entregar()->assertNotFound();
+    $concluir()->assertOk();
+    expect(DB::table('comvis_os')->where('id', $this->os->id)->value('status_etapa'))->toBe('concluida')
+        ->and(DB::table('comvis_entregas')->where('os_id', $this->os->id)->count())->toBe(1) // o registro fica
+        ->and((float) DB::table('comvis_os')->where('id', $this->os->id)->value('valor_total'))->toBe(600.0); // o valor da OS não muda
+});
+
+it('UC-CVMUD-26 [T0] peça do cliente guardada com a função desligada não prende a OS, e a devolução ainda se registra ao ligar', function () {
+    ($this->ligar)('pecas_do_cliente');
+    $p = ($this->api)('POST', "os/{$this->os->id}/pecas-do-cliente", ['descricao' => 'Placa antiga', 'estado' => 'Sem marcas', 'conferido_com' => 'Ana'])->assertCreated()->json('id');
+    ($this->etapa)('entrega');
+    $concluir = fn () => ($this->api)('POST', "os/{$this->os->id}/etapa", ['etapa' => 'concluida']);
+    $devolver = fn () => ($this->api)('POST', "pecas-do-cliente/{$p}/devolver", ['devolvida_a' => 'Ana']);
+
+    // Ligada, nada muda: a OS não conclui antes da devolução.
+    expect($concluir()->assertStatus(422)->json('message'))->toContain('Placa antiga');
+
+    // Desligada com a peça ainda na gráfica: devolver responde 404, e a OS conclui.
+    app(RecursosDaGrafica::class)->definir($this->biz->id, 'pecas_do_cliente', false, null);
+    $devolver()->assertNotFound();
+    $concluir()->assertOk();
+    expect(DB::table('comvis_os')->where('id', $this->os->id)->value('status_etapa'))->toBe('concluida')
+        ->and(DB::table('comvis_pecas_do_cliente')->where('id', $p)->value('devolvida_em'))->toBeNull(); // o registro fica
+
+    // Ligada de novo, a peça continua lá para a devolução ser registrada.
+    ($this->ligar)('pecas_do_cliente');
+    $devolver()->assertOk();
+    expect(DB::table('comvis_pecas_do_cliente')->where('id', $p)->value('devolvida_a'))->toBe('Ana');
 });

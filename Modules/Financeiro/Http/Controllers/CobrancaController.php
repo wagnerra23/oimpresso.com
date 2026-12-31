@@ -32,6 +32,7 @@ use Modules\PaymentGateway\Http\Controllers\Settings\CobrancaCnabArquivosControl
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Repositories\CobrancaQuery;
+use Modules\PaymentGateway\Services\BoletoNoBanco;
 use Modules\PaymentGateway\Services\Cnab\Inter\BoletoInterPorArquivo;
 use Modules\PaymentGateway\Services\Cnab\Inter\InterPassoDoDia;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -96,6 +97,8 @@ class CobrancaController extends Controller
 
             // Só para quem pode trocar arquivos com o banco: a faixa do dia e o atalho da tela guiada do Inter.
             'podeTrocarArquivos' => (bool) $request->user()?->can('trocar-arquivos-com-o-banco'),
+            // UC-COB-26 e 34: só quem pode vê o botão de cancelar no banco; a rota confere de novo.
+            'podeCancelarNoBanco' => (bool) $request->user()?->can(CobrancaNoBancoController::PERMISSAO_CANCELAR),
 
             // Defer props caras (Inertia::defer DEFAULT — RUNBOOK pattern)
             'cobrancas' => Inertia::defer(fn () => $query->listar($businessId, $filtros, $hoje)),
@@ -130,12 +133,13 @@ class CobrancaController extends Controller
      *  - Boleto de gateway (Asaas, Inter…): o banco devolveu `boleto_pdf_url` → redireciona para ela.
      *  - Boleto por arquivo (CNAB/BB): o PDF está no disco da empresa → reaproveita o download do
      *    PaymentGateway (`CobrancaCnabArquivosController::boleto`), que confere a pasta `biz-{id}`.
+     *  - Boleto do C6 (UC-COB-32): o banco não dá URL; o PDF é pedido a ele na hora.
      *
      * Permissão: a da tela (`financeiro.dashboard.view`), não a de configurações — quem vê a
      * cobrança pode reimprimir o boleto dela.
      *
      * Multi-tenant Tier 0 (ADR 0093): a cobrança é buscada pela empresa da sessão; de outra
-     * empresa → 404, sem dizer que existe. Só leitura: não chama o banco nem grava nada.
+     * empresa → 404, sem dizer que existe. Só leitura: não grava nada.
      */
     public function boleto(Request $request, int $id): SymfonyResponse
     {
@@ -158,6 +162,10 @@ class CobrancaController extends Controller
 
         if (trim((string) ($cobranca->payload_gateway['boleto_pdf_path'] ?? '')) !== '') {
             return app(CobrancaCnabArquivosController::class)->boleto($request, $id);
+        }
+
+        if (BoletoNoBanco::temPdf($cobranca)) {
+            return app(CobrancaNoBancoController::class)->pdf($cobranca);
         }
 
         abort(404);
@@ -228,7 +236,8 @@ class CobrancaController extends Controller
             ->keyBy('conta_bancaria_id');
 
         return $contas->map(function (ContaBancaria $c) use ($credenciais) {
-            $cred = $credenciais->get($c->id);
+            // A credencial guarda o id de `accounts`, não o de `fin_contas_bancarias`.
+            $cred = $credenciais->get($c->account_id);
 
             return [
                 'id' => $c->id,

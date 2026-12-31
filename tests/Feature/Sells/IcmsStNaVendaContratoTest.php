@@ -154,3 +154,76 @@ it('UC-VST-05 venda sem cliente identificado não tem ST', function () {
 
     expect($this->svc->daVenda($venda))->toBe(0.0);
 });
+
+it('UC-VST-10 a tela só pergunta o ST quando a própria empresa tem alíquota interna cadastrada', function () {
+    $linha = fn (int $biz, ?float $interna) => DB::table('nfe_icms_uf')->insert([
+        'business_id' => $biz, 'uf_origem' => 'SC', 'uf_destino' => 'RJ', 'aliquota_interestadual' => 0.12,
+        'aliquota_interna' => $interna, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('nfe_icms_uf')->whereIn('business_id', [$this->biz, 99])->delete();
+    DB::table('business')->where('id', 99)->exists() && $linha(99, 0.18); // interna de OUTRA empresa não conta
+
+    $linha($this->biz, null);
+    expect(IcmsStDaVenda::podeTer($this->biz))->toBeFalse();
+
+    DB::table('nfe_icms_uf')->where('business_id', $this->biz)->update(['aliquota_interna' => 0.18]);
+    expect(IcmsStDaVenda::podeTer($this->biz))->toBeTrue();
+});
+
+it('UC-VST-07 kit em peças: o caixa mostra o mesmo ST da venda gravada e da nota', function () {
+    // Kit 1.000,00 = 2 A (cadastro 300,00) + 1 B (cadastro 200,00): peças 750,00 + 250,00. Só B tem ST, 132,00 na conta
+    // proporcional do motor abaixo (13,2% do item): em peças ST = 250,00 × 13,2% = 33,00; só o kit (NCM próprio) = 0,00.
+    $pecaB = '61091000';
+    $this->app->instance(MotorTributarioService::class, new class($pecaB) extends MotorTributarioService {
+        public function __construct(private string $comSt) {}
+
+        public function calcularComDestino(ProdutoFiscalContext $p, int $businessId, string $ufOrigem, string $ufDestino,
+            ?float $aliquotaInternaDestino = null, ?bool $destinatarioContribuinte = null, ?int $operacaoId = null,
+            ?string $dataEmissao = null): TributoCalculado
+        {
+            $st = $p->ncm === $this->comSt;
+
+            return new TributoCalculado(
+                cfop: '6102', csosn: null, cst: $st ? '10' : '00',
+                aliquota_icms: 0.12, aliquota_pis: 0.0, aliquota_cofins: 0.0, aliquota_ipi: 0.0,
+                valor_icms: round($p->valor * 0.12, 2), valor_pis: 0.0, valor_cofins: 0.0, valor_ipi: 0.0, nivel_usado: 2,
+                mva: $st ? 0.40 : null, base_st: $st ? round($p->valor * 1.4, 2) : 0.0, valor_st: $st ? round($p->valor * 0.132, 2) : 0.0,
+            );
+        }
+    });
+    $a = EstoqueFixture::singleProduct($this->biz);
+    $b = EstoqueFixture::singleProduct($this->biz);
+    DB::table('products')->where('id', $a->productId)->update(['ncm' => '39269090']);
+    DB::table('products')->where('id', $b->productId)->update(['ncm' => $pecaB]);
+    DB::table('variations')->where('id', $a->variationId())->update(['sell_price_inc_tax' => 300]);
+    DB::table('variations')->where('id', $b->variationId())->update(['sell_price_inc_tax' => 200]);
+    DB::table('products')->where('id', $this->produto->productId)->update(['type' => 'combo', 'ncm' => '49111090', 'kit_na_nota' => 'pecas']);
+    DB::table('variations')->where('id', $this->produto->variationId())->update(['combo_variations' => json_encode([
+        ['variation_id' => $a->variationId(), 'quantity' => 2, 'unit_id' => $a->unitId],
+        ['variation_id' => $b->variationId(), 'quantity' => 1, 'unit_id' => $b->unitId],
+    ])]);
+    $cliente = ($this->cliente)('RJ');
+    $carrinho = fn (): float => $this->svc->doCarrinho($this->biz, $this->loc, $cliente,
+        [['variation_id' => $this->produto->variationId(), 'quantidade' => 1, 'valor_unitario' => 1000]], 1000.0, 0.0);
+    expect($carrinho())->toBe(33.0);
+
+    $tx = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $this->biz, 'location_id' => $this->loc, 'contact_id' => $cliente, 'type' => 'sell', 'status' => 'final',
+        'payment_status' => 'due', 'transaction_date' => now(), 'invoice_no' => 'VST7-' . uniqid(), 'total_before_tax' => 1000,
+        'final_total' => 1033, 'created_by' => $this->user, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    app(\App\Utils\TransactionUtil::class)->createOrUpdateSellLines(Transaction::findOrFail($tx), [[
+        'product_id' => $this->produto->productId, 'variation_id' => $this->produto->variationId(), 'quantity' => 1,
+        'unit_price' => 1000, 'unit_price_inc_tax' => 1000, 'item_tax' => 0, 'tax_id' => null,
+        'line_discount_type' => 'fixed', 'line_discount_amount' => 0, 'product_type' => 'combo', 'combo' => [
+            ['product_id' => $a->productId, 'variation_id' => $a->variationId(), 'quantity' => 2],
+            ['product_id' => $b->productId, 'variation_id' => $b->variationId(), 'quantity' => 1],
+        ],
+    ]], $this->loc, false, null, [], false);
+    // Segundo caminho: a venda gravada pela função do balcão aceita o ST que o caixa mostrou.
+    $this->svc->conferirEGravar(Transaction::findOrFail($tx), '33.00');
+    expect((string) DB::table('transactions')->where('id', $tx)->value('icms_st_valor'))->toBe('33.0000');
+
+    DB::table('products')->where('id', $this->produto->productId)->update(['kit_na_nota' => null]);
+    expect($carrinho())->toBe(0.0);
+});

@@ -7,8 +7,11 @@ namespace Modules\PaymentGateway\Repositories;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
+use Modules\PaymentGateway\Services\BoletoNoBanco;
+use Modules\PaymentGateway\Services\CobrancaVivaDaDivida;
 
 /**
  * Repository de leitura pra Cobrança UI (F3 Tela 1 /financeiro/cobranca).
@@ -48,9 +51,16 @@ class CobrancaQuery
             ->orderByDesc('id')
             ->limit(100);
 
-        $this->aplicarFiltros($query, $filtros, $hoje);
+        $this->aplicarFiltros($query, $filtros, $hoje, $businessId);
 
-        return $query->get()->map(fn (Cobranca $c) => $this->shape($c, $hoje))->all();
+        // UC-COB-36: a credencial guarda o id de `accounts`; a tela trabalha com o de `fin_contas_bancarias`.
+        $contas = DB::table('fin_contas_bancarias')
+            ->where('business_id', $businessId)
+            ->whereNull('deleted_at')
+            ->orderByDesc('id')
+            ->pluck('id', 'account_id');
+
+        return $query->get()->map(fn (Cobranca $c) => $this->shape($c, $hoje, $contas))->all();
     }
 
     /**
@@ -175,7 +185,7 @@ class CobrancaQuery
      * @param  Builder<Cobranca>  $query
      * @param  array<string, mixed>  $filtros
      */
-    private function aplicarFiltros(Builder $query, array $filtros, CarbonImmutable $hoje): void
+    private function aplicarFiltros(Builder $query, array $filtros, CarbonImmutable $hoje, int $businessId): void
     {
         if (! empty($filtros['status'])) {
             match ($filtros['status']) {
@@ -195,7 +205,10 @@ class CobrancaQuery
             $query->whereHas('credential', fn (Builder $q) => $q->where('gateway_key', $filtros['gateway']));
         }
         if (! empty($filtros['account_id'])) {
-            $query->whereHas('credential', fn (Builder $q) => $q->where('conta_bancaria_id', (int) $filtros['account_id']));
+            $query->whereHas('credential', fn (Builder $q) => $q->whereIn('conta_bancaria_id', DB::table('fin_contas_bancarias')
+                ->where('business_id', $businessId)
+                ->where('id', (int) $filtros['account_id'])
+                ->select('account_id')));
         }
         if (! empty($filtros['origem'])) {
             $query->where('origem_type', $filtros['origem']);
@@ -214,9 +227,10 @@ class CobrancaQuery
     /**
      * Shape Eloquent → array Inertia (T-AP-5 LICOES — não vazar Eloquent).
      *
+     * @param  Collection<array-key, mixed>  $contas  id de `accounts` → id de `fin_contas_bancarias`
      * @return array<string, mixed>
      */
-    private function shape(Cobranca $c, CarbonImmutable $hoje): array
+    private function shape(Cobranca $c, CarbonImmutable $hoje, Collection $contas): array
     {
         // Data gravada (Y-m-d), não o cast: a coluna aceita NULL, o tipo do model diz que não.
         $vencimento = substr((string) $c->getRawOriginal('vencimento'), 0, 10);
@@ -229,7 +243,7 @@ class CobrancaQuery
             'tipo' => $c->tipo,
             'status' => $venceuHaMais ? 'vencida' : $c->status,
             'gateway' => $c->credential?->gateway_key,
-            'account_id' => $c->credential?->conta_bancaria_id,
+            'account_id' => $contas->get((int) $c->credential?->conta_bancaria_id),
             'contato' => $c->payer_name,
             'contato_doc' => $c->payer_cpf_cnpj,
             'valor' => $this->centavos($c->valor_centavos),
@@ -246,11 +260,18 @@ class CobrancaQuery
             // UC-COB-12: só diz SE há PDF para baixar/reimprimir. A URL do banco e o caminho
             // do arquivo CNAB não vão para o navegador — o botão chama a rota do Financeiro.
             'tem_boleto_pdf' => $c->tipo === 'boleto'
-                && (trim((string) $c->boleto_pdf_url) !== '' || trim((string) ($c->payload_gateway['boleto_pdf_path'] ?? '')) !== ''),
+                && (trim((string) $c->boleto_pdf_url) !== '' || trim((string) ($c->payload_gateway['boleto_pdf_path'] ?? '')) !== ''
+                    || BoletoNoBanco::temPdf($c)),
+            // UC-COB-33 e 34: o detalhe oferece consultar e cancelar direto no banco.
+            'no_banco' => BoletoNoBanco::emAberto($c),
             // US-RB-062: o drawer mostra "Enviar ao cliente" — boleto/Pix em aberto, com cliente cadastrado.
             'pode_enviar_ao_cliente' => in_array($c->tipo, ['boleto', 'pix_cob', 'pix_cobv'], true)
                 && in_array($c->status, ['emitida', 'vencida'], true)
                 && (int) $c->contact_id > 0,
+            // UC-COB-26: em aberto no banco, ou cartão que ficou sem resposta (o banco é perguntado antes). Boleto por arquivo não:
+            // nele o cancelamento só vale quando o arquivo chega ao banco. No banco que se consulta, segue o `no_banco` (UC-COB-34).
+            'pode_cancelar' => (in_array($c->status, ['emitida', 'vencida'], true) && $c->tipo !== 'pix_recv' && $c->credential !== null && ! str_ends_with((string) $c->credential->gateway_key, '_cnab')
+                && (! in_array($c->credential->gateway_key, BoletoNoBanco::GATEWAYS, true) || BoletoNoBanco::emAberto($c))) || CobrancaVivaDaDivida::podeEstarViva($c),
             'pix_emv' => $c->pix_emv,
             'pix_qr_code_path' => $c->pix_qr_code_path,
             'mandato_ciclo' => null,

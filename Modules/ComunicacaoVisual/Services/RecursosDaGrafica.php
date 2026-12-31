@@ -7,10 +7,11 @@ namespace Modules\ComunicacaoVisual\Services;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Chaves por empresa das funções novas da gráfica (US-COMVIS-024). Toda função nasce DESLIGADA: sem linha em
- * `comvis_recursos`, ou com `ligado` = 0, a empresa trabalha como antes e a rota da função responde 404.
+ * Chaves por empresa das funções da gráfica (US-COMVIS-024). Sem linha em `comvis_recursos`, ou com `ligado` = 0, a função
+ * está DESLIGADA: a empresa trabalha como antes e a rota da função responde 404.
  *
- * Quem liga é quem cuida do cadastro da gráfica (`comvis.material.manage`), na tela Materiais.
+ * Todas ficam ligadas em quem tem o pacote e nunca escolheu (US-COMVIS-089): as de `SO_TELAS`, que só acrescentam tela, e
+ * as de `AGEM_SOZINHAS`. Quem liga e desliga é quem cuida do cadastro (`comvis.material.manage`), na tela Materiais.
  * Tier 0 (ADR 0093): o `$businessId` é sempre recebido e filtrado.
  */
 final class RecursosDaGrafica
@@ -56,6 +57,8 @@ final class RecursosDaGrafica
         'comecar_avanca' => ['Começar o trabalho muda a etapa', 'Quando a produção começa, a OS que está em Arte passa sozinha para Produção. Desligado, a etapa só muda no botão.'],
         'ilhos_automatico' => ['Ilhós a cada 50 cm', 'Ilhós sem número conta um a cada 50 cm na volta da peça. Desligado, conta um por peça.'],
         'baixa_estoque' => ['Tirar o material do estoque', 'O impresso e o perdido saem do estoque ao terminar a impressão; o que ninguém apontou sai na entrega.'],
+        'reserva_material' => ['Guardar o material para a OS', 'Quando o cliente aprova, o material fica guardado para aquela OS e o que falta aparece na lista de compra. Outra OS não começa com o que está guardado. Cancelar solta.'],
+        'metro_da_bobina' => ['Metro real da bobina', 'Quem imprime diz quantos metros saíram do rolo e quanto sobrou. É esse metro que sai do estoque, dividido entre as OS impressas juntas, e a ficha mostra previsto e real.'],
         'faturar_os' => ['Venda da OS entregue', 'A OS entregue vira venda com o valor do orçamento, a comissão do vendedor e as parcelas combinadas. Não emite nota nem boleto.'],
         'faturar_por_loja' => ['Cobrar por loja da campanha', 'A OS de cada loja da rede vira uma venda. Precisa da venda da OS ligada e da regra do contador sobre em nome de quem cobrar.'],
         'aviso_pronto' => ['Avisar que está pronto', 'Manda WhatsApp ao cliente quando a OS chega à etapa Entrega.'],
@@ -79,6 +82,49 @@ final class RecursosDaGrafica
 
     /** Só o administrador do sistema liga: a venda entra no financeiro e no fiscal da empresa. */
     public const SO_ADMINISTRADOR = ['faturar_os', 'faturar_por_loja'];
+
+    /**
+     * As que só acrescentam tela, botão ou aviso interno: ligadas, nada é recusado, parado nem muda de preço, custo, estoque,
+     * etapa ou data até alguém usar, e nada vai sozinho ao cliente. Ficam ligadas em quem tem o pacote e nunca escolheu, e a
+     * empresa desliga em Materiais (US-COMVIS-089; pedido [W] de 2026-12-30: "pode ligar tudo que foi feito para comunicação
+     * visual"). O corte é o de `RegrasDeSuprimentos::SO_TELAS` (decisão [W] de 2026-12-29).
+     */
+    public const SO_TELAS = [
+        'mudar_instalacao', 'cancelar_os', 'mudar_aceito', 'repetir_orcamento', 'perder_orcamento', 'terceiros', 'entregas', 'espera_cliente',
+        'alteracao_arte', 'retalhos', 'pecas_do_cliente', 'conferir_arquivo', 'garantia', 'painel_producao', 'compra_das_os', 'rota_do_dia',
+        'andamento_link', 'combinado_cliente', 'aprovacao_dupla', 'laudo', 'dado_variavel', 'manutencao_maquina', 'faturar_partes', 'meta_equipe',
+        'empenho', 'outra_unidade', 'pedido_internet', 'automacao', 'ia_arte', 'ia_pedido', 'proposta_com_opcoes', 'envelopamento', 'visitas',
+        'extras_no_local', 'manutencao', 'rede_de_lojas', 'pontos_instalados', 'terceirizados', 'portfolio', 'atencao_do_dia', 'simular_arte',
+        'ia_da_rua', 'robo_whatsapp',
+    ];
+
+    /**
+     * As que agem sozinhas no dia em que ligam, e o que cada uma muda. Também ficam ligadas em quem tem o pacote e nunca
+     * escolheu (US-COMVIS-089; pedido [W] de 2026-12-30: "pode ligar as 17 também"), e a empresa desliga em Materiais. As
+     * de `SO_ADMINISTRADOR`, só o administrador desliga.
+     */
+    public const AGEM_SOZINHAS = [
+        'aceite_parcial' => 'O link de aceite, até o que já foi enviado, deixa o cliente ficar só com parte do orçamento.',
+        'pendencias' => 'O que o orçamento deixa por conta do cliente vira pendência, e a instalação não é agendada até alguém dar baixa.',
+        'regras_preco' => 'As regras cadastradas passam a valer no preço de todo orçamento novo, em todos os canais.',
+        'custo_com_perda' => 'O custo previsto e a margem de todo orçamento novo mudam.',
+        'limite_cliente' => 'Orçamento de cliente com venda vencida ou acima do limite deixa de virar OS.',
+        'liberar_producao' => 'Toda OS nova nasce parada até a arte ser aprovada.',
+        'comecar_avanca' => 'Começar a impressão muda a etapa da OS sem ninguém clicar na etapa.',
+        'ilhos_automatico' => 'A quantidade e o valor do ilhós mudam em toda peça nova.',
+        'baixa_estoque' => 'O material sai do estoque ao terminar a impressão e na entrega.',
+        'reserva_material' => 'O material fica guardado para a OS, e outra OS não começa com ele.',
+        'metro_da_bobina' => 'O material de bobina sai do estoque pelo metro que a pessoa informa.',
+        'faturar_os' => 'Toda OS entregue vira venda e conta a receber.',
+        'faturar_por_loja' => 'A OS de cada loja da campanha vira uma venda.',
+        'aviso_pronto' => 'O cliente recebe WhatsApp quando a OS chega à Entrega.',
+        'equipe_de_rua' => 'O instalador só conclui a instalação com a OS em Entrega ou Instalação.',
+        'saldo_da_os' => 'Toda entrega de OS com saldo pede confirmação, e o sinal conta para liberar a produção.',
+        'treinamentos' => 'Depende da Equipe de rua: o cadastro dos treinamentos fica na tela Dia da equipe.',
+    ];
+
+    /** Marca de quem ligou sem ninguém escolher: some quando a empresa ajusta a função. */
+    private const ORIGEM_PADRAO = ['ligada_por' => 'padrao'];
 
     /** O número que a função deixa escolher: chave no `config_json`, rótulo na tela, unidade e limite de cima. */
     public const AJUSTES = [
@@ -152,7 +198,49 @@ final class RecursosDaGrafica
             return (count($sem) === 1 ? "{$sem[0]} não controla estoque e não vai sair dele." : count($sem).' materiais não controlam estoque e não vão sair dele: '.implode(', ', array_slice($sem, 0, 4)).(count($sem) > 4 ? ' e outros.' : '.')).' Ligue em cada um na lista de materiais, no alto desta tela.';
         }
 
+        if (in_array($recurso, ['reserva_material', 'metro_da_bobina'], true) && ! $this->ligado($businessId, 'baixa_estoque')) {
+            return 'Ligue também "Tirar o material do estoque": sem ela esta função não muda nada.';
+        }
+        if ($recurso === 'metro_da_bobina' && ! DB::table('comvis_materiais')->where('business_id', $businessId)->whereNull('deleted_at')->where('largura_bobina_m', '>', 0)->whereNotNull('product_id')->exists()) {
+            return 'Nenhum material tem a largura da bobina e um produto do estoque. Preencha na lista de materiais, no alto desta tela.';
+        }
+
         return null;
+    }
+
+    /**
+     * Liga na empresa as funções que ela nunca escolheu (sem linha em `comvis_recursos`): as de `SO_TELAS` e as de
+     * `AGEM_SOZINHAS`. A que ela desligou tem linha e fica como está. Duas chamadas ao mesmo tempo gravam uma vez só: a
+     * chave única é empresa + função. Os dois produtos da venda da OS nascem na primeira venda (`OsViraVenda`).
+     *
+     * @return int quantas foram ligadas agora
+     */
+    public function ligarPorPadrao(int $businessId): int
+    {
+        if ($businessId <= 0) {
+            return 0;
+        }
+        $todas = array_keys(self::CATALOGO);
+        $tem = DB::table('comvis_recursos')->where('business_id', $businessId)->whereIn('recurso', $todas)->pluck('recurso')->all();
+        $faltam = array_values(array_diff($todas, $tem));
+
+        return $faltam === [] ? 0 : DB::table('comvis_recursos')->insertOrIgnore(array_map(fn (string $recurso) => [
+            'business_id' => $businessId, 'recurso' => $recurso, 'ligado' => true, 'config_json' => json_encode(self::ORIGEM_PADRAO), 'created_at' => now(), 'updated_at' => now(),
+        ], $faltam));
+    }
+
+    /**
+     * Na abertura do módulo (orçamento ou Materiais), para a empresa que recebeu o pacote depois da publicação. Só para
+     * usuário da própria empresa: o administrador do sistema passa no pacote de qualquer uma e ligaria na que não tem.
+     */
+    public function ligarPorPadraoAoAbrir(int $businessId): int
+    {
+        $user = auth()->user();
+        if ($user === null || $user->can('superadmin') || (int) $user->business_id !== $businessId) {
+            return 0;
+        }
+
+        return $this->ligarPorPadrao($businessId);
     }
 
     public function definir(int $businessId, string $recurso, bool $ligado, ?int $userId): void
@@ -167,13 +255,19 @@ final class RecursosDaGrafica
                 }
             }
         }
+        $estava = $this->ligado($businessId, $recurso);
         DB::table('comvis_recursos')->upsert(
             [['business_id' => $businessId, 'recurso' => $recurso, 'ligado' => $ligado, 'user_id' => $userId, 'created_at' => now(), 'updated_at' => now()]],
             ['business_id', 'recurso'],
             ['ligado', 'user_id', 'updated_at'],
         );
-        // Desligou as duas funções que param a OS: a que ficou esperando arte ou sinal volta, senão não haveria botão para isso.
-        if (! $ligado && in_array($recurso, ['liberar_producao', 'espera_cliente'], true) && ! $this->ligado($businessId, 'liberar_producao') && ! $this->ligado($businessId, 'espera_cliente')) {
+        if (! $ligado && in_array($recurso, ['reserva_material', 'baixa_estoque'], true)) { // ninguém mais consumiria a reserva
+            app(ReservaDeMaterialDaOs::class)->soltarTodas($businessId);
+        }
+        // Desligou a função que para a OS por arte ou sinal: a que ela parou volta, mesmo com a espera do cliente ligada (seria um
+        // toque em cada OS, e o cliente seguiria lendo "pedido parado" no link). Sem nenhuma das duas não haveria nem o botão.
+        $semAsDuas = ! $this->ligado($businessId, 'liberar_producao') && ! $this->ligado($businessId, 'espera_cliente');
+        if (! $ligado && (($recurso === 'liberar_producao' && $estava) || (in_array($recurso, ['liberar_producao', 'espera_cliente'], true) && $semAsDuas))) {
             foreach (DB::table('comvis_os')->where('business_id', $businessId)->whereNull('deleted_at')->where('status_etapa', 'arte')->whereNotNull('parada_desde')->whereIn('parada_motivo', ['arte', 'sinal'])->pluck('id') as $os) {
                 app(EsperaDoCliente::class)->retomar($businessId, (int) $os, $userId);
             }

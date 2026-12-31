@@ -53,6 +53,12 @@ class Transaction extends Model
     protected $guarded = ['id'];
 
     /**
+     * A peça já saiu antes desta venda: usada na OS, com o revendedor da consignação, ou vendida sem internet. Não é coluna nem vem do pedido;
+     * só o serviço que cria a venda marca, e a regra de caixa fechada não a recusa (US-ESTOQUE-093).
+     */
+    public bool $saidaJaFeita = false;
+
+    /**
      * The attributes that should be cast to native types.
      *
      * @var array
@@ -340,8 +346,8 @@ class Transaction extends Model
             // (int): o prazo chega do formulário como texto ("30") e o Carbon 3 recusa texto (TypeError).
             $prazo = (int) $transaction->pay_term_number;
             $due_date = $transaction->pay_term_type == 'days' ? $transaction_date->addDays($prazo) : $transaction_date->addMonths($prazo);
-            $now = \Carbon::now();
-            if ($now->gt($due_date)) {
+            // Vence no fim do dia: quem vence hoje ainda está no prazo, como já dizem o filtro (`overDue`) e o Financeiro.
+            if ($due_date->lt(\Carbon::today())) {
                 $payment_status = $payment_status == 'due' ? 'overdue' : 'partial-overdue';
             }
         }

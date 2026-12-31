@@ -36,7 +36,9 @@ class StoreScheduleRequest extends FormRequest
         $businessId = $this->session()->get('user.business_id');
         $moduleUtil = app(ModuleUtil::class);
 
-        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module');
+        // Mesma permissão de abrir a lista e de editar (S-12 da auditoria do Crm): antes bastava ter o módulo.
+        return (bool) $moduleUtil->hasThePermissionInSubscription($businessId, 'crm_module')
+            && ($user->can('crm.access_all_schedule') || $user->can('crm.access_own_schedule'));
     }
 
     /**

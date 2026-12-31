@@ -299,7 +299,7 @@ jobs:
         #   argumento -> `app(NfeService::class)`, mesma causa do NfeServiceIdempotenciaRetry).
         #   FICAM DE FORA, com causa por arquivo no corpo do PR e na nota da auditoria:
         #     so-sqlite por desenho (pulam 100% em MySQL; a lane sqlite os cobre):
-        #       SyncFiscalRuleToTaxRate (dropa tax_rates) - NfeInutilizacaoService - EmitirNFSeJob
+        #       NfeInutilizacaoService - EmitirNFSeJob
         #       - CertificadoFallbackLegado - NfeEmissaoControllerSerializeUrls
         #     vermelhos (defeito de teste/harness a consertar por grupo): CNPJ da empresa nao
         #       configurado no harness (ManifestacaoService, DistribuicaoDfeService,
@@ -372,6 +372,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/SpedDasNotasTest.php \
             Modules/Fiscal/Tests/Feature/SpedIcmsIpiGeneratorServiceTest.php \
             Modules/Fiscal/Tests/Feature/SpedMotorTributarioIntegrationTest.php \
+            Modules/Fiscal/Tests/Feature/SpedSaldosTest.php \
             Modules/Fiscal/Tests/Feature/TransporteControllerTest.php \
             Modules/Fiscal/Tests/Feature/TransporteTransmitirTest.php \
             Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php \
@@ -387,7 +388,6 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/CertificadoPfxLegadoTest.php \
             Modules/NfeBrasil/Tests/Feature/CertificadoServiceTest.php \
             Modules/NfeBrasil/Tests/Feature/CidadeDaNotaTest.php \
-            Modules/NfeBrasil/Tests/Feature/VoltaNaDemonstracaoTest.php \
             Modules/NfeBrasil/Tests/Feature/CnpjAlfanumericoTest.php \
             Modules/NfeBrasil/Tests/Feature/CoerenciaFiscalAvisoTest.php \
             Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php \
@@ -458,6 +458,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfeEmissaoPorItemTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeFilialNumeracaoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeIcmsStNoXmlTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeKitDaVendaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeLoteControllerTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeRegimePorLocalTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeServiceCancelarTest.php \
@@ -482,6 +483,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/PrecoNaReformaTest.php \
             Modules/NfeBrasil/Tests/Feature/ProdutoFiscalToolTest.php \
             Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php \
+            Modules/NfeBrasil/Tests/Feature/ReceberCertificadoDoDelphiTest.php \
             Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \
             Modules/NfeBrasil/Tests/Feature/ReformaSchemaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaIbsCbsValidacaoTest.php \
@@ -506,6 +508,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/TributacaoTemplateSugestaoTest.php \
             Modules/NfeBrasil/Tests/Feature/UploadCertificadoRequestTest.php \
             Modules/NfeBrasil/Tests/Feature/VendaNaNotaTest.php \
+            Modules/NfeBrasil/Tests/Feature/VoltaNaDemonstracaoTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave23SaturationTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave25NfeSaturationTest.php \
             Modules/NfeBrasil/Tests/Feature/Wave27NfeSaturationTest.php \

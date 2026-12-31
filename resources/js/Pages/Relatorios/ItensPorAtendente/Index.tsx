@@ -11,6 +11,9 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { LinkDaVenda } from '../_shared/LinkDaVenda';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
+import { VariantesAtendentes } from '../_shared/VariantesAtendentes';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
@@ -18,7 +21,7 @@ import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 type Opcao = { id: number; nome: string };
 type Filtros = { service_staff_id: string; location_id: string; start_date: string; end_date: string };
 type Linha = {
-  data: string; venda: string; atendente: string; produto: string; quantidade: number; unidade: string;
+  data: string; venda: string; venda_id?: number; atendente: string; produto: string; quantidade: number; unidade: string;
   preco: number; desconto: number; imposto: number; preco_com_imposto: number; total: number;
 };
 type Rodape = {
@@ -69,11 +72,16 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
         <PageHeader title="Equipe de serviço — itens por atendente" subtitle="O que cada atendente vendeu, item a item" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
+        <VariantesAtendentes atual="itens" filtros={filtros} />
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Atendente', 'Todos os atendentes', atendentes, 'service_staff_id')}
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
+        </Inline>
+
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/service-staff-line-orders" classica="/reports/service-staff-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
@@ -101,7 +109,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.venda}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs"><LinkDaVenda id={l.venda_id} numero={l.venda} /></td>
                   <td className="px-[10px] py-[5px]">{l.atendente}</td>
                   <td className="px-[10px] py-[5px]">{l.produto}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>

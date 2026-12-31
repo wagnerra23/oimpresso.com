@@ -157,6 +157,28 @@ própria operadora segue abrindo **E** o superadmin abre a ficha excluída. Orig
 
 Status: 🧪
 
+## UC-EMP-29 · Quem tem contrato de mensalidade recebe uma cobrança só · `must` `[T0]`
+
+**Dado** um cliente com contrato de mensalidade ativo e a assinatura que nasceu sozinha no cadastro, com o
+teste vencido **Quando** rodam, na mesma noite e na seguinte, a rotina das faturas e a do fim do teste
+**Então** existe uma fatura do contrato e nenhuma cobrança do fim do teste.
+
+Status: 🧪
+
+## UC-EMP-30 · Sem contrato valendo, o fim do teste continua sendo cobrado · `must`
+
+**Dado** um cliente sem contrato, com contrato cancelado ou com contrato de outro CNPJ **Quando** o teste
+vence **Então** a cobrança do fim do teste sai como antes.
+
+Status: 🧪
+
+## UC-EMP-31 · Pausado e em atraso contam como contrato; de empresa qualquer, não · `must` `[T0]`
+
+**Dado** contratos pausado ou em atraso na empresa que cobra as mensalidades **Então** contam **E** contrato
+de outra empresa com o mesmo CNPJ, ou cliente sem CNPJ, não conta.
+
+Status: 🧪
+
 ## Fora do teste por ora
 
 - [BACKLOG] Data final e dias restantes só quando existem (parity 11–14). O limite está no UC-EMP-25.

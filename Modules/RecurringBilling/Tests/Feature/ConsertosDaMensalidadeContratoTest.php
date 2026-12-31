@@ -451,6 +451,13 @@ it('UC-RBFAT-40 · fatura dada como perda: sai do que há a receber sem virar di
     $f->update(['gateway' => 'c6', 'gateway_ref' => 'X1']);
     $this->postJson($rota, ['motivo' => 'Empresa fechou'])->assertStatus(422)->assertJsonPath('msg', fn ($m) => str_contains($m, 'O banco não cancelou'));
     expect($titulo()->status)->toBe('aberto')->and($f->fresh()->metadata)->not->toHaveKey('perda');
+    // US-FIN-116: o cliente já pagou no banco, e o aviso não chegou: não é perda, e não há o que cancelar lá.
+    $this->mock(\Modules\RecurringBilling\Services\CobrancaNoGateway::class)->shouldReceive('cancelar')->once()->andThrow(new \Modules\PaymentGateway\Exceptions\CobrancaJaPagaException());
+    app()->forgetInstance(\Modules\RecurringBilling\Services\AssinaturaCobrancaService::class);
+    $f->update(['gateway' => 'inter', 'gateway_ref' => 'X1']);
+    $this->postJson($rota, ['motivo' => 'Empresa fechou'])->assertStatus(422)->assertJsonPath('msg', fn ($m) => str_contains($m, 'O cliente já pagou') && ! str_contains($m, 'Cancele'));
+    expect($titulo()->status)->toBe('aberto')->and($f->fresh()->metadata)->not->toHaveKey('perda');
+    app()->forgetInstance(\Modules\RecurringBilling\Services\CobrancaNoGateway::class);
     $f->update(['gateway' => null, 'gateway_ref' => null]);
     $r = $this->postJson($rota, ['motivo' => 'Empresa fechou']); expect($r->json('msg'))->toBe('Fatura '.$f->numero_documento.' dada como perda. Ela não conta como recebida.');
     $this->postJson($rota, ['motivo' => 'Empresa fechou'])->assertStatus(422);

@@ -104,7 +104,8 @@ it('cada envio deixa um registro só, mascarado, dizendo se o aviso saiu', funct
     config(['mail.default' => 'array']);
     CmsSiteDetail::createOrUpdateSiteDetails(['notifiable_email' => $destino]);
 
-    contatoEnviar()->assertOk()->assertJson(['success' => true]);
+    // Sem destino nenhum o contato se perdeu: o visitante precisa saber.
+    contatoEnviar()->assertOk()->assertJson(['success' => $enviado]);
 
     $leads = collect($this->registros)->filter(fn ($m) => str_starts_with((string) $m->message, '[cms.lead.captured]'));
     expect($leads)->toHaveCount(1);
@@ -116,4 +117,5 @@ it('cada envio deixa um registro só, mascarado, dizendo se o aviso saiu', funct
 })->with([
     'com destinatário' => ['destino@exemplo.test', true],
     'sem destinatário' => [null, false],
+    'endereço de fábrica' => [\Modules\Cms\Console\Commands\CmsHealthCommand::EMAIL_DE_FABRICA, false],
 ]);

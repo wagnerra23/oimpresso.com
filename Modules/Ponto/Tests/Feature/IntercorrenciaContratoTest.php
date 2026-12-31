@@ -46,6 +46,7 @@ uses(PontoTestCase::class);
  * RefreshDatabase: a lane ponto-pest proíbe.
  *
  * @see \Modules\Ponto\Http\Controllers\IntercorrenciaController
+ * @covers-us US-PONTO-013
  */
 
 const INTC_MARCADOR = 'SDD-INTC-CONTRATO';

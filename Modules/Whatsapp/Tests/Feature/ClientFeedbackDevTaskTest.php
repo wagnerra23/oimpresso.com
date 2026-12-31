@@ -205,7 +205,7 @@ it('R-WA-FB-DEV-004 — sem contact_id + sev=3 → bloqueado, reason=no_contact_
     expect($data['dev_task']['reason'])->toBe('no_contact_linked');
 });
 
-it('R-WA-FB-DEV-005 — cross-tenant: contact biz=99 não qualifica em sessão biz=1', function () {
+it('R-WA-FB-DEV-005 — cross-tenant: contact biz=99 é recusado em sessão biz=1', function () {
     session()->put('user.business_id', 1);
     session()->put('user.id', 7);
 
@@ -225,19 +225,10 @@ it('R-WA-FB-DEV-005 — cross-tenant: contact biz=99 não qualifica em sessão b
     $req->setLaravelSession(app('session.store'));
 
     $resp = app(ClientFeedbackController::class)->capture($req);
-    expect($resp->getStatusCode())->toBe(201);
-
-    // Feedback é criado em biz=1 (server-side força business_id da sessão),
-    // mas qualifiesForDevTask faz withoutGlobalScopes() pra verificar o tipo
-    // do contact cross-tenant — se Contact existe, type=customer, qualifica.
-    //
-    // Esta asserção é INFORMATIVA: cross-tenant contact ainda passa no
-    // qualifies, MAS o feedback fica órfão no business da sessão (biz=1).
-    // Guard real cross-tenant: HasBusinessScope no ClientFeedback (testado
-    // em R-WA-FB-006 abaixo).
-    $data = $resp->getData(true);
-    $fb = ClientFeedback::find($data['feedback']['id']);
-    expect($fb->business_id)->toBe(1);
+    // Id de outra empresa responde como inexistente, e nada é gravado.
+    expect($resp->getStatusCode())->toBe(404)
+        ->and($resp->getData(true)['errors'])->toHaveKey('contact_id')
+        ->and(ClientFeedback::withoutGlobalScopes()->count())->toBe(0);
 });
 
 it('R-WA-FB-DEV-006 — HasBusinessScope: feedback de biz=1 não visível em biz=99', function () {

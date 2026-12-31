@@ -66,6 +66,7 @@ import SaleLinkifier from './SaleLinkifier';
 // US-SELL-COWORK-R4-DISTRIBUICAO — Onda 4 KB-9.75:
 // transcript A4 print · presentation fullscreen · WhatsApp message preview.
 import SaleTranscriptPDF from './SaleTranscriptPDF';
+import { comAsBaixas, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './papel-da-venda';
 import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
@@ -75,6 +76,7 @@ import { CartaoDoGerente } from './sale-sheet/CartaoDoGerente';
 import { ProducaoDaVenda } from './sale-sheet/ProducaoDaVenda';
 import { FaturarReceber } from './sale-sheet/FaturarReceber';
 import { ABAS_VENDA, type AbaVenda } from './sale-sheet/abasDaVenda';
+import { fmtDataBr } from '@/Lib/datetime-br';
 
 interface Customer {
   id: number;
@@ -100,6 +102,8 @@ interface Payment {
   id: number;
   amount: number;
   method: string;
+  /** Nome da forma, com o que a empresa deu às vagas livres. */
+  forma?: string | null;
   paid_on: string | null;
   note: string | null;
   troco?: boolean;
@@ -124,8 +128,20 @@ interface SaleDetail {
   additional_notes: string | null;
   customer: Customer | null;
   location: { id: number; name: string } | null;
+  /** Empresa e vendedor no alto do "Resumo" impresso (UC-VSHOW-43). */
+  empresa_no_papel?: EmpresaNoPapel;
+  vendedor?: string | null;
   lines: Line[];
   payments: Payment[];
+  /** As formas pelo nome ("Dinheiro + PIX"), com o que entrou pelo Financeiro. */
+  forma_pagamento?: string | null;
+  /** Baixas feitas na tela do Financeiro: lista própria, só leitura. */
+  recebimentos_financeiro?: RecebimentoDoFinanceiro[];
+  /** false = o plano da empresa não tem oficina nem produção: sem "Criar OS". */
+  os_liberada?: boolean;
+  /** Todos os itens são serviço: a nota é a NFS-e, e NF-e e NFC-e não são oferecidas. */
+  so_servico?: boolean;
+  nota_emitida?: boolean;
   /** Os que a pessoa pode excluir: o do banco, o do extrato, o da folha e o troco ficam de fora. */
   excluir_pagamentos?: number[];
   urls: {
@@ -350,6 +366,10 @@ export default function SaleSheet({
     }
   };
 
+  const nomeDaForma = (p: Payment) => p.forma ?? PAYMENT_METHOD_LABEL[p.method] ?? p.method;
+  const recebimentos = data?.recebimentos_financeiro ?? [];
+  const formaPagamento = data?.forma_pagamento ?? (data?.payments[0] ? nomeDaForma(data.payments[0]) : null);
+
   const saldoDevedor = data ? data.final_total - data.total_paid : 0;
 
   // Resumo de valores — espelha a fórmula canônica de Sells/Create.tsx:
@@ -522,7 +542,7 @@ export default function SaleSheet({
               <AbasDaVenda
                 aba={aba}
                 onAba={setAba}
-                contagens={{ itens: data.lines.length, pagamento: data.payments.length }}
+                contagens={{ itens: data.lines.length, pagamento: data.payments.length + recebimentos.length }}
               />
 
               <div
@@ -638,26 +658,29 @@ export default function SaleSheet({
                       </Section>
                     )}
 
-                    {/* US-OFICINA-OS-LINK — Criar OS a partir da venda (Martinho/ComVis) */}
-                    <section>
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                          <Package size={11} />
-                          Ordem de Serviço
-                        </h3>
-                        <CriarOsButton
-                          transactionId={data.id}
-                          onCreated={() => {
-                            void fetchData();
-                            onSaleChanged?.();
-                          }}
-                        />
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Gere OS pra esta venda — modo &quot;1 OS pra venda toda&quot; (caçambas) ou
-                        &quot;1 OS por produto&quot; (gráfica). Idempotente: clicar 2× não duplica.
-                      </p>
-                    </section>
+                    {/* US-OFICINA-OS-LINK — Criar OS a partir da venda. Só para a empresa cujo plano tem oficina ou
+                        produção (`OrdemDeServicoNaVenda`); sem a resposta do servidor, aparece como antes. */}
+                    {data.os_liberada !== false && (
+                      <section>
+                        <div className="flex items-center justify-between mb-2">
+                          <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                            <Package size={11} />
+                            Ordem de Serviço
+                          </h3>
+                          <CriarOsButton
+                            transactionId={data.id}
+                            onCreated={() => {
+                              void fetchData();
+                              onSaleChanged?.();
+                            }}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Crie uma ordem de serviço para a venda toda ou uma para cada produto. Clicar de novo não
+                          repete a ordem que já existe.
+                        </p>
+                      </section>
+                    )}
                   </>
                 )}
 
@@ -669,7 +692,7 @@ export default function SaleSheet({
                     {/* Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
                         sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3). */}
                     {data.fiscal_liberado !== false ? (
-                      <FiscalSection saleId={data.id} enabled={open} />
+                      <FiscalSection saleId={data.id} enabled={open} soServico={data.so_servico} notaEmitida={data.nota_emitida} total={data.final_total} />
                     ) : (
                       <p className="text-xs text-muted-foreground">
                         Emissão de nota não está liberada para esta empresa.
@@ -698,7 +721,7 @@ export default function SaleSheet({
                           </dd>
                           <dt className="text-muted-foreground">Forma</dt>
                           <dd className="text-foreground">
-                            {data.payments[0] ? PAYMENT_METHOD_LABEL[data.payments[0].method] ?? data.payments[0].method : '—'}
+                            {formaPagamento ?? '—'}
                           </dd>
                           <dt className="text-muted-foreground">Status</dt>
                           <dd>
@@ -726,7 +749,7 @@ export default function SaleSheet({
                       <div className="flex items-center justify-between mb-2">
                         <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
                           <CreditCard size={11} />
-                          Pagamentos ({data.payments.length})
+                          Pagamentos ({data.payments.length + recebimentos.length})
                         </h3>
                         {data.payment_status !== 'paid' && data.status !== 'draft' && !showAddPayment && (
                           <Button
@@ -838,11 +861,13 @@ export default function SaleSheet({
                       )}
 
                       {data.payments.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          {data.total_paid > 0
-                            ? 'Recebida pelo Financeiro. A forma e a data estão na baixa do título.'
-                            : 'Nenhum pagamento registrado.'}
-                        </p>
+                        recebimentos.length === 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            {data.total_paid > 0
+                              ? 'Recebida pelo Financeiro. A forma e a data estão na baixa do título.'
+                              : 'Nenhum pagamento registrado.'}
+                          </p>
+                        )
                       ) : (
                         <ul className="space-y-2">
                           {data.payments.map((p) => (
@@ -856,7 +881,7 @@ export default function SaleSheet({
                                   </span>
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                  {p.troco && 'Troco em '}{PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  {p.troco && 'Troco em '}{nomeDaForma(p)}
                                   {p.note && ` · ${p.note}`}
                                 </div>
                               </div>
@@ -864,7 +889,7 @@ export default function SaleSheet({
                                 <ExcluirPagamento
                                   id={p.id}
                                   valor={formatBRL(p.amount)}
-                                  forma={PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  forma={nomeDaForma(p)}
                                   onExcluiu={() => {
                                     void fetchData();
                                     onSaleChanged?.();
@@ -874,6 +899,21 @@ export default function SaleSheet({
                             </li>
                           ))}
                         </ul>
+                      )}
+                      {recebimentos.length > 0 && (
+                        <div className="mt-3" data-testid="recebimentos-financeiro">
+                          <h4 className="mb-1.5 text-xs text-muted-foreground">Recebido pelo Financeiro</h4>
+                          <ul className="space-y-1 text-sm">
+                            {recebimentos.map((r) => (
+                              <Inline asChild key={r.id} gap={2} justify="between">
+                                <li>
+                                  <span>{r.forma}<span className="text-xs text-muted-foreground"> · {fmtDataBr(r.data)}</span></span>
+                                  <span className="font-medium tabular-nums">{formatBRL(r.valor)}</span>
+                                </li>
+                              </Inline>
+                            ))}
+                          </ul>
+                        </div>
                       )}
                     </section>
 
@@ -887,7 +927,7 @@ export default function SaleSheet({
                             transaction_date: data.transaction_date,
                             final_total: data.final_total,
                             payment_status: data.payment_status,
-                            payment_method: data.payments[0]?.method ?? null,
+                            payment_method: formaPagamento,
                             customer_name: data.customer?.name ?? null,
                             customer_mobile: data.customer?.mobile ?? null,
                             seller_name: null,
@@ -942,7 +982,8 @@ export default function SaleSheet({
             {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
             <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
-              {data.cobranca && (
+              {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
+              {data.cobranca && !(data.cobranca.kind === 'none' && data.payment_status === 'paid') && (
                 <CobrancaChip
                   venda={{
                     id: data.id,
@@ -1047,20 +1088,26 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   customer_secondary: data.customer?.secondary ?? null,
                   customer_doc: null,
-                  seller_name: null,
+                  seller_name: data.vendedor ?? null,
+                  business_name: data.empresa_no_papel?.nome,
+                  business_cnpj: data.empresa_no_papel?.cnpj,
+                  frete: data.shipping_charges,
                   lines: data.lines.map((l) => ({
                     id: l.id,
-                    product_name: l.product_name,
+                    product_name: l.variacao ? `${l.product_name ?? ''} · ${l.variacao}` : l.product_name,
                     product_sku: l.product_sku,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
-                    subtotal: l.subtotal,
+                    subtotal: l.quantity * l.unit_price,
                   })),
-                  payments: data.payments.map((p) => ({
+                  // Desconto e imposto retido na baixa quitam a conta, mas não são forma de pagar.
+                  payments: comAsBaixas(data.payments, recebimentos.filter((r) => r.forma_de_pagar !== false)).map((p) => ({
                     id: p.id,
                     amount: p.amount,
                     method: p.method,
+                    forma: p.forma,
                     paid_on: p.paid_on,
+                    troco: p.troco,
                   })),
                   additional_notes: data.additional_notes,
                 }}
@@ -1072,7 +1119,8 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   final_total: data.final_total,
                   payment_status: data.payment_status,
-                  payment_method: data.payments[0]?.method ?? null,
+                  payment_method: formaPagamento,
+                  business_name: data.empresa_no_papel?.nome,
                   lines: data.lines.map((l) => ({
                     product_name: l.product_name,
                     quantity: l.quantity,

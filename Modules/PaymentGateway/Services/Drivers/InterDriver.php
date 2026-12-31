@@ -272,14 +272,16 @@ class InterDriver implements LocalizaBoletoDriver, PaymentDriverContract
             throw new InvalidPayerException('Cobranca sem gateway_external_id pra cancelar no Inter');
         }
 
-        $response = HttpClientFactory::send(fn () => $this->client($cred)
-            ->post("/cobranca/v3/cobrancas/{$nossoNumero}/cancelar", [
-                'motivoCancelamento' => $this->mapMotivoCancelar($motivo),
-            ]));
+        // O Pix não é boleto: tira-se a cobrança do ar pela API Pix do Banco Central, no mesmo endereço em que nasceu.
+        $tipo = (string) ($cobranca->tipo ?? '');
+        $response = HttpClientFactory::send(fn () => in_array($tipo, ['pix_cob', 'pix_cobv'], true)
+            ? $this->client($cred)->patch('/pix/v2/'.($tipo === 'pix_cobv' ? 'cobv' : 'cob')."/{$nossoNumero}", ['status' => 'REMOVIDA_PELO_USUARIO_RECEBEDOR'])
+            : $this->client($cred)->post("/cobranca/v3/cobrancas/{$nossoNumero}/cancelar", ['motivoCancelamento' => $this->mapMotivoCancelar($motivo)]));
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "Inter cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "Inter cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200),
+                $response->status(),
             );
         }
     }

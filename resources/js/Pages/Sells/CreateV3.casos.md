@@ -5,8 +5,10 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-22"
+last_run: "2026-12-29"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-28 (G-6): o orçamento reaberto soma e mostra o que a V3 não edita (UC-V457, novo) e a consulta do que já se perdeu (UC-V458, novo). Local, os Vitest da V3 e a lista de vendas passaram. Os outros UCs não mudam de texto; o UC-V389 vale na venda nova, e na reaberta o desconto gravado fica. -->
 
 # Casos de Uso & Aceite — Venda V3 (preview)
 
@@ -379,8 +381,8 @@ Até 2026-11-23, gravando, só o nome do cliente vinha do cadastro: o endereço 
 - **Então** a aba **Tributação** mostra, **só para conferir**, o que a nota vai destacar para aquele produto: NCM, CFOP, origem → destino (UF do cliente), base de cálculo e cada imposto com CST/CSOSN, alíquota e valor estimado, mais o total destacado.
 - O número vem de `GET /sells/create-v3/produtos/{id}/impostos`, que não calcula nada próprio: chama a mesma prévia do simulador do Fiscal (`PreviaTributariaDoItem`), que monta o item pela função da emissão da NF-e. A resposta é igual à do simulador para a mesma entrada. Só lê, do business da sessão (produto de outra empresa é 404), com a permissão de quem vende (`sell.create`).
 - Produto sem NCM válido no cadastro aparece como **"produto sem NCM"**: a nota usaria o NCM padrão da empresa. Quando a emissão recusaria o item, a aba diz por quê.
-- Nada se edita nem se confirma: sem campo, sem "Confirmar item", e o link **"Corrigir no cadastro do produto"** abre o cadastro em outra aba. A tributação não se troca na venda (decisão [W] de 2026-11-19, #11191: *a venda avisa a natureza dos itens e leva ao atalho de correção do produto*).
-- A estimativa **não entra no total da venda**; o valor definitivo é o da emissão da nota.
+- Nada se edita nem se confirma: sem campo, sem "Confirmar item", e o link **"Corrigir no cadastro do produto"** abre o cadastro em outra aba. O aviso diz que CFOP, CST e alíquotas saem das regras do Fiscal, e que só NCM e origem se corrigem no produto ([W] 2026-12-29). A tributação não se troca na venda (decisão [W] de 2026-11-19, #11191: *a venda avisa a natureza dos itens e leva ao atalho de correção do produto*).
+- A estimativa não entra no total da venda, com uma exceção desde 2026-12-28: o ICMS-ST (UC-VST-11). O valor definitivo é o da emissão da nota.
 - NCM `39199090`, CFOP `5102`, CST e alíquota 18 da cena não aparecem. Fluxo, preço e anexos seguem fora do detalhe gravando.
 - Sem a gravação, o detalhe segue com as 7 abas da cena.
 
@@ -468,13 +470,17 @@ Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham 
 - **Dado** a venda aberta e não travada,
 - **Quando** o operador clica em "Consultar produto… F3" (no cabeçalho do passo Itens) ou aperta F3 sem outra janela aberta,
 - **Então** abre "Consulta de produtos e serviços", com as colunas SKU · Produto / serviço · Cód. EAN · Cód. fábrica · Categoria · Tipo · Unid. · Tabela · Estoque. O F3 deixa de abrir a busca do navegador só quando a consulta abre.
-- **E** a lista é a mesma busca do passo 2: sem gravar, o catálogo da cena (todo, enquanto não se digita); gravando, o `/products/list` a partir de 2 letras, com aviso enquanto faltam.
+- **E** a lista é a mesma busca do passo 2: sem gravar, o catálogo da cena (todo, enquanto não se digita); gravando, o `/products/list` a partir de 2 letras ou de uma categoria (UC-V455), com aviso enquanto faltam.
 - **Quando** o operador clica no SKU de uma linha,
-- **Então** a consulta fecha e abre o mesmo lançamento da busca do passo 2 ("Lançar <produto>").
+- **Então** a consulta fecha e abre o mesmo lançamento da busca do passo 2 ("Lançar <produto>"), com o mesmo preço, unidade e estoque.
+- **E** o passo Itens não tem outro botão para procurar produto: é a busca ou o F3.
 
 Âncora: `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
 
-- **[BACKLOG]** Gravando, EAN, código de fábrica e categoria saem com travessão: `ProductUtil::filterProduct` não os devolve (medido em 2026-11-24: seleciona id, nome, tipo, variação, estoque, preço, `sub_sku` e unidade). O cadastro não tem coluna própria para EAN nem para código de fábrica (ficam em campos personalizados configurados por empresa); qual campo é qual é decisão de cadastro, não da venda. Categoria exige `category_id` + `categories` na busca, que a POS e o Create também usam.
+Gravando, o EAN (UC-V453), o código de fábrica (UC-V454) e a categoria (UC-V426) vêm do cadastro.
+
+Retirado em 2026-12-29: o botão "Procurar na lista de produtos", que abria a lista numa aba nova (pedido do [W] em 24/11/2026, #11434). Decisão do [L] em 17/12/2026: completar o F3 e depois tirar o botão. O F3 já mostra EAN, código de fábrica e categoria, e filtra por categoria (UC-V453 a V456). Na lista de produtos, o "Voltar e usar" continua (UC-PIDX-53).
+
 - **[BACKLOG]** "Novo cadastro" no rodapé da consulta, como no protótipo: a nova venda não cadastra produto.
 
 ## UC-V413 · Gravando, a entrega grava o transporte da venda
@@ -524,24 +530,6 @@ Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham 
 - **[BACKLOG]** Colunas que só o protótipo tem e não fazem conta de dinheiro: Seq., Tipo, Medidas, Fórmula, CEST, Em produção, Local da aplicação, Obs. da produção, Local de estoque.
 - **[BACKLOG]** "R$ tabela", "R$ desconto" e "R$ outros" calculam dinheiro na linha (quantidade × preço × percentual): entram com dupla prova, antes→depois e aprovação [W] (REGRA MESTRE).
 - **[BACKLOG]** Colunas que só a produção tem (Código de barras, Cód. de fábrica, Categoria, Área un., Alíquota, Origem, Acabamento, Aplicação, Saldo após, Lote, Depósito): tirá-las apagaria a escolha salva de quem as usa; é decisão de produto, não de forma.
-
-## UC-V413 · "Procurar na lista de produtos" abre a lista numa aba nova e devolve o produto para o lançamento
-
-**Status:** 🧪 — `tests/js/sells-v3-procurar-na-lista.test.tsx`, sem veredito no manifesto ainda.
-
-- **Dado** a venda gravando, aberta, e o operador sem achar o produto na busca,
-- **Quando** clica em "Procurar na lista de produtos",
-- **Então** a lista de produtos abre numa aba nova, com o aviso "Você veio de Nova venda" (UC-PIDX-53) e o termo da busca como o item procurado; a aba da venda fica como estava, porque a venda não guarda rascunho.
-- **Quando** o operador abre o painel de um produto (ou marca um só) e clica em "Voltar e usar",
-- **Então** a aba da lista confirma e se fecha, a venda volta ao foco, põe o SKU do produto na própria busca e, se sobrar uma variação dele, abre o "Lançar item" com ela — idêntico ao clique no resultado da busca: mesmo nome, SKU, preço, unidade e estoque.
-- **Quando** o produto tem mais de uma variação,
-- **Então** o lançamento não abre sozinho: as variações ficam nos resultados da busca para escolher.
-- **Quando** há duas vendas abertas, cada uma em sua aba,
-- **Então** o produto vai só para a venda que abriu aquela lista (canal próprio por venda).
-
-Valor (REGRA MESTRE): a mensagem entre abas leva só id, SKU e nome. O preço sai da busca da venda (`/products/list`, com o local e a tabela dela), pelo mesmo objeto que o clique abriria. A dupla prova está no teste: o lançamento aberto pela lista é comparado campo a campo com o aberto pelo clique no resultado (`37,50` nos dois), e nenhum cálculo novo existe. Mutações conferidas em 2026-11-24: abrir pelo primeiro resultado sem conferir o produto derruba o caso das variações, e ouvir qualquer canal derruba o caso das duas vendas.
-
-Âncora: pedido do [W] em 2026-11-24 ("Sim, em outra aba"), sobre o aviso `.pb-volta` do protótipo `cowork/Felipe/produto-blade.jsx`. Contrato entre abas em `resources/js/Lib/produto-escolhido.ts`; regra da venda em `_components/v3/procurar-na-lista.ts`.
 
 ## UC-V416 · O funcionário, o local da aplicação e o tipo de impressão do lançamento ficam na linha da venda
 
@@ -1662,9 +1650,9 @@ Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a s
 - **Quando** a busca do `/products/list` devolve os produtos,
 - **Então** a tela pede a categoria desses produtos a `GET /sells/create-v3/categorias-de-produtos` (só leitura, só do business da sessão) e a coluna "Categoria" do F3 mostra o nome do cadastro.
 - **E** produto sem categoria, ou de outra empresa, fica com travessão; a rota não devolve nada de outro business (Tier 0).
-- **E** EAN e código de fábrica seguem com travessão: o cadastro guarda os dois em campos personalizados configurados por empresa, e escolher qual campo é qual depende de decisão de produto.
+- **E** o EAN é o UC-V453; o código de fábrica, que vem na mesma resposta, o UC-V454; o filtro, o UC-V455.
 
-Valor: nenhum. Preço, estoque e variação continuam os do `/products/list`, que não muda (a tela viva também o usa).
+Valor: nenhum. Preço, estoque e variação continuam os do `/products/list`.
 
 ## UC-V427 · O prazo de pagamento começa no do cliente e o vendedor troca só nesta venda
 
@@ -1807,7 +1795,7 @@ Valor: nenhum. Não entra em total, comissão nem estoque.
 
 ## UC-V436 · Gravando, o plano de parcelas vira um título a receber por parcela, com forma e conta de destino
 
-**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda) e, para a conta em que o dinheiro entra, `tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php` (mesma lane). Sem veredito no manifesto ainda.
 
 Âncora: pedido do [L] (21/12/2026) — "conta de destino e tipo de pagamento das parcelas", da fila de ligações da V3; escopo "gravar o plano" escolhido pelo [W] no mesmo dia. Gerador e tabela de parcelas de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (seção `sells-parcelas.jsx`), e a dependência descrita no `RUNBOOK-create-v3.md` §Preparação do fechamento ("gravação atômica do plano no Financeiro, com idempotência, datas/contas reais e dupla prova").
 
@@ -1818,6 +1806,7 @@ Valor: nenhum. Não entra em total, comissão nem estoque.
 - **Então** a parcela RECEBIDA vai como pagamento da venda (Dinheiro ou Cartão de crédito, com a conta do núcleo) e cada parcela A RECEBER vira um título a receber no Financeiro, com valor, vencimento, forma (`Titulo::FORMAS_PAGAMENTO`) e conta: o título da venda leva o pago + a 1ª parcela, e as demais são títulos filhos `n/N`.
 - **E** `[T0]` o servidor confere de novo, em centavos: se não fechar, a venda inteira volta com o motivo; conta de outra empresa recusa; valor com vírgula recusa (incidente `num_uf` de 2026-06-05).
 - **E** pagamento que chega depois (pela tela da venda, ou baixa no título da venda) quita o título da venda e o que passar dele abate as parcelas seguintes, na ordem, sem perder os vencimentos; o estorno devolve o plano. Parcela que já recebeu baixa no Financeiro fica como está. Na venda de 156,23 em 52,08 · 52,08 · 52,07: a 2ª baixada no Financeiro e depois a 1ª paga pela venda deixam aberto só 52,07 (revisão do [L] no #12891).
+- **E** esse dinheiro entra na conta combinada na parcela que ele quita, pelos dois botões da gaveta ("Adicionar" e "Receber"): com a 1ª já paga, vale a conta da 2ª. A conta escolhida na hora vale mais; sem conta combinada, ou com ela excluída, segue a primeira da empresa. O que o banco avisou não muda de conta, o troco sai de onde o pagamento entrou, e conta reservada a outra pessoa recusa o "Receber" em vez de lançar em outra. Achado do smoke de 28/12/2026: os dois botões ignoravam a conta da parcela.
 - **E** se o total da venda mudar depois (edição), o plano deixa de valer: o Financeiro volta ao título único, com o total menos o que as parcelas com baixa já levam, e cancela as parcelas sem baixa — a soma dos títulos vivos é sempre o total da venda.
 - **E** cancelar ou excluir a venda cancela as parcelas junto com o título da venda.
 - **Quando** é orçamento, reabertura de orçamento, parcela recebida em PIX/Boleto, ou à vista somado ao plano passa do total,
@@ -1967,3 +1956,132 @@ Valor: nenhum. O teste confere que quantidade e preço enviados não mudam, e o 
 - **E** item sem medida e sem nada preenchido não manda linha de produção; com a observação interna, manda.
 - **E** reaberto o orçamento, a observação interna volta na linha.
 
+- 2026-12-28 · [W+C] o ICMS-ST entra no total da V3, depois do arredondamento da empresa: a base da NF-e é o total já arredondado (US-SELL-078, casos UC-VST-08 a 11 em `Create.casos.md`).
+
+## UC-V451 · Gravando, a peça reservada para outra venda ou OS aparece no lançamento e na linha
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Estoque/VendaDePecaReservadaTest.php` (servidor, UC-SRES-01 a 09, lane do Estoque). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 2026-12-28, *"mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar"* (US-SELL-088). Não há desenho deste aviso no protótipo: ele segue o texto de aviso que a venda já usa.
+
+- **Dado** a venda gravando e uma peça com 10 na filial e 3 reservadas para outra OS,
+- **Quando** o operador abre o lançamento ou a peça já está na venda,
+- **Então** aparece "7 disponíveis, 3 reservadas", e o aviso quando a soma das linhas da peça passa de 7.
+- **E** a tela não trava: a venda grava no padrão, e só é recusada, pelo servidor, na empresa que desligou "Vender peça reservada".
+- **E** o orçamento reaberto não conta a reserva dele mesmo; sem reserva, ou sem a gravação, nada aparece.
+
+Valor: nenhum.
+
+## UC-V452 · Com o cliente da venda, a prévia do item é a da NF-e para ele
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsCreateV3ImpostosDoItemTest.php` (lane `sells-pest`).
+
+- **Dado** cliente contribuinte de outro estado, com alíquota interna do destino cadastrada, e produto com MVA,
+- **Quando** o operador abre a aba Tributação do item,
+- **Então** a prévia usa a UF, o tipo de contribuinte e o regime do local, e mostra o ICMS-ST (e o DIFAL, quando há), com o mesmo valor que a venda cobra.
+- Cliente de outra empresa não entra na conta. A alíquota aparece certa: 12%, e não 1.200%.
+
+- 2026-12-29 · [W+C] `last_run` 2026-12-28 → 2026-12-29 (G-6): revisão, não run novo. A data é a do merge do main nesta tela; contra o main, o `CreateV3.tsx` só acrescenta o que está descrito acima. Nenhum UC foi reexecutado à mão.
+
+## UC-V453 · "Consultar produto… F3" mostra e acha pelo EAN do cadastro, gravando `[T0]`
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Produto/CadastroProdutoEanTest.php` (a busca no servidor, lane `PHP / Pest (Estoque · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] em 28/12/2026 — "Resolver definitivo. Não vamos usar paliativos"; coluna "Cód. EAN" da `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
+
+- **Dado** a venda gravando e um produto com o EAN preenchido no [cadastro](../Produto/Create.casos.md),
+- **Quando** o operador digita ou bipa o EAN na busca,
+- **Então** a busca acha o produto, só da empresa da sessão (Tier 0), e a coluna "Cód. EAN" mostra o código.
+- **E** com o EAN em branco, a coluna mostra o SKU quando ele já é um EAN, como a nota fiscal faz; SKU interno mostra travessão.
+
+Valor: nenhum. Preço e estoque continuam os que a busca já trazia.
+
+## UC-V454 · "Consultar produto… F3" mostra e acha pelo código de fábrica, gravando `[T0]`
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-29) e `tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php` (servidor, lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (17/12/2026) — "completar o F3 (dados reais nessas colunas e um filtro por categoria) e depois tirar o Procurar na lista"; coluna "Cód. fábrica" da `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
+
+- **Dado** a venda gravando e um produto que já entrou por nota de compra,
+- **Quando** o operador digita o código que o fornecedor usa, na busca do passo 2 ou no F3,
+- **Então** a busca acha o produto, só da empresa da sessão (Tier 0), e a coluna "Cód. fábrica" mostra o código.
+- **E** o produto com mais de um fornecedor mostra o código que casa com a busca (sem casar, o mais recente) e "+N"; a dica da célula lista todos.
+- **E** o código da peça inteira vale para todos os tamanhos dela; o código de um tamanho, só para ele.
+- **E** as outras telas que usam o `/products/list` não pedem este campo, e a busca delas não muda.
+
+O código é o do item no fornecedor (`compras_produto_fornecedor`), que a entrada por XML e a importação do sistema antigo gravam. O núcleo lê pelo contrato `App\Contracts\Compras\CodigosDeFabrica`. Produto que nunca entrou por nota mostra travessão: não há campo para digitar o código no cadastro.
+
+Valor: nenhum. Preço e estoque continuam os que a busca já trazia.
+
+## UC-V455 · "Consultar produto… F3" filtra por categoria `[T0]`
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (tela, verde local em 2026-12-29), `tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php` e `tests/Feature/Sells/SellsCreateV3GravarContratoTest.php` (servidor, lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: a mesma decisão do [L] de 17/12/2026, "um filtro por categoria".
+
+- **Dado** a consulta aberta e a empresa com categorias de produto,
+- **Quando** o operador escolhe uma categoria,
+- **Então** a lista mostra os produtos dela, com ou sem texto digitado. Gravando, quem filtra é o servidor (`categoria_id`), só com as categorias principais da empresa da sessão (Tier 0); sem gravar, o catálogo da cena.
+- **E** a consulta mostra até 50 produtos e avisa quando o cadastro tem mais. A lista do passo 2 continua com 12.
+- **Quando** a consulta fecha, com ou sem produto escolhido,
+- **Então** o filtro volta para "Todas as categorias": ele não afeta a busca do passo 2.
+- **E** empresa sem categoria não vê o filtro.
+
+Valor: nenhum. O teste do servidor confere que a linha filtrada é igual à da busca sem filtro, com o mesmo preço e estoque.
+
+## UC-V456 · O botão "Fechar" do F3 fica sempre visível
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (estrutura da janela) e medição no preview local. Sem veredito no manifesto ainda.
+
+Âncora: defeito achado no smoke em produção de 28/12/2026: com lista longa, o rodapé saía da janela e só a rolagem da página o alcançava.
+
+- **Dado** a consulta com mais produtos do que cabem na janela,
+- **Então** só a tabela rola, com o cabeçalho das colunas parado; a busca, o filtro e o rodapé com "Fechar" continuam à vista.
+
+Medido em 2026-12-29 no preview local, com 50 linhas na lista: a 1280 × 720 a janela vai de 72 a 648 px e o "Fechar" de 591 a 623 px, igual antes e depois de rolar a tabela até o fim, nos temas claro e escuro; a 375 × 700, janela de 70 a 630 px e "Fechar" de 531 a 563 px.
+
+Valor: nenhum.
+
+## UC-V457 · O orçamento da tela antiga reaberto não perde o que a venda nova não mostra `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-valores-gravados.test.tsx` (tela, verde local em 2026-12-28) e `tests/Feature/Sells/SellsEditV3ValoresGravadosTest.php` (lane `Pest (Sells · MySQL)`, verde local em 2026-12-28).
+
+Âncora: o teste "salvar sem mexer" de 2026-12-28 achou no ar o orçamento de 77,51 salvo por 60,00. A conta é a da tela antiga (`pos.js::calculate_billing_details`): itens + imposto do pedido − desconto − pontos + frete + embalagem + despesas, e o arredondamento no fim.
+
+- **Dado** um orçamento da tela antiga com embalagem, despesa extra, imposto do pedido, ICMS ST, pontos ou arredondamento,
+- **Quando** alguém o abre na venda nova e salva sem mexer,
+- **Então** nenhuma coluna da venda nem dos itens muda, inclusive o total, a garantia, o atendente e a segunda unidade de cada item.
+- **E** o fechamento mostra cada um desses valores numa linha, com o nome que a despesa tem.
+- **E** mudando quantidade, preço, desconto ou frete, o total é refeito com tudo dentro; "Transformar em venda" leva o total inteiro.
+- **E** o desconto da venda já gravado fica, mesmo com o desconto da venda desligado na empresa.
+- **E** orçamento que já tinha perdido o valor não muda sozinho: a diferença aparece como "Outros valores já gravados".
+- **E** orçamento com imposto por item, ou com a taxa do pedido excluída do cadastro, abre no editor atual, que mantém o gravado.
+- **E** o ICMS ST gravado entra no total uma vez só, com ou sem alíquota interna cadastrada na empresa: 80,00 + 132,00 = 212,00, nunca 344,00.
+
+Conta à mão: 3 × 20,00 + 5,00 + 12,50 + 0,01 = 77,51. Com 10% de desconto, 10% de imposto, 2,00 de pontos, 7,25 de frete, 5% de embalagem e 12,50 de despesa: 60 − 6 − 2 + 5,20 + 7,25 + 3 + 12,50 = 79,95, arredondado para 80,00.
+
+## UC-V458 · A consulta aponta o que já perdeu valor, sem mudar nada `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3ValoresGravadosTest.php` (lane `Pest (Sells · MySQL)`, verde local em 2026-12-28).
+
+- **Dado** orçamentos e vendas salvos na venda nova antes do UC-V457,
+- **Quando** alguém roda `php artisan sells:valor-perdido` no servidor,
+- **Então** saem, por empresa, quantos têm embalagem, despesa, imposto, ST ou pontos gravados e fora do total.
+- **E** "confirmada" é a que o histórico mostra caindo exatamente nesse valor; o resto é "a conferir", porque pode ter nascido assim.
+- **E** `--detalhe` lista número e diferença, sem o cliente; nada é gravado e não há modo de correção.
+- **Limite:** não acha o imposto por item, que a venda nova zerava na própria linha.
+
+## UC-V459 · O operador escolhe em quais campos a busca de produto procura `[must]`
+
+**Status:** 🧪 — `tests/js/campos-da-busca.test.tsx` (tela, verde local em 2026-12-29) e `tests/Feature/Produto/CadastroProdutoEanTest.php` (servidor, lane `PHP / Pest (Estoque · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] em 29/12/2026 — *"na versão antiga eu podia escolher quais campos eu queria consultar na venda"*; modal "Configurar busca" do Blade (`resources/views/sale_pos/partials/configure_search_modal.blade.php`).
+
+- **Dado** a venda gravando,
+- **Quando** o operador abre "Configurar campos de busca", ao lado da busca,
+- **Então** marca ou desmarca nome, SKU, EAN, lote e os quatro campos personalizados, com o nome que a empresa deu a cada um, e a busca seguinte procura só nos marcados, mais o código de fábrica (UC-V454), que entra sempre.
+- **E** a escolha fica guardada naquele navegador e vale também na busca das outras telas de venda. Desmarcar o último campo volta para o nome.
+- **E** quem já tinha escolhido campos antes de o EAN ser uma opção à parte continua achando pelo EAN, se procurava pelo SKU.
+- **E** trocar a tabela de preço não depende da escolha: procura nos campos de sempre.
+
+Valor: nenhum. Preço e estoque continuam os que a busca já trazia; a troca de tabela não usa a escolha.

@@ -40,19 +40,24 @@ module: KB
 - [StoreKbNodeRequest.php](../../../Modules/KB/Http/Requests/StoreKbNodeRequest.php)
 - [StoreKbPathRequest.php](../../../Modules/KB/Http/Requests/StoreKbPathRequest.php)
 
+## Middleware
+
+- [LeituraDaKb.php](../../../Modules/KB/Http/Middleware/LeituraDaKb.php)
+
 ## Services
 
+- [AcessoDaKb.php](../../../Modules/KB/Services/AcessoDaKb.php)
 - [ArtigosParaOAtendimento.php](../../../Modules/KB/Services/ArtigosParaOAtendimento.php)
 - [MetaSuggestion.php](../../../Modules/KB/Services/Dtos/MetaSuggestion.php)
 - [RagResult.php](../../../Modules/KB/Services/Dtos/RagResult.php)
 - [SummaryResult.php](../../../Modules/KB/Services/Dtos/SummaryResult.php)
 - [KbArticleService.php](../../../Modules/KB/Services/KbArticleService.php)
 - [KbAutoClassifierService.php](../../../Modules/KB/Services/KbAutoClassifierService.php)
-- [KbBgeRerankerService.php](../../../Modules/KB/Services/KbBgeRerankerService.php)
 - [KbBridgeStateService.php](../../../Modules/KB/Services/KbBridgeStateService.php)
-- [KbCorpusBuilder.php](../../../Modules/KB/Services/KbCorpusBuilder.php)
 - [KbEdgeAutoDeriver.php](../../../Modules/KB/Services/KbEdgeAutoDeriver.php)
+- [KbOrganizador.php](../../../Modules/KB/Services/KbOrganizador.php)
 - [KbRagService.php](../../../Modules/KB/Services/KbRagService.php)
+- [HtmlParaBlocos.php](../../../Modules/KB/Services/Manuais/HtmlParaBlocos.php)
 
 ## Models / Entities
 
@@ -88,7 +93,8 @@ module: KB
 - [KbCodeScanCommand.php](../../../Modules/KB/Console/Commands/KbCodeScanCommand.php)
 - [KbDriftDetectorCommand.php](../../../Modules/KB/Console/Commands/KbDriftDetectorCommand.php)
 - [KbHealthCommand.php](../../../Modules/KB/Console/Commands/KbHealthCommand.php)
-- [KbReindexCommand.php](../../../Modules/KB/Console/Commands/KbReindexCommand.php)
+- [KbNiveisCommand.php](../../../Modules/KB/Console/Commands/KbNiveisCommand.php)
+- [KbOrganizarCommand.php](../../../Modules/KB/Console/Commands/KbOrganizarCommand.php)
 
 ## Providers
 
@@ -114,6 +120,7 @@ module: KB
 - [2026_05_15_100012_create_kb_bridge_state_table.php](../../../Modules/KB/Database/Migrations/2026_05_15_100012_create_kb_bridge_state_table.php)
 - [2026_07_23_100000_add_code_drift_state_to_kb_nodes.php](../../../Modules/KB/Database/Migrations/2026_07_23_100000_add_code_drift_state_to_kb_nodes.php)
 - [2026_07_23_110000_create_kb_health_history_table.php](../../../Modules/KB/Database/Migrations/2026_07_23_110000_create_kb_health_history_table.php)
+- [2026_12_30_100000_add_nivel_acesso_to_kb_nodes.php](../../../Modules/KB/Database/Migrations/2026_12_30_100000_add_nivel_acesso_to_kb_nodes.php)
 
 ## Seeders
 

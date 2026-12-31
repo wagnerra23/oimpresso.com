@@ -299,14 +299,14 @@ Skill pareada (cultural, Tier B auto-trigger): [`.claude/skills/smoke-prod-evide
 > **As lápides antigas ficam como estão** (append-only Tier 0): 17 auto-declarações + 1 citação
 > legítima em 2026-09-15. Isto vale para lápide NOVA — não é backfill (§5 2026-07-12).
 
-> ⚠️ **Versão de boot (ADR 0492).** Aqui vai só o título de cada lápide (263).
+> ⚠️ **Versão curta (ADR 0492), sob demanda desde a ADR 0512.** Aqui vai só o título de cada lápide (265).
 > O LIMITE de cada uma (a regra que previne) está em [`memory/proibicoes.md`](proibicoes.md) §5,
 > e a lápide completa em [`memory/licoes-rejeitadas.md`](licoes-rejeitadas.md).
 > **Antes de propor gate, hook, script, lint ou mecanismo novo, procure o tema neste índice
 > e leia o limite da lápide que bater.** A rule path-scoped `licoes-rejeitadas.md` repete isso
 > ao tocar `scripts/governance/`, `.claude/hooks/` e workflows.
 
-#### Índice das lápides (263)
+#### Índice das lápides (265)
 
 - 2026-06-05 — Roadmap/plano de evolução PARALELO a canon existente
 - 2026-06-05 — Teste que deriva do CÓDIGO (tautológico) em vez do contrato
@@ -571,6 +571,8 @@ Skill pareada (cultural, Tier B auto-trigger): [`.claude/skills/smoke-prod-evide
 - 2026-10-14 — Cor por classe utilitária numa célula que o bundle da tela pinta fora de `@layer`: o lucro verde nunca apareceu, e o teste checava a classe (4ª vez do mecanismo, a 1ª no ledger)
 - 2026-10-19 — EMENDA da lápide 2026-07-10 (redeclaração de token em portal): "re-aplicar o wrapper" faz o seletor casar, mas não entrega token
 - 2026-10-28 — Limpeza de teste em `it(...)->afterEach(fn)`: no Pest 4 ela nunca roda, e 237 sites ficaram verdes assim
+- 2026-12-30 — EMENDA da lápide 2026-09-15 (não medição que vira acusação): "produção serve outro bundle" tem duas leituras opostas, e o smoke pós-deploy só conhecia "ficou para trás"
+- 2026-12-30 (2ª) — EMENDA da lápide 2026-12-30 do deploy substituído (a de "produção serve outro bundle"): o resumo da saída 3 e o registro afirmavam o que a sonda não mede, e a correção ficou fora do merge
 
 ## Sempre fazer
 

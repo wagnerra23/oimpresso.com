@@ -277,7 +277,7 @@ class PagamentosEscritaController extends Controller
             'nao_encontrado' => $this->naoEncontrada(),
             'nao_cancelavel' => response()->json(['erro' => 'nao_cancelavel', 'mensagem' => 'Cobrança já paga não pode ser cancelada.'], 409),
             'sem_configuracao' => $this->indisponivel('sem_configuracao', 'O gateway de cobrança não está configurado.'),
-            default => $this->indisponivel('provedor_indisponivel', 'O banco não respondeu. Tente de novo em instantes.'),
+            default => $this->indisponivel('provedor_indisponivel', $e->getMessage()),
         };
     }
 

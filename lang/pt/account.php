@@ -31,6 +31,7 @@ return [
     'assets' => 'Ativos',
     'supplier_due' => 'Fornecedor devedor',
     'customer_due' => 'Cliente vencido',
+    'customer_total_due' => 'Dívida total do cliente',
     'account_balances' => 'saldos de contas',
     'total_assets' => 'O total de ativos',
     'total_liability' => 'Responsabilidade Total',

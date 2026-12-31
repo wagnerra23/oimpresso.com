@@ -49,6 +49,7 @@ beforeEach(function () {
  * ⚠️ Pula em SQLite (beforeEach): roda na lane MySQL `verticais-pest.yml`.
  *
  * @covers-us US-COMVIS-001
+ * @covers-us US-COMVIS-088
  *
  * @see Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController
  * @see memory/requisitos/ComunicacaoVisual/SDD-tela-orcamento-m2-v1.0.md §6 CU-CV-02/CU-CV-04/CU-CV-05
@@ -296,4 +297,64 @@ it('UC-CV-02 · POST /calcular com medida inválida responde 422 com a mensagem 
 
     // Controle: o mesmo payload sem mutação é 200 — o 422 vem da medida, não de outra camada.
     $this->actingAs($user)->postJson('/comunicacao-visual/api/calcular', payloadCalculo())->assertStatus(200);
+});
+
+// ------------------------------------------------------------------
+// US-COMVIS-088 — o material do item tem de ser do cadastro da própria empresa (Tier 0 · ADR 0093)
+// ------------------------------------------------------------------
+
+/** Material gravado direto na empresa dada: é o teste que escolhe o dono. */
+function materialDeTeste(int $businessId, string $nome): int
+{
+    return (int) DB::table('comvis_materiais')->insertGetId([
+        'business_id' => $businessId, 'nome' => $nome, 'categoria' => 'lona', 'unidade' => 'm2',
+        'preco_venda_m2' => 55.00, 'ativo' => 1, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+/** O pedido de sempre, com o material no item e o preço digitado pelo vendedor. */
+function payloadComMaterial(int $materialId): array
+{
+    $payload = payloadCalculo();
+    $payload['itens'][0]['material_id'] = $materialId;
+
+    return $payload;
+}
+
+it('US-COMVIS-088 · [T0] calcular, gravar e salvar por cima recusam material de outra empresa, mesmo com o preço digitado, e nada muda', function () {
+    $user = bootstrapComvisUser($this);
+    $nosso = materialDeTeste($this->biz->id, 'Lona nossa');
+    $dela = materialDeTeste($this->outra->id, 'Lona dela');
+    $rota = '/comunicacao-visual/api';
+
+    // Controle positivo: com o material da própria empresa o mesmo pedido entra. O 422 abaixo não é pedido quebrado.
+    $this->actingAs($user)->postJson("{$rota}/calcular", payloadComMaterial($nosso))->assertStatus(200);
+    $id = $this->actingAs($user)->postJson("{$rota}/orcamentos", payloadComMaterial($nosso))->assertStatus(201)->json('id');
+    $item = fn () => OrcamentoItem::withoutGlobalScopes()->where('orcamento_id', $id)->sole()->getAttributes();
+    $quantos = fn () => Orcamento::withoutGlobalScopes()->whereIn('business_id', [$this->biz->id, $this->outra->id])->count();
+    $gravado = $item();
+    $antes = $quantos();
+    expect((int) $gravado['material_id'])->toBe($nosso)->and((int) $gravado['business_id'])->toBe($this->biz->id);
+
+    $recusa = ['itens.0.material_id' => 'O material informado não existe nesta empresa.'];
+    $this->actingAs($user)->postJson("{$rota}/calcular", payloadComMaterial($dela))->assertStatus(422)->assertJsonValidationErrors($recusa);
+    $this->actingAs($user)->postJson("{$rota}/orcamentos", payloadComMaterial($dela))->assertStatus(422)->assertJsonValidationErrors($recusa);
+    $this->actingAs($user)->putJson("{$rota}/orcamentos/{$id}", payloadComMaterial($dela))->assertStatus(422)->assertJsonValidationErrors($recusa);
+
+    expect($quantos())->toBe($antes)
+        ->and(OrcamentoItem::withoutGlobalScopes()->where('material_id', $dela)->count())->toBe(0)
+        ->and($item())->toBe($gravado); // o item que já estava gravado fica igual, campo por campo
+});
+
+it('US-COMVIS-088 · orçamento cujo material saiu do cadastro depois continua salvando', function () {
+    $user = bootstrapComvisUser($this);
+    $nosso = materialDeTeste($this->biz->id, 'Lona que saiu de linha');
+    $rota = '/comunicacao-visual/api/orcamentos';
+    $id = $this->actingAs($user)->postJson($rota, payloadComMaterial($nosso))->assertStatus(201)->json('id');
+    DB::table('comvis_materiais')->where('id', $nosso)->update(['ativo' => 0, 'deleted_at' => now()]);
+
+    $this->actingAs($user)->putJson("{$rota}/{$id}", payloadComMaterial($nosso))->assertStatus(200);
+
+    $item = OrcamentoItem::withoutGlobalScopes()->where('orcamento_id', $id)->sole();
+    expect((int) $item->material_id)->toBe($nosso)->and((int) $item->business_id)->toBe($this->biz->id);
 });

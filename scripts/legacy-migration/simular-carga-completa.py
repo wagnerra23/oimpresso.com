@@ -43,7 +43,7 @@ try:
 except ImportError:
     pass
 
-from lib.replica_em_memoria import DelphiSoLeitura, LeitorMySQL, Replica, modulos_de_simulacao  # noqa: E402
+from lib.replica_em_memoria import DelphiSoLeitura, LeitorMySQL, Replica, igual_no_mysql, modulos_de_simulacao  # noqa: E402
 from lib.usuario import UsuarioForaDaEmpresa, usuario_da_empresa  # noqa: E402
 
 # O que cada importador conta no próprio relatório e que a pessoa precisa saber antes de aprovar.
@@ -134,6 +134,17 @@ def medir(replica: Replica, tabela: str, filtro, campo) -> list[tuple]:
     return [replica.sqlite.execute(f"SELECT COUNT(*), {soma} FROM {t}{onde}").fetchone() for t in (f"antes_{tabela}", tabela)]
 
 
+def codigos_parecidos(delphi: DelphiSoLeitura) -> list[list[str]]:
+    """Produtos cujo código só difere no acento, na maiúscula ou no espaço do fim: o MySQL os trata como iguais."""
+    cur = delphi.cursor()
+    cur.execute("SELECT CODIGO FROM PRODUTO")
+    grupos: dict[str, set] = {}
+    for (codigo,) in cur.fetchall():
+        codigo = str(codigo or "").strip()
+        grupos.setdefault(igual_no_mysql(codigo), set()).add(codigo)
+    return sorted(sorted(g) for g in grupos.values() if len(g) > 1)
+
+
 def gravar_csv(caminho: Path, cabecalho: list[str], linhas: list) -> None:
     with caminho.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
@@ -174,7 +185,7 @@ def main() -> int:
     leitor = LeitorMySQL(pymysql.connect(
         host=a.mysql_host, port=a.mysql_port, user=a.mysql_user, password=a.mysql_password,
         database=a.mysql_database, charset="utf8mb4", cursorclass=pymysql.cursors.DictCursor), biz)
-    parou, avisos = None, []
+    parou, avisos, parecidos = None, [], []
     try:
         replica = Replica(leitor)
         for _, tabela, _, _ in QUADROS:
@@ -189,7 +200,9 @@ def main() -> int:
             print(f"[ERRO] {e}", file=sys.stderr)
             return 2
         with leitor_firebird.firebird_connect(a.alias, password_override=a.firebird_password, path_override=a.path_override) as fb:
-            falsos = modulos_de_simulacao(replica, DelphiSoLeitura(fb), leitor_firebird)
+            delphi = DelphiSoLeitura(fb)
+            falsos = modulos_de_simulacao(replica, delphi, leitor_firebird)
+            parecidos = codigos_parecidos(delphi)
             for n, (script, extra) in enumerate(passos(a, local), 1):
                 try:
                     codigo, contas = rodar(script, extra, a, falsos, pasta / f"{n}-{script[:-3]}")
@@ -220,6 +233,8 @@ def main() -> int:
         print(f"| {nome} | {hoje} | {depois} | {len(entram)} | {len(mudam)} | {len(saem)} |")
         resumo.append((nome, hoje, depois, len(entram), len(mudam), len(saem), campo or "",
                        round(soma_hoje, 2) if campo else "", round(soma_depois, 2) if campo else ""))
+        if d["regravados"] and filtro is None:
+            avisos.append((f"{nome}: apagado e posto de volta igual (só o número interno troca)", d["regravados"]))
         for _, _, campos in mudam:
             campos_que_mudam.update((nome, c) for c in campos)
         recusas += replica.nao_cabem(tabela, entram + [m[1] for m in mudam])
@@ -234,6 +249,10 @@ def main() -> int:
     padrao, = replica.sqlite.execute(
         "SELECT COUNT(*) FROM transactions t JOIN contacts c ON c.id = t.contact_id WHERE t.type = 'sell' AND c.is_default = 1 "
         "AND t.id NOT IN (SELECT id FROM antes_transactions)").fetchone()
+    if parecidos:
+        avisos.append(("grupo de produtos com código que só difere no acento ou na maiúscula (cada um entra separado; "
+                       "a busca do oimpresso mostra todos)", len(parecidos)))
+        gravar_csv(pasta / "produtos-com-codigo-parecido.csv", ["codigos"], [[" | ".join(g)] for g in parecidos])
     if padrao:
         avisos.append(("venda sem cliente identificado (entra no cliente padrão)", padrao))
 

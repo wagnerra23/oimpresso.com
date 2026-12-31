@@ -13,12 +13,15 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
+import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
+import { SeletorDeFabricacao, SeletorDoFiltro } from '../_shared/SeletorDoFiltro';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Faixa = { valor: string; nome: string };
-type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string; exp_date_filter: string };
+type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string; exp_date_filter: string; sub_category_id?: string; only_mfg_products?: string; q?: string };
 type CampoSelect = 'location_id' | 'category_id' | 'brand_id' | 'unit_id';
 type Linha = {
   produto: string; sku: string; local: string; saldo: number; unidade: string;
@@ -49,24 +52,28 @@ type Props = {
   categorias: Opcao[];
   marcas: Opcao[];
   unidades: Opcao[];
+  /** Da categoria escolhida; vazio sem categoria. */
+  subcategorias?: Opcao[];
+  /** Só com o módulo de Fabricação. */
+  mostra_fabricacao?: boolean;
   faixas: Faixa[];
 };
 
 const TODOS = 'todos';
 
-function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias, marcas, unidades, faixas }: Props) {
+function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias, marcas, unidades, faixas, subcategorias = [], mostra_fabricacao = false }: Props) {
   const consulta = useCarregando();
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
     router.get('/reports/stock-expiry', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
-      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros'],
+      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros', 'subcategorias'],
     });
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
     <CampoFiltro rotulo={rotulo} largura="w-52">
-      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
+      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v, ...(campo === 'category_id' ? { sub_category_id: '' } : {}) })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
           <SafeSelectItem value={TODOS}>{todos}</SafeSelectItem>
@@ -85,11 +92,13 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
+          {subcategorias.length > 0 ? <SeletorDoFiltro rotulo="Subcategoria" todos="Todas as subcategorias" opcoes={subcategorias} valor={filtros.sub_category_id} escolher={sub_category_id => navegar({ sub_category_id })} /> : null}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
+          {mostra_fabricacao ? <SeletorDeFabricacao valor={filtros.only_mfg_products} escolher={only_mfg_products => navegar({ only_mfg_products })} /> : null}
           <CampoFiltro rotulo="Ver estoque" largura="w-52">
             <Select value={filtros.exp_date_filter || TODOS} onValueChange={v => navegar({ exp_date_filter: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Ver estoque"><SelectValue /></SelectTrigger>
@@ -99,6 +108,11 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
               </SelectContent>
             </Select>
           </CampoFiltro>
+          <RelatoriosBusca rotulo="Buscar" dica="Produto, SKU, lote ou local" valor={filtros.q} buscar={q => navegar({ q })} />
+        </Inline>
+
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/stock-expiry" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />

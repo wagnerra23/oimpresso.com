@@ -8,6 +8,7 @@ use App\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\Financeiro\Services\Recursos\Trilha;
 
 /** As rotinas que existem, quais a pessoa vê e a gravação de uma: uma vez por envio, e só o que a prévia mostrou (US-FIN-100). */
 final class RotinasDoFinanceiro
@@ -37,19 +38,25 @@ final class RotinasDoFinanceiro
     {
     }
 
-    /** @return array<string, Rotina> nome curto da classe => rotina ligada na empresa e permitida à pessoa */
+    /** @return array<string, Rotina> nome curto da classe => rotina ligada na empresa, que a pessoa pode abrir e pode fazer */
     public function para(int $biz, User $quem): array
     {
         $ligadas = $this->recursos->daEmpresa($biz);
         $saida = [];
         foreach ($this->lojas->limitada($biz, $quem) ? self::DA_LOJA : self::TODAS as $classe) {
             $r = app($classe);
-            if (($ligadas[$r->chave()] ?? false) && collect($r->permissoes())->contains(fn (string $p) => $quem->can($p))) {
+            if (($ligadas[$r->chave()] ?? false) && self::tem($quem, $r->permissoes()) && ($r->paraFazer() === [] || self::tem($quem, $r->paraFazer()))) {
                 $saida[self::nomeCurto($classe)] = $r;
             }
         }
 
         return $saida;
+    }
+
+    /** @param list<string> $permissoes basta uma */
+    private static function tem(User $quem, array $permissoes): bool
+    {
+        return collect($permissoes)->contains(fn (string $p) => $quem->can($p));
     }
 
     /** @param class-string $classe */
@@ -80,6 +87,8 @@ final class RotinasDoFinanceiro
             $resumo = mb_substr($rotina->fazer($biz, $d, $quem), 0, 255);
             DB::table('fin_rotinas_feitas')->insert(['business_id' => $biz, 'rotina' => $nome, 'idempotency_key' => $chave, 'resumo' => $resumo,
                 'user_id' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
+
+            app(Trilha::class)->gravar($biz, 'Rotina feita', ['rotina' => $rotina->nome(), 'feito' => $resumo]);
 
             return $resumo;
         });

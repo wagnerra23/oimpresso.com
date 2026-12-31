@@ -1,9 +1,21 @@
 # CHANGELOG — Modules/Spreadsheet
 
-Mudanças observáveis. Append-only por release/wave. Módulo legado UltimatePOS — manutenção bug-fix + governance only.
+Mudanças observáveis. Append-only por release/wave. Desde a D1 [W] 2026-10-07 o módulo saiu do "bug-fix only": lista e editor em React, sem Blade desde 2026-12-17.
 
+- 2026-12-29 — Link público (US-SHEET-003) e planilha embutida (US-SHEET-005) saem do plano (decisão [W] 2026-12-29). Nada muda no código.
+- 2026-12-29 — Duas pessoas na mesma planilha (decisão [W] 2026-12-29): `update` recebe `versao`, trava a linha e recusa a gravação de quem abriu a versão antiga; falha do servidor volta como erro, não como "salva". UC-PLED-23 e 24.
+- 2026-12-29 — Lista: botão "Renomear" na pasta e destino "Sem pasta" no "Mover"; o erro da rota aparece no diálogo e o segundo clique não manda outro pedido. Em `addFolder`, renomear passa pelo Model em vez de `update()` em massa, então fica no `activity_log` (`category`). Testes UC-PLAN-24/25.
+
+- 2026-12-29 — Histórico sem conteúdo (decisão [W] 2026-12-29): `Spreadsheet` registra com `logAll()->logExcept(['sheet_data'])->logOnlyDirty()`, sem `dontSubmitEmptyLogs`, e marca `conteudo_alterado` na edição; `SpreadsheetShare` grava no registro o `business_id` da planilha dona. `update`, `destroy`, `moveToFolder` e as remoções de compartilhamento passam pelo Model em vez de `update()`/`delete()` em massa, então editar, mover, excluir e tirar compartilhamento passam a deixar registro. A exclusão apaga os compartilhamentos um a um antes da planilha; a cascata do banco fica como rede. Filtros, permissões, transações e respostas iguais. Registros antigos não mudam. Teste `SpreadsheetHistoricoTest` (UC-PLED-16..21, UC-PLAN-22/23).
+
+- 2026-12-23 — Usuário com vários papéis vê e abre o que foi compartilhado com qualquer um deles (antes só o primeiro papel contava). Teste UC-PLAN-21.
+- 2026-12-23 — Global scope (ADR 0093): `Spreadsheet` ganha `HasBusinessScope`; `SpreadsheetShare` (sem `business_id`) ganha `BelongsToBusinessViaParent` pela relação `spreadsheet`, sem migration. Consumidores conferidos: `SpreadsheetController`, `SpreadsheetService`, `DataController` (notificação e `getSharedSpreadsheetForGivenData` do Essentials). Teste UC-PLAN-20.
+- 2026-12-23 — Requests: `sheet_data` com limite de 1 MiB no `store` e no `update` (string ou array); `store` passa a usar `StoreSpreadsheetRequest`; `ShareSpreadsheetRequest` alinhado aos campos da tela (`sheet_id`, `share.user/role/todo`, até 100 por tipo) e usado; `exists` de pasta e de planilha escopados ao negócio. Teste UC-PLED-11, UC-PLAN-19.
+- 2026-12-23 — `show`, `update` e `destroy` passam a exigir o módulo no pacote (antes só a permissão); o `edit()` morto, que apontava para Blade inexistente e não tinha rota, saiu. Teste UC-PLED-09/10.
 - 2026-12-23 — Pastas: `add-folder` e `move-to-folder` passam a exigir pacote com o módulo e `create.spreadsheet`; a pasta (no mover, no renomear e no `folder_id` da planilha nova) tem que ser deste negócio e do tipo planilha; mover para `0` é "Sem pasta"; só quem criou move. Teste `SpreadsheetSegurancaTest` (UC-PLAN-13..18, UC-PLED-08).
 - 2026-12-22 — `update`/`destroy`/`postShareSpreadsheet` passam a capturar `\Throwable` e sempre dar `DB::rollBack()`: o `catch (Exception)` sem `use` nunca pegava nada e deixava transação aberta (erro 1205 na lane `spreadsheet-pest`).
+
+- 2026-12-29 — Documentação alinhada ao código: SPEC sai de `arquivado` e ganha as US-SHEET-006 a 011; SDD de ponta a ponta criado; BRIEFING, SCOPE e RUNBOOKs sem as afirmações da época da Blade.
 
 ## Wave 28 — 2026-05-17 (polish 74-88 → ≥92 +4pp · D9+D2+D3)
 

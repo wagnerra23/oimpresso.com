@@ -155,6 +155,8 @@
   font-size: var(--fs-1);
   color: var(--fin-text-mute);
 }
+/* A data dentro da linha de apoio ("próx. 30 dez") não é o número do cartão: sem isto ela herda o --fs-7. */
+.fin-cowork .fin-curadoria .fin-stat .fin-stat-hint b { font-size: inherit; font-weight: 600; }
 .fin-cowork .fin-curadoria .fin-num-pos { color: var(--pos, var(--color-success-fg)); }
 .fin-cowork .fin-curadoria .fin-num-neg { color: var(--neg, var(--color-destructive-fg)); }
 /* Onda 28 (2026-06-16) — KPI hero CLARO. Vira o "documento contábil" warm-dark

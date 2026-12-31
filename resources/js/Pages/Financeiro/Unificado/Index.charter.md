@@ -86,7 +86,7 @@ Tela única de **fluxo financeiro do mês** que mistura **Pagar / Pagas / Recebe
   - **Gavetas de título (criar · editar · baixar · ler boleto)** seguem o PT-02 (2026-12-10, UC-FUNI-11): cabeçalho do DS com título e descrição ligados, rótulo + erro anunciado por campo (`_components/FinCampo`), rodapé fixo com um primário e spinner, só tokens. Payloads e cálculos intocados.
   - **Defesa em profundidade**: `StoreTituloRequest::assertPlanoCoerente()` revalida tipo↔plano_conta.tipo no backend (anti tampering — mesmo padrão da Onda 24).
   - **Multi-tenant Tier 0** (ADR 0093): `business_id` da session, nunca do payload. Pest cross-tenant rejeita 422.
-  - **origem='manual'**, `valor_aberto=valor_total`, `status='aberto'`, `created_by=user.id`, `competencia_mes=Y-m`.
+  - **origem='manual'**, `valor_aberto=valor_total`, `status='aberto'`, `created_by=user.id`, `competencia_mes` = o mês do campo Competência, que abre no mês de hoje (2026-12-29, UC-FUNI-44).
 
 - **Onda 24 — Plano de Contas no Edit** (2026-05-25, charter v7, US-FIN-021 parcial):
   - **TituloEditSheet** ganha campo `plano_conta_id` via `PlanoContaCombobox` reusável (searchable, hierárquico DCASP indentado por `nivel`).

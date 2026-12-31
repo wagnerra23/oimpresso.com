@@ -2,6 +2,7 @@
 // @covers-us US-COMVIS-082
 // @covers-us US-COMVIS-083
 // @covers-us US-COMVIS-084
+// @covers-us US-COMVIS-089
 
 declare(strict_types=1);
 
@@ -17,6 +18,7 @@ use Modules\ComunicacaoVisual\Services\CancelarOs;
 use Modules\ComunicacaoVisual\Services\FilaDaProducao;
 use Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado;
 use Modules\ComunicacaoVisual\Services\LucroDaGrafica;
+use Modules\ComunicacaoVisual\Services\MaterialParaComprar;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
 use Modules\ComunicacaoVisual\Services\OrcamentoParaCliente;
@@ -32,8 +34,8 @@ use Tests\Support\EstoqueFixture;
 
 /**
  * A OS que nasce da calculadora anda como o pedido de venda: espera arte e sinal, tira o material do estoque e vira venda.
- * Contratos: `Ordem.casos.md` UC-CVLIB-01..05, UC-CVBXA-01..03, UC-CVFEC-01..06; `Index.casos.md` UC-CVPRC-05;
- * `Painel.casos.md` UC-CVPNL-17 e 18; `Ordem.casos.md` UC-CVFIC-01, 02, 05, 10 e 14. Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
+ * Contratos: `Ordem.casos.md` UC-CVLIB-01..07, UC-CVBXA-01..11, UC-CVFEC-01..09; `Index.casos.md` UC-CVPRC-05;
+ * `Painel.casos.md` UC-CVPNL-08, 17 e 18; `Ordem.casos.md` UC-CVFIC-01, 02, 05, 10 e 14. Tudo pela rota de verdade. Tenant 98 contra 99 (ADR 0358). Nunca biz=1 nem biz=4.
  *
  * Conta à mão: lona 4 × 2 = 8 m² a 50 = 400 · vinil 2 × 1 = 2 m² a 100 = 200 · instalação 300 → total 900.
  */
@@ -86,6 +88,13 @@ beforeEach(function () {
         $id = $this->api('POST', 'apontamentos/iniciar', ['os_id' => $os->id, 'orcamento_item_id' => $os->itens()->orderBy('id')->get()[$peca]->orcamento_item_id, 'maquina' => 'Plotter T'])->assertCreated()->json('id');
 
         return $this->api('POST', "apontamentos/{$id}/finalizar", $x)->assertOk();
+    };
+    $this->emChapa = fn () => DB::table('comvis_materiais')->where('id', $this->lona)->update(['chapa_largura_m' => 2.44, 'chapa_altura_m' => 1.22]);
+    $this->placas = fn (int $quantas) => ['material_id' => $this->lona, 'descricao' => 'Placa', 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => $quantas, 'preco_unitario_m2' => 50];
+    /** Guarda a sobra (de qual OS veio) e marca na OS que vai usar. */
+    $this->usarRetalho = function (Os $os, float $l, float $a, ?int $de) {
+        $id = $this->api('POST', 'retalhos', ['material_id' => $this->lona, 'largura_m' => $l, 'altura_m' => $a, 'os_id' => $de])->assertCreated()->json('id');
+        $this->api('POST', "retalhos/{$id}/baixar", ['os_id' => $os->id])->assertOk();
     };
     $this->admin = fn () => $this->usuarioComPermissoes(['superadmin', 'comvis.material.manage'], $this->biz);
 });
@@ -260,6 +269,29 @@ it('UC-CVLIB-04 Tier 0, quem não mexe na OS, função desligada e o que ficou p
     ($this->etapa)($parada, 'producao')->assertOk();
 });
 
+it('UC-CVLIB-07 desligar a liberação solta a OS que ela parou, mesmo com a espera do cliente ligada; a parada por outro motivo fica', function () {
+    $this->ligar('liberar_producao', 'espera_cliente'); // as duas juntas: é como a empresa que nunca escolheu fica (US-COMVIS-089)
+    $porArte = ($this->os)();
+    $porMaterial = ($this->os)();
+    $this->api('POST', "os/{$porMaterial->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Aprovou no balcão'])->assertOk()->assertJsonPath('falta', []);
+    $this->api('POST', "os/{$porMaterial->id}/parar", ['motivo' => 'material'])->assertSuccessful();
+    expect([$porArte->refresh()->parada_motivo, $porMaterial->refresh()->parada_motivo])->toBe(['arte', 'material']);
+    ($this->etapa)($porArte, 'producao')->assertStatus(422);
+
+    Carbon::setTestNow('2026-10-22 08:00:00');
+    $this->api('PUT', 'recursos/liberar_producao', ['ligado' => false])->assertOk();
+    // Parou de 20 a 22/10: o prazo de 30/10 anda os dois dias. A que alguém parou por outro motivo segue parada.
+    expect([$porArte->refresh()->parada_desde, Carbon::parse($porArte->data_prazo)->toDateString(), $porMaterial->refresh()->parada_motivo])->toBe([null, '2026-11-01', 'material']);
+    ($this->etapa)($porArte, 'producao')->assertOk();
+
+    // Já estava desligada: desligar de novo não mexe na que alguém parou à mão por arte.
+    $aMao = ($this->os)();
+    expect($aMao->parada_desde)->toBeNull();
+    $this->api('POST', "os/{$aMao->id}/parar", ['motivo' => 'arte'])->assertSuccessful();
+    $this->desligar('liberar_producao');
+    expect($aMao->refresh()->parada_motivo)->toBe('arte');
+});
+
 it('UC-CVBXA-01 [V0] o impresso e o perdido saem do estoque pelo custo do lote, e a entrega tira só o resto', function () {
     $this->ligar('baixa_estoque');
     $lona = ($this->comEstoque)($this->lona, [[5, 10], [20, 12]]);
@@ -300,6 +332,245 @@ it('UC-CVBXA-03 desligada não tira nada, e o estoque da outra empresa não muda
     $alheia = $this->novaOs('entrega', null, [], $this->outra->id);
     Os::withoutGlobalScopes()->find($alheia)->forceFill(['status_etapa' => 'concluida'])->save(); // SUPERADMIN: fixture da 99, com a função desligada nela
     expect(DB::table('comvis_consumos')->where('business_id', $this->outra->id)->count())->toBe($antes);
+});
+
+it('UC-CVBXA-04 [V0] cobrou chapa inteira: a entrega tira as chapas do orçamento, uma vez só, e o custo acompanha', function () {
+    $this->ligar('baixa_estoque', 'regras_preco');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $this->pecas = [($this->placas)(3)];
+    $os = ($this->os)();
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['chapa_largura_m' => 3, 'chapa_altura_m' => 2, 'perda_pct' => 50]); // o cadastro de hoje não muda o que foi orçado
+    ($this->entregar)($os);
+    // Conta à mão: 2 chapas × 2,44 × 1,22 = 5,9536 → 5,954 m² · 20 − 5,954 = 14,046 · 5,954 × 10 = 59,54.
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(14.046);
+    // Segundo caminho: o que o orçamento gravou no item e o cobrado (preço de 50 o m²).
+    $item = DB::table('comvis_orcamento_itens')->where('orcamento_id', $os->orcamento_id)->first();
+    $consumo = DB::table('comvis_consumos')->where('os_id', $os->id)->get();
+    expect([(int) $item->chapas, (float) $item->area_m2])->toBe([2, 3.0])->and($consumo)->toHaveCount(1)
+        ->and([(float) $consumo[0]->quantidade, (float) $consumo[0]->custo])->toBe([round((float) $item->subtotal / 50, 3), 59.54]);
+    $pc = app(PosCalculoDaOs::class)->daOs($this->biz->id, $os->id);
+    expect([$pc['do_estoque'], $pc['real']['material']])->toBe([true, '59.54']);
+
+    $os->forceFill(['status_etapa' => 'entrega'])->save();
+    $os->forceFill(['status_etapa' => 'concluida'])->save(); // entregue de novo: não tira outra vez
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(14.046);
+});
+
+it('UC-CVBXA-05 [V0] a perda do cadastro sai junto; o mínimo por peça é só preço e não tira material', function () {
+    $this->ligar('baixa_estoque');
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['perda_pct' => 10]);
+    DB::table('comvis_materiais')->where('id', $this->vinil)->update(['perda_pct' => 10, 'minimo_m2' => 1]);
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $vinil = ($this->comEstoque)($this->vinil, [[10, 30]]);
+    $this->pecas[1]['altura_m'] = 0.25; // 2 × 0,25 = 0,5 m², cobrado como 1 m² + 10%
+    $os = ($this->os)();
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['perda_pct' => 50]);
+    ($this->entregar)($os);
+    // Conta à mão: lona 8 × 1,10 = 8,8 · vinil 0,5 × 1,10 = 0,55, e não 1,1.
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(11.2)->and(EstoqueFixture::currentStock($vinil, 0, $this->local))->toBe(9.45);
+});
+
+it('UC-CVBXA-06 [V0] o que foi medido não ganha perda por cima; só a parte sem apontar sai pelo orçamento', function () {
+    $this->ligar('baixa_estoque', 'retalhos');
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['perda_pct' => 10]);
+    $lona = ($this->comEstoque)($this->lona, [[50, 10]]);
+    $placa = ($this->placas)(1);
+    $fachada = $this->pecas[0];
+
+    // Fachada de 8 m² apontada inteira (8 + 1 perdido = 9) e placa de 1 m² sem apontar (1 × 1,10): 10,1 m².
+    $this->pecas = [$fachada, $placa];
+    $os = ($this->os)();
+    ($this->imprimir)($os, 0, ['m2_produzido' => 8, 'm2_refugo' => 1, 'refugo_motivo' => 'Cor errada']);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(41.0);
+    ($this->entregar)($os);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(39.9);
+
+    // 3 bons + 1 perdido = 4 já saíram. O perdido não é peça pronta: faltam 8 − 3 = 5, com a perda 5 × 1,10 = 5,5. Total 9,5.
+    $this->pecas = [$fachada];
+    $metade = ($this->os)();
+    ($this->imprimir)($metade, 0, ['m2_produzido' => 3, 'm2_refugo' => 1, 'refugo_motivo' => 'Cor errada']);
+    ($this->entregar)($metade);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(30.4); // 39,9 − 9,5
+    expect(DB::table('comvis_consumos')->where('os_id', $metade->id)->orderBy('id')->pluck('quantidade')->map(fn ($q) => (float) $q)->all())->toBe([4.0, 5.5]);
+
+    // O m² perdido também não vira retalho: sobra 9,5 − 8 − 1 = 0,5, menos que os 0,9 guardados. Sai 0,9 × 1,10 = 0,99.
+    $this->pecas = [['altura_m' => 0.9] + $placa];
+    $usa = ($this->os)();
+    ($this->usarRetalho)($usa, 1, 0.9, $metade->id);
+    ($this->entregar)($usa);
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(29.41);
+});
+
+it('UC-CVBXA-07 [T0] chapa com material do cliente, função desligada e outra empresa: nada sai', function () {
+    $this->ligar('regras_preco');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $doVizinho = EstoqueFixture::singleProduct($this->outra->id);
+    $lojaVizinha = EstoqueFixture::locationId($this->outra->id, '-CVOS');
+    EstoqueFixture::setStock($doVizinho, 0, $lojaVizinha, 20);
+    $this->pecas = [($this->placas)(3)];
+    $consumos = fn (int $os) => DB::table('comvis_consumos')->where('os_id', $os)->count();
+
+    $desligada = ($this->entregar)(($this->os)());
+    expect($consumos($desligada->id))->toBe(0);
+
+    $this->ligar('baixa_estoque');
+    $dele = ($this->os)();
+    DB::table('comvis_orcamento_itens')->where('orcamento_id', $dele->orcamento_id)->update(['material_do_cliente' => true]);
+    ($this->entregar)($dele);
+    expect($consumos($dele->id))->toBe(0)->and(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(20.0);
+
+    // Material da 98 apontando para produto da 99: não alcança o estoque dela.
+    $produto = DB::table('comvis_materiais')->where('id', $this->lona)->value('product_id');
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['product_id' => $doVizinho->productId]);
+    $torta = ($this->entregar)(($this->os)());
+    expect($consumos($torta->id))->toBe(0);
+    DB::table('comvis_materiais')->where('id', $this->lona)->update(['product_id' => $produto]);
+
+    ($this->entregar)(($this->os)());
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(14.046) // 20 − 5,954
+        ->and(EstoqueFixture::currentStock($doVizinho, 0, $lojaVizinha))->toBe(20.0);
+});
+
+it('UC-CVBXA-08 [V0] a sobra que já saiu e virou retalho não sai outra vez na OS que a usa', function () {
+    $this->ligar('baixa_estoque', 'regras_preco', 'retalhos');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $saldo = fn () => EstoqueFixture::currentStock($lona, 0, $this->local);
+    $this->pecas = [($this->placas)(3)];
+    $origem = ($this->entregar)(($this->os)());
+    expect($saldo())->toBe(14.046); // 2 chapas; sobram 5,954 − 3 = 2,954 m² na prateleira
+    $this->pecas = [($this->placas)(1)];
+    $usar = $this->usarRetalho;
+
+    $comRetalho = ($this->os)();
+    $usar($comRetalho, 1.44, 1.22, $origem->id);
+    ($this->entregar)($comRetalho);
+    expect($saldo())->toBe(14.046);
+
+    // Apontada: a impressão no retalho também não tira.
+    $apontada = ($this->os)();
+    $usar($apontada, 1.05, 1.1, $origem->id);
+    ($this->imprimir)($apontada, 0, ['m2_produzido' => 1]);
+    ($this->entregar)($apontada);
+    expect($saldo())->toBe(14.046);
+
+    // Sem OS de origem não há prova de que saiu, e retalho da 99 não vale na 98: sai a chapa, 14,046 − 2,977 = 11,069.
+    $semProva = ($this->os)();
+    $usar($semProva, 1.2, 1.2, null);
+    $this->por('comvis_retalhos', ['business_id' => $this->outra->id, 'material_id' => $this->lona, 'largura_m' => 1, 'altura_m' => 1, 'os_origem_id' => $origem->id, 'os_uso_id' => $semProva->id, 'baixado_em' => now()]);
+    ($this->entregar)($semProva);
+    expect($saldo())->toBe(11.069);
+});
+
+it('UC-CVBXA-09 [V0] impressão em andamento segura a entrega; a que termina depois da entrega não tira de novo', function () {
+    config(['inertia.ssr.enabled' => false]);
+    $this->ligar('baixa_estoque', 'regras_preco');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $saldo = fn () => EstoqueFixture::currentStock($lona, 0, $this->local);
+    $this->pecas = [($this->placas)(3)];
+    $abrir = fn (Os $os) => $this->api('POST', 'apontamentos/iniciar', ['os_id' => $os->id, 'orcamento_item_id' => $os->itens()->value('orcamento_item_id'), 'maquina' => 'Plotter T'])->assertCreated()->json('id');
+    $prontas = function (Os $os) {
+        foreach (['producao', 'finalizando', 'entrega'] as $e) {
+            $this->api('POST', "os/{$os->id}/etapa", ['etapa' => $e, 'mesmo_assim' => true])->assertOk();
+        }
+    };
+    $concluir = fn (Os $os) => $this->api('POST', "os/{$os->id}/etapa", ['etapa' => 'concluida', 'mesmo_assim' => true]);
+
+    $os = ($this->os)();
+    $prontas($os);
+    $id = $abrir($os);
+    $concluir($os)->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'impressão em andamento') && str_contains($m, 'Plotter T'));
+    expect($os->refresh()->status_etapa)->toBe('entrega')->and($saldo())->toBe(20.0)
+        ->and($this->como($this->user, 'GET', "ordens/{$os->id}")->assertOk()->viewData('page')['props']['travas']['concluida'])->toContain('impressão em andamento');
+    // Vale o medido: apontou 3 m², saem 3, sem completar até as 2 chapas (decisão pendente do dono).
+    $this->api('POST', "apontamentos/{$id}/finalizar", ['m2_produzido' => 3])->assertOk();
+    $concluir($os)->assertOk();
+    expect($saldo())->toBe(17.0);
+
+    // OS entregue por fora da tela com a impressão aberta: saíram as chapas, 17 − 5,954 = 11,046; terminar não tira mais 3.
+    $velha = ($this->os)();
+    $id = $abrir($velha);
+    ($this->entregar)($velha);
+    expect($saldo())->toBe(11.046);
+    $this->api('POST', "apontamentos/{$id}/finalizar", ['m2_produzido' => 3])->assertOk();
+    expect($saldo())->toBe(11.046)->and(DB::table('comvis_consumos')->where('os_id', $velha->id)->count())->toBe(1);
+
+    // Função desligada: a entrega segue como sempre foi.
+    $this->desligar('baixa_estoque');
+    $desligada = ($this->os)();
+    $prontas($desligada);
+    $abrir($desligada);
+    $concluir($desligada)->assertOk();
+    expect($saldo())->toBe(11.046);
+});
+
+it('UC-CVBXA-10 [V0] retalho cobre parte da OS: saem só as chapas do resto; cobre tudo: o material custa zero', function () {
+    $this->ligar('baixa_estoque', 'regras_preco', 'retalhos');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $saldo = fn () => EstoqueFixture::currentStock($lona, 0, $this->local);
+    $this->pecas = [($this->placas)(3)];
+    $origem = ($this->entregar)(($this->os)());
+    expect($saldo())->toBe(14.046); // sobram 2,954 m²
+
+    // 1 das 3 placas sai do retalho; as outras 2 cabem em 1 chapa: 2,977, e não 2/3 das 2 chapas (3,969).
+    $parte = ($this->os)();
+    ($this->usarRetalho)($parte, 1.44, 1.22, $origem->id);
+    $ficha = app(BaixaDeMaterial::class)->daOs($this->biz->id, $parte->id);
+    expect($ficha['vai_sair'][0]['m2'])->toBe(2.977)->and($ficha['pecas'][0]['motivo'])->toBe('1 chapa inteira, o resto sai de retalho');
+    ($this->entregar)($parte);
+    expect($saldo())->toBe(11.069); // 14,046 − 2,977
+
+    // A única placa sai do retalho: nada sai, e o custo é zero, não o previsto.
+    $this->pecas = [($this->placas)(1)];
+    $toda = ($this->os)();
+    ($this->usarRetalho)($toda, 1.05, 1.1, $origem->id);
+    ($this->entregar)($toda);
+    expect($saldo())->toBe(11.069);
+    $pc = fn () => app(PosCalculoDaOs::class)->daOs($this->biz->id, $toda->id);
+    expect([$pc()['do_estoque'], $pc()['real']['material']])->toBe([true, '0.00']);
+    DB::table('comvis_os')->where('business_id', $this->biz->id)->where('id', '!=', $toda->id)->update(['status_etapa' => 'cancelada']);
+    $total = app(LucroDaGrafica::class)->doMes($this->biz->id, Carbon::parse('2026-10-01'))['total'];
+    expect((float) $total['custo'])->toBe(0.0)->and((float) $total['lucro'])->toBe((float) $toda->valor_total);
+
+    // Imprimiu mais do que o retalho dá e nada saiu do estoque: volta a ser "não sei", e não zero.
+    $this->por('comvis_apontamentos', ['os_id' => $toda->id, 'operador_id' => $this->user->id, 'iniciado_em' => now(), 'finalizado_em' => now(), 'm2_produzido' => 2]);
+    expect($pc()['do_estoque'])->toBeFalse();
+});
+
+it('UC-CVBXA-11 [V0] a ficha diz quanto vai sair na entrega e por quê, com o número que a entrega tira', function () {
+    $this->ligar('baixa_estoque', 'regras_preco');
+    ($this->emChapa)();
+    DB::table('comvis_materiais')->where('id', $this->vinil)->update(['perda_pct' => 10]);
+    $lona = ($this->comEstoque)($this->lona, [[20, 10]]);
+    $vinil = ($this->comEstoque)($this->vinil, [[10, 30]]);
+    $this->pecas[0] = ($this->placas)(3);
+    $os = ($this->os)();
+    $ficha = fn () => app(BaixaDeMaterial::class)->daOs($this->biz->id, $os->id);
+    expect(array_map(fn ($p) => [$p['m2'], $p['motivo']], $ficha()['pecas']))->toBe([[5.954, '2 chapas inteiras'], [2.2, 'com 10% de perda']])
+        ->and(array_column($ficha()['vai_sair'], 'm2'))->toEqualCanonicalizing([5.954, 2.2])->and($ficha()['saiu'])->toBe([]);
+    ($this->entregar)($os);
+    expect($ficha()['vai_sair'])->toBe([])->and(array_column($ficha()['saiu'], 'm2'))->toEqualCanonicalizing([5.954, 2.2])
+        ->and([EstoqueFixture::currentStock($lona, 0, $this->local), EstoqueFixture::currentStock($vinil, 0, $this->local)])->toBe([14.046, 7.8]);
+    // Outra empresa não lê nada desta OS.
+    expect(app(BaixaDeMaterial::class)->daOs($this->outra->id, $os->id))->toBe(['saiu' => [], 'vai_sair' => [], 'pecas' => [], 'sem_estoque' => []]);
+});
+
+it('UC-CVPNL-08 [V0] a compra usa a conta da entrega: chapa inteira, e não a área', function () {
+    DB::table('comvis_os')->where('business_id', $this->biz->id)->update(['status_etapa' => 'cancelada']);
+    $this->ligar('baixa_estoque', 'regras_preco');
+    ($this->emChapa)();
+    $lona = ($this->comEstoque)($this->lona, [[4, 10]]);
+    $this->pecas = [($this->placas)(3)];
+    $os = ($this->os)();
+    // Conta à mão: 2 chapas = 5,954 · tem 4 → comprar 1,954. Pela área daria 3 − 4, e a compra diria "tem".
+    $l = collect(app(MaterialParaComprar::class)->listar($this->biz->id))->firstWhere('material_id', $this->lona);
+    expect([$l['precisa_m2'], $l['tem_m2'], $l['comprar_m2']])->toBe([5.954, 4.0, 1.954]);
+    ($this->entregar)($os); // segundo caminho: sem comprar, a entrega deixa o saldo devendo o mesmo tanto
+    expect(EstoqueFixture::currentStock($lona, 0, $this->local))->toBe(-1.954);
 });
 
 it('UC-CVFEC-01 [V0] só o administrador liga a venda da OS; ela sai com a comissão, o sinal e as parcelas combinadas', function () {
@@ -489,6 +760,81 @@ it('UC-CVFEC-07 [T0] o administrador que entrou na empresa pelo modo suporte lig
     expect(OsViraVenda::ligado($this->biz->id))->toBeFalse();
     $ligar($super->id)->assertOk();
     expect([OsViraVenda::ligado($this->biz->id), OsViraVenda::ligado($this->outra->id)])->toBe([true, false]);
+});
+
+it('UC-CVFEC-08 [V0] quem nunca escolheu recebe tudo ligado: a OS entregue tira o material uma vez e vira uma venda só, com os dois produtos nascidos nela', function () {
+    $skus = [(string) config('comunicacao-visual.faturamento.sku_material'), (string) config('comunicacao-visual.faturamento.sku_servico')];
+    $produtos = fn () => DB::table('products')->where('business_id', $this->biz->id)->whereIn('sku', $skus);
+    $produtos()->update(['sku' => DB::raw("CONCAT('ANTES-', id)")]); // a empresa nunca ligou a venda da OS na tela: não tem os dois produtos
+    $lona = ($this->comEstoque)($this->lona, [[50, 20]]);
+    $saldo = fn () => EstoqueFixture::currentStock($lona, 0, $this->local);
+    // O que a publicação e a primeira abertura do módulo fazem na empresa sem escolha gravada: as 60 funções.
+    expect(app(RecursosDaGrafica::class)->ligarPorPadrao($this->biz->id))->toBe(count(RecursosDaGrafica::CATALOGO))->and($produtos()->count())->toBe(0);
+
+    $os = ($this->os)();
+    expect([$os->parada_motivo, (float) $os->valor_total, $saldo()])->toBe(['arte', 900.0, 50.0]); // nasce esperando a arte; guardar o material não mexe no saldo
+    ($this->etapa)($os, 'producao')->assertStatus(422);
+    $this->api('POST', "os/{$os->id}/arte-aprovada", ['quem' => 'Cliente T', 'fora' => 'Aprovou no balcão'])->assertOk()->assertJsonPath('falta', []);
+    $os = ($this->entregar)($os);
+    // Pedir de novo a venda e a saída do material da OS entregue devolve a mesma venda e não tira outra vez.
+    expect(app(OsViraVenda::class)->faturar($this->biz->id, $os->id, $this->user->id))->toBe([(int) $os->transaction_id, false]);
+    app(BaixaDeMaterial::class)->daEntrega($os, $this->user->id);
+
+    // Conta à mão: lona 4 × 2 = 8 m² a 50 = 400 · vinil 2 × 1 = 2 m² a 100 = 200 · instalação 300 → 900. Só a lona tem estoque: 50 − 8 = 42, a 20 = 160.
+    $venda = DB::table('transactions')->where('id', $os->refresh()->transaction_id)->first();
+    $porProduto = DB::table('transaction_sell_lines as l')->join('products as p', 'p.id', '=', 'l.product_id')->where('l.transaction_id', $venda->id)
+        ->groupBy('p.sku')->selectRaw('p.sku, SUM(l.unit_price_inc_tax * l.quantity) as v')->pluck('v', 'sku')->map(fn ($v) => (float) $v)->all();
+    $cliente = (int) DB::table('comvis_orcamentos')->where('id', $os->orcamento_id)->value('contato_id');
+    $saiu = app(BaixaDeMaterial::class)->daOs($this->biz->id, $os->id)['saiu'];
+    expect([(float) $venda->final_total, $venda->status, (int) $venda->contact_id])->toBe([900.0, 'final', $cliente])
+        ->and($porProduto)->toEqual([$skus[0] => 600.0, $skus[1] => 300.0]) // segundo caminho: as partes gravadas somam o total
+        ->and((float) DB::table('transaction_payments')->where('transaction_id', $venda->id)->sum('amount'))->toBe(0.0) // nasce inteira a receber
+        ->and(DB::table('transactions')->where('business_id', $this->biz->id)->where('type', 'sell')->where('contact_id', $cliente)->count())->toBe(1)
+        ->and($produtos()->pluck('enable_stock')->map(fn ($e) => (int) $e)->all())->toBe([0, 0])
+        ->and([$saldo(), count($saiu), $saiu[0]['m2'], $saiu[0]['sem_compra'], $saiu[0]['custo']])->toBe([42.0, 1, 8.0, 0.0, 160.0]);
+
+    // Com a chave desligada nada muda. A venda da OS só o administrador desliga; as outras, a própria gráfica.
+    $this->api('PUT', 'recursos/faturar_os', ['ligado' => false])->assertForbidden();
+    $this->como(($this->admin)(), 'PUT', 'api/recursos/faturar_os', ['ligado' => false])->assertOk();
+    $this->api('PUT', 'recursos/baixa_estoque', ['ligado' => false])->assertOk();
+    $this->api('PUT', 'recursos/liberar_producao', ['ligado' => false])->assertOk();
+    $dois = ($this->os)();
+    expect($dois->parada_desde)->toBeNull();
+    $dois = ($this->entregar)($dois);
+    expect([$dois->transaction_id, $saldo(), app(BaixaDeMaterial::class)->daOs($this->biz->id, $dois->id)['saiu'], $produtos()->count()])->toBe([null, 42.0, [], 2]);
+});
+
+it('UC-CVFEC-09 [V0] a OS entregue antes de a venda ligar fica como está: a ficha não promete venda nem deixa criar, nem a entregue mais cedo no mesmo dia e mexida depois', function () {
+    $entregue = function (string $quando) {
+        Carbon::setTestNow($quando);
+
+        return $this->novaOs('concluida', null, ['data_conclusao' => Carbon::today()->toDateString()]);
+    };
+    $ontem = $entregue('2026-10-19 17:00:00');
+    $cedo = $entregue('2026-10-20 08:00:00');
+    Carbon::setTestNow('2026-10-20 09:00:00');
+    $pelaTela = (int) ($this->entregar)(($this->os)())->id; // entregue pela tela às 9h: a trilha da OS guarda a hora
+    Carbon::setTestNow('2026-10-20 10:00:00');
+    app(RecursosDaGrafica::class)->ligarPorPadrao($this->biz->id); // a venda da OS liga às 10h
+    DB::table('comvis_os')->where('id', $pelaTela)->update(['updated_at' => '2026-10-20 11:30:00']); // alguém grava a OS de novo depois de ligar
+    $depois = $entregue('2026-10-20 11:00:00');
+    $amanha = $entregue('2026-10-21 09:00:00');
+    $aberta = $this->novaOs('entrega');
+    $venda = app(OsViraVenda::class);
+    /** [a ficha promete a venda, a ficha avisa que a venda não nasceu] */
+    $ficha = fn (int $os) => [$venda->prometeVenda($this->biz->id, $os), $venda->faltouNascer($this->biz->id, Os::query()->where('comvis_os.business_id', $this->biz->id)->whereKey($os)->firstOrFail())];
+
+    expect([$ficha($ontem), $ficha($cedo), $ficha($pelaTela), $ficha($depois), $ficha($amanha), $ficha($aberta)])->toBe([[false, false], [false, false], [false, false], [true, true], [true, true], [true, false]]);
+    foreach ([$ontem, $cedo, $pelaTela] as $antiga) { // pode ter sido lançada à mão: o botão não cria outra
+        $this->api('POST', "os/{$antiga}/venda")->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'lance a venda à mão'));
+    }
+    expect(DB::table('comvis_os')->whereIn('id', [$ontem, $cedo, $pelaTela])->whereNotNull('transaction_id')->count())->toBe(0);
+    $naFicha = fn (int $os) => $this->como($this->user, 'GET', "ordens/{$os}")->assertOk()->viewData('page')['props']['viraVenda']; // o que a tela recebe
+    expect([$naFicha($cedo), $naFicha($pelaTela), $naFicha($depois)])->toBe([false, false, true]);
+
+    // Desligada na empresa, a ficha não promete venda de nenhuma.
+    $this->desligar('faturar_os');
+    expect([$ficha($depois), $ficha($aberta)])->toBe([[false, false], [false, false]]);
 });
 
 it('UC-CVFIC-01 [T0] a arte chega, troca e sai depois que o orçamento virou OS; aprovada e trocada, volta a esperar', function () {

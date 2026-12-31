@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Ai\Tools\BriefDiario;
 
+use App\Support\Privacy\PiiRedactor;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -25,6 +26,7 @@ class InadimplenciaTool implements Tool, DeclaraPermissao
 {
     public function __construct(
         private readonly int $businessId,
+        private readonly ?int $userId, // a pessoa da conversa; null só no resumo do sistema, sem ninguém lendo
     ) {}
 
     public function description(): Stringable|string
@@ -37,10 +39,12 @@ class InadimplenciaTool implements Tool, DeclaraPermissao
 
     public function handle(Request $request): Stringable|string
     {
-        $service = new BriefDiarioService($this->businessId);
+        $service = new BriefDiarioService($this->businessId, $this->userId);
         $data = $service->inadimplenciaBuckets();
 
-        return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        // L1 auditoria Jana (P5.4): a saída da tool vai ao provedor externo; a tela
+        // do Pro lê o mesmo service direto e segue vendo o dado sem máscara.
+        return json_encode(app(PiiRedactor::class)->redactArray($data), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Brands;
 use App\Business;
 use App\BusinessLocation;
 use App\Category;
+use App\Domain\Produto\CodigoDeBarras;
 use App\Exports\ProductsExport;
 use App\Media;
 use App\Product;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Yajra\DataTables\Facades\DataTables;
 use App\Events\ProductsCreatedOrModified;
+use App\Services\Estoque\ProdutoSemCusto;
 use App\Services\FeatureFlagService;
 use App\Support\MesmaVersao;
 use Inertia\Inertia;
@@ -45,7 +47,8 @@ class ProductController extends Controller
      */
     private function abreCadastroReact(int $business_id): bool
     {
-        if (request()->header('X-Inertia')) {
+        // UC-EST-92: a tela antiga regrava o custo de todas as variações; quem não o vê fica sempre na nova.
+        if (request()->header('X-Inertia') || app(ProdutoSemCusto::class)->esconde($business_id)) {
             return true;
         }
         $regras = app(\App\Services\Loja\RegrasDaLoja::class);
@@ -53,6 +56,12 @@ class ProductController extends Controller
         return ! request()->boolean('classico')
             && (app(FeatureFlagService::class)->isOn(self::FLAG_CADASTRO_REACT, ['business_id' => $business_id])
                 || $regras->ligada($business_id, 'grade_cruzada') || $regras->ligada($business_id, 'colecao'));
+    }
+
+    /** O estoque inicial pede o custo da mercadoria: some para quem não o vê (UC-EST-91). */
+    private function podeEstoqueInicial(int $business_id): bool
+    {
+        return (bool) auth()->user()?->can('product.opening_stock') && ! app(ProdutoSemCusto::class)->esconde($business_id);
     }
 
     /** Peso líquido (kg) e dimensões da embalagem (cm) — UC-PCAD-16 e UC-PEDIT-13, CU-PROD-17. */
@@ -218,6 +227,9 @@ class ProductController extends Controller
                 ->editColumn('image', function ($row) {
                     return '<div style="display: flex;"><img src="'.$row->image_url.'" alt="Product image" class="product-thumbnail-small"></div>';
                 })
+                // Como na lista nova: sem ver preço de compra, ele não vai na resposta (UC-EST-94).
+                ->removeColumn(...(auth()->user()->can('view_purchase_price') ? [] : ['purchase_price', 'min_purchase_price', 'max_purchase_price']))
+                ->blacklist(auth()->user()->can('view_purchase_price') ? ['password'] : ['purchase_price', 'min_purchase_price', 'max_purchase_price'])
                 ->editColumn('type', '@lang("lang_v1." . $type)')
                 ->addColumn('mass_delete', function ($row) {
                     return  '<input type="checkbox" class="row-select" value="'.$row->id.'">';
@@ -241,7 +253,7 @@ class ProductController extends Controller
                 )
                 ->filterColumn('products.sku', function ($query, $keyword) {
                     $query->whereHas('variations', function ($q) use ($keyword) {
-                        $q->where('sub_sku', 'like', "%{$keyword}%");
+                        $q->where(fn ($w) => $w->where('sub_sku', 'like', "%{$keyword}%")->orWhere('ean', 'like', "%{$keyword}%"));
                     })
                     ->orWhere('products.sku', 'like', "%{$keyword}%");
                 })
@@ -351,7 +363,7 @@ class ProductController extends Controller
                     // armazenagem" para quem tem isto sem `product.update`.
                     'armazenagem' => auth()->user()->can('product.armazenagem'),
                     'delete' => auth()->user()->can('product.delete'),
-                    'opening_stock' => auth()->user()->can('product.opening_stock'),
+                    'opening_stock' => $this->podeEstoqueInicial((int) $business_id),
                     'view' => auth()->user()->can('product.view'),
                     'stock_report' => auth()->user()->can('stock_report.view'),
                     // "Etiquetas" da barra de seleção abre a tela de etiquetas, que pede esta permissão.
@@ -686,7 +698,7 @@ class ProductController extends Controller
                 $q->where('products.name', 'like', $like)
                     ->orWhere('products.sku', 'like', $like)
                     ->orWhereHas('variations', function ($v) use ($like) {
-                        $v->where('sub_sku', 'like', $like);
+                        $v->where(fn ($w) => $w->where('sub_sku', 'like', $like)->orWhere('ean', 'like', $like));
                     })
                     ->orWhere('products.type', 'like', $like)
                     ->orWhere('c1.name', 'like', $like)
@@ -909,7 +921,7 @@ class ProductController extends Controller
         // a soma das linhas acima, pela mesma função do rodapé do relatório de estoque.
         $estoqueTotais = null;
         if ($controlaEstoque && $u->can('stock_report.view')) {
-            $verValor = (bool) $u->can('view_product_stock_value');
+            $verValor = (bool) app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque($u);
             $estoque = collect(
                 $this->productUtil
                     ->getProductStockDetails($business_id, $this->productUtil->filtrosDoEstoque(['product_id' => $id], 0), 'datatables')
@@ -1001,12 +1013,7 @@ class ProductController extends Controller
             'fiscal' => [
                 'ncm' => (string) ($produto->ncm ?? ''),
                 'cest' => (string) ($produto->cest ?? ''),
-                'cfop_interno' => (string) ($produto->cfop_interno ?? ''),
-                'cfop_externo' => (string) ($produto->cfop_externo ?? ''),
-                'cst_csosn' => (string) ($produto->cst_csosn ?? ''),
-                'cst_pis' => (string) ($produto->cst_pis ?? ''),
-                'cst_cofins' => (string) ($produto->cst_cofins ?? ''),
-                'cst_ipi' => (string) ($produto->cst_ipi ?? ''),
+                // CFOP e CST de `products` não vão: a nota usa os da regra fiscal, e os da coluna são só o padrão do cadastro (UC-PIDX-25).
                 // UC-PIDX-25. A origem do próprio produto (`products.origem_mercadoria`, tabela A da
                 // NF-e), a mesma que as duas emissões usam no `orig` de cada item. Produto sem escolha
                 // fica com o DEFAULT 0 da coluna.
@@ -1460,6 +1467,14 @@ class ProductController extends Controller
         ];
     }
 
+    /** UC-PEDIT-44: como os kits desta empresa saem na nota, sem escolha no cadastro. Null = sem o módulo Fiscal. */
+    private function kitNaNotaDaEmpresa(int $business_id): ?string
+    {
+        return app()->bound(\App\Contracts\Fiscal\KitsDaNota::class)
+            ? app(\App\Contracts\Fiscal\KitsDaNota::class)->daEmpresa($business_id)
+            : null;
+    }
+
     private function naturezaFiscalDoProduto(int $business_id, int $id): ?array
     {
         $respostas = $this->moduleUtil->getModuleData('produto_natureza_fiscal', ['business_id' => $business_id, 'product_id' => $id]);
@@ -1602,7 +1617,7 @@ class ProductController extends Controller
         ], fn ($v) => $v !== null && $v !== '');
         $filtros = $this->productUtil->filtrosDoEstoque($entrada, $mfg);
         $verPreco = (bool) auth()->user()->can('access_default_selling_price');
-        $verValor = (bool) auth()->user()->can('view_product_stock_value');
+        $verValor = (bool) app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque();
 
         $consulta = $this->productUtil->getProductStockDetails($business_id, $filtros, 'datatables')
             ->orderBy('variations.sub_sku', 'asc')->orderBy('vld.location_id', 'asc')
@@ -1692,7 +1707,7 @@ class ProductController extends Controller
             ? DB::query()->fromSub($this->consultaListaProdutos($business_id, ['abaixo_do_alerta' => true], $is_woocommerce)->toBase(), 'a')->count()
             : (int) ($contagem->abaixo_do_alerta ?? 0);
 
-        $podeVerValor = auth()->user()->can('stock_report.view') && auth()->user()->can('view_product_stock_value');
+        $podeVerValor = auth()->user()->can('stock_report.view') && app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque();
         $valor = $podeVerValor ? $this->valorDoEstoquePeloCusto($business_id, $recalcular) : null;
 
         return [
@@ -2294,6 +2309,9 @@ class ProductController extends Controller
      */
     private function produtoDoLote(Product $p): array
     {
+        $semCusto = app(ProdutoSemCusto::class); // UC-EST-92
+        $esconde = $semCusto->esconde((int) $p->business_id);
+
         return [
             'id' => (int) $p->id,
             'name' => (string) $p->name,
@@ -2304,7 +2322,7 @@ class ProductController extends Controller
             'brandId' => $p->brand_id,
             'tax' => $p->tax,
             'productLocations' => $p->product_locations->pluck('id')->all(),
-            'variations' => $p->variations->map(fn ($v) => [
+            'variations' => $p->variations->map(fn ($v) => ($esconde ? $semCusto->semCusto(...) : fn (array $l) => $l)([
                 'id' => (int) $v->id,
                 'name' => $p->type === 'variable' ? trim(($v->product_variation->name ?? '').' - '.$v->name, ' -') : (string) $v->name,
                 'subSku' => (string) ($v->sub_sku ?? ''),
@@ -2315,7 +2333,7 @@ class ProductController extends Controller
                 'sellPriceExcTax' => (float) ($v->default_sell_price ?? 0),
                 // Tabela sem preço não vem: na tela o campo fica vazio, e não 0.
                 'groupPrices' => (object) $v->group_prices->mapWithKeys(fn ($g) => [(int) $g->price_group_id => ['valor' => (float) $g->price_inc_tax, 'tipo' => (string) ($g->price_type ?? 'fixed')]])->all(),
-            ])->values()->all(),
+            ]))->values()->all(),
         ];
     }
 
@@ -2450,11 +2468,11 @@ class ProductController extends Controller
         if ($digitados === []) {
             return;
         }
+        $daEmpresa = fn () => Variation::join('products', 'variations.product_id', '=', 'products.id')
+            ->where('products.business_id', $business_id);
         $existente = Product::where('business_id', $business_id)->whereIn('sku', $digitados)->value('sku')
-            ?? Variation::join('products', 'variations.product_id', '=', 'products.id')
-                ->where('products.business_id', $business_id)
-                ->whereIn('variations.sub_sku', $digitados)
-                ->value('variations.sub_sku');
+            ?? $daEmpresa()->whereIn('variations.sub_sku', $digitados)->value('variations.sub_sku')
+            ?? $daEmpresa()->whereIn('variations.ean', $digitados)->value('variations.ean');
         if ($existente !== null) {
             throw \Illuminate\Validation\ValidationException::withMessages(['product_variation' => "O SKU {$existente} já existe em outro produto."]);
         }
@@ -2474,11 +2492,56 @@ class ProductController extends Controller
         }
     }
 
-    /** A mesma checagem de `checkProductSku`: SKU de produto ou sub-SKU de variação, só desta empresa. */
+    /**
+     * UC-PCAD-44 · UC-PEDIT-45: o EAN do produto (`ean`) e o de cada valor da grade. Recusa o código que não
+     * é um EAN, porque a nota sairia "SEM GTIN" sem ninguém saber, e o que já é código de outro produto da
+     * empresa, porque o leitor acharia dois. No Editar só confere o que mudou, como no SKU. Vazio passa.
+     */
+    private function validarEans(Request $request, int $business_id, ?Product $produto = null): void
+    {
+        $texto = fn (mixed $v): string => is_scalar($v) ? trim((string) $v) : '';
+        $lista = fn (mixed $v): array => is_array($v) ? $v : [];
+        $variavel = ($produto->type ?? $request->input('type')) === 'variable';
+        $gravados = $produto === null ? [] : Variation::where('product_id', $produto->id)->orderBy('id')->pluck('ean', 'id')->map($texto)->all();
+        $enviados = [];
+        if (! $variavel && $request->has('ean')) {
+            $enviados[array_key_first($gravados) ?? 'novo'] = $texto($request->input('ean'));
+        }
+        if ($variavel) {
+            foreach (array_intersect_key($lista($request->input('variacoes_editadas')), $gravados) as $id => $linha) {
+                if (array_key_exists('ean', $lista($linha))) {
+                    $enviados[$id] = $texto($linha['ean']);
+                }
+            }
+            foreach ($lista($request->input('product_variation')) as $i => $grupo) {
+                foreach ($lista($lista($grupo)['variations'] ?? null) as $j => $linha) {
+                    $enviados["{$i}.{$j}"] = $texto($lista($linha)['ean'] ?? null);
+                }
+            }
+        }
+        // A grade como ela vai ficar: trocar o EAN de duas linhas passa.
+        $vezes = array_count_values(array_replace($gravados, $enviados));
+        foreach ($enviados as $id => $ean) {
+            if ($ean === '' || $ean === ($gravados[$id] ?? '')) {
+                continue;
+            }
+            $erro = match (true) {
+                CodigoDeBarras::valido($ean) === null => "O EAN {$ean} não é válido. Confira os números do código de barras; código interno vai no SKU.",
+                $vezes[$ean] > 1 => "O EAN {$ean} aparece em mais de um valor da variação.",
+                $this->skuEmUsoNaEmpresa($business_id, $ean, $produto?->id) => "O EAN {$ean} já é o código de outro produto.",
+                default => null,
+            };
+            if ($erro !== null) {
+                throw \Illuminate\Validation\ValidationException::withMessages([$variavel ? 'product_variation' : 'ean' => $erro]);
+            }
+        }
+    }
+
+    /** A mesma checagem de `checkProductSku`: SKU de produto, sub-SKU ou EAN de variação, só desta empresa. */
     protected function skuEmUsoNaEmpresa(int $business_id, string $sku, ?int $ignorarProdutoId = null): bool
     {
         $produto = Product::where('business_id', $business_id)->where('sku', $sku);
-        $variacao = Variation::where('variations.sub_sku', $sku)
+        $variacao = Variation::where(fn ($q) => $q->where('variations.sub_sku', $sku)->orWhere('variations.ean', $sku))
             ->join('products', 'variations.product_id', '=', 'products.id')
             ->where('products.business_id', $business_id);
         if ($ignorarProdutoId !== null) {
@@ -2732,7 +2795,7 @@ class ProductController extends Controller
                 'metodoCusto' => $this->metodoCustoDoFormulario($module_form_parts),
                 'margemMinima' => $this->margemMinimaDaEmpresa((int) $business_id),
                 // O botão "Salvar e adicionar estoque inicial" do rodapé, como o @can do create.blade.php.
-                'podeEstoqueInicial' => (bool) auth()->user()?->can('product.opening_stock'),
+                'podeEstoqueInicial' => $this->podeEstoqueInicial((int) $business_id),
                 // UC-VLOJ-160: coleção e estação da peça (chave `colecao`; desligada, a prop não vai).
                 ...app(\App\Services\Loja\ColecaoDaPeca::class)->paraOCadastro((int) $business_id, $duplicate_product),
                 // UC-VLOJ-170: gerador de grade cor × tamanho (chave `grade_cruzada`; desligada, a prop não vai).
@@ -2776,6 +2839,15 @@ class ProductController extends Controller
         $request->validate(
             ['tipo_item' => ['sometimes', 'nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Domain\Produto\TipoDoItem::OPCOES))]],
             ['tipo_item.in' => 'Escolha um tipo do item da lista.'],
+        );
+    }
+
+    /** R-NFE-052 · UC-PEDIT-44: como o kit sai na nota. Vazio = segue a empresa. */
+    protected function validarKitNaNota(Request $request): void
+    {
+        $request->validate(
+            ['kit_na_nota' => ['sometimes', 'nullable', 'string', 'in:kit,pecas']],
+            ['kit_na_nota.in' => 'Escolha como o kit sai na nota: só o kit ou as peças.'],
         );
     }
 
@@ -3308,6 +3380,7 @@ class ProductController extends Controller
         $this->validarPoliticaDePreco($request);
         $this->recusarNumeroMalFormado($request);
         $this->validarSkuDigitado($request, $business_id);
+        $this->validarEans($request, $business_id);
         app(\App\Services\Loja\ColecaoDaPeca::class)->validar($request, $business_id); // UC-VLOJ-160
 
         try {
@@ -3411,7 +3484,7 @@ class ProductController extends Controller
             }
 
             if ($product->type == 'single') {
-                $this->productUtil->createSingleProductVariation($product->id, $product->sku, $request->input('single_dpp'), $request->input('single_dpp_inc_tax'), $request->input('profit_percent'), $request->input('single_dsp'), $request->input('single_dsp_inc_tax'));
+                $this->productUtil->createSingleProductVariation($product->id, $product->sku, $request->input('single_dpp'), $request->input('single_dpp_inc_tax'), $request->input('profit_percent'), $request->input('single_dsp'), $request->input('single_dsp_inc_tax'), [], $request->input('ean'));
             } elseif ($product->type == 'variable') {
                 if (! empty($request->input('product_variation'))) {
                     $input_variations = $request->input('product_variation');
@@ -3436,7 +3509,7 @@ class ProductController extends Controller
                     }
                 }
 
-                $this->productUtil->createSingleProductVariation($product->id, $product->sku, $request->input('item_level_purchase_price_total'), $request->input('purchase_price_inc_tax'), $request->input('profit_percent'), $request->input('selling_price'), $request->input('selling_price_inc_tax'), $combo_variations);
+                $this->productUtil->createSingleProductVariation($product->id, $product->sku, $request->input('item_level_purchase_price_total'), $request->input('purchase_price_inc_tax'), $request->input('profit_percent'), $request->input('selling_price'), $request->input('selling_price_inc_tax'), $combo_variations, $request->input('ean'));
             }
 
             //Add product racks details.
@@ -3602,12 +3675,15 @@ class ProductController extends Controller
             return null;
         }
 
-        return [
+        $preco = [
             'variacaoId' => (int) $variacao->id,
             'compra' => (float) $variacao->default_purchase_price,
             'margem' => (float) $variacao->profit_percent,
             'venda' => (float) $variacao->default_sell_price,
         ];
+        $semCusto = app(ProdutoSemCusto::class); // UC-EST-92
+
+        return $semCusto->esconde((int) $product->business_id) ? $semCusto->semCusto($preco) : $preco;
     }
 
     /**
@@ -3615,7 +3691,7 @@ class ProductController extends Controller
      * ordem de cadastro, com os três valores sem imposto (os "com imposto" a tela deriva da alíquota,
      * como no produto simples). Produto simples e composição: null.
      *
-     * @return array{modelo: string, linhas: list<array{variacaoId: int, valor: string, subSku: string, compra: float, margem: float, venda: float}>}|null
+     * @return array{modelo: string, linhas: list<array{variacaoId: int, valor: string, subSku: string, ean: string, compra: float, margem: float, venda: float}>}|null
      */
     /**
      * UC-PCAD-40: a grade do variável para a cópia, como o `getProductVariationFormPart` com
@@ -3653,15 +3729,20 @@ class ProductController extends Controller
         }
         $linhas = Variation::where('product_id', $product->id)
             ->orderBy('product_variation_id')->orderBy('id')
-            ->get(['id', 'name', 'sub_sku', 'default_purchase_price', 'profit_percent', 'default_sell_price'])
+            ->get(['id', 'name', 'sub_sku', 'ean', 'default_purchase_price', 'profit_percent', 'default_sell_price'])
             ->map(fn (Variation $v) => [
                 'variacaoId' => (int) $v->id,
                 'valor' => (string) $v->name,
                 'subSku' => (string) $v->sub_sku,
+                'ean' => (string) $v->ean,
                 'compra' => (float) $v->default_purchase_price,
                 'margem' => (float) $v->profit_percent,
                 'venda' => (float) $v->default_sell_price,
             ])->values()->all();
+        $semCusto = app(ProdutoSemCusto::class); // UC-EST-92
+        if ($semCusto->esconde((int) $product->business_id)) {
+            $linhas = array_map($semCusto->semCusto(...), $linhas);
+        }
         $modelo = (string) (ProductVariation::where('product_id', $product->id)->orderBy('id')->value('name') ?? '');
 
         return ['modelo' => $modelo, 'linhas' => $linhas];
@@ -3700,6 +3781,9 @@ class ProductController extends Controller
             $subSku = trim((string) ($linha['sub_sku'] ?? ''));
             if ($subSku !== '') {
                 $variacao->sub_sku = $subSku;
+            }
+            if (array_key_exists('ean', $linha)) {
+                $variacao->ean = CodigoDeBarras::valido($linha['ean']);
             }
             $variacao->save();
         }
@@ -3777,6 +3861,8 @@ class ProductController extends Controller
                     'id' => (int) $product->id,
                     'name' => (string) $product->name,
                     'sku' => (string) ($product->sku ?? ''),
+                    // UC-PEDIT-45: o EAN do simples e do kit; o variável tem um por linha da grade.
+                    'ean' => $product->type === 'variable' ? '' : (string) (Variation::where('product_id', $product->id)->orderBy('id')->value('ean') ?? ''),
                     'type' => (string) $product->type,
                     'brandId' => $product->brand_id,
                     'unitId' => $product->unit_id,
@@ -3792,6 +3878,9 @@ class ProductController extends Controller
                     // veio do Delphi (null quando o produto não veio de lá).
                     'tipoItem' => \App\Domain\Produto\TipoDoItem::normalizar($product->getAttribute('tipo_item')),
                     'tipoOrigem' => \App\Domain\Produto\TipoDoItem::origem($product->getAttribute('tipo_origem_nome'), $product->getAttribute('tipo_origem_modelo')),
+                    // UC-PEDIT-44: como o kit sai na nota (null = segue a empresa) e o que a empresa escolheu.
+                    'kitNaNota' => $product->getAttribute('kit_na_nota'),
+                    'kitNaNotaDaEmpresa' => $product->getAttribute('type') === 'combo' ? $this->kitNaNotaDaEmpresa((int) $business_id) : null,
                     'ncm' => (string) ($product->ncm ?? ''),
                     'cest' => (string) ($product->cest ?? ''),
                     'pesoLiquido' => $product->peso_liquido ?? null,
@@ -3867,13 +3956,13 @@ class ProductController extends Controller
                 'productTypes' => $product_types,
                 'warranties' => $warranties,
                 'permissions' => [
-                    'opening_stock' => auth()->user()->can('product.opening_stock'),
+                    'opening_stock' => $this->podeEstoqueInicial((int) $business_id),
                     'delete' => auth()->user()->can('product.delete'),
                 ],
                 // UC-PEDIT-35: "Salvar e adicionar preços por grupo" só aparece com grupo cadastrado, como no Blade.
                 'sellingPriceGroupCount' => (int) $selling_price_group_count,
                 'metodoCusto' => $this->metodoCustoDoFormulario($module_form_parts),
-                'margemMinima' => $this->margemMinimaDaEmpresa((int) $business_id),
+                'margemMinima' => app(ProdutoSemCusto::class)->esconde((int) $business_id) ? null : $this->margemMinimaDaEmpresa((int) $business_id),
                 // CU-PROD-22 (opção A): card "Produção", só leitura. Lê o banco, então vem depois.
                 'producao' => Inertia::defer(fn () => $this->producaoDoProduto((int) $business_id, $product, $naturezaFiscal)),
                 // UC-VLOJ-160: coleção e estação da peça (chave `colecao`; desligada, a prop não vai).
@@ -3917,6 +4006,13 @@ class ProductController extends Controller
         if ($request->filled('_versao')) {
             MesmaVersao::conferir($request, $alvo, MesmaVersao::precos((int) $alvo->id)); // UC-PEDIT-43
         }
+        // UC-EST-92: de quem não vê o custo, nem o custo nem a % de lucro são aceitos; o gravado fica.
+        $semCusto = app(ProdutoSemCusto::class);
+        $escondeCusto = $semCusto->esconde((int) $business_id);
+        if ($escondeCusto && ! $semCusto->limpar($request)) {
+            return back()->with('status', ['success' => 0, 'msg' => \App\Http\Middleware\PrecoDeCompraSoParaQuemVe::AVISO]);
+        }
+        $vendasAntes = $escondeCusto ? $semCusto->vendas((int) $alvo->id) : [];
 
         $this->recusarVinculoDeOutraEmpresa($request, (int) $business_id, $alvo);
         $this->exigirNomeEUnidade($request);
@@ -3925,6 +4021,7 @@ class ProductController extends Controller
         $this->validarSubSkusDaGradeEditada($request, (int) $business_id, $alvo);
         $this->validarOrigemMercadoria($request);
         $this->validarTipoDoItem($request);
+        $this->validarKitNaNota($request);
         $this->validarNcm($request);
         $this->validarCest($request);
         $this->validarPesoEDimensoes($request);
@@ -3936,6 +4033,7 @@ class ProductController extends Controller
         if (trim((string) $request->input('sku')) !== trim((string) $alvo->sku)) {
             $this->validarSkuDigitado($request, (int) $business_id, (int) $id);
         }
+        $this->validarEans($request, (int) $business_id, $alvo);
         app(\App\Services\Loja\ColecaoDaPeca::class)->validar($request, (int) $business_id); // UC-VLOJ-160
         // CU-PROD-20 (#10765): o retrato dos locais antes da edição, para o histórico.
         $armazenagemAntes = $this->armazenagemAtual((int) $business_id, (int) $id);
@@ -3977,6 +4075,10 @@ class ProductController extends Controller
             // pode zerar a origem que alguém escolheu na tela React).
             if ($request->filled('origem_mercadoria')) {
                 $product->origem_mercadoria = (int) $request->input('origem_mercadoria');
+            }
+            // UC-PEDIT-44: só muda quando o campo vem, e só na composição. Vazio = segue a empresa.
+            if ($request->has('kit_na_nota') && $product->getAttribute('type') === 'combo') {
+                $product->setAttribute('kit_na_nota', $request->input('kit_na_nota') ?: null);
             }
             // Tipo do item: só muda quando o campo vem (o Blade não manda). Vazio = não informado.
             if ($request->has('tipo_item')) {
@@ -4045,7 +4147,10 @@ class ProductController extends Controller
             if (array_key_exists('preparation_time_in_minutes', $product_details)) {
                 $product->preparation_time_in_minutes = $product_details['preparation_time_in_minutes'];
             }
-            $product->warranty_id = ! empty($request->input('warranty_id')) ? $request->input('warranty_id') : null;
+            // UC-PEDIT-46: com a garantia desligada na empresa, a tela antiga não manda o campo, e a do produto fica.
+            if ($request->has('warranty_id')) {
+                $product->warranty_id = ! empty($request->input('warranty_id')) ? $request->input('warranty_id') : null;
+            }
             // UC-PEDIT-40: ausência preserva. O Blade também não manda o campo quando a empresa não usa a segunda unidade.
             if ($request->has('secondary_unit_id')) {
                 $product->secondary_unit_id = ! empty($request->input('secondary_unit_id')) ? $request->input('secondary_unit_id') : null;
@@ -4211,10 +4316,18 @@ class ProductController extends Controller
                 $variation->save();
             }
 
+            if ($escondeCusto) {
+                $semCusto->refazer($product, $vendasAntes, (int) $alvo->tax !== (int) $product->tax);
+            }
+
             // UC-PEDIT-41: o SKU do simples e do kit mora também na variação, que é onde a venda procura. A tela
             // React só manda a variação quando o preço muda; trocar só o SKU deixava a venda achando o antigo.
             if (in_array($product->type, ['single', 'combo'], true) && $product->sku !== $alvo->sku) {
                 Variation::where('product_id', $product->id)->update(['sub_sku' => $product->sku]);
+            }
+            // UC-PEDIT-45: o EAN do simples e do kit mora na variação. Ausência preserva (o Blade não manda); vazio tira.
+            if (in_array($product->type, ['single', 'combo'], true) && $request->has('ean')) {
+                Variation::where('product_id', $product->id)->orderBy('id')->first()?->update(['ean' => CodigoDeBarras::valido($request->input('ean'))]);
             }
 
             // Endereço por local, locais novos e locais tirados (CU-PROD-20), já validados.
@@ -4544,11 +4657,15 @@ class ProductController extends Controller
                 $search_fields[] = 'sub_sku';
             }
 
-            $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty);
+            // Categoria e limite: só a consulta F3 da Venda V3 manda (UC-V455). Sem eles, a busca é a de sempre.
+            $filtros = ['categoria_id' => (int) request()->input('categoria_id', 0), 'limite' => (int) request()->input('limite', 0)];
+
+            $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty, 'like', $filtros);
 
             // Promoção de Descontos no preço do caixa (regra da loja `promocao_no_caixa`; desligada, nada muda).
             app(\App\Services\Loja\PromocaoNoCaixa::class)->naBusca(
                 (int) $business_id, $result, (int) $location_id, (int) $price_group_id, (int) request()->input('contact_id'));
+            app(\App\Services\Suprimentos\SeriesDaVenda::class)->naBusca((int) $business_id, $result);
 
             return json_encode($result);
         }
@@ -4581,6 +4698,7 @@ class ProductController extends Controller
                     $query->where('products.name', 'like', '%'.$term.'%');
                     $query->orWhere('sku', 'like', '%'.$term.'%');
                     $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    $query->orWhere('variations.ean', 'like', '%'.$term.'%');
                 });
             }
 
@@ -5549,6 +5667,13 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // UC-EST-92: de quem não vê o custo, só o que não é custo nem % de lucro.
+        $semCusto = app(ProdutoSemCusto::class);
+        if ($semCusto->esconde((int) $request->session()->get('user.business_id'))) {
+            $semCusto->limpar($request);
+            $request->merge(['so_mexidos' => true]);
+        }
+
         // A tela do lote só abre por POST, então a recusa volta para a lista, como os outros erros do lote.
         $recusa = $this->recusaDoLote($request->input('products'), (int) $request->session()->get('user.business_id'));
         if ($recusa !== null) {
@@ -5737,7 +5862,7 @@ class ProductController extends Controller
         $product = Product::where('business_id', $business_id)
                             ->with(['variations', 'variations.product_variation', 'variations.group_prices'])
                             ->findOrFail($product_id);
-        if (request()->wantsJson()) { // UC-PBULK-17: a tela React acrescenta o produto à lista aberta
+        if (request()->wantsJson() || app(ProdutoSemCusto::class)->esconde((int) $business_id)) { // UC-PBULK-17: a tela React acrescenta o produto à lista aberta
             abort_if($product->estaExcluido(), 404);
 
             return response()->json($this->produtoDoLote($product));
@@ -5935,7 +6060,7 @@ class ProductController extends Controller
             // Mapeia as variações UMA vez e reusa (payload + default) — evita 2º acesso a ->variations.
             $variationsPayload = $product->variations->map(fn ($v) => [
                 'id' => (int) $v->id,
-                'name' => (string) $v->name,
+                'name' => $v->name === 'DUMMY' ? 'Única' : (string) $v->name,
                 'subSku' => (string) ($v->sub_sku ?? ''),
             ])->all();
             $selectedVariationId = (int) (request()->input('variation_id')

@@ -123,7 +123,7 @@ function StockAdjustmentCreate({
       <PageHeader
         leading={<Package className="mr-2 inline h-5 w-5 align-middle text-primary" aria-hidden="true" />}
         title="Novo ajuste de estoque"
-        subtitle="Ajustes manuais (perda, quebra, inventário) registrados em audit trail."
+        subtitle="Perda, quebra ou acerto de contagem. Fica registrado quem lançou e quando."
         actions={
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => router.visit('/stock-adjustments')}>

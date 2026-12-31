@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o dual-path Blade×React e o escopo por tenant são duráveis — não mudam quando a lista ganhar coluna ou filtro novo.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 last_run_ci: "✅ 2026-09-05, três frentes do mesmo dia. (a) A lane purchase-pest.yml nasceu e os 2 UC [T0] (02/03) têm contrato de COMPORTAMENTO em PurchaseIndexTenantContratoTest — 4 passed, 11 assertions, verde no CI, mordida verificada por mutação. (b) Os UC 04/05 têm E2E de COMPORTAMENTO em IndexEtiquetaTest (Pest 4 Browser) na lane visual-regression, ENFORCING desde 2026-09-05 (flip [W]) apos 3 verdes que EXECUTARAM, 3 passed / 7 assertions cada. (c) Os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841) — medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. ⚠️ A frase anterior \"restam 🔴 sem lane os UC 01 e 06\" ficou FALSA com (c): o IndexPageTest que eles citam esta na allowlist. Eles passam a 🧪 estrutural · na lane — presence-gate segue sendo presence-gate; ganhar lane muda \"ninguem o acorda\" para \"alguem o acorda\", nao a natureza da prova. Nenhum ✅ nos 04/05: o visual-regression não emite JUnit, então nada dele chega ao manifesto do G-7. Não restatear estes numeros a mao: rode node scripts/qa/uc-lane-coverage.mjs. Ver §Dívida de prova."
 ---
 
@@ -146,6 +146,8 @@ daí — o caminho é converter, um UC por vez, não ligar tudo de uma vez.
 | UC-PURIDX-06 | A Page não decide tenant — `business_id` vem das props | must `[T0]` | RUNBOOK §5 · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) | `IndexPageTest` | 🧪 estrutural · na lane |
 | UC-PURIDX-07 | Filtro ligado tem saída visível; "/" leva à busca | should | PT-01 Lista | `estoque-compras-usabilidade.test.tsx` | 🧪 comportamento · vitest |
 | UC-PURIDX-08 | Excluir compra pede confirmação no diálogo do DS | must | charter Anti-hooks | `estoque-compras-usabilidade.test.tsx` | 🧪 comportamento · vitest |
+| UC-PURIDX-10 | Cada data do período vale sozinha | must | charter Goals (intervalo de datas) | `PurchaseIndexTenantContratoTest` · `estoque-compras-usabilidade.test.tsx` | 🧪 veredito na lane |
+| UC-PURIDX-11 | A lista cheia diz quantas compras existem | must | charter Non-Goals (limite de 200) | `PurchaseIndexTenantContratoTest` · `estoque-compras-usabilidade.test.tsx` | 🧪 veredito na lane |
 
 ---
 
@@ -327,6 +329,26 @@ daí — o caminho é converter, um UC por vez, não ligar tudo de uma vez.
 - **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-PURIDX-08 · …')`.
 - **Status: 🧪**
 
+## UC-PURIDX-09 · A compra com devolução avisa quanto falta descontar · `[valor]` · `must`
+
+- **Aceite:** Dado uma compra de 300,00 em aberto com 20,00 devolvidos ao fornecedor e ainda sem acerto · Quando abro a lista · Então ela segue a pagar 300,00 e mostra "devolução a acertar" com 20,00; depois do acerto o aviso some.
+- **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` · servidor em `tests/Feature/Estoque/AcertoEHoraDasComprasTest.php` (UC-SUPRI-65).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-PURIDX-10 · Cada data do período vale sozinha · `must`
+
+- **Aceite:** Dado compras em 10, 20 e 30 de março · Quando escolho só a data inicial 20 · Então vejo as de 20 e 30; só a final 20 mostra as de 10 e 20, com o dia 20 inteiro; as duas juntas recortam o meio. Enquanto o ano é digitado nada é consultado, e se o período inverter a outra data acompanha.
+- **Regressão que defende:** até 2026-12-29 o servidor só filtrava com as duas datas. Com uma só, o campo ficava preenchido e a lista continuava inteira, sem aviso.
+- **Teste:** `tests/Feature/Purchase/PurchaseIndexTenantContratoTest.php` (servidor) · `tests/js/estoque-compras-usabilidade.test.tsx` (tela).
+- **Status: 🧪** — veredito na lane.
+
+## UC-PURIDX-11 · A lista cheia diz quantas compras existem · `must`
+
+- **Aceite:** Dado 203 compras que atendem aos filtros · Quando abro a lista · Então vejo as 200 mais recentes, "200 de 203 compras" no título e o aviso de que há mais, de como chegar nelas e de que a busca só olha as mostradas; com 200 ou menos não há aviso. O total respeita os filtros, a filial permitida e a empresa.
+- **O que não muda:** o limite de 200 e a falta de páginas seguem como estão (charter, Non-Goals), à espera de [W].
+- **Teste:** `tests/Feature/Purchase/PurchaseIndexTenantContratoTest.php` (servidor) · `tests/js/estoque-compras-usabilidade.test.tsx` (tela).
+- **Status: 🧪** — veredito na lane.
+
 ## `[BACKLOG]` — achados sem teste que os defenda (não viram UC agora)
 
 > Regra dura: UC com id **sem teste que o cite** é órfão, e o `casos-gate` G-2 (required) bloqueia
@@ -346,7 +368,8 @@ daí — o caminho é converter, um UC por vez, não ligar tudo de uma vez.
 - `[BACKLOG]` **Ações ainda só no Blade.** RUNBOOK §2 marca `⚠️` para pagamento, devolução, mudança
   de status e e-mail — existem no dropdown Blade e não foram portadas para o React. É gap
   **conhecido e aceito**, não defeito; vira UC quando a paridade for decidida (é escopo, decisão [W]).
-- `[BACKLOG]` **Teto rígido de 200 linhas sem paginação server-side.** O charter §Non-Goals declara
+- `[BACKLOG]` **Teto rígido de 200 linhas sem paginação server-side.** Desde 2026-12-29 a tela avisa quando o teto
+  é atingido (UC-PURIDX-11); paginar segue em aberto. O charter §Non-Goals declara
   o teto como *"inferência pendente de Wagner"* — premissa não estabelecida por [W] não vira
   contrato executável ([proibicoes §5](../../../../memory/proibicoes.md) 2026-07-16: UC não é canal de pedido).
 - `[BACKLOG]` **`view_own_purchase`.** `indexInertia` preserva o filtro de ownership (o teste cita),
@@ -386,3 +409,5 @@ daí — o caminho é converter, um UC por vez, não ligar tudo de uma vez.
    nenhuma lane sqlite o inclui. Além disso não exercita o controller: replica o padrão
    `Transaction::where('business_id',…)` inline e asserta sobre o Eloquent. O IDOR que ele nomeia
    está fechado no código, mas a prova disso é estrutural.
+
+> 2026-12-30 · Quem não vê preço de compra, na empresa com `custo_so_para_quem_ve`: UC-EST-91 em [Movimentação](../Estoque/Movimentacao.casos.md).

@@ -4,7 +4,7 @@
   "fonte": "prototipo-ui/cowork/Wagner/connector-page.jsx",
   "alvo": ["Modules/Connector/Resources/js/Pages/Api"],
   "secoes": [
-    { "id": "page-header", "copy": ["Conector — API clients", "Conector — webhooks", "Conector — documentação da API", "Conector — saúde", "Conector — módulo", "superadmin · cross-tenant"] },
+    { "id": "page-header", "copy": ["Conector — API clients", "Conector — webhooks", "Conector — documentação da API", "Conector — saúde", "Conector — módulo", "superadmin · este negócio", "superadmin · todos os negócios"] },
     { "id": "tabs", "copy": ["API clients", "Webhooks", "Documentação", "Saúde", "Módulo"] },
     { "id": "aviso-permissao", "copy": ["Só superadmin emite credencial de API"], "estados": ["superadmin"] },
     { "id": "aviso-demo", "copy": ["Desligado na demonstração"], "estados": ["demo"] },
@@ -13,8 +13,10 @@
     { "id": "credencial-criada", "copy": ["client_id", "client_secret", "Esta é a única vez que o segredo aparece"], "estados": ["oculto", "exibido"] },
     { "id": "clients-table", "copy": ["ID", "Nome", "Segredo", "Tokens 24 h", "Criado", "guardado", "não é exibível", "Emitir credencial nova", "Ver quem usa"], "estados": ["normal", "vazio"] },
     { "id": "vazio", "copy": ["Nenhuma credencial emitida ainda", "Criar o primeiro API client", "Credenciais desligadas na demonstração"], "estados": ["primeira-vez", "sem-resultado", "demo"] },
+    { "id": "falha-excluir", "copy": ["não foi excluído", "O servidor não confirmou a exclusão.", "Tentar de novo"], "estados": ["oculto", "exibido"] },
     { "id": "novo-client-form", "copy": ["Nome", "Onde essa credencial vai rodar", "O nome do client OAuth é obrigatório.", "O nome do client não pode ultrapassar 191 caracteres.", "Redirecionamento", "Tipo"], "estados": ["vazio", "ok", "excedido", "duplicado"] },
     { "id": "confirm-excluir", "copy": ["Excluir este API client?", "Excluir client"], "estados": ["idle", "aberto"] },
+    { "id": "confirm-trocar", "copy": ["Criar uma credencial nova com as mesmas regras?", "Criar credencial nova"], "estados": ["idle", "aberto"] },
     { "id": "confirm-quem-perde", "copy": ["Perdem o acesso na hora", "A exclusão revoga os tokens junto.", "Ninguém deste negócio tem acesso aberto com esta credencial"], "estados": ["com-acesso", "sem-acesso"] },
     { "id": "quem-usa", "copy": ["Quem usa", "Acessos abertos com esta credencial", "Colaborador", "Último uso", "Vence em", "Ninguém com acesso aberto", "Excluir não derruba ninguém."], "estados": ["com-acesso", "vazio"] },
     { "id": "webhook-segredo", "copy": ["Segredo", "Esta é a única vez que o segredo aparece"], "estados": ["oculto", "exibido"] },
@@ -44,9 +46,9 @@
       "id": "contrato-delphi",
       "verdict": "aprovado",
       "escopo": "global",
-      "descricao": "Os três formatos de corpo que o DelphiSyncService detecta e que a aba Documentação descreve. Congelado pelo ADR 0021: mudar quebra cliente em campo.",
+      "descricao": "Os três formatos de corpo que o LogDelphiAccess detecta e que a aba Documentação descreve. Congelado pelo ADR 0021: mudar quebra cliente em campo.",
       "valores": ["array_tabelas", "json_flat", "pipe"],
-      "backend": "Modules/Connector/Services/DelphiSyncService.php",
+      "backend": "Modules/Officeimpresso/Http/Middleware/LogDelphiAccess.php",
       "frontend": ["Modules/Connector/Resources/js/Pages/Api/_components/ConnectorAbas.tsx"]
     }
   ]

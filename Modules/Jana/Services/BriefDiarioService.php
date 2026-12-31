@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services;
 
+use App\Contracts\Financeiro\TitulosDaPessoa;
+use App\User;
 use App\Util\OtelHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -33,6 +35,7 @@ class BriefDiarioService
 {
     public function __construct(
         private readonly int $businessId,
+        private readonly ?int $userId = null, // quem vai ler; null = o sistema
     ) {
     }
 
@@ -170,6 +173,11 @@ class BriefDiarioService
     public function inadimplenciaBuckets(): array
     {
         try {
+            // Soma a empresa inteira: quem só vê a própria loja no Financeiro não recebe (US-FIN-102).
+            if ($this->userId && app()->bound(TitulosDaPessoa::class)
+                && app(TitulosDaPessoa::class)->limitada($this->businessId, User::query()->where('business_id', $this->businessId)->find($this->userId))) {
+                return $this->emptySource('sem_acesso');
+            }
             if (! Schema::hasTable('transactions')) {
                 return $this->emptySource('table_missing');
             }

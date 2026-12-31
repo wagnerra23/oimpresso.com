@@ -5,14 +5,19 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do líder de atendimento + critério de aceite verificável (Dado/Quando/Então)
 por_que: custo e volume de um business só podem sair do snapshot daquele business — ler cru ou de outro tenant é o defeito caro.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — só forma.** O título da tela passou a repetir o rótulo da aba do Atendimento. Nenhum comportamento dos UCs mudou; eles não foram reexecutados por causa desta nota.
+
+> **2026-12-28 (G-6) — mudou quem abre a tela.** Ela passa a exigir `whatsapp.metricas.view` (UC-AMET-04, novo). Os UC-AMET-01 a 03
+> foram relidos e não mudam: o controller é o mesmo, e os três passaram neste dia (run 52299054661, `PHP / Pest (Unit)`, 20 asserções).
 
 # Casos de Uso & Aceite — Métricas do Atendimento
 
 > US-WA-041 (acelera US-WA-021) · charter `Index.charter.md` (draft). UCs derivados do charter
 > (Goals, Anti-hooks, UX targets), não do `.tsx`. Teste: `tests/Feature/Whatsapp/AtendimentoAdminContratoTest.php`
-> (DB-less, lane sqlite).
+> (DB-less, lane sqlite); o UC-AMET-04 está em `Modules/Whatsapp/Tests/Feature/PermissaoAtribuirEMetricasContratoTest.php` (MySQL).
 >
 > **Status:** ✅ passa (prova no manifesto G-7) · 🧪 teste cita o UC e passa no CI (manifesto não regravado) · ⬜ não verificado · ❌ quebrou.
 
@@ -42,6 +47,15 @@ last_run: "2026-12-22"
 - **Teste:** `UC-AMET-03 · período whitelisted e props pesadas adiadas`.
 - **Regressão que defende:** Goal "filtro período sem reload (partial reload)" e alvo "switch de período ≤ 200ms".
 - **Status: 🧪** — passou no CI do PR #8330 (run 36805852386, `PHP / Pest (Unit)`); ✅ quando `casos:results` regravar o manifesto.
+
+---
+
+## UC-AMET-04 · Só abre a tela quem tem a permissão de métricas
+- **Persona:** atendente sem acesso a métricas; líder com acesso.
+- **Aceite:** Dado só `whatsapp.access` · Quando abro `/atendimento/metricas` · Então **403** · Dado também `whatsapp.metricas.view` · Então a tela abre.
+- **Teste:** `UC-AMET-04 · métricas exigem whatsapp.metricas.view`. O atalho no menu segue a mesma regra: `MenuGhostsPermissaoContratoTest`.
+- **Regressão que defende:** a permissão aparecia na tela de papéis e nenhuma rota a conferia; tirar do papel não mudava nada.
+- **Status: 🧪** — passou no CT 100 (MySQL, tenant 98) em 22/12/2026, com o nome antigo do teste; no CI, a lane Whatsapp é quem prova.
 
 ---
 

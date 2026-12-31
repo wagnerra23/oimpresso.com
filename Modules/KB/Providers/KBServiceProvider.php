@@ -134,17 +134,18 @@ class KBServiceProvider extends ServiceProvider
     }
 
     /**
-     * Wave 23 §G4 — registra commands KB (kb:drift-detector + kb:reindex).
+     * Wave 23 §G4 — registra commands KB (kb:drift-detector).
      * Wave 25 §G saturação D9 — adiciona kb:health-check.
      */
     protected function registerCommands(): void
     {
         if ($this->app->runningInConsole()) {
             $this->commands([
-                \Modules\KB\Console\Commands\KbReindexCommand::class,
                 \Modules\KB\Console\Commands\KbDriftDetectorCommand::class, // Wave 23 §G4 — drift artigo KB vs git log
                 \Modules\KB\Console\Commands\KbHealthCommand::class,        // Wave 25 §G D9 — health-check RAG (corpus_size/bridge_freshness/retrieval_latency/editable_ratio)
                 \Modules\KB\Console\Commands\KbClassifyCommand::class,       // 2026-07-17 — classifica kb_nodes via auto_match (dry-run default; resolve category_id NULL)
+                \Modules\KB\Console\Commands\KbOrganizarCommand::class,      // 2026-12-29 — seis categorias + manuais do Essenciais (sem --apply, só mostra)
+                \Modules\KB\Console\Commands\KbNiveisCommand::class,        // 2026-12-29 — quem lê o quê com os níveis de acesso; liga por empresa (sem --apply, só mostra)
                 \Modules\KB\Console\Commands\KbCodeScanCommand::class,        // Fase B (ADR 0350) — auto-document código→KbNode via php-parser (AST)
                 \Modules\KB\Console\Commands\KbCodeGraphCommand::class,       // Fase D — kb_edges de dependência (classe usa classe) via use-imports
             ]);
@@ -170,12 +171,6 @@ class KBServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Wave 23 §G1 — KbBgeRerankerService singleton (BGE v2-m3 self-host CT 100).
-        // Factory makeDefault() resolve endpoint via config('kb.bge.endpoint') + fallback RRF.
-        $this->app->singleton(
-            \Modules\KB\Services\KbBgeRerankerService::class,
-            fn () => \Modules\KB\Services\KbBgeRerankerService::makeDefault()
-        );
         $this->app->bind(\App\Contracts\Artigos\ArtigosDaBase::class, \Modules\KB\Services\ArtigosParaOAtendimento::class);
     }
 

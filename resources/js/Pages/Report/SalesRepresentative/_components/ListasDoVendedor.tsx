@@ -1,7 +1,7 @@
 // As quatro listas do relatório por vendedor, as abas da versão clássica: vendas adicionadas, vendas com comissão,
 // despesas e, na empresa que paga comissão pelo recebido, pagamentos com comissão. Não calcula valor: ver leituraDasListas.ts.
 import { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, Undo2 } from 'lucide-react';
 import SubNav from '@/Components/shared/SubNav';
 import { Button } from '@/Components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
@@ -124,6 +124,9 @@ export function ListasDoVendedor({ vendedor, local, inicio, fim, comPagamentos, 
                         return (
                           <td key={dado} className="px-[10px] py-[5px] font-mono text-xs whitespace-nowrap">
                             <LinkDaVenda id={c.venda} numero={c.texto} />
+                            {l.devolvida ? (
+                              <span role="img" title="Venda com devolução" aria-label="Venda com devolução" className="ml-1.5 inline-flex align-middle text-destructive"><Undo2 size={13} aria-hidden /></span>
+                            ) : null}
                             {l.documento ? <a href={l.documento} download className="ml-2 font-sans text-primary underline-offset-2 hover:underline print:hidden">Baixar documento</a> : null}
                           </td>
                         );

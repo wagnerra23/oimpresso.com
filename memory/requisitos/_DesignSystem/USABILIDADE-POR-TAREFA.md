@@ -89,36 +89,36 @@ Recibo: run [`47699864526`](https://github.com/wagnerra23/oimpresso.com/actions/
 
 | Tarefa | Nota atual | Meta | Falta | Cliques (meta) | Tempo máquina | Tendência (últimas 5) |
 |---|---|---|---|---|---|---|
-| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,5 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
+| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,4 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
 | T2 | **10** | 9,75 | ✓ | 2 (2) | 0,2 s | → 10 → 10 → 10 → 10 → 10 |
-| T3 | **6,75** | 9,75 | 3 | 21 (16) | 15,1 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
-| T4 | **9,75** | 9,75 | ✓ | 5 (4) | 2,5 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T5 | **9,75** | 9,75 | ✓ | 4 (3) | 4,8 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T3 | **6,75** | 9,75 | 3 | 21 (16) | 13,4 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
+| T4 | **9,75** | 9,75 | ✓ | 5 (4) | 1,9 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T5 | **9,75** | 9,75 | ✓ | 4 (3) | 3,6 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
 | T6 | **10** | 9,75 | ✓ | 1 (1) | 0,9 s | → 10 → 10 → 10 → 10 → 10 |
-| T7 | **9,75** | 9,75 | ✓ | 2 (1) | 2,4 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T8 | **9,75** | 9,75 | ✓ | 9 (8) | 3,2 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T9 | **10** | 9,75 | ✓ | 2 (2) | 1,6 s | → 10 → 10 → 10 → 10 → 10 |
+| T7 | **9,75** | 9,75 | ✓ | 2 (1) | 2,3 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T8 | **9,75** | 9,75 | ✓ | 9 (8) | 2,5 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T9 | **10** | 9,75 | ✓ | 2 (2) | 1,5 s | → 10 → 10 → 10 → 10 → 10 |
 | T10 | **10** | 9,75 | ✓ | 2 (2) | 1,4 s | → 10 → 10 → 10 → 10 → 10 |
-| T11 | **10** | 9,75 | ✓ | 4 (4) | 3,2 s | → 10 → 10 → 10 → 10 → 10 |
-| T12 | **10** | 9,75 | ✓ | 5 (5) | 4,4 s | → 10 → 10 → 10 → 10 → 10 |
-| T13 | **10** | 9,75 | ✓ | 6 (8) | 5,7 s | → 10 → 10 → 10 → 10 → 10 |
+| T11 | **10** | 9,75 | ✓ | 4 (4) | 3,1 s | → 10 → 10 → 10 → 10 → 10 |
+| T12 | **10** | 9,75 | ✓ | 5 (5) | 3,8 s | → 10 → 10 → 10 → 10 → 10 |
+| T13 | **10** | 9,75 | ✓ | 6 (8) | 4,6 s | → 10 → 10 → 10 → 10 → 10 |
 | T14 | **10** | 9,75 | ✓ | 0 (1) | 0,1 s | → 10 → 10 → 10 → 10 → 10 |
 | T15 | **10** | 9,75 | ✓ | 1 (1) | 0,2 s | → 10 → 10 → 10 → 10 → 10 |
-| T16 | **10** | 9,75 | ✓ | 5 (5) | 6,6 s | → 10 → 10 → 10 → 10 → 10 |
-| T17 | **9,5** | 9,75 | 0,25 | 4 (4) | 7,7 s | ↑ 9,5 → 9,5 → 9 → 9 → 9,5 |
-| T18 | **9,25** | 9,75 | 0,5 | 5 (4) | 15,2 s | → 9,25 → 9,25 → 9,25 → 9,25 → 9,25 |
-| T19 | **9** | 9,75 | 0,75 | 17 (17) | 27 s | → 9 → 9 → 9 → 9 → 9 |
-| T20 | **5,5** | 9,75 | 4,25 | 6 (7) | 28,8 s | → 5,5 → 5,5 → 5,5 → 5,5 → 5,5 |
-| T21 | **10** | 9,75 | ✓ | 6 (6) | 7,8 s | → 10 → 10 → 10 → 10 → 10 |
-| T22 | **10** | 9,75 | ✓ | 2 (2) | 1,9 s | → 10 → 10 → 10 → 10 → 10 |
-| T23 | **10** | 9,75 | ✓ | 5 (5) | 7,2 s | → 10 → 10 → 10 → 10 → 10 |
-| T24 | **10** | 9,75 | ✓ | 10 (10) | 10,8 s | → 10 → 10 → 10 → 10 → 10 |
-| T25 | **10** | 9,75 | ✓ | 7 (7) | 6,4 s | → 10 → 10 → 10 → 10 → 10 |
-| T26 | **10** | 9,75 | ✓ | 3 (3) | 4,3 s | → 10 → 10 → 10 → 10 → 10 |
-| T27 | **9,75** | 9,75 | ✓ | 5 (4) | 10 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
-| T28 | **10** | 9,75 | ✓ | 5 (5) | 6,7 s | → 10 → 10 → 10 → 10 → 10 |
+| T16 | **10** | 9,75 | ✓ | 5 (5) | 4,8 s | → 10 → 10 → 10 → 10 → 10 |
+| T17 | **9,5** | 9,75 | 0,25 | 4 (4) | 7,1 s | → 9,5 → 9,5 → 9 → 9,5 → 9,5 |
+| T18 | **9,25** | 9,75 | 0,5 | 5 (4) | 13,9 s | → 9,25 → 9,25 → 9,25 → 9,25 → 9,25 |
+| T19 | **9** | 9,75 | 0,75 | 17 (17) | 25,9 s | → 9 → 9 → 9 → 9 → 9 |
+| T20 | **5,5** | 9,75 | 4,25 | 6 (7) | 27 s | → 5,5 → 5,5 → 5,5 → 5,5 → 5,5 |
+| T21 | **10** | 9,75 | ✓ | 6 (6) | 7 s | → 10 → 10 → 10 → 10 → 10 |
+| T22 | **10** | 9,75 | ✓ | 2 (2) | 1,7 s | → 10 → 10 → 10 → 10 → 10 |
+| T23 | **10** | 9,75 | ✓ | 5 (5) | 6,4 s | → 10 → 10 → 10 → 10 → 10 |
+| T24 | **10** | 9,75 | ✓ | 10 (10) | 9 s | → 10 → 10 → 10 → 10 → 10 |
+| T25 | **10** | 9,75 | ✓ | 7 (7) | 5,6 s | → 10 → 10 → 10 → 10 → 10 |
+| T26 | **10** | 9,75 | ✓ | 3 (3) | 3,6 s | → 10 → 10 → 10 → 10 → 10 |
+| T27 | **9,75** | 9,75 | ✓ | 5 (4) | 8,5 s | → 9,75 → 9,75 → 9,75 → 9,75 → 9,75 |
+| T28 | **10** | 9,75 | ✓ | 5 (5) | 5,8 s | → 10 → 10 → 10 → 10 → 10 |
 
-Última execução registrada: 2026-12-27T15:38:13Z · `a14e630c53` · run 52131478894 (schedule) · 400 execução(ões) na série. Distância somada até 9,75: 9.
+Última execução registrada: 2026-12-29T18:00:52Z · `b68b34dc63` · run 52580879274 (push) · 400 execução(ões) na série. Distância somada até 9,75: 9.
 
 Série completa: [`governance/usabilidade-historico.json`](../../../governance/usabilidade-historico.json). Atualizada todo dia pelo workflow `usabilidade-historico-publish.yml` com as execuções do `e2e-gate` no `main` (push e agendamento).
 
@@ -235,8 +235,8 @@ cobrança, e o **dono acompanha pelo celular** com o gerente (motor da Forja). E
 a 390×844. Todas as personas entram com o user 98 (dono e admin): o teste mede a **tela**, não a
 permissão de cada papel (limite declarado, como na §8).
 
-**Encadeamento** (1 worker no CI, na ordem do arquivo): a T8 cria a OS que a T11 leva pelas etapas e
-a T12 agenda; a T9 aprova a arte que libera a Impressão da T10. Se uma tarefa da cadeia travar, a
+**Encadeamento** (1 worker no CI, na ordem do arquivo): a T8 cria a OS que a T11 libera (registra a
+aprovação da arte na ficha) e leva pelas etapas, e que a T12 agenda; a T9 aprova a arte que libera a Impressão da T10. Se uma tarefa da cadeia travar, a
 seguinte usa um substituto quando existe (T11/T12 pegam a primeira OS que pode andar) e registra
 achado; quando não existe (T10 sem a T9), ela trava e o JSON diz por quê.
 
@@ -252,7 +252,7 @@ que a tela mostra (o WhatsApp da prova, `PRODUCAO_ARTE_WHATSAPP`, é desligado p
 | T8 | Vendedor (1280) | orçamento de adesivo de vitrine 2×1,5 m em vinil com laminação fosca do catálogo, conferir, salvar, aprovar e criar a OS | 9 — cliente 1 + material 2 + acabamento 2 + conferir 1 + salvar 1 + aprovar 1 + confirmar 1 | `ComunicacaoVisual/Index.casos.md` UC-CVACB-01 (acabamento do catálogo) + UC-FLX-01 (aprovar cria a OS, dois passos) | **10** · 8 cliques |
 | T9 | Produção / PCP (1280) + cliente no celular | reenviar o link da prova pela fila do Painel e o cliente aprovar a arte sem login | 2 — reenviar 1 + aprovar 1 | `Producao/Painel/Index.casos.md` UC-PCART-07 + `Producao/Apontamento/Index.casos.md` UC-PCART-01 | **10** · 2 |
 | T10 | Operador (1280) | iniciar e concluir a etapa de Impressão que a arte liberou | 2 — iniciar 1 + concluir 1 | `Producao/Apontamento/Index.casos.md` UC-PCV-19 + UC-PCV-21 | **10** · 2 |
-| T11 | PCP (1280) | levar a OS da arte até a instalação, uma etapa por vez | 4 — uma etapa por clique: Produção → Acabamento → Pronta para entrega → Instalação | `ComunicacaoVisual/Ordens.casos.md` UC-CVOSL-02 | **10** · 4 |
+| T11 | PCP (1280) | registrar quem do cliente aprovou a arte e levar a OS da arte até a instalação, uma etapa por vez | 5 — aprovação da arte 1 + uma etapa por clique: Produção → Acabamento → Pronta para entrega → Instalação | `ComunicacaoVisual/Ordem.casos.md` UC-CVLIB-01 (não produz sem arte) e UC-CVFIC-14 (a lista diz o motivo e leva à ficha; a ficha tem os botões de etapa) + `ComunicacaoVisual/Ordens.casos.md` UC-CVOSL-02 | **9,75** · 6 — "Resolver" abre a ficha (navegação, 1 acima da meta); a aprovação e as quatro etapas saem dali, sem voltar à lista (antes, sem a aprovação da arte: **10** · 4) |
 | T12 | PCP (1280) | abrir a ficha da OS, ir à agenda por ela, marcar o instalador, agendar e abrir a instalação | 5 — ficha 1 + agendar pela ficha 1 + instalador 1 + agendar 1 + abrir 1 | `ComunicacaoVisual/Ordem.casos.md` UC-CVOSF-05 + `Agenda.casos.md` UC-CVAG-02/05 | **10** · 5 |
 | T13 | Compras (1280) | lançar a compra de 5 rolos de vinil já recebida (filial, fornecedor, status, item, salvar) | 8 — nova 1 + filial 2 + fornecedor 1 + status 2 + produto 1 + salvar 1 | `Purchase/Create.casos.md` UC-PURCRE-01/05 (mínimo lógico do formulário) | **10** · 6 (antes: travou, nota 4) |
 | T14 | Financeiro (1280) | preencher a NFS-e da instalação até a prévia, **sem transmitir** | 1 — abrir a emissão (o resto é digitação) | `Nfse/Emitir.casos.md` UC-NFSEM-01 (dados mínimos) | **10** · 1 |
@@ -289,7 +289,7 @@ dizem em qual tela o atrito aconteceu (o passo nomeia a tela). Mapa tarefa → t
 | `ComunicacaoVisual/Index` (orçamento por m²) | T4, T8 |
 | `ComunicacaoVisual/AceitePublico` | T7 |
 | `ComunicacaoVisual/Ordens` | T7 (conferência), T11, T12 |
-| `ComunicacaoVisual/Ordem` (ficha da OS) | T12 |
+| `ComunicacaoVisual/Ordem` (ficha da OS) | T11 (aprovação da arte e etapas, com a função ligada), T12 |
 | `ComunicacaoVisual/Agenda` | T12, isolamento |
 | `ComunicacaoVisual/Instalacao` | T12 (chegada) |
 | `Producao/Painel` | T9 |
@@ -474,3 +474,5 @@ Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI.
 2026-12-21 — §11 jornadas entre telas: mapa das jornadas por persona (9 passagens sem T), T18 (decisões do dia na Jana), T19 (reparo da recepção à entrega), T20 (mensalidade até a NFS-e em prévia); medidor conta redigitação, contexto perdido e voltas; proposta (a) T obrigatória para tela nova e (b) catraca a required após 30 runs estáveis (falso-vermelho medido 4,1%, todo da T6/fuso).
 
 2026-12-21 — T21 (orçamento por m² na Venda V3, da medida à venda), em arquivo próprio (`venda-m2-v3.spec.ts`); meta 6 cliques, porque o orçamento salvo fica aberto com PDF e envio. T22 (catálogo pronto da gráfica), meta 2 cliques, no mesmo arquivo. A flag `useV3SellsGravar` passa a ligada na lane, como em produção.
+
+2026-12-30 — T11 com a aprovação da arte: as funções da gráfica que agem sozinhas passaram a nascer ligadas (US-COMVIS-089, decisão [W]), então a OS nova espera alguém registrar quem do cliente aprovou a arte. A T11 abre a ficha pelo "Resolver" da lista, registra e segue pelas quatro etapas na própria ficha, que tem os mesmos botões; meta de 4 para 5 cliques (a decisão nova), caminho de 6 (quem volta à lista faz 7). A T8 passou a ler o número da OS como o aviso o escreve ("OS-2026-00002 criada"); antes ficava sem o número e a T11 pegava a primeira OS da lista. A T4 travou com as regras de preço ligadas e mostrou um defeito da calculadora: o "Salvar orçamento" clicado logo depois de mudar um campo não gravava (`Index.casos.md` UC-CVREG-23, consertado no mesmo PR).

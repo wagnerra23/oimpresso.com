@@ -16,6 +16,7 @@ use Modules\Financeiro\Services\LancamentoDeTitulo;
 use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Listeners\LancarPagamentoDaCobrancaNaVenda;
+use Modules\PaymentGateway\Jobs\CancelarCobrancasDaVendaJob;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Services\DescontoPontualidade;
 
@@ -282,6 +283,7 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             $this->registrarSemDestino($event, $cobranca, $biz, (int) $titulo->id, $titulo->status === 'quitado'
                 ? PagamentoSemDestino::MOTIVO_TITULO_QUITADO
                 : PagamentoSemDestino::MOTIVO_TITULO_CANCELADO);
+            CancelarCobrancasDaVendaJob::avisarPagamento($cobranca); // US-FIN-116: só se a conta é de venda cancelada
 
             return false;
         }

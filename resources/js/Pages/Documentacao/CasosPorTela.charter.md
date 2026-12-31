@@ -12,7 +12,7 @@ alcance:
   rota: /documentacao/casos-por-tela
   rota_nome: documentacao.casos-por-tela
   permission: n/a (permissão de plataforma criada por migration, sem DataController — documentacao.casos_tela.ver, checada no CasosPorTelaController)
-  menu_hook: n/a (a entrada é o botão "Casos de uso por tela" na capa /documentacao, visível só pra quem pode abrir)
+  menu_hook: n/a (a entrada é o botão "Casos de uso por tela" na capa /documentacao, visível só pra quem pode abrir; quem não tem o nível Interno chega pelo menu da conta)
   pacote: n/a (documentação da plataforma, não módulo vendido por pacote)
 tier: B
 charter_version: 1

@@ -403,7 +403,7 @@ it('R-COPI-202c-004 — projecao normaliza ritmo diario (cobre falso alarme delt
     DB::table('transactions')->insert([
         'business_id' => 1, 'type' => 'sell', 'status' => 'final',
         'final_total' => 1000,
-        'transaction_date' => now()->subMonth()->startOfMonth()->addDays(5),
+        'transaction_date' => now()->subMonthNoOverflow()->startOfMonth()->addDays(5),
         'created_at' => now()->subMonth(), 'updated_at' => now()->subMonth(),
     ]);
 

@@ -2,9 +2,11 @@
 //
 // Cobre (resources/js/Pages/<Tela>.casos.md):
 //   UC-AJIDX-04 · UC-TRIDX-05 · UC-PURIDX-07 — "Limpar filtros" e o atalho "/" da busca;
+//   UC-PURIDX-10 · UC-PURIDX-11 — data sozinha filtra; a lista cheia diz quantas compras existem;
 //   UC-PURIDX-08 · UC-PURSHW-13 — excluir compra pede confirmação no diálogo do DS, não no confirm();
 //   UC-AJCRT-06 · UC-TRCRT-09 — o porquê do "Salvar" desativado e o erro do servidor aparecem escritos.
 // Nada aqui calcula valor ou estoque: as telas só ganharam rótulo, foco, atalho e confirmação.
+// @covers-us US-ESTOQUE-017
 // Roda no job Frontend / Vite build (.github/workflows/ci.yml).
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
@@ -119,12 +121,22 @@ const COMPRA = {
 const PERM_PUR = { view: true, create: true, update: true, delete: true, update_status: true, payments: true };
 const SEM_FILTRO_PUR = { location_id: '', supplier_id: '', status: '', payment_status: '', start_date: '', end_date: '' };
 
-function compras(filters = SEM_FILTRO_PUR) {
+function compras(filters = SEM_FILTRO_PUR, extra: object = {}) {
   const Pagina = PurchaseIndex as unknown as (p: object) => JSX.Element;
   return render(
-    <Pagina rows={[COMPRA]} filters={filters} business_locations={LOCAIS} suppliers={[]} order_statuses={[]} permissions={PERM_PUR} />,
+    <Pagina rows={[COMPRA]} total={1} filters={filters} business_locations={LOCAIS} suppliers={[]} order_statuses={[]} permissions={PERM_PUR} {...extra} />,
   );
 }
+
+it('UC-PURIDX-09 · a compra com devolução a acertar avisa quanto falta descontar; sem ela, ou já paga, não', () => {
+  const Pagina = PurchaseIndex as unknown as (p: object) => JSX.Element;
+  const linha = (id: number, payment_due: number, return_due: number) => ({ ...COMPRA, id, payment_due, return_due, return_exists: return_due > 0 });
+  const { container } = render(
+    <Pagina rows={[linha(1, 300, 20), linha(2, 300, 0), linha(3, 0, 20)]} filters={SEM_FILTRO_PUR} business_locations={LOCAIS} suppliers={[]} order_statuses={[]} permissions={PERM_PUR} />,
+  );
+  const avisos = [...container.querySelectorAll('[data-contract="devolucao-a-acertar"]')].map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
+  expect(avisos).toEqual([`devolução a acertar: ${'R$'} 20,00`]);
+});
 
 describe('UC-PURIDX-07 · lista de compras: limpar filtros e atalho "/"', () => {
   it('com fornecedor filtrado, "Limpar filtros" zera os seis filtros do servidor', () => {
@@ -138,6 +150,40 @@ describe('UC-PURIDX-07 · lista de compras: limpar filtros e atalho "/"', () => 
     compras();
     fireEvent.keyDown(document.body, { key: '/' });
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Buscar na lista' }));
+  });
+});
+
+describe('UC-PURIDX-10 · lista de compras: cada data vale sozinha', () => {
+  it('só a data completa consulta, com a outra vazia; a outra acompanha se o período inverter', () => {
+    const { rerender } = compras();
+    const Pagina = PurchaseIndex as unknown as (p: object) => JSX.Element;
+    const de = () => screen.getByLabelText('Data inicial');
+    fireEvent.change(de(), { target: { value: '0202-03-20' } });
+    expect(router.get).not.toHaveBeenCalled();
+    fireEvent.change(de(), { target: { value: '2026-03-20' } });
+    expect(router.get.mock.calls[0][1]).toMatchObject({ start_date: '2026-03-20', end_date: '' });
+    // Sem `total` no pedido, o aviso do limite ficaria com o número do filtro anterior.
+    expect(router.get.mock.calls[0][2].only).toEqual(['rows', 'total', 'filters']);
+
+    rerender(<Pagina rows={[COMPRA]} total={1} filters={{ ...SEM_FILTRO_PUR, start_date: '2026-03-20' }} business_locations={LOCAIS} suppliers={[]} order_statuses={[]} permissions={PERM_PUR} />);
+    fireEvent.change(screen.getByLabelText('Data final'), { target: { value: '2026-03-10' } });
+    expect(router.get.mock.calls[1][1]).toMatchObject({ start_date: '2026-03-10', end_date: '2026-03-10' });
+  });
+});
+
+describe('UC-PURIDX-11 · a lista cheia diz quantas compras existem', () => {
+  const linhas = Array.from({ length: 3 }, (_, i) => ({ ...COMPRA, id: i + 1, ref_no: `C-${i + 1}` }));
+
+  it('com mais compras que o limite, avisa o total e que a busca só olha as mostradas', () => {
+    compras(SEM_FILTRO_PUR, { rows: linhas, total: 1240 });
+    expect(screen.getByRole('status').textContent).toMatch(/3 compras mais recentes de 1\.240.*busca procura só entre as 3 mostradas/);
+    expect(screen.getByText('3 de 1.240 compras')).toBeTruthy();
+  });
+
+  it('com todas na tela, não há aviso', () => {
+    compras(SEM_FILTRO_PUR, { rows: linhas, total: 3 });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText('3 compras')).toBeTruthy();
   });
 });
 

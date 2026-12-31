@@ -166,7 +166,8 @@ final class Trilha
     {
         self::acompanharTransacao();
         $campos = ['numero', 'tipo', 'status', 'plano_conta_id', 'competencia_mes', 'cliente_descricao', 'valor_total', 'valor_aberto', 'vencimento', 'aprovacao_status', 'valor_baixa', 'juros', 'multa', 'desconto', 'data_baixa', 'meio_pagamento', 'titulo_id', 'estorno_de_id'];
-        $registrar = function (string $modelo, string $nome) use ($campos): void {
+        $registrar = function (string $modelo, string $nome, array $mais = []) use ($campos): void {
+            $campos = [...$campos, ...$mais];
             $modelo::created(fn (Model $m) => app(self::class)->gravar((int) $m->getAttribute('business_id'), "{$nome} criada", ['id' => $m->getKey()] + array_intersect_key($m->getAttributes(), array_flip($campos))));
             $modelo::updated(function (Model $m) use ($nome, $campos): void {
                 $mudou = array_intersect_key($m->getChanges(), array_flip($campos));
@@ -177,7 +178,7 @@ final class Trilha
             $modelo::deleted(fn (Model $m) => app(self::class)->gravar((int) $m->getAttribute('business_id'), "{$nome} apagada", ['id' => $m->getKey()]));
         };
         $registrar(Titulo::class, 'Conta');
-        $registrar(TituloBaixa::class, 'Baixa');
+        $registrar(TituloBaixa::class, 'Baixa', ['observacoes']); // o motivo de desfazer mora aqui
     }
 
     /** @param array<string, mixed> $l */

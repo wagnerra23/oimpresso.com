@@ -4,6 +4,10 @@
  * Antes, qualquer Page fora de routes.json caía silenciosamente nas três rotas
  * nav_critical. O job podia ficar verde tendo aberto dashboard/vendas, sem visitar a
  * tela que disparou o workflow. `unmatched` é o canário desse falso verde.
+ *
+ * `doDiff` = quantas rotas selecionadas têm o `source` no diff. Com `unmatched` e `doDiff` > 0,
+ * o smoke abre as que têm rota e AINDA reprova por NÃO MEDIDO: uma tela sem rota não esconde
+ * mais o veredito das outras. Com `doDiff` = 0 não há o que medir e nada é aberto.
  */
 export function selectSmokeRoutes(routes, screens) {
   const value = String(screens || '__NAV__');
@@ -16,15 +20,16 @@ export function selectSmokeRoutes(routes, screens) {
   // amanhã ainda abre?", não "a tela deste diff abre?". Nada fica unmatched aqui porque o
   // conjunto não depende do diff; o NÃO MEDIDO do diff segue com o job `smoke`.
   if (value === '__CLIENTES__') {
-    return { routes: routes.filter((route) => clientesDa(route).length > 0), unmatched: [] };
+    return { routes: routes.filter((route) => clientesDa(route).length > 0), unmatched: [], doDiff: 0 };
   }
-  if (manual) return { routes: [...routes], unmatched: [] };
-  if (navOnly) return { routes: routes.filter((route) => route.nav_critical), unmatched: [] };
+  if (manual) return { routes: [...routes], unmatched: [], doDiff: 0 };
+  if (navOnly) return { routes: routes.filter((route) => route.nav_critical), unmatched: [], doDiff: 0 };
 
   const declaredSources = new Set(routes.map((route) => route.source).filter(Boolean));
   const unmatched = changed.filter((source) => !declaredSources.has(source));
-  const selected = routes.filter((route) => route.nav_critical || (route.source && changed.includes(route.source)));
-  return { routes: selected, unmatched };
+  const noDiff = (route) => Boolean(route.source) && changed.includes(route.source);
+  const selected = routes.filter((route) => route.nav_critical || noDiff(route));
+  return { routes: selected, unmatched, doDiff: routes.filter(noDiff).length };
 }
 
 /** Clientes vivos que usam a rota (`clientes: ["rota-livre"]`). Ausente ou inválido = nenhum. */

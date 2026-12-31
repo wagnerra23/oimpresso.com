@@ -22,7 +22,7 @@ final class SugestaoDeAgenda
 
     private const FECHA = 18;
 
-    public function __construct(private readonly PendenciasDaOs $pendencias, private readonly TreinamentosDaEquipe $treinamentos) {}
+    public function __construct(private readonly PendenciasDaOs $pendencias, private readonly TreinamentosDaEquipe $treinamentos, private readonly RecursosDaGrafica $recursos) {}
 
     /**
      * @param  list<string>  $exige
@@ -54,7 +54,9 @@ final class SugestaoDeAgenda
         $minutos = (int) ($tempos[intdiv($tempos->count(), 2)] ?? 180);
 
         $de = Carbon::tomorrow();
-        $volta = DB::table('comvis_terceiros')->where('business_id', $businessId)->where('os_id', $osId)->where('situacao', 'enviado')->max('prometido_para');
+        // Só espera o terceiro com a função dele ligada: desligada, não há rota para dar baixa nele.
+        $volta = $this->recursos->ligado($businessId, 'terceiros')
+            ? DB::table('comvis_terceiros')->where('business_id', $businessId)->where('os_id', $osId)->where('situacao', 'enviado')->max('prometido_para') : null;
         $espera = null;
         if ($volta !== null && Carbon::parse($volta)->gte($de)) {
             $de = Carbon::parse($volta)->addDay();

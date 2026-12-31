@@ -71,6 +71,7 @@ on:
       - 'app/TransactionSellLine.php'
       - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
       - 'Modules/Compras/Services/CustoDoInsumoService.php'
+      - 'Modules/Compras/Services/CodigosDeFabrica.php'  # UC-V454
       - 'app/Http/Controllers/SellCommissionSplitController.php'
       - 'app/Http/Controllers/ComissaoPorClienteController.php'
       - 'app/Services/Sells/ComissaoPorCliente.php'
@@ -195,6 +196,8 @@ on:
       - 'database/migrations/2026_10_20_140000_create_transaction_satisfaction_surveys_table.php'
       - 'resources/js/Pages/SellReturn/**'
       - 'app/Utils/TransactionUtil.php'
+      - 'app/Services/Suprimentos/SeriesDaVenda.php'  # US-ESTOQUE-018 número de série na venda
+      - 'app/Observers/ReservaDaVendaObserver.php'  # US-ESTOQUE-018
       # Sob teste em BuscaProdutoPrecoDeGrupoContratoTest (filterProduct × getVariationGroupPrice).
       - 'app/Utils/ProductUtil.php'
       # Sob teste em SellsEditContratoTest UC-SEDIT-11 (hook after_sale_saved do Repair no update).
@@ -312,6 +315,7 @@ jobs:
               - 'app/TransactionSellLine.php'
               - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
               - 'Modules/Compras/Services/CustoDoInsumoService.php'
+              - 'Modules/Compras/Services/CodigosDeFabrica.php'  # UC-V454
               - 'app/Http/Controllers/SellCommissionSplitController.php'
               - 'app/Http/Controllers/ComissaoPorClienteController.php'
               - 'app/Services/Sells/ComissaoPorCliente.php'
@@ -341,6 +345,8 @@ jobs:
               - 'database/migrations/2026_10_20_140000_create_transaction_satisfaction_surveys_table.php'
               - 'resources/js/Pages/SellReturn/**'
               - 'app/Utils/TransactionUtil.php'
+              - 'app/Services/Suprimentos/SeriesDaVenda.php'  # US-ESTOQUE-018 número de série na venda
+              - 'app/Observers/ReservaDaVendaObserver.php'  # US-ESTOQUE-018
               - 'app/Utils/ProductUtil.php'
               - 'Modules/Repair/Http/Controllers/DataController.php'
               - 'app/Http/Controllers/SellController.php'
@@ -645,6 +651,8 @@ jobs:
         # 2026-12-21 — + SellsEditV3RascunhoCondicionalTest (UC-V440..V442): rascunho reaberto na V3 com desconto em R$
         # por unidade e transformado em venda com o pagamento (paid/partial/due, 270,00 conta à mão); salvar sem
         # transformar não grava pagamento; rascunho de PDV volta por redirect. Tenant 98. NASCE SEM RUN.
+        # 2026-12-28 — + SellsEditV3ValoresGravadosTest (UC-V457, UC-V458): o orçamento da tela antiga reaberto na V3 e salvo
+        # sem mexer não muda nenhuma coluna; a consulta do que já perdeu valor só lê. Verde local. Tenant 98.
         # 2026-12-13 — + SellsPagamentoPeloFinanceiroContratoTest (UC-SH-19): a baixa do Financeiro (POST
         # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
         # recalcular no núcleo não desfaz nem infla o título; estorno volta a due; tenant 98 × 2º business; o pago
@@ -679,7 +687,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage --colors=always \
             --log-junit test-results/pest-sells-junit.xml \
-            tests/Feature/Sells/SellsShowContratoTest.php             tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
+            tests/Feature/Sells/SellsShowContratoTest.php tests/Feature/Sells/PedidoDeVendaPelaTelaTest.php tests/Feature/Sells/SellsPrazoEntregaContratoTest.php \
             tests/Feature/Sells/PesquisaSatisfacaoEntregaContratoTest.php \
             tests/Feature/Sells/VendaAbertaDiretoContratoTest.php \
             tests/Feature/Sells/SmokeDailyClientesVivosTest.php \
@@ -688,15 +696,18 @@ jobs:
             tests/Feature/Sells/PrazoDaVendaNaListaTest.php \
             tests/Feature/Sells/SellsShowMargemCustoMedioContratoTest.php \
             tests/Feature/Sells/SellsShowEntregaContratoTest.php \
+            tests/Feature/Sells/EmpresaNoPapelContratoTest.php \
             tests/Feature/Sells/SellsMargemMinimaContratoTest.php \
             tests/Feature/Sells/SellsEmitirCobrancaSaldoContratoTest.php \
             tests/Feature/Sells/SellsEditV3BaseTest.php \
             tests/Feature/Sells/SellsEditContratoTest.php \
             tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php \
+            tests/Feature/Sells/NumeroDeSerieNaVendaTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
             tests/Feature/Sells/SellsItemDaJanaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
+            tests/Feature/Sells/SellsTelaDaVendaContratoTest.php \
             tests/Feature/Sells/PagoNoFinanceiroEmTodasAsTelasContratoTest.php \
             tests/Feature/Sells/PagamentoPeloLinkContratoTest.php \
             tests/Feature/Sells/LinkDePagamentoJuntoTest.php \
@@ -751,6 +762,7 @@ jobs:
             tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
             tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php \
+            tests/Feature/Sells/SellsRecebeNaContaDaParcelaContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
             tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ClienteDadosContratoTest.php \
@@ -761,6 +773,7 @@ jobs:
             tests/Feature/Sells/SellsEditV3TransporteContratoTest.php \
             tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php \
             tests/Feature/Sells/SellsEditV3RascunhoCondicionalTest.php \
+            tests/Feature/Sells/SellsEditV3ValoresGravadosTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
             tests/Feature/Sells/SellsCreateV3PipelineContratoTest.php \
             tests/Feature/Sells/Wave1ShowBaselineTest.php \

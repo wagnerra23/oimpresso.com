@@ -19,6 +19,11 @@ final class ConciliarCartao extends Rotina
         return 'cartao';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.conciliacao.manage'];
+    }
+
     public function nome(): string
     {
         return 'Conciliar o cartão';

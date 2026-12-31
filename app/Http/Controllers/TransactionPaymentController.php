@@ -216,7 +216,8 @@ class TransactionPaymentController extends Controller
 
         $pode = match ((string) $transaction?->getAttribute('type')) {
             'sell', 'sell_return' => $user->can($venda),
-            'purchase', 'purchase_return' => $user->can($compra),
+            // Pedido, ajuste, transferência, estoque inicial e ordem valem preço de compra: não é quem recebe de cliente que os abre.
+            'purchase', 'purchase_return', 'purchase_order', 'purchase_requisition', 'purchase_transfer', 'sell_transfer', 'stock_adjustment', 'opening_stock', 'production_purchase', 'production_sell' => $user->can($compra),
             'expense', 'expense_refund' => $user->can('all_expense.access')
                 || ($user->can('view_own_expense') && in_array((int) $user->id, [(int) $transaction->created_by, (int) $transaction->expense_for], true)),
             'payroll' => $user->can($venda) || $user->can($compra) || $user->can('all_expense.access') || $user->can('view_own_expense'),
@@ -323,7 +324,7 @@ class TransactionPaymentController extends Controller
             abort_if($transaction === null, 404); // pagamento de outra empresa, ou sem conta
             $this->exigirLoja('editar', $transaction);
 
-            $payment_types = $this->transactionUtil->payment_types($transaction->location);
+            $payment_types = $this->formasParaRegistrar($this->transactionUtil->payment_types($transaction->location), (int) $business_id, $transaction->type, $payment_line->method);
 
             //Accounts
             $accounts = $this->moduleUtil->accountsDropdown($business_id, true, false, true);
@@ -369,7 +370,8 @@ class TransactionPaymentController extends Controller
             // uf_datetime_input aceita o ISO do <input type="datetime-local"> da tela React
             // (/payments/v2/{id}/edit) e, fora disso, o formato da empresa que o modal Blade manda.
             // Com uf_date() o ISO dava Carbon "Trailing data" e a tela não salvava (UC-TPEDT-05).
-            $inputs['paid_on'] = $this->transactionUtil->uf_datetime_input($request->input('paid_on'));
+            $inputs['paid_on'] = $this->transactionUtil->comOsSegundos(
+                $this->transactionUtil->uf_datetime_input($request->input('paid_on')), $payment->getRawOriginal('paid_on'));
             $inputs['amount'] = $this->transactionUtil->num_uf($inputs['amount']);
 
             if ($inputs['method'] == 'custom_pay_1') {
@@ -403,6 +405,10 @@ class TransactionPaymentController extends Controller
             }
             $recusa = app(CobrancaDoAtraso::class)->recusaAoMudar($transaction, $payment, (float) $inputs['amount'], substr((string) $inputs['paid_on'], 0, 10));
             if ($recusa !== null) {
+                throw new PagamentoNaoAceito($recusa);
+            }
+            $recusa = app(\App\Services\Sells\ExclusaoDoRecebimento::class)->recusaAoEditar((int) $business_id, $payment, (float) $inputs['amount'], (string) $inputs['method']);
+            if ($recusa !== null) { // UC-VLOJ-811
                 throw new PagamentoNaoAceito($recusa);
             }
             $antigo = (int) round(((float) $payment->amount) * 100);
@@ -605,7 +611,7 @@ class TransactionPaymentController extends Controller
                     'msg' => $agrupada, ];
             } elseif ($transaction->payment_status != 'paid') {
                 $show_advance = in_array($transaction->type, ['sell', 'purchase']) ? true : false;
-                $payment_types = $this->transactionUtil->payment_types($transaction->location, $show_advance);
+                $payment_types = $this->formasParaRegistrar($this->transactionUtil->payment_types($transaction->location, $show_advance), (int) $business_id, $transaction->type);
 
                 $amount = max(0, $falta) / 100;
 
@@ -645,6 +651,22 @@ class TransactionPaymentController extends Controller
     }
 
     /**
+     * As formas das janelas que registram ou editam pagamento. A vaga 3 sem nome só aparece no pagamento que já a usa (UC-S19). No
+     * dinheiro da venda, as vagas 1 e 2 sem nome são PIX e Boleto, como na venda nova (UC-S16); em compra e despesa, como estavam.
+     *
+     * @param  array<string, string>  $tipos
+     * @return array<string, string>
+     */
+    private function formasParaRegistrar(array $tipos, int $businessId, ?string $tipoDaConta, ?string $gravada = null): array
+    {
+        $formas = app(\App\Services\Sells\FormaDePagamento::class);
+
+        return $tipoDaConta === 'sell'
+            ? $formas->nomesParaEscolher($tipos, $businessId, [$gravada])
+            : $formas->semVagaTresSemNome($tipos, $businessId, [$gravada]);
+    }
+
+    /**
      * Devolução V3.2, onda 3: o modal antigo de pagar devolução de venda foi aposentado. O
      * reembolso (dinheiro, PIX, transferência...) é feito na gaveta de Vendas › Devoluções, que
      * desconta o que já está abatido na venda e grava a escolha da ocorrência.
@@ -681,7 +703,7 @@ class TransactionPaymentController extends Controller
             $em = request()->validate(['em' => ['nullable', 'date_format:Y-m-d']])['em'] ?? now()->toDateString();
 
             return response()->json(app(RecebimentoDaDivida::class)->resumo($business_id, (int) $contato->id, $em) + [
-                'formas' => $this->transactionUtil->payment_types(null, false, $business_id),
+                'formas' => $this->formasParaRegistrar($this->transactionUtil->payment_types(null, false, $business_id), $business_id, 'sell'),
                 'pode_dispensar' => app(CobrancaDoAtraso::class)->ligada($business_id) && auth()->user()->can(CobrancaDoAtraso::PERMISSAO_DISPENSAR),
             ]);
         }
@@ -783,7 +805,7 @@ class TransactionPaymentController extends Controller
             $payment_line->method = 'cash';
             $payment_line->paid_on = \Carbon::now()->toDateTimeString();
 
-            $payment_types = $this->transactionUtil->payment_types(null, false, $business_id);
+            $payment_types = $this->formasParaRegistrar($this->transactionUtil->payment_types(null, false, $business_id), (int) $business_id, $due_payment_type);
 
             //Accounts
             $accounts = $this->moduleUtil->accountsDropdown($business_id, true);
@@ -1208,7 +1230,7 @@ class TransactionPaymentController extends Controller
         }
         $this->exigirLoja('editar', $transaction);
 
-        $paymentTypes = $this->transactionUtil->payment_types($transaction->location);
+        $paymentTypes = $this->formasParaRegistrar($this->transactionUtil->payment_types($transaction->location), $businessId, $transaction->type, $paymentLine->method);
         $accounts     = $this->moduleUtil->accountsDropdown($businessId, true, false, true);
 
         return Inertia::render('TransactionPayment/Edit', [

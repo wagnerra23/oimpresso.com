@@ -112,6 +112,7 @@ class PontoServiceProvider extends ServiceProvider
                 \Modules\Ponto\Console\Commands\ImportAfdCommand::class,
                 \Modules\Ponto\Console\Commands\AfdInspecionarCommand::class,
                 \Modules\Ponto\Console\Commands\PontoHealthCommand::class,
+                \Modules\Ponto\Console\Commands\AfdMoverPrivadoCommand::class,
                 \Modules\Ponto\Console\Commands\AnuladasImpactoCommand::class,
                 \Modules\Ponto\Console\Commands\ApurarDiasCommand::class,
                 \Modules\Ponto\Console\Commands\VencerBancoHorasCommand::class,

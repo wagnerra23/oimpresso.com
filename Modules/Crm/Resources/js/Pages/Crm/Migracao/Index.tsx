@@ -28,7 +28,7 @@ import { dataHora, inteiro, opcoesDe, useEnviar, type Opcao } from '../_componen
 
 interface Total { antigo: number; novo: number }
 interface Cliente {
-  id: number; empresa_id: number; empresa: string; situacao: string; proximos: string[]; onda: number | null; prioridade: number; maquinas: number; ultimo_uso: string | null; versao: string | null; virada_em: string | null; juntos_ate: string | null; responsavel: string | null;
+  id: number; empresa_id: number; empresa: string; situacao: string; proximos: string[]; onda: number | null; prioridade: number; maquinas: number; ultimo_uso: string | null; versao: string | null; virada_em: string | null; juntos_ate: string | null; responsavel: string | null; responsavel_id: string | null;
   conferencia: { totais: Record<string, Total>; em: string } | null; historico: Array<{ em: string; de: string; para: string; nota: string | null; quem: string | null }>;
 }
 interface Conferencia { pendencias: string[]; feitas_antes: number; vindas_depois: number; vindas_juntos?: number; em_dobro: Array<{ data: string; aqui: number; antigo: string }> }
@@ -103,7 +103,9 @@ function Detalhe({ c, situacoes, equipe, onFechar }: { c: Cliente; situacoes: Re
   const [x, setX] = useState({ virada_em: c.virada_em?.slice(0, 10) ?? '', juntos_ate: c.juntos_ate?.slice(0, 10) ?? '', motivo: '' });
   const [aqui, setAqui] = useState<Record<string, number> | null>(null);
   const [antigos, setAntigos] = useState<Record<string, number>>({});
-  const [o, setO] = useState({ onda: c.onda ?? '', prioridade: c.prioridade, responsavel_id: equipe.find((e) => e.label.split(' ')[0] === c.responsavel)?.value ?? '' });
+  const [o, setO] = useState({ onda: c.onda ?? '', prioridade: c.prioridade, responsavel_id: c.responsavel_id ?? '' });
+  // Quem saiu da equipe continua aparecendo: sem isto, salvar a onda apagaria o responsável sem ninguém pedir.
+  const responsaveis = c.responsavel_id && !equipe.some((e) => e.value === c.responsavel_id) ? [{ value: c.responsavel_id, label: `${c.responsavel ?? 'Sem nome'} (fora da equipe)` }, ...equipe] : equipe;
   const [conf, setConf] = useState<Conferencia | null>(null);
   const conferir = async () => {
     const r = await crmJson<Conferencia>(`/crm/migracao/${c.id}/conferir`);
@@ -157,7 +159,7 @@ function Detalhe({ c, situacoes, equipe, onFechar }: { c: Cliente; situacoes: Re
           <CrmSecao titulo="Organizar">
             <Stack gap={3}>
               <Grid cols={2} gap={3}><Campo id="mo-o" rotulo="Onda"><Input id="mo-o" type="number" min={1} max={999} value={o.onda} onChange={(e) => setO({ ...o, onda: e.target.value })} /></Campo><Campo id="mo-p" rotulo="Prioridade"><Input id="mo-p" type="number" min={-100} max={100} value={o.prioridade} onChange={(e) => setO({ ...o, prioridade: Number(e.target.value) })} /></Campo></Grid>
-              <Campo id="mo-r" rotulo="Responsável"><Escolha id="mo-r" valor={o.responsavel_id} vazio="Ninguém" opcoes={equipe} aoMudar={(v) => setO({ ...o, responsavel_id: v })} /></Campo>
+              <Campo id="mo-r" rotulo="Responsável"><Escolha id="mo-r" valor={o.responsavel_id} vazio="Ninguém" opcoes={responsaveis} aoMudar={(v) => setO({ ...o, responsavel_id: v })} /></Campo>
               <Button size="sm" variant="outline" className="self-start" disabled={ocupado} onClick={() => enviar('patch', `/crm/migracao/${c.id}`, { onda: o.onda === '' ? null : Number(o.onda), prioridade: o.prioridade, responsavel_id: o.responsavel_id ? Number(o.responsavel_id) : null })}>Salvar</Button>
             </Stack>
           </CrmSecao>

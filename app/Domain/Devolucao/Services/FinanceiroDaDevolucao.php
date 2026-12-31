@@ -165,7 +165,7 @@ final class FinanceiroDaDevolucao
 
         $devolver = null;
         if ($this->regras->ligada($businessId, 'devolver_na_hora')) {
-            $devolver = ['disponivel' => $this->recebidoEmDinheiro($businessId, (int) $venda->id), 'formas' => $this->formasDeDevolver($businessId, $venda)];
+            $devolver = ['disponivel' => $this->recebidoEmDinheiro($businessId, (int) $venda->id), 'formas' => $this->formasDeDevolver($businessId, $venda, true)];
             $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_DEVOLVER, 'A cliente leva o dinheiro na hora, e ele sai do seu caixa.', match (true) {
                 $venda->getAttribute('payment_status') !== 'paid' => 'A venda ainda tem valor a receber: abata a devolução dele.',
                 $devolver['disponivel'] <= self::EPS => 'Nesta venda não há recebimento em dinheiro, Pix ou cartão para devolver na hora. Use crédito ou vale, ou a parcela a pagar se o Financeiro é que recebeu.',
@@ -277,7 +277,7 @@ final class FinanceiroDaDevolucao
             $dados += ['autorizacao' => $autorizacao];
         }
         if ($opcao === DevolucaoOcorrencia::FIN_DEVOLVER) {
-            $forma = array_column($situacao['devolver']['formas'], 'rotulo', 'valor')[(string) ($escolha['metodo'] ?? '')] ?? null;
+            $forma = array_column($this->formasDeDevolver($businessId, $venda), 'rotulo', 'valor')[(string) ($escolha['metodo'] ?? '')] ?? null;
             if ($forma === null) {
                 throw new SellReturnExceedsSold('Escolha em que forma o dinheiro volta à cliente.');
             }
@@ -682,10 +682,17 @@ final class FinanceiroDaDevolucao
         return round(max(0.0, $cartao - $estornado), 2);
     }
 
-    /** @return list<array{valor:string, rotulo:string}> formas da loja em que dá para entregar dinheiro; o cartão volta pelo estorno */
-    private function formasDeDevolver(int $businessId, Transaction $venda): array
+    /**
+     * Para oferecer, sem a vaga 3 sem nome (UC-S19); quem já a escolheu numa página aberta antes ainda consegue gravar.
+     *
+     * @return list<array{valor:string, rotulo:string}> formas da loja em que dá para entregar dinheiro; o cartão volta pelo estorno
+     */
+    private function formasDeDevolver(int $businessId, Transaction $venda, bool $paraOferecer = false): array
     {
         $formas = array_diff_key($this->transactionUtil->payment_types($venda->location_id, false, $businessId), array_flip([...self::SEM_DINHEIRO, 'card', 'cheque', 'other']));
+        if ($paraOferecer) {
+            $formas = app(\App\Services\Sells\FormaDePagamento::class)->semVagaTresSemNome($formas, $businessId);
+        }
 
         return array_map(fn ($v, $r) => ['valor' => (string) $v, 'rotulo' => (string) $r], array_keys($formas), $formas);
     }

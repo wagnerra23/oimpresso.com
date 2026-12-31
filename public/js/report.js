@@ -1569,17 +1569,21 @@ function updateStockAdjustmentReport() {
         dataType: 'json',
         data: data,
         success: function(data) {
-            $('.total_amount').html(__currency_trans_from_en(data.total_amount, true));
-            $('.total_recovered').html(__currency_trans_from_en(data.total_recovered, true));
-            $('.total_normal').html(__currency_trans_from_en(data.total_normal, true));
-            $('.total_abnormal').html(__currency_trans_from_en(data.total_abnormal, true));
+            // Sem ajuste no período os quatro vêm nulos e valem zero; "—" é só para quem não vê o custo.
+            var valor = function(v) {
+                return data.sem_custo ? '—' : __currency_trans_from_en(v, true);
+            };
+            $('.total_amount').html(valor(data.total_amount));
+            $('.total_recovered').html(valor(data.total_recovered));
+            $('.total_normal').html(valor(data.total_normal));
+            $('.total_abnormal').html(valor(data.total_abnormal));
             var por_motivo = $('#stock_adjustment_por_motivo tbody').empty();
             $.each(data.por_motivo || [], function(i, m) {
                 $('<tr>')
                     .append($('<td>').text(m.nome))
                     .append($('<td class="text-right">').text(m.ajustes))
                     .append($('<td class="text-right">').text(__currency_trans_from_en(m.pecas, false)))
-                    .append($('<td class="text-right">').text(__currency_trans_from_en(m.total, true)))
+                    .append($('<td class="text-right">').text(valor(m.total)))
                     .appendTo(por_motivo);
             });
         },

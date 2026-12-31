@@ -195,6 +195,8 @@ class ConversaAtendimentoController extends Controller
         abort_if($a === null, 422, 'A conversa não tem atendimento aberto.');
         $novo = null;
         if (($d['responsavel_id'] ?? null) !== null) {
+            // Escolher quem recebe é atribuir (US-WA-302); sem a permissão, dá para passar deixando na fila.
+            abort_unless((bool) auth()->user()?->can('whatsapp.assign'), 403, 'Sem permissão para atribuir conversa.');
             $novo = User::query()->where('business_id', $biz)->whereNull('deleted_at')->find($d['responsavel_id']);
             if ($novo === null || ! AcessoAoCanal::enxerga($novo, $biz, (int) $c->channel_id)) {
                 throw ValidationException::withMessages(['responsavel_id' => 'Esta pessoa não enxerga este canal.']);

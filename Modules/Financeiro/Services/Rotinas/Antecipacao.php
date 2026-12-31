@@ -21,6 +21,11 @@ final class Antecipacao extends Rotina
         return 'antecipar';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_receber.baixar'];
+    }
+
     public function campos(int $biz): array
     {
         return [

@@ -18,7 +18,6 @@ use App\TaxRate;
 use App\Transaction;
 use App\TransactionPayment;
 use App\TransactionSellLine;
-use App\TransactionSellLinesPurchaseLines;
 use App\Unit;
 use App\User;
 use App\Utils\BusinessUtil;
@@ -30,11 +29,15 @@ use Datatables;
 use DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Contracts\Fiscal\ImpostosDasNotas;
 use Spatie\Activitylog\Models\Activity;
 
 class ReportController extends Controller
 {
     use \App\Http\Controllers\Relatorios\ApoioDaTelaNova;
+    use \App\Http\Controllers\Relatorios\TelaDeAjustes;
+    use \App\Http\Controllers\Relatorios\TelaDeAtendentes;
+    use \App\Http\Controllers\Relatorios\TelaDeItens;
 
     /**
      * All Utils instance.
@@ -194,6 +197,8 @@ class ReportController extends Controller
                 ['rotulo' => 'Descontos nas vendas', 'valor' => $n($d['total_sell_discount'])],
                 ['rotulo' => 'Pontos de recompensa', 'valor' => $n($d['total_reward_amount'])],
                 ['rotulo' => 'Devoluções de venda', 'valor' => $n($d['total_sell_return'])],
+                // US-PCP-035: só para quem tem; já está descontado do lucro bruto.
+                ...($n($d['custo_material_os'] ?? 0) != 0.0 ? [['rotulo' => 'Material usado nas OS', 'valor' => $n($d['custo_material_os'])]] : []),
             ],
             'esquerda_modulos' => $modulos($d['left_side_module_data'] ?? []),
             'direita' => [
@@ -447,6 +452,7 @@ class ReportController extends Controller
         if ($permitted_locations != 'all') {
             $contacts->whereIn('t.location_id', $permitted_locations);
         }
+        $contacts->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql('t')); // US-FIN-102
 
         if (! empty($filtros['customer_group_id'] ?? null)) {
             $contacts->where('contacts.customer_group_id', $filtros['customer_group_id']);
@@ -488,6 +494,7 @@ class ReportController extends Controller
                 \App\Transaction::where('transactions.business_id', $business_id)->where('transactions.type', $tipo)
                     ->when($tipo === 'sell', fn ($q) => $q->where('transactions.status', 'final'))
                     ->when($permitidas != 'all', fn ($q) => $q->whereIn('transactions.location_id', $permitidas))
+                    ->whereRaw(\App\Services\Pessoas\LojasDaPessoa::sql())
                     ->when(! empty($filtros['location_id'] ?? null), fn ($q) => $q->where('transactions.location_id', $filtros['location_id']))
                     ->when(! empty($filtros['contact_id'] ?? null), fn ($q) => $q->where('transactions.contact_id', $filtros['contact_id']))
                     ->when(! empty($filtros['start_date'] ?? null) && ! empty($filtros['end_date'] ?? null), fn ($q) => $q
@@ -642,7 +649,7 @@ class ReportController extends Controller
 
             // Colunas de valor só para quem pode ver o valor do estoque — a Blade já as escondia na tela
             // (@can('view_product_stock_value')), mas o JSON as entregava a qualquer um com stock_report.view.
-            $ver_valor = auth()->user()->can('view_product_stock_value');
+            $ver_valor = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque();
 
             $datatable = Datatables::of($products)
                 ->editColumn('stock', function ($row) {
@@ -794,7 +801,7 @@ class ReportController extends Controller
             'only_mfg_products' => $show_manufacturing_data && ($request->query('only_mfg') === 'true' || $request->query('only_mfg_products') === '1') ? '1' : '',
         ], fn ($v) => $v !== '');
         $verPreco = auth()->user()->can('access_default_selling_price');
-        $verValor = auth()->user()->can('view_product_stock_value');
+        $verValor = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque();
 
         // Busca por nome ou SKU no servidor (vale em todas as páginas) e ordem por coluna (whitelist).
         [$ordem, $direcao] = $this->ordemPedida($request, ['sku', 'produto'], 'sku', 'asc');
@@ -1412,13 +1419,18 @@ class ReportController extends Controller
      */
     private function telaImpostos(Request $request, int $business_id): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $tipo = in_array($request->query('tipo'), ['purchase', 'sell', 'expense'], true) ? (string) $request->query('tipo') : 'purchase';
+        // Sem aba escolhida, abre nas notas. As três abas do imposto antigo (`tax_rates`) ficam só como histórico.
+        $tipo = in_array($request->query('tipo'), ['nota_entrada', 'purchase', 'sell', 'expense'], true) ? (string) $request->query('tipo') : 'nota_saida';
         $filtros = [
             'location_id' => (string) $request->query('location_id', ''),
             'contact_id' => (string) $request->query('contact_id', ''),
             'start_date' => $this->dataIsoOu((string) $request->query('start_date', ''), (string) $request->session()->get('financial_year.start', now()->startOfYear()->toDateString())),
             'end_date' => $this->dataIsoOu((string) $request->query('end_date', ''), (string) $request->session()->get('financial_year.end', now()->endOfYear()->toDateString())),
         ];
+
+        if (in_array($tipo, ['nota_saida', 'nota_entrada'], true)) {
+            return $this->telaImpostosDasNotas($request, $business_id, $tipo, $filtros);
+        }
 
         $aliquotas = TaxRate::forBusiness($business_id);
         $grupos = $this->gruposDeImposto($business_id);
@@ -1484,12 +1496,61 @@ class ReportController extends Controller
             'rodape' => ['total' => (float) $linhas->sum('total'), 'impostos' => $rodapeImpostos],
             'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => $filtros,
+            ...$this->opcoesDosImpostos($request, $business_id),
+        ]);
+    }
+
+    /** @return array<string, mixed> locais, contatos e moeda da tela de impostos */
+    private function opcoesDosImpostos(Request $request, int $business_id): array
+    {
+        return [
             'locais' => collect(BusinessLocation::forDropdown($business_id, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'contatos' => collect(Contact::contactDropdown($business_id, false, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'moeda' => [
                 'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
                 'casas' => (int) $request->session()->get('business.currency_precision', 2),
             ],
+        ];
+    }
+
+    /**
+     * As abas lidas das notas (UC-RIM-08): emitidas e de compra, com o imposto que está no XML.
+     *
+     * @param  array{location_id: string, contact_id: string, start_date: string, end_date: string}  $filtros
+     */
+    private function telaImpostosDasNotas(Request $request, int $business_id, string $tipo, array $filtros): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $entrada = $tipo === 'nota_entrada';
+        $permitidos = auth()->user()->permitted_locations();
+        $locais = $permitidos === 'all' ? null : array_map('intval', (array) $permitidos);
+        $formato = (string) $request->session()->get('business.date_format', config('constants.default_date_format', 'd/m/Y'))
+            .' '.($request->session()->get('business.time_format') == 24 ? 'H:i' : 'h:i A');
+        $data = fn (array $l): string => \Carbon\Carbon::createFromTimestamp(strtotime($l['quando']))->format($formato);
+        $notas = app(ImpostosDasNotas::class);
+        $colunas = $notas->colunas();
+
+        if ($this->pediuCsv($request)) {
+            return $this->csvDoRelatorio($entrada ? 'impostos-notas-de-compra' : 'impostos-notas-emitidas',
+                ['Data', 'Nota', $entrada ? 'Fornecedor' : 'Cliente', 'CPF/CNPJ', 'Total', ...array_column($colunas, 'nome'), 'Aviso'],
+                $notas->todas($business_id, $entrada, $filtros, $locais)->map(fn (array $l) => [
+                    $data($l), $l['referencia'], $l['contato'], $l['documento'], $this->dinheiroComoNaTela($l['total'], $request),
+                    ...array_map(fn (float $v) => $v > 0 ? $this->dinheiroComoNaTela($v, $request) : '', array_values($l['impostos'])), $l['aviso'],
+                ]));
+        }
+
+        $pagina = $notas->pagina($business_id, $entrada, $filtros, $locais);
+        $linhas = collect($pagina->items())->map(fn (array $l) => ['data' => $data($l), 'pagamento' => '', 'desconto' => 0.0, 'desconto_tipo' => ''] + \Illuminate\Support\Arr::except($l, 'quando'))->values();
+
+        return Inertia::render('Relatorios/Impostos/Index', [
+            'tipo' => $tipo,
+            'resumo' => null, // saída menos entrada só vale para o imposto antigo: o crédito da nota depende do regime
+            'aliquotas' => $colunas,
+            'linhas' => $linhas,
+            'rodape' => ['total' => round((float) $linhas->sum('total'), 2),
+                'impostos' => collect($colunas)->mapWithKeys(fn (array $c) => [$c['id'] => round((float) $linhas->sum(fn (array $l) => $l['impostos'][$c['id']]), 2)])->all()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
+            'filtros' => $filtros,
+            ...$this->opcoesDosImpostos($request, $business_id),
         ]);
     }
 
@@ -1695,7 +1756,7 @@ class ReportController extends Controller
     /**
      * Shows stock adjustment report
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse|Transaction
      */
     public function getStockAdjustmentReport(Request $request)
     {
@@ -1705,35 +1766,23 @@ class ReportController extends Controller
 
         $business_id = $request->session()->get('user.business_id');
 
+        if ($this->abreATelaNova($request)) {
+            return $this->telaAjustes($request, (int) $business_id);
+        }
+
         //Return the details in ajax call
         if ($request->ajax()) {
-            $query = Transaction::where('business_id', $business_id)
-                            ->where('type', 'stock_adjustment');
-
-            //Check for permitted locations of a user
-            $permitted_locations = auth()->user()->permitted_locations();
-            if ($permitted_locations != 'all') {
-                $query->whereIn('location_id', $permitted_locations);
-            }
-
-            $start_date = $request->get('start_date');
-            $end_date = $request->get('end_date');
-            if (! empty($start_date) && ! empty($end_date)) {
-                $query->whereBetween(DB::raw('date(transaction_date)'), [$start_date, $end_date]);
-            }
-            $location_id = $request->get('location_id');
-            if (! empty($location_id)) {
-                $query->where('location_id', $location_id);
-            }
-
+            $query = $this->consultaAjustes((int) $business_id, $request->only(['start_date', 'end_date', 'location_id']));
             $por_motivo = app(\App\Services\Loja\MotivoDoAjuste::class)->totais($query); // UC-VLOJ-237
-
-            $stock_adjustment_details = $query->select(
-                DB::raw('SUM(final_total) as total_amount'),
-                DB::raw('SUM(total_amount_recovered) as total_recovered'),
-                DB::raw("SUM(IF(adjustment_type = 'normal', final_total, 0)) as total_normal"),
-                DB::raw("SUM(IF(adjustment_type = 'abnormal', final_total, 0)) as total_abnormal")
-            )->first();
+            $stock_adjustment_details = $this->totaisDosAjustes($query);
+            // `custo_so_para_quem_ve` (UC-EST-93): a quantidade fica, o valor não sai para quem não vê o custo.
+            if (! app(\App\Services\Estoque\CustoDaTransferencia::class)->veCusto((int) $business_id)) {
+                foreach (['total_amount', 'total_recovered', 'total_normal', 'total_abnormal'] as $campo) {
+                    $stock_adjustment_details->setAttribute($campo, null);
+                }
+                $stock_adjustment_details->setAttribute('sem_custo', true);
+                $por_motivo = array_map(fn (array $m) => ['total' => null] + $m, collect($por_motivo)->sortByDesc('ajustes')->values()->all());
+            }
             $stock_adjustment_details->setAttribute('por_motivo', $por_motivo);
 
             return $stock_adjustment_details;
@@ -2155,7 +2204,7 @@ class ReportController extends Controller
     /**
      * Shows product stock expiry report
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\JsonResponse
+     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\JsonResponse|\Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function getStockExpiryReport(Request $request)
     {
@@ -2169,7 +2218,7 @@ class ReportController extends Controller
 
         // Tela React (playbook sistema/07). Vem ANTES do ajax(): a visita Inertia manda
         // X-Requested-With. As linhas saem da MESMA consulta do DataTable da Blade, paginadas no servidor.
-        if ($request->query('tela') === 'nova') {
+        if ($this->abreATelaNova($request)) {
             return $this->telaValidade($request, $business_id);
         }
 
@@ -2363,13 +2412,12 @@ class ReportController extends Controller
      * por unidade). Só leitura: o DataTable da Blade também não mostra as ações (a coluna "edit" está comentada no
      * report.js).
      */
-    private function telaValidade(Request $request, int $business_id): \Inertia\Response
+    private function telaValidade(Request $request, int $business_id): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $filtros = array_filter($request->only(self::FILTROS_VALIDADE), fn ($v) => $v !== null && $v !== '');
+        $filtros = $this->semProducaoSemModulo(array_filter($request->only(self::FILTROS_VALIDADE), fn ($v) => $v !== null && $v !== '' && $v !== '0'), $business_id);
 
-        $pagina = $this->consultaValidade($business_id, $filtros)
-            ->orderBy('exp_date', 'asc')->orderBy('purchase_lines.variation_id', 'asc')->orderBy('purchase_lines.lot_number', 'asc')
-            ->toBase()->paginate(25)->withQueryString();
+        $consulta = $this->comBusca($this->consultaValidade($business_id, $filtros), $request, ['p.name', 'p.sku', 'v.sub_sku', 'purchase_lines.lot_number', 'l.name'])
+            ->orderBy('exp_date', 'asc')->orderBy('purchase_lines.variation_id', 'asc')->orderBy('purchase_lines.lot_number', 'asc')->toBase();
 
         // "Hoje" no fuso do negócio: é ele que diz se o lote já venceu (o servidor pode estar em outro fuso).
         $fuso = (string) ($request->session()->get('business_timezone') ?: config('app.timezone'));
@@ -2377,7 +2425,7 @@ class ReportController extends Controller
         $diasParaVencer = fn ($exp): ?int => empty($exp) ? null
             : (int) round($hoje->diffInDays(\Carbon\Carbon::createFromFormat('Y-m-d', substr((string) $exp, 0, 10), $fuso)->startOfDay(), false));
 
-        $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
+        $linha = fn (\stdClass $r): array => [
             // Como a coluna da Blade: "produto (sku)", com a variação quando é produto variável.
             'produto' => $r->product_type == 'variable'
                 ? $r->product.' - '.$r->product_variation.' - '.$r->variation.' ('.$r->sub_sku.')'
@@ -2391,7 +2439,16 @@ class ReportController extends Controller
             'fabricacao' => empty($r->mfg_date) ? '--' : (string) $this->productUtil->format_date($r->mfg_date),
             // Dias até a validade: negativo = vencido há N dias, 0 = vence hoje. Sem validade = null.
             'dias_para_vencer' => $diasParaVencer($r->exp_date),
-        ])->values();
+        ];
+
+        if ($this->pediuCsv($request)) {
+            return $this->csvDoRelatorio('validade-de-estoque', ['Produto', 'SKU', 'Local', 'Saldo', 'Lote', 'Validade', 'Dias para vencer', 'Fabricação'],
+                $consulta->get()->map($linha)->map(fn (array $l) => [$l['produto'], $l['sku'], $l['local'], $this->quantidadeComoNaTela($l['saldo'], $l['unidade']),
+                    $l['lote'], $l['validade'], $l['dias_para_vencer'], $l['fabricacao'] === '--' ? '' : $l['fabricacao']]));
+        }
+
+        $pagina = $consulta->paginate(25)->withQueryString();
+        $linhas = collect($pagina->items())->map($linha)->values();
 
         $porUnidade = [];
         foreach ($linhas->groupBy('unidade') as $unidade => $doGrupo) {
@@ -2421,7 +2478,12 @@ class ReportController extends Controller
                 'brand_id' => (string) ($filtros['brand_id'] ?? ''),
                 'unit_id' => (string) ($filtros['unit_id'] ?? ''),
                 'exp_date_filter' => (string) ($filtros['exp_date_filter'] ?? ''),
+                'sub_category_id' => (string) ($filtros['sub_category_id'] ?? ''),
+                'only_mfg_products' => (string) ($filtros['only_mfg_products'] ?? ''),
+                'q' => $this->buscaPedida($request),
             ],
+            'subcategorias' => $this->subcategoriasDe($business_id, $filtros['category_id'] ?? null),
+            'mostra_fabricacao' => $this->mostraFabricacao($business_id),
             'locais' => $opcoes(BusinessLocation::forDropdown($business_id, true)),
             'categorias' => $opcoes(Category::forDropdown($business_id, 'product')),
             'marcas' => $opcoes(Brands::forDropdown($business_id)),
@@ -2661,8 +2723,10 @@ class ReportController extends Controller
 
         if ($request->ajax()) {
             $query = $this->consultaComprasPorProduto($business_id, $request->only(self::FILTROS_COMPRAS_PRODUTO));
+            $ve_custo = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) $business_id);
 
             return Datatables::of($query)
+                ->blacklist($ve_custo ? ['password'] : ['purchase_lines.purchase_price_inc_tax', 'unit_purchase_price', 'subtotal'])
                 ->editColumn('product_name', function ($row) {
                     $product_name = $row->product_name;
                     if ($row->product_type == 'variable') {
@@ -2681,14 +2745,18 @@ class ReportController extends Controller
                  ->editColumn('quantity_adjusted', function ($row) {
                      return '<span data-is_quantity="true" class="display_currency quantity_adjusted" data-currency_symbol=false data-orig-value="'.(float) $row->quantity_adjusted.'" data-unit="'.$row->unit.'" >'.(float) $row->quantity_adjusted.'</span> '.$row->unit;
                  })
-                 ->editColumn('subtotal', function ($row) {
+                 ->editColumn('subtotal', function ($row) use ($ve_custo) {
+                     if (! $ve_custo) {
+                         return '—';
+                     }
+
                      return '<span class="row_subtotal"  
                      data-orig-value="'.$row->subtotal.'">'.
                      $this->transactionUtil->num_f($row->subtotal, true).'</span>';
                  })
                 ->editColumn('transaction_date', '{{@format_date($transaction_date)}}')
-                ->editColumn('unit_purchase_price', function ($row) {
-                    return $this->transactionUtil->num_f($row->unit_purchase_price, true);
+                ->editColumn('unit_purchase_price', function ($row) use ($ve_custo) {
+                    return ! $ve_custo ? '—' : $this->transactionUtil->num_f($row->unit_purchase_price, true);
                 })
                 ->editColumn('supplier', '@if(!empty($supplier_business_name)) {{$supplier_business_name}},<br>@endif {{$supplier}}')
                 ->rawColumns(['ref_no', 'unit_purchase_price', 'subtotal', 'purchase_qty', 'quantity_adjusted', 'supplier'])
@@ -2795,6 +2863,7 @@ class ReportController extends Controller
         $filtros['start_date'] = $this->dataIsoOu((string) $request->query('start_date', ''), '');
         $filtros['end_date'] = $this->dataIsoOu((string) $request->query('end_date', ''), '');
 
+        $ve_custo = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($business_id);
         // A busca faz as vezes do campo "Buscar produto" da clássica.
         $consulta = $this->comBusca($this->consultaComprasPorProduto($business_id, $filtros), $request, ['p.name', 'v.sub_sku', 'c.name', 'c.supplier_business_name', 't.ref_no'])
             ->orderBy('t.ref_no', 'desc')->orderBy('purchase_lines.id', 'desc')->toBase();
@@ -2808,8 +2877,8 @@ class ReportController extends Controller
             'data' => (string) $this->productUtil->format_date($r->transaction_date),
             'quantidade' => (float) $r->purchase_qty,
             'ajustado' => (float) $r->quantity_adjusted,
-            'preco_unitario' => (float) $r->unit_purchase_price,
-            'subtotal' => (float) $r->subtotal,
+            'preco_unitario' => $ve_custo ? (float) $r->unit_purchase_price : null,
+            'subtotal' => $ve_custo ? (float) $r->subtotal : null,
             'unidade' => (string) ($r->unit ?? ''),
         ];
 
@@ -2819,7 +2888,7 @@ class ReportController extends Controller
                 ['Produto', 'SKU', 'Fornecedor', 'Ref.', 'Data', 'Qtd.', 'Ajustado', 'Preço unit.', 'Subtotal'],
                 $consulta->get()->map($linha)->map(fn (array $l) => [
                     $l['produto'], $l['sku'], $l['fornecedor'], $l['compra'], $l['data'], $this->quantidadeComoNaTela($l['quantidade'], $l['unidade']),
-                    $this->quantidadeComoNaTela($l['ajustado'], $l['unidade']), $this->dinheiroComoNaTela($l['preco_unitario'], $request), $this->dinheiroComoNaTela($l['subtotal'], $request),
+                    $this->quantidadeComoNaTela($l['ajustado'], $l['unidade']), ...array_map(fn (?float $v) => $v === null ? '' : $this->dinheiroComoNaTela($v, $request), [$l['preco_unitario'], $l['subtotal']]),
                 ]));
         }
 
@@ -2834,7 +2903,7 @@ class ReportController extends Controller
         return Inertia::render('Relatorios/ComprasProduto/Index', [
             'linhas' => $linhas,
             // Como o rodapé da Blade: só as linhas desta página.
-            'rodape' => ['subtotal' => (float) $linhas->sum('subtotal'), 'por_unidade' => $porUnidade],
+            'rodape' => ['subtotal' => $ve_custo ? (float) $linhas->sum('subtotal') : null, 'por_unidade' => $porUnidade],
             'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'supplier_id' => (string) ($filtros['supplier_id'] ?? ''),
@@ -3433,7 +3502,7 @@ class ReportController extends Controller
     /**
      * Shows product lot report
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\JsonResponse
+     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\JsonResponse|\Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function getLotReport(Request $request)
     {
@@ -3445,7 +3514,7 @@ class ReportController extends Controller
 
         // Tela React (playbook sistema/07). Vem ANTES do ajax(): a visita Inertia manda
         // X-Requested-With. As linhas saem da MESMA consulta do DataTable da Blade, paginadas no servidor.
-        if ($request->query('tela') === 'nova') {
+        if ($this->abreATelaNova($request)) {
             return $this->telaLotes($request, $business_id);
         }
 
@@ -3529,18 +3598,17 @@ class ReportController extends Controller
      * Tela nova de Lotes: as mesmas linhas da consulta acima, 25 por página na ordem do DataTable da Blade
      * (SKU, crescente), e o rodapé por unidade somando só a página, como o __sum_stock da Blade.
      */
-    private function telaLotes(Request $request, int $business_id): \Inertia\Response
+    private function telaLotes(Request $request, int $business_id): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $filtros = array_filter($request->only(self::FILTROS_LOTES), fn ($v) => $v !== null && $v !== '' && $v !== '0');
+        $filtros = $this->semProducaoSemModulo(array_filter($request->only(self::FILTROS_LOTES), fn ($v) => $v !== null && $v !== '' && $v !== '0'), $business_id);
 
         // A linha agrupa variação × número do lote; o rastreio do rolo (US-COM-025) é por linha da compra.
         // Os ids vão juntos: o mesmo número pode vir em mais de uma compra. Só a tela nova lê esta coluna.
-        $pagina = $this->consultaLotes($business_id, $filtros)
+        $consulta = $this->comBusca($this->consultaLotes($business_id, $filtros), $request, ['products.name', 'v.sub_sku', 'pl.lot_number'])
             ->addSelect(DB::raw('GROUP_CONCAT(DISTINCT pl.id ORDER BY pl.id) as lote_ids'))
-            ->orderBy('sub_sku', 'asc')->orderBy('pl.lot_number', 'asc')
-            ->toBase()->paginate(25)->withQueryString();
+            ->orderBy('sub_sku', 'asc')->orderBy('pl.lot_number', 'asc')->toBase();
 
-        $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
+        $linha = fn (\stdClass $r): array => [
             'lote_ids' => array_map('intval', array_filter(explode(',', (string) $r->lote_ids))),
             'sku' => (string) $r->sub_sku,
             'produto' => $r->variation_name != 'DUMMY' ? $r->product.' ('.$r->variation_name.')' : (string) $r->product,
@@ -3551,7 +3619,16 @@ class ReportController extends Controller
             'vendido' => (float) $r->total_sold,
             'ajustado' => (float) $r->total_adjusted,
             'unidade' => (string) ($r->unit ?? ''),
-        ])->values();
+        ];
+
+        if ($this->pediuCsv($request)) {
+            return $this->csvDoRelatorio('lotes', ['SKU', 'Produto', 'Lote', 'Validade', 'Estoque', 'Vendido', 'Ajustado'],
+                $consulta->get()->map($linha)->map(fn (array $l) => [$l['sku'], $l['produto'], $l['lote'], $l['validade'],
+                    ...array_map(fn (string $c) => $this->quantidadeComoNaTela($l[$c], $l['unidade']), ['estoque', 'vendido', 'ajustado'])]));
+        }
+
+        $pagina = $consulta->paginate(25)->withQueryString();
+        $linhas = collect($pagina->items())->map($linha)->values();
 
         // Rodapé como o __sum_stock da Blade: cada quantidade somada por unidade, só nas linhas desta página.
         $rodape = [];
@@ -3577,7 +3654,12 @@ class ReportController extends Controller
                 'brand_id' => (string) ($filtros['brand_id'] ?? ''),
                 'unit_id' => (string) ($filtros['unit_id'] ?? ''),
                 'product_id' => (string) ($filtros['product_id'] ?? ''),
+                'sub_category_id' => (string) ($filtros['sub_category_id'] ?? ''),
+                'only_mfg_products' => (string) ($filtros['only_mfg_products'] ?? ''),
+                'q' => $this->buscaPedida($request),
             ],
+            'subcategorias' => $this->subcategoriasDe($business_id, $filtros['category_id'] ?? null),
+            'mostra_fabricacao' => $this->mostraFabricacao($business_id),
             // UC-RLT-07: o nome do produto filtrado, para a etiqueta "Produto: …". Só da empresa do usuário.
             'produto' => ! empty($filtros['product_id'] ?? null)
                 ? Product::where('business_id', $business_id)->where('id', (int) $filtros['product_id'])->value('name')
@@ -4089,7 +4171,7 @@ class ReportController extends Controller
     /**
      * Shows tables report
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\JsonResponse
+     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\JsonResponse|\Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function getTableReport(Request $request)
     {
@@ -4101,7 +4183,7 @@ class ReportController extends Controller
 
         // Tela React (playbook sistema/07). Vem ANTES do ajax(): a visita Inertia manda
         // X-Requested-With. As linhas saem da MESMA consulta do DataTable da Blade, paginadas no servidor.
-        if ($request->query('tela') === 'nova') {
+        if ($this->abreATelaNova($request)) {
             return $this->telaMesas($request, $business_id);
         }
 
@@ -4162,7 +4244,7 @@ class ReportController extends Controller
      * Tela nova do relatório por mesa: as mesmas linhas, 25 por página na ordem do DataTable da Blade (nome da mesa,
      * crescente). Período padrão = mês corrente, como o daterangepicker da Blade. A Blade não tem rodapé.
      */
-    private function telaMesas(Request $request, int $business_id): \Inertia\Response
+    private function telaMesas(Request $request, int $business_id): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $filtros = [
             'location_id' => (string) $request->query('location_id', ''),
@@ -4170,10 +4252,14 @@ class ReportController extends Controller
             'end_date' => $this->dataIsoOu((string) $request->query('end_date', ''), now()->endOfMonth()->toDateString()),
         ];
 
-        $pagina = $this->consultaMesas($business_id, $filtros)
+        $consulta = $this->consultaMesas($business_id, $filtros)
             ->addSelect('res_tables.id as mesa_id')
-            ->orderBy('res_tables.name', 'asc')->orderBy('res_tables.id', 'asc')
-            ->toBase()->paginate(25)->withQueryString();
+            ->orderBy('res_tables.name', 'asc')->orderBy('res_tables.id', 'asc')->toBase();
+        if ($this->pediuCsv($request)) {
+            return $this->csvDoRelatorio('vendas-por-mesa', ['Mesa', 'Total vendido'],
+                $consulta->get()->map(fn (\stdClass $r) => [(string) $r->table, $this->dinheiroComoNaTela((float) $r->total_sell, $request)]));
+        }
+        $pagina = $consulta->paginate(25)->withQueryString();
         $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
             'id' => (int) $r->mesa_id,
             'mesa' => (string) $r->table,
@@ -4206,7 +4292,7 @@ class ReportController extends Controller
     /**
      * Shows service staff report
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function getServiceStaffReport(Request $request)
     {
@@ -4215,6 +4301,10 @@ class ReportController extends Controller
         }
 
         $business_id = $request->session()->get('user.business_id');
+
+        if ($this->abreATelaNova($request)) {
+            return $this->telaAtendentes($request, (int) $business_id);
+        }
 
         $business_locations = BusinessLocation::forDropdown($business_id, true);
 
@@ -4629,16 +4719,25 @@ class ReportController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         $variation_id = request()->get('variation_id', null);
+        // UC-PFIX-05: o local da URL é lido como número, como no ajuste logo abaixo (UC-PFIX-04).
         $location_id = request()->input('location_id');
+        $location_id = is_scalar($location_id) ? (int) $location_id : 0;
 
         $location = null;
         $stock_details = [];
+        // UC-PFIX-06: local fora dos permitidos do usuário segue como local nenhum, igual à lista da tela.
+        if (! empty($location_id) && ! auth()->user()->can_access_this_location($location_id, $business_id)) {
+            $location_id = 0;
+        }
 
-        if (! empty(request()->input('location_id'))) {
+        if ($location_id > 0) {
             $location = BusinessLocation::where('business_id', $business_id)
                                         ->where('id', $location_id)
                                         ->first();
-            $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id);
+            // Local que não é da empresa não entra na conta: a tela abre como sem local escolhido.
+            if ($location !== null) {
+                $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id);
+            }
         }
 
         $business_locations = BusinessLocation::forDropdown($business_id);
@@ -4687,6 +4786,10 @@ class ReportController extends Controller
             // de máquina ("12.125") e o num_uf o lia como milhar: 12,125 virava 12.125.
             $variation_id = (int) request()->input('variation_id');
             $location_id = (int) request()->input('location_id');
+            // UC-PFIX-06: o ajuste só grava em local que o usuário pode ver, o mesmo que a lista da tela oferece.
+            if (! auth()->user()->can_access_this_location($location_id, $business_id)) {
+                abort(403, 'Unauthorized action.');
+            }
             $calculado = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id)->first();
             if ($calculado !== null) {
                 $this->productUtil->fixVariationStockMisMatch($business_id, $variation_id, $location_id, (float) $calculado->total_stock_calculated);
@@ -4702,7 +4805,7 @@ class ReportController extends Controller
     /**
      * Retrieves line orders/sales
      *
-     * @return \Inertia\Response|\Illuminate\Http\JsonResponse
+     * @return \Inertia\Response|\Illuminate\Http\JsonResponse|\Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function serviceStaffLineOrders()
     {
@@ -4715,7 +4818,7 @@ class ReportController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         // Tela React (playbook sistema/07).
-        if (request()->query('tela') === 'nova') {
+        if ($this->abreATelaNova(request())) {
             return $this->telaItensPorAtendente(request(), $business_id);
         }
 
@@ -4836,7 +4939,7 @@ class ReportController extends Controller
             'transaction_sell_lines.line_discount_amount',
             'transaction_sell_lines.item_tax',
             'transaction_sell_lines.unit_price_inc_tax',
-            DB::raw('CONCAT(COALESCE(ss.first_name, ""), COALESCE(ss.last_name, "")) as service_staff')
+            DB::raw('TRIM(CONCAT(COALESCE(ss.first_name, ""), " ", COALESCE(ss.last_name, ""))) as service_staff')
         );
 
         return $query;
@@ -4847,7 +4950,7 @@ class ReportController extends Controller
      * venda, decrescente). Desconto e total com a mesma conta das colunas da Blade (desconto percentual = preço antes
      * do desconto × % ÷ 100; total = preço com imposto × quantidade). Rodapé da página como o da Blade.
      */
-    private function telaItensPorAtendente(Request $request, int $business_id): \Inertia\Response
+    private function telaItensPorAtendente(Request $request, int $business_id): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $filtros = [
             'service_staff_id' => (string) $request->query('service_staff_id', ''),
@@ -4857,11 +4960,10 @@ class ReportController extends Controller
             'end_date' => $this->dataIsoOu((string) $request->query('end_date', ''), now()->endOfMonth()->toDateString()),
         ];
 
-        $pagina = $this->consultaItensPorAtendente($business_id, $filtros)
-            ->orderBy('t.transaction_date', 'desc')->orderBy('transaction_sell_lines.id', 'desc')
-            ->toBase()->paginate(25)->withQueryString();
+        $consulta = $this->consultaItensPorAtendente($business_id, $filtros)
+            ->orderBy('t.transaction_date', 'desc')->orderBy('transaction_sell_lines.id', 'desc')->toBase();
 
-        $linhas = collect($pagina->items())->map(function (\stdClass $r): array {
+        $linha = function (\stdClass $r): array {
             $desconto = ! empty($r->line_discount_amount) ? (float) $r->line_discount_amount : 0.0;
             if (! empty($desconto) && $r->line_discount_type == 'percentage') {
                 $desconto = (float) $r->unit_price_before_discount * ($desconto / 100);
@@ -4870,6 +4972,7 @@ class ReportController extends Controller
             return [
                 'data' => (string) $this->productUtil->format_date($r->transaction_date),
                 'venda' => (string) $r->invoice_no,
+                'venda_id' => (int) $r->transaction_id,
                 'atendente' => (string) $r->service_staff,
                 'produto' => $r->product_type == 'variable' ? $r->product_name.' - '.$r->product_variation_name.' - '.$r->variation_name : (string) $r->product_name,
                 'quantidade' => (float) $r->quantity,
@@ -4880,7 +4983,16 @@ class ReportController extends Controller
                 'preco_com_imposto' => (float) $r->unit_price_inc_tax,
                 'total' => (float) $r->unit_price_inc_tax * (float) $r->quantity,
             ];
-        })->values();
+        };
+
+        if ($this->pediuCsv($request)) {
+            return $this->csvDoRelatorio('itens-por-atendente', ['Data', 'Venda', 'Atendente', 'Produto', 'Qtd.', 'Preço', 'Desconto', 'Imposto', 'Preço com imposto', 'Total'],
+                $consulta->get()->map($linha)->map(fn (array $l) => [$l['data'], $l['venda'], $l['atendente'], $l['produto'], $this->quantidadeComoNaTela($l['quantidade'], $l['unidade']),
+                    ...array_map(fn (string $c) => $this->dinheiroComoNaTela($l[$c], $request), ['preco', 'desconto', 'imposto', 'preco_com_imposto', 'total'])]));
+        }
+
+        $pagina = $consulta->paginate(25)->withQueryString();
+        $linhas = collect($pagina->items())->map($linha)->values();
 
         $porUnidade = [];
         foreach ($linhas->groupBy('unidade') as $unidade => $doGrupo) {
@@ -5193,112 +5305,24 @@ class ReportController extends Controller
     /**
      * Shows items report from sell purchase mapping table
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Inertia\Response|\Illuminate\Http\JsonResponse|\Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function itemsReport()
     {
         $business_id = request()->session()->get('user.business_id');
 
+        if ($this->abreATelaNova(request())) {
+            return $this->telaItens(request(), (int) $business_id);
+        }
+
         if (request()->ajax()) {
-            $query = TransactionSellLinesPurchaseLines::leftJoin('transaction_sell_lines 
-                    as SL', 'SL.id', '=', 'transaction_sell_lines_purchase_lines.sell_line_id')
-                ->leftJoin('stock_adjustment_lines 
-                    as SAL', 'SAL.id', '=', 'transaction_sell_lines_purchase_lines.stock_adjustment_line_id')
-                ->leftJoin('transactions as sale', 'SL.transaction_id', '=', 'sale.id')
-                ->leftJoin('transactions as stock_adjustment', 'SAL.transaction_id', '=', 'stock_adjustment.id')
-                ->join('purchase_lines as PL', 'PL.id', '=', 'transaction_sell_lines_purchase_lines.purchase_line_id')
-                ->join('transactions as purchase', 'PL.transaction_id', '=', 'purchase.id')
-                ->join('business_locations as bl', 'purchase.location_id', '=', 'bl.id')
-                ->join(
-                    'variations as v',
-                    'PL.variation_id',
-                    '=',
-                    'v.id'
-                    )
-                ->join('product_variations as pv', 'v.product_variation_id', '=', 'pv.id')
-                ->join('products as p', 'PL.product_id', '=', 'p.id')
-                ->join('units as u', 'p.unit_id', '=', 'u.id')
-                ->leftJoin('contacts as suppliers', 'purchase.contact_id', '=', 'suppliers.id')
-                ->leftJoin('contacts as customers', 'sale.contact_id', '=', 'customers.id')
-                ->where('purchase.business_id', $business_id)
-                ->select(
-                    'v.sub_sku as sku',
-                    'p.type as product_type',
-                    'p.name as product_name',
-                    'v.name as variation_name',
-                    'pv.name as product_variation',
-                    'u.short_name as unit',
-                    'purchase.transaction_date as purchase_date',
-                    'purchase.ref_no as purchase_ref_no',
-                    'purchase.type as purchase_type',
-                    'purchase.id as purchase_id',
-                    'suppliers.name as supplier',
-                    'suppliers.supplier_business_name',
-                    'PL.purchase_price_inc_tax as purchase_price',
-                    'sale.transaction_date as sell_date',
-                    'stock_adjustment.transaction_date as stock_adjustment_date',
-                    'sale.invoice_no as sale_invoice_no',
-                    'stock_adjustment.ref_no as stock_adjustment_ref_no',
-                    'customers.name as customer',
-                    'customers.supplier_business_name as customer_business_name',
-                    'transaction_sell_lines_purchase_lines.quantity as quantity',
-                    'SL.unit_price_inc_tax as selling_price',
-                    'SAL.unit_price as stock_adjustment_price',
-                    'transaction_sell_lines_purchase_lines.stock_adjustment_line_id',
-                    'transaction_sell_lines_purchase_lines.sell_line_id',
-                    'transaction_sell_lines_purchase_lines.purchase_line_id',
-                    'transaction_sell_lines_purchase_lines.qty_returned',
-                    'bl.name as location',
-                    'SL.sell_line_note',
-                    'PL.lot_number'
-                );
+            $query = $this->consultaItens((int) $business_id, request()->only(self::FILTROS_ITENS));
 
-            $permitted_locations = auth()->user()->permitted_locations();
-            if ($permitted_locations != 'all') {
-                $query->whereIn('purchase.location_id', $permitted_locations);
-            }
-
-            if (! empty(request()->purchase_start) && ! empty(request()->purchase_end)) {
-                $start = request()->purchase_start;
-                $end = request()->purchase_end;
-                $query->whereDate('purchase.transaction_date', '>=', $start)
-                            ->whereDate('purchase.transaction_date', '<=', $end);
-            }
-            if (! empty(request()->sale_start) && ! empty(request()->sale_end)) {
-                $start = request()->sale_start;
-                $end = request()->sale_end;
-                $query->where(function ($q) use ($start, $end) {
-                    $q->where(function ($qr) use ($start, $end) {
-                        $qr->whereDate('sale.transaction_date', '>=', $start)
-                           ->whereDate('sale.transaction_date', '<=', $end);
-                    })->orWhere(function ($qr) use ($start, $end) {
-                        $qr->whereDate('stock_adjustment.transaction_date', '>=', $start)
-                           ->whereDate('stock_adjustment.transaction_date', '<=', $end);
-                    });
-                });
-            }
-
-            $supplier_id = request()->get('supplier_id', null);
-            if (! empty($supplier_id)) {
-                $query->where('suppliers.id', $supplier_id);
-            }
-
-            $customer_id = request()->get('customer_id', null);
-            if (! empty($customer_id)) {
-                $query->where('customers.id', $customer_id);
-            }
-
-            $location_id = request()->get('location_id', null);
-            if (! empty($location_id)) {
-                $query->where('purchase.location_id', $location_id);
-            }
-
-            $only_mfg_products = request()->get('only_mfg_products', 0);
-            if (! empty($only_mfg_products)) {
-                $query->where('purchase.type', 'production_purchase');
-            }
+            $ve_custo = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) $business_id);
 
             return Datatables::of($query)
+                ->blacklist($ve_custo ? ['password'] : ['PL.purchase_price_inc_tax', 'purchase_price', 'stock_adjustment_price', 'selling_price'])
+                ->removeColumn(...($ve_custo ? [] : ['stock_adjustment_price']))
                 ->editColumn('product_name', function ($row) {
                     $product_name = $row->product_name;
                     if ($row->product_type == 'variable') {
@@ -5317,8 +5341,8 @@ class ReportController extends Controller
 
                     return $html;
                 })
-                ->editColumn('purchase_price', function ($row) {
-                    return '<span 
+                ->editColumn('purchase_price', function ($row) use ($ve_custo) {
+                    return ! $ve_custo ? '—' : '<span 
                     class="purchase_price" data-orig-value="'.$row->purchase_price.'">'.
                     $this->transactionUtil->num_f($row->purchase_price, true).'</span>';
                 })
@@ -5341,14 +5365,21 @@ class ReportController extends Controller
 
                     return $html;
                 })
-                 ->editColumn('selling_price', function ($row) {
+                 ->editColumn('selling_price', function ($row) use ($ve_custo) {
+                     // No ajuste, na transferência e na fabricação, este preço é o de compra.
+                     if (! $ve_custo && $row->saida !== 'sell') {
+                         return '—';
+                     }
                      $selling_price = ! empty($row->sell_line_id) ? $row->selling_price : $row->stock_adjustment_price;
 
                      return '<span class="row_selling_price" data-orig-value="'.$selling_price.
                       '">'.$this->transactionUtil->num_f($selling_price, true).'</span>';
                  })
 
-                 ->addColumn('subtotal', function ($row) {
+                 ->addColumn('subtotal', function ($row) use ($ve_custo) {
+                     if (! $ve_custo && $row->saida !== 'sell') {
+                         return '—';
+                     }
                      $selling_price = ! empty($row->sell_line_id) ? $row->selling_price : $row->stock_adjustment_price;
                      $subtotal = $selling_price * $row->quantity;
 
@@ -5560,7 +5591,7 @@ class ReportController extends Controller
         // view_product_stock_value (stock_report.blade.php, bloco @can). O endpoint não conferia nenhuma das duas.
         // Único chamador: get_stock_value() em public/js/report.js, só na página de estoque; sem handler global de erro,
         // o 403 é silencioso para quem não tem a 2ª permissão (os campos nem existem na tela dele).
-        if (! auth()->user()->can('stock_report.view') || ! auth()->user()->can('view_product_stock_value')) {
+        if (! auth()->user()->can('stock_report.view') || ! app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veValorDoEstoque()) {
             abort(403, 'Unauthorized action.');
         }
 

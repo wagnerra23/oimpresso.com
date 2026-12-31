@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-30"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -168,7 +168,66 @@ last_run: "2026-12-23"
 - **Aceite:** Quando a equipe pergunta · Então respondo ali mesmo · Quando não resolveu · Então explico e o chamado volta.
 - **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-17`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
 
+## UC-SHELL-18 · Menu por ramo só na empresa que ligou, com o anterior a um clique 🧪
+- **Aceite:** Dado uma empresa sem a chave `menu_por_ramo` · Então nada muda: menu, abas e busca são os de sempre. Com a
+  chave · Quando clico em "Usar o menu anterior" · Então o menu de sempre volta, a escolha fica neste navegador e "Usar o
+  menu novo" desfaz.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-18`.
+
+## UC-SHELL-19 · Nenhuma tela se perde na troca de menu 🧪
+- **Aceite:** Todo endereço que o menu de hoje mostra a uma pessoa está no menu por ramo dela, uma vez só. O que a config não
+  lista entra ao lado dos irmãos.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-19`.
+
+## UC-SHELL-20 · O menu só mostra o que a pessoa abre · `[T0]` 🧪
+- **Aceite:** Dado um perfil restrito · Quando o menu e a busca são montados · Então nenhuma tela deles responde 403 ou 404 ·
+  E tela que o menu de hoje não publica só entra com o módulo provado e a permissão da rota · E o caminho de um módulo não prova a
+  tela de outro: quem vende sem a Assistência não vê "Nova OS" dela.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-20`.
+- **Regressão que defende:** o menu novo virar um segundo lugar que decide acesso. Quem decide é a rota.
+
+## UC-SHELL-21 · Tela antiga abre a atual 🧪
+- **Aceite:** Dado a chave ligada · Quando abro uma tela antiga ou repetida · Então vou para a atual, com a consulta do
+  endereço · E quem não tem a atual no menu, ou pede `?classico=1`, fica na antiga · E sem a chave nada redireciona · E a
+  lista de artigos do Essenciais, que saiu do menu, abre a `/kb`.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-21`.
+
+## UC-SHELL-22 · Um lugar no lado, as telas dele no alto 🧪
+- **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, só as que
+  cabem inteiras, com o resto em "Mais" · E um clique na aba abre a tela uma vez só, sem recarregar · E o título do alto
+  fala o lugar e a aba ("Banco · Contas bancárias") e começa sempre no mesmo ponto da tela, com os blocos de baixo na mesma linha (24px; 16px no celular) · E a busca fica à vista quando o
+  menu rola · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-22`.
+
+## UC-SHELL-23 · Buscar tela ou ação 🧪
+- **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento, hífen ou plural, ou a sigla ("nfe", "OS") · Então a tela ou a ação aparece com o
+  caminho dela, e Enter abre. O nome inteiro vem primeiro, depois a palavra que a tela lista ("comissão", "troca"), depois um pedaço de nome; o relatório vem depois da tela em que se trabalha. Antes de digitar, aparecem as últimas telas que abri e as ações de criar. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
+
+## UC-SHELL-24 · Quem liga o menu por ramo 🧪
+- **Aceite:** Só o superadmin vê "Ligar o menu por ramo" no menu da conta, também dentro da empresa em que entrou ·
+  E a chave vale só para aquela empresa · E outra pessoa que tente recebe 403.
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-24`.
+
+## UC-SHELL-25 · Barra fixa no celular 🧪
+- **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome da empresa e a busca, no lugar do
+  botão flutuante · E a ação principal é o botão que a tela já tem, sem um segundo na barra · E os botões do
+  cabeçalho têm 44px de toque e ficam à esquerda, embaixo do título · E na gaveta fica aberto um grupo por vez.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-25`.
+
+## UC-SHELL-26 · A tela antiga abre com o menu por ramo 🧪
+- **Aceite:** Dado uma empresa com a chave ligada · Quando abro uma tela que ainda é antiga (Relatórios, Impostos) · Então o menu,
+  as abas do lugar e a busca são os mesmos das telas novas, com a empresa no alto e a pessoa no pé · E o cabeçalho antigo vira uma faixa com o título da tela e só o que o menu não tem · E "Usar o menu anterior" volta ao menu de sempre, que também aparece
+  sozinho se o menu novo não carregar ou faltar no build · E com a chave desligada a tela não muda.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-26`.
+
 ---
+
+## UC-SHELL-38 · Configuração não é aba do lugar 🧪
+- **Aceite:** Dado uma tela marcada `fora` em `config/menu_novo.php` · Então ela não é aba nem está em "Mais" · E a busca a acha, o
+  lugar dela fica marcado no lado e o endereço abre como antes · E a faixa some quando sobra uma aba só. Na Jana ficam Conversa,
+  Painel, Alertas e Ações; a mesa da equipe fica na Equipe, só para quem a rota deixa entrar.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-38`.
 
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)
 
@@ -178,3 +237,56 @@ last_run: "2026-12-23"
   numa tela estreita, e falta caso para o clique na alça de reabrir.
 - Mobile (≤768px): o drawer abre sempre expandido. Não há caso escrito para a transição
   1280 → 768 → 1280.
+
+## UC-SHELL-27 · O sino mostra o que a pessoa ainda não leu 🧪
+- **Dado** que as rotinas do sistema gravaram notificações para mim (tabela `notifications` do Laravel),
+- **Então** toda tela mostra o sino (posição em UC-SHELL-35) com o número das não lidas, e a lista abre da mais nova para a mais antiga, com texto, quando e link; só as minhas, nunca as de um colega ou de outra empresa.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-27`.
+
+## UC-SHELL-28 · Marcar todas como lidas 🧪
+- **Quando** eu clico em "Marcar todas como lidas",
+- **Então** o número zera e só as minhas notificações mudam; as que já estavam lidas mantêm a data, e clicar de novo não muda nada.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-28`.
+
+## UC-SHELL-29 · Quem não entrou não lê o sino · `[T0]` 🧪
+- **Então** as rotas `/sino` e `/sino/lidas` recusam o pedido sem sessão, e nada é marcado.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` — `UC-SHELL-29`.
+
+## UC-SHELL-30 · O número se atualiza sem recarregar a tela 🧪
+- **Dado** a aba visível,
+- **Então** o sino confere o número a cada minuto e na hora em que o layout dispara `sino:atualizar`; com a aba em segundo plano ele não pede nada.
+- **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-30`.
+
+## UC-SHELL-31 · Sem conexão o sino não some nem inventa 🧪
+- **Quando** a lista não carrega,
+- **Então** aparece "Não foi possível carregar. Tente de novo." e o número fica como estava.
+- **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-31`.
+
+## UC-SHELL-32 · Uma conexão de tempo real por aba · `[T0]` 🧪
+- **Dado** que entrei no sistema, em qualquer tela,
+- **Então** o layout abre uma única conexão de tempo real e a mantém ao trocar de tela; o token lista o meu canal pessoal e só os canais de atendimento liberados para mim, nunca os de outra empresa. Sem sessão, sem empresa ou com o tempo real desligado não há token, e as telas seguem conferindo sozinhas.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/TempoRealDoLayoutTest.php` e `tests/js/tempo-real.test.tsx` — `UC-SHELL-32`.
+
+## UC-SHELL-33 · O sino fica sabendo na hora 🧪
+- **Quando** o sistema grava uma notificação para mim,
+- **Então** o meu sino confere o número na hora, sem esperar o minuto; o aviso não leva o texto e só chega no meu canal. Se o tempo real falhar, a notificação é gravada do mesmo jeito.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/TempoRealDoLayoutTest.php` e `tests/js/tempo-real.test.tsx` — `UC-SHELL-33`.
+
+## UC-SHELL-34 · A contagem de não lidas do menu se atualiza fora da Caixa 🧪
+- **Dado** que estou em outra tela, com a aba visível, e chega ou sai mensagem num canal que eu atendo,
+- **Então** a contagem do Atendimento no menu se atualiza com um único pedido, mesmo com várias mensagens seguidas. Na Caixa o layout não repete o pedido que ela já faz.
+- **Teste:** `tests/js/tempo-real.test.tsx` — `UC-SHELL-34`.
+
+## UC-SHELL-35 · O sino fica no topo da barra lateral 🧪
+- **Então** o sino é um ícone com o número, ao lado do nome da empresa; na barra recolhida fica logo abaixo dele, e no celular com o menu por ramo vai para a barra fixa do alto, ao lado da busca. Não há mais sino no pé da barra.
+- **Por quê:** no pé ele virava só um ícone no fim da tela em monitor de até 1280px; decisão [W] 2026-12-30 depois de pesquisa (Notion e Attio põem no topo da barra lateral).
+- **Teste:** `tests/js/shell-sino.test.tsx` — `UC-SHELL-35`.
+
+## UC-SHELL-36 · Clicar num aviso marca só ele · `[T0]` 🧪
+- **Quando** eu clico num aviso não lido,
+- **Então** só ele vira lido e o número cai em um; o id de um aviso de outra pessoa não marca nada.
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-36`.
+
+## UC-SHELL-37 · O número é o que a lista mostra, e abrir não apaga 🧪
+- **Então** o número conta só os avisos que a lista sabe mostrar; a lista vem de 20 em 20, com "Ver mais antigas"; e abrir o sino, o novo ou o das telas antigas, não marca nada como lido. No sino antigo quem marca é "Marcar todas como lidas".
+- **Teste:** `tests/Feature/Shell/SinoContratoTest.php` e `tests/js/shell-sino.test.tsx` — `UC-SHELL-37`.

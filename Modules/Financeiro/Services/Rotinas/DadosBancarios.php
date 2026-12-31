@@ -15,6 +15,11 @@ final class DadosBancarios extends Rotina
         return 'dados_bancarios';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_pagar.create', 'financeiro.contas_pagar.pagar', 'financeiro.lancamentos.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [['nome' => 'pessoa', 'rotulo' => 'Fornecedor', 'tipo' => 'escolha', 'obrigatorio' => true, 'opcoes' => $this->opcoesDeContatos($biz, ['supplier', 'both'])],

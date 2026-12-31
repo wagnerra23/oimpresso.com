@@ -114,5 +114,85 @@ class PreviaRelatoriosSeeder extends Seeder
                     ->where('t.location_id', $l)->where('pl.variation_id', $p->variations[0]['variation_id'])->sum(DB::raw('pl.quantity - pl.quantity_sold')));
             }
         }
+        $this->fechamentosEAtendentes($biz, $lojas, $gente, $clientes);
+    }
+
+    /** Caixa com contagem, vendas com mesa, atendente e devolução, lotes com validade e baixas por ajuste. */
+    private function fechamentosEAtendentes(int $biz, array $lojas, array $gente, array $clientes): void
+    {
+        $ag = ['created_at' => now(), 'updated_at' => now()];
+        DB::table('business')->where('id', $biz)->update(['enable_product_expiry' => 1, 'enable_lot_number' => 1,
+            'enabled_modules' => json_encode(['purchases', 'add_sale', 'pos_sale', 'stock_transfers', 'stock_adjustment', 'expenses', 'account', 'subscription', 'tables', 'service_staff'])]);
+        $mesas = array_map(fn (string $n, int $i) => (int) DB::table('res_tables')->insertGetId(['business_id' => $biz, 'location_id' => $lojas[$i % 2], 'name' => $n, 'created_by' => 1] + $ag),
+            ['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4', 'Varanda 1', 'Balcão'], range(0, 5));
+        foreach (DB::table('transactions')->where('business_id', $biz)->where('type', 'sell')->orderBy('id')->get(['id', 'location_id']) as $i => $v) {
+            if ($i % 4 === 3) {
+                continue;
+            }
+            $daLoja = array_values(array_filter($mesas, fn (int $m, int $k) => $lojas[$k % 2] === (int) $v->location_id, ARRAY_FILTER_USE_BOTH));
+            DB::table('transactions')->where('id', $v->id)->update(['res_table_id' => $daLoja[$i % 3], 'res_waiter_id' => $gente[$i % 2], 'discount_type' => 'percentage', 'discount_amount' => $i % 5 === 0 ? 10 : 0]);
+            DB::table('transaction_sell_lines')->where('transaction_id', $v->id)->update(['res_service_staff_id' => $gente[$i % 2]]);
+        }
+        // Devolução em algumas vendas, com a peça voltando para o mesmo lote.
+        foreach (DB::table('transactions')->where('business_id', $biz)->where('type', 'sell')->orderByDesc('id')->limit(24)->get() as $i => $v) {
+            if ($i % 5 !== 1) {
+                continue;
+            }
+            $l = DB::table('transaction_sell_lines')->where('transaction_id', $v->id)->first();
+            DB::table('transaction_sell_lines')->where('id', $l->id)->update(['quantity_returned' => 1]);
+            DB::table('transaction_sell_lines_purchase_lines')->where('sell_line_id', $l->id)->limit(1)->update(['qty_returned' => 1]);
+            DB::table('transactions')->insert(['business_id' => $biz, 'location_id' => $v->location_id, 'type' => 'sell_return', 'status' => 'final', 'payment_status' => 'paid', 'contact_id' => $v->contact_id, 'return_parent_id' => $v->id,
+                'transaction_date' => $v->transaction_date, 'total_before_tax' => $l->unit_price, 'final_total' => $l->unit_price, 'invoice_no' => 'DEV-'.$v->invoice_no, 'created_by' => 1, 'essentials_duration' => 0] + $ag);
+        }
+        $lotes = DB::table('purchase_lines as pl')->join('transactions as t', 't.id', '=', 'pl.transaction_id')->where('t.business_id', $biz)->orderBy('pl.id')->get(['pl.id', 'pl.product_id', 'pl.variation_id', 'pl.purchase_price', 't.location_id', 't.transaction_date']);
+        foreach ($lotes as $i => $l) {
+            DB::table('purchase_lines')->where('id', $l->id)->update(['lot_number' => 'L26-'.str_pad((string) ($i + 1), 3, '0', STR_PAD_LEFT), 'exp_date' => now()->addDays([-20, 6, 25, 60, 95, 180, 240][$i % 7])->toDateString()]);
+        }
+        $motivos = [['normal', 'uso_interno', 'Amostra para cliente'], ['abnormal', 'avaria', 'Caixa molhada no depósito'], ['abnormal', 'furto', 'Vitrine da frente'], ['normal', null, 'Contagem do mês'], ['abnormal', 'perda', '']];
+        for ($n = 0; $n < 14; $n++) {
+            $l = $lotes[($n * 3) % count($lotes)];
+            [$tipo, $motivo, $nota] = $motivos[$n % 5];
+            $q = 1 + $n % 6;
+            $quando = now()->subDays($n * 4)->setTime(9 + $n % 8, 10 + $n);
+            $total = round($q * (float) $l->purchase_price, 2);
+            $t = DB::table('transactions')->insertGetId(['business_id' => $biz, 'location_id' => $l->location_id, 'type' => 'stock_adjustment', 'status' => 'received', 'payment_status' => null, 'adjustment_type' => $tipo, 'motivo_do_ajuste' => $motivo,
+                'additional_notes' => $nota, 'total_amount_recovered' => $n % 5 === 2 ? 15 : 0, 'transaction_date' => $quando, 'total_before_tax' => $total, 'final_total' => $total, 'ref_no' => 'SA2026/0'.(41 + $n), 'created_by' => $n % 2 ? $gente[0] : 1, 'essentials_duration' => 0] + $ag);
+            $la = DB::table('stock_adjustment_lines')->insertGetId(['transaction_id' => $t, 'product_id' => $l->product_id, 'variation_id' => $l->variation_id, 'quantity' => $q, 'unit_price' => $l->purchase_price] + $ag);
+            DB::table('transaction_sell_lines_purchase_lines')->insert(['stock_adjustment_line_id' => $la, 'purchase_line_id' => $l->id, 'quantity' => $q, 'qty_returned' => 0] + $ag);
+            DB::table('purchase_lines')->where('id', $l->id)->increment('quantity_adjusted', $q);
+        }
+
+        // Dois turnos da mesma pessoa: o de ontem, contado com falta, e o de hoje, aberto.
+        DB::table('cash_registers')->where('business_id', $biz)->where('status', 'open')->update(['status' => 'close', 'closed_at' => now()->subDays(1)->setTime(7, 0), 'closing_amount' => 850]);
+        foreach ([1 => 'close', 0 => 'open'] as $dias => $situacao) {
+            $abriu = now()->subDays($dias)->setTime($situacao === 'open' ? 0 : 8, 5);
+            $c = 9000 + $dias;
+            DB::table('cash_registers')->insert(['id' => $c, 'business_id' => $biz, 'location_id' => $lojas[0], 'user_id' => 1, 'status' => $situacao, 'closed_at' => $situacao === 'open' ? null : $abriu->copy()->setTime(18, 12), 'closing_amount' => 0, 'total_card_slips' => $situacao === 'open' ? 0 : 3,
+                'total_cheques' => $situacao === 'open' ? 0 : 1, 'created_at' => $abriu, 'updated_at' => $abriu]);
+            $soma = 0;
+            $lanca = function (string $tipo, string $forma, float $valor, ?int $venda = null) use ($c, $abriu, &$soma) {
+                $sai = in_array($tipo, ['refund', 'expense'], true);
+                DB::table('cash_register_transactions')->insert(['cash_register_id' => $c, 'amount' => $valor, 'pay_method' => $forma, 'type' => $sai ? 'debit' : 'credit', 'transaction_type' => $tipo, 'transaction_id' => $venda, 'created_at' => $abriu, 'updated_at' => $abriu]);
+                $soma += $forma === 'cash' ? ($sai ? -$valor : $valor) : 0;
+            };
+            $lanca('initial', 'cash', 150);
+            $doDia = DB::table('transactions')->where('business_id', $biz)->where('type', 'sell')->orderByDesc('id')->skip($dias * 9)->limit(9)->get(['id', 'final_total']);
+            foreach ($doDia as $k => $v) {
+                DB::table('transactions')->where('id', $v->id)->update(['created_by' => 1, 'is_direct_sale' => 0, 'transaction_date' => $abriu->copy()->addMinutes(20 + $k * 5), 'created_at' => $abriu->copy()->addMinutes(20 + $k * 5)]);
+                $lanca('sell', ['cash', 'card', 'cash', 'bank_transfer', 'card', 'cash', 'cheque', 'card', 'cash'][$k], (float) $v->final_total, (int) $v->id);
+            }
+            $lanca('refund', 'cash', 34.9, (int) $doDia[0]->id);
+            $lanca('expense', 'cash', 48.5, (int) $doDia[1]->id);
+            if ($situacao === 'close') {
+                $contado = round($soma - 12.35, 2);
+                $cedulas = [];
+                $falta = (int) round($contado * 100);
+                foreach (['100', '50', '20', '10', '5', '2', '1', '0.5', '0.25', '0.1', '0.05', '0.01'] as $nota) {
+                    $cedulas[$nota] = intdiv($falta, (int) round((float) $nota * 100)) ?: null;
+                    $falta -= (int) $cedulas[$nota] * (int) round((float) $nota * 100);
+                }
+                DB::table('cash_registers')->where('id', $c)->update(['closing_amount' => $contado, 'denominations' => json_encode($cedulas), 'closing_note' => 'Faltou troco do almoço, conferido com a Bruna.']);
+            }
+        }
     }
 }

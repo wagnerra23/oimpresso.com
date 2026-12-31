@@ -10,12 +10,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Services\Canais\MensagemRecebida;
 use Modules\Whatsapp\Services\Canais\RecebimentoNoCanal;
+use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 use Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento;
 
 /**
@@ -164,7 +164,7 @@ class CanalEmailWebhookController extends Controller
         if ($recebimento->receber($canal, new MensagemRecebida(remetenteExterno: $de, idNoProvedor: $id, texto: null, tipo: $tipo, urlDaMidia: $caminho, mimeDaMidia: $mime, eAnexo: true)) !== 'gravada') {
             return;
         }
-        Storage::disk(config('whatsapp.media.disk', 'public'))->put($caminho, (string) file_get_contents($a->getRealPath()));
+        MidiaDaConversa::gravar($caminho, (string) file_get_contents($a->getRealPath()));
         DB::table('messages')->where('business_id', $canal->business_id)->where('provider_message_id', RecebimentoNoCanal::idNoBanco($canal, $id))
             ->update(['media_size_bytes' => $a->getSize(), 'media_filename' => $nome, 'media_download_status' => Message::DOWNLOAD_STATUS_SUCCESS]);
     }

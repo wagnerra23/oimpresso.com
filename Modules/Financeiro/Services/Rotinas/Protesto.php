@@ -15,9 +15,16 @@ final class Protesto extends Rotina
 
     private const ACOES = ['separar' => 'Separar para protesto', 'aprovar' => 'Aprovar as separadas', 'retirar' => 'Tirar da lista'];
 
+    private const NOMES = ['separada' => 'Separada', 'aprovada' => 'Aprovada', 'retirada' => 'Fora da lista'];
+
     public function chave(): string
     {
         return 'protesto';
+    }
+
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_receber.baixar', 'financeiro.contas_receber.create', 'financeiro.titulo.aprovar'];
     }
 
     public function campos(int $biz): array
@@ -26,14 +33,23 @@ final class Protesto extends Rotina
             ['nome' => 'acao', 'rotulo' => 'O que fazer', 'tipo' => 'escolha', 'obrigatorio' => true, 'padrao' => 'separar', 'opcoes' => array_map(fn (string $id, string $t) => ['id' => $id, 'texto' => $t], array_keys(self::ACOES), self::ACOES)],
             ['nome' => 'dias', 'rotulo' => 'Só com ao menos quantos dias de atraso', 'tipo' => 'numero', 'padrao' => 30],
             ['nome' => 'prazo', 'rotulo' => 'Ao aprovar: dias para o cliente pagar antes de negativar', 'tipo' => 'numero', 'padrao' => self::PRAZO],
-            ['nome' => 'titulos', 'rotulo' => 'Contas vencidas', 'tipo' => 'varios', 'obrigatorio' => true, 'opcoes' => $this->opcoesDeTitulos($biz, 'receber', fn ($q) => $q->where('vencimento', '<', now()->toDateString()))],
+            ['nome' => 'titulos', 'rotulo' => 'Contas vencidas', 'tipo' => 'varios', 'obrigatorio' => true, 'opcoes' => $this->vencidas($biz)],
         ];
+    }
+
+    /** As que já estão na lista dizem em que pé estão. @return list<array{id: int, texto: string}> */
+    private function vencidas(int $biz): array
+    {
+        $contas = $this->opcoesDeTitulos($biz, 'receber', fn ($q) => $q->where('vencimento', '<', now()->toDateString()));
+        $hoje = DB::table('fin_protestos')->where('business_id', $biz)->whereIn('titulo_id', array_column($contas, 'id'))->where('situacao', '!=', 'retirada')->pluck('situacao', 'titulo_id');
+
+        return array_map(fn (array $o) => isset($hoje[$o['id']]) ? ['texto' => $o['texto'].' · '.(self::NOMES + Negativar::NOMES)[$hoje[$o['id']]]] + $o : $o, $contas);
     }
 
     public function previa(int $biz, array $d, User $quem): array
     {
         [$titulos, $hoje, $acao] = $this->conta($biz, $d, $quem);
-        $nomes = ['separada' => 'Separada', 'aprovada' => 'Aprovada', 'retirada' => 'Fora da lista'] + Negativar::NOMES;
+        $nomes = self::NOMES + Negativar::NOMES;
 
         return $this->quadro(['Cliente', 'Conta', 'Atraso', 'Valor', 'Hoje', 'Fica'], $titulos->map(fn ($t) => [(string) $t->cliente_descricao, (string) $t->numero, (int) $t->vencimento->diffInDays(now()->startOfDay()).' dias', self::reais(self::centavos($t->valor_aberto)),
             $nomes[$hoje[$t->id]->situacao ?? 'retirada'], $nomes[self::fica($acao)]])->values()->all(), array_merge([['Total', self::reais($titulos->sum(fn ($t) => self::centavos($t->valor_aberto)))]], $acao === 'aprovar' ? [['Pode negativar a partir de', self::dia(now()->addDays(self::prazo($d)))]] : []),
@@ -50,7 +66,13 @@ final class Protesto extends Rotina
             DB::table('fin_titulo_comments')->insert(['business_id' => $biz, 'titulo_id' => $t->id, 'user_id' => $quem->id, 'body' => 'Protesto: '.mb_strtolower(self::ACOES[$acao]).'.', 'created_at' => now()]);
         }
 
-        return $titulos->count().' conta(s): '.mb_strtolower(self::ACOES[$acao]).'.';
+        $uma = $titulos->count() === 1;
+
+        return $titulos->count().match ($acao) {
+            'separar' => $uma ? ' conta separada para protesto.' : ' contas separadas para protesto.',
+            'aprovar' => $uma ? ' conta aprovada para protesto.' : ' contas aprovadas para protesto.',
+            default => $uma ? ' conta fora da lista de protesto.' : ' contas fora da lista de protesto.',
+        };
     }
 
     private static function prazo(array $d): int

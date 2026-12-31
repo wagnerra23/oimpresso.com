@@ -4,18 +4,20 @@ id: requisitos-kb-schema-db-v1
 
 # KB Unificado — Schema DB V1 (contrato técnico)
 
-> **Status:** contrato firme. Mudanças exigem ADR amendment a [0149](../../decisions/proposals/0150-kb-unificado-grafo-conhecimento-modulo-ia-central.md).
+> **Status:** contrato firme. Mudanças exigem ADR nova que emende a [ADR 0150](../../decisions/0150-kb-unificado-grafo-conhecimento-modulo-ia-central.md).
 > **Audiência:** agents implement-expert + Wagner. Este doc é o que os agents paralelos consomem como CONTRATO.
 > **Princípio:** **kb_nodes é o grafo. mcp_memory_documents continua read-only fotografia git.** Bridge nullable FK.
 
 ---
 
-## 1. Resumo das 9 tabelas + 0 alterações em existentes
+## 1. Tabelas do KB (13) e o que é de outro módulo
+
+> **Atualizado 2026-12-22.** A v1 deste título dizia "9 tabelas" e o rodapé do diagrama "11". O que existe hoje são **13 tabelas `kb_*`** — as 12 da Onda 1 (`Modules/KB/Database/Migrations/2026_05_15_1000*`) mais `kb_health_history` (2026-07-23) — e uma coluna nova em `kb_nodes`, `code_drift_state` (2026-07-23). Fonte viva: `ls Modules/KB/Database/Migrations`. As tabelas `mcp_memory_documents(_history)` **não são do KB**: as migrations delas moram em `Modules/Forja` desde o [#5722](https://github.com/wagnerra23/oimpresso.com/pull/5722); o KB só as lê pela ponte.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │  EXISTENTES (intactas)                                                   │
-│    mcp_memory_documents          ← fotografia git read-only (352 docs)   │
+│    mcp_memory_documents          ← fotografia git read-only (Forja)      │
 │    mcp_memory_documents_history  ← revisões                              │
 │    mcp_audit_log                 ← audit forense (intact)                │
 │    users, business, roles, ...    ← UltimatePOS core (intact)            │
@@ -32,10 +34,15 @@ id: requisitos-kb-schema-db-v1
 │    kb_node_versions              ← histórico append-only de edits        │
 │    kb_favorites                  ← bookmark por user                     │
 │    kb_comments                   ← comentários inline ancorados em block │
+│    kb_bridge_state               ← checkpoint da ponte por empresa       │
+├──────────────────────────────────────────────────────────────────────────┤
+│  DEPOIS (2026-07-23)                                                     │
+│    kb_health_history             ← 1 linha por empresa/dia do health     │
+│    kb_nodes.code_drift_state     ← veredito do kb:drift-detector         │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-11 tabelas novas. Zero ALTER em existentes.
+Zero ALTER em tabelas de outros módulos.
 
 ## 2. Convenções globais
 
@@ -77,6 +84,7 @@ CREATE TABLE kb_nodes (
     category_id     BIGINT UNSIGNED NULL,
     subcategory_id  BIGINT UNSIGNED NULL,
     nivel           VARCHAR(20)  NULL COMMENT 'iniciante|intermediario|avancado (operacional)',
+    nivel_acesso    VARCHAR(20)  NULL COMMENT 'equipe | interno; vazio = interno (US-KB-016). Nao e a dificuldade, que e `nivel`',
     equip           VARCHAR(80)  NULL COMMENT 'Roland VS-540, HP Latex 365, etc',
     tags            JSON         NULL COMMENT 'array de strings',
 
@@ -417,65 +425,85 @@ $state->update(['last_bridge_at' => now()]);
 
 Estado do bridge persistido em `kb_bridge_state (business_id, last_bridge_at)`.
 
-## 11. Endpoints REST + Inertia (contrato pra Agent 3 e Agent 4)
+## 11. Endpoints REST + Inertia
+
+> **Atualizado 2026-12-22.** A fonte é `Modules/KB/Http/routes.php` (e `Modules/KB/Routes/api.php`
+> para a API). Esta lista é o retrato da data; se divergir, vale o arquivo de rotas.
 
 ```
-GET    /kb                                Inertia kb/Index — tri-pane
-GET    /kb/graph                          Inertia kb/Graph — visualização-grafo
-GET    /kb/nodes                          JSON paginado de kb_nodes (?type, ?category, ?q, ?cursor)
-GET    /kb/nodes/{slug}                   JSON detalhe + body (com JOIN mcp se bridge)
-POST   /kb/nodes                          cria artigo (kb.write)
-PUT    /kb/nodes/{slug}                   edita artigo (autosnap → kb_node_versions) (kb.write)
-DELETE /kb/nodes/{slug}                   soft-delete (kb.softdelete)
-POST   /kb/nodes/{slug}/restore           restore (kb.restore)
-POST   /kb/nodes/{slug}/reverify          dono confirma frescor (kb.write)
+GET    /kb                                Inertia kb/Index.v2 — tri-pane (KbController@indexV2)
+GET    /kb/v2 · /sops                     302 para /kb (atalhos antigos, desde 2026-12-17)
+GET    /kb/graph                          Inertia kb/Graph — closure sem props (fachada, US-KB-006)
+GET    /kb/graph/data                     devolve vazio fixo — sem controller ainda
+GET    /kb/nodes                          JSON paginado de kb_nodes
+GET    /kb/nodes/{slug}                   JSON detalhe + corpo (JOIN com o documento canônico se for ponte)
+POST   /kb/nodes                          cria artigo
+PUT    /kb/nodes/{slug}                   edita artigo (snapshot em kb_node_versions)
+DELETE /kb/nodes/{slug}                   soft-delete
+POST   /kb/nodes/{slug}/restore           restaura
+POST   /kb/nodes/{slug}/reverify          dono confirma frescor
 GET    /kb/nodes/{slug}/versions          lista snapshots
-POST   /kb/nodes/{slug}/restore-version   restaura snapshot (kb.write)
-POST   /kb/nodes/{slug}/favorite          toggle favorito do user atual
-POST   /kb/nodes/{slug}/comments          adiciona comment inline (block_idx)
-DELETE /kb/comments/{id}                  delete próprio comment
+POST   /kb/nodes/{slug}/restore-version   restaura snapshot
+POST   /kb/nodes/{slug}/favorite          liga/desliga favorito do usuário
+POST   /kb/nodes/{slug}/comments          adiciona comentário (block_idx)
+DELETE /kb/comments/{id}                  apaga comentário
 
-GET    /kb/paths                          lista trilhas
-GET    /kb/paths/{slug}                   detalhe trilha + nodes ordenados
-POST   /kb/paths                          cria trilha (kb.publish.path)
-PUT    /kb/paths/{slug}                   edita trilha (kb.publish.path)
+GET    /kb/paths · /kb/paths/{slug}       lista / detalhe de trilha
+POST   /kb/paths · PUT /kb/paths/{slug}   cria / edita trilha
 
-GET    /kb/decision-trees                 lista troubleshooters
-GET    /kb/decision-trees/{slug}          detalhe + steps
-POST   /kb/decision-trees                 cria troubleshooter (kb.publish.troubleshoot)
-PUT    /kb/decision-trees/{slug}          edita troubleshooter (kb.publish.troubleshoot)
+GET    /kb/decision-trees(/{slug})        lista / detalhe de troubleshooter (rotas kb.dt.*)
+POST   /kb/decision-trees · PUT …/{slug}  cria / edita troubleshooter
 
-POST   /kb/ai/ask                         RAG sobre corpus → resposta + sources[]
-POST   /kb/ai/summarize/{slug}            resume nó on-click
-POST   /kb/ai/suggest-meta                auto-tag (title, excerpt, tags) a partir de body_blocks
+GET    /kb/edges · POST /kb/edges         lista / cria aresta manual
+DELETE /kb/edges/{id}                     apaga aresta manual
 
-GET    /kb/graph/data                     JSON {nodes, edges, kpis} pro Cytoscape.js
-GET    /kb/print-sop/{slug}               render server-side PDF (Spatie\Browsershot)
+POST   /kb/ai/ask                         RAG sobre o corpus → resposta + fontes
+POST   /kb/ai/summarize/{slug}            resume um nó
+POST   /kb/ai/suggest-meta                sugere título, resumo e tags
+
+GET    /api/mcp/kb/health                 saúde (mcp.auth)
+GET    /api/kb/ping                       ping
+
+(não existe)  /kb/print-sop/{slug}        comentada em routes.php — US-KB-007 _pendente_
 ```
 
-Todos sob `middleware ['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin']` (stack UltimatePOS canônica).
+A tela `/ads/admin/graph` (US-KB-013) é servida por `Modules/KB/Http/Controllers/Admin/GraphController`,
+mas a rota mora em `Modules/Forja/Http/routes.php`. As rotas `/ia/memoria` e `/ia/metas/{id}/fonte`
+(US-KB-014) moram em `Modules/Jana/Http/routes.php`.
 
-## 12. Permissions (Spatie + PermissionRegistry)
+Grupos web sob a stack UltimatePOS canônica (`web`, `SetSessionData`, `auth`, `language`, `timezone`, `AdminSidebarMenu`, `CheckUserLogin`).
 
-Adicionar em `Modules/KB/Resources/permissions.php`:
+## 12. Permissions
 
-```php
-['key' => 'kb.write',                'label' => 'KB: Criar/editar artigos',          'risk' => 'medium', 'requires' => ['kb.view']],
-['key' => 'kb.publish.path',         'label' => 'KB: Criar/editar trilhas',          'risk' => 'medium', 'requires' => ['kb.view']],
-['key' => 'kb.publish.troubleshoot', 'label' => 'KB: Criar/editar troubleshooters',  'risk' => 'medium', 'requires' => ['kb.view']],
-['key' => 'kb.graph.view',           'label' => 'KB: Ver visualização-grafo',        'risk' => 'low',    'requires' => ['kb.view']],
-['key' => 'kb.favorite',             'label' => 'KB: Favoritar (próprio)',           'risk' => 'low',    'requires' => ['kb.view']],
-['key' => 'kb.comment',              'label' => 'KB: Comentar inline',               'risk' => 'low',    'requires' => ['kb.view']],
-['key' => 'kb.ai.ask',               'label' => 'KB: Perguntar à IA (RAG)',           'risk' => 'medium', 'requires' => ['kb.view']],
-```
+> **Atualizado 2026-12-22.** O que o código exige hoje (leia `->middleware(...)` no construtor de cada controller):
 
-**Errata 2026-07-28:** a dívida foi paga. O middleware canônico é `can:jana.mcp.memory.manage` desde o [#4853](https://github.com/wagnerra23/oimpresso.com/pull/4853) (`632c5182e2`) — medido em 2026-07-28: `git grep -F "copiloto.mcp.memory.manage" -- '*.php'` = **0**. A frase original dizia que `copiloto.mcp.memory.manage` continuava canônica até PR de rename. Novas permissions são declarativas no PermissionRegistry; mapping real fica no `KbController->middleware()`.
+- **Quase todo o CRUD** (`KbController`, `KbNode`, `KbPath`, `KbDecisionTree`, `KbEdge`, `KbComment`, `KbFavorite`, `KbVersion`) exige **`can:jana.mcp.memory.manage`** — permissão grossa, herdada da Jana.
+- **IA** (`KbAiController`) aceita `kb.ai.ask` **ou** `jana.mcp.memory.manage`, com teto de 10 chamadas por minuto.
+- As permissões `kb.*` declaradas em `Modules/KB/Resources/permissions.php` (fonte viva da lista) só são lidas pelos flags `can[]` que a tela recebe do `KbController::indexV2` e pelo `kb.ai.ask`. **Não existem** `kb.publish.path` nem `kb.publish.troubleshoot`, que a v1 prometia: a tela usa `kb.write` para os dois.
+- Trocar a permissão grossa pelas `kb.*` é decisão de [W] (B3 da auditoria 2026-12-22).
+
+## 12-bis. Retenção (LGPD) — o que existe de verdade
+
+> **Consolidado 2026-12-22.** Havia três fontes com valores diferentes:
+>
+> | Fonte | Comentários | Favoritos | Artigos | Outros |
+> |---|---|---|---|---|
+> | `config/retention.KB.php` | 1095 d | 1825 d | indefinido | `kb_bridge_state` 365 d |
+> | `Modules/KB/Config/retention.php` | 1095 d | 1825 d | indefinido | (espelho do anterior) |
+> | `Modules/KB/Config/config.php` (`kb.retention`) | 1825 d | 1825 d | 1825 d | buscas 90 d · audit 730 d |
+>
+> **Nenhuma das três é executada.** Não existe comando de purge no KB: o `kb:retention-cleanup`
+> citado nos comentários de código **nunca existiu**, e `KB_RETENTION_ENABLED` nasce `false`. O
+> único consumidor é o `LgpdComplianceTest`, que confere os números do `kb.retention`. Os valores são
+> **intenção declarada**, não comportamento. E **não se cria purge** para fazê-los valer: num ERP não
+> se apaga PII por varredura automática (lápide `memory/proibicoes.md` §5 2026-07-27,
+> `jana:retention-purge`). Qual número fica — e se fica algum — é decisão de [W].
 
 ## 13. Seeders V1 (Onda 1)
 
 - `KbCategoriesSeeder` — 7 categorias (Produção, Equipamentos, Pré-impressão, Atendimento, Fiscal, Sistema, Pessoas) + categoria `governance` exclusiva pra ADRs/sessions
 - `KbSubcategoriesSeeder` — 16 subcats com `auto_match` (port direto de KB_SUBCATS Cowork + governance.{adr,session,charter,runbook,briefing,spec})
-- `KbBridgeFromMcpSeeder` — chama `KbBridgeFromMcpJob` síncrono pra biz=1 + biz=4 (ROTA LIVRE) na primeira execução
+- `KbBridgeFromMcpSeeder` — chama `KbBridgeFromMcpJob` síncrono pra biz=1 + biz=4 (ROTA LIVRE) na primeira execução _(nota 2026-12-22: a cópia dos documentos globais da plataforma para a empresa 4 é o achado A1 da auditoria, tratado no lote 0)_
 - `KbOperacionalSeeder` — 18 artigos do Cowork + 3 trilhas (KB_PATHS) + 3 troubleshooters (KB_TROUBLES) pra business_id IN (4) — ROTA LIVRE piloto
 
 ## 14. Indices de performance esperados

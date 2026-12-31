@@ -15,6 +15,11 @@ final class ChequeRecebido extends Rotina
         return 'cheques';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.contas_receber.baixar'];
+    }
+
     public function nome(): string
     {
         return 'Receber cheque';

@@ -21,6 +21,10 @@ description: >-
   Sobe o próprio MySQL 8.0; o job consumidor não declara service container.
 
 inputs:
+  db-image:
+    description: 'Imagem do banco. A produção é MariaDB 11.8: a lane simultaneas-mariadb-pest.yml usa mariadb:11.8'
+    required: false
+    default: 'mysql:8.0'
   php-version:
     description: 'Versão do PHP'
     required: false
@@ -56,11 +60,11 @@ runs:
       run: |
         cat > "$RUNNER_TEMP/sobe-mysql.sh" <<'EOF'
         set -u
-        for i in 1 2 3; do docker pull -q mysql:8.0 && break; sleep $((i * 5)); done
+        for i in 1 2 3; do docker pull -q ${{ inputs.db-image }} && break; sleep $((i * 5)); done
         exec docker run -d --name ci-mysql -p ${{ inputs.db-port }}:3306 \
           -e MYSQL_ROOT_PASSWORD='${{ inputs.db-password }}' \
           -e MYSQL_DATABASE='${{ inputs.db-database }}' \
-          mysql:8.0
+          ${{ inputs.db-image }}
         EOF
         nohup bash "$RUNNER_TEMP/sobe-mysql.sh" > "$RUNNER_TEMP/sobe-mysql.log" 2>&1 &
 

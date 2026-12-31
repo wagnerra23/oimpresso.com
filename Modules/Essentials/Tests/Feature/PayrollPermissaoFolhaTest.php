@@ -185,3 +185,14 @@ it('apagar com delete_payroll apaga o grupo em rascunho', function () {
     expect($resp->json('success'))->toBeTrue()
         ->and(DB::table('essentials_payroll_groups')->where('id', $fixture['grupo'])->exists())->toBeFalse();
 });
+
+it('UC-S19 · pagar a folha não oferece a forma livre 3 que a empresa não nomeou; com nome, sim', function () {
+    $user = $this->usuarioComPermissoes(['essentials.create_payroll', 'essentials.view_all_payroll'], $this->tenant);
+    $fixture = folhaGrupo($this->tenant->id, $this->colaborador, $user);
+    $this->actingAs($user);
+    foreach ([[null, false], [['custom_pay_3' => 'Permuta'], true]] as [$nomes, $oferece]) {
+        DB::table('business')->where('id', $this->tenant->id)->update(['custom_labels' => $nomes === null ? null : json_encode(['payments' => $nomes])]);
+        $html = (string) $this->get('/hrm/payroll-group/'.$fixture['grupo'].'/add-payment')->assertOk()->getContent();
+        expect($html)->toContain('value="custom_pay_4"')->and(str_contains($html, 'value="custom_pay_3"'))->toBe($oferece);
+    }
+});

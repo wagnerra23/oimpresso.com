@@ -32,6 +32,7 @@ vi.mock('@/Pages/SellReturn/Ocorrencias/_components/ocorrencia', async (original
   enviar: (...a: unknown[]) => enviar(...a),
 }));
 
+import { paraOndeVai } from '@/Pages/SellReturn/Ocorrencias/_components/resolucao';
 import OcorrenciaRegistrar from '@/Pages/SellReturn/Ocorrencias/Registrar';
 
 afterEach(() => {
@@ -41,7 +42,7 @@ afterEach(() => {
 });
 
 /** Venda de 10 peças (valores fictícios) com 10% de desconto e um rascunho que devolve 1. */
-function props(over: { descontoTipo?: 'fixed' | 'percentage'; descontoValor?: number; legivel?: boolean; troca?: Record<string, unknown>; motivo?: string; setor?: string | null; aprovacao?: Record<string, unknown> | null; inspecao?: Record<string, unknown> | null } = {}) {
+function props(over: { descontoTipo?: 'fixed' | 'percentage'; descontoValor?: number; legivel?: boolean; troca?: Record<string, unknown>; motivo?: string; setor?: string | null; aprovacao?: Record<string, unknown> | null; inspecao?: Record<string, unknown> | null; destino?: 'estoque' | 'perda' } = {}) {
   return {
     venda: {
       id: 501,
@@ -97,8 +98,8 @@ function props(over: { descontoTipo?: 'fixed' | 'percentage'; descontoValor?: nu
           sell_line_id: 9001,
           quantidade: 1,
           motivo: over.motivo ?? 'defeito',
-          destino_tipo: 'estoque',
-          destino_location_id: 1,
+          destino_tipo: over.destino ?? 'estoque',
+          destino_location_id: over.destino === 'perda' ? null : 1,
           resolucao: 'devolver' as const,
           percentual: null,
           causa: 'producao',
@@ -206,5 +207,29 @@ describe('Registrar · desconto da venda (UC-DVREG-29)', () => {
     expect(aviso()?.textContent).toMatch(/desconto gravado nesta venda está errado/);
     expect(campoMotivo()).toBeNull();
     expect(botaoConcluir().disabled).toBe(false);
+  });
+});
+
+describe('Registrar · peça que vai para Perdas (UC-VLOJ-814)', () => {
+  const linha = () => document.querySelector('[data-contract="linha"]')?.textContent ?? '';
+  const cartao = () => document.querySelector('[data-contract="documento"]')?.textContent ?? '';
+
+  it('UC-VLOJ-814 · com destino Perdas, nem a linha nem o cartão do total dizem "volta ao estoque"', () => {
+    semPrevia();
+    render(<OcorrenciaRegistrar {...props({ destino: 'perda' })} />);
+    expect(linha()).toContain('Vai para Perdas · NF-e de devolução');
+    expect(cartao()).toContain('vai para Perdas');
+    expect(`${linha()} ${cartao()}`).not.toMatch(/volta ao estoque/i);
+  });
+
+  it('UC-VLOJ-814 · com destino no estoque, segue como antes', () => {
+    semPrevia();
+    render(<OcorrenciaRegistrar {...props()} />);
+    expect(linha()).toContain('Volta ao estoque · NF-e de devolução');
+    expect(cartao()).toContain('volta ao estoque');
+  });
+
+  it('UC-VLOJ-814 · parte boa e parte com defeito: o cartão diz as duas', () => {
+    expect([paraOndeVai(0, 2), paraOndeVai(1, 2), paraOndeVai(2, 2)]).toEqual(['volta ao estoque', 'parte volta ao estoque, parte vai para Perdas', 'vai para Perdas']);
   });
 });

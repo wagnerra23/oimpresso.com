@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\Services\Funcoes\FuncoesDaEmpresa;
 use App\Support\Telas\ComTelaDeGestao;
 use App\Support\Telas\TelaDeGestao as T;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
+use Modules\Associacoes\Services\AlimentosDoados;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\CategoriasEValores;
 use Modules\Associacoes\Services\ContasDaAssociacao;
@@ -34,9 +36,9 @@ class GestaoAssociativaController extends Controller
 
     public const MEIOS = ['pix' => 'Pix', 'dinheiro' => 'Dinheiro', 'transferencia' => 'Transferência', 'cartao_credito' => 'Cartão'];
 
-    private const U = '/associacoes/gestao';
+    protected const U = '/associacoes/gestao';
 
-    public function __construct(private readonly AssociacoesAcesso $acesso) {}
+    public function __construct(protected readonly AssociacoesAcesso $acesso) {}
 
     protected function area(): string
     {
@@ -53,7 +55,7 @@ class GestaoAssociativaController extends Controller
             ['rotulo' => 'Associados ativos', 'valor' => (int) $n->ativos, 'formato' => 'numero'], ['rotulo' => 'Entraram no mês', 'valor' => (int) $n->entraram, 'formato' => 'numero'],
             ['rotulo' => 'Saíram no mês', 'valor' => (int) $n->sairam, 'formato' => 'numero'], ['rotulo' => 'Aguardando aprovação', 'valor' => (int) $n->aguardando, 'formato' => 'numero', 'tom' => $n->aguardando > 0 ? 'warning' : 'neutral'],
         ]);
-        if ($this->tudo($r) && $this->podeTesouraria($r)) {
+        if ($this->tudo($r) && $this->podeTesouraria($r) && ! ContasDaPessoa::limitada($biz)) {
             $p = $contas->previsao($biz);
             $t->numeros([['rotulo' => 'Previsto no mês', 'valor' => $p['previsto'], 'formato' => 'moeda'], ['rotulo' => 'Recebido', 'valor' => $p['recebido'], 'formato' => 'moeda'],
                 ['rotulo' => 'Em aberto', 'valor' => $p['em_aberto'], 'formato' => 'moeda'], ['rotulo' => 'Inadimplência', 'valor' => $p['inadimplencia'], 'formato' => 'percentual', 'dica' => 'vencido e não pago, sobre o que já venceu no mês']], 'Mensalidade de '.now()->format('m/Y'))
@@ -405,13 +407,13 @@ class GestaoAssociativaController extends Controller
         return $f->count() > 1 ? [T::campo('associacao_id', 'Associação', 'opcao', true, T::opcoes($f->pluck('nome', 'id')->all()))] : [];
     }
 
-    private function edita(Request $r): bool
+    protected function edita(Request $r): bool
     {
         return $this->pessoa($r)->can(AssociacoesAcesso::PERMISSAO_EDITAR);
     }
 
     /** Dinheiro e histórico são da empresa inteira: quem alcança só uma ficha não vê o total. */
-    private function tudo(Request $r): bool
+    protected function tudo(Request $r): bool
     {
         return $this->acesso->associacoesVisiveis($this->pessoa($r)) === null;
     }
@@ -436,12 +438,14 @@ class GestaoAssociativaController extends Controller
     }
 
     /** @return list<array{0: string, 1: string}> */
-    private function abas(Request $r): array
+    protected function abas(Request $r): array
     {
         $on = fn (string $f) => $this->ligada($r, $f);
         $tudo = $this->tudo($r);
-        $l = array_filter([['Números', self::U], ['Associados', self::U.'/associados'], $tudo ? ['Contas', self::U.'/contas'] : null, ['Assembleia', self::U.'/assembleias'], $on('eventos') ? ['Eventos', self::U.'/eventos'] : null,
-            $tudo && $on('doacoes') ? ['Doações', self::U.'/doacoes'] : null, $on('voluntarios') ? ['Voluntários', self::U.'/voluntarios'] : null, $tudo && $this->edita($r) ? ['Histórico', self::U.'/historico'] : null, $tudo && $this->edita($r) ? ['Funções', self::U.'/funcoes'] : null]);
+        $l = array_filter([['Números', self::U], ['Associados', self::U.'/associados'], $tudo && ! ContasDaPessoa::limitada($this->empresa($r)) ? ['Contas', self::U.'/contas'] : null, ['Assembleia', self::U.'/assembleias'], $on('eventos') ? ['Eventos', self::U.'/eventos'] : null,
+            $tudo && $on('doacoes') ? ['Doações', self::U.'/doacoes'] : null, $on('voluntarios') ? ['Voluntários', self::U.'/voluntarios'] : null,
+            $tudo && $on('alimentos') && ($this->pessoa($r)->can(AlimentosDoados::PERMISSAO) || $this->pessoa($r)->can(AlimentosDoados::PERMISSAO_FAMILIAS)) ? ['Alimentos', self::U.'/alimentos'] : null,
+            $tudo && $on('emprestimos') && $this->edita($r) ? ['Empréstimos', self::U.'/emprestimos'] : null, $tudo && $this->edita($r) ? ['Histórico', self::U.'/historico'] : null, $tudo && $this->edita($r) ? ['Funções', self::U.'/funcoes'] : null]);
         $p = app(PerfisDaAssociacao::class);
 
         return array_values(array_filter($l, fn ($a) => ! $p->barra($this->pessoa($r), $this->como($r, $a[1]))));

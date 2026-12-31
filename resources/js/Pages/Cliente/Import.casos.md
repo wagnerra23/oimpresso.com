@@ -5,7 +5,7 @@ irmaos: Import.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o assistente de importação abrir (não cair no Blade legacy) não muda no refactor.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Importar clientes em massa

@@ -5,7 +5,11 @@ namespace Modules\Manufacturing\Http\Controllers;
 use App\BusinessLocation;
 use App\Exceptions\PurchaseSellMismatch;
 use App\Media;
+use App\Services\Estoque\AcertoETiragem;
+use App\Services\Estoque\InsumoEquivalente;
+use App\Services\Estoque\ReservaDoInsumoDaOrdem;
 use App\Services\Suprimentos\RegrasDeSuprimentos;
+use App\Services\Suprimentos\RetalhosComMedida;
 use App\Transaction;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
@@ -20,6 +24,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Manufacturing\Concerns\LogsWithPiiRedactor;
+use Modules\Manufacturing\Support\OcultaCusto;
 use Modules\Manufacturing\Entities\MfgIngredientGroup;
 use Modules\Manufacturing\Entities\MfgRecipe;
 use Modules\Manufacturing\Http\Requests\StoreProductionRequest;
@@ -135,6 +140,7 @@ class ProductionController extends Controller
             }
 
             return Datatables::of($productions)
+                ->blacklist(OcultaCusto::podeVer() ? ['password'] : ['final_total'])
                 ->addColumn('action', function ($row) {
                     $html = '<button data-href="'.action([\Modules\Manufacturing\Http\Controllers\ProductionController::class, 'show'], $row->id).'" class="btn btn-info btn-xs btn-modal" data-container=".view_modal"><i class="fa fa-eye"></i> '.__('messages.view').'</button>';
                     if ($row->mfg_is_final == 0) {
@@ -147,7 +153,7 @@ class ProductionController extends Controller
                 })
                 ->editColumn(
                     'final_total',
-                    '<span class="display_currency final_total" data-currency_symbol="true" data-orig-value="{{$final_total}}">{{$final_total}}</span>'
+                    OcultaCusto::podeVer() ? '<span class="display_currency final_total" data-currency_symbol="true" data-orig-value="{{$final_total}}">{{$final_total}}</span>' : '—'
                 )
                 ->editColumn(
                     'quantity',
@@ -158,7 +164,7 @@ class ProductionController extends Controller
                         return "<span class='display_currency' data-currency_symbol='false' data-orig-value='$qty' data-is_quantity='true'>$qty</span> $unit";
                     }
                 )
-                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('transaction_date', fn ($row) => \App\Services\Suprimentos\DataDoDocumento::mostrar($row->transaction_date))
                 ->rawColumns(['final_total', 'action', 'quantity'])
                 ->filterColumn('product_name', function ($query, $keyword) {
                     $query->whereRaw("CONCAT(p.name, ' - ', pv.name, ' - ', v.name, ' (', v.sub_sku, ')') like ?", ["%{$keyword}%"]);
@@ -319,7 +325,7 @@ class ProductionController extends Controller
                 'purchase_price_inc_tax' => $unit_purchase_line_total_f,
                 'item_tax' => 0,
                 'purchase_line_tax_id' => null,
-                'mfg_date' => $this->transactionUtil->format_date($transaction_data['transaction_date']),
+                'mfg_date' => $this->transactionUtil->format_date_no_shift($transaction_data['transaction_date']),
             ];
             if (request()->session()->get('business.enable_lot_number') == 1) {
                 $purchase_line_data['lot_number'] = $request->input('lot_number');
@@ -334,6 +340,9 @@ class ProductionController extends Controller
             }
 
             DB::beginTransaction();
+            if ($is_final) {
+                $this->conferirReserva((int) $business_id, (int) $transaction_data['location_id'], $sell_lines, null, (int) $variation_id);
+            }
 
             $transaction = Transaction::create($transaction_data);
             if ($recipe !== null) {
@@ -350,6 +359,9 @@ class ProductionController extends Controller
 
             //Adjust stock over selling if found
             $this->productUtil->adjustStockOverSelling($transaction);
+            if ($is_final) {
+                app(\App\Services\Estoque\ValidadeDoPreparo::class)->aplicar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-050
+            }
 
             //Create production sell
             $transaction_sell_data = [
@@ -401,10 +413,15 @@ class ProductionController extends Controller
                 }
             }
 
+            app(ReservaDoInsumoDaOrdem::class)->acertar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-030
+            $avisoDaOrdem = $is_final ? '' : app(ReservaDoInsumoDaOrdem::class)->aviso((int) $business_id, (int) $transaction->id)
+                .app(InsumoEquivalente::class)->aviso((int) $business_id, (int) $transaction->id)
+                .app(RetalhosComMedida::class)->aviso((int) $business_id, (int) $transaction->id);
+
             DB::commit();
 
             $output = ['success' => 1,
-                'msg' => __('lang_v1.added_success'),
+                'msg' => __('lang_v1.added_success').$avisoDaOrdem,
             ];
         } catch (ModelNotFoundException|ValidationException|HttpExceptionInterface $e) {
             // 404, validação e abort não são falha da ordem: seguem para o handler (UC-OP-15).
@@ -818,7 +835,7 @@ class ProductionController extends Controller
                 'purchase_price_inc_tax' => $unit_purchase_line_total_f,
                 'item_tax' => 0,
                 'purchase_line_tax_id' => null,
-                'mfg_date' => $this->transactionUtil->format_date($transaction_data['transaction_date']),
+                'mfg_date' => $this->transactionUtil->format_date_no_shift($transaction_data['transaction_date']),
             ];
 
             if (request()->session()->get('business.enable_lot_number') == 1) {
@@ -834,6 +851,9 @@ class ProductionController extends Controller
             }
 
             DB::beginTransaction();
+            if ($is_final) {
+                $this->conferirReserva((int) $business_id, (int) ($transaction_data['location_id'] ?? $transaction->location_id), $sell_lines, (int) $transaction->id, (int) $variation_id);
+            }
 
             $transaction->update($transaction_data);
 
@@ -847,6 +867,9 @@ class ProductionController extends Controller
 
             //Adjust stock over selling if found
             $this->productUtil->adjustStockOverSelling($transaction);
+            if ($is_final) {
+                app(\App\Services\Estoque\ValidadeDoPreparo::class)->aplicar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-050
+            }
 
             // O local acompanha a ordem: sem ele, o acabado entrava no local novo e o insumo saía do antigo (UC-OP-18).
             $transaction_sell_data = [
@@ -891,10 +914,15 @@ class ProductionController extends Controller
                 }
             }
 
+            app(AcertoETiragem::class)->acertar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-041
+            app(ReservaDoInsumoDaOrdem::class)->acertar((int) $business_id, (int) $transaction->id); // US-ESTOQUE-030
+            $avisoDaOrdem = $is_final ? '' : app(ReservaDoInsumoDaOrdem::class)->aviso((int) $business_id, (int) $transaction->id)
+                .app(InsumoEquivalente::class)->aviso((int) $business_id, (int) $transaction->id);
+
             DB::commit();
 
             $output = ['success' => 1,
-                'msg' => __('lang_v1.updated_success'),
+                'msg' => __('lang_v1.updated_success').$avisoDaOrdem,
             ];
         } catch (ModelNotFoundException|ValidationException|HttpExceptionInterface $e) {
             // 404, validação e abort não são falha da ordem: seguem para o handler (UC-OP-15).
@@ -953,6 +981,22 @@ class ProductionController extends Controller
     private function numeroParaCore(float $valor): string
     {
         return number_format($valor, 10, ',', '');
+    }
+
+    /**
+     * US-ESTOQUE-030: finalizar não gasta o insumo guardado para outro pedido. Sem a regra ligada, não faz nada.
+     *
+     * @param  array<int, array<string, mixed>>  $linhas
+     */
+    private function conferirReserva(int $empresa, int $local, array $linhas, ?int $ordemId, int $pronto): void
+    {
+        $precisa = [];
+        foreach ($linhas as $linha) {
+            if (! empty($linha['enable_stock'])) {
+                $precisa[(int) $linha['variation_id']] = ($precisa[(int) $linha['variation_id']] ?? 0.0) + (float) $linha['quantity'] * (float) $linha['base_unit_multiplier'];
+            }
+        }
+        app(ReservaDoInsumoDaOrdem::class)->conferir($empresa, $local, $precisa, $ordemId, $pronto);
     }
 
     /**
@@ -1022,6 +1066,11 @@ class ProductionController extends Controller
                     return ['success' => false, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
                 }
 
+                $motivo = app(LiberacaoDaOrdem::class)->recusaDeExcluir((int) $business_id, (int) $ordem->id);
+                if ($motivo !== null) {
+                    return ['success' => false, 'msg' => $motivo]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+                }
+
                 DB::beginTransaction();
                 // Model a model (não Builder): o `LogsActivity` registra cada exclusão.
                 $vendas = Transaction::where('business_id', $business_id)
@@ -1032,6 +1081,7 @@ class ProductionController extends Controller
                     $venda->delete();
                 }
                 $ordem->delete();
+                app(ReservaDoInsumoDaOrdem::class)->soltar((int) $business_id, (int) $id); // US-ESTOQUE-030
                 DB::commit();
 
                 $output = [
@@ -1128,6 +1178,7 @@ class ProductionController extends Controller
             'acoes_da_ordem' => [
                 'andamento' => app(RegrasDeSuprimentos::class)->ligada((int) $business_id, 'andamento_da_ordem'),
                 'reabrir' => app(RegrasDeSuprimentos::class)->ligada((int) $business_id, 'reabrir_ordem_finalizada'),
+                'etiqueta' => app(RegrasDeSuprimentos::class)->ligada((int) $business_id, \App\Services\Estoque\ValidadeDoPreparo::REGRA) && auth()->user()->can('print_labels.access'),
             ],
             // Painel lateral da ordem (`?ordem=ID`). Optional: só calcula no partial reload que
             // o pede — a carga da lista não paga o detalhe. Ordem de outra empresa vem null.
@@ -1172,9 +1223,9 @@ class ProductionController extends Controller
 
             $total_sold = $this->mfgUtil->getTotalSold($business_id, $location_id, $start_date, $end_date);
 
-            $output['total_production'] = $production_totals['total_production'];
-            // Lote 2.6 (UC-REPORT-07): sem `view_purchase_price` o custo do período vem nulo.
-            $output['total_production_cost'] = \Modules\Manufacturing\Support\OcultaCusto::podeVer() ? $production_totals['total_production_cost'] : null;
+            // Lote 2.6 (UC-REPORT-07): sem `view_purchase_price` o custo do período vem nulo. `total_production` é a soma do custo das ordens.
+            $output['total_production'] = OcultaCusto::podeVer() ? $production_totals['total_production'] : null;
+            $output['total_production_cost'] = OcultaCusto::podeVer() ? $production_totals['total_production_cost'] : null;
             $output['total_sold'] = $total_sold;
 
             return $output;

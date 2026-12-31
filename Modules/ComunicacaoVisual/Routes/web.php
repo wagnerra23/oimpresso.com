@@ -22,6 +22,7 @@ use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoVersaoController;
 use Modules\ComunicacaoVisual\Http\Controllers\InstalacaoMudancaController;
 use Modules\ComunicacaoVisual\Http\Controllers\RecursosController;
 use Modules\ComunicacaoVisual\Http\Controllers\RegraDePrecoController;
+use Modules\ComunicacaoVisual\Http\Controllers\MaterialDaOsController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsDiaADiaController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsArquivoController;
 use Modules\ComunicacaoVisual\Http\Controllers\OsCombinadoController;
@@ -80,6 +81,8 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             // (antes iam para a empresa do superadmin que instalava). Nunca para o superadmin navegando.
             if ($businessId !== null) {
                 app(\Modules\ComunicacaoVisual\Services\CatalogoInicial::class)->garantirAoAbrir((int) $businessId);
+                // UC-CVMUD-22: a empresa que recebeu o pacote depois também abre com as funções ligadas.
+                app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligarPorPadraoAoAbrir((int) $businessId);
             }
             $materiais = $businessId === null
                 ? collect()
@@ -286,7 +289,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('os/{os}/etapa', [OrdemController::class, 'avancar'])
             ->whereNumber('os')->name('comvis.api.os.etapa');
         // US-COMVIS-007 · UC-PCV-25: tipos de instalação e os itens que o instalador marca no celular
-        // Funções que nascem desligadas (US-COMVIS-024): com a chave da empresa desligada, 404.
+        // Funções ligadas por empresa (US-COMVIS-024): com a chave da empresa desligada, 404.
         Route::put('recursos/{recurso}', [RecursosController::class, 'update'])->where('recurso', '[a-z_]+')->name('comvis.api.recursos.update');
         Route::post('instalacoes/{id}/remarcar', [InstalacaoMudancaController::class, 'remarcar'])->whereNumber('id')->name('comvis.api.instalacoes.remarcar');
         Route::post('instalacoes/{id}/cancelar', [InstalacaoMudancaController::class, 'cancelar'])->whereNumber('id')->name('comvis.api.instalacoes.cancelar');
@@ -313,6 +316,10 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('os/{os}/alteracao-de-arte', [OsDiaADiaController::class, 'alteracaoDeArte'])->whereNumber('os')->name('comvis.api.os.alteracao-de-arte');
         Route::post('os/{os}/arte-aprovada', [OsDiaADiaController::class, 'aprovarArte'])->whereNumber('os')->name('comvis.api.os.arte-aprovada');
         Route::delete('os/{os}/arte-aprovada', [OsDiaADiaController::class, 'reabrirArte'])->whereNumber('os')->name('comvis.api.os.arte-reaberta');
+        Route::post('os/{os}/reservar-material', [MaterialDaOsController::class, 'reservar'])->whereNumber('os')->name('comvis.api.os.reservar-material');
+        Route::post('os/{os}/passar-a-vez', [MaterialDaOsController::class, 'passarAVez'])->whereNumber('os')->name('comvis.api.os.passar-a-vez');
+        Route::post('os/{os}/metro-da-bobina', [MaterialDaOsController::class, 'metro'])->whereNumber('os')->name('comvis.api.os.metro-da-bobina');
+        Route::post('metro-da-bobina/{id}/desfazer', [MaterialDaOsController::class, 'desfazerMetro'])->whereNumber('id')->name('comvis.api.metro-da-bobina.desfazer');
         Route::post('retalhos', [OsDiaADiaController::class, 'guardarRetalho'])->name('comvis.api.retalhos.store');
         Route::post('retalhos/{id}/baixar', [OsDiaADiaController::class, 'baixarRetalho'])->whereNumber('id')->name('comvis.api.retalhos.baixar');
         Route::post('retalhos/{id}/desfazer', [OsDiaADiaController::class, 'desfazerRetalho'])->whereNumber('id')->name('comvis.api.retalhos.desfazer');

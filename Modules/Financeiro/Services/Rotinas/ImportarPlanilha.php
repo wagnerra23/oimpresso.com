@@ -17,6 +17,11 @@ final class ImportarPlanilha extends Rotina
         return 'importar_planilha';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [

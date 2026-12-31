@@ -248,3 +248,50 @@ it('UC-INTEDT-03 · rascunho de outro empregador não abre', function () {
         'Nem o código da intercorrência alheia pode vazar na resposta.'
     );
 });
+
+/**
+ * O caminho de ESCRITA do mesmo contrato do UC-INTEDT-01. Até 2026-12-22 o bloqueio de
+ * estado existia só no `edit()` (GET); o `update()` gravava direto, então um PUT montado
+ * reescrevia intercorrência já submetida ou aprovada.
+ *
+ * Os dois lados: o PUT no RASCUNHO grava (controle) e o PUT nas que já saíram do rascunho
+ * responde 403 sem mudar nada. O corpo é VÁLIDO de propósito — com corpo inválido o
+ * FormRequest devolveria 302 antes do controller e o caso mediria a validação, não o estado.
+ */
+it('UC-INTEDT-04 · PUT em intercorrência fora de rascunho é recusado com 403 e não grava', function () {
+    $this->actAsAdmin();
+    intEditPrecisaDe(['ponto_colaborador_config', 'ponto_intercorrencias']);
+
+    $colab = intEditCriarColaborador($this->business->id, $this->business->id);
+
+    $corpo = [
+        'colaborador_config_id' => $colab->id,
+        'tipo'                  => 'OUTRO',
+        'data'                  => '2019-03-12',
+        'dia_todo'              => true,
+        'justificativa'         => 'Texto reescrito pelo PUT — fixture neutra, sem PII.',
+        'prioridade'            => 'NORMAL',
+    ];
+
+    // Controle: rascunho aceita o PUT e grava.
+    $rascunho = intEditCriarRascunho($this->business->id, $colab->id, $this->admin->id, Intercorrencia::ESTADO_RASCUNHO);
+    $this->put("/ponto/intercorrencias/{$rascunho->id}", $corpo)->assertSessionHasNoErrors();
+    expect(DB::table('ponto_intercorrencias')->where('id', $rascunho->id)->value('tipo'))
+        ->toBe('OUTRO', 'Controle: o PUT no rascunho tem de gravar.');
+
+    foreach ([Intercorrencia::ESTADO_PENDENTE, Intercorrencia::ESTADO_APROVADA] as $estado) {
+        $saiu = intEditCriarRascunho($this->business->id, $colab->id, $this->admin->id, $estado);
+        $antes = DB::table('ponto_intercorrencias')->where('id', $saiu->id)->first();
+
+        $resp = $this->put("/ponto/intercorrencias/{$saiu->id}", $corpo);
+
+        expect($resp->status())->toBe(403,
+            "PUT em intercorrência {$estado} tem de responder 403 (CU-PONTO-05 · Edit.charter.md)."
+        );
+        $depois = DB::table('ponto_intercorrencias')->where('id', $saiu->id)->first();
+        expect([$depois->tipo, $depois->data, $depois->justificativa, $depois->estado])
+            ->toBe([$antes->tipo, $antes->data, $antes->justificativa, $antes->estado],
+                "O PUT recusado não pode ter alterado a intercorrência {$estado}."
+            );
+    }
+});

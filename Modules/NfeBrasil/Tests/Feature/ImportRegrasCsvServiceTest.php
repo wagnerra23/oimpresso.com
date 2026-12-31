@@ -20,11 +20,8 @@ uses(Tests\TestCase::class);
  *   - SQLite (CI sanity): schema não existe; cria isolado in-memory
  *   - MySQL (Pest local — gate Wagner): schema real; só limpa rows dos biz de teste
  *
- * Event::fake do bridge listener `SyncFiscalRuleToTaxRate` (ADR ARQ-0005)
- * porque tests de aplicar() validam contagem criadas/atualizadas, não a tax_rates
- * derivada — sem fake, listener tenta gravar em `nfe_fiscal_rule_tax_rate_links`
- * (ausente em SQLite CI) e falha → contagem aplicar() vai pra `falhas`. Listener
- * tem cobertura própria em SyncFiscalRuleToTaxRateTest.
+ * Event::fake dos eventos da regra: nenhum teste daqui mede ouvinte deles. A ponte para
+ * tax_rates, que ouvia esses eventos, saiu (ADR ARQ-0008).
  */
 
 beforeEach(function () {

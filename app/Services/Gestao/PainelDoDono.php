@@ -45,7 +45,7 @@ final class PainelDoDono
             'espera' => true,
             'vendas' => $u->can('dashboard.data'),
             'metas' => $this->funcoes->ligada((int) $u->business_id, 'metas'),
-            'dinheiro', 'mudou' => $u->can('profit_loss_report.view'),
+            'dinheiro', 'mudou' => $u->can('profit_loss_report.view') && self::somaTudo($u),
             'producao' => $u->can('job_sheet.view_all') || $u->can('dashboard.data'),
             'equipe' => $gestor || $u->can('user.view'),
         }));
@@ -91,6 +91,12 @@ final class PainelDoDono
             'equipe' => $this->equipeHoje($u, $hoje),
             default => null,
         }])->all();
+    }
+
+    /** Quem tem centro de custo marcado em Segurança vê só parte das contas: soma por loja não serve para essa pessoa (US-FIN-102). */
+    public static function somaTudo(User $u): bool
+    {
+        return \App\Services\Acesso\Alcance::centros($u) === [];
     }
 
     // ---- cartões --------------------------------------------------------------------------------

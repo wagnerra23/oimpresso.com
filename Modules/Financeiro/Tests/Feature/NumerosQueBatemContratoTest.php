@@ -171,6 +171,37 @@ it('US-FIN-104 · saldo da conta: o pagamento feito na venda não entra duas vez
     expect(rfSaldo($this))->toBe(100.0);
 });
 
+it('US-FIN-104 · saldo da conta: mensalidade paga no arquivo do banco soma uma vez; a que o aviso por API já creditou não soma de novo', function (?string $gateway, bool $ligada, float $esperado) {
+    if ($ligada) {
+        rfLigar($this, 'saldo_da_conta');
+    }
+    $numero = 'NQB-'.substr(uniqid(), -8);
+    $fatura = (int) DB::table('rb_invoices')->insertGetId(['business_id' => $this->biz, 'contact_id' => $this->contato, 'numero_documento' => $numero, 'valor' => 100, 'status' => 'paid',
+        'vencimento' => '2031-04-10', 'pago_em' => '2031-04-12', 'conta_bancaria_id' => $this->conta, 'created_at' => now(), 'updated_at' => now()]);
+    $titulo = rfTitulo($this, 'receber', 100, ['origem' => 'recurring', 'origem_id' => $fatura]);
+    if ($gateway !== null) { // sem cobrança: é o aviso por API da mensalidade, que credita a conta antes da baixa
+        $cred = (int) \Modules\PaymentGateway\Models\PaymentGatewayCredential::withoutGlobalScopes()->updateOrCreate(
+            ['business_id' => $this->biz, 'gateway_key' => $gateway, 'ambiente' => 'sandbox'], ['ativo' => true, 'nome_display' => 'NQB', 'config_json' => ['conta' => '1']])->id;
+        DB::table('cobrancas')->insert(['business_id' => $this->biz, 'payment_gateway_credential_id' => $cred, 'gateway_external_id' => 'ext-'.uniqid(), 'tipo' => 'boleto', 'status' => 'paga',
+            'valor_centavos' => 10000, 'vencimento' => '2031-04-10', 'contact_id' => $this->contato, 'descricao' => 'NQB', 'origem_type' => 'invoice', 'origem_id' => $fatura,
+            'idempotency_key' => uniqid('nqb-', true), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    // 100,00 da mensalidade e 2,00 de juros: o banco pôs 102,00 na conta.
+    $pago = new \Modules\RecurringBilling\Events\InvoicePaid($this->biz, $numero, 102.0, '2031-04-12');
+    $baixar = fn () => app(\Modules\Financeiro\Listeners\BaixarTituloDaFaturaRecorrente::class)->baixar($pago);
+
+    expect($baixar())->toBe('baixado')
+        ->and($baixar())->toBe('ja_baixado')
+        ->and(rfT($titulo)->status)->toBe('quitado')
+        ->and(rfSaldo($this))->toBe($esperado);
+})->with([
+    'arquivo do Inter, ligada' => ['inter_cnab', true, 102.0],
+    'arquivo de outro banco, ligada' => ['bradesco_cnab', true, 102.0],
+    'arquivo do Inter, desligada' => ['inter_cnab', false, 0.0],
+    'cobrança por API, ligada' => ['inter', true, 0.0],
+    'aviso por API sem cobrança, ligada' => [null, true, 0.0],
+]);
+
 it('US-FIN-104 · UC-SCAIXA-23 · gaveta: com 50 de troco, receber 100 de uma venda de ontem e pagar 30 de despesa em dinheiro deixa 120', function (bool $ligada, float $esperado) {
     if ($ligada) {
         rfLigar($this, 'gaveta_completa');
@@ -353,6 +384,175 @@ it('US-FIN-102 · UC-FUNI-38 · a venda aparece pelo número dela, a parcial diz
         ->and($rotulo('data_inicio=2031-04-15&data_fim=2031-04-15'))->toBe('15/04/2031')
         ->and($rotulo('data_inicio=2031-04-13&data_fim=2031-04-19'))->toBe('13/04/2031 a 19/04/2031');
 });
+
+it('US-FIN-102 · UC-FUNI-42 · título de outro módulo mostra a pessoa do cadastro; editar sem mexer não muda o texto gravado', function () {
+    $contato = fn (int $biz, string $nome) => (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => $nome, 'mobile' => '0', 'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
+    $texto = 'Ana Ficticia · Sistema Basico · RB-7-2031-05';
+    $criar = fn (?int $quem, string $descricao, int $origem) => app(\Modules\Financeiro\Contracts\CriaTituloAReceber::class)->criarAReceber(new \Modules\Financeiro\Dto\NovoTituloAReceber(
+        businessId: $this->biz, contatoId: $quem, valor: '200.00', vencimento: \Illuminate\Support\Carbon::parse('2031-05-10'), descricao: $descricao, origemTipo: 'recurring', origemId: $origem, criadoPor: (int) $this->eu->id));
+    $ana = $contato($this->biz, 'Ana Ficticia');
+    $id = (int) $criar($ana, $texto, 900001)->id;
+    $semCadastro = (int) $criar(null, 'Doacao anonima', 900002)->id;
+    $mes = 'data_inicio=2031-05-01&data_fim=2031-05-31';
+    $linha = nqbLinha($this, $id, $mes);
+    expect([$linha['pessoa'], $linha['contraparte'], $linha['descricao']])->toBe(['Ana Ficticia', $texto, $texto])
+        ->and(nqbLinha($this, $semCadastro, $mes)['pessoa'])->toBeNull();
+
+    // Abrir Editar e salvar sem mexer: a gaveta devolve os oito campos com o texto gravado, e a linha do banco fica igual.
+    $venda = $this->transacao('sell', 90, ['invoice_no' => 'LOJA-1002']);
+    foreach ([$id, (int) $this->tituloDe($venda)->id] as $cada) {
+        $gravado = fn () => collect((array) DB::table('fin_titulos')->find($cada))->except(['updated_at', 'updated_by'])->all();
+        [$antes, $tela] = [$gravado(), nqbLinha($this, $cada, $mes)];
+        $this->como()->put("/financeiro/unificado/{$cada}", ['cliente_descricao' => $tela['contraparte'], 'observacoes' => $tela['observacao'] ?? '', 'categoria_id' => $tela['categoria_id'] ?? '',
+            'plano_conta_id' => $tela['plano_conta_id'], 'vencimento' => $tela['vencimento'], 'valor_total' => $tela['valor'], 'forma_pagamento' => $tela['forma_pagamento'] ?? '',
+            'conta_bancaria_id' => $tela['conta_bancaria_id'] ?? ''])->assertSessionHasNoErrors()->assertSessionHas('success');
+        expect($gravado())->toBe($antes);
+    }
+    expect(DB::table('fin_titulos')->where('id', $id)->value('cliente_descricao'))->toBe($texto);
+
+    // Venda continua como era, e contato de outra empresa não empresta o nome.
+    expect(nqbLinha($this, (int) $this->tituloDe($venda)->id, $mes)['pessoa'])->toBeNull();
+    $fora = $contato($this->viz, 'Vizinha Ficticia');
+    DB::table('fin_titulos')->where('id', $id)->update(['cliente_id' => $fora]);
+    expect(nqbLinha($this, $id, $mes)['pessoa'])->toBeNull();
+});
+
+it('US-FIN-102 · UC-FUNI-47 · conta paga: o resto se edita, o valor não; a forma prevista fica como estava', function (bool $inteira) {
+    $venda = $this->transacao('sell', 100);
+    $id = (int) $this->tituloDe($venda)->id;
+    DB::table('fin_titulos')->where('id', $id)->update(['forma_pagamento' => 'boleto']);
+    $inteira ? nqbBaixar($this, $id, ['meio_pagamento' => 'pix']) : $this->pagarNaOrigem($venda, '40,00')->assertRedirect();
+    $gravado = fn () => collect((array) DB::table('fin_titulos')->find($id))->except(['updated_at', 'updated_by'])->all();
+    $tela = nqbLinha($this, $id, 'data_inicio=2031-05-01&data_fim=2031-05-31');
+    // Os campos que a gaveta manda (tests/js/financeiro-editar-mantem-a-origem.test.tsx): sem o valor travado e sem a forma da baixa.
+    $corpo = ['cliente_descricao' => $tela['contraparte'], 'observacoes' => '', 'categoria_id' => '', 'plano_conta_id' => $tela['plano_conta_id'], 'vencimento' => $tela['vencimento'],
+        'conta_bancaria_id' => $tela['conta_bancaria_id'] ?? ''] + ($tela['valor_mutavel'] ? ['valor_total' => $tela['valor']] : []);
+    $antes = $gravado();
+    expect([$tela['forma_pagamento_realizada'], $tela['valor_mutavel'], $antes['forma_pagamento']])->toBe([true, ! $inteira, 'boleto']);
+
+    $this->como()->put("/financeiro/unificado/{$id}", $corpo)->assertSessionHas('success');
+    expect($gravado())->toBe($antes);
+    $this->como()->put("/financeiro/unificado/{$id}", ['observacoes' => 'Pago no balcão'] + $corpo)->assertSessionHas('success');
+    expect($gravado())->toEqual(['observacoes' => 'Pago no balcão'] + $antes);
+
+    if ($inteira) { // a regra segue: valor de conta paga não se muda, nem mandado por fora da tela
+        $this->como()->put("/financeiro/unificado/{$id}", $corpo + ['valor_total' => 1])->assertStatus(422);
+        expect((float) DB::table('fin_titulos')->where('id', $id)->value('valor_total'))->toBe(100.0);
+    }
+})->with(['paga' => true, 'recebida em parte' => false]);
+
+it('US-FIN-102 · UC-FUNI-47 · conta paga: vencimento e conta bancária não mudam, nem com o mês fechado; o recebido fica no mês dele', function () {
+    $id = rfTitulo($this, 'receber', 100, ['vencimento' => '2031-03-10', 'competencia_mes' => '2031-03', 'emissao' => '2031-03-01', 'conta_bancaria_id' => $this->conta]);
+    nqbBaixar($this, $id, ['meio_pagamento' => 'pix']);
+    rfLigar($this, 'fechar_mes');
+    app(\Modules\Financeiro\Services\Recursos\MesFechado::class)->fechar($this->biz, '2031-03', $this->eu->id);
+    $recebido = fn (string $mes) => (float) nqbTela($this, "/financeiro/unificado?data_inicio={$mes}-01&data_fim={$mes}-30")['kpis']['recebido']['valor'];
+    $gravado = fn () => collect((array) DB::table('fin_titulos')->find($id))->except(['updated_at', 'updated_by'])->all();
+    [$antes, $marco, $maio] = [$gravado(), $recebido('2031-03'), $recebido('2031-05')];
+    $corpo = ['cliente_descricao' => 'Pessoa RF', 'vencimento' => '2031-03-10', 'conta_bancaria_id' => $this->conta];
+    $mandar = fn (array $muda) => $this->como()->put("/financeiro/unificado/{$id}", $muda + $corpo);
+
+    $mandar(['vencimento' => '2031-05-10'])->assertSessionHasErrors('vencimento');
+    $mandar(['conta_bancaria_id' => ''])->assertSessionHasErrors('conta_bancaria_id');
+    $mandar(['vencimento' => '2031-05-10', 'cliente_descricao' => 'Outro nome'])->assertSessionHasErrors('vencimento'); // recusa inteira: o nome não entra sozinho
+    expect($gravado())->toBe($antes)->and([$recebido('2031-03'), $recebido('2031-05')])->toBe([$marco, $maio]);
+
+    // A ficha troca a categoria mandando os outros campos iguais, e o lote manda só a categoria: nenhum dos dois leva a data ou a conta.
+    $categoria = (int) DB::table('fin_categorias')->insertGetId(['business_id' => $this->biz, 'nome' => 'Cat NQB', 'created_at' => now(), 'updated_at' => now()]);
+    $mandar(['categoria_id' => $categoria])->assertSessionHas('success');
+    expect($gravado())->toEqual(['categoria_id' => $categoria] + $antes);
+    $this->como()->post('/financeiro/unificado/bulk', ['action' => 'categoria', 'ids' => [$id], 'payload' => ['categoria_id' => $categoria, 'vencimento' => '2031-05-10', 'conta_bancaria_id' => null]])->assertSessionHas('success');
+    expect($gravado())->toEqual(['categoria_id' => $categoria] + $antes);
+
+    // Sem o campo da conta, ela fica; o nome muda.
+    $this->como()->put("/financeiro/unificado/{$id}", ['cliente_descricao' => 'Outro nome', 'vencimento' => '2031-03-10'])->assertSessionHas('success');
+    expect($gravado())->toEqual(['cliente_descricao' => 'Outro nome'] + $antes);
+});
+
+it('US-FIN-106 · UC-FUNI-47 · conta paga: mudar o nome guarda quem aprovou; se o pagamento é desfeito, pagar ao nome novo pede outro sim', function (bool $mudaNome) {
+    rfLigar($this, 'estornar_na_tela');
+    app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir($this->biz, 'alcada', true, $this->eu->id, ['limite' => 1000]);
+    $id = (int) app(\Modules\Financeiro\Services\LancamentoDeTitulo::class)->criar(['business_id' => $this->biz, 'tipo' => 'pagar', 'valor_total' => 1500, 'cliente_descricao' => 'Fornecedor NQB', 'vencimento' => '2031-04-30', 'created_by' => $this->eu->id])->id;
+    $chefe = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.titulo.aprovar', 'access_all_locations'], $this->seededTenant());
+    $sim = fn () => (array) DB::table('fin_titulos')->where('id', $id)->first(['aprovacao_status', 'aprovado_by', 'aprovado_at']);
+    expect($sim()['aprovacao_status'])->toBe('pendente')
+        ->and(app(\Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class)->aprovarComo($this->biz, $id, $chefe)['aprovado'])->toBeTrue();
+    nqbBaixar($this, $id);
+    $antes = $sim();
+    expect([$antes['aprovacao_status'], (int) $antes['aprovado_by']])->toBe(['aprovado', $chefe->id]);
+
+    $this->como()->put("/financeiro/unificado/{$id}", ['cliente_descricao' => $mudaNome ? 'Outro fornecedor' : 'Fornecedor NQB', 'observacoes' => 'nota 5', 'vencimento' => '2031-04-30'])->assertSessionHas('success');
+    expect($sim())->toBe($antes);
+
+    nqbDesfazer($this, $id)->assertSessionHas('success');
+    expect(rfT($id)->status)->toBe('aberto')->and($sim()['aprovacao_status'])->toBe($mudaNome ? 'pendente' : 'aprovado');
+})->with(['mudou o nome' => true, 'só a observação' => false]);
+
+it('US-FIN-106 · UC-FUNI-47 · despesa, compra e folha aprovadas e pagas na origem: nome trocado e pagamento apagado, reabrem pendentes, e quem trocou não aprova', function (string $tipo, bool $semCadastro) {
+    app(\App\Services\Gestao\FuncoesDaGestao::class)->mudar($this->biz, ['folha' => true]);
+    app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir($this->biz, 'alcada', true, $this->eu->id, ['limite' => 1000]);
+    $origem = $this->transacao($tipo, 1500, $semCadastro ? ['contact_id' => null] : []);
+    $conta = fn () => DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem_id', $origem->id)->where('tipo', 'pagar')->whereNull('parcela_numero')->first();
+    $id = (int) $conta()->id;
+    $aprovar = app(\Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class);
+    $chefe = fn () => $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.titulo.aprovar', 'access_all_locations', 'financeiro.contas_pagar.view'], $this->seededTenant());
+    [$um, $dois] = [$chefe(), $chefe()];
+    expect($aprovar->aprovarComo($this->biz, $id, $um)['aprovado'])->toBeTrue();
+    $this->pagarNaOrigem($origem, '1500,00')->assertRedirect();
+    expect($conta()->status)->not->toBe('aberto');
+
+    // Outra pessoa: sem cadastro é o nome escrito no Financeiro; na compra, o cadastro da origem.
+    $semCadastro
+        ? $this->como($um)->put("/financeiro/unificado/{$id}", ['cliente_descricao' => 'Outro favorecido', 'vencimento' => substr((string) $conta()->vencimento, 0, 10)])->assertSessionHas('success')
+        : $this->como($um) && \App\Transaction::findOrFail($origem->id)->update(['contact_id' => $this->novoContato('supplier')]);
+    $this->apagarPagamento($origem);
+
+    expect([$conta()->status, $conta()->aprovacao_status, $conta()->aprovado_by])->toBe(['aberto', 'pendente', null])
+        ->and($aprovar->aprovarComo($this->biz, $id, $um)['aprovado'])->toBe(! $semCadastro)
+        ->and(! $semCadastro || $aprovar->aprovarComo($this->biz, $id, $dois)['aprovado'])->toBeTrue();
+})->with(['despesa' => ['expense', true], 'compra' => ['purchase', false], 'folha' => ['payroll', true]]);
+
+it('US-FIN-102 · UC-FUNI-46 · recebida ou paga em parte: mudar o vencimento muda só o prazo do que falta, e o que entrou fica no mês dele', function (string $tipo, string $cartao, string $aberto) {
+    $origem = $this->transacao($tipo, 100, ['transaction_date' => '2031-03-11 10:00:00']);
+    $id = (int) $this->tituloDe($origem)->id;
+    expect(rfT($id)->venc)->toBe('2031-04-10');
+    $mes = function (string $m) use ($cartao, $aberto): array {
+        $k = nqbTela($this, "/financeiro/unificado?data_inicio={$m}-01&data_fim={$m}-30")['kpis'];
+
+        return [round((float) $k[$cartao]['valor'], 2), round((float) $k[$aberto]['valor'], 2)];
+    };
+    $meses = fn () => [$mes('2031-04'), $mes('2031-05'), $mes('2031-06')];
+    $base = $meses();
+    $dif = fn () => array_map(fn ($a, $b) => [round($a[0] - $b[0], 2), round($a[1] - $b[1], 2)], $meses(), $base);
+    $mandar = fn (string $dia, array $mais = []) => $this->como()->put("/financeiro/unificado/{$id}", $mais + ['cliente_descricao' => 'Pessoa NQB', 'vencimento' => $dia])->assertSessionHas('success');
+
+    $this->pagarNaOrigem($origem, '40,00');
+    expect(rfT($id)->status)->toBe('parcial')->and($dif())->toBe([[40.0, -40.0], [0.0, 0.0], [0.0, 0.0]]);
+
+    $deFora = fn (string $m) => nqbTela($this, "/financeiro/unificado?data_inicio={$m}-01&data_fim={$m}-30")['kpis'][$cartao]['de_fora'] ?? null;
+    expect($deFora('2031-04'))->toBeNull();
+    $mandar('2031-05-10');
+    expect(rfT($id)->venc)->toBe('2031-05-10')->and($dif())->toBe([[40.0, -100.0], [0.0, 60.0], [0.0, 0.0]]);
+    // Abril não lista mais a conta: a tela diz de onde vêm os 40,00.
+    expect($deFora('2031-04'))->toEqual(['valor' => 40, 'qtd' => 1, 'contas' => [['id' => $id, 'nome' => 'Pessoa NQB', 'vencimento' => '2031-05-10', 'valor' => 40]]])
+        ->and($deFora('2031-05'))->toBeNull();
+
+    // Salvar a origem monta o título de novo e não perde o que ficou guardado.
+    $origem->fresh()->update(['additional_notes' => 'nota nova']);
+    expect(rfT($id)->venc)->toBe('2031-05-10')->and($dif())->toBe([[40.0, -100.0], [0.0, 60.0], [0.0, 0.0]]);
+
+    // Entra outra parte e o prazo muda de novo: cada parte no mês dela.
+    $this->pagarNaOrigem($origem, '25,00');
+    expect($dif())->toBe([[40.0, -100.0], [25.0, 35.0], [0.0, 0.0]]);
+    $mandar('2031-06-10');
+    expect($dif())->toBe([[40.0, -100.0], [25.0, 0.0], [0.0, 35.0]]);
+    nqbBaixar($this, $id); // o resto, pelo Financeiro
+    expect(rfT($id)->status)->toBe('quitado')->and($dif())->toBe([[40.0, -100.0], [25.0, 0.0], [35.0, 0.0]]);
+
+    // O pagamento apagado na origem sai do mês em que estava.
+    $this->apagarPagamento($origem);
+    expect($dif()[0][0])->toBe(0.0);
+})->with(['a receber' => ['sell', 'recebido', 'a_receber'], 'a pagar' => ['purchase', 'pago', 'a_pagar']]);
 
 it('US-FIN-104 · UC-FUNI-39 · receber não derruba o saldo previsto quando nenhuma conta tem saldo do banco', function () {
     DB::table('fin_contas_bancarias')->where('business_id', $this->biz)->update(['saldo_cached' => null]);

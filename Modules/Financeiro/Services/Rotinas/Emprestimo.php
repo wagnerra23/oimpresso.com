@@ -19,6 +19,11 @@ final class Emprestimo extends Rotina
         return 'emprestimos';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [

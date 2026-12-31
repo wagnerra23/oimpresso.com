@@ -632,7 +632,9 @@ class BusinessController extends Controller
 
             // A Blade só desenha as chaves de CHAVES_COMMON_DA_BLADE; o resto do JSON é de outras features e fica.
             // As da Blade seguem substituídas: checkbox desmarcado não vem no POST e tem de sair.
-            $enviado = (array) ($request->input('common_settings') ?: []);
+            // Só elas entram do que foi enviado: a tela React devolve o JSON inteiro em texto, e gravar isso trocava o
+            // tipo ("7" por 7) e voltava à cópia velha uma regra ligada noutra tela com esta aberta (UC-VLOJ-798).
+            $enviado = array_intersect_key((array) ($request->input('common_settings') ?: []), array_flip(self::CHAVES_COMMON_DA_BLADE));
             $outrasFeatures = array_diff_key((array) ($business->common_settings ?? []), array_flip(self::CHAVES_COMMON_DA_BLADE));
             $business_details['common_settings'] = $enviado + $outrasFeatures;
 
@@ -644,8 +646,9 @@ class BusinessController extends Controller
             $business->save();
             app(RegistroDeAcesso::class)->daEmpresa($business, $antes);
 
-            //update session data
-            $request->session()->put('business', $business);
+            // UC-EMP-30: a sessão guarda a linha relida do banco. O fill() deixa os números do formulário como texto, e o
+            // Carbon 3 recusa texto em addDays(). Depois do RegistroDeAcesso, que compara o que foi preenchido.
+            $request->session()->put('business', $business->refresh());
 
             //Update Currency details
             $currency = Currency::find($business->currency_id);

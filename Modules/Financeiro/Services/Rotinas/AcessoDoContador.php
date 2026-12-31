@@ -19,6 +19,11 @@ final class AcessoDoContador extends Rotina
         return 'portal_do_contador';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.advisor.grant', 'business_settings.access'];
+    }
+
     public function permissoes(): array
     {
         return ['financeiro.advisor.grant', 'business_settings.access'];

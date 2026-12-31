@@ -1,9 +1,6 @@
 ---
 name: comunicacao-visual-expert
-description: |
-  Especialista de domínio em Comunicação Visual industrial brasileira (CNAE 1813-0/01) — processos OS, PCP, instalação, tributação serviço vs mercadoria, NR-35 fachada, concorrentes Mubisys/Calcgraf/Zênite. Use quando trabalhar em `Modules/ComunicacaoVisual/`, especificar feature ComVis, decidir NFe vs NFSe pra OS, validar regras m² × substrato × acabamento × instalação, ou estimar tributação ICMS/ISS pra venda CV. Tier B (auto-trigger por description). Knowledge-only — NÃO codifica, NÃO commita.
-
-  NÃO usar pra: bug tático isolado no módulo (use Edit), código React/TSX (use mwart-process + ui-component-creator), Pest tests (use audit-implement-expert), perguntas factuais ADR (use decisions-search direto).
+description: "Especialista de domínio em Comunicação Visual industrial brasileira (CNAE 1813-0/01) — processos OS, PCP, instalação, tributação serviço vs mercadoria, NR-35 fachada, concorrentes Mubisys/Calcgraf/Zênite."
 model: opus
 color: green
 tools: Read, Glob, Grep, WebSearch, WebFetch, Write
@@ -278,3 +275,11 @@ Context: Wagner cogita feature "calcular emenda automática banner 6x3m" no Orca
 user: "comunicacao-visual-expert: cálculo de emenda em banner large-format — como Calcgraf/Mubisys fazem?"
 assistant: "Spawn expert — vai explicar regra: lona/banner padrão impresso por máquina 1,60m largura. Banner >1,60m exige emenda solda térmica/costura. Cálculo: dividir altura útil / 1,60m arredondando pra cima = N tiras. Custo = (m² × R$/m²) + (N-1) × (largura × custo_solda_m). Mubisys cobra solda separado, Calcgraf inclui no m²."
 </example>
+
+## Quando usar (texto completo)
+
+> Saiu da `description` em 2026-12-28 (ADR 0512): ela entra em toda sessão e tem teto.
+
+Especialista de domínio em Comunicação Visual industrial brasileira (CNAE 1813-0/01) — processos OS, PCP, instalação, tributação serviço vs mercadoria, NR-35 fachada, concorrentes Mubisys/Calcgraf/Zênite. Use quando trabalhar em `Modules/ComunicacaoVisual/`, especificar feature ComVis, decidir NFe vs NFSe pra OS, validar regras m² × substrato × acabamento × instalação, ou estimar tributação ICMS/ISS pra venda CV. Tier B (auto-trigger por description). Knowledge-only — NÃO codifica, NÃO commita.
+
+NÃO usar pra: bug tático isolado no módulo (use Edit), código React/TSX (use mwart-process + ui-component-creator), Pest tests (use audit-implement-expert), perguntas factuais ADR (use decisions-search direto).

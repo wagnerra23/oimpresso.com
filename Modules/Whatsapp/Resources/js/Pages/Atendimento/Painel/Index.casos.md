@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do supervisor + critério de aceite verificável (Dado/Quando/Então)
 por_que: reúne números de clientes e liga funções que mandam mensagem; vazar de empresa ou ligar sem querer é o que não pode acontecer.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 ---
+
+> ⚠️ **2026-12-30 (G-6) — só forma.** O título da tela passou a repetir o rótulo da aba do Atendimento e o botão "Voltar às conversas" saiu (a aba faz esse papel). Nenhum comportamento dos UCs mudou; eles não foram reexecutados por causa desta nota.
 
 # Casos de Uso & Aceite — Painel do atendimento
 
@@ -70,3 +72,10 @@ last_run: "2026-12-25"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` e `tests/js/caixa-unificada-atendimento-completo.test.tsx` — `UC-CXU-92 · …`.
 - **Regressão que defende:** função nova.
 - **Status: 🧪** — MySQL e vitest locais 2026-12-24.
+
+## UC-CXU-98 · Mensagem de antes da abertura não é resposta
+- **Persona:** supervisor que acompanha prazo e tempo de resposta.
+- **Aceite:** Dado um atendimento aberto · Quando chega atrasada uma mensagem da equipe de antes da abertura · Então ela não conta como primeira resposta nem para o prazo, e a resposta de verdade é a que vale · Registro antigo nessa situação fica fora do tempo de resposta, que nunca é negativo.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-98 · …`.
+- **Regressão que defende:** fila com primeira resposta de "-5 min" e prazo apagado (2026-12-30).
+- **Status: 🧪**

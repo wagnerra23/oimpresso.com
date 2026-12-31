@@ -135,7 +135,7 @@ it('UC-VDIMP-07 · horas gastas contra as vendidas e o lucro da implantação', 
         $this->actingAs(vdGerente())->post("/crm/implantacoes/{$id}/registros", ['tipo' => 'hora', 'titulo' => 'Carga', 'minutos' => $m])->assertSessionHasNoErrors();
     }
     $this->actingAs(vdGerente())->post("/crm/implantacoes/{$id}/registros", ['tipo' => 'hora', 'titulo' => 'Carga', 'minutos' => 0])->assertSessionHasErrors('geral');
-    expect(app(ImplantacaoService::class)->contaDeHoras(98, $id))->toBe(['vendidas' => 10.0, 'gastas' => 4.0, 'valor_vendido' => 1000.0, 'custo' => 200.0, 'lucro' => 800.0]);
+    expect(app(ImplantacaoService::class)->contaDeHoras(98, $id))->toBe(['vendidas' => 10.0, 'gastas' => 4.0, 'valor_vendido' => 1000.0, 'custo_da_hora' => 50.0, 'custo' => 200.0, 'lucro' => 800.0]);
 });
 
 it('UC-VDIMP-08 · treinamento por função com quem participou', function () {

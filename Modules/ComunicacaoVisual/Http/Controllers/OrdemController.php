@@ -106,8 +106,8 @@ class OrdemController extends Controller
             // Máquinas do cadastro da produção: a pessoa escolhe em vez de digitar "plotter1" e "Plotter 1".
             'maquinas' => self::maquinas($this->biz()),
             'podeMudarPedido' => $super || $user->can('comvis.orcamento.create'),
-            // Com o faturamento da OS desligado, a ficha manda lançar a venda em vez de prometer uma que não vem.
-            'viraVenda' => \Modules\ComunicacaoVisual\Services\OsViraVenda::ligadoNaOs($this->biz(), $id),
+            // Com o faturamento da OS desligado, ou a OS entregue antes de ele ligar, a ficha manda lançar a venda em vez de prometer uma que não vem.
+            'viraVenda' => app(\Modules\ComunicacaoVisual\Services\OsViraVenda::class)->prometeVenda($this->biz(), $id),
             // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
             'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
@@ -176,6 +176,7 @@ class OrdemController extends Controller
 
             if ($dados['etapa'] === 'producao') { // chegou o que faltava enquanto a função estava desligada: ela volta a andar aqui
                 $ordem = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->acompanhar($biz, $os, (int) auth()->id());
+                app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->acertar($biz, $os); // a OS de antes da função entra na fila
             }
             if (($trava = $this->oQueSegura($biz, $ordem, $dados['etapa'])) !== null) {
                 return response()->json(['message' => $trava], 422);
@@ -210,8 +211,13 @@ class OrdemController extends Controller
             return response()->json(['os' => $this->formato($ordem->refresh())]);
         });
         // Depois do commit, uma vez só: o aviso ao cliente (US-COMVIS-031) nunca sai de uma etapa que não gravou.
+        // A etapa já está gravada: falha no aviso vira log, nunca erro para quem avançou a OS (como na instalação concluída).
         if ($avisar !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'aviso_pronto')) {
-            \Modules\ComunicacaoVisual\Events\OsPronta::dispatch($biz, $avisar);
+            try {
+                \Modules\ComunicacaoVisual\Events\OsPronta::dispatch($biz, $avisar);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[comvis.os_pronta] aviso ao cliente não saiu', ['business_id' => $biz, 'os_id' => $avisar, 'erro' => $e::class]);
+            }
         }
 
         return $resposta;
@@ -240,8 +246,9 @@ class OrdemController extends Controller
     }
 
     /**
-     * Por que a OS não pode ir para `$etapa` agora; null = pode. Arte e sinal (US-COMVIS-082), parada pelo cliente
-     * (UC-CVDIA-09), instalação sem comprovante (UC-CVJOR-05), serviço no terceiro (US-COMVIS-027) e entrega em partes (028).
+     * Por que a OS não pode ir para `$etapa` agora; null = pode. Arte e sinal (US-COMVIS-082), material guardado para outra OS (085), parada pelo cliente
+     * (UC-CVDIA-09), impressão em andamento (UC-CVBXA-09), instalação sem comprovante (UC-CVJOR-05), serviço no terceiro (US-COMVIS-027), peça do
+     * cliente (037) e entrega em partes (028). Trava que é de uma função só vale com a função ligada na empresa: desligada, a OS não fica presa.
      */
     private function oQueSegura(int $biz, Os $ordem, string $etapa): ?string
     {
@@ -249,10 +256,22 @@ class OrdemController extends Controller
         if ($etapa === 'producao' && ($segura = app(\Modules\ComunicacaoVisual\Services\LiberacaoDaOs::class)->oQueSegura($biz, $ordem)) !== null) {
             return $segura;
         }
+        if ($etapa === 'producao' && ($segura = app(\Modules\ComunicacaoVisual\Services\ReservaDeMaterialDaOs::class)->segura($biz, $os)) !== null) {
+            return $segura;
+        }
         if ($ordem->parada_desde !== null && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'espera_cliente')) {
             $motivo = \Modules\ComunicacaoVisual\Services\EsperaDoCliente::MOTIVOS[(string) $ordem->parada_motivo] ?? 'esperando o cliente';
 
             return 'A '.NumeroDaOs::com($ordem->numero).' está parada: '.mb_strtolower($motivo).'. Toque em "Voltar a produzir" antes de mudar a etapa.';
+        }
+        if ($etapa === 'concluida' && app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, 'baixa_estoque')) {
+            $aberto = DB::table('comvis_apontamentos as a')->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'a.operador_id')->where('u.business_id', $biz))
+                ->where('a.business_id', $biz)->where('a.os_id', $os)->whereNull('a.finalizado_em')->orderBy('a.id')->first(['a.maquina', 'u.first_name']);
+            if ($aberto !== null) { // o material sai pelo que foi medido: entregar antes tiraria o previsto e depois o medido
+                $quem = implode(', ', array_filter([$aberto->first_name, $aberto->maquina]));
+
+                return 'A '.NumeroDaOs::com($ordem->numero).' tem impressão em andamento'.($quem === '' ? '' : " ({$quem})").'. Quem começou precisa terminar ou cancelar o trabalho antes de entregar.';
+            }
         }
         if ($etapa === 'concluida' && \Modules\ComunicacaoVisual\Entities\Instalacao::query()
             ->where('cv_instalacoes.business_id', $biz)->where('os_id', $os)->whereNotIn('status', ['concluida', 'cancelada'])->exists()) {
@@ -265,14 +284,17 @@ class OrdemController extends Controller
                 return $e->getMessage();
             }
         }
+        // As três travas abaixo são de uma função cada (UC-CVMUD-24..26). Com a função desligada a rota que daria baixa
+        // responde 404, então a pendência que ficou no banco não segura mais nada; o registro fica e volta a valer ao ligar.
+        $ligada = fn (string $funcao): bool => app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->ligado($biz, $funcao);
         if (in_array($etapa, ['entrega', 'instalacao', 'concluida'], true)
-            && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== []) {
+            && ($fora = app(\Modules\ComunicacaoVisual\Services\ServicoDeTerceiro::class)->pendentes($biz, $os)) !== [] && $ligada('terceiros')) {
             return 'Ainda está com o terceiro: '.implode(', ', $fora).'. Registre a volta antes de seguir.';
         }
-        if ($etapa === 'concluida' && ($aqui = app(\Modules\ComunicacaoVisual\Services\PecasDoCliente::class)->naGrafica($biz, $os)) !== []) {
+        if ($etapa === 'concluida' && ($aqui = app(\Modules\ComunicacaoVisual\Services\PecasDoCliente::class)->naGrafica($biz, $os)) !== [] && $ligada('pecas_do_cliente')) {
             return 'O cliente deixou aqui: '.implode(', ', $aqui).'. Registre a devolução antes de entregar.';
         }
-        if ($etapa === 'concluida' && ($falta = app(\Modules\ComunicacaoVisual\Services\EntregasDaOs::class)->faltaParaConcluir($biz, $os)) !== []) {
+        if ($etapa === 'concluida' && ($falta = app(\Modules\ComunicacaoVisual\Services\EntregasDaOs::class)->faltaParaConcluir($biz, $os)) !== [] && $ligada('entregas')) {
             return 'Falta entregar '.implode(', ', $falta).'.';
         }
 

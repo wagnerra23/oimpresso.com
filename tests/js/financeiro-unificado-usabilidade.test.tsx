@@ -1,3 +1,4 @@
+// @covers-us US-FIN-118
 // UC-FUNI-12..16 · Financeiro/Unificado — a gaveta do título só mostra o que é verdade, e dar
 // baixa sempre passa por uma confirmação.
 //
@@ -127,6 +128,22 @@ describe('UC-FUNI-14 · Histórico do título vem do servidor', () => {
     expect(screen.getByText('1 alteração')).toBeTruthy();
   });
 
+  it('UC-FUNI-48 · o desfeito mostra a frase com o motivo, e a conta mudar de situação lê o histórico de novo', async () => {
+    const fetchMock = vi.fn(() => respostaJson({ entries: [{ id: 3, when: '30/12 10:00', who: 'Ana', action: 'alterou', event: null, texto: 'Recebimento desfeito. Motivo: conta errada' }], total: 1 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { rerender } = render(<FinAuditTrail tituloId={5} versao="recebido" />);
+    await screen.findByText('Recebimento desfeito. Motivo: conta errada');
+    expect(screen.queryByText('alterou')).toBeNull();
+    rerender(<FinAuditTrail tituloId={5} versao="aberto" />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it('UC-FUNI-49 · a tecla R não abre o pagamento de conta que espera aprovação', () => {
+    const src = fonteIndex();
+    const i = src.indexOf("if (e.key === 'r' && !inEditable && selectedId !== null)");
+    expect(src.slice(i, i + 700)).toContain('if (!semAprovacaoParaPagar(row)) openBaixa(selectedId);');
+  });
+
   it('sem registro: "Nenhuma alteração registrada" e nenhum evento inventado', async () => {
     vi.stubGlobal('fetch', vi.fn(() => respostaJson({ entries: [], total: 0 })));
     const { container } = render(<FinAuditTrail tituloId={7} />);
@@ -214,5 +231,15 @@ describe('UC-FUNI-28 · O aviso da gaveta fala a verdade sobre o vencimento', ()
       if (fuso === undefined) delete process.env.TZ;
       else process.env.TZ = fuso;
     }
+  });
+});
+
+describe('UC-FUNI-43 · A recusa do plano em lote aparece na gaveta', () => {
+  it('o motivo do servidor vira aviso, e trocar a escolha limpa o aviso', () => {
+    const src = fonteIndex();
+    expect(src.includes('onError: (errs) => onErro?.(errs as Record<string, string>)')).toBe(true);
+    expect(src.includes('(errs) => setBulkPlanoErro(Object.values(errs)[0]')).toBe(true);
+    expect(/bulkPlanoErro && <p role="alert"/.test(src)).toBe(true);
+    expect(src.includes('useEffect(() => setBulkPlanoErro(null), [bulkPlanoOpen, bulkPlanoId])')).toBe(true);
   });
 });

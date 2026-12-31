@@ -111,6 +111,7 @@ module: Ponto
 ## Console / Commands
 
 - [AfdInspecionarCommand.php](../../../Modules/Ponto/Console/Commands/AfdInspecionarCommand.php)
+- [AfdMoverPrivadoCommand.php](../../../Modules/Ponto/Console/Commands/AfdMoverPrivadoCommand.php)
 - [AnuladasImpactoCommand.php](../../../Modules/Ponto/Console/Commands/AnuladasImpactoCommand.php)
 - [ApurarDiasCommand.php](../../../Modules/Ponto/Console/Commands/ApurarDiasCommand.php)
 - [DemoDadosCommand.php](../../../Modules/Ponto/Console/Commands/DemoDadosCommand.php)
@@ -144,6 +145,7 @@ module: Ponto
 - [2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php](../../../Modules/Ponto/Database/Migrations/2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php)
 - [2026_10_26_000001_create_ponto_espelho_ciencias_table.php](../../../Modules/Ponto/Database/Migrations/2026_10_26_000001_create_ponto_espelho_ciencias_table.php)
 - [2026_12_15_000001_create_ponto_configuracoes_table.php](../../../Modules/Ponto/Database/Migrations/2026_12_15_000001_create_ponto_configuracoes_table.php)
+- [2026_12_22_000001_add_imutabilidade_triggers_ponto_banco_horas_movimentos.php](../../../Modules/Ponto/Database/Migrations/2026_12_22_000001_add_imutabilidade_triggers_ponto_banco_horas_movimentos.php)
 - [2026_12_24_000001_add_escala_inicio_to_ponto_colaborador_config.php](../../../Modules/Ponto/Database/Migrations/2026_12_24_000001_add_escala_inicio_to_ponto_colaborador_config.php)
 
 ## Seeders
@@ -187,7 +189,6 @@ module: Ponto
 - [Exclusao.tsx](../../../resources/js/Pages/Ponto/Publico/Exclusao.tsx)
 - [Privacidade.tsx](../../../resources/js/Pages/Ponto/Publico/Privacidade.tsx)
 - [Index.tsx](../../../resources/js/Pages/Ponto/Relatorios/Index.tsx)
-- [Welcome.tsx](../../../resources/js/Pages/Ponto/Welcome.tsx)
 
 ## Componentes / apoio de tela
 
@@ -233,7 +234,6 @@ module: Ponto
 - [Exclusao.charter.md](../../../resources/js/Pages/Ponto/Publico/Exclusao.charter.md)
 - [Privacidade.charter.md](../../../resources/js/Pages/Ponto/Publico/Privacidade.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Ponto/Relatorios/Index.charter.md)
-- [Welcome.charter.md](../../../resources/js/Pages/Ponto/Welcome.charter.md)
 
 ## Casos (contrato UC)
 
@@ -262,7 +262,6 @@ module: Ponto
 - [Exclusao.casos.md](../../../resources/js/Pages/Ponto/Publico/Exclusao.casos.md)
 - [Privacidade.casos.md](../../../resources/js/Pages/Ponto/Publico/Privacidade.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Ponto/Relatorios/Index.casos.md)
-- [Welcome.casos.md](../../../resources/js/Pages/Ponto/Welcome.casos.md)
 
 ## Testes (Pest)
 
@@ -273,7 +272,6 @@ module: Ponto
 ## Demais arquivos (manifestos, docs, assets e misc)
 
 - [.gitignore](../../../Modules/Ponto/.gitignore)
-- [test_write.tmp](../../../Modules/Ponto/Database/Migrations/test_write.tmp)
 - [ColaboradorFactory.php](../../../Modules/Ponto/Database/factories/ColaboradorFactory.php)
 - [EscalaFactory.php](../../../Modules/Ponto/Database/factories/EscalaFactory.php)
 - [EscalaTurnoFactory.php](../../../Modules/Ponto/Database/factories/EscalaTurnoFactory.php)

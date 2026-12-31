@@ -92,10 +92,11 @@ it('UC-CRMLD-20 · ligado, o mesmo telefone duas vezes no lead avisa e não grav
 it('UC-CRMLD-21 · desligado, o lead sem contato ou com telefone repetido é criado como antes, e quem criou lê o aviso', function () {
     $n = DB::table('contacts')->where('type', 'lead')->count();
     $u = vdPessoa('ana', ['crm.access_all_leads']);
-    $cria = fn (array $x) => $this->actingAs($u)->withHeaders(['X-Inertia' => 'true'])->post('/crm/leads', $x)->assertSessionHasNoErrors()->getSession()->get('status');
+    $cria = fn (array $x) => $this->actingAs($u)->withHeaders(['X-Inertia' => 'true'])->post('/crm/leads', $x)->assertSessionHasNoErrors()->getSession()->get('status.msg');
     expect($cria(['first_name' => 'Ana', 'landline' => '4833334444']))->not->toContain('Atenção')
         ->and($cria(['first_name' => 'Bia']))->not->toContain('Atenção')
-        ->and($cria(['first_name' => 'Irmã', 'mobile' => '(48) 3333-4444']))->toContain('Atenção: Este contato já existe: Ana');
+        ->and($cria(['first_name' => 'Irmã', 'mobile' => '(48) 3333-4444']))->toContain('Atenção: Este contato já existe: Ana')
+        ->and(session('status.aviso'))->toBeTrue(); // sai como atenção na lista, não some
     expect(DB::table('contacts')->where('type', 'lead')->count())->toBe($n + 3);
 });
 

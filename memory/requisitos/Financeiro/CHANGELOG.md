@@ -8,6 +8,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Uma dívida, uma cobrança, e cancelar pelo computador (2026-12-30)
+
+- US-FIN-114: o cartão ainda vivo, ou sem resposta, segura a cobrança do restante, do grupo e de outro banco; quem recebeu o pedido é perguntado, e não o banco que vai emitir.
+- `POST /financeiro/cobranca/{id}/cancelar` (UC-COB-26), com `financeiro.cobranca.cancelar` e motivo. No Asaas, cobrança já apagada lá é solta depois de ele confirmar.
+
+### Rotinas pedem a permissão da ação; a linha de conta já lançada espera na Conciliação (2026-12-30)
+
+- US-FIN-112: `Rotina::paraFazer()` diz a permissão da ação, conferida em `RotinasDoFinanceiro::para()` (menu, tela, prévia e envio). Vale em todas as empresas: a rotina aparece para quem tem a permissão da ação dela.
+- US-FIN-113: a linha do extrato que pode ser de uma conta já lançada espera na Conciliação.
+
 ### Recebido antes da venda, e Pix como Pix (2026-12-25)
 
 - Contrato `App\Contracts\Financeiro\RecebidoAntesDaVenda`: o sinal da OS da gráfica entra como título quitado, com baixa e caixa no dia. Quando vira pagamento da venda, a baixa daqui é estornada antes, e o dinheiro conta uma vez só (UC-CVSDO-14 e 15).

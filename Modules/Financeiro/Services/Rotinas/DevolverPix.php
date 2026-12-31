@@ -16,6 +16,11 @@ final class DevolverPix extends Rotina
         return 'devolver_pix';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.titulo.aprovar'];
+    }
+
     public function permissoes(): array
     {
         return ['financeiro.titulo.aprovar'];

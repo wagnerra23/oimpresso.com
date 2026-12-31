@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **515** arquivos · **500** números únicos · máx **0510**
-- **ADRs ATIVOS (lifecycle ativo): 467** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 432 · proposto 41 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 467 · substituido 28 · arquivado 20
+- **519** arquivos · **504** números únicos · máx **0514**
+- **ADRs ATIVOS (lifecycle ativo): 471** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 435 · proposto 42 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 471 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (515)
+## Todas as ADRs (519)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -554,3 +554,7 @@ _(nenhuma)_
 | 0508 | aceito | ativo | decision | Governance é só da plataforma — governance.* sai do papel Admin#{empresa} e do e |
 | 0509 | proposto | ativo | decision | Chamados, Equipe e Manutenção são três assuntos, e a decisão do dono é na Jana ( |
 | 0510 | aceito | ativo | decision | MDF-e e CT-e usam as bibliotecas em dev-master com o commit fixado (emenda à 044 |
+| 0511 | aceito | ativo | decision | Menu por ramo: lugares no lado, telas em abas no alto, busca e barra no celular, |
+| 0512 | aceito | ativo | decision | Abertura de sessão só com o que vale para toda tarefa; o resto abre pela pasta o |
+| 0513 | proposto | ativo | decision | ICMS-ST fora da receita da DRE ligado por padrão em todas as empresas (emenda 04 |
+| 0514 | aceito | ativo | decision | Material da OS como custo no Lucro e prejuízo, ligado por padrão e desligável po |

@@ -48,6 +48,9 @@ final class CartaoParceladoDoTitulo
         if ($this->cobrancas->abertas($biz, (int) $t->id)->isNotEmpty()) {
             throw new \DomainException('Esta conta já tem cobrança que o cliente pode pagar. Para trocar, cancele em Cobrança antes.');
         }
+        if ($this->cobrancas->abertasDoGrupo($biz, (int) $t->id)->isNotEmpty()) {
+            throw new \DomainException('Uma das contas juntadas nesta ainda tem boleto, Pix ou cartão que o cliente pode pagar. Cancele em Cobrança antes.');
+        }
         $aberto = (int) round((float) $t->valor_aberto * 100);
         $acrescimo = $this->atraso->seLigado($biz, $aberto, $t->vencimento->toDateString())['total'];
         $cada = intdiv($aberto + $acrescimo, $parcelas);

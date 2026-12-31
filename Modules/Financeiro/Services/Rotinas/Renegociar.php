@@ -21,6 +21,11 @@ final class Renegociar extends Rotina
         return 'renegociar';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.titulo.agrupar', 'financeiro.contas_receber.baixar'];
+    }
+
     public function campos(int $biz): array
     {
         return [

@@ -48,9 +48,10 @@ it('SellController@index passa sellKpis com 5 contadores canon', function () {
 
 it('SellController@index calcula overdue via DATE_ADD pay_term (ADR 0110)', function () {
     $source = readSellController();
-    // Pattern: DATE_ADD(transaction_date, INTERVAL pay_term_number DAY/MONTH) < CURDATE
-    expect($source)->toContain('DATE_ADD(transaction_date');
-    expect($source)->toContain('CURDATE()');
+    // As contagens saíram deste arquivo (SellsCockpitAggregator); aqui ficou o filtro, com o nome da tabela por causa do
+    // join. O resultado do filtro é provado com venda de verdade em SellsTelaDaVendaContratoTest.
+    expect($source)->toContain('DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE()');
+    expect($source)->toContain('DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE()');
 });
 
 it('SellController@index passa permissions canon (create + view)', function () {
@@ -100,7 +101,7 @@ it('SellController@inertiaList total_paid usa SUBQUERY transaction_payments (NÃ
     expect($source)->not->toContain("'transactions.total_paid'");
 });
 
-it('SellController@inertiaList pill overdue usa pay_term + DATE_ADD < CURDATE', function () {
+it('SellController@inertiaList pill overdue usa pay_term + DATE_ADD < hoje da empresa', function () {
     $source = readSellController();
     expect($source)->toMatch('/payment_status[\\s\\S]*?===\\s*[\'"]overdue[\'"]/');
     expect($source)->toContain('pay_term_number');
@@ -160,7 +161,7 @@ it('SellController@sheetData total_paid via payment_lines reduce com is_return (
 
 it('SellController@sheetData payment_lines eager load inclui is_return (campos minimal)', function () {
     $source = readSellController();
-    expect($source)->toContain('payment_lines:id,transaction_id,amount,method,paid_on,note,is_return');
+    expect($source)->toContain('payment_lines:id,transaction_id,amount,method,transaction_no,paid_on,note,is_return');
 });
 
 it('SellController@sheetData abort 404 quando venda não existe (UX defensiva)', function () {

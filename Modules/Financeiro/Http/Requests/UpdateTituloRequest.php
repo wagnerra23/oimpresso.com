@@ -5,6 +5,7 @@ namespace Modules\Financeiro\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Financeiro\Models\Categoria;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\PlanoConta;
@@ -100,6 +101,26 @@ class UpdateTituloRequest extends FormRequest
     }
 
     /**
+     * Conta paga ou cancelada: vencimento e conta bancária ficam como estão. Mudar o vencimento levava o recebido para outro mês, até
+     * com o mês fechado. Mandar o mesmo valor é aceito: a ficha manda todos os campos ao trocar a categoria.
+     */
+    public function assertPrazoEContaMutaveis(Titulo $titulo): void
+    {
+        if (! in_array($titulo->status, ['quitado', 'cancelado'], true)) {
+            return;
+        }
+        $recusas = array_filter([
+            'vencimento' => $this->date('vencimento')?->toDateString() !== $titulo->vencimento?->toDateString()
+                ? 'Esta conta já foi paga ou cancelada: o vencimento não muda.' : null,
+            'conta_bancaria_id' => $this->has('conta_bancaria_id') && (int) $this->input('conta_bancaria_id') !== (int) $titulo->getAttribute('conta_bancaria_id')
+                ? 'Esta conta já foi paga ou cancelada: a conta bancária não muda.' : null,
+        ]);
+        if ($recusas !== []) {
+            throw ValidationException::withMessages($recusas);
+        }
+    }
+
+    /**
      * Defesa em profundidade: garante que `plano_conta_id` é coerente com `titulo.tipo`.
      * Plano de Contas BR (DCASP) tem natureza fixa por código:
      *   - receber → só plano tipo IN (receita, ativo)
@@ -122,11 +143,7 @@ class UpdateTituloRequest extends FormRequest
             return; // exists rule já tratou — defesa redundante
         }
 
-        $permitidos = $titulo->tipo === 'receber'
-            ? ['receita', 'ativo']
-            : ['despesa', 'custo', 'passivo'];
-
-        if (! in_array($plano->tipo, $permitidos, true)) {
+        if (! $plano->serveParaTitulo((string) $titulo->tipo)) {
             // PR D — G12 audit log violação coerência. Se taxa > 0.1% sinaliza
             // bug UI (frontend filter quebrado) OU tentativa tampering.
             Log::warning('financeiro.plano_coerencia.violada', [

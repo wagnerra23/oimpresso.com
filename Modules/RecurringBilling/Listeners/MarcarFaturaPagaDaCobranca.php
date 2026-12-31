@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\PagamentoSemDestino;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Services\DinheiroDaMensalidadeSemDono;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\RecurringBilling\Events\InvoicePaid;
@@ -30,11 +31,20 @@ use Modules\RecurringBilling\Services\RetencaoDaFatura;
  * - Desligado por padrão (`recurringbilling.marcar_fatura_paga_por_cobranca`). Ligar é decisão
  *   [W] — com o `nfebrasil.auto_emission_on_invoice_paid` ligado, ele passa a emitir NF-e.
  *
- * Tier 0 (ADR 0093): cobrança e fatura são lidas com o `business_id` do evento. Falha vai para o
- * log: o webhook do banco nunca cai por isto.
+ * - Fatura já paga por outro caminho (dinheiro, Pix direto, outro boleto): o segundo dinheiro vira
+ *   pendência no Financeiro. O aviso repetido da mesma cobrança não vira nada (US-FIN-103).
+ *
+ * Tier 0 (ADR 0093): cobrança e fatura são lidas com o `business_id` do evento.
+ *
+ * Falha (US-FIN-103): quem marca a cobrança paga avisa DENTRO da transação dela. A falha sobe, a
+ * marcação volta junto e o aviso ou o arquivo lido de novo completa. Engolida, a cobrança ficava paga e
+ * a mensalidade em aberto, sem ninguém saber. Fora de transação não há o que desfazer: só o log.
  */
 final class MarcarFaturaPagaDaCobranca
 {
+    /** Em `rb_invoices.metadata`: a cobrança que pagou a fatura. Separa o aviso repetido do segundo pagamento. */
+    public const PAGA_PELA = 'paga_pela_cobranca';
+
     public function handle(CobrancaPaga $event): void
     {
         if (! (bool) config('recurringbilling.marcar_fatura_paga_por_cobranca', false)) {
@@ -47,10 +57,13 @@ final class MarcarFaturaPagaDaCobranca
             Log::error('recurringbilling.fatura: falha ao marcar a fatura paga pela cobrança', [
                 'cobranca_id' => $event->cobrancaId, 'business_id' => $event->businessId, 'erro' => $e->getMessage(),
             ]);
+            if (DB::transactionLevel() > 0) {
+                throw $e;
+            }
         }
     }
 
-    /** @return string o que aconteceu: paga | ja_paga | valor_insuficiente | fatura_cancelada | ignorado */
+    /** @return string o que aconteceu: paga | ja_paga | pago_em_dobro | valor_insuficiente | fatura_cancelada | ignorado */
     public function marcar(CobrancaPaga $event): string
     {
         $biz = $event->businessId;
@@ -69,7 +82,7 @@ final class MarcarFaturaPagaDaCobranca
                 return ['ignorado', null];
             }
             if ($fatura->status === 'paid') {
-                return ['ja_paga', null];
+                return [(int) ($fatura->metadata[self::PAGA_PELA] ?? 0) === (int) $cob->id ? 'ja_paga' : 'paga_por_outro', null];
             }
             if (in_array($fatura->status, ['canceled', 'refunded'], true)) {
                 return ['fatura_cancelada', null]; // US-FIN-103: não volta como paga; o dinheiro espera uma pessoa
@@ -84,19 +97,32 @@ final class MarcarFaturaPagaDaCobranca
             $fatura->forceFill([
                 'status' => 'paid',
                 'pago_em' => $event->pagaEm->format('Y-m-d H:i:s'),
+                'metadata' => [self::PAGA_PELA => (int) $cob->id] + (array) $fatura->metadata,
             ])->save();
 
             return ['paga', $fatura];
         });
 
         [$status, $fatura] = $resultado;
+        // Na empresa dona do sistema o dinheiro já ganhou destino: o Financeiro cria a conta PG- quitada.
+        if ($status === 'paga_por_outro') {
+            if ($biz !== (int) config('app.saas_owner_business_id') && app(DinheiroDaMensalidadeSemDono::class)->registrar($cob, $event->pagaEm)) {
+                Log::warning('recurringbilling.fatura: boleto pago de fatura que já estava paga', [
+                    'cobranca_id' => $cob->id, 'business_id' => $biz, 'fatura_id' => $cob->origem_id,
+                ]);
+
+                return 'pago_em_dobro';
+            }
+
+            return 'ja_paga';
+        }
         if ($status === 'valor_insuficiente') {
             Log::warning('recurringbilling.fatura: pagamento menor que a fatura — não marcada paga', [
                 'cobranca_id' => $cob->id, 'business_id' => $biz, 'fatura_id' => $cob->origem_id,
             ]);
             $this->registrarPendencia($biz, $cob, $pagoCentavos, $event->pagaEm, PagamentoSemDestino::MOTIVO_PAGO_A_MENOS);
         }
-        // Na empresa dona do sistema o dinheiro já ganhou destino: o Financeiro cria a conta PG- quitada.
+        // Na empresa dona do sistema, idem.
         if ($status === 'fatura_cancelada' && $biz !== (int) config('app.saas_owner_business_id')) {
             Log::warning('recurringbilling.fatura: boleto pago de fatura cancelada', [
                 'cobranca_id' => $cob->id, 'business_id' => $biz, 'fatura_id' => $cob->origem_id,
@@ -110,6 +136,9 @@ final class MarcarFaturaPagaDaCobranca
                 valor: $pagoCentavos / 100,
                 paidAt: $event->pagaEm->format('Y-m-d'),
             ));
+            if ($biz !== (int) config('app.saas_owner_business_id')) {
+                app(DinheiroDaMensalidadeSemDono::class)->registrarSeContaFechada($cob, $event->pagaEm);
+            }
         }
 
         return $status;

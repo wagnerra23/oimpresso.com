@@ -15,13 +15,13 @@ use Modules\KB\Services\KbRagService;
  * é `admin_only` ou pede `scope_required` que o usuário não tem (KbNodeBodyReaderTest I2).
  * Três caminhos não aplicavam a mesma trava e entregavam o conteúdo:
  *   1. `KbRagService::summarize` lia o corpo e mandava ao modelo;
- *   2. `KbRagService::ask` montava o prompt com o que o índice `kb_corpus` devolvesse
- *      (o índice é alimentado por `KbCorpusBuilder::streamDocuments`, sem usuário);
+ *   2. `KbRagService::ask` montava o prompt com o que o índice devolvesse, sem olhar o usuário
+ *      (hoje a busca é a da Jana e a trava está em `KbRagService::buscarFontes`);
  *   3. `GET /kb/paths/{slug}` devolvia `steps.node.excerpt` (até 400 caracteres do corpo).
  * Os três agora usam `KbNode::scopeAcessivelPara`, a regra da leitura.
  *
  * Não chama LLM: o summarize é provado pelo cache (o mesmo resumo em cache sai para quem
- * pode ler e é negado a quem não pode) e o ask pelo filtro aplicado aos hits do índice.
+ * pode ler e é negado a quem não pode) e o ask pelas fontes que a busca devolve.
  *
  * Par fictício 98×99 (ADR 0358). Nunca biz=1 nem biz=4.
  */
@@ -140,29 +140,57 @@ it('POST /kb/ai/summarize devolve 404 e nao vaza o resumo de documento restrito'
         ->and($resp->getContent())->not->toContain('RESUMO-DO-RESTRITO-KBL0');
 });
 
-it('ask descarta os hits do indice que o usuario nao pode ler', function () {
-    $restrito = kbL0NoRestrito('kbl0-ask-restrito', "# X\n\nSEGREDO-ASK\n", ['admin_only' => 1]);
-    $livre    = kbL0NoRestrito('kbl0-ask-livre', "# Y\n\nCONTEUDO-LIVRE-ASK\n");
-
-    $user = kbActAsUser(bizId: 98, userId: 980205, permissions: ['jana.mcp.memory.manage']);
-
-    $hits = collect([
-        ['kb_node_id' => $restrito['node_id'], 'slug' => $restrito['slug'], 'snippet' => 'SEGREDO-ASK', 'score' => 0.9],
-        ['kb_node_id' => $livre['node_id'],    'slug' => $livre['slug'],    'snippet' => 'CONTEUDO-LIVRE-ASK', 'score' => 0.5],
-    ]);
-
-    $ref = new ReflectionMethod(KbRagService::class, 'somenteAcessiveis');
+/** Fontes que o ask() montaria para este usuário (busca real no FULLTEXT do MySQL, sem LLM). */
+function kbL0Fontes(string $pergunta, int $bizId, ?\App\User $user): array
+{
+    $ref = new ReflectionMethod(KbRagService::class, 'buscarFontes');
     $ref->setAccessible(true);
 
-    $paraUsuario = $ref->invoke(new KbRagService(), $hits, 98, $user);
-    $paraNulo    = $ref->invoke(new KbRagService(), $hits, 98, null);
+    return $ref->invoke(new KbRagService(), $pergunta, $bizId, $user)->pluck('slug')->all();
+}
 
-    expect($paraUsuario->pluck('kb_node_id')->all())->toBe([$livre['node_id']])
-        ->and($paraNulo->pluck('kb_node_id')->all())->toBe([$livre['node_id']]);
+it('ask so usa como fonte o que o usuario pode ler', function () {
+    kbL0NoRestrito('kbl0-ask-restrito', "# X\n\nzarabatanakbl segredo do admin\n", ['admin_only' => 1]);
+    kbL0NoRestrito('kbl0-ask-escopado', "# Z\n\nzarabatanakbl segredo com escopo\n", ['scope_required' => 'kb.l0.segredo']);
+    kbL0NoRestrito('kbl0-ask-livre', "# Y\n\nzarabatanakbl conteudo livre\n");
 
-    // Hit de outra empresa também cai (o índice é por business, mas o filtro não confia nele).
-    $outra = $ref->invoke(new KbRagService(), $hits, 99, $user);
-    expect($outra)->toHaveCount(0);
+    $user = kbActAsUser(bizId: 98, userId: 980205, permissions: ['jana.mcp.memory.manage']);
+    expect(kbL0Fontes('zarabatanakbl', 98, $user))->toBe(['kbl0-ask-livre'])
+        ->and(kbL0Fontes('zarabatanakbl', 98, null))->toBe(['kbl0-ask-livre']);
+
+    // Controle: com a permissão, o documento escopado entra (a busca o acha; quem corta é a trava).
+    $comEscopo = kbActAsUser(bizId: 98, userId: 980210, permissions: ['jana.mcp.memory.manage', 'kb.l0.segredo']);
+    expect(kbL0Fontes('zarabatanakbl', 98, $comEscopo))
+        ->toEqualCanonicalizing(['kbl0-ask-livre', 'kbl0-ask-escopado']);
+});
+
+it('ask nao usa documento de outra empresa, nem documento sem no na empresa', function () {
+    kbL0NoRestrito('kbl0-emp98', "# X\n\nzarabatanakbl da noventa e oito\n");
+    // Documento da própria 98, mas sem nó no KB: a busca acha, a fonte não entra.
+    kbCreateMcpDoc(98, 'adr', ['slug' => 'kbl0-sem-no', 'content_md' => "# W\n\nzarabatanakbl sem no\n"]);
+
+    // O cadastro do usuário não decide a empresa: quem decide é o parâmetro.
+    $user = kbActAsUser(bizId: 98, userId: 980211, permissions: ['jana.mcp.memory.manage']);
+    expect(kbL0Fontes('zarabatanakbl', 98, $user))->toBe(['kbl0-emp98'])
+        ->and(kbL0Fontes('zarabatanakbl', 99, $user))->toBe([]);
+});
+
+it('ask responde com as fontes da busca e redige dado pessoal do trecho antes do provedor', function () {
+    kbL0NoRestrito('kbl0-ask-ponta', "# Y\n\nzarabatanakbl contato fulano@exemplo.test\n");
+    \Modules\Jana\Ai\Agents\KbAnswerAgent::fake(["Resposta: achei [1].\nConfiança: alta"]);
+
+    $user = kbActAsUser(bizId: 98, userId: 980212, permissions: ['jana.mcp.memory.manage']);
+    $r = (new KbRagService())->ask('zarabatanakbl', 98, 980212, [], $user);
+
+    expect($r->answer)->toBe('achei [1].')
+        ->and($r->confidence)->toBe('alta')
+        ->and($r->degraded())->toBeFalse()
+        ->and(array_column($r->sources, 'slug'))->toBe(['kbl0-ask-ponta']);
+
+    \Modules\Jana\Ai\Agents\KbAnswerAgent::assertPrompted(
+        fn ($prompt) => str_contains($prompt->prompt, 'zarabatanakbl')
+            && ! str_contains($prompt->prompt, 'fulano@exemplo.test')
+    );
 });
 
 it('cache do ask separa perfis de acesso diferentes', function () {

@@ -12,7 +12,7 @@
             </div>
         </div>
 
-        <div class="col-sm-4">
+        <div class="col-sm-4 @if(empty($business->default_sales_tax)) hide @endif">
             <div class="form-group">
                 {!! Form::label('default_sales_tax', __('business.default_sales_tax') . ':') !!}
                 <div class="input-group">
@@ -96,6 +96,19 @@
                 <div class="checkbox">
                 <br>
                   <label>
+                    {!! Form::checkbox('pos_settings[bloquear_peca_reservada]', 1,
+                        !empty($pos_settings['bloquear_peca_reservada']),
+                    [ 'class' => 'input-icheck']); !!} {{ __( 'lang_v1.bloquear_peca_reservada' ) }}
+                  </label>
+                  @show_tooltip(__('lang_v1.bloquear_peca_reservada_help'))
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="form-group">
+                <div class="checkbox">
+                <br>
+                  <label>
                     {!! Form::checkbox('pos_settings[bloquear_venda_preco_zero_app]', 1,
                         !empty($pos_settings['bloquear_venda_preco_zero_app']),
                     [ 'class' => 'input-icheck']); !!} {{ __( 'lang_v1.bloquear_venda_preco_zero_app' ) }}
@@ -121,6 +134,17 @@
                     <label>
                     {!! Form::checkbox('pos_settings[is_pay_term_required]', 1, !empty($pos_settings['is_pay_term_required']) , [ 'class' => 'input-icheck', 'id' => 'is_pay_term_required']); !!} {{ __( 'lang_v1.is_pay_term_required' ) }}
                     </label>
+                </div>
+            </div>
+        </div>
+        {{-- UC-MODIF-17. Sempre desenhada: o salvar substitui pos_settings, e a chave ligada sumiria se não viesse. --}}
+        <div class="col-sm-4">
+            <div class="form-group">
+                <div class="checkbox">
+                    <label>
+                    {!! Form::checkbox('pos_settings[insumo_adicional_pelo_cadastro]', 1, !empty($pos_settings['insumo_adicional_pelo_cadastro']) , [ 'class' => 'input-icheck', 'id' => 'insumo_adicional_pelo_cadastro']); !!} Restaurante: rascunho baixa o insumo do adicional pelo cadastro atual
+                    </label>
+                  @show_tooltip('Desligado, o rascunho ou orçamento que vira venda baixa a quantidade do dia em que foi salvo.')
                 </div>
             </div>
         </div>

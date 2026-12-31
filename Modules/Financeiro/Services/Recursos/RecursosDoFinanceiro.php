@@ -44,7 +44,7 @@ final class RecursosDoFinanceiro
         'antecipar' => ['Antecipar recebíveis', 'Baixa as contas antecipadas e lança a taxa como despesa.'],
         // Empresa grande (US-FIN-101)
         'cobradores' => ['Carteira por cobrador', 'Cada cliente com um cobrador, a meta do mês e quanto entrou.'],
-        'alcada' => ['Alçada de pagamento', 'Conta acima do limite nasce pedindo aprovação, e quem pediu não aprova.'],
+        'alcada' => ['Alçada de pagamento', 'Conta a partir do limite nasce pedindo aprovação, e quem pediu não aprova.'],
         'dados_bancarios' => ['Dados bancários do fornecedor', 'Trocar a chave de pagamento pede a conferência de uma segunda pessoa.'],
         'lote_pagamentos' => ['Lote de pagamentos', 'Paga várias contas de uma vez pelo banco, só para chave conferida.'],
         'boletos_em_lote' => ['Boletos em lote', 'Emite o boleto de várias contas em fila, pela conta escolhida, sem repetir.'],
@@ -73,7 +73,7 @@ final class RecursosDoFinanceiro
         'dividir_recebimento' => ['Dividir o recebimento com parceiro', 'Uma parte de cada cobrança pelo Asaas vai direto para a conta do parceiro.'],
         'exportar_arquivo' => ['Relatório grande em arquivo', 'Monta a planilha das contas em segundo plano e avisa quando estiver pronta.'],
         'chave_de_integracao' => ['Cobrança por outro sistema', 'Uma chave própria para outro sistema criar e consultar cobrança. Dá para revogar.'],
-        'por_loja' => ['Contas só da própria loja', 'Quem não tem acesso a todas as lojas vê só as contas das lojas dele.'],
+        'por_loja' => ['Contas só da própria loja', 'Quem não tem acesso a todas as lojas vê só as contas das lojas dele. Empresa de uma loja só não limita ninguém. Loja desativada que já teve movimento conta, e fica para quem a tem marcada.'],
         'portal_do_contador' => ['Portal do contador', 'Cria a senha do contador, que vê o resultado e baixa os lançamentos, sem gravar nada.'],
         'aviso_do_dia' => ['Aviso da manhã', 'O que vence hoje e o que atrasou, no sino da pessoa escolhida.'],
         'trilha' => ['Trilha do financeiro', 'Registro encadeado do que foi feito: apagar ou mudar uma linha aparece.'],

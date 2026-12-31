@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Services\Acesso\ContasDaPessoa;
+use App\Services\Pessoas\LojasDaPessoa;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +26,8 @@ use Illuminate\Support\Facades\DB;
  * Venda sem título no Financeiro conta como uma parcela do total, liberada se a venda está paga.
  * O devolvido pelo cliente sai da base, da última parcela para a primeira (US-FIN-096).
  *
+ * Quem só vê parte das contas (US-FIN-102) recebe só as vendas e as parcelas dela.
+ *
  * Só calcula: não grava, não mexe na regra da US-COMM-015 nem no relatório de comissão de hoje.
  */
 final class ComissaoPorCliente
@@ -35,6 +39,7 @@ final class ComissaoPorCliente
             ->where('business_id', $biz)->where('type', 'sell')->where('status', 'final')
             ->where('comissao_cliente_percentual', '>', 0)->whereNotNull('commission_agent')
             ->whereBetween(DB::raw('date(transaction_date)'), [$inicio, $fim])
+            ->whereRaw(LojasDaPessoa::sql())
             ->when($representanteId, fn ($q) => $q->where('commission_agent', $representanteId))
             ->orderBy('id')
             ->get(['id', 'invoice_no', 'commission_agent', 'comissao_cliente_percentual', 'final_total', 'payment_status', 'transaction_date']);
@@ -46,6 +51,8 @@ final class ComissaoPorCliente
             ->get(['id', 'origem_id', 'parcela_numero', 'valor_total', 'vencimento', 'status'])
             ->groupBy('origem_id');
 
+        // A conta é feita com todas as parcelas da venda; quem só vê parte das contas recebe as linhas das que ela vê.
+        $visiveis = ContasDaPessoa::limitada($biz) ? ContasDaPessoa::limitar(DB::table('fin_titulos')->where('business_id', $biz)->where('origem', 'venda')->whereIn('origem_id', $vendas->pluck('id')), $biz)->pluck('id')->flip()->all() : null;
         $recebido = app(PagamentoDaVendaPeloFinanceiro::class)->recebidoPorTitulo($biz, $vendas->pluck('id')->map(fn ($id) => (int) $id)->all());
         $devolvido = DB::table('transactions')->where('business_id', $biz)->where('type', 'sell_return')->whereIn('return_parent_id', $vendas->pluck('id'))
             ->groupBy('return_parent_id')->selectRaw('return_parent_id, SUM(final_total) as soma')->pluck('soma', 'return_parent_id');
@@ -72,6 +79,9 @@ final class ComissaoPorCliente
                 $sobra -= $corte;
             }
             foreach ($partes as ['p' => $p, 'base' => $base, 'pago' => $pago]) {
+                if ($visiveis !== null && $p->id && ! isset($visiveis[$p->id])) {
+                    continue;
+                }
                 $pago = min($pago, $base);
                 $falta = (string) $p->vencimento < $hoje->toDateString() ? 'vencida' : 'aberta';
                 $total = round($base * (float) $v->comissao_cliente_percentual / 100) / 100;

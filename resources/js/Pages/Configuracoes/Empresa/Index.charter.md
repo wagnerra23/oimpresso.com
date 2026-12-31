@@ -41,6 +41,8 @@ aba a aba atrás da mesma flag, sem perder nada do que o salvar da Blade grava.
   tela, e a aba segue o padrão das abas vizinhas.
 - Aba **App das lojas** (grupo Integrações, na Blade desde o #9442): liga e desliga os ajustes `pos_settings.app_*` que o
   app lê, com chave, rótulo e padrão vindos de `AjustesDaEmpresa::CHAVES` (UC-EMP-17). Fora do protótipo, como o Financeiro.
+- Aba **Venda**: "Vender peça reservada", logo depois de "Vender sem estoque" (UC-EMP-29). Ligado é o padrão e a ausência da chave: a venda
+  avisa e passa. Desligado grava `pos_settings.bloquear_peca_reservada` e o servidor recusa. Também está na Blade.
 
 ## Non-Goals
 

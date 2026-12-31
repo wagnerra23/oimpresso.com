@@ -5,7 +5,7 @@ title: "BRIEFING — Modules/Compras"
 type: briefing
 module: Compras
 status: em-construcao
-updated_at: "2026-12-21"
+updated_at: "2026-12-29"
 version: 0.4
 owner: W
 ---
@@ -26,6 +26,8 @@ owner: W
 | Capacidade | Status | Onde |
 |---|---|---|
 | Cockpit `/compras`: lista + 4 KPIs + filtros query-string | ✅ live no código | `ComprasController::index` + `ComprasService` (Inertia::defer 4 props) · `Index.tsx` |
+| Busca do cockpit por referência, fornecedor, chave ou número da NF-e; o rodapé soma as compras que a busca lista | ✅ até 2026-12-29 o rodapé zerava na busca por fornecedor | `ComprasService::aplicarFiltros` (UC-CMP-17) |
+| Filtros da lista: filial, fornecedor, etapa, pagamento (com vencido), De e Até, com chips; valem na lista inteira e no rodapé | ✅ até 2026-12-29 eram abas que filtravam só a página aberta | `ComprasService::aplicarFiltros` + `FiltrosDaLista.tsx` (UC-CMP-18) |
 | Drawer detalhe 5 tabs (Resumo/Itens/Documentos/Pagamentos/Histórico) + timeline | ✅ | `Drawer.tsx` (608 LOC) |
 | Multi-tenant Tier 0 REAL (Pest cross-tenant biz=1/99 + guard SQL + auth-based `business_id`) | ✅ | `MultiTenantTest.php` + `MultiTenantSqlGuardTest.php` (hotfix R1 `contacts.business_id`) |
 | Throttle 60/1 + FormRequest `ListarComprasRequest` + OTel spans | ✅ (throttle sem Pest do 429) | `Routes/web.php` + `Http/Requests/` + `ComprasService` |
@@ -33,20 +35,21 @@ owner: W
 | Telas React do núcleo: compras (lista, nova, editar, detalhe), pedidos, requisições, devoluções | ✅ Blade `purchase.show` apagada (#10037) | `resources/js/Pages/Purchase*/` |
 | Estoque na entrada (movimenta `variation_location_details` por variação/local) | ✅ **preservado do Blade** + guard `assertPurchaseVariationsOwnership` | `PurchaseController::store` → `ProductUtil` (fluxo `/purchases`) |
 | Grade tam×cor matricial (vestuário) | ✅ **construída ponta-a-ponta** (upgrade sobre Blade linha-a-linha) | `GET /purchases/grade-matrix` → `GradeMatrixInput`/`GradeProductCombobox` em `Purchase/Create.tsx` (US-COM-005) |
+| Lista de `/purchases`: data inicial e final valem cada uma sozinha; com mais de 200 compras, diz quantas existem (sem páginas, à espera de [W]) | ✅ 2026-12-29 | `PurchaseController::indexInertia` (UC-PURIDX-10 e 11) |
 | Contas a pagar automático ao comprar | ✅ herdado (Observer Financeiro cria `fin_titulos` type=pagar) | `TransactionObserver` via `/purchases/store` |
 | FSM 6 estágios PERSISTIDA | ❌ só `const STAGES` visual no `Drawer.tsx` (não é máquina de estado) | — |
 | Importar XML DF-e como compra | 🟡 **substrato pronto no NfeBrasil** (pull SEFAZ NSU + manifestação testados); falta só a **ponte→compra** | `Modules/NfeBrasil/Services/Manifestacao/*` ✅ · bridge `ImportarDfeComoCompraService` ❌ (US-COM-003) |
 | Matching automático XML→produto (EAN/xProd) | ❌ | depende da ponte |
 | Recebimento parcial pelo pedido de compra | ✅ a tela de compra traz o pedido com o que falta; o pedido fica parcial até completar | `PedidosAbertosDoFornecedor` + `ReceberDoPedido` (US-COM-013) |
-| MRP: necessidade por insumo e local, com data para pedir | ✅ acima da lista de requisições | `NecessidadeDeCompra` (US-COM-030) |
+| MRP: necessidade por insumo e local, com data para pedir | ✅ acima da lista de requisições; o bloqueado não conta no saldo | `NecessidadeDeCompra` (US-COM-030) |
 | Cotação entre fornecedores, fechada em pedido | 🟡 serviço pronto e testado, **sem tela** | `CotacaoDeCompra` (US-COM-031) |
 | Alçada de valor no pedido (comprador, gerente, diretoria) | ✅ desligada por padrão | `AlcadaDoPedido` (US-COM-032) |
 | Inspeção no recebimento; reprovado vira devolução | 🟡 serviço pronto e testado, **sem tela**, desligada | `InspecaoDoRecebimento` (US-COM-034) |
 | Custo do recebimento e preço proposto no detalhe da compra | 🟡 aprovar/recusar pronto; falta a fila na Fabricação | `AplicarCustoDoRecebimento` + `PropostasDePreco` (US-COM-026/028) |
 | Custo médio móvel por variação, com estorno ao cancelar ou excluir a compra | 🟡 atrás de flag, depende da semente aprovada pelo [W] | `CustoMedioMovel` + `CompraRecebidaCustoMedioObserver` + `compras:custo-medio-semear` (US-PROD-024) |
 | Reconciliação do custo médio por empresa e variação | 🟡 mostra o delta sem gravar; só grava com `--aplicar --business=N`; não é agendada | `ReconciliacaoCustoMedio` + `compras:custo-medio-reconciliar` (US-PROD-024) |
-| Curva ABC e sugestão de reposição pelo giro | 🟡 só leitura, atrás de flag | `CurvaAbcReposicao` (US-ESTOQUE-003) |
-| Estoque mínimo vira requisição | ✅ desligado por padrão | `RequisicaoEstoqueMinimoService` (US-COM-027) |
+| Curva ABC e sugestão de reposição pelo giro | 🟡 só leitura, atrás de flag; o bloqueado não conta no saldo | `CurvaAbcReposicao` (US-ESTOQUE-003) |
+| Estoque mínimo vira requisição | ✅ desligado por padrão; o bloqueado não conta no saldo, o prometido soma e o a caminho desconta | `RequisicaoEstoqueMinimoService` (US-COM-027) |
 | Teste de cálculo custo/total/estoque (Tier 0) | ✅ E2E na lane de PR, no tenant 98 | `PurchaseCalculoValorEstoqueE2ETest` (US-COM-011) |
 | Isolamento entre empresas no caminho de compra e pedido | ✅ auditoria 2026-11-05, lote 0 | #10425, #10451, #10464, #10476, #10481 |
 | Despesas adicionais e imposto sem alíquota na edição e no detalhe da compra | ✅ editar devolve e soma as 4 despesas (antes salvar as zerava); o detalhe mostra "Impostos da nota" e as despesas | `PurchaseController` + `Purchase/Edit.tsx` + `Purchase/Show.tsx` (UC-PUREDT-09, UC-PURSHW-15) |

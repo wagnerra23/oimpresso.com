@@ -14,6 +14,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import { Icon } from '@/Components/Icon';
 import { Deferred, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { Edit, Trash2, Printer, ArrowLeft, FileText, Download, PackageCheck, Undo2 } from 'lucide-react';
@@ -41,13 +42,14 @@ interface PurchaseLine {
   variation_name: string | null;
   quantity: number;
   unit_name: string;
-  pp_without_discount: number;
-  discount_percent: number;
-  purchase_price: number;
-  item_tax: number;
+  /** Custos nulos = quem abriu não vê preço de compra (UC-EST-91). */
+  pp_without_discount: number | null;
+  discount_percent: number | null;
+  purchase_price: number | null;
+  item_tax: number | null;
   tax_name: string | null;
-  purchase_price_inc_tax: number;
-  subtotal: number;
+  purchase_price_inc_tax: number | null;
+  subtotal: number | null;
   lot_number: string | null;
   mfg_date: string | null;
   exp_date: string | null;
@@ -61,14 +63,14 @@ interface ItemSoTexto {
   quantidade: number;
   unidade: string | null;
   valor_unitario: number | null;
-  subtotal: number;
+  subtotal: number | null;
 }
 
 interface PaymentLine {
   id: number;
   paid_on: string;
   payment_ref_no: string | null;
-  amount: number;
+  amount: number | null;
   method_label: string;
   note: string | null;
 }
@@ -105,19 +107,19 @@ interface PurchaseDetail {
   // Items + totais
   purchase_lines: PurchaseLine[];
   itens_texto?: ItemSoTexto[];
-  itens_texto_total?: number;
+  itens_texto_total?: number | null;
   payment_lines: PaymentLine[];
-  net_total: number;
+  net_total: number | null;
   discount_type: 'fixed' | 'percentage';
-  discount_amount: number;
-  discount_value: number;
+  discount_amount: number | null;
+  discount_value: number | null;
   tax_breakdown: { name: string; amount: number }[];
-  shipping_charges: number;
+  shipping_charges: number | null;
   /** Só as despesas adicionais com valor, já com o nome de exibição (UC-PURSHW-15). */
   additional_expenses?: { name: string; amount: number }[];
-  final_total: number;
-  amount_paid: number;
-  payment_due: number;
+  final_total: number | null;
+  amount_paid: number | null;
+  payment_due: number | null;
 }
 
 interface Permissions {
@@ -129,6 +131,10 @@ interface Permissions {
   conferir?: boolean;
   /** Onda 5 (Devolução V3.2): purchase.update, compra recebida e algum item com saldo para devolver. */
   devolver?: boolean;
+  /** A impressão traz os preços: some para quem não os vê. */
+  print?: boolean;
+  /** Quem não vê o preço não abre o Editar, mas marca a mercadoria como recebida por aqui (UC-EST-91). */
+  receber?: boolean;
 }
 
 interface Props {
@@ -141,8 +147,8 @@ interface Props {
 
 // ---------- Helpers ----------
 
-const brl = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0);
+const brl = (v: number | null) =>
+  v === null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0);
 
 const formatDateTime = (v: string) => {
   if (!v) return '—';
@@ -189,6 +195,37 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
     router.delete(`/purchases/${purchase.id}`);
   };
 
+  const [confirmandoChegada, setConfirmandoChegada] = useState(false);
+  const [recebendo, setRecebendo] = useState(false);
+  const receber = async () => {
+    setConfirmandoChegada(false);
+    setRecebendo(true);
+    try {
+      const resposta = await fetch('/purchases/update-status', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+        },
+        body: JSON.stringify({ purchase_id: purchase.id, status: 'received' }),
+      });
+      const r = (await resposta.json().catch(() => ({}))) as { success?: number | boolean; msg?: string; message?: string };
+      if (resposta.ok && r.success) {
+        toast.success('Mercadoria recebida: o estoque já conta com ela.');
+        router.reload();
+      } else {
+        toast.error(r.msg ?? r.message ?? 'A compra não foi marcada como recebida. Tente de novo.');
+      }
+    } catch {
+      toast.error('Sem conexão: a compra não foi marcada como recebida. Tente de novo.');
+    } finally {
+      setRecebendo(false);
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -210,9 +247,16 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
             <Button variant="outline" size="sm" onClick={() => router.visit('/purchases')}>
               <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
             </Button>
-            <Button variant="outline" size="sm" onClick={() => window.open(`/purchases/print/${purchase.id}`, '_blank')}>
-              <Printer className="h-4 w-4 mr-1" /> Imprimir
-            </Button>
+            {permissions.print !== false && (
+              <Button variant="outline" size="sm" onClick={() => window.open(`/purchases/print/${purchase.id}`, '_blank')}>
+                <Printer className="h-4 w-4 mr-1" /> Imprimir
+              </Button>
+            )}
+            {permissions.receber && (
+              <Button size="sm" onClick={() => setConfirmandoChegada(true)} disabled={recebendo}>
+                <PackageCheck className="h-4 w-4 mr-1" /> Marcar como recebida
+              </Button>
+            )}
             {permissions.conferir && (
               <Button variant="outline" size="sm" onClick={() => router.visit(`/compras/${purchase.id}/conferencia`)}>
                 <PackageCheck className="h-4 w-4 mr-1" /> Conferir mercadoria
@@ -250,10 +294,25 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmarExclusao}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               Excluir
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmandoChegada} onOpenChange={setConfirmandoChegada}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>A mercadoria chegou?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Os itens da compra {purchase.ref_no || '#' + purchase.id} entram no estoque de {purchase.location_name}, na quantidade desta tela.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void receber()}>Marcar como recebida</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -341,7 +400,7 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
                   <td className="px-2 text-muted-foreground tabular-nums text-[12px]">{line.sku}</td>
                   <td className="px-2 text-right tabular-nums">{line.quantity} <span className="text-muted-foreground text-[11px]">{line.unit_name}</span></td>
                   <td className="px-2 text-right tabular-nums">{brl(line.pp_without_discount)}</td>
-                  <td className="px-2 text-right tabular-nums text-muted-foreground">{line.discount_percent.toFixed(2)}%</td>
+                  <td className="px-2 text-right tabular-nums text-muted-foreground">{line.discount_percent === null ? '—' : `${line.discount_percent.toFixed(2)}%`}</td>
                   <td className="px-2 text-right tabular-nums text-muted-foreground">
                     {brl(line.item_tax)}
                     {line.tax_name && <div className="text-[10px] text-muted-foreground">({line.tax_name})</div>}
@@ -420,13 +479,16 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
           <CardHeader className="pb-2 pt-3 px-4">
             <h3 className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">Totais</h3>
           </CardHeader>
+          {purchase.final_total === null ? (
+            <CardContent className="px-4 pb-4 text-[13px] text-muted-foreground">Os valores desta compra não aparecem no seu acesso.</CardContent>
+          ) : (
           <CardContent className="px-4 pb-4 text-[13px] space-y-1.5">
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{brl(purchase.net_total)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Desconto {purchase.discount_type === 'percentage' && `(${purchase.discount_amount}%)`}</span><span className="tabular-nums text-destructive">- {brl(purchase.discount_value)}</span></div>
             {purchase.tax_breakdown.map((t) => (
               <div key={t.name} className="flex justify-between"><span className="text-muted-foreground">{t.name}</span><span className="tabular-nums">+ {brl(t.amount)}</span></div>
             ))}
-            {purchase.shipping_charges > 0 && (
+            {(purchase.shipping_charges ?? 0) > 0 && (
               <div className="flex justify-between"><span className="text-muted-foreground">Frete</span><span className="tabular-nums">+ {brl(purchase.shipping_charges)}</span></div>
             )}
             {(purchase.additional_expenses ?? []).map((d, i) => (
@@ -440,10 +502,11 @@ function PurchaseShow({ purchase, permissions, precos_propostos, markup_na_compr
               <span>Pago</span><span className="tabular-nums">{brl(purchase.amount_paid)}</span>
             </div>
             <div className="flex justify-between">
-              <span className={purchase.payment_due > 0 ? 'font-medium text-destructive' : 'text-muted-foreground'}>A pagar</span>
-              <span className={`tabular-nums ${purchase.payment_due > 0 ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{brl(purchase.payment_due)}</span>
+              <span className={(purchase.payment_due ?? 0) > 0 ? 'font-medium text-destructive' : 'text-muted-foreground'}>A pagar</span>
+              <span className={`tabular-nums ${(purchase.payment_due ?? 0) > 0 ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{brl(purchase.payment_due)}</span>
             </div>
           </CardContent>
+          )}
         </Card>
       </div>
 

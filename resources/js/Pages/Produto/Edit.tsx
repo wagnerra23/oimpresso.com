@@ -29,8 +29,8 @@ import type { EnderecoNoEstoque, SaldoPorLocal } from './_components/formulario/
 import { camposDaPolitica, politicaInicial } from './_components/formulario/politicaPreco';
 import { semArquivos, useAvisoAoSair } from './_components/formulario/rascunho';
 import { descricaoParaEnvio, textoDaDescricao } from './_components/formulario/descricao';
-import { aliquotaDoImposto, camposDoPrecoEditado } from './_components/formulario/precos';
-import type { PrecoSimples } from './_components/formulario/precos';
+import { aliquotaDoImposto, camposDoPrecoEditado, precoRecebido } from './_components/formulario/precos';
+import type { PrecoRecebido, PrecoSimples } from './_components/formulario/precos';
 import { camposDaGradeEditada, gradeEditadaInicial } from './_components/formulario/gradeEditar';
 import type { GradeGravada } from './_components/formulario/gradeEditar';
 import type { Folheto } from './_components/formulario/envioMidia';
@@ -50,6 +50,8 @@ interface ProdutoEditModel {
   id: number;
   name: string;
   sku: string;
+  /** UC-PEDIT-45: o EAN do simples e do composto; o do variável vem em cada linha da grade. */
+  ean?: string | null;
   type: 'single' | 'variable' | 'combo';
   brandId: number | null;
   unitId: number | null;
@@ -66,6 +68,9 @@ interface ProdutoEditModel {
   /** UC-PEDIT-37: o tipo do item (null = não informado) e como o tipo veio do Delphi (só leitura). */
   tipoItem?: string | null;
   tipoOrigem?: TipoDeOrigem | null;
+  /** UC-PEDIT-44: como o kit sai na nota (null = como a empresa) e o que a empresa escolheu (null = não é composto). */
+  kitNaNota?: string | null;
+  kitNaNotaDaEmpresa?: 'kit' | 'pecas' | null;
   ncm?: string | null;
   cest?: string | null;
   pesoLiquido?: number | string | null;
@@ -103,7 +108,7 @@ interface ProdutoEditModel {
   /** `months` · `days` · null (não aplicável). */
   expiryPeriodType: string | null;
   /** UC-PEDIT-16: preço gravado do produto simples (sem imposto). Variável e composto: null. */
-  precoSimples?: { variacaoId: number; compra: number; margem: number; venda: number } | null;
+  precoSimples?: (PrecoRecebido & { variacaoId: number }) | null;
   /** UC-PEDIT-32: as variações gravadas do produto variável. Simples e composto: null. */
   gradeVariavel?: GradeGravada | null;
 }
@@ -187,17 +192,19 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   // fora do formato não pode impedir a edição de outro campo.
   const ncmGravado = ncmDoCadastro(p.ncm);
   const tipoItemGravado = p.tipoItem ?? '';
+  const kitNaNotaGravado = p.kitNaNota ?? '';
   // UC-PEDIT-12: o CEST segue a mesma regra do NCM.
   const cestGravado = cestDoCadastro(p.cest);
+  const eanGravado = p.ean ?? '';
   // UC-PEDIT-33: a descrição gravada pela tela antiga vem com HTML (editor rico). A caixa mostra o
   // texto; sem mexer, o envio devolve a gravada igual.
   const descricaoInicial = textoDaDescricao(p.productDescription);
   // UC-PEDIT-16: o preço do produto simples. Só vai no envio se a pessoa mexeu: devolver o gravado
   // arredondado a 2 casas reescreveria custo/venda de 4 casas sem ninguém pedir (REGRA MESTRE de valor).
-  const precoGravado = p.precoSimples ?? null;
+  const precoGravado = p.precoSimples ? { variacaoId: p.precoSimples.variacaoId, ...precoRecebido(p.precoSimples) } : null;
   const impostoGravado = p.tax ?? '';
   const [preco, setPreco] = useState<PrecoSimples | null>(() =>
-    precoGravado ? { compra: precoGravado.compra, margem: precoGravado.margem, venda: precoGravado.venda } : null,
+    p.precoSimples ? precoRecebido(p.precoSimples) : null,
   );
   // UC-PEDIT-32: a grade do variável. Só as linhas mexidas vão no envio (a mesma regra do preço acima).
   const gradeGravada = p.gradeVariavel ?? null;
@@ -226,6 +233,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   const { data, setData, put, transform, processing, errors } = useForm({
     name: p.name,
     sku: p.sku,
+    ean: eanGravado,
     brand_id: p.brandId ?? '',
     unit_id: p.unitId ?? '',
     category_id: p.categoryId ?? '',
@@ -239,6 +247,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     tax_type: p.taxType,
     origem_mercadoria: p.origemMercadoria ?? 0,
     tipo_item: tipoItemGravado,
+    ...(p.kitNaNotaDaEmpresa ? { kit_na_nota: kitNaNotaGravado } : {}),
     ncm: ncmGravado,
     cest: cestGravado,
     barcode_type: p.barcodeType,
@@ -273,7 +282,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     // O botão do rodapé diz a tela seguinte (submit_type, o mesmo do Blade); sem ele, volta à lista.
     const envio = tipoDeEnvio(e);
     const preparar = (porCima: boolean) => transform((d) => {
-      const { ncm, cest, tipo_item, ...todos } = d;
+      const { ncm, cest, tipo_item, kit_na_nota, ean, ...todos } = d;
       const resto = Object.fromEntries(Object.entries(todos).filter(([campo]) => !(SO_SE_MUDAR as readonly string[]).includes(campo)));
       const mudados = soOQueMudou(d, opcionaisGravados, SO_SE_MUDAR);
       return {
@@ -286,8 +295,12 @@ function EditarCompleto(props: ProdutoEditPageProps) {
         ...(envio ? { submit_type: envio } : {}),
         ...(ncm !== ncmGravado ? { ncm } : {}),
         ...(cest !== cestGravado ? { cest } : {}),
+        // UC-PEDIT-45: só vai quando a pessoa mexeu no EAN.
+        ...(ean !== eanGravado ? { ean } : {}),
         // UC-PEDIT-37: só vai quando a pessoa mudou o tipo do item.
         ...(tipo_item !== tipoItemGravado ? { tipo_item } : {}),
+        // UC-PEDIT-44: idem.
+        ...(kit_na_nota !== undefined && kit_na_nota !== kitNaNotaGravado ? { kit_na_nota } : {}),
         ...camposDoPrecoEditado(precoGravado, preco, aliquotaDoImposto(d.tax, props.taxAttributes), String(d.tax) !== String(impostoGravado)),
         ...camposDaGradeEditada(gradeGravada, gradeLinhas, aliquotaDoImposto(d.tax, props.taxAttributes), String(d.tax) !== String(impostoGravado)),
         ...camposDoMetodoCusto(props.metodoCusto, metodoCusto),
@@ -360,6 +373,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
             mostrarValidade={props.enableExpiry && props.expiryType !== 'add_expiry' && data.enable_stock === 1}
             temSaldo={Object.values(props.saldoPorLocal ?? {}).some((s) => Math.abs(Number(s)) > 0.00001)}
             composto={p.type === 'combo'}
+            kitNaNotaDaEmpresa={p.kitNaNotaDaEmpresa ?? null}
             preco={preco ? { valor: preco, mudar: setPreco, aliquota: aliquotaDoImposto(data.tax, props.taxAttributes), margemMinima: props.margemMinima ?? null } : undefined}
             gradeGravada={
               gradeGravada && gradeLinhas

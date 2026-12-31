@@ -60,6 +60,8 @@ interface Props {
   pagamentosSemDestino?: PagamentosSemDestinoProps;
   /** Quem pode trocar arquivos com o banco: a faixa do dia e o atalho direto da tela guiada. */
   podeTrocarArquivos?: boolean;
+  /** UC-COB-26 e 34: mostra o botão de cancelar no banco. */
+  podeCancelarNoBanco?: boolean;
   arquivosInter?: ArquivosInter[];
 }
 
@@ -94,7 +96,7 @@ function mesAnoDe(iso: string): string {
   return nome ? `${nome.charAt(0).toUpperCase()}${nome.slice(1)} ${ano}` : iso;
 }
 
-function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today, pagamentosSemDestino, podeTrocarArquivos = false, arquivosInter }: Props) {
+function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], filtros, isSaasBusiness, today, pagamentosSemDestino, podeTrocarArquivos = false, podeCancelarNoBanco = false, arquivosInter }: Props) {
   // Hotfix Inertia::defer first paint: kpis/funil podem ser undefined até resolver.
   kpis = kpis ?? KPI_FALLBACK;
   funil = funil ?? FUNIL_FALLBACK;
@@ -548,7 +550,7 @@ function CobrancaPage({ cobrancas, kpis, funil, accounts = [], gateways = [], fi
         </Deferred>
       </div>
 
-      {drawer && <DrawerCobranca cob={drawer} accounts={accounts} today={today} onClose={() => setDrawer(null)} />}
+      {drawer && <DrawerCobranca cob={drawer} accounts={accounts} today={today} podeCancelarNoBanco={podeCancelarNoBanco} onClose={() => setDrawer(null)} />}
       {novaOpen && <SheetNovaCobranca accounts={accounts} onClose={() => setNovaOpen(false)} />}
       {remessaOpen && <SheetRemessaRetorno gateways={gateways as unknown as CredencialGateway[]} onClose={() => setRemessaOpen(false)} />}
       {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}

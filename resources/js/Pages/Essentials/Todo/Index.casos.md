@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — isolamento por business, filtro por status e troca rápida de status não mudam quando o visual do protótipo for aplicado.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-28"
 ---
 
 # Casos de Uso & Aceite — Essentials/Todo/Index
@@ -69,6 +69,14 @@ last_run: "2026-12-14"
 - **Teste:** `tests/Feature/Essentials/TodoIndexContratoTest.php` — `UC-ETODO-05`.
 - **Regressão que defende:** escrita cross-tenant por id cru (ADR 0093).
 - **Status:** ⬜ sem veredito — teste nasce neste PR.
+
+
+## UC-ETODO-06 · [T0] Criar, editar e excluir tarefa exigem a permissão
+- **Persona:** colaborador sem permissão de tarefas — não cria, não abre a edição e não exclui, mesmo com a empresa no pacote.
+- **Aceite:** Dado um usuário do tenant 98 sem `essentials.add_todos`/`edit_todos`/`delete_todos` e uma tarefa criada por ele · Quando abre `/essentials/todo/create`, `/essentials/todo/{id}/edit` ou envia `DELETE /essentials/todo/{id}` · Então 403 e a tarefa continua. Com as três permissões · Então 200, 200 e a tarefa é removida. E o administrador da empresa (`Admin#98`), sem permissão explícita · Então abre a criação e grava a tarefa.
+- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-ETODO-06 · …` (3 casos).
+- **Regressão que defende:** auditoria Essentials 2026-12-22 (A1). O guard era `! (superadmin || pacote) && ! can(X)`: com o pacote ativo o `abort` nunca rodava. Agora é pacote **e** permissão (`authorizePacoteEPermissao`).
+- **Status:** 🧪 — os 2 primeiros casos passaram no run [52348978681](https://github.com/wagnerra23/oimpresso.com/actions/runs/52348978681), commit `d518577456`; o do administrador entrou depois e passou no CT 100 (2026-12-28).
 
 ---
 

@@ -368,11 +368,33 @@ final class DadosDoCliente
         $q = DB::table($tabela)->whereNotNull($coluna);
         $onde($q);
         foreach ($q->select(['id', $coluna])->lazyById(200) as $l) {
-            $novo = preg_replace($pistas, $nome, (string) $l->{$coluna});
+            $novo = $this->semOsDados((string) $l->{$coluna}, $pistas, $nome);
             if ($novo !== null && $novo !== (string) $l->{$coluna}) {
                 DB::table($tabela)->where('id', $l->id)->update([$coluna => $cabe === null ? $novo : mb_substr($novo, 0, $cabe)]);
             }
         }
+    }
+
+    /**
+     * Texto solto troca direto. JSON troca só nos valores: mexer no texto dele quebraria um número ou trocaria o nome de um campo.
+     *
+     * @param  list<string>  $pistas
+     */
+    private function semOsDados(string $texto, array $pistas, string $nome): ?string
+    {
+        $dados = json_decode($texto, true);
+        if (! is_array($dados)) {
+            return preg_replace($pistas, $nome, $texto);
+        }
+        $depois = $dados;
+        array_walk_recursive($depois, function (mixed &$valor) use ($pistas, $nome): void {
+            if (is_string($valor) || is_int($valor) || is_float($valor)) {
+                $novo = (string) preg_replace($pistas, $nome, (string) $valor);
+                $valor = $novo === (string) $valor ? $valor : $novo;
+            }
+        });
+
+        return $depois === $dados ? $texto : (string) json_encode($depois, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
     }
 
     /** O nome inteiro, o documento, os telefones e os e-mails dela, como aparecem escritos (inclusive dentro de JSON). @return list<string> */

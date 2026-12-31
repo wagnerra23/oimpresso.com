@@ -46,7 +46,7 @@ Migrar 4 telas Blade legacy + 1 superadmin pra Inertia/React seguindo padrão Co
 - ~~`metas/create.blade.php`~~ — 28 linhas, form vanilla — **removida em 2026-10-27** (#10092, RUNBOOK-metas §9.4 PR-4): o drawer do Painel `/ia` assumiu, GET vira redirect
 - ~~`metas/show.blade.php`~~ — não inspecionado em detalhe nesta fase, mas inclui `route('jana.fontes.show')` cross-link — **removida em 2026-10-27** (#10092), junto com `fontes/show.blade.php`
 - ~~`metas/edit.blade.php`~~ — não inspecionado — **removida em 2026-10-27** (#10092)
-- ~~`superadmin/metas.blade.php`~~ — **migrado em 2026-09-02** (#6609): virou [`Pages/Jana/Plataforma.tsx`](../../../resources/js/Pages/Jana/Plataforma.tsx), controller `SuperadminController@metas` → Inertia; a aba Plataforma da área
+- ~~`superadmin/metas.blade.php`~~ — **migrado em 2026-09-02** (#6609): virou `Pages/Jana/Plataforma.tsx`, **excluída por [W] em 2026-12-30**, controller `SuperadminController@metas` → Inertia; a aba Plataforma da área
 
 ### Domain models
 

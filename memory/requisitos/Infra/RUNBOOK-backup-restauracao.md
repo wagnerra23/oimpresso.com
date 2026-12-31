@@ -22,9 +22,11 @@ related_adrs: [0476-vivafibro-cobranca-teste-gratis-e-somente-leitura, 0473-camp
 ## 1. O que roda todo dia (código, `app/Console/Kernel.php`)
 
 - `backup:clean` 01:00 e `backup:run` 01:30 (spatie/laravel-backup, `config/backup.php`):
-  zip com o dump do banco + os anexos (uploads, disks `arquivos`, `vault`, `nfe_fiscal` e `public`) no
-  disk `BACKUP_DISK`. Ficam de fora, de propósito, o `.env` e os certificados A1 (`nfe_certs`): segredo
-  mora no Vaultwarden.
+  zip com o dump do banco + os anexos (uploads, disks `arquivos`, `vault`, `nfe_fiscal`, `public`,
+  `whatsapp_midia` e `essentials_privado`) no disk `BACKUP_DISK`. Ficam de fora, de propósito, o `.env`, os
+  certificados A1 (`nfe_certs`) e os do banco (`cobranca`): segredo mora no Vaultwarden. Também fica fora
+  `copias_da_empresa`, que é cópia temporária. O `BackupSegurancaTest` reprova disco local novo que não esteja na cópia nem
+  nessa lista. Os zips de 2026-12-29 até a correção entrar no ar não têm a mídia do Whatsapp.
 - `backup:monitor` avisa por e-mail (`BACKUP_NOTIFICATION_MAIL_TO`) quando o backup envelhece.
 
 ## 2. O que mudou com a ADR 0473 (cifra do texto clínico)
@@ -146,6 +148,8 @@ install -m 644 infra/cron/backup-externo /etc/cron.d/backup-externo
 **O que isto não cobre:**
 - O zip não tem senha. No CT 100 só root lê, mas quem levar o disco lê tudo. `BACKUP_ARCHIVE_PASSWORD`
   no `.env` de produção resolve nos dois lugares; com ele ligado, `conferir_zip` precisa da senha.
-- Se o CT 100 parar, a cópia para e o alerta também, porque quem avisa é ele.
+- Se o CT 100 parar, ele não avisa. Quem percebe é a produção: `servir.sh` anota em `storage/app/copia-de-fora.txt`
+  o último zip levado inteiro, e `php artisan backup:de-fora` (todo dia às 09:05) avisa a equipe no sino quando a
+  anotação passa de 26 horas. A tela `/backup` mostra a mesma data. Não precisa instalar nada: vai no deploy.
 - Sem a `APP_KEY` guardada fora da Hostinger (§2), o texto clínico cifrado não abre.
 - Restauração a partir da cópia: banco e anexos testados em 2026-12-14; o que falta está no §3.

@@ -121,7 +121,7 @@ Status: 🧪
 
 ## UC-CVMUD-01 · Ligar e desligar as funções da gráfica · `must` `[T0]`
 
-O cartão "Funções da gráfica" lista as funções novas, todas desligadas; ligar vale para a empresa inteira. Contrato completo em [`Ordem.casos.md`](Ordem.casos.md).
+O cartão "Funções da gráfica" lista as funções da empresa; ligar ou desligar vale para a empresa inteira. Todas já vêm ligadas em quem tem o pacote e nunca escolheu: as que só acrescentam tela (UC-CVMUD-21 e 22) e as que agem sozinhas (UC-CVMUD-27). A venda da OS e a cobrança por loja, só o administrador liga ou desliga (UC-CVFEC-07 e 08). Contrato completo em [`Ordem.casos.md`](Ordem.casos.md).
 Teste: `MudancasDoCombinadoContratoTest`.
 
 Status: 🧪

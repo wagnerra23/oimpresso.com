@@ -51,6 +51,7 @@ import {
   type Resolucao,
   abatimentosEmSequencia,
   dicaDaResolucao,
+  paraOndeVai,
   precoQueSobrou,
   quantidadePadrao,
   sequenciaDosDocumentos,
@@ -636,6 +637,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     opcoesDestino.unshift({ valor: localDaVenda, rotulo: `${venda.local ?? 'Local da venda'} (local da venda)` });
   }
   const nomeDestino = (valor: string) => opcoesDestino.find((o) => o.valor === valor)?.rotulo ?? '—';
+  // UC-VLOJ-808: o laudo "Avariado" leva para Perdas qualquer que seja o depósito; a conferência diz o que vai acontecer.
+  const vaiPara = (x: Pick<(typeof aDevolver)[number], 'l' | 'f'>) => (inspecionando && laudos[x.l.sell_line_id]?.condicao === 'avariado' ? PERDA : x.f.destino);
   const unidadesARefazer = aRefazer.reduce((s, x) => s + (x.q || 0), 0);
 
   return (
@@ -816,7 +819,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                 ))}
                               </SelectContent>
                             </Select>
-                            {rs !== 'nao_entra' && <span className="text-xs text-muted-foreground">{dicaDaResolucao(rs, abatimentoSoFinanceiro)}</span>}
+                            {rs !== 'nao_entra' && <span className="text-xs text-muted-foreground">{dicaDaResolucao(rs, abatimentoSoFinanceiro, vaiPara({ l, f }) === PERDA)}</span>}
                           </Stack>
                         </td>
                         <td className="px-2.5 py-2 text-right">
@@ -983,6 +986,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                     valor: `${fmtQtd(x.p || 0)}% · ${fmtBRL(x.abat?.valor ?? 0)}`,
                   }))}
                   totalDevolucao={fmtBRL(previa.devolucao)}
+                  paraOnde={paraOndeVai(aDevolver.filter((x) => vaiPara(x) === PERDA).length, aDevolver.length)}
                   totalAbatimento={fmtBRL(previa.abatido)}
                   refacao={{ tipo: refacaoTipo, motivo: refacaoMotivo, vendaNova: refacaoTipo === 'cobravel' ? fmtBRL(previa.referenciaRefacao) : null }}
                   notaDaVenda={abatimento.nota ?? nfe?.numero ?? null}
@@ -998,7 +1002,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                 valido && (
                   <AvisoConferencia tom="success" icone={<CircleCheck />} titulo={receberEfetivo ? 'Pronta para concluir.' : 'Pronta para confirmar.'}>
                     {[
-                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(x.f.destino)}`),
+                      ...aDevolver.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → ${nomeDestino(vaiPara(x))}`),
                       ...aRefazer.map((x) => `${fmtQtd(x.q)} ${x.l.unidade} de ${x.l.produto} → OS de retrabalho`),
                       ...aAbater.map((x) => `${fmtQtd(x.p)}% de abatimento em ${x.l.produto}`),
                     ].join('; ')}
@@ -1031,7 +1035,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   {barradoPeloPrazo ? 'Só o administrador da empresa conclui.' : 'Você é administrador: pode concluir assim mesmo.'}
                 </AvisoConferencia>
               )}
-              {aDevolver.some((x) => x.f.destino === PERDA) && (
+              {aDevolver.some((x) => vaiPara(x) === PERDA) && (
                 <AvisoConferencia tom="info" icone={<Info />} titulo="Item vai para Perdas.">
                   Entra no estoque e sai num ajuste de perda: o estoque vendável não muda e a perda fica registrada.
                 </AvisoConferencia>

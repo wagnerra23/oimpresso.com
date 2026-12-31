@@ -193,3 +193,18 @@ describe('UC-RBSUB-18 · abaixo de 1100px o detalhe abre por cima da lista', () 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });
+
+describe('US-FIN-102 · conserto do filtro por loja', () => {
+  it('US-FIN-102 · sem os pagamentos, o contrato abre com o valor e sem os quadros de pago ou vencido', () => {
+    largura(false);
+    pagina([sub(1, 'Cliente Um', { paid: null, missed: null, ltv: null, historico: null })]);
+    fireEvent.click(screen.getAllByText('Cliente Um')[0]);
+    expect(screen.queryByText('Já pagou, no total')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Faturas dos últimos 12 meses' })).toBeNull();
+    cleanup();
+    pagina([sub(1, 'Cliente Um')]);
+    fireEvent.click(screen.getAllByText('Cliente Um')[0]);
+    expect(screen.getByText('Já pagou, no total')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Faturas dos últimos 12 meses' })).toBeTruthy();
+  });
+});

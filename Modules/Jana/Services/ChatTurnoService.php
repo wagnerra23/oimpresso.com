@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services;
 
-use App\Contracts\Ia\LimiteDeIa;
 use App\Exceptions\LimiteDeIaAtingido;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
+use Modules\Jana\Services\LimiteDeIa\LimiteDeIaDaJana;
+use Modules\Jana\Support\RespostaQueFalhou;
 
 /**
  * Um turno do chat da Jana (modo não-streaming): grava a mensagem do usuário, obtém a resposta e
@@ -26,18 +27,22 @@ class ChatTurnoService
     public function __construct(
         private AiAdapter $ai,
         private BriefDiarioChatTrigger $briefTrigger,
-        private LimiteDeIa $limite,
+        private LimiteDeIaDaJana $limite,
     ) {
     }
 
     /** Devolve a mensagem da Jana gravada; no limite de IA da empresa, o aviso, sem gravar o turno (UC-IALIM-04). */
     public function responder(Conversa $conversa, string $texto): Mensagem
     {
-        $estado = $this->limite->estado((int) $conversa->business_id);
-        if ($estado['conversa_parada']) {
-            return new Mensagem(['conversa_id' => $conversa->id, 'role' => 'assistant', 'content' => LimiteDeIaAtingido::mensagem($estado)]);
+        try {
+            return $this->limite->conversa((int) $conversa->business_id, fn () => $this->turno($conversa, $texto), (int) $conversa->user_id);
+        } catch (LimiteDeIaAtingido $e) {
+            return new Mensagem(['conversa_id' => $conversa->id, 'role' => 'assistant', 'content' => $e->getMessage()]);
         }
+    }
 
+    private function turno(Conversa $conversa, string $texto): Mensagem
+    {
         Mensagem::create([
             'conversa_id' => $conversa->id,
             'role'        => 'user',
@@ -70,6 +75,6 @@ class ChatTurnoService
             'content'     => $resposta,
             'tokens_in'   => $uso['tokens_in'] ?? null,
             'tokens_out'  => $uso['tokens_out'] ?? null,
-        ]);
+        ] + (RespostaQueFalhou::soAviso($resposta) ? ['falhou' => true] : []));
     }
 }

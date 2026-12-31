@@ -8,7 +8,7 @@
         <div class="modal-body">
             <div class="row">
                 <div class="col-sm-12">
-                    <p class="pull-right"><b>@lang('messages.date'):</b> {{ @format_date($production_purchase->transaction_date) }}</p>
+                    <p class="pull-right"><b>@lang('messages.date'):</b> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($production_purchase->transaction_date, false) }}</p>
                 </div>
             </div>
             <div class="row">
@@ -42,7 +42,7 @@
                 </div>
                 <div class="col-sm-6 invoice-col">
                     <b>@lang('purchase.ref_no'):</b> #{{ $production_purchase->ref_no }}<br/>
-                    <b>@lang('messages.date'):</b> {{ @format_date($production_purchase->transaction_date) }}<br/>
+                    <b>@lang('messages.date'):</b> {{ \App\Services\Suprimentos\DataDoDocumento::mostrar($production_purchase->transaction_date, false) }}<br/>
                     <b>@lang('purchase.purchase_status'):</b> {{ ucfirst( $production_purchase->status ) }}<br>
                     <b>@lang('purchase.payment_status'):</b> {{ ucfirst( $production_purchase->payment_status ) }}<br>
                 </div>
@@ -117,7 +117,7 @@
                                         $total_ingredient_price += $price;
                                     @endphp
                                     <td>
-                                         <span class="display_currency" data-currency_symbol="true">{{$price}}</span>
+                                         @if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$price}}</span>@else — @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -150,7 +150,7 @@
                                                 $total_ingredient_price += $price;
                                             @endphp
                                             <td>
-                                                 <span class="display_currency" data-currency_symbol="true">{{$price}}</span>
+                                                 @if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$price}}</span>@else — @endif
                                             </td>
                                         </tr>
                                     @endforeach
@@ -160,14 +160,14 @@
                         <tfoot>
                             <tr>
                                 <td colspan="4" class="text-right"><strong>@lang('manufacturing::lang.ingredients_cost')</strong></td>
-                                <td><span class="display_currency" data-currency_symbol="true">{{$total_ingredient_price}}</span></td>
+                                <td>@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$total_ingredient_price}}</span>@else — @endif</td>
                             </tr>
                             <tr>
                                 <td colspan="4" class="text-right"><strong>{{__('manufacturing::lang.production_cost')}}:</strong></td>
-                                <td><span class="display_currency" data-currency_symbol="true">{{$total_production_cost}}</span> </td>
+                                <td>@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$total_production_cost}}</span>@else — @endif </td>
                             </tr>
                             <tr><td colspan="4" class="text-right"><strong>{{__('manufacturing::lang.total_cost')}}:</strong></td>
-                                <td><span class="display_currency" data-currency_symbol="true">{{$production_purchase->final_total}}</span></td></tr>
+                                <td>@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true">{{$production_purchase->final_total}}</span>@else — @endif</td></tr>
                         </tfoot>
                     </table>
                 </div>
@@ -181,4 +181,4 @@
             <button type="button" class="btn btn-default no-print" data-dismiss="modal">@lang( 'messages.close' )</button>
         </div>
     </div><!-- /.modal-content -->
-</div><!-- /.modal-dialog -->
+</div><!-- /.modal-dialog -->

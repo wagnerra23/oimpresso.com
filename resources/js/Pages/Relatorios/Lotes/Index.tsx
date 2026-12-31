@@ -13,11 +13,14 @@ import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import RastreioDoLoteSheet, { type AlvoRastreio } from './_components/RastreioDoLoteSheet';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
+import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
+import { SeletorDeFabricacao, SeletorDoFiltro } from '../_shared/SeletorDoFiltro';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
-type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string; product_id?: string };
+type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string; product_id?: string; sub_category_id?: string; only_mfg_products?: string; q?: string };
 type Linha = {
   lote_ids: number[]; sku: string; produto: string; lote: string; validade: string; vencido: boolean;
   estoque: number; vendido: number; ajustado: number; unidade: string;
@@ -36,11 +39,15 @@ type Props = {
   categorias: Opcao[];
   marcas: Opcao[];
   unidades: Opcao[];
+  /** Da categoria escolhida; vazio sem categoria. */
+  subcategorias?: Opcao[];
+  /** Só com o módulo de Fabricação. */
+  mostra_fabricacao?: boolean;
 };
 
 const TODOS = 'todos';
 
-function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto, locais, categorias, marcas, unidades }: Props) {
+function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto, locais, categorias, marcas, unidades, subcategorias = [], mostra_fabricacao = false }: Props) {
   const consulta = useCarregando();
   const [rastreio, setRastreio] = useState<AlvoRastreio | null>(null);
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
@@ -49,13 +56,13 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
     router.get('/reports/lot-report', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
-      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros', 'produto'],
+      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'rodape', 'paginacao', 'filtros', 'subcategorias', 'produto'],
     });
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: Exclude<keyof Filtros, 'product_id'>) => (
     <CampoFiltro rotulo={rotulo} largura="w-52">
-      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
+      <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v, ...(campo === 'category_id' ? { sub_category_id: '' } : {}) })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
           <SafeSelectItem value={TODOS}>{todos}</SafeSelectItem>
@@ -72,11 +79,13 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
+          {subcategorias.length > 0 ? <SeletorDoFiltro rotulo="Subcategoria" todos="Todas as subcategorias" opcoes={subcategorias} valor={filtros.sub_category_id} escolher={sub_category_id => navegar({ sub_category_id })} /> : null}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
+          {mostra_fabricacao ? <SeletorDeFabricacao valor={filtros.only_mfg_products} escolher={only_mfg_products => navegar({ only_mfg_products })} /> : null}
           {/* UC-RLT-07: quem chega do painel do produto vê só os lotes dele, e pode tirar o filtro. */}
           {filtros.product_id && (
             <Button
@@ -89,6 +98,11 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
               {`Produto: ${produto ?? 'não encontrado'}`} <span aria-hidden>✕</span>
             </Button>
           )}
+          <RelatoriosBusca rotulo="Buscar" dica="Produto, SKU ou lote" valor={filtros.q} buscar={q => navegar({ q })} />
+        </Inline>
+
+        <Inline justify="end">
+          <RelatoriosAcoes url="/reports/lot-report" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />

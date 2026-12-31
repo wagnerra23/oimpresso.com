@@ -9,7 +9,9 @@ use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Ai\Tools\Request;
 use Modules\Jana\Ai\Agents\ChatCopilotoAgent;
+use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Support\ContextoNegocio;
 use Modules\Jana\Support\DoQuePode;
@@ -90,4 +92,27 @@ it('UC-JCHAT-19 cada consulta segue a sua permissão; o administrador tem todas 
 it('UC-JCHAT-19 sem pessoa na conversa, o resumo do sistema não muda', function () {
     expect(DoQuePode::contexto(janaContexto(), null)->faturamento90d)->not->toBe([])
         ->and(janaConsultas(0))->toHaveCount(5);
+});
+
+it('US-FIN-102 · conserto do filtro por loja', function () {
+    if (! Schema::hasTable('fin_recursos')) {
+        $this->markTestSkipped('Requer o Financeiro migrado.');
+    }
+    $responde = fn (?int $quem) => json_decode((string) (new InadimplenciaTool(98, $quem))->handle(new Request([])), true)['ok'];
+    [$da, $toda] = [janaPessoa(), janaPessoa()];
+    $toda->givePermissionTo(Permission::findOrCreate('access_all_locations', 'web'));
+    expect($responde($da->id))->toBeTrue(); // função desligada: como sempre
+
+    DB::table('fin_recursos')->updateOrInsert(['business_id' => 98, 'recurso' => 'por_loja'], ['ligado' => true, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('business_locations')->where('business_id', 98)->update(['is_active' => 0]);
+    Tests\Support\PessoaLimitada::movimentoSoEm(98, Tests\Support\EstoqueFixture::locationId(98, '-JA-'.uniqid()));
+    expect($responde($da->id))->toBeTrue(); // uma loja ativa só não limita ninguém
+    Tests\Support\EstoqueFixture::locationId(98, '-JB-'.uniqid());
+    expect([$responde($da->id), $responde($toda->id), $responde(null)])->toBe([false, true, true]);
+    // E a conversa passa a pessoa à consulta.
+    config(['copiloto.chat_tools.enabled' => true]);
+    $c = new Conversa(['business_id' => 98, 'user_id' => $da->id, 'titulo' => 'x', 'status' => 'ativa']);
+    app(RegrasDaEmpresa::class)->salvar(98, ['conferir_jana' => false]);
+    $daConversa = collect((new ChatCopilotoAgent($c))->tools())->first(fn ($t) => $t instanceof InadimplenciaTool);
+    expect(json_decode((string) $daConversa->handle(new Request([])), true)['ok'])->toBeFalse();
 });

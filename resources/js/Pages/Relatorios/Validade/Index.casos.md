@@ -1,11 +1,11 @@
 ---
 id: resources-js-pages-relatorios-validade-index-casos
-casos: Validade de estoque · /reports/stock-expiry?tela=nova
+casos: Validade de estoque · /reports/stock-expiry
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela diz quanto ainda há de cada lote e quando vence; saldo diferente da Blade, ou estoque de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Validade de estoque
@@ -49,5 +49,13 @@ last_run: "2026-12-14"
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
-## Backlog
-- [BACKLOG] Filtros de subcategoria e "só produtos de fabricação", como a Blade.
+## UC-RVL-06 · O endereço abre a tela nova · `must` `[T0]`
+- **Aceite:** Quando abro `/reports/stock-expiry` pelo menu ou por favorito com filtros · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão clássica", recebo a Blade · E sem `stock_report.view` é 403 nas duas e no arquivo.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RVL-07 · Subcategoria, fabricação, busca e arquivo · `should`
+- **Aceite:** Dado uma categoria com subcategoria · Então escolho a subcategoria, e onde há Fabricação, só os fabricados · E a busca por produto, SKU, lote ou local vale em todas as páginas · E os saldos são os da clássica com os mesmos filtros · E o CSV traz as linhas do filtro.
+- **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

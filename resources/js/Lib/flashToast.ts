@@ -19,8 +19,9 @@ export function showFlashToast(page?: PaginaComFlash): void {
   if (!flash) return;
   const [error, success, info, warning] = [texto(flash.error), texto(flash.success), texto(flash.info), texto(flash.warning)];
   if (!error && !success && !info && !warning) return;
-  // Não repete o mesmo alerta para o mesmo estado de página; gravação nova traz `id` novo.
-  const key = [page?.url, flash.id, error, success, info, warning].map((x) => x ?? '').join('|');
+  // Não repete o mesmo alerta; gravação nova traz `id` novo. Com `id` o endereço fica de fora: filtrar a lista muda a URL
+  // e recarrega só parte da página, e a mensagem velha, guardada no navegador, voltava a cada filtro.
+  const key = [flash.id ?? page?.url, error, success, info, warning].map((x) => x ?? '').join('|');
   if (key === ultima) return;
   ultima = key;
   if (error) toast.error(error, { duration: 8000 });

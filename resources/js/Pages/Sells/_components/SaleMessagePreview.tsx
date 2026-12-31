@@ -35,7 +35,7 @@ const TEMPLATES: Template[] = [
     label: 'Confirmação',
     body:
       `Oi {{cliente}}! Confirmando sua venda #{{id}} feita em {{data}} com {{seller}}. ` +
-      `Total: {{total}} via {{forma}}. {{status}}. Qualquer dúvida me chama!`,
+      `Total: {{total}} via {{forma}}. Situação: {{status}}. Qualquer dúvida me chama!`,
   },
   {
     id: 'pickup',

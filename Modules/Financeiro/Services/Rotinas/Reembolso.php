@@ -15,6 +15,11 @@ final class Reembolso extends Rotina
         return 'reembolso';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create', 'financeiro.contas_pagar.create'];
+    }
+
     public function permissoes(): array
     {
         return ['financeiro.dashboard.view', 'financeiro.lancamentos.create'];

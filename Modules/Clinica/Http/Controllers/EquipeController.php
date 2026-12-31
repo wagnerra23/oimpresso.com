@@ -58,7 +58,7 @@ class EquipeController extends Controller
             'nivel' => ['required', 'in:'.implode(',', array_keys(NiveisDaClinica::niveis()))],
             'profissao' => ['nullable', 'required_unless:nivel,recepcao', 'in:'.implode(',', array_keys((array) config('clinica.profissoes')))],
             'numero' => ['nullable', 'string', 'max:30'],
-            'uf_conselho' => ['nullable', 'string', 'size:2'],
+            'uf_conselho' => ['nullable', 'required_with:numero', 'string', 'size:2'],
             'supervisor_user_id' => ['nullable', 'integer', 'required_if:nivel,supervisionado'],
         ], [
             'user_id' => 'a pessoa', 'nome' => 'o nome', 'email' => 'o e-mail', 'usuario' => 'o usuário para entrar', 'senha' => 'a senha', 'nivel' => 'o nível de acesso',

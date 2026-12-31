@@ -195,7 +195,7 @@ export default function FunilIndex({
               <Button variant="outline" size="sm" onClick={() => setEscolhidos(new Set())}><ListChecks aria-hidden /> Escolher vários</Button>
             )}
             <Button asChild variant="outline" size="sm">
-              <a href={`${ROTA}/exportar?${new URLSearchParams(Object.entries({ funil: filtros.funil, responsavel: filtros.responsavel }).filter((x): x is [string, string] => !!x[1]))}`}><Download aria-hidden /> Baixar planilha</a>
+              <a href={`${ROTA}/exportar?${new URLSearchParams(Object.entries({ q: filtros.q, funil: filtros.funil, responsavel: filtros.responsavel }).filter((x): x is [string, string] => !!x[1]))}`}><Download aria-hidden /> Baixar planilha</a>
             </Button>
           </Inline>
         )}
@@ -227,7 +227,7 @@ export default function FunilIndex({
                 <SheetTitle>{aberto.titulo}</SheetTitle>
                 <SheetDescription>{aberto.contato ?? 'Sem cliente'}{aberto.responsavel ? ` · ${aberto.responsavel}` : ''}</SheetDescription>
               </SheetHeader>
-              <div className="mt-4 flex flex-col gap-4">
+              <div className="flex flex-col gap-4 px-4">
                 <div>
                   <small className="text-xs text-muted-foreground">Valor estimado</small>
                   <p className="font-mono text-2xl tabular-nums">{BRL.format(aberto.valor)}</p>
@@ -319,7 +319,7 @@ function NovoNegocio({ aberto, funil, primeira, onFechar }: { aberto: boolean; f
           <SheetTitle>Novo negócio</SheetTitle>
           <SheetDescription>Entra no funil na etapa {primeira}.</SheetDescription>
         </SheetHeader>
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="flex flex-col gap-4 px-4">
           <div className="flex flex-col gap-1">
             <Label htmlFor="funil-titulo">Título</Label>
             <Input id="funil-titulo" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: fachada em ACM da loja"
@@ -341,7 +341,7 @@ function NovoNegocio({ aberto, funil, primeira, onFechar }: { aberto: boolean; f
             <Input id="funil-fecha" type="date" value={fechamento} onChange={(e) => setFechamento(e.target.value)} />
           </div>
         </div>
-        <SheetFooter className="mt-6">
+        <SheetFooter className="mt-2">
           {!salvando && (titulo.trim() === '' || contato === null) ? (
             <p className="text-xs text-muted-foreground" id="funil-falta">
               {titulo.trim() === '' && contato === null ? 'Preencha o título e escolha o cliente.' : titulo.trim() === '' ? 'Preencha o título.' : 'Escolha o cliente.'}

@@ -16,6 +16,7 @@ import { CopyCheck, ImagePlus, Plus, X } from 'lucide-react';
 import { aoEscolherModelo, aplicarATodos, linhasDaMesmaCor, previaSubSku, repetirFotoNaCor, valorNovo } from './grade';
 import type { FormatoSubSku, Grade, GradeCruzada, ModeloVariacao, ValorDaGrade } from './grade';
 import { GeradorDeGrade } from './GeradorDeGrade';
+import { avisoDoEan, enterNoEan } from './ean';
 import { LIMITE_BYTES } from './envioMidia';
 import { CASAS_PRECO, arredondar, mudarCompra, mudarMargem, mudarVenda, somarPercentual } from './precos';
 
@@ -138,6 +139,7 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
             <tr>
               <th>Valor</th>
               <th>Sub-SKU</th>
+              <th className="min-w-[126px]">EAN</th>
               <th className="r">Compra sem imposto</th>
               <th aria-label="Aplicar a compra a todas" />
               <th className="r">Compra com imposto</th>
@@ -168,7 +170,7 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
                   </td>
                   <td>
                     {/* Em branco, o servidor gera pelo formato; a prévia aparece como dica. Digitado,
-                        vale o código digitado (ex.: o código de barras do fornecedor), como no Blade. */}
+                        vale o código digitado (ex.: o código do fornecedor), como no Blade. */}
                     <Input
                       aria-label={`Sub-SKU ${n}`}
                       className="cell font-mono"
@@ -176,6 +178,18 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
                       onChange={(e) => trocarValor(i, { ...v, subSku: e.target.value })}
                       onKeyDown={enter(i)}
                       placeholder={previaSubSku(sku, tipoCodigo, grade.formato, v.nome, posicao) || 'gerado ao salvar'}
+                    />
+                  </td>
+                  <td>
+                    <Input
+                      aria-label={`EAN ${n}`}
+                      inputMode="numeric"
+                      className="cell font-mono"
+                      value={v.ean ?? ''}
+                      onChange={(e) => trocarValor(i, { ...v, ean: e.target.value.trim() })}
+                      onKeyDown={enterNoEan(n)}
+                      aria-invalid={avisoDoEan(v.ean) ? true : undefined}
+                      placeholder="de fábrica"
                     />
                   </td>
                   <td>
@@ -251,6 +265,7 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
           </tbody>
         </table>
       </div>
+      {grade.valores.map((v, i) => avisoDoEan(v.ean) && <p key={i} className="mt-1 text-[12px] text-warning-fg">EAN {i + 1}: {avisoDoEan(v.ean)}</p>)}
       <p className="pb-help mt-1.5">
         Escolher o modelo traz os valores dele; tire os que este produto não tem. Enter leva à linha
         seguinte e, na última, abre uma nova. Valor novo entra no modelo ao salvar.

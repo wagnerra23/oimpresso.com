@@ -8,9 +8,11 @@ test.describe.configure({ retries: 0 });
 test.setTimeout(300_000);
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 
+const D = 'start_date=2026-11-01&end_date=2027-01-31';
 const TELAS: Array<[string, string]> = [
-  ['1-detalhado', 'product-sell-report'], ['2-com-compra', 'product-sell-report-with-purchase'], ['3-por-dia', 'product-sell-grouped-report'],
-  ['4-categoria', 'product-sell-grouped-by?group_by=category'], ['5-marca', 'product-sell-grouped-by?group_by=brand'], ['6-vendedores', 'sales-representative-report'],
+  ['01-fechamento', '/cash-register/9001'], ['02-contagem', '/cash-register/close-register'], ['03-itens', `/reports/items-report?sale_start=2026-11-01&sale_end=2027-01-31`],
+  ['04-ajustes', '/reports/stock-adjustment-report'], ['05-validade', '/reports/stock-expiry'], ['06-lotes', '/reports/lot-report'], ['07-mesas', `/reports/table-report?${D}`],
+  ['08-atendentes', `/reports/service-staff-report?${D}`], ['09-itens-atendente', `/reports/service-staff-line-orders?${D}`],
 ];
 async function abrir(page: Page, rota: string) {
   await page.goto(`/_visreg-login/1?to=${encodeURIComponent(rota)}`);
@@ -28,45 +30,54 @@ async function foto(page: Page, nome: string) {
   }));
   console.log(`MEDIDA ${nome} ${page.url().replace(/^.*8000/, '')} ${JSON.stringify(m)}`);
 }
-test('computador', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1100 });
-  for (const [n, r] of TELAS) { await abrir(page, `/reports/${r}`); await foto(page, `pc-${n}`); }
-});
-test('celular', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 1500 });
-  for (const [n, r] of TELAS) { await abrir(page, `/reports/${r}`); await foto(page, `cel-${n}`); }
+for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500]] as const) {
+  test(onde === 'pc' ? 'computador' : 'celular', async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [n, r] of TELAS) { await abrir(page, r); await foto(page, `${onde}-${n}`); }
+    // O resto da página, onde ela passa da dobra.
+    for (const [n, r] of [TELAS[0]!, TELAS[1]!]) {
+      await abrir(page, r);
+      await page.getByText(n === '01-fechamento' ? 'Cédulas e moedas contadas' : 'Fechar o caixa com esta contagem').last().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      await foto(page, `${onde}-${n}-fim`);
+    }
+    await abrir(page, '/reports/sales-representative-report');
+    await page.getByRole('tab', { name: 'Vendas adicionadas' }).click();
+    await expect(page.getByText('Carregando a lista…')).toHaveCount(0, { timeout: 20000 });
+    await page.locator('[data-contract="listas-do-vendedor"]').scrollIntoViewIfNeeded();
+    await foto(page, `${onde}-10-vendedores-devolucao`);
+    await abrir(page, '/reports/stock-adjustment-report');
+    await page.getByRole('button', { name: /^SA2026/ }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForTimeout(500);
+    await foto(page, `${onde}-11-ajuste-aberto`);
+  });
+}
+test('contagem com diferença', async ({ page }) => {
+  for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500]] as const) {
+    await page.setViewportSize({ width, height });
+    await abrir(page, '/cash-register/close-register');
+    await page.getByLabel(/^R\$\s?100,00$/).fill('20');
+    await page.getByLabel(/^R\$\s?50,00$/).fill('7');
+    await page.waitForTimeout(400);
+    await page.getByTestId('fc-diferenca-contada').scrollIntoViewIfNeeded();
+    await foto(page, `${onde}-02b-contagem-com-diferenca`);
+  }
 });
 test('impressão', async ({ page }) => {
   await page.setViewportSize({ width: 1050, height: 740 });
-  for (const [n, r] of TELAS) {
-    await abrir(page, `/reports/${r}`);
+  for (const [n, r] of TELAS.filter(([n]) => n !== '02-contagem')) {
+    await abrir(page, r);
     await page.pdf({ path: `${PASTA}/imp-${n}.pdf`, preferCSSPageSize: true, printBackground: true });
-  }
-});
-test('vendedor escolhido, as quatro listas', async ({ page }) => {
-  for (const [onde, width, height] of [['pc', 1440, 1100], ['cel', 390, 1500]] as const) {
-    await page.setViewportSize({ width, height });
-    await abrir(page, '/reports/sales-representative-report');
-    await page.getByRole('combobox', { name: 'Vendedor' }).click();
-    await page.getByRole('option', { name: /Bruna/ }).click();
-    for (const [n, aba] of [['a-vendas', 'Vendas adicionadas'], ['b-comissao', 'Vendas com comissão'], ['c-despesas', 'Despesas'], ['d-pagamentos', 'Pagamentos com comissão']] as const) {
-      await page.getByRole('tab', { name: aba }).click();
-      await page.waitForLoadState('networkidle').catch(() => undefined);
-      await expect(page.getByText('Carregando a lista…')).toHaveCount(0, { timeout: 20000 });
-      await expect(page.locator('[data-contract="resumo"]')).toContainText('vendidos', { timeout: 20000 });
-      await page.waitForTimeout(500);
-      await page.locator('[data-contract="listas-do-vendedor"]').scrollIntoViewIfNeeded();
-      await foto(page, `${onde}-7${n}`);
-    }
   }
 });
 test('escuro', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('oi.theme', 'dark'));
   await page.setViewportSize({ width: 1440, height: 1100 });
-  for (const [n, r] of [TELAS[0]!, TELAS[3]!, TELAS[5]!]) { await abrir(page, `/reports/${r}`); await foto(page, `escuro-${n}`); }
+  for (const [n, r] of [TELAS[0]!, TELAS[2]!, TELAS[3]!, TELAS[5]!]) { await abrir(page, r); await foto(page, `escuro-${n}`); }
 });
 test('vazio', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await abrir(page, '/reports/product-sell-grouped-by?group_by=category&start_date=2020-01-01&end_date=2020-01-31');
-  await foto(page, 'vazio-categoria');
+  await abrir(page, '/reports/items-report?sale_start=2020-01-01&sale_end=2020-01-31');
+  await foto(page, 'vazio-itens');
 });

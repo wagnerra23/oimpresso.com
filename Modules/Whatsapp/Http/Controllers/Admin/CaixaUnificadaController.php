@@ -8,8 +8,8 @@ use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Whatsapp\Entities\Channel;
@@ -19,10 +19,13 @@ use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Entities\Tag;
 use Modules\Whatsapp\Entities\WhatsappQueue;
 use Modules\Whatsapp\Entities\WhatsappTemplate;
+use Modules\Whatsapp\Services\Atendimento\AcessoAoCanal;
 use Modules\Whatsapp\Services\Atendimento\Avisos;
 use Modules\Whatsapp\Services\Atendimento\CicloDoAtendimento;
+use Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoTokenIssuer;
 use Modules\Whatsapp\Services\Drivers\WhatsmeowDriver;
+use Modules\Whatsapp\Services\Midia\MidiaDaConversa;
 use Modules\Whatsapp\Services\Notify\NumerosInternos;
 use Modules\Whatsapp\Services\Privacidade\DadosSensiveis;
 
@@ -157,17 +160,17 @@ class CaixaUnificadaController extends Controller
             }
         }
 
-        // Centrifugo real-time (Tier 0 segregado por business_id)
-        $centrifugoChannel = "omnichannel:business:{$businessId}";
-        $token = $tokenIssuer->issue(
+        // Centrifugo real-time: o token lista só os canais que o usuário enxerga (US-WA-069), e o
+        // servidor inscreve a conexão neles. Sem canal liberado não há token; o polling segue.
+        $canaisTempoReal = $this->canaisDeTempoReal($businessId, $userId);
+        $token = $canaisTempoReal === [] ? null : $tokenIssuer->issue(
             $userId,
-            [$centrifugoChannel],
+            $canaisTempoReal,
             (int) config('whatsapp.centrifugo.token_ttl_seconds', 3600)
         );
         $centrifugoConfig = $token !== null ? [
             'wsUrl' => config('whatsapp.centrifugo.ws_url'),
             'token' => $token,
-            'channel' => $centrifugoChannel,
         ] : null;
 
         return Inertia::render('Atendimento/CaixaUnificada/Index', [
@@ -228,6 +231,7 @@ class CaixaUnificadaController extends Controller
             'queues' => $this->getQueuesConfig($businessId),
             'defaultQueue' => (string) config('whatsapp.default_queue', 'comercial'),
             'canManageQueues' => (bool) (auth()->user()?->can('whatsapp.settings.manage') ?? false),
+            'canAssign' => (bool) (auth()->user()?->can('whatsapp.assign') ?? false),
         ]);
     }
 
@@ -1120,8 +1124,7 @@ class CaixaUnificadaController extends Controller
      * Solução: rotear via Controller que:
      *   1. Valida path traversal (..)
      *   2. Tier 0 — só serve arquivos do business_id do user atual
-     *   3. Storage::disk('public')->response($path) — Laravel serve com correct
-     *      Content-Type + Cache-Control + ETag
+     *   3. MidiaDaConversa::responder($path) — disco privado, com Content-Type correto
      *
      * Performance: pra mídias <16MB OK. Pra arquivos maiores usar download()
      * + range support (não implementado nesta fase).
@@ -1143,12 +1146,20 @@ class CaixaUnificadaController extends Controller
             abort(403, "Cross-tenant access denied (expected prefix: {$expectedPrefix})");
         }
 
-        if (! Storage::disk('public')->exists($path)) {
-            abort(404, 'Media not found');
-        }
+        // Canal = fila (US-WA-069): ter o endereço não basta, precisa enxergar a conversa dona do
+        // arquivo. Sem mensagem que aponte para ele (órfão), 404: não há canal a conferir.
+        $donas = DB::table('conversations')
+            ->where('business_id', $businessId)
+            ->whereIn('id', DB::table('messages')
+                ->where('business_id', $businessId)
+                ->where(fn ($q) => $q->where('media_url', $path)->orWhere('media_thumbnail_url', $path))
+                ->select('conversation_id'));
+        abort_unless((clone $donas)->exists(), 404, 'Media not found');
 
-        // Storage::response gera proper headers + suporta inline (não force download)
-        return Storage::disk('public')->response($path);
+        AcessoAoCanal::limitar($donas, $request->user() ?? auth()->user(), $businessId);
+        abort_unless($donas->exists(), 403, 'Sem acesso ao canal desta conversa.');
+
+        return MidiaDaConversa::responder($path);
     }
 
     // ===========================================================================
@@ -1230,6 +1241,17 @@ class CaixaUnificadaController extends Controller
             return;
         }
         $query->whereIn('channel_id', $this->allowedChannelIdsSubquery($businessId, $userId));
+    }
+
+    /** @return list<string> um canal de tempo real por canal de atendimento liberado, mais o da própria pessoa */
+    protected function canaisDeTempoReal(int $businessId, int $userId): array
+    {
+        // A regra de quais canais a pessoa enxerga é a mesma da conexão do layout: mora num lugar só.
+        $nomes = app(\Modules\Whatsapp\Services\Centrifugo\TempoRealDoLayout::class)
+            ->liberados($businessId, $userId, $this->canSeeAllChannels());
+
+        // Os avisos da equipe (atribuída, citado, prazo) chegam no canal da própria pessoa.
+        return $nomes === [] ? [] : [...$nomes, CanalDeTempoReal::daPessoa($businessId, $userId)];
     }
 
     protected function allowedChannelIdsSubquery(int $businessId, int $userId)

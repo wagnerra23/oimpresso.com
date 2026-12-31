@@ -15,6 +15,11 @@ final class NovoContrato extends Rotina
         return 'contratos';
     }
 
+    public function paraFazer(): array
+    {
+        return ['financeiro.lancamentos.create'];
+    }
+
     public function campos(int $biz): array
     {
         return [

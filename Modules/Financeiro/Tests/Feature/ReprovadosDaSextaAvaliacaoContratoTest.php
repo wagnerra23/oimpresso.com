@@ -140,14 +140,14 @@ it('US-FIN-108 · M26 · sem resposta em 2 vezes e pedida de novo em 3: fica uma
 it('US-FIN-108 · M26 · com o cartão sem resposta, boleto da mesma conta não sai: a página que existe é achada', function () {
     [$t, $pedir] = rsCartao($this);
     $cred = PaymentGatewayCredential::query()->where('business_id', $this->biz)->where('gateway_key', 'asaas')->sole();
-    $boleto = fn (string $chave) => app(PaymentGatewayService::class)->comCredencial($cred)->emitirBoleto(new EmitirCobrancaInput(businessId: $this->biz, contactId: 0, valorCentavos: 9000,
+    $boleto = fn (string $chave, int $t) => app(PaymentGatewayService::class)->comCredencial($cred)->emitirBoleto(new EmitirCobrancaInput(businessId: $this->biz, contactId: 0, valorCentavos: 9000,
         vencimento: new DateTimeImmutable('2031-04-30'), descricao: 'RS', idempotencyKey: $chave, origemType: 'fin_titulo', origemId: $t, meta: ['payer_name' => 'RS', 'payer_cpf_cnpj' => '52998224725'])); // pii-allowlist — fictício
     $this->asaas->some = true;
     $pedir(2);
     $this->asaas->some = 'tudo'; // nem dá para perguntar: na dúvida, nada sai
-    expect(fn () => $boleto('rs-0'))->toThrow(Modules\PaymentGateway\Exceptions\GatewayUnavailableException::class);
+    expect(fn () => $boleto('rs-0', $t))->toThrow(Modules\PaymentGateway\Exceptions\GatewayUnavailableException::class);
     $this->asaas->some = false;
-    expect(fn () => $boleto('rs-1'))->toThrow(DividaJaCobradaException::class);
+    expect(fn () => $boleto('rs-1', $t))->toThrow(DividaJaCobradaException::class);
     $c = Cobranca::query()->where('origem_type', 'fin_titulo')->where('origem_id', $t)->where('tipo', 'card')->sole();
     expect(rsVivas($this))->toBe([2])->and([$c->status, $c->valor_centavos])->toBe(['emitida', 9000])->and($c->boleto_pdf_url)->toStartWith('https://');
 
@@ -156,7 +156,7 @@ it('US-FIN-108 · M26 · com o cartão sem resposta, boleto da mesma conta não 
     $this->asaas->recusa = 'CPF inválido.';
     $pedir(2);
     $this->asaas->recusa = null;
-    expect($boleto('rs-2')->gatewayExternalId)->toStartWith('pay_');
+    expect($boleto('rs-2', $t)->gatewayExternalId)->toStartWith('pay_');
 });
 
 it('US-FIN-108 · M26 · sem resposta e o cliente paga assim mesmo: o aviso acha a cobrança e a conta é recebida', function (int $vezes) {
@@ -289,7 +289,7 @@ it('US-FIN-108 · M28 · aprovar em Protesto pede a permissão de aprovar, e pra
     rfLigar($this, 'protesto');
     $t = rfTitulo($this, 'receber', 50, ['vencimento' => '2031-03-01']);
     rfFazer($this, 'protesto', ['acao' => 'separar', 'dias' => 30, 'titulos' => [$t]])->assertSessionHas('success');
-    $so = $this->usuarioComPermissoes(['financeiro.dashboard.view'], $this->seededTenant());
+    $so = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.contas_receber.baixar'], $this->seededTenant());
     $aprova = $this->usuarioComPermissoes(['financeiro.dashboard.view', 'financeiro.titulo.aprovar'], $this->seededTenant());
     rfPrevia($this, 'protesto', ['acao' => 'aprovar', 'titulos' => [$t]], $so)->assertStatus(422);
     rfPrevia($this, 'protesto', ['acao' => 'aprovar', 'prazo' => 'dez', 'titulos' => [$t]], $aprova)->assertStatus(422);

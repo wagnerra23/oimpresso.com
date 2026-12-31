@@ -42,7 +42,8 @@ export const TAREFAS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T
  *  T18–T20 = jornadas entre telas (tabela "T18+" do doc dono; mapa na §11 do doc dono). */
 export const META_CLIQUES = {
   T1: 5, T2: 2, T3: 16, T4: 4, T5: 3, T6: 1, T7: 1,
-  T8: 8, T9: 2, T10: 2, T11: 4, T12: 5, T13: 8, T14: 1, T15: 1, T16: 5, T17: 4,
+  // T11: 4 etapas + registrar quem aprovou a arte, desde que a OS nova espera a arte por padrão (US-COMVIS-089).
+  T8: 8, T9: 2, T10: 2, T11: 5, T12: 5, T13: 8, T14: 1, T15: 1, T16: 5, T17: 4,
   T18: 4, T19: 17, T20: 7,
   T21: 6, T22: 2, // orçamento por m² na Venda V3 e catálogo pronto (e2e/usabilidade-tarefas/venda-m2-v3.spec.ts)
 };

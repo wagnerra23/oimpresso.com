@@ -5,7 +5,7 @@ irmaos: BulkEdit.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: editar N produtos de uma vez é a operação com maior raio de dano do catálogo — um erro silencioso aqui multiplica por N, e não há desfazer.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-30"
 last_run_ci: "Revalidação de 2026-12-23, com o #13276 no main: no CT 100, no tenant 98, passaram os 284 testes de servidor do cadastro, dos vínculos, dos limites, da origem e da edição em massa (commit d45256b0bd, mesmo código desta tela e do ProductController), sem nenhum pulado; na tela, os 511 testes de tests/js/produto-*. O CI deste PR é a prova que vale. Antes: PR de 2026-12-22 (tela Blade: UC-PBULK-10 e UC-PBULK-11): no CT 100 os 8 testes do ProdutoBulkEditBladePrecoTest passaram, 5 deles vermelhos antes da correção. O CI deste PR é a prova que vale."
 ---
 
@@ -468,3 +468,5 @@ Ou seja: **reprovação aqui é visível e não bloqueia merge.**
   (`UC-PTAB-04`, [#4300](https://github.com/wagnerra23/oimpresso.com/pull/4300))
 - Gate: `scripts/casos-coverage-guard.mjs` (G-1/G-2/G-5/G-6/G-7 — [ADR 0264](../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md))
   · lane `PHP / Pest (Estoque · MySQL)` (**advisory** — fora do `required-checks-baseline.json`)
+
+> 2026-12-30 · Quem não vê preço de compra, na empresa com `custo_so_para_quem_ve`: UC-EST-92 em [Movimentação](../Estoque/Movimentacao.casos.md).

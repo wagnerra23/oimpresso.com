@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Business;
 use App\BusinessLocation;
 use App\Discount;
+use App\Domain\Produto\CodigoDeBarras;
 use App\Media;
 use App\Product;
 use App\ProductRack;
@@ -34,9 +35,10 @@ class ProductUtil extends Util
      * @param $profit_percent
      * @param $selling_price
      * @param $combo_variations = []
+     * @param $ean = null (código de barras do fabricante; inválido fica nulo)
      * @return bool
      */
-    public function createSingleProductVariation($product, $sku, $purchase_price, $dpp_inc_tax, $profit_percent, $selling_price, $selling_price_inc_tax, $combo_variations = [])
+    public function createSingleProductVariation($product, $sku, $purchase_price, $dpp_inc_tax, $profit_percent, $selling_price, $selling_price_inc_tax, $combo_variations = [], $ean = null)
     {
         if (! is_object($product)) {
             $product = Product::find($product);
@@ -54,6 +56,7 @@ class ProductUtil extends Util
             'name' => 'DUMMY',
             'product_id' => $product->id,
             'sub_sku' => $sku,
+            'ean' => CodigoDeBarras::valido($ean),
             'default_purchase_price' => $this->num_uf($purchase_price),
             'dpp_inc_tax' => $this->num_uf($dpp_inc_tax),
             'profit_percent' => $this->num_uf($profit_percent),
@@ -163,6 +166,7 @@ class ProductUtil extends Util
                         'variation_value_id' => $variation_value_id,
                         'product_id' => $product->id,
                         'sub_sku' => $sub_sku,
+                        'ean' => CodigoDeBarras::valido($v['ean'] ?? null),
                         'default_purchase_price' => $this->num_uf($v['default_purchase_price']),
                         'dpp_inc_tax' => $this->num_uf($v['dpp_inc_tax']),
                         'profit_percent' => $this->num_uf($v['profit_percent']),
@@ -265,6 +269,7 @@ class ProductUtil extends Util
                         'variation_value_id' => $variation_value_id,
                         'product_id' => $product->id,
                         'sub_sku' => $sub_sku,
+                        'ean' => CodigoDeBarras::valido($v['ean'] ?? null),
                         'default_purchase_price' => $this->num_uf($v['default_purchase_price']),
                         'dpp_inc_tax' => $this->num_uf($v['dpp_inc_tax']),
                         'profit_percent' => $this->num_uf($v['profit_percent']),
@@ -400,10 +405,29 @@ class ProductUtil extends Util
      */
     public function travarSaldos(array $variacoes, array $lojas): void
     {
+        $this->travarSaldosLidos($this->saldosDoPedido($variacoes, $lojas));
+    }
+
+    /**
+     * UC-VNUM-03: quais linhas de saldo a gravação vai mexer. Chame ANTES de abrir a transação e passe a `travarSaldosLidos()`
+     * logo depois de abrir, antes de qualquer leitura comum: no MariaDB (11.6.2 em diante), travar uma linha que mudou depois
+     * da primeira leitura dá o erro 1020 e a gravação se perde.
+     *
+     * @param  array<int, int|string>  $variacoes
+     * @param  array<int, int|string|null>  $lojas
+     * @return list<int>
+     */
+    public function saldosDoPedido(array $variacoes, array $lojas): array
+    {
         // Primeiro os ids, depois a trava pela chave primária: travar pelo índice da variação seguraria também as
         // linhas das outras lojas.
-        $ids = VariationLocationDetails::whereIn('variation_id', array_unique($variacoes))->whereIn('location_id', array_filter($lojas))
-            ->pluck('id')->sort()->values()->all();
+        return VariationLocationDetails::whereIn('variation_id', array_unique($variacoes))->whereIn('location_id', array_filter($lojas))
+            ->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+    }
+
+    /** @param  list<int>  $ids  de `saldosDoPedido()` */
+    public function travarSaldosLidos(array $ids): void
+    {
         if ($ids !== []) {
             VariationLocationDetails::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->pluck('id');
         }
@@ -576,8 +600,10 @@ class ProductUtil extends Util
             'units.allow_decimal as unit_allow_decimal',
             'u.short_name as second_unit',
             'brands.name as brand',
-            DB::raw('(SELECT purchase_price_inc_tax FROM purchase_lines WHERE 
-                        variation_id=variations.id ORDER BY id DESC LIMIT 1) as last_purchased_price')
+            // Só a mercadoria que chegou dá preço: pedido, cotação ou compra pendente ainda não custou nada (UC-EST-88).
+            // Sem nenhuma entrada recebida, vale o custo do cadastro.
+            DB::raw("COALESCE((SELECT pl.purchase_price_inc_tax FROM purchase_lines AS pl JOIN transactions AS pt ON pt.id=pl.transaction_id
+                        WHERE pl.variation_id=variations.id AND pt.status='received' ORDER BY pl.id DESC LIMIT 1), variations.dpp_inc_tax) as last_purchased_price")
         )
         ->firstOrFail();
 
@@ -864,6 +890,10 @@ class ProductUtil extends Util
      */
     public function adjustProductStockForInvoice($status_before, $transaction, $input, $uf_data = true)
     {
+        // UC-JSP-12: a venda da OS de assistência, com as linhas já gravadas, acerta o que a execução baixou.
+        if ($transaction instanceof Transaction) {
+            app(\App\Services\Sells\ReservaDaOsNaVenda::class)->encerrar($transaction);
+        }
         if ($status_before == 'final' && $transaction->status == 'draft') {
             foreach ($input['products'] as $product) {
                 if (! empty($product['transaction_sell_lines_id'])) {
@@ -962,14 +992,19 @@ class ProductUtil extends Util
             $variation_data['sell_price_inc_tax'] = $variation_details->sell_price_inc_tax;
         }
 
-        if (($variation_details->default_purchase_price != $variation_data['pp_without_discount']) ||
+        // Sem custo no pedido, o do cadastro fica como está (compra que ainda não chegou).
+        $custo = $variation_data['pp_without_discount'] ?? null;
+
+        if (($custo !== null && $variation_details->default_purchase_price != $custo) ||
             ($variation_details->sell_price_inc_tax != $variation_data['sell_price_inc_tax'])
             ) {
-            //Set default purchase price exc. tax
-            $variation_details->default_purchase_price = $variation_data['pp_without_discount'];
+            if ($custo !== null) {
+                //Set default purchase price exc. tax
+                $variation_details->default_purchase_price = $custo;
 
-            //Set default purchase price inc. tax
-            $variation_details->dpp_inc_tax = $this->calc_percentage($variation_details->default_purchase_price, $tax_rate, $variation_details->default_purchase_price);
+                //Set default purchase price inc. tax
+                $variation_details->dpp_inc_tax = $this->calc_percentage($variation_details->default_purchase_price, $tax_rate, $variation_details->default_purchase_price);
+            }
 
             //Set default sell price inc. tax
             $variation_details->sell_price_inc_tax = $variation_data['sell_price_inc_tax'];
@@ -978,9 +1013,25 @@ class ProductUtil extends Util
             $variation_details->default_sell_price = $this->calc_percentage_base($variation_details->sell_price_inc_tax, $tax_rate);
 
             //set profit margin
-            $variation_details->profit_percent = $this->get_percent($variation_details->default_purchase_price, $variation_details->default_sell_price);
+            $variation_details->profit_percent = $this->get_percent($custo ?? $variation_details->default_purchase_price, $variation_details->default_sell_price);
 
             $variation_details->save();
+        }
+    }
+
+    /**
+     * A compra que esperava a mercadoria chegou: agora o custo dela vai para o cadastro, como na compra que já nasce
+     * recebida (UC-EST-89). Item com custo zero, a bonificação, não zera o cadastro.
+     */
+    public function custoDoCadastroAoReceber(Transaction $compra): void
+    {
+        // Compra pela nota do fornecedor: o custo do cadastro leva o IPI e o ST do item (US-COM-003).
+        $pela_nota = DB::table('nfe_dfe_recebidos')->where('business_id', $compra->business_id)->where('transaction_id', $compra->id)->exists();
+        foreach (PurchaseLine::where('transaction_id', $compra->id)->orderBy('id')->get() as $linha) {
+            $custo = (float) ($pela_nota ? $linha->purchase_price_inc_tax : $linha->pp_without_discount);
+            if ($custo > 0) {
+                $this->updateProductFromPurchase(['variation_id' => $linha->variation_id, 'pp_without_discount' => $custo, 'purchase_price' => $linha->purchase_price]);
+            }
         }
     }
 
@@ -1328,10 +1379,15 @@ class ProductUtil extends Util
             //Edit product price
             // Bonificação da nota do fornecedor entra com custo zero, mas não zera o custo do cadastro (US-COM-003).
             if ($enable_product_editing == 1 && $transaction->type == 'purchase' && empty($data['bonificacao'])) {
+                $variation_data = [];
                 if (isset($data['default_sell_price'])) {
                     $variation_data['sell_price_inc_tax'] = ($this->num_uf($data['default_sell_price'], $currency_details)) / $multiplier;
                 }
-                $variation_data['pp_without_discount'] = ($this->num_uf($data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
+                // Compra pela nota: o custo do cadastro leva o IPI e o ST do item, como o do estoque.
+                // Enquanto a mercadoria não chega, só o preço de venda muda; o custo entra ao receber (UC-EST-89).
+                if ($transaction->status === 'received') {
+                    $variation_data['pp_without_discount'] = ($this->num_uf($data['custo_do_cadastro'] ?? $data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
+                }
                 $variation_data['variation_id'] = $purchase_line->variation_id;
                 $variation_data['purchase_price'] = $purchase_line->purchase_price;
 
@@ -1670,10 +1726,13 @@ class ProductUtil extends Util
     /**
      * Filters product as per the given inputs and return the details.
      *
+     * `$filtros` é só de quem pede (a consulta F3 da Venda V3, UC-V455): vazio, a busca é a de sempre.
+     *
      * @param  string  $search_type (like or exact)
+     * @param  array{categoria_id?: int, limite?: int}  $filtros
      * @return object
      */
-    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like')
+    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like', array $filtros = [])
     {
         $query = Product::join('variations', 'products.id', '=', 'variations.product_id')
                 ->active()
@@ -1721,6 +1780,11 @@ class ProductUtil extends Util
             $query->leftjoin('purchase_lines as pl', 'variations.id', '=', 'pl.variation_id');
         }
 
+        // O SKU leva o EAN junto (quem manda só `sku` já achava pelos dois), a não ser que o operador
+        // tenha desmarcado o EAN na busca da venda (UC-V459); `ean` sozinho também vale.
+        $procura_ean = in_array('ean', $search_fields)
+            || (in_array('sub_sku', $search_fields) && ! in_array('sem_ean', $search_fields));
+
         //Include search
         if (! empty($search_term)) {
 
@@ -1734,7 +1798,7 @@ class ProductUtil extends Util
                 // Texto só de espaços não vira "sem filtro" (devolveria tudo): segue como veio.
                 $palavras = preg_split('/[\s\p{Z}]+/u', trim((string) $search_term), -1, PREG_SPLIT_NO_EMPTY) ?: [(string) $search_term];
                 foreach ($palavras as $palavra) {
-                    $query->where(function ($query) use ($palavra, $search_fields) {
+                    $query->where(function ($query) use ($palavra, $search_fields, $procura_ean, $business_id) {
                         if (in_array('name', $search_fields)) {
                             $query->where('products.name', 'like', '%'.$palavra.'%');
                         }
@@ -1745,6 +1809,15 @@ class ProductUtil extends Util
 
                         if (in_array('sub_sku', $search_fields)) {
                             $query->orWhere('sub_sku', 'like', '%'.$palavra.'%');
+                        }
+
+                        if ($procura_ean) {
+                            $query->orWhere('variations.ean', 'like', '%'.$palavra.'%');
+                        }
+
+                        // Código do item no fornecedor (UC-V454), só para quem pede o campo.
+                        if (in_array('codigo_fabrica', $search_fields) && app()->bound(\App\Contracts\Compras\CodigosDeFabrica::class)) {
+                            $query->orWhereIn('variations.id', app(\App\Contracts\Compras\CodigosDeFabrica::class)->variacoesComCodigo((int) $business_id, $palavra));
                         }
 
                         if (in_array('lot', $search_fields)) {
@@ -1769,7 +1842,7 @@ class ProductUtil extends Util
 
             //Search with exact condition
             if ($search_type == 'exact') {
-                $query->where(function ($query) use ($search_term, $search_fields) {
+                $query->where(function ($query) use ($search_term, $search_fields, $procura_ean) {
                     if (in_array('name', $search_fields)) {
                         $query->where('products.name', $search_term);
                     }
@@ -1780,6 +1853,10 @@ class ProductUtil extends Util
 
                     if (in_array('sub_sku', $search_fields)) {
                         $query->orWhere('sub_sku', $search_term);
+                    }
+
+                    if ($procura_ean) {
+                        $query->orWhere('variations.ean', $search_term);
                     }
 
                     if (in_array('lot', $search_fields)) {
@@ -1798,6 +1875,13 @@ class ProductUtil extends Util
             $query->ForLocation($location_id);
         }
 
+        if (($filtros['categoria_id'] ?? 0) > 0) {
+            $query->where('products.category_id', $filtros['categoria_id']);
+        }
+        if (($filtros['limite'] ?? 0) > 0) {
+            $query->limit($filtros['limite']);
+        }
+
         $query->select(
                 'products.id as product_id',
                 'products.name',
@@ -1809,6 +1893,7 @@ class ProductUtil extends Util
                 'VLD.qty_available',
                 'variations.sell_price_inc_tax as selling_price',
                 'variations.sub_sku',
+                'variations.ean',
                 'U.short_name as unit'
             );
 
@@ -2289,6 +2374,9 @@ class ProductUtil extends Util
      */
     public function getVariationStockMisMatch($business_id, $variation_id, $location_id)
     {
+        // UC-PFIX-05: o local é sempre número, e cada subconsulta abaixo o recebe por parâmetro.
+        $location_id = (int) $location_id;
+
         $query = Variation::leftjoin('products as p', 'p.id', '=', 'variations.product_id')
                     ->leftjoin('units', 'p.unit_id', '=', 'units.id')
                     ->leftjoin('variation_location_details as vld', 'variations.id', '=', 'vld.variation_id')
@@ -2300,66 +2388,67 @@ class ProductUtil extends Util
             $query->where('variations.id', $variation_id);
         }
 
-        $stock_details = $query->select(
-            DB::raw("(SELECT SUM(COALESCE(TSL.quantity, 0)) FROM transactions 
+        $stock_details = $query
+            ->selectRaw("(SELECT SUM(COALESCE(TSL.quantity, 0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=$location_id 
-                    AND TSL.variation_id=variations.id) as total_sold"),
-            DB::raw("(SELECT SUM(COALESCE(TSL.quantity_returned, 0)) FROM transactions 
+                    WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=? 
+                    AND TSL.variation_id=variations.id) as total_sold", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(TSL.quantity_returned, 0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=$location_id 
-                    AND TSL.variation_id=variations.id) as total_sell_return"),
-            DB::raw("(SELECT SUM(COALESCE(TSL.quantity,0)) FROM transactions 
+                    WHERE transactions.status='final' AND transactions.type='sell' AND transactions.location_id=? 
+                    AND TSL.variation_id=variations.id) as total_sell_return", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(TSL.quantity,0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' AND transactions.location_id=$location_id 
-                    AND TSL.variation_id=variations.id) as total_sell_transfered"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity,0)) FROM transactions 
+                    WHERE (transactions.status='final' OR transactions.sub_status='origem_baixada') AND transactions.type='sell_transfer' AND transactions.location_id=? 
+                    AND TSL.variation_id=variations.id) as total_sell_transfered", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity,0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='purchase_transfer' AND transactions.location_id=$location_id 
-                    AND PL.variation_id=variations.id) as total_purchase_transfered"),
-            DB::raw("(SELECT SUM(COALESCE(SAL.quantity, 0)) FROM transactions 
+                    WHERE transactions.status='received' AND transactions.type='purchase_transfer' AND transactions.location_id=? 
+                    AND PL.variation_id=variations.id) as total_purchase_transfered", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(SAL.quantity, 0)) FROM transactions 
                     LEFT JOIN stock_adjustment_lines AS SAL ON transactions.id=SAL.transaction_id
-                    WHERE transactions.type='stock_adjustment' AND transactions.location_id=$location_id 
-                    AND SAL.variation_id=variations.id) as total_adjusted"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
+                    WHERE transactions.type='stock_adjustment' AND transactions.location_id=? 
+                    AND SAL.variation_id=variations.id) as total_adjusted", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='purchase' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_purchased"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity_returned, 0)) FROM transactions 
+                    WHERE transactions.status='received' AND transactions.type='purchase' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_purchased", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity_returned, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='purchase' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_purchase_return"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity_returned, 0)) FROM transactions 
+                    WHERE transactions.status='received' AND transactions.type='purchase' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_purchase_return", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity_returned, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.type='purchase_return' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_combined_purchase_return"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
+                    WHERE transactions.type='purchase_return' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_combined_purchase_return", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.type='opening_stock' AND transactions.status='received' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_opening_stock"),
-            DB::raw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
+                    WHERE transactions.type='opening_stock' AND transactions.status='received' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_opening_stock", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
-                    WHERE transactions.status='received' AND transactions.type='production_purchase' AND transactions.location_id=$location_id
-                    AND PL.variation_id=variations.id) as total_manufactured"),
-            DB::raw("(SELECT SUM(COALESCE(TSL.quantity, 0)) FROM transactions 
+                    WHERE transactions.status='received' AND transactions.type='production_purchase' AND transactions.location_id=?
+                    AND PL.variation_id=variations.id) as total_manufactured", [$location_id])
+            ->selectRaw("(SELECT SUM(COALESCE(TSL.quantity, 0)) FROM transactions 
                     LEFT JOIN transaction_sell_lines AS TSL ON transactions.id=TSL.transaction_id
-                    WHERE transactions.status='final' AND transactions.type='production_sell' AND transactions.location_id=$location_id 
-                    AND TSL.variation_id=variations.id) as total_ingredients_used"),
-            DB::raw('SUM(vld.qty_available) as stock'),
-            'variations.sub_sku as sub_sku',
-            'p.name as product',
-            'p.id as product_id',
-            'p.type',
-            'p.sku as sku',
-            'units.short_name as unit',
-            'p.enable_stock as enable_stock',
-            'variations.sell_price_inc_tax as unit_price',
-            'pv.name as product_variation',
-            'variations.name as variation_name',
-            'variations.id as variation_id'
-        )
-        ->groupBy('variations.id')
-        ->get();
+                    WHERE transactions.status='final' AND transactions.type='production_sell' AND transactions.location_id=? 
+                    AND TSL.variation_id=variations.id) as total_ingredients_used", [$location_id])
+            ->addSelect(
+                DB::raw('SUM(vld.qty_available) as stock'),
+                'variations.sub_sku as sub_sku',
+                'p.name as product',
+                'p.id as product_id',
+                'p.type',
+                'p.sku as sku',
+                'units.short_name as unit',
+                'p.enable_stock as enable_stock',
+                'variations.sell_price_inc_tax as unit_price',
+                'pv.name as product_variation',
+                'variations.name as variation_name',
+                'variations.id as variation_id'
+            )
+            ->groupBy('variations.id')
+            ->get();
 
         foreach ($stock_details as $index => $row) {
             $total_sold = $row->total_sold ?: 0;
@@ -2471,6 +2560,7 @@ class ProductUtil extends Util
         if (! empty(request()->input('location_id'))) {
             $query->where('variation_location_details.location_id', request()->input('location_id'));
         }
+        $query->whereNotIn('variation_location_details.location_id', app(\App\Services\Suprimentos\LocalForaDaVenda::class)->locais((int) $business_id)); // US-ESTOQUE-020
 
         $products = $query->select(
             'p.name as product',

@@ -10,6 +10,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Jobs\ProcessIncomingWebhookJob;
+use Modules\Whatsapp\Services\Centrifugo\CanalDeTempoReal;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoPublisher;
 use Modules\Whatsapp\Services\WhatsmeowReconciler;
 
@@ -40,6 +41,9 @@ use Modules\Whatsapp\Services\WhatsmeowReconciler;
  */
 class WhatsmeowWebhookController extends Controller
 {
+    /** Eventos de estado do canal que a Caixa trata (`data.event`). */
+    private const ESTADOS_PARA_A_TELA = ['paired', 'disconnected', 'ban_detected'];
+
     public function __construct(
         private readonly CentrifugoPublisher $centrifugo,
         private readonly WhatsmeowReconciler $reconciler,
@@ -318,5 +322,16 @@ class WhatsmeowWebhookController extends Controller
             "whatsapp:business:{$channel->business_id}",
             ['event' => "whatsmeow.{$event}"] + $payload
         );
+
+        // A Caixa só recebe o que o token dela lista: um canal por canal de atendimento (`CanalDeTempoReal`).
+        // O canal da empresa inteira, acima, era escutado pela tela antiga e hoje não tem ouvinte; sem esta
+        // segunda publicação a faixa "canal fora do ar" só muda quando alguém recarrega a página.
+        // O QR não vai: é credencial de pareamento e este canal é lido por todo atendente liberado nele.
+        if (in_array($event, self::ESTADOS_PARA_A_TELA, true)) {
+            $this->centrifugo->publish(
+                CanalDeTempoReal::nome((int) $channel->business_id, (int) $channel->id),
+                ['event' => "whatsmeow.{$event}"] + $payload
+            );
+        }
     }
 }

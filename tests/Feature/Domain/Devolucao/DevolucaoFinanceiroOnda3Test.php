@@ -1,6 +1,7 @@
 <?php
 
 // @covers-us US-SELL-066
+// @covers-us US-FIN-115
 
 declare(strict_types=1);
 
@@ -751,15 +752,16 @@ it('UC-FDEV-16 [V0] crédito sem uso: cancelar tira do saldo; crédito já usado
 it('UC-FDEV-17 UC-DVOC-27 [V0] reembolso pela gaveta: até o que falta pagar ao cliente', function () {
     // As formas do reembolso são as habilitadas no local da venda (como no modal antigo).
     DB::table('business_locations')->where('id', $this->loc)->update([
-        'default_payment_accounts' => json_encode(['cash' => ['is_enabled' => 1, 'account' => null]]),
+        'default_payment_accounts' => json_encode(['cash' => ['is_enabled' => 1, 'account' => null], 'custom_pay_3' => ['is_enabled' => 1, 'account' => null]]),
     ]);
+    DB::table('business')->where('id', DB::table('business_locations')->where('id', $this->loc)->value('business_id'))->update(['custom_labels' => null]);
     // Caminho antigo (sem escolha) e venda sem parcela: tudo fica a pagar ao cliente.
     $oc = dfoConcluir($this, 2, null)->assertOk()->json('ocorrencia');
     $d = dfoDetalhe($this, (int) $oc['id']);
     expect((float) $d['financeiro']['a_pagar_ao_cliente'])->toBe(20.0)
         ->and($d['financeiro']['escolha'])->toBeNull()
         ->and($d['acoes']['reembolsar'])->toBeTrue()
-        ->and(collect($d['financeiro']['formas_reembolso'])->pluck('valor')->all())->toContain('cash');
+        ->and(collect($d['financeiro']['formas_reembolso'])->pluck('valor')->all())->toBe(['cash']); // UC-S19: a forma livre 3 sem nome não é oferecida
 
     $this->withHeaders(dfoJson())->post("/vendas/devolucoes/{$oc['id']}/reembolso", [
         'valor' => 25.00, 'metodo' => 'cash', 'data' => Carbon::today()->toDateString(),
@@ -1083,3 +1085,44 @@ it('UC-FDEV-24 UC-DVREG-26 [T0] o agrupamento sozinho do 98 só junta parcelas d
     // A ocorrência do 99 continua rascunho, sem escolha.
     expect(DB::table('devolucao_ocorrencias')->where('id', $this->ocorrenciaOutro->id)->value('financeiro_opcao'))->toBeNull();
 });
+
+/** @return array{0: float, 1: string} o vendido do mês e os avisos do quadro "Resultado pelo vendido e pelo recebido" */
+function dfoResultado(object $t): array
+{
+    $q = app(\Modules\Financeiro\Services\Rotinas\ResultadoRecebido::class)->doMes($t->bizId, now()->format('Y-m'));
+
+    return [(float) strtr(collect($q['resumo'])->pluck(1, 0)['Resultado pelo vendido'], ['R$ ' => '', '.' => '', ',' => '.']), implode(' ', $q['avisos'])];
+}
+
+it('US-FIN-115 · UC-FROT-21 · o quadro do Resultado diz o devolvido que não sai do vendido, em cada escolha', function (?array $escolha, float $sai) {
+    dfoExigeAgrupamento();
+    if (in_array($escolha['opcao'] ?? null, ['abater', 'parcela', 'cobrar'], true)) {
+        dfoVendaAPrazo($this);
+        dfoParcela($this, 1, 1, 50.00, 30);
+    }
+    [$antes, $avisos] = dfoResultado($this);
+    expect($avisos)->not->toContain('devolvidos');
+
+    $oc = dfoConcluir($this, 2, $escolha)->assertOk()->json('ocorrencia');
+    if ($escolha === null) {
+        // Sem escolha há uma conta a pagar, que desconta. O reembolso a cancela pela parte paga.
+        DB::table('business_locations')->where('id', $this->loc)->update(['default_payment_accounts' => json_encode(['cash' => ['is_enabled' => 1, 'account' => null]])]);
+        $reembolsar = fn (float $v) => $this->withHeaders(dfoJson())->post("/vendas/devolucoes/{$oc['id']}/reembolso", ['valor' => $v, 'metodo' => 'cash', 'data' => Carbon::today()->toDateString()])->assertOk();
+        [$vendido, $avisos] = dfoResultado($this);
+        expect(round($vendido - $antes, 2))->toBe(-20.0)->and($avisos)->not->toContain('devolvidos');
+        $reembolsar(12.00);
+        [$vendido, $avisos] = dfoResultado($this);
+        expect(round($vendido - $antes, 2))->toBe(-8.0)->and($avisos)->toContain('O vendido não desconta R$ 12,00 devolvidos de vendas do mês.');
+        $reembolsar(8.00);
+    }
+    [$vendido, $avisos] = dfoResultado($this);
+    expect(round($vendido - $antes, 2))->toBe($sai);
+    $sai === 0.0 ? expect($avisos)->toContain('O vendido não desconta R$ 20,00 devolvidos de vendas do mês.') : expect($avisos)->not->toContain('devolvidos');
+})->with([
+    'reembolso' => [null, 0.0],
+    'crédito' => [['opcao' => 'credito'], 0.0],
+    'vale' => [['opcao' => 'vale'], 0.0],
+    'cobrar' => [['opcao' => 'cobrar'], 0.0],
+    'abater' => [['opcao' => 'abater'], -20.0],
+    'parcela' => [fn () => ['opcao' => 'parcela', 'forma' => 'pix', 'vencimento' => Carbon::today()->addDays(7)->toDateString()], -20.0],
+]);
