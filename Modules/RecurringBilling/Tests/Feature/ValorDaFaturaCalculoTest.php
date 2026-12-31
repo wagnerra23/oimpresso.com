@@ -28,6 +28,10 @@ function vfcFatura(int $mensalidade, array $lancamentos): array
 
     // 2º caminho: o total confere com a soma das linhas que o cliente vê.
     expect($conta['total'])->toBe(array_sum(array_column($conta['linhas'], 'centavos')));
+    // Cada linha leva a descrição do lançamento dela: é o que o cliente lê na fatura.
+    foreach ($conta['linhas'] as $linha) {
+        expect($linha['descricao'] ?? null)->toBe($linha['id'] === null ? 'Plano' : 'L'.($linha['id'] - 1));
+    }
 
     return [$conta['total'], array_map(fn (array $l) => [$l['id'], $l['tipo'], $l['centavos']], $conta['linhas'])];
 }
