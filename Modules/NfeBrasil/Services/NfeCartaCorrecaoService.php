@@ -15,6 +15,7 @@ use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 use Modules\NfeBrasil\Support\AmbienteDoEmitente;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use Modules\NfeBrasil\Support\LojaEmissora;
 use Modules\NfeBrasil\Support\NotaDeTeste;
 use NFePHP\Common\Certificate;
 use NFePHP\NFe\Common\Standardize;
@@ -159,10 +160,10 @@ class NfeCartaCorrecaoService
             throw new RuntimeException("Business {$businessId} não encontrado.");
         }
 
-        $certData = $this->certificadoService->carregarParaSefaz($businessId);
+        $certData = $this->certificadoService->carregarParaSefaz($businessId, $emissao->getAttribute('location_id') !== null ? (int) $emissao->getAttribute('location_id') : null);
         $xmlResp = null;
         try {
-            $tools = $this->buildTools($business, $certData, (string) $emissao->modelo, NotaDeTeste::eh($emissao));
+            $tools = $this->buildTools($business, $certData, (string) $emissao->modelo, NotaDeTeste::eh($emissao), LojaEmissora::daNota($emissao));
             $xmlResp = $tools->sefazCCe($chave, $textoCorrecao, $nSeqEvento);
         } catch (\Throwable $e) {
             Log::error('NfeCartaCorrecaoService.aplicar: falha SEFAZ', [
@@ -258,9 +259,9 @@ class NfeCartaCorrecaoService
         ]);
     }
 
-    private function buildTools(object $business, array $certData, string $modelo, bool $teste = false): Tools
+    private function buildTools(object $business, array $certData, string $modelo, bool $teste = false, array $loja = []): Tools
     {
-        $configJson = $this->buildConfig($business, $teste);
+        $configJson = $this->buildConfig($business, $teste, $loja);
 
         if ($this->toolsFactory !== null) {
             return ($this->toolsFactory)($configJson, $certData);
@@ -277,13 +278,14 @@ class NfeCartaCorrecaoService
      * Antes: `env('NFE_AMBIENTE')` fora do config, `business.state` (coluna que não existe → sempre
      * SP) e `business.cnpj ?? business.tax_number` (o default só-zeros passava, `tax_number` não existe).
      */
-    private function buildConfig(object $business, bool $teste): string
+    /** @param array<string,mixed> $loja quem emitiu, quando não é a empresa (R-NFE-053) */
+    private function buildConfig(object $business, bool $teste, array $loja = []): string
     {
         $businessId = (int) $business->id;
-        $cnpj  = CnpjDoEmitente::obrigatorio($businessId);
-        $uf    = $this->resolverUfEmitente($businessId);
-        $razao = $business->razao_social ?? $business->name ?? '';
-        $tpAmb = $teste ? NotaDeTeste::HOMOLOGACAO : AmbienteDoEmitente::resolver($businessId);
+        $cnpj  = $loja['cnpj'] ?? CnpjDoEmitente::obrigatorio($businessId);
+        $uf    = $loja['uf'] ?? $this->resolverUfEmitente($businessId);
+        $razao = $loja['razao_social'] ?? $business->razao_social ?? $business->name ?? '';
+        $tpAmb = $teste ? NotaDeTeste::HOMOLOGACAO : ($loja['ambiente'] ?? AmbienteDoEmitente::resolver($businessId));
 
         return (string) json_encode([
             'atualizacao' => now()->format('Y-m-d\TH:i:s'),

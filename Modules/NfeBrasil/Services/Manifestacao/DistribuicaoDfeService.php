@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Modules\NfeBrasil\Models\NfeDfeEvento;
 use Modules\NfeBrasil\Models\NfeDfeItem;
+use Modules\NfeBrasil\Models\NfeDfeNsuDaLoja;
 use Modules\NfeBrasil\Models\NfeDfeNsuState;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
 use Modules\NfeBrasil\Services\CertificadoService;
@@ -19,6 +20,7 @@ use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
 use Modules\NfeBrasil\Support\AmbienteDoEmitente;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use Modules\NfeBrasil\Support\LojaEmissora;
 use NFePHP\Common\Certificate;
 use NFePHP\NFe\Tools;
 use RuntimeException;
@@ -52,12 +54,13 @@ class DistribuicaoDfeService
      * D9.a OTel wrap — sefazDistDFe é hot-path HTTP nacional SEFAZ (timeout 30s
      * comum). Atributos incluem `last_nsu` inicial pra correlacionar cursor.
      *
+     * @param int|null $loja R-NFE-053: a loja emissora com certificado próprio; null = a empresa. A SEFAZ conta o NSU por CNPJ.
      * @return array{processados: int, last_nsu: int, skipped_throttle?: bool}
      */
-    public function puxarLote(int $businessId, int $loopLimit = self::LOOP_LIMIT_DEFAULT): array
+    public function puxarLote(int $businessId, int $loopLimit = self::LOOP_LIMIT_DEFAULT, ?int $loja = null): array
     {
-        return OtelHelper::spanBiz('nfe.distribuicao_dfe', function () use ($businessId, $loopLimit): array {
-            return $this->puxarLoteInterno($businessId, $loopLimit);
+        return OtelHelper::spanBiz('nfe.distribuicao_dfe', function () use ($businessId, $loopLimit, $loja): array {
+            return $this->puxarLoteInterno($businessId, $loopLimit, $loja);
         }, [
             'module'     => 'NfeBrasil',
             'loop_limit' => $loopLimit,
@@ -67,9 +70,9 @@ class DistribuicaoDfeService
     /**
      * @internal Corpo real de puxarLote() — separado para wrap OTel.
      */
-    private function puxarLoteInterno(int $businessId, int $loopLimit): array
+    private function puxarLoteInterno(int $businessId, int $loopLimit, ?int $loja): array
     {
-        $state = $this->getOrCreateState($businessId);
+        $state = $this->getOrCreateState($businessId, $loja);
 
         if (! $state->podeConsultarAgora(self::COOLDOWN_MINUTES)) {
             Log::info('DistribuicaoDfeService: throttle cooldown ativo — pulando', [
@@ -79,7 +82,8 @@ class DistribuicaoDfeService
             return ['processados' => 0, 'last_nsu' => $state->last_nsu, 'skipped_throttle' => true];
         }
 
-        $tools = $this->buildTools($businessId);
+        $daLoja = $loja === null ? [] : LojaEmissora::emitente($businessId, $loja);
+        $tools = $this->buildTools($businessId, $loja, $daLoja);
         $ultNSU = (int) $state->last_nsu;
         $maxNSU = $ultNSU;
         $processados = 0;
@@ -117,7 +121,7 @@ class DistribuicaoDfeService
             $novoUlt = $parsed['ult_nsu'];
 
             foreach ($parsed['docs'] as $doc) {
-                if ($this->persistirDoc($businessId, $doc)) {
+                if ($this->persistirDoc($businessId, $doc, $daLoja['cnpj'] ?? null)) {
                     $processados++;
                 }
             }
@@ -162,8 +166,12 @@ class DistribuicaoDfeService
         return $esperaUmaHora ? now()->addHour() : null;
     }
 
-    private function getOrCreateState(int $businessId): NfeDfeNsuState
+    private function getOrCreateState(int $businessId, ?int $loja): NfeDfeNsuState
     {
+        if ($loja !== null) {
+            return NfeDfeNsuDaLoja::firstOrCreate(['business_id' => $businessId, 'location_id' => $loja], ['last_nsu' => 0]);
+        }
+
         return NfeDfeNsuState::firstOrCreate(
             ['business_id' => $businessId],
             ['last_nsu' => 0],
@@ -233,8 +241,10 @@ class DistribuicaoDfeService
 
     /**
      * Persiste 1 XML como NfeDfeRecebido + items. Retorna true se foi novo.
+     *
+     * @param string|null $cnpjDaLoja a quem a nota veio, quando não é a empresa (ADR ARQ-0007, princípio 6)
      */
-    private function persistirDoc(int $businessId, array $doc): bool
+    private function persistirDoc(int $businessId, array $doc, ?string $cnpjDaLoja = null): bool
     {
         if (str_starts_with($doc['schema'], 'resEvento') || str_starts_with($doc['schema'], 'procEventoNFe')) {
             return $this->persistirCancelamento($businessId, $doc);
@@ -302,6 +312,7 @@ class DistribuicaoDfeService
             'chave_44'            => $extracted['chave_44'],
             'nsu'                 => $doc['nsu'],
             'cnpj_emitente'       => $extracted['cnpj_emitente'],
+            'cnpj_destinatario'   => $cnpjDaLoja,
             'nome_emitente'       => $extracted['nome_emitente'] ?? null,
             'valor_total'         => $extracted['valor_total'] ?? 0,
             'num_protocolo'       => $extracted['num_protocolo'] ?? null,
@@ -386,10 +397,12 @@ class DistribuicaoDfeService
         return $list && $list->item(0) ? $list->item(0)->nodeValue : null;
     }
 
-    private function buildTools(int $businessId): Tools
+    /** @param array{cnpj?:string, uf?:string, razao_social?:string, ambiente?:int} $daLoja vazio = a empresa */
+    private function buildTools(int $businessId, ?int $loja = null, array $daLoja = []): Tools
     {
-        $certData = $this->certificadoService->carregarParaSefaz($businessId);
-        $configJson = json_encode($this->buildConfig($businessId), JSON_UNESCAPED_UNICODE);
+        $certData = $this->certificadoService->carregarParaSefaz($businessId, $loja);
+        $config = $this->buildConfig($businessId, $daLoja);
+        $configJson = json_encode($config, JSON_UNESCAPED_UNICODE);
 
         if ($this->toolsFactory) {
             return ($this->toolsFactory)($configJson, $certData);
@@ -402,7 +415,7 @@ class DistribuicaoDfeService
         // int, não '55': este arquivo é strict_types e o NFePHP declara model(?int). Com a
         // string, cada busca de DF-e morria em TypeError antes de chegar à SEFAZ (UC-FDFE-18).
         $tools->model(55);
-        $tools->setEnvironment(AmbienteDoEmitente::resolver($businessId));
+        $tools->setEnvironment($config['tpAmb']);
         return $tools;
     }
 
@@ -410,16 +423,16 @@ class DistribuicaoDfeService
      * A UF vem de `business_locations`, via `resolverUfEmitente()`. Até 2026-09-04 esta query
      * pedia `business.state`, coluna que não existe — ver o docblock do trait.
      */
-    private function buildConfig(int $businessId): array
+    private function buildConfig(int $businessId, array $daLoja = []): array
     {
         $row = DB::table('business')->select(['name'])->where('id', $businessId)->first();
         return [
             'atualizacao' => date('Y-m-d H:i:s'),
-            'tpAmb'       => AmbienteDoEmitente::resolver($businessId),
-            'razaosocial' => (string) ($row->name ?? ''),
+            'tpAmb'       => $daLoja['ambiente'] ?? AmbienteDoEmitente::resolver($businessId),
+            'razaosocial' => $daLoja['razao_social'] ?? (string) ($row->name ?? ''),
             // R-NFE-041: titular do certificado → business.cnpj → tax_number_1; vazio recusa.
-            'cnpj'        => CnpjDoEmitente::obrigatorio($businessId),
-            'siglaUF'     => $this->resolverUfEmitente($businessId),
+            'cnpj'        => $daLoja['cnpj'] ?? CnpjDoEmitente::obrigatorio($businessId),
+            'siglaUF'     => $daLoja['uf'] ?? $this->resolverUfEmitente($businessId),
             'schemes'     => 'PL_009_V4',
             'versao'      => '4.00',
             'tokenIBPT'   => '',

@@ -52,6 +52,7 @@ beforeEach(function () {
     $this->fone99 = cvAvisoFone($this->outra->id);
     $this->cliente = cvAvisoContato($this->biz->id, $this->instalador->id, 'Maria Cliente', '48988887777', null);
     $this->os = cvAvisoOs($this->biz->id, $this->cliente);
+    app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->definir($this->biz->id, 'aviso_instalacao', true, null);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -156,4 +157,11 @@ it('UC-CVINST-10 · contato de outra empresa no orçamento não é avisado, e o 
     cvAvisoAgendar($this, $this->os, '13:00', '14:00');
     expect(count(cvAvisoEnviados()))->toBe(0)
         ->and((int) DB::table('channels')->where('id', $this->fone99)->value('business_id'))->toBe($this->outra->id);
+});
+
+// @covers-us US-COMVIS-090
+it('UC-CVMUD-29 com o aviso da instalação desligado, agendar grava e o cliente não recebe nada', function () {
+    app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->definir($this->biz->id, 'aviso_instalacao', false, null);
+    cvAvisoAgendar($this, $this->os);
+    expect(cvAvisoEnviados())->toBe([])->and(DB::table('cv_instalacoes')->where('business_id', $this->biz->id)->where('os_id', $this->os)->count())->toBe(1);
 });

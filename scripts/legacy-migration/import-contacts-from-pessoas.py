@@ -259,11 +259,11 @@ def email_nfe(row: dict, so_mensalistas: bool = False) -> tuple[str | None, str]
     vazio, vai o e-mail geral (decisão [W] 2026-12-18: "Usar o e-mail geral"). Fora dessa
     carga o comportamento antigo segue: sem EMAIL_NFE, fica vazio.
     """
-    proprio = norm(row.get("EMAIL_NFE"), 320)
+    proprio = norm(row.get("EMAIL_NFE"))
     if proprio:
         return proprio, "email_nfe"
     if so_mensalistas:
-        geral = norm(row.get("EMAIL"), 320)
+        geral = norm(row.get("EMAIL"))
         if geral:
             return geral, "email_geral"
     return None, "nenhum"
@@ -280,36 +280,36 @@ def papeis(tipo: str) -> dict:
 
 
 def mapear(row: dict, business_id: int, cidade_nome: str | None, so_mensalistas: bool = False) -> dict:
+    """O contato como está no Delphi: quem corta o que passa da coluna é o lib/tamanhos.py, antes de gravar."""
     legacy_id, doc = chave_legada(row)
-    razao = norm(row.get("RAZAOSOCIAL"), 191)
-    fantasia = norm(row.get("FANTASIA"), 191)
+    razao = norm(row.get("RAZAOSOCIAL"))
+    fantasia = norm(row.get("FANTASIA"))
     nome = razao or fantasia or f"Cadastro Delphi {norm(row.get('CODIGO'))}"
-    endereco = norm(row.get("ENDERECO"), 191)
     return {
         "business_id": business_id,
         "type": papel(row, so_mensalistas),
         **papeis(papel(row, so_mensalistas)),
         "contact_type": tipo_tela(doc, row.get("TIPO")),
-        "name": nome[:191],
+        "name": nome,
         "supplier_business_name": fantasia or razao,
         "cpf_cnpj": doc,
         "tax_number": doc,
-        "ie_rg": norm(row.get("INSCIDENT"), 18),
-        "inscricao_municipal": norm(row.get("INSC_MUNICIPAL"), 30),
-        "address_line_1": endereco,
-        "rua": norm(row.get("ENDERECO"), 80),
-        "numero": norm(row.get("NUMERO"), 10),
-        "address_line_2": norm(row.get("COMPLEMENTO"), 191),
-        "bairro": norm(row.get("BAIRRO"), 40),
-        "zip_code": norm(row.get("CEP"), 20),
-        "city": norm(cidade_nome, 191),
-        "city_code": norm(row.get("CODCIDADE"), 7),
-        "state": norm(row.get("UF"), 191),
+        "ie_rg": norm(row.get("INSCIDENT")),
+        "inscricao_municipal": norm(row.get("INSC_MUNICIPAL")),
+        "address_line_1": norm(row.get("ENDERECO")),
+        "rua": norm(row.get("ENDERECO")),
+        "numero": norm(row.get("NUMERO")),
+        "address_line_2": norm(row.get("COMPLEMENTO")),
+        "bairro": norm(row.get("BAIRRO")),
+        "zip_code": norm(row.get("CEP")),
+        "city": norm(cidade_nome),
+        "city_code": norm(row.get("CODCIDADE")),
+        "state": norm(row.get("UF")),
         "country": "BRASIL",
-        "email": norm(row.get("EMAIL"), 191),
+        "email": norm(row.get("EMAIL")),
         "email_nfe": email_nfe(row, so_mensalistas)[0],
-        "mobile": norm(row.get("FONE1"), 191) or "",  # NOT NULL no schema
-        "landline": norm(row.get("FONE2"), 191),
+        "mobile": norm(row.get("FONE1")) or "",  # NOT NULL no schema
+        "landline": norm(row.get("FONE2")),
         "contact_status": "inactive" if str(row.get("ATIVO") or "").strip().upper() == "N" else "active",
         "legacy_id": legacy_id,
     }
@@ -641,11 +641,14 @@ def main() -> int:
                 return 2
             print(f"[Usuário da carga] id={args.created_by} (empresa {args.target_business})")
 
+    from lib.tamanhos import Cortes
+    cortes = Cortes(con, "contacts")
     audit = []
     try:
         for codigo, data in registros:
             chave = redigir_chave(data["legacy_id"])
             if con is None:
+                data = cortes.caber(data, data["legacy_id"])
                 cols = [c for c, v in data.items() if v is not None]
                 preview.append(f"-- {chave} tipo={data['type']} status={data['contact_status']}")
                 preview.append(
@@ -709,7 +712,7 @@ def main() -> int:
                     else:
                         stats["ja_existia"] += 1
                     continue
-                d = {k: v for k, v in data.items() if v is not None}
+                d = {k: v for k, v in cortes.caber(data, data["legacy_id"]).items() if v is not None}
                 cols = list(d)
                 w.execute(
                     f"INSERT INTO contacts ({', '.join(cols)}, created_by, created_at, updated_at) "
@@ -733,6 +736,8 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
     suf = f"biz{args.target_business}-{ts}"
+    if cortes.relatar(out, "contacts-from-pessoas", args.target_business):
+        stats["campos_cortados"] = len(cortes.cortados)
     if con is None:
         (out / f"dry-run-contacts-from-pessoas-{suf}.sql").write_text("\n".join(preview), encoding="utf-8")
     (out / f"audit-contacts-from-pessoas-{suf}.json").write_text(json.dumps({

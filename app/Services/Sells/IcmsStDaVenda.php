@@ -119,6 +119,7 @@ final class IcmsStDaVenda
                 businessId: $businessId, ufOrigem: $ufOrigem, ufDestino: $dest['uf'],
                 internaDestino: $interna, destinatarioContribuinte: $dest['ind_ie_dest'] === '1',
                 crtEmitente: $emitente['crt'] ?? null, // P-155: o regime do local que vai emitir
+                crtDaNota: $nfe->crtDaNota($business, $emitente['emit']), // R-NFE-049: o mesmo CST da nota
             );
 
             return (float) $itens['total']['v_st'];

@@ -78,6 +78,12 @@ class Certificado(unittest.TestCase):
         executar(m, "--alias", "X", "--target-business", "98", "--gravar")
         self.assertTrue(self.chamadas[0][0][-1].endswith("98 --gravar"))
 
+    def test_com_loja_o_servidor_recebe_a_loja(self):
+        m = self.preparar([(5, base64.b64encode(PFX).decode(), SENHA)])
+        _, saida = executar(m, "--alias", "X", "--target-business", "98", "--loja", "11", "--gravar")
+        self.assertTrue(self.chamadas[0][0][-1].endswith("98 --loja=11 --gravar"))
+        self.assertIn("loja 11", saida)
+
     def test_duas_empresas_pede_a_escolha(self):
         b64 = base64.b64encode(PFX).decode()
         m = self.preparar([(4, b64, SENHA), (5, b64, SENHA)])

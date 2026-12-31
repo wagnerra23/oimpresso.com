@@ -39,7 +39,11 @@ export interface LinhaNatureza {
   pendencias: number | null;
 }
 
-export type Regime = 'LP' | 'LR' | 'SN';
+/** SE = Simples acima do sublimite (CRT 2): o ICMS sai com CST; o PIS e a COFINS continuam no Simples. */
+export type Regime = 'LP' | 'LR' | 'SN' | 'SE';
+
+export const usaCsosn = (r: Regime) => r === 'SN';
+export const pcNoSimples = (r: Regime) => r === 'SN' || r === 'SE';
 
 export function vazia(): Natureza {
   return {
@@ -126,9 +130,10 @@ export interface EmpresaResumo {
   cbs: number | null;
 }
 
-export const REGIME_NOME: Record<Regime, string> = { LP: 'Lucro Presumido', LR: 'Lucro Real', SN: 'Simples Nacional' };
+export const REGIME_NOME: Record<Regime, string> = { LP: 'Lucro Presumido', LR: 'Lucro Real', SN: 'Simples Nacional', SE: 'Simples acima do sublimite' };
+export const REGIME_CODIGO: Record<Regime, string> = { LP: 'CRT 3 · usa CST', LR: 'CRT 3 · usa CST', SN: 'CRT 1 · usa CSOSN', SE: 'CRT 2 · ICMS com CST' };
 
-export async function listar(): Promise<{ regime: Regime; empresa?: EmpresaResumo; naturezas: LinhaNatureza[] }> {
+export async function listar(): Promise<{ regime: Regime; regimes?: Regime[]; empresa?: EmpresaResumo; naturezas: LinhaNatureza[] }> {
   const res = await fetch(URL, { headers: cabecalhos(), credentials: 'same-origin' });
   if (!res.ok) throw new Error(String(res.status));
   return res.json();

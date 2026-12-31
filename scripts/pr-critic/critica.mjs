@@ -250,19 +250,37 @@ export function filtrarPorCitacao(achados, conteudoPorContrato) {
   return { validos, descartados };
 }
 
-async function comRetry(nome, fazer) {
+/** Conta sem crédito: tentar de novo não adianta, e quem resolve é o dono da conta. Mesmos códigos do RagasJudgeService. */
+export const SEM_CREDITO = ['insufficient_quota', 'credit_balance_exhausted'];
+
+/** Código do erro no corpo da resposta (`error.code` ou `error.type`); vazio quando não dá para ler. */
+export function codigoDoErro(corpo) {
+  try {
+    const e = JSON.parse(corpo).error || {};
+    return String(e.code || e.type || '');
+  } catch {
+    return '';
+  }
+}
+
+export async function comRetry(nome, fazer) {
+  let codigo = '';
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     const res = await fazer();
     if (res.status === 429 || res.status >= 500) {
+      codigo = codigoDoErro(await res.text());
+      if (SEM_CREDITO.includes(codigo)) {
+        throw new Error(`${nome} ${res.status} (${codigo}): a conta do provedor está SEM CRÉDITO. Recarregar a conta ou trocar a chave resolve; mexer no PR ou rodar de novo não.`);
+      }
       const espera = Number(res.headers.get('retry-after')) * 1000 || 2000 * (tentativa + 1);
-      console.log(`[critica] ${nome} HTTP ${res.status} — retry em ${espera}ms`);
+      console.log(`[critica] ${nome} HTTP ${res.status}${codigo ? ` (${codigo})` : ''} — retry em ${espera}ms`);
       await new Promise((r) => setTimeout(r, espera));
       continue;
     }
     if (!res.ok) throw new Error(`${nome} ${res.status}: ${(await res.text()).slice(0, 500)}`);
     return res.json();
   }
-  throw new Error(`${nome}: 3 tentativas esgotadas (429/5xx)`);
+  throw new Error(`${nome}: 3 tentativas esgotadas (429/5xx)${codigo ? ` · último erro: ${codigo}` : ''}`);
 }
 
 /** OpenAI json_schema strict exige TODAS as props em `required` — deriva a variante. */

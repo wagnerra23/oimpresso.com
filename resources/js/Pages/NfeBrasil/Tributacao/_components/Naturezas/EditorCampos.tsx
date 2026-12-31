@@ -9,7 +9,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import {
   CSOSN, CST_COM_ST, CST_IBS, CST_ICMS_NATUREZA, CST_IPI_E, CST_IPI_S, CST_PC_E, CST_PC_S, FINS, MODBC, MODBCST,
-  ORIG_IBS, ORIG_ICMS, ORIG_IPI, ORIG_MVA, ORIG_PC, PC_PADRAO, REGIME_NOME, TIPOS_NOTA,
+  ORIG_IBS, ORIG_ICMS, ORIG_IPI, ORIG_MVA, ORIG_PC, PC_PADRAO, REGIME_NOME, TIPOS_NOTA, pcNoSimples, usaCsosn,
   type Natureza, type Opcao, type Regime,
 } from './natureza';
 import { SEM_ICMS_PROPRIO } from './lancamento';
@@ -124,12 +124,17 @@ function Desligado({ children }: { children: ReactNode }) {
   );
 }
 
-export function CamposDoPasso({ passo, n, muda, regime, ro, uf }: {
-  passo: Exclude<Passo, 'rev'>; n: Natureza; muda: Muda; regime: Regime; ro: boolean; uf: string;
+export function CamposDoPasso({ passo, n, muda, regimes, ro, uf }: {
+  passo: Exclude<Passo, 'rev'>; n: Natureza; muda: Muda; regimes: [Regime, ...Regime[]]; ro: boolean; uf: string;
 }) {
-  const sn = regime === 'SN';
+  // Uma loja pode emitir em regime diferente do da empresa: aparece o código de cada um, porque a nota de cada um sai com o seu.
+  const comCsosn = regimes.some(usaCsosn);
+  const comCst = regimes.some((r) => !usaCsosn(r));
+  const osCst = [comCsosn ? n.icms.csosn : '', comCst ? n.icms.cst : ''].filter(Boolean);
+  const nomeCst = REGIME_NOME[regimes.find((r) => !usaCsosn(r)) ?? 'LP'];
+  const pcSimples = regimes.some(pcNoSimples);
+  const pcNormal = regimes.find((r): r is 'LP' | 'LR' => !pcNoSimples(r));
   const entrada = n.tipo === 'E';
-  const cst = sn ? n.icms.csosn : n.icms.cst;
 
   if (passo === 'nat') {
     return (
@@ -181,11 +186,10 @@ export function CamposDoPasso({ passo, n, muda, regime, ro, uf }: {
       <>
         <Grupo>
           <Grid gap={3} style={FGRID}>
-            {sn
-              ? <Escolha id="icms-csosn" rotulo="CSOSN" valor={n.icms.csosn} opcoes={CSOSN} disabled={ro} ajuda="Simples Nacional usa CSOSN."
-                  onChange={(v) => muda((x) => { x.icms.csosn = v; return x; })} />
-              : <Escolha id="icms-cst" rotulo="CST do ICMS" valor={n.icms.cst} opcoes={CST_ICMS_NATUREZA} disabled={ro}
-                  ajuda={`${REGIME_NOME[regime]} usa CST.`} onChange={(v) => muda((x) => { x.icms.cst = v; return x; })} />}
+            {comCsosn && <Escolha id="icms-csosn" rotulo="CSOSN" valor={n.icms.csosn} opcoes={CSOSN} disabled={ro} ajuda="Simples Nacional usa CSOSN."
+                   onChange={(v) => muda((x) => { x.icms.csosn = v; return x; })} />}
+            {comCst && <Escolha id="icms-cst" rotulo="CST do ICMS" valor={n.icms.cst} opcoes={CST_ICMS_NATUREZA} disabled={ro}
+                  ajuda={`${nomeCst} usa CST.`} onChange={(v) => muda((x) => { x.icms.cst = v; return x; })} />}
             <Escolha id="icms-modbc" rotulo="Base de cálculo" valor={n.icms.modbc} opcoes={MODBC} disabled={ro}
               onChange={(v) => muda((x) => { x.icms.modbc = v; return x; })} />
             <Escolha id="icms-origem" rotulo="Alíquota" valor={n.icms.origem} opcoes={ORIG_ICMS} disabled={ro}
@@ -193,16 +197,16 @@ export function CamposDoPasso({ passo, n, muda, regime, ro, uf }: {
               onChange={(v) => muda((x) => { x.icms.origem = v as Natureza['icms']['origem']; return x; })} />
             {n.icms.origem === 'fixa' && <Percentual id="icms-p" rotulo="Alíquota fixa" valor={n.icms.p} disabled={ro}
               onChange={(v) => muda((x) => { x.icms.p = v; return x; })} />}
-            {!sn && ['20', '70'].includes(cst) && <Percentual id="icms-red" rotulo="Redução da base" valor={n.icms.red} disabled={ro}
+            {comCst && ['20', '70'].includes(n.icms.cst) && <Percentual id="icms-red" rotulo="Redução da base" valor={n.icms.red} disabled={ro}
               onChange={(v) => muda((x) => { x.icms.red = v; return x; })} />}
-            {!sn && cst === '51' && <Percentual id="icms-dif" rotulo="Diferimento" valor={n.icms.pDif} disabled={ro}
+            {comCst && n.icms.cst === '51' && <Percentual id="icms-dif" rotulo="Diferimento" valor={n.icms.pDif} disabled={ro}
               onChange={(v) => muda((x) => { x.icms.pDif = v; return x; })} />}
-            {sn && ['101', '201'].includes(cst) && <Percentual id="icms-cred" rotulo="Crédito do Simples" valor={n.icms.pCredSN} disabled={ro}
+            {comCsosn && ['101', '201'].includes(n.icms.csosn) && <Percentual id="icms-cred" rotulo="Crédito do Simples" valor={n.icms.pCredSN} disabled={ro}
               ajuda="Vazio = usa o do cadastro da empresa." onChange={(v) => muda((x) => { x.icms.pCredSN = v; return x; })} />}
           </Grid>
         </Grupo>
         {/* Sem ICMS próprio (CSOSN 102 do Simples, CST 40, 60…) não há base de ICMS a montar — protótipo `semIcmsProprio()`. */}
-        {!SEM_ICMS_PROPRIO.includes(cst) && <Grupo titulo="Entra na base do ICMS">
+        {osCst.some((c) => !SEM_ICMS_PROPRIO.includes(c)) && <Grupo titulo="Entra na base do ICMS">
           <Grid gap={2} className="gap-x-4" style={CHKS}>
             <Marca id="icms-frete" rotulo="Frete, seguro e outras despesas" valor={n.icms.bFrete} disabled={ro}
               onChange={(v) => muda((x) => { x.icms.bFrete = v; return x; })} />
@@ -212,7 +216,7 @@ export function CamposDoPasso({ passo, n, muda, regime, ro, uf }: {
               onChange={(v) => muda((x) => { x.icms.bDesc = v; return x; })} />
           </Grid>
         </Grupo>}
-        {CST_COM_ST.includes(cst) && (
+        {osCst.some((c) => CST_COM_ST.includes(c)) && (
           <Grupo titulo="Substituição tributária">
             <Grid gap={3} style={FGRID}>
               <Escolha id="st-modbc" rotulo="Base do ST" valor={n.icms.st.modbcst} opcoes={MODBCST} disabled={ro}
@@ -270,21 +274,23 @@ export function CamposDoPasso({ passo, n, muda, regime, ro, uf }: {
       <>
         {(['pis', 'cofins'] as const).map((k) => {
           const nome = k.toUpperCase();
-          const padrao = sn ? `No Simples o ${nome} vai no DAS.` : `${REGIME_NOME[regime]}: ${pct(PC_PADRAO[regime as 'LP' | 'LR'][k])}.`;
+          const padrao = [pcSimples ? `No Simples o ${nome} vai no DAS.` : '', pcNormal ? `${REGIME_NOME[pcNormal]}: ${pct(PC_PADRAO[pcNormal][k])}.` : ''].filter(Boolean).join(' ');
           return (
             <Grupo key={k} titulo={nome} cor={k === 'pis' ? 'var(--origin-FIN-fg)' : 'var(--stage-blue)'}>
               <Grid gap={3} style={FGRID}>
-                <Escolha id={`${k}-cst`} rotulo={`CST do ${nome}`} valor={sn ? n[k].cstSN : n[k].cst}
+                {pcSimples && <Escolha id={`${k}-cst`} rotulo={`CST do ${nome}`} valor={n[k].cstSN}
+                  opcoes={entrada ? CST_PC_E : CST_PC_S} disabled={ro} ajuda="CST usado quando a empresa está no Simples."
+                  onChange={(v) => muda((x) => { x[k].cstSN = v; return x; })} />}
+                {pcNormal && <Escolha id={pcSimples ? `${k}-cst-normal` : `${k}-cst`} rotulo={`CST do ${nome}${pcSimples ? ` (${REGIME_NOME[pcNormal]})` : ''}`} valor={n[k].cst}
                   opcoes={entrada ? CST_PC_E : CST_PC_S} disabled={ro}
-                  ajuda={sn ? 'CST usado quando a empresa está no Simples.' : undefined}
-                  onChange={(v) => muda((x) => { if (sn) x[k].cstSN = v; else x[k].cst = v; return x; })} />
+                  onChange={(v) => muda((x) => { x[k].cst = v; return x; })} />}
                 <Escolha id={`${k}-origem`} rotulo="Alíquota" valor={n[k].origem} opcoes={ORIG_PC} disabled={ro}
                   ajuda={n[k].origem === 'regime' ? padrao : undefined}
                   onChange={(v) => muda((x) => { x[k].origem = v as Natureza['pis']['origem']; return x; })} />
                 {n[k].origem === 'fixa' && <Percentual id={`${k}-p`} rotulo="Alíquota fixa" valor={n[k].p} disabled={ro}
                   ajuda="Zero para operações sem receita." onChange={(v) => muda((x) => { x[k].p = v; return x; })} />}
               </Grid>
-              {!sn && (
+              {comCst && (
                 <Marca id={`${k}-excl`} rotulo="Tirar o ICMS da base" ajuda="Exclusão do ICMS da base (Tema 69 do STF)."
                   valor={n[k].exclICMS} disabled={ro} onChange={(v) => muda((x) => { x[k].exclICMS = v; return x; })} />
               )}

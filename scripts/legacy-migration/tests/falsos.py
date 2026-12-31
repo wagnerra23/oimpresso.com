@@ -18,8 +18,12 @@ PASTA = Path(__file__).resolve().parents[1]
 SCHEMA = PASTA.parents[1] / "database" / "schema" / "mysql-schema.sql"
 
 
+def corpo_mysql(tabela: str) -> str:
+    return re.search(rf"CREATE TABLE `{tabela}` \((.*?)\n\) ENGINE", SCHEMA.read_text(encoding="utf-8"), re.S).group(1)
+
+
 def colunas_mysql(tabela: str) -> list[str]:
-    corpo = re.search(rf"CREATE TABLE `{tabela}` \((.*?)\n\) ENGINE", SCHEMA.read_text(encoding="utf-8"), re.S).group(1)
+    corpo = corpo_mysql(tabela)
     cols = []
     for nome, resto in re.findall(r"^\s+`(\w+)` (.*?),?$", corpo, re.M):
         if "AUTO_INCREMENT" in resto:
@@ -27,7 +31,9 @@ def colunas_mysql(tabela: str) -> list[str]:
             continue
         padrao = re.search(r"DEFAULT ('[^']*'|[\d.]+)", resto)
         padrao = padrao.group(1) if padrao else ("CURRENT_TIMESTAMP" if "DEFAULT current_timestamp()" in resto else None)
-        cols.append(nome + (" NOT NULL" if "NOT NULL" in resto else "") + (f" DEFAULT {padrao}" if padrao else ""))
+        tamanho = re.match(r"(?:var)?char\((\d+)\)", resto)  # texto maior que a coluna derruba, como no MySQL
+        cols.append(nome + (" NOT NULL" if "NOT NULL" in resto else "") + (f" DEFAULT {padrao}" if padrao else "")
+                    + (f" CHECK (LENGTH({nome}) <= {tamanho.group(1)})" if tamanho else ""))
     return cols
 
 
@@ -90,6 +96,9 @@ class Banco:
             if sql == "START TRANSACTION READ ONLY":  # o SQLite não tem; o teste confere que pediu e que nada mudou
                 self.so_leitura = True
                 return "SELECT 1"
+            if sql.startswith("SHOW COLUMNS FROM "):  # o tamanho das colunas, do mesmo schema das tabelas
+                tipos = re.findall(r"^\s+`(\w+)` (\w+(?:\([^)]*\))?)", corpo_mysql(sql.split()[-1]), re.M)
+                return " UNION ALL ".join(f"""SELECT '{c}' AS Field, '{t.replace("'", "''")}' AS Type""" for c, t in tipos)
             if "GET_LOCK" in sql:
                 self.fechadas = 0  # conta só o que fecha depois de pedir a trava
             sql = re.sub(r"GET_LOCK\('[^']*', 0\)", self.trava, sql)

@@ -49,6 +49,7 @@ except ImportError:
 
 from lib.saldo_custo import controla_estoque, ler_saldos  # noqa: E402
 from lib.firebird_reader import firebird_connect, sem_controles  # noqa: E402
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, lojas_da_carga, mapa_de_lojas  # noqa: E402
 from lib.usuario import UsuarioForaDaEmpresa, created_by_do_ambiente, usuario_da_empresa  # noqa: E402
 from lib.produto_tipo import campos_do_tipo, ler_tipos  # noqa: E402
 from lib.unidades import garantir_unidades, ler_unidades  # noqa: E402
@@ -197,6 +198,9 @@ def main() -> int:
     # Só NCM, CEST e origem, em produto que já existe: não toca nome, preço, unidade nem
     # variação (o que alguém já ajustou no oimpresso fica). Produto que não existe é pulado.
     parser.add_argument("--so-fiscal", action="store_true")
+    parser.add_argument("--lojas", type=mapa_de_lojas,
+                        help=AJUDA_LOJAS + ". Aqui: liga cada produto a todas as lojas do mapa, porque a busca da venda "
+                                           "só acha o que está ligado à loja (product_locations)")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=500)
     parser.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
@@ -218,11 +222,16 @@ def main() -> int:
     print(f"  Alias Firebird   : {args.alias}")
     print(f"  business_id alvo : {args.target_business}")
     print(f"  Target MySQL     : {args.target}")
+    try:
+        lojas = lojas_da_carga(args, pymysql)
+    except LojaRecusada as e:
+        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+        return 2
 
     stats = {"lidos": 0, "inativos": 0, "inserts": 0, "updates": 0, "skipped": 0, "errors": 0,
              "variations_inserts": 0, "variations_existing": 0, "ean_validos": 0, "ean_aplicados": 0, "cest": 0,
              "ncm": 0, "ncm_invalido": [], "sem_unidade": 0, "unidades_criadas": 0,
-             "com_tipo": 0, "sem_tipo": 0}
+             "com_tipo": 0, "sem_tipo": 0} | ({"ligados_a_loja": 0} if lojas else {})
 
     with firebird_connect(args.alias, password_override=args.firebird_password,
                           path_override=args.path_override) as fb_con:
@@ -445,6 +454,17 @@ def main() -> int:
             if con and batch_count > 0:
                 con.commit()
                 print(f"  [batch final] commited {batch_count}")
+            if con and lojas:
+                with con.cursor() as wcur:
+                    for loja in lojas.mapa.values():
+                        wcur.execute(
+                            "INSERT INTO product_locations (product_id, location_id) SELECT p.id, %s FROM products p "
+                            "WHERE p.business_id=%s AND p.officeimpresso_codigo IS NOT NULL AND p.deleted_at IS NULL "
+                            "AND NOT EXISTS (SELECT 1 FROM product_locations l WHERE l.product_id=p.id AND l.location_id=%s)",
+                            (loja, args.target_business, loja))
+                        stats["ligados_a_loja"] += wcur.rowcount
+                con.commit()
+                print(f"  [lojas] {stats['ligados_a_loja']} ligação(ões) de produto com loja criadas")
         except Exception as e:
             if con:
                 con.rollback()

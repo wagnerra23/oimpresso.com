@@ -104,7 +104,7 @@ describe('Importar nota de referência', () => {
     expect(lerNotaReferencia('<x><ide/></x>', vazia(), 'LP', EMPRESA)).toEqual({ erro: expect.stringMatching(/tags ide e det/) });
 
     servidor();
-    render(<NaturezaEditor inicial={vazia()} editavel regime="LP" empresa={EMPRESA} onFechar={() => {}} />);
+    render(<NaturezaEditor inicial={vazia()} editavel regimes={['LP']} empresa={EMPRESA} onFechar={() => {}} />);
     importarNaTela('%PDF-1.7 não é xml', 'danfe.pdf');
     expect((await screen.findByRole('alert')).textContent).toMatch(/não é um XML válido/);
     expect((screen.getByLabelText('Nome da natureza') as HTMLInputElement).value).toBe('');
@@ -126,7 +126,7 @@ describe('Importar nota de referência', () => {
 
   it('UC-NFTR-76 · o XML não sai do navegador e nenhum valor da nota fica na natureza', async () => {
     const fetchMock = servidor();
-    render(<NaturezaEditor inicial={vazia()} editavel regime="LP" empresa={EMPRESA} onFechar={() => {}} />);
+    render(<NaturezaEditor inicial={vazia()} editavel regimes={['LP']} empresa={EMPRESA} onFechar={() => {}} />);
     importarNaTela(nota());
 
     await screen.findByText('nota-4821.xml');
@@ -145,12 +145,12 @@ describe('Importar nota de referência', () => {
   it('UC-NFTR-77 · a pergunta só aparece em natureza nova, e o passo preenchido mostra "do XML, revisar"', async () => {
     servidor();
     const { unmount } = render(
-      <NaturezaEditor inicial={{ ...vazia(), id: 7, nome: 'Remessa em garantia' }} editavel regime="LP" empresa={EMPRESA} onFechar={() => {}} />,
+      <NaturezaEditor inicial={{ ...vazia(), id: 7, nome: 'Remessa em garantia' }} editavel regimes={['LP']} empresa={EMPRESA} onFechar={() => {}} />,
     );
     expect(screen.queryByText('Como você quer preencher os tributos?')).toBeNull();
     unmount();
 
-    render(<NaturezaEditor inicial={vazia()} editavel regime="LP" empresa={EMPRESA} onFechar={() => {}} />);
+    render(<NaturezaEditor inicial={vazia()} editavel regimes={['LP']} empresa={EMPRESA} onFechar={() => {}} />);
     expect(screen.getByText('Como você quer preencher os tributos?')).toBeTruthy();
     // Subtítulo do passo 1 na natureza nova (protótipo `renderEditor()`, `sub.nat`).
     expect(screen.getByText('Nome, tipo e finalidade. Depois escolha começar em branco ou importar uma nota de referência.')).toBeTruthy();

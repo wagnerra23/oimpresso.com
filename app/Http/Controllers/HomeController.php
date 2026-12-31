@@ -9,8 +9,10 @@ use App\Charts\CommonChart;
 use App\Currency;
 use App\Media;
 use App\Services\Dashboard\GradesDoPainelService;
+use App\Services\Dashboard\NumerosDaVisaoGeral;
 use App\Services\Dashboard\PrimeirosPassosService;
 use App\Services\FeatureFlagService;
+use App\Support\Plataforma\PlanoDaJana;
 use App\Transaction;
 use App\User;
 use App\Utils\BusinessUtil;
@@ -192,6 +194,18 @@ class HomeController extends Controller
             // declara "sem dashboard.data o controller devolve a casca" — isto e a casca.
             'charts' => $can_dashboard_data
                 ? Inertia::defer(fn () => $this->buildChartsPayload($business_id, $location_id))
+                : null,
+            // Os números que só o Painel da Jana tinha (US-DASH-007). Grupo próprio: olha a história inteira da
+            // empresa, e não pode segurar pendências, gráficos e grade. As análises com nome de cliente seguem
+            // as travas de lá: acesso à Jana e plano Pro.
+            'analises' => $can_dashboard_data
+                ? Inertia::defer(fn () => app(NumerosDaVisaoGeral::class)->montar(
+                    (int) $business_id,
+                    $pStart,
+                    $pEnd,
+                    $location_id ? (int) $location_id : null,
+                    $user->can('jana.access') && app(PlanoDaJana::class)->ehPro((int) $business_id)
+                ), 'analises')
                 : null,
             'abas' => $abas,
             'aba' => $aba,

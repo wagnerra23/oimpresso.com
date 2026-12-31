@@ -2337,6 +2337,19 @@ Lacuna "orçamento enviado em PDF ou WhatsApp com aceite pelo link" (levantament
 
 **Aceite:** Toda função da gráfica fica ligada em quem tem o pacote e nunca escolheu: na publicação, e na primeira abertura do orçamento ou de Materiais para a empresa que recebe o pacote depois. Vale para as que só acrescentam tela, botão ou aviso interno (`RecursosDaGrafica::SO_TELAS`) e para as que mexem em preço, custo, estoque, etapa ou venda, travam o trabalho ou falam com o cliente (`AGEM_SOZINHAS`, com o que cada uma muda). Quem já ligou ou desligou fica como está, e cada empresa troca em Materiais; a venda da OS e a cobrança por loja, só o administrador. Nada do que já está gravado é recalculado. Os dois produtos da venda da OS nascem na primeira venda da empresa, um par só mesmo com duas vendas no mesmo instante. A OS entregue antes de a venda ligar na empresa fica como está: não vira venda sozinha e a ficha segue mandando lançar. O aviso de pronto que falha não desfaz a etapa gravada. Toda função está em uma das duas listas.
 
+### US-COMVIS-090 · Desligar o aviso de instalação ao cliente — **P1**
+
+> owner: — · priority: p1 · status: done · estimate: 1h · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/ComunicacaoVisual/Services/RecursosDaGrafica.php` (`aviso_instalacao`) · `Modules/ComunicacaoVisual/Database/Migrations/2026_12_31_100000_ligar_o_aviso_da_instalacao.php` · `Modules/Whatsapp/Listeners/NotifyInstalacaoCvCustomer.php` · `Modules/Whatsapp/Listeners/NotifyInstalacaoConcluidaCvCustomer.php`
+
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/FuncoesCommandContratoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/InstalacaoAvisoClienteContratoTest.php`.
+
+> Contrato: UC-CVMUD-29.
+
+**Aceite:** O WhatsApp da instalação marcada e da concluída saía sozinho, sem como desligar. Agora é uma função da empresa. Nasce ligada em quem tem o pacote, e nada muda para ela; nasce desligada em quem já tinha desligado o aviso de pronto. Desligada, a instalação é gravada igual e o cliente não recebe nada. O comando `comunicacao-visual:funcoes` desliga, mas não liga: ligar é na tela Materiais.
+
 ---
 
 ## 16. Total US recalibrado (base 18 + novas 15 + 5 de outubro + 66 de dezembro = 104 US)
