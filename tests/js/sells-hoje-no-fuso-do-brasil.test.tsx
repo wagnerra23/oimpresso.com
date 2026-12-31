@@ -147,6 +147,46 @@ describe('UC-SIDX-18 · às 22h de Brasília, "hoje" ainda é hoje', () => {
     expect(xml).not.toMatch(/Aliquota|ValorIss|1\.01/);
   });
 
+  it('UC-SIDX-44 com a lista filtrada, os cartões do dia seguem o servidor: o número e a comparação falam do mesmo total', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      resposta(String(url).includes('/sells-list-json') ? { data: [], total: 0, current_page: 1, last_page: 1, per_page: 50 } : {})));
+    const coworkAggregates = { sparkline: [], deltaRevenueVsYesterday: 86, deltaTicketVsLastWeek: null, topSeller: null, pixHojeTotal: 0, faturadoHojeTotal: 352.95,
+      hoje: { vendas: 3, pagas: 2, pagasTotal: 300, porOrigem: { balcao: 352.95, oficina: 0, online: 0 } } };
+    render(<SellsIndex {...({ sellKpis: {}, permissions: { create: false, view: true }, coworkAggregates } as unknown as Parameters<typeof SellsIndex>[0])} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Pendente/ }));
+    const cartoes = [...document.querySelectorAll('.vd-kpis .os-kpi')].map((c) => (c.textContent ?? '').replace(/\s+/g, ' '));
+    expect(cartoes[0]).toContain('352,95');
+    expect(cartoes[0]).toContain('+86% vs ontem · 3 vendas');
+    expect(cartoes[1]).toContain('117,65');
+    expect(cartoes[3]).toContain('300,00');
+    expect(cartoes[3]).toContain('2 pagos hoje');
+  });
+
+  it('UC-SIDX-45 e UC-SIDX-46 "A receber" e "Notas fiscais" dizem o filtro inteiro, as abas também, e em "Rascunhos" seguem os das vendas', async () => {
+    const totais = (n: number, cartoes?: object) => ({ count: n, sum_final_total: 9000, sum_total_paid: 1000, sum_due: 1000 * n, cartoes });
+    const cartoes = { abas: { todas: 88, paga: 30, pendente: 58, faturada: 61, cancelada: 4 }, prazos: { em_dia: 40, atrasando: 5, estourado: 13 }, por_atraso: { ate_30: 500, ate_60: 250, mais_de_60: 250 }, notas: { autorizadas: 61, processando: 2, rejeitadas: 3 } };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (!String(url).includes('/sells-list-json')) return resposta({});
+      const rascunho = String(url).includes('status=draft');
+      return resposta({ data: [], drafts_count: 2, totals: rascunho ? totais(2) : totais(8, cartoes) });
+    }));
+    render(<SellsIndex {...({ sellKpis: {}, permissions: { create: false, view: true } } as unknown as Parameters<typeof SellsIndex>[0])} />);
+    const cartao = (nome: string) => [...document.querySelectorAll<HTMLElement>('.vd-kpis .os-kpi')].find((c) => c.querySelector('.os-kpi-label')?.textContent === nome);
+    const texto = (nome: string) => (cartao(nome)?.textContent ?? '').replace(/\s+/g, ' ');
+    await waitFor(() => expect(texto('A receber')).toContain('8.000'));
+    expect(texto('A receber')).toMatch(/13 estourados.*5 atrasando.*40 em dia/);
+    const barras = [...cartao('A receber')!.querySelectorAll<HTMLElement>('.vd-ag-bar > div')].map((b) => b.style.width);
+    expect(barras).toEqual(['50%', '25%', '25%']);
+
+    const abas = () => [...document.querySelectorAll('.os-tab')].map((a) => a.textContent);
+    expect(abas()).toEqual(['Todas88', 'Paga30', 'Pendente58', 'Faturada61', 'Cancelada4', 'Rascunhos2']);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Rascunhos/ }));
+    await waitFor(() => expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.some(([u]) => String(u).includes('status=draft'))).toBe(true));
+    expect(texto('A receber')).toContain('8.000');
+    expect(abas()[0]).toBe('Todas88');
+  });
+
   it('UC-SIDX-18 o "Faturado hoje" soma as vendas de hoje', async () => {
     const linha = (id: number, dia: string) => ({
       id, transaction_date: `${dia} 21:30:00`, display_date: null, invoice_no: `V-${id}`, final_total: 100, total_paid: 100,
