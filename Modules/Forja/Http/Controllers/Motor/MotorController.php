@@ -145,14 +145,7 @@ class MotorController extends Controller
             })
             ->values();
 
-        $decididasTarefas = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
-            ->whereIn('status', [Tarefa::APROVADA, Tarefa::PARQUEADA, Tarefa::RECUSADA])
-            ->where('decidida_em', '>=', now()->subDays(7))
-            ->orderByDesc('decidida_em')
-            ->limit(20)
-            ->get();
+        $decididasTarefas = self::decididasDaSemana($businessId);
         $estados = $estadoDoCartao->estados($businessId, $decididasTarefas);
         $decididas = $decididasTarefas
             ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))
@@ -221,6 +214,31 @@ class MotorController extends Controller
             // A agenda de hoje: a tela única mostra em Tarefas (UC-JUNICA-22). null sem agenda conectada.
             'agenda'        => app(\Modules\Forja\Services\Motor\EmailEAgenda\AgendaDoDono::class)->paraTela($businessId, \Carbon\CarbonImmutable::now()),
         ];
+    }
+
+    /**
+     * As decididas dos últimos 7 dias, a última em cima. As deixadas para depois têm limite próprio: no
+     * mesmo limite das aprovadas e recusadas, um dia de muitas decisões tirava a adiada da vista
+     * (UC-JUNICA-96).
+     *
+     * @return \Illuminate\Support\Collection<int, Tarefa>
+     */
+    protected static function decididasDaSemana(int $businessId): \Illuminate\Support\Collection
+    {
+        $dosStatus = static fn (array $status, int $limite) => Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('status', $status)
+            ->where('decidida_em', '>=', now()->subDays(7))
+            ->orderByDesc('decidida_em')
+            ->orderByDesc('id')
+            ->limit($limite)
+            ->get();
+
+        return $dosStatus([Tarefa::APROVADA, Tarefa::RECUSADA], 20)
+            ->concat($dosStatus([Tarefa::PARQUEADA], 50))
+            ->sortBy([['decidida_em', 'desc'], ['id', 'desc']])
+            ->values();
     }
 
     /**
@@ -1115,6 +1133,8 @@ class MotorController extends Controller
             'status'      => $t->status,
             'motivo'      => $t->motivo,
             'ciclo_data'  => $t->ciclo_data?->toDateString(),
+            // Quando o cartão chegou: a lista de assuntos da Jana é por ordem de chegada (UC-JUNICA-95).
+            'chegou_em'   => $t->created_at?->toIso8601String(),
             'decidida_em' => $t->decidida_em?->toIso8601String(),
             'desfazer_ate' => $t->desfazer_ate?->isFuture() === true ? $t->desfazer_ate->toIso8601String() : null,
             'lote_id'     => $t->lote_id,

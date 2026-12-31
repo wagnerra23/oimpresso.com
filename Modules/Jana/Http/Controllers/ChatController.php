@@ -230,7 +230,9 @@ class ChatController extends Controller
             // A conversa de um assunto (UC-JUNICA-55) fica no grupo Assuntos, não nas anteriores.
             ->reject(fn ($c) => $c->status === \Modules\Jana\Entities\Assunto::STATUS_DA_CONVERSA)->values();
 
-        $ultimas = $this->ultimaMensagemPorConversa($conversasReais->pluck('id')->all());
+        $ids = $conversasReais->pluck('id')->all();
+        $ultimas = $this->ultimaMensagemPorConversa($ids);
+        $perguntas = $this->primeiraPerguntaPorConversa($ids);
 
         // `status` alimenta o filtro Todas|Arquivadas do ConvSidePanel (Chat.tsx).
         // A coluna já existia e já vinha no get() acima — só não trafegava pro
@@ -239,7 +241,11 @@ class ChatController extends Controller
         // jana.conversas.update, que já aceita o campo).
         $recentes = collect($conversasReais)->map(fn ($c) => [
             'id'     => (string) $c->id,
-            'titulo' => $c->titulo,
+            // Sem nome dado, a conversa se chama pela primeira pergunta (UC-JUNICA-95). Só na lista: o gravado não muda.
+            'titulo' => in_array(trim((string) $c->titulo), ['', Conversa::SEM_TITULO], true)
+                ? ($perguntas[$c->id] ?? Conversa::SEM_TITULO)
+                : $c->titulo,
+            'tem_pergunta' => isset($perguntas[$c->id]),
             'unread' => 0,
             'origem' => 'COPI',
             'status' => $c->status,
@@ -302,6 +308,34 @@ class ChatController extends Controller
                 // caminho. O browser sabe o fuso e o locale de quem está olhando.
                 'ultima_em' => optional($m->created_at)->toIso8601String(),
             ]])
+            ->all();
+    }
+
+    /**
+     * A primeira pergunta da pessoa em cada conversa, em uma linha. Conversa sem pergunta fica de fora.
+     * Mesmas duas camadas de empresa de {@see ultimaMensagemPorConversa}, numa query só.
+     *
+     * @param  array<int, int|string>  $ids
+     * @return array<int|string, string>
+     */
+    protected function primeiraPerguntaPorConversa(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return Mensagem::query()
+            ->whereIn('conversa_id', $ids)
+            ->whereIn('id', function ($q) use ($ids) {
+                $q->selectRaw('MIN(id)')
+                    ->from('jana_mensagens')
+                    ->whereIn('conversa_id', $ids)
+                    ->where('role', 'user')
+                    ->groupBy('conversa_id');
+            })
+            ->get(['conversa_id', 'content'])
+            ->mapWithKeys(fn ($m) => [$m->conversa_id => $this->resumirParaPreview((string) $m->content)])
+            ->filter(fn (string $pergunta) => $pergunta !== '')
             ->all();
     }
 
