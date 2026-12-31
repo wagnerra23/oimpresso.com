@@ -1663,6 +1663,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoCriarOsDaVendaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoCustoHoraDecimalContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoCustoOsAbertaContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoDistribuirSemanaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoEscopoDaEmpresaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoEtiquetaOsContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoFecharTurnoComandoTest.php \

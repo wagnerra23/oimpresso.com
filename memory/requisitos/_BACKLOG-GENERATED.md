@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1129 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1130 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -24,8 +24,8 @@
 | [`Infra`](#infra) | 26 | 1 | 0 | 0 | 25 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
 | [`Officeimpresso`](#officeimpresso) | 25 | 0 | 0 | 0 | 25 |
+| [`Producao`](#producao) | 24 | 3 | 1 | 0 | 20 |
 | [`Essentials`](#essentials) | 23 | 0 | 0 | 0 | 23 |
-| [`Producao`](#producao) | 23 | 3 | 0 | 0 | 20 |
 | [`Compras`](#compras) | 20 | 2 | 0 | 0 | 17 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 4 | 0 | 15 |
@@ -890,6 +890,42 @@
 - **US-OI-024** — `Wave28FirebirdImporterTest` alinhado ao contrato novo e ao ambiente da CI
 - **US-OI-025** — Itens de venda: medir a carga antes, sem gravar
 
+## Producao
+
+
+### doing
+
+- **US-PCP-026** — Etapas da OS vêm do roteiro do produto (UC-FLX-07) — **P1** _(`p1` · @wagner)_
+- **US-PCP-028** — Prazo de entrega calculado pela fila (UC-FLX-06) — **P2** _(`p2` · @wagner)_
+- **US-PCP-034** — Custo do fabricado numa conta só, para Fabricação e Produção — **P2** _(`p2`)_
+
+### review
+
+- **US-PCP-036** — Distribuir a semana entre as pessoas — **P1** _(`p1` · @wagner)_
+
+### todo
+
+- **US-PCP-005** — CRUD `pcp_operations` Inertia — **P0** _(`p0`)_
+- **US-PCP-011** — Kanban shared infra adicionar agrupador configurável (8 agrupadores Delphi) — **P0** _(`p0`)_
+- **US-PCP-020** — Documentação RUNBOOK + Charter páginas — **P0** _(`p0`)_
+- **US-PCP-012** — Detect bottleneck (cron 15min) + alerta UI + Jana RAG context — **P1** _(`p1`)_
+- **US-PCP-013** — Capacidade dia/semana view agregada + dashboard card — **P1** _(`p1`)_
+- **US-PCP-014** — Performance operador (view + dashboard table com permission guard) — **P1** _(`p1`)_
+- **US-PCP-016** — Integração BoM `MfgRecipe` (consumo automático ao concluir operação) — **P2** _(`p2`)_
+- **US-PCP-018** — Broadcast Centrifugo (Kanban realtime + fila workstation) — **P2** _(`p2`)_
+- **US-PCP-019** — Smoke biz=4 ROTA LIVRE (canary 7d + cutover) — **P2** _(`p2`)_
+- **US-PCP-033** — Inspeção e não conformidade na etapa da OS — **P2** _(`p2`)_
+- **US-PCP-021** — A OS baixa o material apontado em cada etapa, pelo custo do lote que saiu (UC-FLX-37) — **P1**
+- **US-PCP-022** — A regra da compra (congela | vivo) vale para a OS aberta (UC-FLX-36) — **P1**
+- **US-PCP-023** — Romaneio de impressão peça a peça (UC-FLX-12) — **P2**
+- **US-PCP-024** — Simulador de aproveitamento de mídia na bobina (UC-FLX-13) — **P2**
+- **US-PCP-025** — Produção só libera com o sinal pago (UC-FLX-28) — **P2**
+- **US-PCP-027** — Refugo e retrabalho com motivo somam custo à OS (UC-FLX-16) — **P1**
+- **US-PCP-029** — Alocador decide quem e quando começa cada etapa (UC-FLX-10) — **P1**
+- **US-PCP-030** — Operadores por posto: só eles são responsáveis e começam a etapa (UC-FLX-08) — **P1**
+- **US-PCP-031** — Reserva o insumo na venda, baixa real na produção (UC-FLX-14) — **P1**
+- **US-PCP-032** — OS liberada sem material fica Aguardando material (D3) — **P1**
+
 ## Essentials
 
 
@@ -918,38 +954,6 @@
 - **US-ESS-021** — Calendário da empresa para outros módulos
 - **US-ESS-022** — Tarefa nova pela conversa da Jana
 - **US-ESS-023** — Folha gerencial com contracheque recalculado no servidor (Blade)
-
-## Producao
-
-
-### doing
-
-- **US-PCP-026** — Etapas da OS vêm do roteiro do produto (UC-FLX-07) — **P1** _(`p1` · @wagner)_
-- **US-PCP-028** — Prazo de entrega calculado pela fila (UC-FLX-06) — **P2** _(`p2` · @wagner)_
-- **US-PCP-034** — Custo do fabricado numa conta só, para Fabricação e Produção — **P2** _(`p2`)_
-
-### todo
-
-- **US-PCP-005** — CRUD `pcp_operations` Inertia — **P0** _(`p0`)_
-- **US-PCP-011** — Kanban shared infra adicionar agrupador configurável (8 agrupadores Delphi) — **P0** _(`p0`)_
-- **US-PCP-020** — Documentação RUNBOOK + Charter páginas — **P0** _(`p0`)_
-- **US-PCP-012** — Detect bottleneck (cron 15min) + alerta UI + Jana RAG context — **P1** _(`p1`)_
-- **US-PCP-013** — Capacidade dia/semana view agregada + dashboard card — **P1** _(`p1`)_
-- **US-PCP-014** — Performance operador (view + dashboard table com permission guard) — **P1** _(`p1`)_
-- **US-PCP-016** — Integração BoM `MfgRecipe` (consumo automático ao concluir operação) — **P2** _(`p2`)_
-- **US-PCP-018** — Broadcast Centrifugo (Kanban realtime + fila workstation) — **P2** _(`p2`)_
-- **US-PCP-019** — Smoke biz=4 ROTA LIVRE (canary 7d + cutover) — **P2** _(`p2`)_
-- **US-PCP-033** — Inspeção e não conformidade na etapa da OS — **P2** _(`p2`)_
-- **US-PCP-021** — A OS baixa o material apontado em cada etapa, pelo custo do lote que saiu (UC-FLX-37) — **P1**
-- **US-PCP-022** — A regra da compra (congela | vivo) vale para a OS aberta (UC-FLX-36) — **P1**
-- **US-PCP-023** — Romaneio de impressão peça a peça (UC-FLX-12) — **P2**
-- **US-PCP-024** — Simulador de aproveitamento de mídia na bobina (UC-FLX-13) — **P2**
-- **US-PCP-025** — Produção só libera com o sinal pago (UC-FLX-28) — **P2**
-- **US-PCP-027** — Refugo e retrabalho com motivo somam custo à OS (UC-FLX-16) — **P1**
-- **US-PCP-029** — Alocador decide quem e quando começa cada etapa (UC-FLX-10) — **P1**
-- **US-PCP-030** — Operadores por posto: só eles são responsáveis e começam a etapa (UC-FLX-08) — **P1**
-- **US-PCP-031** — Reserva o insumo na venda, baixa real na produção (UC-FLX-14) — **P1**
-- **US-PCP-032** — OS liberada sem material fica Aguardando material (D3) — **P1**
 
 ## Compras
 

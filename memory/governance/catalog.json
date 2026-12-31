@@ -8385,6 +8385,13 @@
       "desc": "painel da produção /producao/painel (thread 06 · UC-PCV-01..04, 29 · US-PCP-017): indicadores contados pelos cartões do Quadro, alertas com ação, fila de aprovação de arte (pedido mais recente de pcp_aprovacoes_arte), carga das máquinas hoje e eventos de pcp_eventos; só leitura, producao.access; é o destino do item Produção no menu"
     },
     {
+      "id": "component:Producao/PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
+      "type": "component",
+      "module": "Producao",
+      "name": "PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
+      "desc": "aba Pessoas /producao/pessoas (US-PCP-036 · UC-PCPES-01..06): a semana de cada um, horário e setor em pcp_pessoas, e Distribuir a semana (prévia sem gravar, confirmação com trava, desfazer por lote em pcp_eventos); lê instalações e visitas da Comunicação Visual e a ausência do RH pelo contrato LicencasDaEquipe"
+    },
+    {
       "id": "component:Producao/PostoOperadoresController + OperadoresDoPosto",
       "type": "component",
       "module": "Producao",
@@ -23767,6 +23774,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -394,6 +394,7 @@ return [
             ['Painel', '/producao/painel'],
             ['Quadro', '/producao/quadro'],
             ['Linha do tempo', '/producao/linha'],
+            ['Pessoas', '/producao/pessoas'],
             ['Apontamento', '/producao/apontamento'],
             ['Todas as ordens', '/producao/ordens'],
             ['Lucro por OS', '/producao/relatorios/lucro-por-os'],

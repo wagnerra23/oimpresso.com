@@ -199,7 +199,12 @@ final class PainelDaProducao
             // UC-PCV-07: "Moveu para Acabamento (à mão)", como no protótipo.
             $texto = $e->tipo === ColunaDoQuadro::EV_MOVIDA && isset($dados[$i]['para'])
                 ? 'Moveu para '.$dados[$i]['para'].' (à mão)'
-                : ($e->tipo === AlocacaoDaEtapa::EV_ALOCADA && ($dados[$i]['origem'] ?? null) === 'linha' ? 'Reprogramou na linha do tempo' : (self::ROTULOS[$e->tipo] ?? $e->tipo));
+                : ($e->tipo === AlocacaoDaEtapa::EV_ALOCADA ? match ($dados[$i]['origem'] ?? null) {
+                    'linha' => 'Reprogramou na linha do tempo',
+                    DistribuirSemana::ORIGEM => 'Programou ao distribuir a semana',
+                    DistribuirSemana::DESFEITA => 'Desfez a distribuição da semana',
+                    default => self::ROTULOS[$e->tipo],
+                } : (self::ROTULOS[$e->tipo] ?? $e->tipo));
 
             return ['quando' => substr((string) $e->created_at, 0, 16), 'texto' => $texto,
                 'etapa' => $prog !== null ? ($etapas[$prog] ?? null) : null,
