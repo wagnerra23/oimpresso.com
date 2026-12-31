@@ -263,7 +263,7 @@ Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Q
 
 ## UC-COB-34 · Cancelar o boleto no banco, pelo detalhe `[T0]` `[must]`
 - **Aceite:** Dado quem tem `financeiro.cobranca.cancelar` · Quando cancela com motivo · Então o banco cancela, a conta segue aberta e o log guarda quem, por quê e que foi pela tela. Sem a permissão, o botão não aparece e a rota responde 403; sem motivo, 422; nos dois o banco não é chamado. Recusado pelo banco: a cobrança continua valendo e, se foi emitida hoje, a tela sugere tentar amanhã. Já paga no banco: 409. Pergunta ao banco antes, como o UC-COB-27.
-- **Medido no sandbox do C6:** o boleto recusado no dia da emissão (29/12) foi cancelado no dia seguinte (204).
+- **Medido no sandbox do C6:** o boleto recusado no dia da emissão (29/12) foi cancelado no dia seguinte (204). O pedido vai **sem corpo**: com `[]` ou `{}` o banco responde 400 (31/12), e era assim que o sistema mandava; a tela mostrava "O banco recusou o cancelamento".
 - **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-no-banco.test.tsx`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
@@ -291,6 +291,7 @@ Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Q
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-31 · [E+C] `UC-COB-34`: o cancelamento do C6 vai sem corpo. Achado na conferência em produção: o banco recusava todo cancelamento feito pelo sistema.
 - 2026-12-30 · [E+C] `UC-COB-32..36`: 2ª via, consultar e cancelar do C6 no detalhe; conferência automática do C6, desligada; conta destino certa na lista.
 - 2026-12-30 · [W+C] `UC-COB-27..31` (US-FIN-116): cancelar pergunta ao banco antes e nunca grava por cima de cobrança paga; o pagamento que chega depois da venda cancelada vira pendência.
 - 2026-12-29 · [W+C] `UC-COB-25`: a conta destino da "Nova cobrança" segue a conta em que o banco foi ligado, e só vem escolhida se tiver banco.

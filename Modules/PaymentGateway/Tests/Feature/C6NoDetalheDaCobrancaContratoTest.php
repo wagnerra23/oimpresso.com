@@ -42,6 +42,9 @@ beforeEach(function () {
         }
         if (str_ends_with($url, '/cancel')) {
             $this->pedidos[] = 'cancelar';
+            if ($r->body() !== '') {
+                return Http::response(['detail' => 'No request body is expected but one was found.'], 400);
+            }
 
             return Http::response($this->banco->cancelamento === 204 ? null : ['message' => 'Título com pendência(s)'], $this->banco->cancelamento);
         }
