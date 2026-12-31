@@ -372,3 +372,8 @@ describe('UC-JCHAT-17 — ⌘K foca a busca (o rótulo deixa de mentir)', () => 
     expect(onSelectConv).toHaveBeenCalledWith('1');
   });
 });
+
+it('UC-JCHAT-20: a linha de Todas e Arquivadas não encolhe com a lista cheia', () => {
+  montar();
+  expect(screen.getByRole('tablist', { name: 'Filtros de conversa' }).className).toContain('shrink-0');
+});

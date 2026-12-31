@@ -1197,6 +1197,14 @@ dizer que havia algo para hoje ([W] 2026-12-30: "número conta as tarefas aberta
 **Limite conhecido:** a bolinha segue o que o motor marcou para hoje, não o que a pessoa já abriu; "não lida" de verdade
 depende de guardar o que foi aberto, que entra com a lista de assuntos. O item Jana do menu segue só com o número.
 
+## UC-JUNICA-98 — A frase do estado não contradiz o número de Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Sem nada andando, a frase ao lado do nome da Jana diz "Esperando você" quando há decisão em aberto e "Nada esperando
+você" quando não há · E com tarefa andando segue "Trabalhando em N tarefas" · E em pausa segue "Em pausa".
+
+**Regressão que defende:** a barra dizia "Sem tarefas agora" ao lado do botão "Tarefas 142" ([W] 2026-12-31).
+
 ## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
 
