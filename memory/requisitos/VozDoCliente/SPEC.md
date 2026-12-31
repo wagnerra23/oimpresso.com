@@ -194,10 +194,10 @@ entregues pela existência deste módulo:
 
 1. Chamados tem só o que os clientes relataram: Entrada, Em andamento e Concluídos. Equipe e Manutenção são itens próprios.
 2. Aceitar cria a tarefa com o número do chamado; superadmin libera na hora, os outros esperam a decisão dele na Jana.
-3. Recusado volta com o motivo; concluído fecha; fechar à mão pede motivo e resposta; fechado reabre.
+3. Recusado volta com o motivo; concluído fecha (com PR, só quando a correção está no ar, UC-VOZ-42); fechar à mão pede motivo e resposta; fechado reabre.
 4. O relato, o nome e a empresa não vão para a tarefa; ninguém age em chamado de outra empresa.
 5. Quem relatou recebe a resposta no sistema, responde pergunta e pode dizer que ainda não resolveu.
-6. O dono aprova, pede ajuste ou recusa no canal Chamados da Jana. Aprovado com PR, o chamado só conclui, e quem relatou só é avisado, com a correção no ar (UC-VOZ-42).
+6. O dono aprova, pede ajuste ou recusa no canal Chamados da Jana.
 7. O Claude pega chamados sozinho. Só liga com o ok do [W].
 
 ## Referências
