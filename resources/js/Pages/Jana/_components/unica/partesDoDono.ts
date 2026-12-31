@@ -74,7 +74,7 @@ export function artefatosNovos(p: Partial<PartesDoDono>): number {
   return (p.artefatos ?? []).filter((a) => a.novo).length;
 }
 
-/** `chamados`: quantos esperam a decisão do dono da plataforma no canal Chamados (UC-JUNICA-99). */
+/** `chamados`: quantos esperam a decisão do dono da plataforma no canal Chamados (UC-JUNICA-100). */
 export function estadoDaJana(p: Partial<PartesDoDono>, chamados = 0): { ligado: boolean; texto: string } | null {
   if (!chegou(p)) return null;
   if (p.emPausa) return { ligado: false, texto: 'Em pausa' };

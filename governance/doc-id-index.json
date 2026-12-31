@@ -1994,6 +1994,7 @@
     "2026-12-24-1900-gestao-fila-merges-lote-telas": "memory/handoffs/2026-12-24-1900-gestao-fila-merges-lote-telas.md",
     "2026-12-29-0727-connector-followup-e-field-force": "memory/handoffs/2026-12-29-0727-connector-followup-e-field-force.md",
     "2026-12-29-1946-spreadsheet-lote1-e-historico": "memory/handoffs/2026-12-29-1946-spreadsheet-lote1-e-historico.md",
+    "2026-12-30-1753-comvis-funcoes-ligadas-por-padrao": "memory/handoffs/2026-12-30-1753-comvis-funcoes-ligadas-por-padrao.md",
     "2026-12-30-whatsapp-client-outdated-9-dias": "memory/sessions/2026-12-30-whatsapp-client-outdated-9-dias.md",
     "calculo-total-fatura": "memory/requisitos/Produto/topicos/calculo-total-fatura.md",
     "clientes-rota-livre-smoke": "memory/clientes/rota-livre/SMOKE.md",
@@ -2745,7 +2746,6 @@
     "requisitos-jana-governance-dashboard-extension-visual-comparison": "memory/requisitos/Jana/governance-dashboard-extension-visual-comparison.md",
     "requisitos-jana-guia-dono-claude-mcp": "memory/requisitos/Jana/GUIA-DONO-CLAUDE-MCP.md",
     "requisitos-jana-ia-maturity-ficha": "memory/requisitos/Jana/IA-MATURITY-FICHA.md",
-    "requisitos-jana-index-gap": "memory/requisitos/Jana/jana-index-gap.md",
     "requisitos-jana-jana-pro-product-plan": "memory/requisitos/Jana/JANA-PRO-PRODUCT-PLAN.md",
     "requisitos-jana-meilisearch-evolucao": "memory/requisitos/Jana/MEILISEARCH-EVOLUCAO.md",
     "requisitos-jana-migracao-auto-mem-2026-05-13": "memory/requisitos/Jana/MIGRACAO-AUTO-MEM-2026-05-13.md",
@@ -4972,9 +4972,9 @@
     "collisions": 0,
     "by_source": {
       "unstamped": 1636,
-      "stamped": 1330,
+      "stamped": 1329,
       "derived-adr": 519,
-      "derived-handoffs": 647,
+      "derived-handoffs": 648,
       "derived-sessions": 828
     }
   }

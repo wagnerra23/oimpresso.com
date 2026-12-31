@@ -455,7 +455,7 @@ export default function DecisaoNaConversa({
   comAbertura?: boolean;
   /** A decisão tocada na lista de assuntos (UC-JUNICA-89): vem antes da fila, até a próxima mensagem. */
   escolhida?: { id: number; vez: number } | null;
-  /** Os do canal Chamados que esperam o dono da plataforma (UC-JUNICA-99). */
+  /** Os do canal Chamados que esperam o dono da plataforma (UC-JUNICA-100). */
   chamados?: { quantos: number; abrir: () => void };
 }) {
   const hoje = dono.propostas.filter(ehDeHoje);

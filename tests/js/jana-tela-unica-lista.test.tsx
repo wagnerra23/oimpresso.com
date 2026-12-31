@@ -440,7 +440,7 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     const doCanal = { ...comoDono, propostas: [], objetivos: [], assuntos: [{ id: 7, nome: 'Chamados', meu: false, conversa_id: 70 }] };
     const topo = () => document.querySelector('[data-contract="unica-estado"]')?.textContent;
 
-    it('UC-JUNICA-99: com a lista fechada, a saudação e o topo contam o chamado que espera, e o botão leva a ele', async () => {
+    it('UC-JUNICA-100: com a lista fechada, a saudação e o topo contam o chamado que espera, e o botão leva a ele', async () => {
       servidor({ '/voz-do-cliente/decisoes': { decisoes: [{ id: 91, etapa: 'comecar', titulo: 'Busca por CNPJ', chegou_em: em(29) }] } });
       render(<TelaUnica {...(base as never)} {...(doCanal as never)} />);
       const ver = await screen.findByRole('button', { name: 'Ver o chamado' });
@@ -452,7 +452,7 @@ describe('UC-JUNICA-90: a lista na tela', () => {
       expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '70' }, expect.anything());
     });
 
-    it('UC-JUNICA-99: sem chamado esperando segue "Nada", e quem não tem o canal nem pergunta', async () => {
+    it('UC-JUNICA-100: sem chamado esperando segue "Nada", e quem não tem o canal nem pergunta', async () => {
       servidor({ '/voz-do-cliente/decisoes': { decisoes: [] } });
       const r = render(<TelaUnica {...(base as never)} {...(doCanal as never)} />);
       await vi.waitFor(() => expect(caminhos.map(([u]) => u)).toContain('/voz-do-cliente/decisoes'));

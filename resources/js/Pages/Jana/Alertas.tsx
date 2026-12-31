@@ -30,7 +30,6 @@ import { JanaAreaHeader } from './_components/JanaAreaHeader'
 import JanaConfigDrawer from './_components/JanaConfigDrawer'
 import { JanaPlanoBadge } from './_components/JanaPlanoBadge'
 import { useJanaPro } from './_components/useJanaPro'
-import { useJanaConfig } from './_components/useJanaConfig'
 import { formatValue } from './_components/metaFormat'
 
 type Severidade = 'alta' | 'media' | 'baixa'
@@ -79,7 +78,6 @@ const fmtData = (iso: string): string => {
 export default function Alertas({ alertas, corte, janaContext }: Props) {
   // Header da área — mesmo drawer/hook das outras 3 telas (onda 4 da paridade).
   const [configAberto, setConfigAberto] = useState(false)
-  const { config, alternarAnalise } = useJanaConfig()
   const pro = useJanaPro()
 
   const [sev, setSev] = useState<'todas' | Severidade>('todas')
@@ -194,8 +192,6 @@ export default function Alertas({ alertas, corte, janaContext }: Props) {
       <JanaConfigDrawer
         open={configAberto}
         onClose={() => setConfigAberto(false)}
-        config={config}
-        onAlternarAnalise={alternarAnalise}
       />
 
       {/* Primitivo de layout (ADR 0253), não flex solto — o layout-primitives-guard mede por arquivo. */}

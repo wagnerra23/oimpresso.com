@@ -1,39 +1,10 @@
-// JanaConfigDrawer — "Configurar a Jana" no Painel (/ia).
+// JanaConfigDrawer — "Configurar a Jana", no cabeçalho das telas da área (Conversa antiga, Alertas, Ações, Memória).
 //
-// Âncora de design: `prototipo-ui/cowork/Wagner/jana-merge.jsx` §`JmConfigDrawer` —
-// âncora de SÍMBOLO, nunca linha (ref de linha apodrece no 1º refactor, §5
-// 2026-07-26). Re-localize com:
-//   grep -n "JmConfigDrawer" prototipo-ui/cowork/Wagner/jana-merge.jsx
+// Âncora: `prototipo-ui/cowork/Wagner/jana-merge.jsx` §`JmConfigDrawer` (âncora de símbolo).
 //
-// ── DIVERGÊNCIA DELIBERADA vs o protótipo, e é o ponto do componente ─────────
-// O protótipo entrega 4 promessas que o servidor NÃO cumpre hoje. Portá-las
-// como toggle reintroduziria exatamente a classe que o contrato desta tela já
-// barrou em `_pendente_w` — *"a MESMA classe do rodapé do brief que prometia
-// 'próximo brief: amanhã, 8h' — promessa sem data que o produto não cumpre"*.
-// Medido em 2026-08-17:
-//
-//   protótipo                     | estado real
-//   ------------------------------|--------------------------------------------
-//   6 toggles de análise          | a tela tem 5 cards (inad/fat/conc/metodos/
-//                                 | churn); frota e cheques NÃO existem — o mapa
-//                                 | põe isso na ordem 7 ("fonte de dado que não
-//                                 | existe"), Index-visual-comparison.md.
-//   "Enviar brief todo dia" +hora | o brief é gerado server-side (BriefingAgent);
-//                                 | nenhum cron lê o localStorage deste browser.
-//   "Versão em áudio (TTS)"       | não existe — o próprio protótipo diz que
-//                                 | "entra na M2, fora deste protótipo".
-//   "Retenção · ela esquece       | `jana:retention-purge` foi DESCARTADO por
-//    sozinha"                     | decisão [W] ("num ERP não se apaga PII").
-//
-// Fica só o que é VERDADE e é de fato local: quais análises aparecem no painel.
-// Esse toggle não mente porque não promete cálculo — o aggregator segue apurando
-// tudo; o que muda é o que a tela MOSTRA, e disso o localStorage é dono legítimo.
-// Brief e avisos apontam pro dono real que já existe (`/ia/alertas/config` →
-// `business.essentials_settings.alertas`, per-business, Tier 0), em vez de
-// ganharem um segundo dono aqui.
-//
-// O modelo, a chave de `localStorage` e o hook moram em `useJanaConfig.ts` —
-// arquivo de componente não exporta não-componente (`react-refresh`).
+// DIVERGÊNCIA DELIBERADA: o protótipo promete brief diário com hora, áudio e retenção, que o servidor
+// não cumpre. Aqui só há atalho para o dono real de cada coisa, e a trava de aprovação.
+// A seção "Análises no painel" saiu em 2026-12-31 com o Painel: as análises que ela escondia não existem mais.
 
 import { Link } from '@inertiajs/react';
 
@@ -49,7 +20,6 @@ import {
 } from '@/Components/ui/sheet';
 import { Switch } from '@/Components/ui/switch';
 import { Inline, Stack } from '@/Components/layout';
-import { JANA_ANALISES, type JanaAnaliseId, type JanaConfig } from './useJanaConfig';
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -92,44 +62,19 @@ function Linha({
 export default function JanaConfigDrawer({
   open,
   onClose,
-  config,
-  onAlternarAnalise,
 }: {
   open: boolean;
   onClose: () => void;
-  config: JanaConfig;
-  onAlternarAnalise: (id: JanaAnaliseId, visivel: boolean) => void;
 }) {
   return (
     <Sheet open={open} onOpenChange={(aberto) => !aberto && onClose()}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-[520px]">
         <SheetHeader className="gap-1.5 border-b p-5">
           <SheetTitle className="text-base">Configurar a Jana</SheetTitle>
-          <SheetDescription>O que ela mostra, e até onde ela pode agir</SheetDescription>
+          <SheetDescription>Quando ela te procura, e até onde ela pode agir</SheetDescription>
         </SheetHeader>
 
         <Stack gap={6} className="grow p-5">
-          <Secao titulo="Análises no painel">
-            {JANA_ANALISES.map(({ id, label, sub }) => (
-              <Linha key={id} titulo={label} sub={sub} htmlFor={`jana-cfg-${id}`}>
-                <Switch
-                  id={`jana-cfg-${id}`}
-                  variant="cowork"
-                  checked={config.analises[id]}
-                  onCheckedChange={(v) => onAlternarAnalise(id, v)}
-                />
-              </Linha>
-            ))}
-            {/* O rótulo diz MOSTRAR, não "rodar". A Jana apura as cinco de
-                qualquer jeito (SellsCockpitAggregator, uma consulta só) — dizer
-                "análises que ela roda", como o protótipo diz, prometeria uma
-                economia de processamento que desligar o card não entrega. */}
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Esconder um card muda só o que aparece pra você, neste navegador. O cálculo continua o
-              mesmo, e nada é apagado.
-            </p>
-          </Secao>
-
           <Secao titulo="Avisos e brief diário">
             <Linha
               titulo="Quando a Jana te procura"
@@ -175,7 +120,7 @@ export default function JanaConfigDrawer({
           <Secao titulo="Plano">
             <Linha
               titulo="Jana Pro"
-              sub="Brief diário, análises e ações sugeridas fazem parte do Pro. Conversa, memória e metas estão nos dois planos."
+              sub="Brief diário e ações sugeridas fazem parte do Pro. Conversa, memória e metas estão nos dois planos."
             >
               <Link href="/ia/pro">
                 <Button variant="outline" size="sm">

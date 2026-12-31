@@ -303,7 +303,7 @@ async function selftest() {
     acharAlvo('Jana/Index') && acharAlvo('Jana/Index') === acharAlvo('jana--index'));
   ok('acharAlvo não inventa alvo pra tela inexistente', acharAlvo('Nao/Existe') === null);
 
-  const ro = readOrder({ charter: 'resources/js/Pages/Jana/Index.charter.md', modulo: 'Jana' });
+  const ro = readOrder({ charter: 'resources/js/Pages/Jana/TelaUnica.charter.md', modulo: 'Jana' });
   ok('read-order: todo ponteiro resolve em arquivo (controle positivo)',
     ro.every((i) => i.existe), ro.filter((i) => !i.existe).map((i) => i.path).join(' · '));
   ok('read-order puxa charter + casos + PARIDADE da tela', ro.length > READ_ORDER_FIXO.length);
@@ -312,7 +312,7 @@ async function selftest() {
   const base = {
     tela: 'Jana/Index', secao: 's', onda: '1.1', hoje: '2026-01-01', sha: 'abc1234',
     alvo: { url: 'u', base: { theme: 'dark' }, secoes: { s: { seletor: '.s', nos: 1, filhos: 2, ordemClasses: ['a', 'b'], estilo: {}, rect: { w: 1, h: 1 }, truncado: false } } },
-    ancora: { ok: true, charter: 'resources/js/Pages/Jana/Index.charter.md', telaViva: 'resources/js/Pages/Jana/Index.tsx', ancoras: [{ tipo: 't', valor: 'v' }], fm: {} },
+    ancora: { ok: true, charter: 'resources/js/Pages/Jana/TelaUnica.charter.md', telaViva: 'resources/js/Pages/Jana/TelaUnica.tsx', ancoras: [{ tipo: 't', valor: 'v' }], fm: {} },
     spec: null,
   };
   let rc = null;

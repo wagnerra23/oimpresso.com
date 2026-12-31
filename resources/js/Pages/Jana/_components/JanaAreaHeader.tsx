@@ -41,7 +41,6 @@
 //
 // Map de retrocompat:
 //   active="chat"      → ghost `copiloto` (canon)
-//   active="dashboard" → ghost `dashboard`
 //   active="memoria"   → ghost `memorias`
 //   (qualquer string) → passada direta como activeGhostKey
 //
@@ -74,7 +73,6 @@ import { router } from '@inertiajs/react';
 // com a mesma prova — ghost removido + zero consumidor —, então saem juntos.
 export type JanaAreaTab =
   | 'chat'      // = copiloto
-  | 'dashboard' // = o Painel; a key vira 'painel' quando o ghost for rekeyado
   | 'memoria'   // = memorias
   | 'alertas'   // = ghost `alertas` (2026-09-02, 3ª aba da âncora `JmTabs`) — key = ghost key
   | 'acoes'     // = ghost `acoes` (2026-09-02, 4ª aba — a fila HITL)

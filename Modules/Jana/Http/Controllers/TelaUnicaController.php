@@ -47,9 +47,8 @@ class TelaUnicaController extends ChatController
         $businessId = (int) $request->session()->get('user.business_id');
         $userId = auth()->id();
 
-        if (! self::ligada($businessId)) {
-            return redirect()->route('jana.index');
-        }
+        // Sem empresa na sessão não há conversa. `/ia` traz para cá, então voltar a ele faria um laço.
+        abort_unless(self::ligada($businessId), 404);
 
         // Atalho da tela Chamados (ADR 0507). Quem não tem o canal segue para Tudo.
         if ($request->query('canal') === 'chamados') {

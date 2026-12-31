@@ -1,6 +1,6 @@
 // Os chamados da lista de assuntos (UC-JUNICA-94): os que a pessoa abriu e, para o dono da plataforma, os
 // que esperam a decisão dele. Os da pessoa só busca com a lista aberta, e de novo quando o número de
-// novidades muda; os que esperam o dono busca sempre, porque a saudação e o topo os contam (UC-JUNICA-99).
+// novidades muda; os que esperam o dono busca sempre, porque a saudação e o topo os contam (UC-JUNICA-100).
 
 import { useEffect, useState } from 'react';
 import { usePage } from '@inertiajs/react';

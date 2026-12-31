@@ -4,10 +4,13 @@ casos: Jana Memória · fatos aprendidos · LGPD Art. 18 · /ia/memoria
 irmaos: Memoria.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-memoria.md (runbook)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /ia/memoria (Memória da Jana)
+
+> **Revalidação 2026-12-31 (saída do Painel).** Lidos contra o diff: a tela só deixou de ligar a seção "Análises no
+> painel" da gaveta Configurar, que nenhum caso daqui mede. Os testes não foram reexecutados nesta máquina.
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (Pest escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
 

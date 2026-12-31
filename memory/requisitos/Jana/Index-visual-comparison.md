@@ -778,15 +778,15 @@ fonte (ver `Index.casos.md` §Pendência do UC-JPAIN-18); decisão [W] sobre mig
 > verdade quando foi escrita — e o conserto entrou às **17:44Z do MESMO dia** (a hora da
 > medição não está registrada; a do merge, sim), pela
 > [#6662](https://github.com/wagnerra23/oimpresso.com/pull/6662) (*"Onda 2 da paridade — os KPIs viram RÉPLICA do `.jc-kpi`"*), que criou
-> [`JanaKpiCard.tsx`](../../../resources/js/Pages/Jana/_components/JanaKpiCard.tsx) em vez de mexer
+> `JanaKpiCard.tsx` em vez de mexer
 > no `KpiCard` shared de 37 telas (réplica local, ADR 0388 §D-1).
 >
 > **A medição do DEPOIS não se repete aqui** (§5 2026-07-17: dois docs com o mesmo número drifam):
-> ela está em [`Index.casos.md`](../../../resources/js/Pages/Jana/Index.casos.md)
+> ela está em `Index.casos.md`
 > §*"Medição de runtime — mesma sonda nos dois lados (2026-09-03)"*, **13 campos**, com a única
 > diferença residual declarada ali (4px de altura, `line-height` do `small` herdado do body de cada
 > bancada). Travado por **UC-JPAIN-20** em
-> [`tests/janaKpiReplica.spec.tsx`](../../../tests/janaKpiReplica.spec.tsx), mordida provada por
+> `tests/janaKpiReplica.spec.tsx`, mordida provada por
 > mutação (`rounded-xl` + `bg-destructive/5` de volta ⇒ 3 de 13 caem).
 >
 > ⚠️ **O `emph` vale um parágrafo porque a linha `valor` acima confunde dois eixos.** A réplica os
@@ -832,7 +832,7 @@ fonte (ver `Index.casos.md` §Pendência do UC-JPAIN-18); decisão [W] sobre mig
 > **Eixo FORMA — fechado.** O `METAS ATIVAS` mono e o `Nova meta` à direita **existem hoje**: o
 > cabeçalho passou a usar o mesmo `SectionTitle` réplica da `.jc-h2`
 > ([#7555](https://github.com/wagnerra23/oimpresso.com/pull/7555), 2026-09-18, **UC-JPAIN-27**) e o botão vive num `ml-auto`
-> ([`Index.tsx`](../../../resources/js/Pages/Jana/Index.tsx) §`painel-metas-header`). O
+> (`Index.tsx` §`painel-metas-header`). O
 > `pill METAS + h2 + 3 botões` que esta linha descreve foi o que aquele PR **removeu** — a trilha
 > completa está na nota *"CABEÇALHO FECHADO em 2026-09-18"* do §R5, e não se repete aqui.
 >
@@ -1086,11 +1086,11 @@ então o que se afirma abaixo é só o que o instrumento de fato mediu.
 
 ### Enforcement
 
-**UC-JPAIN-31** — [`tests/janaGradeAnalisesReplica.spec.tsx`](../../../tests/janaGradeAnalisesReplica.spec.tsx),
+**UC-JPAIN-31** — `tests/janaGradeAnalisesReplica.spec.tsx`,
 6 casos, mordida provada por mutação (2 asserts caem ao restaurar `gap-4 lg:grid-cols-2`; 1 ao
 remover `py-0 gap-0`), com restauração conferida por hash. O detalhe — incluindo por que os
 breakpoints são `min-[761px]`/`min-[1101px]` e a prova de que o Tailwind os gera — está no
-**UC-JPAIN-31** de [`Index.casos.md`](../../../resources/js/Pages/Jana/Index.casos.md); aqui não
+**UC-JPAIN-31** de `Index.casos.md`; aqui não
 se repete, para os dois não drifarem.
 ## Rodada MEDIDA de 2026-09-21 — o eixo RESPONSIVO dos KPIs (o que nenhuma rodada tinha medido)
 

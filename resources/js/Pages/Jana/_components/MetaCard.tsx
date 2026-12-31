@@ -1,7 +1,5 @@
-// Cartão de meta (farol, período, sparkline). Mora aqui, e não na página, porque tem dois
-// consumidores: a página da Jana (`Pages/Jana/Index.tsx`) e o painel de Metas da tela única
-// (`_components/unica/PainelAoLado.tsx`). Importar de dentro de outra página trazia a página
-// inteira junto (lição da nota da tela única, 2026-12-15).
+// Cartão de meta (farol, período, sparkline). Quem mostra é o painel de Metas da tela única
+// (`_components/unica/PainelAoLado.tsx`); o Painel, que também o usava, saiu em 2026-12-31.
 
 import { Badge } from '@/Components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card'
