@@ -5,8 +5,14 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 ---
+
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-31 (G-6): a ficha sem valores.** Com a regra "Valores só para quem tem a
+> permissão" ligada na empresa, quem não vende, não compra nem cobra abre a lista e a gaveta sem a coluna Saldo, sem o
+> Extrato do menu, sem as abas Extrato, Vendas, Pagamentos, Assinaturas e Pontos e sem o botão IA. O caso é o UC-SEGU-41,
+> em `Pages/Seguranca/Index.casos.md`. Com a regra desligada, ou para quem tem a permissão, a tela é a de antes; nenhum UC
+> daqui muda de texto. Reexecutada a parte do servidor; a tela não foi aberta no navegador.
 
 > ℹ️ **2026-12-24 (G-6): quem pode comprar.** Com a chave `crediario`, a ficha guarda quem pode comprar em nome da cliente: nome, parentesco e os 4 últimos dígitos do documento (UC-VLOJ-136 a 138). Desligada, a ficha é a de antes. Casos em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`; nenhum UC desta tela muda de texto nem foi reexecutado.
 
