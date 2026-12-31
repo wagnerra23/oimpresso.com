@@ -86,6 +86,7 @@ module: NFSe
 - [2026_12_21_000001_add_aliquota_simples_nacional_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_12_21_000001_add_aliquota_simples_nacional_to_nfse_provider_configs.php)
 - [2026_12_24_190000_add_substitui_id_to_nfse_emissoes.php](../../../Modules/NFSe/Database/Migrations/2026_12_24_190000_add_substitui_id_to_nfse_emissoes.php)
 - [2026_12_28_000001_add_aliquota_simples_confirmada_em_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_12_28_000001_add_aliquota_simples_confirmada_em_to_nfse_provider_configs.php)
+- [2026_12_31_110000_add_aliquotas_por_servico_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_12_31_110000_add_aliquotas_por_servico_to_nfse_provider_configs.php)
 
 ## Seeders
 

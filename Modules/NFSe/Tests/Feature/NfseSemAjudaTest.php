@@ -100,7 +100,7 @@ it('UC-NFSEM-16 · sem configuração nenhuma, a recusa diz o que preencher e tr
 });
 
 it('UC-NFSEM-17 · [valor] dois serviços com códigos diferentes saem em duas notas que somam a venda no centavo', function () {
-    nsjConfig($this->biz);
+    nsjConfig($this->biz, ['aliquotas_por_servico' => '{"13.05":"0.0300"}']);
     // Bruto 700,00 + 300,01 = 1.000,01; a venda fechou em 900,00 (desconto de 100,01).
     $venda = nsjVenda($this->biz, [['Placa', 700.00, '24.01'], ['Convite impresso', 300.01, '13.05']], 900.00);
     nsjEmitir($this, $venda)->assertStatus(202)->assertJsonPath('notas', 2);
@@ -114,8 +114,85 @@ it('UC-NFSEM-17 · [valor] dois serviços com códigos diferentes saem em duas n
         ->and([$enviadas[0]->cTribNac, $enviadas[1]->cTribNac])->toBe(['240102', '130501']);
 });
 
-it('UC-NFSEM-17 · se uma das duas saiu e a outra falhou, só a que falta volta; com as duas, nenhuma', function () {
+it('UC-NFSEM-17 · serviços iguais no nome e no valor, com códigos diferentes, são duas notas de verdade', function () {
+    nsjConfig($this->biz, ['aliquotas_por_servico' => '{"13.05":"0.0300"}']);
+    $venda = nsjVenda($this->biz, [['Acabamento', 300, '24.01'], ['Acabamento', 300, '13.05']], 600);
+    nsjEmitir($this, $venda)->assertStatus(202)->assertJsonPath('notas', 2);
+
+    $chaves = array_map(fn ($p) => $p->idempotencyKey(), nsjEnviadas());
+    expect(array_unique($chaves))->toHaveCount(2);
+
+    // A primeira saiu e a segunda falhou: a retentativa acha a mesma nota, e não cria uma terceira.
+    DB::table('nfse_emissoes')->insert(['business_id' => $this->biz, 'transaction_id' => $venda->id, 'competencia' => now()->toDateString(), 'tomador_nome' => 'T', 'descricao' => 'd', 'lc116_codigo' => '24.01',
+        'valor_servicos' => 300, 'status' => 'emitida', 'idempotency_key' => $chaves[0], 'created_at' => now(), 'updated_at' => now()]);
+    nsjEmitir($this, $venda)->assertStatus(202)->assertJsonPath('notas', 1);
+    expect(nsjEnviadas()[2]->idempotencyKey())->toBe($chaves[1]);
+});
+
+it('UC-NFSEM-17 · a nota de um código só mantém a chave de antes, e o que estava na fila sai mesmo assim', function () {
     nsjConfig($this->biz);
+    nsjEmitir($this, nsjVenda($this->biz, [['Placa', 100, '']], 100))->assertStatus(202);
+    $p = nsjEnviadas()[0];
+    $antes = hash('sha256', implode('|', [$this->biz, $p->tomadorCnpj ?? $p->tomadorCpf, $p->valorServicos, $p->descricao, $p->competencia->format('Y-m'), "venda-{$p->transactionId}"]));
+    expect($p->idempotencyKey())->toBe($antes);
+
+    // O job serializado por uma versão sem os campos novos volta com eles desligados.
+    $velho = $p;
+    $texto = serialize($velho);
+    foreach (['umaPorCodigo', 'issForaDoSimples'] as $campo) {
+        $texto = str_replace('s:' . strlen($campo) . ':"' . $campo . '";b:0;', '', $texto);
+    }
+    $texto = (string) preg_replace_callback('/^(O:\d+:"[^"]+":)(\d+)/', fn (array $m): string => $m[1] . ((int) $m[2] - 2), $texto);
+    $volta = unserialize($texto);
+    expect($volta->idempotencyKey())->toBe($antes)->and($volta->issForaDoSimples)->toBeFalse()->and($volta->umaPorCodigo)->toBeFalse();
+});
+
+it('UC-NFSEM-19 · [valor] cada serviço sai com o ISS dele; sem o ISS do outro serviço, a nota não sai com o do padrão', function () {
+    nsjConfig($this->biz);
+    $regime = function (string $regime, int $crt): void {
+        DB::table('nfe_business_configs')->updateOrInsert(['business_id' => $this->biz], ['regime' => $regime, 'tributacao_default' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('business')->where('id', $this->biz)->update(['regime' => $crt]);
+    };
+    $itens = [['Placa', 600, '24.01'], ['Convite', 400, '13.05']];
+    foreach ([['lucro_presumido', 3], ['simples', 2]] as [$nome, $crt]) {
+        $regime($nome, $crt);
+        $r = nsjEmitir($this, nsjVenda($this->biz, $itens, 1000))->assertStatus(422)->assertJsonPath('error', 'aliquota_iss_do_servico_ausente');
+        expect($r->json('message'))->toContain('13.05')->and($r->json('acao.url'))->toBe('/fiscal/config?tab=ambiente#nfse');
+    }
+    Bus::assertNotDispatched(EmitirNfseJob::class);
+
+    NfseProviderConfig::withoutGlobalScopes()->where('business_id', $this->biz)->first()->update(['aliquotas_por_servico' => ['13.05' => '0.0300']]);
+    nsjEmitir($this, nsjVenda($this->biz, $itens, 1000))->assertStatus(202)->assertJsonPath('notas', 2);
+    // À mão: 600 × 5% = 30,00; 400 × 3% = 12,00.
+    expect(array_map(fn ($p) => $p->valorIss(), nsjEnviadas()))->toBe([30.0, 12.0]);
+
+    // Dentro do Simples o ISS vai no DAS: vale o da empresa, e a nota não para.
+    NfseProviderConfig::withoutGlobalScopes()->where('business_id', $this->biz)->first()->update(['aliquotas_por_servico' => null]);
+    $regime('simples', 1);
+    nsjEmitir($this, nsjVenda($this->biz, $itens, 1000))->assertStatus(202);
+    expect(array_map(fn ($p) => $p->aliquotaIss, array_slice(nsjEnviadas(), 2)))->toBe([0.05, 0.05]);
+});
+
+it('UC-NFSEM-20 · [valor] em venda com mercadoria e serviço, o botão da ficha manda só o serviço, mesmo com o total no corpo', function () {
+    nsjConfig($this->biz);
+    $venda = nsjVenda($this->biz, [['Placa instalada', 600, ''], ['Caixa', 400, null]], 1000);
+    nsjEmitir($this, $venda, ['valor_servicos' => 1000])->assertStatus(202)->assertJsonPath('notas', 1);
+    expect(nsjEnviadas()[0]->valorServicos)->toBe(600.0)->and(nsjEnviadas()[0]->descricao)->toContain('Placa instalada')->not->toContain('Caixa');
+});
+
+it('UC-NFSEM-20 · produto ainda a decidir junto do serviço segura a nota; empresa que nunca separou segue com o total', function () {
+    nsjConfig($this->biz);
+    $venda = nsjVenda($this->biz, [['Placa instalada', 600, ''], ['Kit', 400, null]], 1000);
+    $kit = (int) DB::table('transaction_sell_lines as l')->join('products as p', 'p.id', '=', 'l.product_id')->where('l.transaction_id', $venda->id)->where('p.name', 'Kit')->value('p.id');
+    DB::table('nfe_naturezas_produto')->insert(['business_id' => $this->biz, 'product_id' => $kit, 'natureza' => 'pendente', 'created_at' => now(), 'updated_at' => now()]);
+    nsjEmitir($this, $venda)->assertStatus(422)->assertJsonPath('error', 'natureza_pendente');
+
+    nsjEmitir($this, nsjVenda($this->biz, [['Consultoria', 700, null], ['Visita', 300, null]], 1000))->assertStatus(202)->assertJsonPath('notas', 1);
+    expect(nsjEnviadas()[0]->valorServicos)->toBe(1000.0);
+});
+
+it('UC-NFSEM-17 · se uma das duas saiu e a outra falhou, só a que falta volta; com as duas, nenhuma', function () {
+    nsjConfig($this->biz, ['aliquotas_por_servico' => '{"13.05":"0.0300"}']);
     $venda = nsjVenda($this->biz, [['Placa', 700, '24.01'], ['Convite', 300, '13.05']], 1000);
     $nota = fn (string $codigo, float $valor, string $status) => DB::table('nfse_emissoes')->insert(['business_id' => $this->biz, 'transaction_id' => $venda->id, 'competencia' => now()->toDateString(),
         'tomador_nome' => 'T', 'descricao' => 'd', 'lc116_codigo' => $codigo, 'valor_servicos' => $valor, 'status' => $status, 'idempotency_key' => uniqid('nsj'), 'created_at' => now(), 'updated_at' => now()]);
@@ -185,4 +262,28 @@ it('UC-FCFG-38 · o serviço e o ISS se escolhem na tela, pelo nome, e a nota sa
     $this->post('/nfse/configuracao', $dados + ['servico' => '130501', 'aliquota_iss' => '3.5'])->assertSessionHasNoErrors();
     $c = NfseProviderConfig::withoutGlobalScopes()->where('business_id', $this->biz)->first();
     expect([$c->lc116_codigo_default, $c->nbs_default, $c->ibscbs_cst])->toBe(['13.05', null, null]);
+});
+
+it('UC-FCFG-40 · a tela pede o ISS dos outros serviços da empresa, grava o de cada um e não pergunta a quem é do Simples', function () {
+    nsjConfig($this->biz);
+    DB::table('nfe_business_configs')->insert(['business_id' => $this->biz, 'regime' => 'lucro_presumido', 'tributacao_default' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+    nsjVenda($this->biz, [['Placa', 1, '24.01'], ['Convite', 1, '13.05'], ['Cartaz', 1, '13.05']], 3);
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.config.edit', 'nfse.emit', 'access_all_locations']))->withSession(['business.id' => $this->biz, 'user.business_id' => $this->biz]);
+    $daTela = fn (): array => (new ReflectionMethod(Modules\Fiscal\Http\Controllers\ConfigController::class, 'nfsePayload'))->invoke(app(Modules\Fiscal\Http\Controllers\ConfigController::class), $this->biz)['outrosServicos'];
+    expect(array_map(fn (array $s) => [$s['codigo'], $s['aliquota']], $daTela()))->toBe([['13.05', null]]);
+
+    $dados = ['ambiente' => 'homologacao', 'municipio_codigo_ibge' => '3205309', 'serie_default' => '1'];
+    $this->post('/nfse/configuracao', $dados + ['iss_por_servico' => [['codigo' => '13.05', 'aliquota' => '7'], ['codigo' => '99.99', 'aliquota' => '2']]])
+        ->assertSessionHasErrors(['iss_por_servico.0.aliquota', 'iss_por_servico.1.codigo']);
+    $this->post('/nfse/configuracao', $dados + ['iss_por_servico' => [['codigo' => '13.05', 'aliquota' => '2.5']]])->assertSessionHasNoErrors();
+    expect(array_column($daTela(), 'aliquota'))->toBe(['2.5'])
+        ->and(NfseProviderConfig::withoutGlobalScopes()->where('business_id', $this->biz)->first()->aliquotas_por_servico)->toBe(['13.05' => '0.0250']);
+
+    // Quem não manda a lista, ou manda vazia, não apaga o que está gravado.
+    $this->post('/nfse/configuracao', $dados + ['iss_por_servico' => []])->assertSessionHasNoErrors();
+    expect(array_column($daTela(), 'aliquota'))->toBe(['2.5']);
+
+    DB::table('nfe_business_configs')->where('business_id', $this->biz)->update(['regime' => 'simples']);
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 1]);
+    expect($daTela())->toBe([]);
 });

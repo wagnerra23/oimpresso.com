@@ -14,6 +14,9 @@ use Modules\Fiscal\Services\AvisoDeNota;
 use Modules\NfeBrasil\Services\Emitente\CadastroDoEmitente;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
+use Modules\NfeBrasil\Models\NfeNaturezaProduto;
+use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
 use Modules\NfeBrasil\Services\CadastroDaLojaEmissora;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\ModoContingencia;
@@ -332,6 +335,7 @@ class ConfigController extends Controller
             // Serviço padrão e ISS, em pontos (5 = 5%). Vazios, a emissão recusa e manda para cá (UC-FCFG-38).
             'servico'       => $this->servicoPadrao($c),
             'aliquotaIss'   => $c?->aliquota_iss !== null ? rtrim(rtrim(number_format((float) $c->aliquota_iss * 100, 2, '.', ''), '0'), '.') : null,
+            'outrosServicos' => $this->outrosServicos($businessId, $c),
             'temCertificado' => (bool) $c?->cert_id,
             // pTotTribSN da DPS do ME/EPP; vazio = a emissão do ME/EPP recusa antes da Sefin.
             'aliquotaSimplesNacional' => $c?->aliquota_simples_nacional !== null
@@ -363,6 +367,33 @@ class ConfigController extends Controller
         $codigo = (string) $c?->ctrib_nac_default ?: (count($opcoes) === 1 ? (string) array_key_first($opcoes) : '');
 
         return ['codigo' => $codigo ?: null, 'lc116' => $lc116, 'descricao' => $opcoes[$codigo] ?? null];
+    }
+
+    /**
+     * Os serviços que a empresa vende além do padrão, com o ISS de cada um em pontos. Só quando o ISS segue a tabela da
+     * cidade: dentro do Simples e no MEI vale um só, e a tela não pergunta (UC-FCFG-40).
+     *
+     * @return list<array{codigo:string,descricao:string,aliquota:?string}>
+     */
+    private function outrosServicos(int $businessId, ?NfseProviderConfig $c): array
+    {
+        if (! NfseProviderConfig::issPelaTabelaDaCidade($businessId)) {
+            return [];
+        }
+        $gravadas = $c?->aliquotas_por_servico ?? [];
+        // SUPERADMIN: business_id explícito da sessão.
+        $usados = NaturezaFiscalService::disponivel() ? NfeNaturezaProduto::withoutGlobalScopes()->where('business_id', $businessId)
+            ->where('natureza', 'servico')->whereNotNull('codigo_servico')->distinct()->pluck('codigo_servico')->all() : [];
+        $padrao = SeparacaoNotasDaVenda::codigo((string) $c?->lc116_codigo_default);
+        $codigos = array_unique(array_map(fn ($cod): string => SeparacaoNotasDaVenda::codigo((string) $cod), [...$usados, ...array_keys($gravadas)]));
+        natsort($codigos);
+        $lista = app(ListaServicoNacional::class);
+
+        return array_values(array_map(fn (string $cod): array => [
+            'codigo' => $cod,
+            'descricao' => (string) (array_values($lista->desdobros($cod))[0] ?? ''),
+            'aliquota' => isset($gravadas[$cod]) ? rtrim(rtrim(number_format((float) $gravadas[$cod] * 100, 2, '.', ''), '0'), '.') : null,
+        ], array_filter($codigos, fn (string $cod): bool => $cod !== '' && $cod !== $padrao)));
     }
 
     private function contadorPayload(int $businessId): ?array

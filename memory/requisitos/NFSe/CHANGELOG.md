@@ -9,6 +9,8 @@ Mudanças observáveis na capacidade NFSe (ISSQN municipal). Append-only por rel
 - Acima do sublimite do Simples, o ISS vai por fora do Simples na nota (UC-NFSEM-18).
 - PDF próprio da nota nacional, no modelo da NT SE/CGNFS-e 008/2026; vai também no e-mail ao tomador (UC-NFSD-12).
 - Na configuração, serviço, cidade e ISS se escolhem pelo nome (UC-FCFG-38).
+- Cada serviço sai com o ISS dele. Quem paga pela tabela da cidade preenche o dos outros serviços na configuração; sem ele a nota não sai com o do padrão (UC-NFSEM-19, UC-FCFG-40).
+- Corrigido: em venda com mercadoria e serviço, "Emitir NFS-e" mandava o total da venda como serviço; agora leva só o serviço (UC-NFSEM-20).
 
 ## Wave 27 POLISH FINAL — 2026-05-17 (atual 77-88 → target ≥90)
 

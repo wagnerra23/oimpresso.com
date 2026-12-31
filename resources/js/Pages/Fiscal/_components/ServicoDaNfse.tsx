@@ -71,6 +71,36 @@ export function BuscaDeServico({ id, servico, onServico, erro: mensagem }: { id:
   );
 }
 
+export interface OutroServico {
+  codigo: string;
+  descricao: string;
+  /** Em pontos: "3" = 3%. Vazio: a nota desse serviço não sai. */
+  aliquota: string | null;
+}
+
+/** Cada serviço tem o ISS dele na tabela da cidade: o que não é o padrão pede o próprio (UC-FCFG-40). */
+export function IssDosOutrosServicos({ servicos, onIss, erros }: { servicos: OutroServico[]; onIss: (codigo: string, v: string) => void; erros: Record<string, string | undefined> }) {
+  if (servicos.length === 0) return null;
+  return (
+    <fieldset data-contract="fiscal-config-nfse-outros-servicos" style={{ border: 0, padding: 0, margin: '0 0 12px' }}>
+      <legend style={rotulo}>ISS dos outros serviços que você vende (%)</legend>
+      <small style={{ ...ajuda, display: 'block', marginBottom: 8 }}>Cada serviço pode ter outra alíquota na tabela da prefeitura. Sem ela, a nota desse serviço não sai.</small>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+        {servicos.map((s, i) => {
+          const erroDoCampo = erros[`iss_por_servico.${i}.aliquota`] ?? erros[`iss_por_servico.${i}.codigo`];
+          return (
+            <div key={s.codigo}>
+              <label htmlFor={`nfse-iss-${s.codigo}`} style={{ ...ajuda, display: 'block', marginBottom: 4 }}><b>{s.codigo}</b> · {s.descricao}</label>
+              <Input id={`nfse-iss-${s.codigo}`} value={s.aliquota ?? ''} onChange={(e) => onIss(s.codigo, e.target.value.replace(',', '.'))} inputMode="decimal" maxLength={5} placeholder="Ex.: 3" />
+              {erroDoCampo && <small style={erro}>{erroDoCampo}</small>}
+            </div>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 export default function ServicoDaNfse({ servico, iss, onServico, onIss, erroServico, erroIss }: Props) {
   return (
     <div data-contract="fiscal-config-nfse-servico" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginBottom: 12 }}>

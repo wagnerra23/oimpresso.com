@@ -36,7 +36,8 @@ const ROTULOS: Record<string, string> = {
 export function avisoErroNfse(errors: Record<string, string | undefined>): string | null {
   const campos = Object.keys(errors)
     .filter((k) => errors[k])
-    .map((k) => ROTULOS[k] ?? k);
+    .map((k) => ROTULOS[k] ?? (k.startsWith('iss_por_servico') ? 'ISS dos outros serviços' : k))
+    .filter((r, i, todos) => todos.indexOf(r) === i);
   if (campos.length === 0) return null;
   return `Nada foi salvo. Corrija ${campos.length === 1 ? 'o campo' : 'os campos'}: ${campos.join(', ')}.`;
 }

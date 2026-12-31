@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Support;
 
 use App\Transaction;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Exceptions\NcmObrigatorioException;
 use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
@@ -58,8 +59,12 @@ final class RecusaDaNota
             $tem('Faltam os dados da empresa') => $r('empresa_incompleta', 'Faltam dados da empresa para emitir a nota: CNPJ, inscrição ou endereço. Preencha e emita de novo.', OndeResolver::empresa()),
             $tem('MVA|CST/CSOSN|CFOP inválido') => $r('regra_invalida', $m, OndeResolver::tributacao()),
             $tem('já está em andamento') => $r('em_andamento', 'A nota desta venda já está sendo emitida. Espere o resultado na lista de notas antes de tentar de novo.', OndeResolver::notas()),
-            $tem('foi cancelada via SEFAZ|confirmar (se|na SEFAZ)|Numero NFe não atualizado') => $r('conferir_nota', $tem('Numero NFe') ? 'O número da nota não foi reservado, e nada foi enviado. Emita de novo.'
-                : 'A venda já tem uma nota com este número na SEFAZ. Confira na lista de notas antes de emitir outra.', OndeResolver::notas()),
+            $tem('Numero NFe não atualizado') => $r('numero_nao_reservado', 'O número da nota não foi reservado, e nada foi enviado. Emita de novo.', OndeResolver::notas()),
+            // Três situações, três saídas: nota cancelada, número a inutilizar e SEFAZ sem resposta agora.
+            $tem('foi cancelada via SEFAZ') => $r('nota_cancelada', self::numeroDaNota($m) . ' desta venda foi cancelada na SEFAZ, e o número dela continua usado. Abra a venda e emita outra nota por lá.', OndeResolver::venda((int) $venda->id)),
+            $tem('Não dá para confirmar') => $r('inutilizar_numero', $m, OndeResolver::notas()),
+            $tem('confirmar na SEFAZ') => $r('confirmar_de_novo', 'A SEFAZ não disse ainda se ' . lcfirst(self::numeroDaNota($m)) . ' foi autorizada, e nada novo foi enviado. Emita de novo em instantes: se ela já saiu, o sistema mostra a mesma nota.', OndeResolver::notas()),
+            $cliente > 0 && ($falta = self::faltaNoCliente($m)) !== [] => $r('cliente_incompleto', 'Falta ' . Arr::join($falta, ', ', ' e ') . ' no cadastro do cliente. Preencha e emita de novo.', OndeResolver::cliente($cliente)),
             $cliente > 0 && $tem('cidade.*cliente|cliente.*cidade') => $r('cidade_do_cliente', $m, OndeResolver::cliente($cliente)),
             $tem('cidade.*empresa|empresa.*cidade') => $r('cidade_da_empresa', $m, OndeResolver::empresa()),
             $tem('cURL|timed? ?out|SOAP|Could not (resolve|connect)|Falha ao consultar SEFAZ') => $r('sefaz_sem_resposta', 'A SEFAZ não respondeu. Confira na lista se a nota saiu antes de emitir de novo.', OndeResolver::notas()),
@@ -103,7 +108,22 @@ final class RecusaDaNota
         return $s["{$cstat}-{$modelo}"] ?? $s[(string) $cstat] ?? null;
     }
 
-    /** "Local 12 …" com o nome da loja no lugar do número. */
+    /** O que a biblioteca da NF-e acusa como vazio no destinatário, no nome que o cadastro do cliente usa. */
+    private const CAMPOS_DO_CLIENTE = ['xNome' => 'o nome', 'xLgr' => 'a rua', 'nro' => 'o número do endereço', 'xBairro' => 'o bairro', 'cMun' => 'a cidade', 'xMun' => 'a cidade', 'UF' => 'o estado', 'CEP' => 'o CEP', 'IE' => 'a inscrição estadual'];
+
+    /** @return list<string> "Preenchimento Obrigatório! [xLgr] E05 enderDest -…" → "a rua" */
+    private static function faltaNoCliente(string $m): array
+    {
+        preg_match_all('/Preenchimento Obrigat[óo]rio! \[(\w+)\] (\w+)/u', $m, $x, PREG_SET_ORDER);
+
+        return array_values(array_unique(array_filter(array_map(fn (array $c): ?string => in_array($c[2], ['E01', 'E05'], true) ? self::CAMPOS_DO_CLIENTE[$c[1]] ?? null : null, $x))));
+    }
+
+    private static function numeroDaNota(string $m): string
+    {
+        return preg_match('/\b(?:NFe|nota) (\d+)/u', $m, $x) === 1 ? "A nota {$x[1]}" : 'A nota';
+    }
+
     /** A recusa do cadastro da loja, com o nome dela e sem termo técnico. */
     public static function daLoja(int $biz, string $m): string
     {

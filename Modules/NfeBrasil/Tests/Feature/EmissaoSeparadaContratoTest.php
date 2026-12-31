@@ -198,14 +198,18 @@ it('UC-FNFSE-11 · a NFS-e da venda separada leva o total da parte serviço e o 
         ->and($cap['payload']->transactionId)->toBe($tx);
 });
 
-it('UC-FNFSE-11 · sem a separação a NFS-e segue com o final_total da venda (controle)', function () {
+it('UC-FNFSE-11 · sem a separação, a venda mista leva só o serviço e a venda só de serviço leva o final_total', function () {
     $tx = ($this->mista)($this->biz);
+    $so = ($this->venda)($this->biz, [['servico', 1, 150.00, null]], 140.00, 0.0);
     $cap = new ArrayObject();
     $this->actingAs($this->usuarioComPermissoes(['nfse.emit']));
 
     (new NfseController(sep2NfseEspiao($cap)))->emitirParaTransaction(sep2Request($this->biz), $tx);
 
-    expect($cap['payload']->valorServicos)->toBe(252.49);
+    expect($cap['payload']->valorServicos)->toBe(139.50);
+
+    (new NfseController(sep2NfseEspiao($cap)))->emitirParaTransaction(sep2Request($this->biz), $so);
+    expect($cap['payload']->valorServicos)->toBe(140.0);
 });
 
 it('UC-FNFSE-12 · natureza pendente bloqueia as duas notas da venda separada', function () {

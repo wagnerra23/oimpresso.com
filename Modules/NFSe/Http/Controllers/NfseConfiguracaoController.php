@@ -14,6 +14,7 @@ use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
+use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
 
 /**
  * POST /nfse/configuracao — ambiente da NFS-e e dados do prestador, por empresa.
@@ -81,9 +82,15 @@ class NfseConfiguracaoController extends Controller
             'servico'               => ['nullable', 'digits:6', fn (string $campo, mixed $v, \Closure $falha) => isset(app(ListaServicoNacional::class)->todos()[$v]) || $falha('Escolha um serviço da lista nacional.')],
             // Em pontos (5 = 5%), como a prefeitura escreve. Teto da LC 116/2003, art. 8º, II.
             'aliquota_iss'          => ['nullable', 'numeric', 'min:0', 'max:5', 'decimal:0,2'],
+            // ISS dos outros serviços que a empresa vende (UC-FCFG-40). Vazio = tira a alíquota gravada.
+            'iss_por_servico'            => ['nullable', 'array', 'max:50'],
+            'iss_por_servico.*.codigo'   => ['required', 'distinct', fn (string $campo, mixed $v, \Closure $falha) => app(ListaServicoNacional::class)->desdobros((string) $v) !== [] || $falha('Este código não está na lista nacional de serviços.')],
+            'iss_por_servico.*.aliquota' => ['nullable', 'numeric', 'min:0', 'max:5', 'decimal:0,2'],
         ], [
             'aliquota_iss.max'      => 'O ISS é de no máximo 5% (LC 116/2003).',
             'aliquota_iss.decimal'  => 'A alíquota do ISS tem no máximo 2 casas decimais.',
+            'iss_por_servico.*.aliquota.max'     => 'O ISS é de no máximo 5% (LC 116/2003).',
+            'iss_por_servico.*.aliquota.decimal' => 'A alíquota do ISS tem no máximo 2 casas decimais.',
             'municipio_codigo_ibge.digits' => 'Não achei esta cidade. Escreva a cidade e o estado, como Vitória/ES, ou o código do IBGE com 7 números.',
             'prestador_cnpj.digits'        => 'O CNPJ do prestador tem 14 dígitos.',
             'serie_default.digits_between' => 'A série da DPS é numérica (até 5 dígitos).',
@@ -155,6 +162,11 @@ class NfseConfiguracaoController extends Controller
 
         if ($request->has('aliquota_iss')) {
             $config->aliquota_iss = ($dados['aliquota_iss'] ?? null) === null ? null : number_format((float) $dados['aliquota_iss'] / 100, 4, '.', '');
+        }
+        // Lista vazia = a tela não perguntou (um serviço só, Simples ou MEI): o que está gravado fica.
+        if (($dados['iss_por_servico'] ?? []) !== []) {
+            $config->aliquotas_por_servico = collect($dados['iss_por_servico'])->filter(fn (array $s): bool => ($s['aliquota'] ?? null) !== null)
+                ->mapWithKeys(fn (array $s): array => [SeparacaoNotasDaVenda::codigo((string) $s['codigo']) => number_format((float) $s['aliquota'] / 100, 4, '.', '')])->all() ?: null;
         }
         $trocouServico = false;
         if (($dados['servico'] ?? null) !== null) {

@@ -13,7 +13,7 @@
 // `POST /nfse/transactions/{id}/emitir` (reusa NfseEmissaoService; defaults LC116/
 // ISS vêm do NfseProviderConfig). Emissão é assíncrona (job) — homologação default.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, AlertCircle, CheckCircle2, FileText, Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
@@ -57,12 +57,18 @@ interface Props {
 
 type EmitStatus = 'idle' | 'transmitting' | 'authorized' | 'rejected' | 'contingency';
 
+/** A parte de serviço de uma venda que também tem mercadoria: é só ela que a NFS-e leva (UC-NFSEM-20). */
+interface ParteServico {
+  itens: { descricao: string; quantidade: number; bruto: number; codigo_servico: string | null }[];
+  total: number;
+}
+
 interface ValidatedItem extends NfseEmitItem {
   issValidation: ValidationResult;
 }
 
-function buildPreviewRps(venda: NfseEmitVenda, items: ValidatedItem[]): string {
-  const total = items.reduce((s, it) => s + it.subtotal, 0);
+function buildPreviewRps(venda: NfseEmitVenda, items: ValidatedItem[], parte: ParteServico | null): string {
+  const total = parte?.total ?? items.reduce((s, it) => s + it.subtotal, 0);
   // Sem alíquota conhecida, o rascunho não inventa o ISS: quem calcula é a emissão (UC-VSHOW-44).
   const issTotal = items.every((it) => it.aliquotaIss != null)
     ? items.reduce((s, it) => s + it.subtotal * ((it.aliquotaIss ?? 0) / 100), 0)
@@ -123,15 +129,31 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
   const [detalhe, setDetalhe] = useState<string | null>(null);
   const [acao, setAcao] = useState<Acao | null>(null);
 
+  const [parte, setParte] = useState<ParteServico | null>(null);
+  const vendaId = open ? venda?.id ?? null : null;
+
+  // Só pergunta: venda com mercadoria e serviço mostra aqui só o serviço, que é o que o servidor manda.
+  useEffect(() => {
+    setParte(null);
+    if (vendaId === null) return;
+    let vivo = true;
+    fetch(`/nfe-brasil/api/transactions/${vendaId}/separacao`, { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => { if (vivo && s?.separavel) setParte(s.servico); })
+      .catch(() => { /* sem a separação, a janela mostra a venda; quem divide é o servidor */ });
+    return () => { vivo = false; };
+  }, [vendaId]);
+
   if (!open || !venda) return null;
 
-  const items: ValidatedItem[] = venda.itemsList.map((it) => ({
+  const doServico = parte?.itens.map((it, i): NfseEmitItem => ({ id: i, servico: it.descricao, codigoServico: it.codigo_servico ?? undefined, qtd: it.quantidade, unit: it.bruto, subtotal: it.bruto }));
+  const items: ValidatedItem[] = (doServico ?? venda.itemsList).map((it) => ({
     ...it,
     issValidation: it.aliquotaIss == null ? { ok: true } : validaIss(it.aliquotaIss),
   }));
 
   const allValid = items.every((it) => it.issValidation.ok);
-  const xml = buildPreviewRps(venda, items);
+  const xml = buildPreviewRps(venda, items, parte);
 
   const handleTransmit = async () => {
     setStatus('transmitting');
@@ -204,6 +226,11 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
               <p className="vd-emit-hint">
                 Conferência por serviço. O código e o ISS são os da configuração da NFS-e da empresa; o ISS vai de 2% a 5% (LC 116/2003).
               </p>
+              {parte && (
+                <p className="vd-emit-hint" data-contract="nfse-so-servico">
+                  Esta venda também tem mercadoria. A NFS-e leva só o serviço, <strong className="tabular-nums">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(parte.total)}</strong>; a mercadoria sai na NF-e.
+                </p>
+              )}
               <table className="vd-emit-table">
                 <thead>
                   <tr>

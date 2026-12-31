@@ -142,6 +142,7 @@ class NfseEmissaoService
             serieDps: ctype_digit((string) $config?->serie_default) ? (string) $config->serie_default : '1',
             regimePrestador: $regime,
             issForaDoSimples: $regime === 'simples' && RegimesQueEmitem::crt($businessId, $regime) === 2,
+            umaPorCodigo: (bool) ($data['uma_por_codigo'] ?? false),
             cTribNac: $this->resolverCTribNac(
                 (string) $data['lc116_codigo'],
                 $data['ctrib_nac'] ?? ($padrao ? $config?->ctrib_nac_default : null),

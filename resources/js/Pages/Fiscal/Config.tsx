@@ -21,7 +21,7 @@ import AliquotaDoSimples from './_components/AliquotaDoSimples';
 import EnvioAoContador from './_components/EnvioAoContador';
 import LojasQueEmitem from './_components/LojasQueEmitem';
 import type { LojasEmissoras } from './_lib/loja-emissora';
-import ServicoDaNfse, { type Servico } from './_components/ServicoDaNfse';
+import ServicoDaNfse, { IssDosOutrosServicos, type OutroServico, type Servico } from './_components/ServicoDaNfse';
 import DadosDaEmpresa, { type Emitente } from './_components/DadosDaEmpresa';
 import FuncoesDaNota, { type FuncoesFiscais } from './_components/FuncoesDaNota';
 import NotasDeTeste, { type RoteiroFiscal } from './_components/NotasDeTeste';
@@ -171,6 +171,8 @@ interface NfseConfig {
   servico?: Servico | null;
   /** Em pontos: "5" = 5%. */
   aliquotaIss?: string | null;
+  /** Serviços dos produtos que não são o padrão; vazio dentro do Simples e no MEI. */
+  outrosServicos?: OutroServico[];
 }
 
 /** Cadastro do contador — salvar também cria o papel `Contador#{business}`, se faltar. */
@@ -340,6 +342,7 @@ export default function Config({
     aliquota_simples_confirmada: Boolean(nfse?.aliquotaSimplesConfirmadaEm),
     servico: nfse?.servico?.codigo ?? '',
     aliquota_iss: nfse?.aliquotaIss ?? '',
+    iss_por_servico: nfse?.outrosServicos ?? [],
     motivo: '',
     confirmacao: '',
   });
@@ -1066,6 +1069,11 @@ export default function Config({
               onIss={(v) => nfseForm.setData('aliquota_iss', v)}
               erroServico={nfseForm.errors.servico}
               erroIss={nfseForm.errors.aliquota_iss}
+            />
+            <IssDosOutrosServicos
+              servicos={nfseForm.data.iss_por_servico}
+              onIss={(codigo, v) => nfseForm.setData('iss_por_servico', nfseForm.data.iss_por_servico.map((s) => (s.codigo === codigo ? { ...s, aliquota: v } : s)))}
+              erros={nfseForm.errors as Record<string, string | undefined>}
             />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 12 }}>
               <div>

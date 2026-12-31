@@ -621,7 +621,7 @@ Status: 🧪
 
 - **Dado** uma venda sem algo que a nota exige (NCM, cidade do cliente, certificado, imposto, cadastro da empresa ou da loja)
 - **Quando** peço a nota
-- **Então** leio uma frase sem número de empresa nem palavra de programa, com o nome do produto ou do cliente, e um botão que abre a tela certa. Erro que ninguém previu vira chamado com um toque, e o texto técnico vai no chamado, não na tela
+- **Então** leio uma frase sem número de empresa nem palavra de programa, com o nome do produto ou do cliente, e um botão que abre a tela certa. Falta rua, bairro ou outro dado do cliente: diz qual e abre o cadastro dele. Nota que a SEFAZ ainda não confirmou, número a inutilizar e nota cancelada dizem cada um o que fazer. Erro que ninguém previu vira chamado com um toque, e o texto técnico vai no chamado, não na tela
 - **Por quê:** [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php`
 - **Status:** 🧪 local, 2026-12-31
