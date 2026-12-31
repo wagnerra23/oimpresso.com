@@ -66,7 +66,7 @@ last_run: "2026-11-12"
 
 ## UC-CQR-13 · Sem local, gerar fica bloqueado
 - **Aceite:** Dado que nenhum local foi escolhido · Quando olho o formulário · Então "Gerar QR code" está desabilitado e
-  a tela diz "Escolha o local comercial primeiro." · E ao escolher o local o botão libera e a frase some.
+  a tela diz "Escolha a loja primeiro." · E ao escolher o local o botão libera e a frase some.
 - **Status: 🧪**
 
 ## UC-CQR-14 · O QR só nasce do clique
@@ -80,7 +80,7 @@ last_run: "2026-11-12"
 - **Status: 🧪**
 
 ## UC-CQR-16 · Sem local comercial cadastrado
-- **Aceite:** Dado um negócio sem local ativo · Quando abro a tela · Então vejo "Nenhum local comercial cadastrado.", sem
+- **Aceite:** Dado um negócio sem local ativo · Quando abro a tela · Então vejo "Nenhuma loja cadastrada.", sem
   formulário, e um link para `/business-location`.
 - **Status: 🧪**
 

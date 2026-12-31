@@ -35,7 +35,7 @@ vi.mock('@inertiajs/react', () => ({ router: { get: vi.fn(), visit: vi.fn() } })
 const CHAVES_DO_SERVIDOR = ['produto', 'estoque', 'tipo', 'categoria', 'marca', 'imposto', 'sku', 'compra', 'venda'];
 
 const ORDENAVEIS = ['Produto', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Tipo', 'Categoria', 'Marca', 'SKU'];
-const NAO_ORDENAVEIS = ['Ação', 'Imagem', 'Locais', 'Imposto', 'IMEI / série'];
+const NAO_ORDENAVEIS = ['Ação', 'Imagem', 'Lojas', 'Imposto', 'IMEI / série'];
 
 const linha = (id: number, nome: string, estoque: number): LinhaProduto => ({
   id, nome, sku: `SKU-${id}`, tipo: 'single', categoria: 'Camisetas', subcategoria: null, unidade: 'Unidade', unidade_curta: 'Un',

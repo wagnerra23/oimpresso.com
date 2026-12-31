@@ -105,11 +105,11 @@ last_run_ci: "PR de 2026-12-22 (saldo e preços no topo, aba no endereço): loca
 
 ## UC-PSHOW-03 · Aba Estoque mostra o nome do local do rack · `must`
 - **Persona:** Larissa / conferente — abre a aba Estoque pra saber **onde** o produto está guardado. "R1 / F2 / P3" sem o nome do local não diz em qual loja/depósito procurar.
-- **Aceite:** Dado um produto com rack cadastrado numa localização · Quando abro a aba Estoque da ficha · Então a coluna **Local** mostra o **nome da localização** — não `—`.
+- **Aceite:** Dado um produto com rack cadastrado numa localização · Quando abro a aba Estoque da ficha · Então a coluna **Loja** mostra o **nome da localização** — não `—`.
 - **Teste:** [`ProdutoShowContratoTest`](../../../../tests/Feature/Produto/ProdutoShowContratoTest.php) — `UC-PSHOW-03` (insere `product_racks` e lê a prop deferida `rackDetails`).
 - **Contrato:** Blade `view-modal.blade.php:127 (verificado@d4afe95),140` — a tabela de rack abre com `<th>@lang('business.location')</th>` e preenche `{{$rd->name}}`; **Delphi `AR-PROD-055/057`** — *"Local de Estoque Padrão"* + *"Descrição do Local (RUA 1 - ARMÁRIO 2 - ANDAR 5)"*; charter Goal (aba de estoque na ficha).
 - **Regressão que defende:** `ProductUtil::getRackDetails($biz, $id, true)` (`app/Utils/ProductUtil.php:1001-1007 (verificado@d4afe95)`) faz `select(['product_racks.rack','product_racks.row','product_racks.position','BL.name'])` — devolve a chave **`name`**. O `Show.tsx` declara `location_name?` (`:29`) e renderiza `{rd.location_name ?? '—'}` (`:283`). **As chaves não batem** → a coluna "Local" imprime `—` em **toda** linha, sempre. Pelo mesmo mecanismo, `current_stock` (`:33`, renderizado em `:288`) **nunca** é devolvido por `getRackDetails` → a coluna "Estoque atual" também é permanentemente `—`. Duas das três colunas da aba são decorativas.
-- **⚠️ Escopo do UC:** cobre o **Local** (que o Blade prova). A coluna **"Estoque atual"** não tem par no `view-modal` (lá o saldo vem de outro bloco, `#view_product_stock_details` via ajax) — então é **backlog**, não UC, pra não inventar contrato (§Backlog).
+- **⚠️ Escopo do UC:** cobre a **Loja** (que o Blade prova). A coluna **"Estoque atual"** não tem par no `view-modal` (lá o saldo vem de outro bloco, `#view_product_stock_details` via ajax) — então é **backlog**, não UC, pra não inventar contrato (§Backlog).
 - **Status: ⬜** — failing-first; **vermelho esperado**.
 
 ---

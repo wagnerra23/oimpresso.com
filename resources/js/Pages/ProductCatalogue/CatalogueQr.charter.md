@@ -41,7 +41,7 @@ imprimir e colar no balcão.
 - ❌ NÃO edita produto, preço ou estoque.
 - ❌ NÃO publica/despublica o catálogo (o link já é público por desenho do módulo).
 - ❌ NÃO encurta URL nem hospeda imagem no servidor (o PNG é gerado no navegador).
-- ❌ NÃO cadastra local comercial aqui (leva pra Configurações › Locais).
+- ❌ NÃO cadastra local comercial aqui (leva pra Configurações › Lojas).
 - ❌ NÃO volta a ter entry própria de sidebar (é ghost do hub Vendas).
 
 ## Automation hooks
