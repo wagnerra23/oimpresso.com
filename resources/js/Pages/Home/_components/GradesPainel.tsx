@@ -220,6 +220,14 @@ function valorLegivel(chave: keyof LinhaDaGrade, valor: unknown): string {
   return String(valor);
 }
 
+function CarregandoGrade() {
+  return (
+    <div role="status" aria-label="Carregando a grade">
+      <Skeleton className="h-64 w-full rounded-lg" />
+    </div>
+  );
+}
+
 export default function GradesPainel({ abas, aba, grade, filtros }: Props) {
   const [detalhe, setDetalhe] = useState<LinhaDaGrade | null>(null);
 
@@ -253,43 +261,47 @@ export default function GradesPainel({ abas, aba, grade, filtros }: Props) {
           className="md:flex-wrap"
         />
 
-        <Deferred data="grade" fallback={<Skeleton className="h-64 w-full rounded-lg" />}>
-          {grade && grade.data.length > 0 ? (
-            <Stack gap={0}>
-              <DataTable<LinhaDaGrade>
-                columns={colunas}
-                data={grade.data}
-                pagination={grade}
-                endpoint={window.location.pathname}
-                // O nome SEGUE a aba: a tabela troca de conteúdo sem trocar de DOM, e um
-                // nome fixo mentiria depois do 1º clique. `rotuloAtivo` é o label da aba
-                // ativa (L222) — a mesma copy que o `emptyMessage` abaixo ja usa.
-                caption={rotuloAtivo ? `Grade — ${rotuloAtivo}` : 'Grade'}
-                filters={{ ...filtros, aba }}
-                showSearch={false}
-                rowKey={(row) => row.id}
-                rowState={(row) => row.state ?? undefined}
-                onRowClick={setDetalhe}
-                emptyMessage={`Nada em ${rotuloAtivo.toLowerCase()} neste período.`}
+        <Deferred data="grade" fallback={<CarregandoGrade />}>
+          {({ reloading }: { reloading: boolean }) =>
+            reloading ? (
+              <CarregandoGrade />
+            ) : grade && grade.data.length > 0 ? (
+              <Stack gap={0}>
+                <DataTable<LinhaDaGrade>
+                  columns={colunas}
+                  data={grade.data}
+                  pagination={grade}
+                  endpoint={window.location.pathname}
+                  // O nome SEGUE a aba: a tabela troca de conteúdo sem trocar de DOM, e um
+                  // nome fixo mentiria depois do 1º clique. `rotuloAtivo` é o label da aba
+                  // ativa (L222) — a mesma copy que o `emptyMessage` abaixo ja usa.
+                  caption={rotuloAtivo ? `Grade — ${rotuloAtivo}` : 'Grade'}
+                  filters={{ ...filtros, aba }}
+                  showSearch={false}
+                  rowKey={(row) => row.id}
+                  rowState={(row) => row.state ?? undefined}
+                  onRowClick={setDetalhe}
+                  emptyMessage={`Nada em ${rotuloAtivo.toLowerCase()} neste período.`}
+                />
+                {/*
+                  Rodapé da âncora. Não é enfeite: é a ÚNICA coisa na tela que diz ao
+                  usuário que a linha abre um detalhe. Sem ele, o `onRowClick` existe e
+                  ninguém descobre — foi assim que a tela foi pra produção.
+                */}
+                <Inline gap={3} justify="between" align="center" wrap className="px-1 pt-2">
+                  <span className="font-mono text-[10.5px] text-muted-foreground">
+                    {grade.data.length} de {grade.total} linhas · clique para abrir o detalhe
+                  </span>
+                </Inline>
+              </Stack>
+            ) : (
+              <EmptyState
+                icon="check"
+                title={`Nada em ${rotuloAtivo.toLowerCase()}`}
+                description="Quando houver registros nesta lista, eles aparecem aqui."
               />
-              {/*
-                Rodapé da âncora. Não é enfeite: é a ÚNICA coisa na tela que diz ao
-                usuário que a linha abre um detalhe. Sem ele, o `onRowClick` existe e
-                ninguém descobre — foi assim que a tela foi pra produção.
-              */}
-              <Inline gap={3} justify="between" align="center" wrap className="px-1 pt-2">
-                <span className="font-mono text-[10.5px] text-muted-foreground">
-                  {grade.data.length} de {grade.total} linhas · clique para abrir o detalhe
-                </span>
-              </Inline>
-            </Stack>
-          ) : (
-            <EmptyState
-              icon="check"
-              title={`Nada em ${rotuloAtivo.toLowerCase()}`}
-              description="Quando houver registros nesta lista, eles aparecem aqui."
-            />
-          )}
+            )
+          }
         </Deferred>
 
         <Sheet open={detalhe !== null} onOpenChange={(aberto) => !aberto && setDetalhe(null)}>

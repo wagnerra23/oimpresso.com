@@ -107,14 +107,14 @@ function nvgPlano(bool $pro): void
 }
 
 /** @return array<string, mixed> as props de um pedido parcial de /home */
-function nvgAbrir(object $t, string $props): array
+function nvgAbrir(object $t, string $props, ?string $filtros = null): array
 {
     $t->actingAs($t->quem);
     session(['user.business_id' => 98, 'user.id' => $t->quem->id, 'business.id' => 98, 'user.first_name' => 'Teste', 'business.enabled_modules' => []]);
 
     return $t->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
         'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Partial-Component' => 'Home/Index', 'X-Inertia-Partial-Data' => $props])
-        ->get("/home?from={$t->de}&to={$t->ate}&location_id={$t->loja}")->assertOk()->json('props');
+        ->get('/home?'.($filtros ?? "from={$t->de}&to={$t->ate}&location_id={$t->loja}"))->assertOk()->json('props');
 }
 
 it('UC-DASH-24 · os números batem com a conta feita à mão, e a empresa ao lado não entra', function () {
@@ -206,4 +206,24 @@ it('UC-DASH-26 · venda sem nada a receber sai de Vencimentos e de Pendências; 
     // O cartão Vencido, que vem de outra consulta, diz o mesmo.
     $vencido = app(NumerosDaVisaoGeral::class)->montar(98, $this->de, $this->ate, $this->loja, false)['vencido'];
     expect($vencido['vendas'])->toBe(2)->and($vencido['total'])->toEqual(60);
+});
+
+it('UC-DASH-27 · a recarga parcial devolve variação, gráficos e pendências da loja pedida', function () {
+    $this->quem = $this->usuarioComPermissoes(['dashboard.data', 'access_all_locations', 'sell.view'], $this->business);
+    $this->actingAs($this->quem);
+    $cliente = nvgCliente($this->quem->id, 'Cliente Um');
+    // No mês, 300 a vencer em 2 dias; no mês anterior, 100. A variação das vendas é +200%.
+    nvgVenda($this, $cliente, 300, 5, 'due', 7);
+    nvgVenda($this, $cliente, 100, 40, 'paid');
+    $vazia = nvgLoja((int) $this->business->id);
+
+    $ver = function (int $loja): array {
+        $p = nvgAbrir($this, 'deltas,charts,pendencias', "preset=mes&location_id={$loja}");
+
+        return [$p['deltas']['total_sell'], (float) array_sum(array_column($p['charts']['dia'], 'value')),
+            collect($p['pendencias'])->pluck('total', 'aba')->get('venc-venda')];
+    };
+
+    expect($ver($this->loja))->toBe([200, 300.0, 1])
+        ->and($ver($vazia))->toBe([null, 0.0, null]);
 });

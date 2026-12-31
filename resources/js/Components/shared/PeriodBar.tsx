@@ -26,6 +26,8 @@ interface Props {
   period: Period;
   /** props que o partial reload deve rebuscar */
   only?: string[];
+  /** parâmetros da URL que a troca de período não pode perder (ex.: a loja escolhida) */
+  manter?: string[];
   className?: string;
 }
 
@@ -39,10 +41,18 @@ const ROTULO = 'text-[10px] font-semibold uppercase tracking-wider text-muted-fo
 const CAMPO =
   'h-9 rounded-lg border border-border bg-card px-3 font-mono text-[13px] text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30';
 
-export function PeriodBar({ period, only = ['totals', 'period'], className }: Props) {
+export function PeriodBar({ period, only = ['totals', 'period'], manter = [], className }: Props) {
   const ir = (data: Record<string, string>) => {
+    // Lido no clique, e não no render: a URL é a dona do estado dos filtros.
+    const naUrl = new URLSearchParams(window.location.search);
+    const mantidos = Object.fromEntries(
+      manter.flatMap((nome) => {
+        const valor = naUrl.get(nome);
+        return valor ? [[nome, valor]] : [];
+      }),
+    );
     router.visit(window.location.pathname, {
-      data,
+      data: { ...mantidos, ...data },
       preserveScroll: true,
       preserveState: true,
       replace: true,

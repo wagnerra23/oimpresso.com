@@ -22,7 +22,7 @@ last_run: "2026-12-31"
 
 > **Por que todos nascem 🧪 e não ✅:** os 18 testes existem e rodam na lane `dashboard-pest.yml`, mas o `✅` é **derivado**, não declarado — vem do manifesto [`scripts/casos-test-results.json`](../../../../scripts/casos-test-results.json) que o `casos:results` gera a partir do JUnit do CI (gate G-7). Até a primeira run publicar o veredito por-UC, escrever `✅` aqui seria afirmar sem recibo. O estado honesto é 🧪.
 
-> **Cobertura:** 19 UC ↔ 24 testes. UC-DASH-19 é defendido por **três** (concordância, gate e casca). Dois UC são defendidos por um **par** de testes (positivo + controle negativo), e isso é proposital: UC-DASH-10 e UC-DASH-15 protegem uma allowlist, e allowlist só está provada quando se mostra que ela **deixa passar o certo E barra o errado**. Um teste só de cada lado passaria com a allowlist desligada.
+> **Cobertura:** 27 UC-DASH. UC-DASH-19 é defendido por **três** (concordância, gate e casca). Dois UC são defendidos por um **par** de testes (positivo + controle negativo), e isso é proposital: UC-DASH-10 e UC-DASH-15 protegem uma allowlist, e allowlist só está provada quando se mostra que ela **deixa passar o certo E barra o errado**. Um teste só de cada lado passaria com a allowlist desligada.
 
 ---
 
@@ -164,6 +164,11 @@ Status: 🧪 (`NumerosDaVisaoGeralTest` e `visao-geral-analises.test.tsx`.)
 ## UC-DASH-26 — Venda sem nada a receber não aparece como vencimento
 Status: 🧪 (`NumerosDaVisaoGeralTest`.)
 - **Aceite:** Dado uma venda marcada como parcial, mas com o total já pago ou pago a mais · Quando abro a Visão geral · Então ela não aparece em Vencimentos de venda nem na conta de Pendências · E a venda que ainda deve continua lá, com o troco descontado do que foi pago · E a grade e o cartão Vencido dizem o mesmo.
+
+## UC-DASH-27 — Trocar a loja ou o período troca todos os números que dependem deles
+Status: 🧪 (`visao-geral-recarga-por-loja.test.tsx`, com o roteador do Inertia de verdade, e `NumerosDaVisaoGeralTest`, do lado do servidor.)
+- **Aceite:** Dado a Visão geral aberta numa loja e no atalho Mês · Quando troco a loja · Então totais, variação, gráficos, pendências, análises e grade passam a ser da loja nova, e o atalho Mês continua · Quando troco o período · Então totais, variação e análises passam a ser do período novo, e a loja escolhida continua · E enquanto a resposta não chega, os painéis que vão mudar dizem que estão carregando.
+- **O que depende de quê:** a loja muda `totals`, `deltas`, `charts`, `analises`, `grade` e `pendencias`; o período muda só `totals`, `deltas` e `analises`. Os gráficos têm janela própria (30 dias e ano fiscal), e a grade e as pendências olham o estado de agora.
 
 ## Primeiros passos — onboarding guiado (US-SUPER-012)
 

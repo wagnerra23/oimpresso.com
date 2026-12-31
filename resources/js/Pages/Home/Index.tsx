@@ -89,6 +89,14 @@ const brlCurto = (v: number) => {
 /** % com sinal explícito, pro caso em que subir é ruim e a cor do DS mentiria. */
 const sinal = (v: number | null | undefined) => (v === null || v === undefined ? '' : `${v >= 0 ? '+' : ''}${v}% vs anterior · `);
 
+/**
+ * O que cada filtro recarrega. Prop nova que o servidor calcula com a loja ou com o período entra aqui: a que
+ * ficar de fora continua na tela com o número do filtro anterior, ao lado dos novos (UC-DASH-27).
+ * `charts`, `grade` e `pendencias` não usam o período: têm janela própria.
+ */
+const DEPENDE_DO_PERIODO = ['totals', 'period', 'deltas', 'analises'];
+const DEPENDE_DA_LOJA = [...DEPENDE_DO_PERIODO, 'charts', 'grade', 'pendencias'];
+
 const CARTAO = 'rounded-lg border border-border bg-card p-[14px] shadow-sm';
 const ROTULO = 'text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground';
 
@@ -236,8 +244,11 @@ function HomeIndex({
     router.visit(window.location.pathname, {
       data: {
         ...(id ? { location_id: id } : {}),
-        from: period.from,
-        to: period.to,
+        // O atalho vai como atalho: em datas ele viraria intervalo manual, e o servidor não compara
+        // intervalo manual com o período anterior — a variação sumiria só por trocar de loja.
+        ...(['dia', 'semana', 'mes'].includes(period.preset)
+          ? { preset: period.preset }
+          : { from: period.from, to: period.to }),
         // A loja filtra as grades também — sem carregar a aba junto, a tabela
         // seguiria mostrando a loja anterior enquanto os KPI já teriam mudado.
         ...(aba ? { aba } : {}),
@@ -245,7 +256,7 @@ function HomeIndex({
       preserveScroll: true,
       preserveState: true,
       replace: true,
-      only: ['totals', 'period', 'grade', 'analises'],
+      only: DEPENDE_DA_LOJA,
     });
   };
 
@@ -277,7 +288,7 @@ function HomeIndex({
       </div>
 
       <Inline gap={4} align="end" justify="between" wrap>
-        <PeriodBar period={period} only={['totals', 'period', 'analises']} />
+        <PeriodBar period={period} only={DEPENDE_DO_PERIODO} manter={['location_id', 'aba']} />
         {mostraLoja && (
           <Stack gap={2} asChild>
             <label>
@@ -340,26 +351,31 @@ function HomeIndex({
             <Contrapartidas totals={totals} />
             <Deferred
               data="pendencias"
-              fallback={<div className={`${CARTAO} h-[150px] animate-pulse`} />}
+              fallback={<Carregando nome="Pendências" altura="h-[150px]" />}
             >
-              <PendenciasPainel pendencias={pendencias} filtros={filtrosDaTela} />
+              {({ reloading }: { reloading: boolean }) =>
+                reloading ? (
+                  <Carregando nome="Pendências" altura="h-[150px]" />
+                ) : (
+                  <PendenciasPainel pendencias={pendencias} filtros={filtrosDaTela} />
+                )
+              }
             </Deferred>
           </Grid>
 
           <Deferred
             data='charts'
-            fallback={
-              <Grid className="grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-[10px]">
-                <div className={`${CARTAO} h-[190px] animate-pulse`} />
-                <div className={`${CARTAO} h-[190px] animate-pulse`} />
-              </Grid>
-            }
+            fallback={<CarregandoGraficos />}
           >
-            <GraficosVendas charts={charts} />
+            {({ reloading }: { reloading: boolean }) =>
+              reloading ? <CarregandoGraficos /> : <GraficosVendas charts={charts} />
+            }
           </Deferred>
 
-          <Deferred data="analises" fallback={<div className={`${CARTAO} h-[190px] animate-pulse`} />}>
-            <AnalisesPainel analises={analises} />
+          <Deferred data="analises" fallback={<Carregando nome="Análises" altura="h-[190px]" />}>
+            {({ reloading }: { reloading: boolean }) =>
+              reloading ? <Carregando nome="Análises" altura="h-[190px]" /> : <AnalisesPainel analises={analises} />
+            }
           </Deferred>
 
           {/* Ordem do protótipo: contrapartidas → gráficos → análises → abas de grade. */}
@@ -383,6 +399,20 @@ function HomeIndex({
  * batia com a de render (cabecalho→kpis→contrapartidas→graficos). `function` é hoisted,
  * então mover não muda comportamento — muda só o que a máquina consegue verificar.
  */
+
+/** O lugar de um painel enquanto o dado dele não chega: na abertura e a cada troca de loja ou período. */
+function Carregando({ nome, altura }: { nome: string; altura: string }) {
+  return <div role="status" aria-label={`Carregando ${nome}`} className={`${CARTAO} ${altura} animate-pulse`} />;
+}
+
+function CarregandoGraficos() {
+  return (
+    <Grid className="grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-[10px]">
+      <Carregando nome="Vendas por dia" altura="h-[190px]" />
+      <Carregando nome="Vendas por mês" altura="h-[190px]" />
+    </Grid>
+  );
+}
 
 function Contrapartidas({ totals }: { totals: Totals }) {
   const itens: Array<[string, number, string]> = [
