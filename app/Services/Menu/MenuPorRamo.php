@@ -23,7 +23,8 @@ final class MenuPorRamo
 {
     public const AREA = 'menu_novo';
 
-    public const FUNCAO = 'menu_por_ramo';
+    /** Ligada, a empresa volta ao menu anterior (ADR 0515). Sem linha gravada, vale o menu por ramo. */
+    public const VOLTA = 'menu_anterior';
 
     /** @var array<string, array{href: string, inertia: bool, nomes: list<string>, item: int, acao: bool, usada: bool}> */
     private array $publicadas = [];
@@ -46,7 +47,7 @@ final class MenuPorRamo
 
     public function ligado(int $empresa): bool
     {
-        return $empresa > 0 && $this->funcoes->ligada($empresa, self::AREA, self::FUNCAO);
+        return $empresa > 0 && ! $this->funcoes->ligada($empresa, self::AREA, self::VOLTA);
     }
 
     /**

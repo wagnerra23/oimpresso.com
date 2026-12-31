@@ -16,7 +16,7 @@ import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
 import BuscaDeTelas from '@/Components/cockpit/menu-por-ramo/BuscaDeTelas';
 import MenuLateral from '@/Components/cockpit/menu-por-ramo/MenuLateral';
 import { gradientFor } from '@/Components/cockpit/shared';
-import { MEU_PERFIL, ondeEstou, tituloDaTela, usarMenuAnterior, type MenuNovo } from '@/Components/cockpit/menu-por-ramo/menu';
+import { MEU_PERFIL, ondeEstou, tituloDaTela, type MenuNovo } from '@/Components/cockpit/menu-por-ramo/menu';
 import { estiloIsolado } from '@/Components/cockpit/menu-por-ramo/estilo-isolado';
 import { tituloNaFaixa } from '@/Components/cockpit/menu-por-ramo/titulo-na-faixa';
 import { lembrarTela } from '@/Components/cockpit/menu-por-ramo/recentes';
@@ -152,7 +152,6 @@ export function MenuNaTelaAntiga({ menu, casa, numeros, barra }: { menu: MenuNov
             umPorVez={celular}
             numeros={numeros}
             onBuscar={buscar}
-            onAnterior={() => { usarMenuAnterior(true); window.location.reload(); }}
           />
         </nav>
         <Pessoa casa={casa} menu={menu} />

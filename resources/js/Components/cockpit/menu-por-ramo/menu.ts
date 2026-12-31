@@ -1,6 +1,6 @@
 // Menu por ramo (ADR 0511): o que o servidor manda em `shell.menu_novo` e as contas que o shell faz com ele.
 // Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-18 a UC-SHELL-25).
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { alinharTela, recuoDa } from './alinhar';
 
 export interface TelaDoMenu {
@@ -266,43 +266,6 @@ export function procurar(menu: MenuNovo, texto: string, teto = 8): Achado[] {
     .sort((a, b) => b.pontos - a.pontos)
     .slice(0, teto)
     .map((x) => x.achado);
-}
-
-// ── escolha da pessoa: menu novo ou o anterior ─────────────────────────
-
-const CHAVE = 'oimpresso.menu';
-const ANTERIOR = 'anterior';
-const ouvintes = new Set<() => void>();
-let naMemoria: string | null = null;
-
-const lerEscolha = (): string | null => {
-  try {
-    return window.localStorage.getItem(CHAVE);
-  } catch {
-    return naMemoria; // sem storage, vale até fechar a página
-  }
-};
-
-export function usarMenuAnterior(anterior: boolean): void {
-  naMemoria = anterior ? ANTERIOR : null;
-  try {
-    if (anterior) window.localStorage.setItem(CHAVE, ANTERIOR);
-    else window.localStorage.removeItem(CHAVE);
-  } catch {
-    /* naMemoria cobre */
-  }
-  ouvintes.forEach((avisar) => avisar());
-}
-
-export function useMenuAnterior(): boolean {
-  return useSyncExternalStore(
-    (avisar) => {
-      ouvintes.add(avisar);
-      return () => ouvintes.delete(avisar);
-    },
-    () => lerEscolha() === ANTERIOR,
-    () => false,
-  );
 }
 
 // ── para as barras de abas que as telas já tinham ──────────────────────

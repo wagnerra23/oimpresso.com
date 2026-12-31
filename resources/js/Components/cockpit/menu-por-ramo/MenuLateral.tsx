@@ -1,6 +1,6 @@
 // O menu do lado: busca, uma linha por lugar, grupos que abrem e fecham. Usa as classes `.sb-*` do menu anterior.
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { ChevronDown, Search, Undo2 } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
 import { Inline } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
@@ -78,7 +78,7 @@ function Linha({ lugar, atual, numero, topo = false, alta = false }: { lugar: Lu
   );
 }
 
-export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, onBuscar, onAnterior }: {
+export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, onBuscar }: {
   menu: MenuNovo;
   onde: OndeEstou | null;
   modo: 'expanded' | 'rail';
@@ -87,7 +87,6 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, 
   /** Número ao lado do lugar, por chave (Jana, Atendimento). */
   numeros?: Record<string, number | undefined>;
   onBuscar: () => void;
-  onAnterior: () => void;
 }) {
   const grupoAtual = onde?.grupo?.chave;
   const [escolhas, setEscolhas] = useState(lerGrupos);
@@ -119,7 +118,7 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, 
   const eAtual = (l: LugarDoMenu) => l.chave === onde?.lugar.chave;
 
   if (modo === 'rail') {
-    return <Recolhido {...{ menu, onde, numeros, onBuscar, onAnterior }} />;
+    return <Recolhido {...{ menu, onde, numeros, onBuscar }} />;
   }
   return (
     <div className="sb-menu-grouped" ref={raiz}>
@@ -153,31 +152,17 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, 
           </div>
         );
       })}
-      <TrocarDeMenu rotulo="Usar o menu anterior" onClick={onAnterior} />
       <TemMais />
     </div>
   );
 }
 
-/** Volta ao menu anterior, ou dele para o novo: sempre à vista, no fim do menu. */
-export function TrocarDeMenu({ rotulo, onClick }: { rotulo: string; onClick: () => void }) {
-  return (
-    <Inline asChild className="mt-3 h-9 w-full shrink-0 gap-2.5 rounded-md border-t border-[var(--sb-border)] px-2.5 text-left text-xs text-[var(--sb-text)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">
-      <button type="button" onClick={onClick}>
-        <Undo2 size={14} strokeWidth={1.6} className="shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">{rotulo}</span>
-      </button>
-    </Inline>
-  );
-}
-
 /** Barra recolhida: um ícone por grupo, e os lugares dele abrem ao lado. */
-function Recolhido({ menu, onde, numeros, onBuscar, onAnterior }: {
+function Recolhido({ menu, onde, numeros, onBuscar }: {
   menu: MenuNovo;
   onde: OndeEstou | null;
   numeros: Record<string, number | undefined>;
   onBuscar: () => void;
-  onAnterior: () => void;
 }) {
   const [aberto, setAberto] = useState<{ chave: string; top: number; left: number } | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
@@ -232,9 +217,6 @@ function Recolhido({ menu, onde, numeros, onBuscar, onAnterior }: {
           </button>
         );
       })}
-      <button type="button" className="sb-rail-btn" onClick={onAnterior} aria-label="Usar o menu anterior" title="Usar o menu anterior">
-        <Undo2 size={16} className="ic" aria-hidden="true" />
-      </button>
       <TemMais />
       {aberto && grupo && (
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- fecha depois do clique no link, que é quem recebe o foco

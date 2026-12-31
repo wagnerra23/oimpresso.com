@@ -32,11 +32,12 @@
 */
 
 return [
-    // Chave por empresa (tabela empresa_funcoes). Nasce desligada.
+    // O menu por ramo é o de todas as empresas (ADR 0515). Esta chave (tabela empresa_funcoes) devolve o anterior a uma empresa, e
+    // só a equipe a liga, pelo menu da conta. A chave antiga, `menu_por_ramo`, ficou gravada onde estava e não é mais lida.
     'funcoes' => [
-        'menu_por_ramo' => [
-            'rotulo' => 'Menu por ramo',
-            'ajuda' => 'Menu do lado com uma linha por assunto, abas em cima da tela, busca e barra no celular. O menu anterior continua a um clique.',
+        'menu_anterior' => [
+            'rotulo' => 'Menu anterior',
+            'ajuda' => 'A empresa volta ao menu de antes, em todas as telas e para todas as pessoas. Serve para nós, enquanto um defeito do menu novo é consertado.',
         ],
     ],
 

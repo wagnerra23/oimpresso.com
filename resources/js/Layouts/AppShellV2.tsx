@@ -109,11 +109,11 @@ import {
   SidebarReopenHandle,
 } from '@/Components/cockpit/Sidebar';
 import {
-  AbasDoShell, SEM_ABAS_NO_SHELL, enderecosDoMenu, ondeEstou, useMenuAnterior, usarMenuAnterior, tituloDaTela, type AbasNoShell, type MenuNovo,
+  AbasDoShell, SEM_ABAS_NO_SHELL, enderecosDoMenu, ondeEstou, tituloDaTela, type AbasNoShell, type MenuNovo,
 } from '@/Components/cockpit/menu-por-ramo/menu';
 import { vigiarAlinhamento } from '@/Components/cockpit/menu-por-ramo/alinhar';
 import { lembrarTela } from '@/Components/cockpit/menu-por-ramo/recentes';
-import MenuLateral, { TrocarDeMenu } from '@/Components/cockpit/menu-por-ramo/MenuLateral';
+import MenuLateral from '@/Components/cockpit/menu-por-ramo/MenuLateral';
 import BarraDoLugar from '@/Components/cockpit/menu-por-ramo/BarraDoLugar';
 import BarraDoCelular from '@/Components/cockpit/menu-por-ramo/BarraDoCelular';
 import BuscaDeTelas from '@/Components/cockpit/menu-por-ramo/BuscaDeTelas';
@@ -277,9 +277,9 @@ export default function AppShellV2({
   const allProps = page.props as {
     shell?: {
       menu?: ShellMenuItem[];
-      /** Menu por ramo (ADR 0511); nulo com a chave da empresa desligada. */
+      /** Menu por ramo (ADR 0511); nulo onde vale o anterior (ADR 0515). */
       menu_novo?: MenuNovo | null;
-      /** Estado da chave, só para o superadmin (é ele quem liga). */
+      /** A empresa está no menu por ramo? Só para o superadmin, que pode trocar. */
       menu_novo_chave?: boolean | null;
       sidebar_counts?: { atendimento?: number; jana?: number } | null;
       cockpit?: CockpitShellPropsRaw;
@@ -350,11 +350,9 @@ export default function AppShellV2({
   // "Sign in as user"). Banner "Voltar para X" no topo de toda tela Inertia, espelha
   // link Blade em resources/views/layouts/partials/header.blade.php (linha 47-49).
   const switchedFrom = allProps?.auth?.switched_from ?? null;
-  // Menu por ramo (ADR 0511): lugares no lado, abas no alto, busca e barra no celular. Quem escolheu o
-  // menu anterior neste navegador, e a empresa com a chave desligada, seguem no menu de sempre.
-  const menuDoRamo = shellProps?.menu_novo ?? null;
-  const noAnterior = useMenuAnterior();
-  const menuNovo = aoLado || noAnterior ? null : menuDoRamo;
+  // Menu por ramo (ADR 0511): lugares no lado, abas no alto, busca e barra no celular. Nulo na
+  // empresa que a equipe devolveu ao menu anterior (ADR 0515) e no portal da marca: aí vale o de sempre.
+  const menuNovo = aoLado ? null : (shellProps?.menu_novo ?? null);
   const onde = useMemo(() => (menuNovo ? ondeEstou(menuNovo, page.url) : null), [menuNovo, page.url]);
   // Números das abas que a tela aberta informa; trocar de tela limpa.
   const [numerosDasAbas, setNumerosDasAbas] = useState<{ tela: string; numeros: Record<string, number | string> }>({ tela: '', numeros: {} });
@@ -751,13 +749,9 @@ export default function AppShellV2({
                   umPorVez={isMobile}
                   numeros={{ jana: shellProps?.sidebar_counts?.jana, atendimento: shellProps?.sidebar_counts?.atendimento }}
                   onBuscar={buscarTela}
-                  onAnterior={() => usarMenuAnterior(true)}
                 />
               ) : (
-                <>
-                  <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
-                  {menuDoRamo && renderSidebarMode !== 'rail' && <div className="px-2 pb-2"><TrocarDeMenu rotulo="Usar o menu novo" onClick={() => usarMenuAnterior(false)} /></div>}
-                </>
+                <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
               )}
             </nav>
             {/* "Reclamar ou sugerir" fixo no pé da barra (ADR 0105, UC-SHELL-05): o flutuante

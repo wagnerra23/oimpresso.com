@@ -149,10 +149,10 @@ class HandleInertiaRequests extends Middleware
             'shell' => [
                 // Menu lazy: só computa quando a página precisa
                 'menu'    => fn () => $user ? $menus->build($request) : [],
-                // Menu por ramo (ADR 0511): nulo com a chave da empresa desligada. `menu` segue igual, porque
-                // telas leem abas e permissões dele e o menu anterior fica a um clique.
+                // Menu por ramo (ADR 0511): nulo só na empresa que a equipe devolveu ao anterior (ADR 0515). `menu` segue
+                // igual, porque as telas leem abas e permissões dele.
                 'menu_novo' => fn () => $user ? $menus->porRamo($request) : null,
-                // Situação da chave, só para quem pode ligar (o superadmin, também dentro da conta que ele abriu).
+                // O menu novo está valendo aqui? Só para quem pode trocar (o superadmin, também dentro da conta que ele abriu).
                 'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
                     ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
                     : null,

@@ -260,17 +260,15 @@ describe('menu do lado', () => {
     fireEvent.click(within(lado()).getByRole('button', { name: /Cadastro/ }));
     expect(within(lado()).queryByRole('link', { name: 'Produtos' })).toBeNull();
   });
-  it('UC-SHELL-18 · o menu anterior fica a um clique, a escolha é gravada e a volta também', () => {
+  it('UC-SHELL-18 · ninguém vê a opção de voltar, e a escolha antiga gravada no navegador não vale mais', () => {
+    localStorage.setItem('oimpresso.menu', 'anterior');
     montar('/sells');
-    fireEvent.click(within(lado()).getByRole('button', { name: 'Usar o menu anterior' }));
-    expect(screen.queryByRole('navigation', { name: 'Telas de Vendas' })).toBeNull();
-    expect(localStorage.getItem('oimpresso.menu')).toBe('anterior');
-    fireEvent.click(within(lado()).getByRole('button', { name: 'Usar o menu novo' }));
     expect(screen.getByRole('navigation', { name: 'Telas de Vendas' })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/menu anterior|menu novo/i);
+    expect(document.querySelector('[aria-label*="menu anterior"]')).toBeNull();
   });
-  it('UC-SHELL-18 · sem a chave da empresa, nada do menu novo aparece', () => {
+  it('UC-SHELL-18 · na empresa devolvida ao menu anterior, nada do menu novo aparece', () => {
     montar('/sells', { novo: null });
-    expect(screen.queryByText('Usar o menu novo')).toBeNull();
     expect(screen.queryByText('Buscar tela ou ação')).toBeNull();
     expect(document.querySelector('[data-contract="barra-do-lugar"]')).toBeNull();
   });
