@@ -17,8 +17,8 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * Casos de teste da Equipe (QA de 2026-12-22): decisão, prazo e números da lista.
  *
  * Âncoras: ADR 0368 §5 (recusa exige motivo), ADR 0070/0093 (tarefa é da plataforma) e o charter
- * das três telas. Cobre UC-APROV-09, UC-APROV-10, UC-RGT-12, UC-RGT-13, UC-TRAB-20, UC-TRAB-21 e
- * UC-TRAB-22.
+ * das três telas. Cobre UC-APROV-09, UC-APROV-10, UC-RGT-12, UC-RGT-13, UC-TRAB-20 a
+ * UC-TRAB-25.
  *
  * ⛔ Tenant fictício 98 (ADR 0358). NUNCA biz=4. Exige MySQL: em sqlite PULA — leia as assertions.
  */
@@ -65,7 +65,7 @@ function eqtLista(array $filtros = []): array
     $f = array_merge(TrabalhoService::filtrosPadrao(), ['module' => 'EqtTeste'], $filtros);
     $r = $svc->build($f);
 
-    return ['kpis' => $r['kpis'], 'todas' => $r['tasks']->keyBy('task_id'), 'recorte' => $svc->filtrar($r['tasks'], $f)->pluck('task_id')->all()];
+    return ['kpis' => $r['kpis'], 'todas' => $r['tasks']->keyBy('task_id'), 'recorte' => $svc->lista($f)['tasks']->pluck('task_id')->all(), 'numeros' => $svc->numeros($f)];
 }
 
 it('UC-APROV-09 — o histórico grava quem está logado, nunca o nome enviado no pedido', function () {
@@ -133,7 +133,7 @@ it('UC-RGT-13 — mudar o prazo de tarefa que não existe avisa, sem erro de sis
         ->assertSessionHasErrors(['due_date' => 'Esta tarefa não existe mais. Recarregue a página.']);
 });
 
-it('UC-TRAB-20 — os números contam todas as tarefas, mesmo quando a lista é cortada em 500', function (int $quantas) {
+it('UC-TRAB-20 — os números contam todas as tarefas, mesmo quando a lista é cortada', function (int $quantas) {
     $linhas = [];
     for ($i = 1; $i <= $quantas; $i++) {
         // A última é a P0 parada: na ordem por código ela fica depois do corte.
@@ -149,11 +149,48 @@ it('UC-TRAB-20 — os números contam todas as tarefas, mesmo quando a lista é 
 
     $l = eqtLista(['sort' => 'id']);
 
-    expect($l['todas']->count())->toBe(min($quantas, 500))
+    expect($l['todas']->count())->toBe(min($quantas, TrabalhoService::LIMIT))
         ->and($l['kpis']['total'])->toBe($quantas)
         ->and($l['kpis']['p0'])->toBe(1)
-        ->and($l['kpis']['mostradas'])->toBe(min($quantas, 500));
-})->with([499, 500, 501]);
+        ->and($l['kpis']['mostradas'])->toBe(min($quantas, TrabalhoService::LIMIT));
+
+    // UC-TRAB-23: o recorte olha todas, então a P0 que ficou depois do corte aparece no clique.
+    $p0 = eqtLista(['sort' => 'id', 'saude' => 'p0']);
+    expect($p0['recorte'])->toBe([sprintf('EQT-%04d', $quantas)])
+        ->and($p0['numeros'])->toMatchArray(['total' => $quantas, 'encontradas' => 1, 'mostradas' => 1]);
+})->with([TrabalhoService::LIMIT - 1, TrabalhoService::LIMIT, TrabalhoService::LIMIT + 1]);
+
+it('UC-TRAB-24 — a bloqueada não some do Quadro quando a fila passa do teto', function () {
+    $linhas = [];
+    for ($i = 1; $i <= TrabalhoService::LIMIT; $i++) {
+        $linhas[] = [
+            'task_id' => sprintf('EQT-%04d', $i), 'title' => "Tarefa {$i}", 'module' => 'EqtTeste', 'type' => 'story',
+            'status' => 'todo', 'priority' => 'p2', 'source_path' => 'teste', 'parsed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ];
+    }
+    foreach (array_chunk($linhas, 200) as $lote) {
+        DB::table('mcp_tasks')->insert($lote);
+    }
+    eqtTarefa('TRAVADA', ['status' => 'blocked']);
+
+    // Na ordem padrão a bloqueada vem depois de toda a fila.
+    $l = eqtLista();
+    expect($l['todas'])->toHaveCount(TrabalhoService::LIMIT)
+        ->and($l['todas']->keys()->last())->toBe('EQT-TRAVADA')
+        ->and($l['kpis']['total'])->toBe(TrabalhoService::LIMIT + 1);
+});
+
+it('UC-TRAB-25 — a tela abre só com as abertas; a busca e o pedido de concluídas acham o resto', function () {
+    eqtTarefa('ABRE');
+    eqtTarefa('ACABOU', ['status' => 'done']);
+    eqtTarefa('SAIU', ['status' => 'cancelled']);
+
+    expect(eqtLista()['recorte'])->toBe(['EQT-ABRE'])
+        ->and(eqtLista()['kpis']['total'])->toBe(1)
+        ->and(eqtLista(['q' => 'EQT-'])['recorte'])->toEqualCanonicalizing(['EQT-ABRE', 'EQT-ACABOU'])
+        ->and(eqtLista(['status' => 'done'])['recorte'])->toBe(['EQT-ACABOU'])
+        ->and(eqtLista(['status' => 'all'])['recorte'])->toHaveCount(3);
+});
 
 it('UC-TRAB-21 — tarefa que vence hoje não está atrasada; a de ontem está', function () {
     eqtTarefa('ONTEM', ['due_date' => today()->subDay()]);
@@ -161,7 +198,7 @@ it('UC-TRAB-21 — tarefa que vence hoje não está atrasada; a de ontem está',
     eqtTarefa('AMANHA', ['due_date' => today()->addDay()]);
     eqtTarefa('FEITA', ['due_date' => today()->subDay(), 'status' => 'done']);
 
-    $l = eqtLista();
+    $l = eqtLista(['status' => 'all']);
 
     expect($l['todas']->where('is_overdue', true)->keys()->all())->toBe(['EQT-ONTEM'])
         ->and($l['kpis']['atrasadas'])->toBe(1);
@@ -176,7 +213,7 @@ it('UC-TRAB-22 — o cartão conta o mesmo que a lista mostra, e dependência co
     eqtTarefa('CONCLUIDA', ['status' => 'done', 'blocked_by' => ['EQT-ABERTA']]);
     eqtTarefa('SEM-RASTRO', ['blocked_by' => ['EQT-QUE-NUNCA-EXISTIU']]);
 
-    $l = eqtLista(['saude' => 'bloqueadas']);
+    $l = eqtLista(['saude' => 'bloqueadas', 'status' => 'all']);
 
     expect($l['recorte'])->toEqualCanonicalizing(['EQT-PARADA', 'EQT-ESPERA', 'EQT-SEM-RASTRO'])
         ->and($l['kpis']['bloqueadas'])->toBe(3)

@@ -88,9 +88,9 @@ class TrabalhoController extends Controller
             'fases'    => ForjaQuadroService::fases(),
             // A lista é o pool RECORTADO pelo KPI-filtro e pelo Papel; os KPIs
             // seguem medindo o pool inteiro (é o cartão que diz o tamanho do
-            // problema). A memoização de `build` garante UMA query pras duas.
-            'tasks'    => Inertia::defer(fn () => $svc->filtrar($svc->build($filtros)['tasks'], $filtros)),
-            'kpis'     => Inertia::defer(fn () => $svc->build($filtros)['kpis']),
+            // problema). A memoização de `build` faz as duas dividirem a consulta.
+            'tasks'    => Inertia::defer(fn () => $svc->lista($filtros)['tasks']),
+            'kpis'     => Inertia::defer(fn () => $svc->numeros($filtros)),
             'frentes'  => Inertia::defer(fn () => $svc->frentes()),
             // Alimenta o <ActorSeal> (agente vs humano) — deferido igual ao irmão
             // em TasksAdminController: é lista pequena, mas sai de outra tabela e

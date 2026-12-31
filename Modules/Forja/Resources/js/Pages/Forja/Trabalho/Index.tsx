@@ -76,6 +76,8 @@ interface Kpis {
   bloqueadas: number; sem_dono: number; atrasadas: number;
   /** Quantas a lista carregou; menor que `total` quando ela foi cortada (UC-TRAB-20). */
   mostradas: number;
+  /** Quantas o cartão ou o papel escolhido achou, antes do corte. Sem recorte, é o total. */
+  encontradas?: number;
 }
 const KPIS_VAZIO: Kpis = { total: 0, ativas: 0, p0: 0, fazendo: 0, bloqueadas: 0, sem_dono: 0, atrasadas: 0, mostradas: 0 };
 
@@ -107,6 +109,8 @@ const ORDEM_LABEL: Record<string, string> = {
 const GRUPO_LABEL: Record<string, string> = {
   status: 'Situação', onda: 'Etapa', papel: 'Quem', prioridade: 'Prioridade', modulo: 'Módulo',
 };
+/** O que o total está contando: sem filtro, só as abertas. */
+const QUAIS: Record<string, string> = { abertas: 'abertas', done: 'concluídas' };
 /** Rótulo do chip que aparece quando o KPI-filtro está ligado (`hfLabel` do protótipo). */
 const SAUDE_LABEL: Record<string, string> = { p0: 'urgentes', fazendo: 'fazendo', bloqueadas: 'paradas' };
 
@@ -137,6 +141,7 @@ export default function Trabalho({
   const eixo = String(filtros.eixo ?? 'execucao') as EixoQuadro;
   const grupo = String(filtros.grupo ?? 'status');
   const saude = filtros.saude ? String(filtros.saude) : null;
+  const situacao = filtros.status ? String(filtros.status) : filtros.q ? 'busca' : 'abertas';
   const papelAtivo = filtros.papel ? String(filtros.papel) : null;
 
   // ─── Estado do viewer (localStorage), igual ao protótipo ───
@@ -248,6 +253,7 @@ export default function Trabalho({
   }), [ordenadas]);
 
   const isLista = visao === 'lista';
+  const encontradas = kpis.encontradas ?? kpis.total;
 
   return (
     <AppShellV2 title="Equipe" breadcrumbItems={[{ label: 'Plataforma' }, { label: 'Equipe' }]}>
@@ -260,8 +266,12 @@ export default function Trabalho({
         <div className="fj-frentebar" data-contract="forja.trabalho.visao">
           {/* Lista, Quadro e Planejamento são as abas da Equipe (ADR 0507); o <ForjaHub> leva os filtros. */}
           <span className="fj-frente-note">
-            <b className="mono">{kpis.total}</b> ao todo, de toda a equipe
+            <b className="mono">{kpis.total}</b> {QUAIS[situacao] ?? ''} ao todo, de toda a equipe
           </span>
+          {/* A tela abre só com as abertas (UC-TRAB-25); a concluída fica a um clique, ou na busca. */}
+          <button type="button" className="fj-gb-btn" onClick={() => aplicar({ status: situacao === 'done' ? null : 'done' })} data-testid="trabalho-concluidas">
+            {situacao === 'done' ? 'voltar para as abertas' : 'ver as concluídas'}
+          </button>
         </div>
 
         {/* KPI que FILTRA (D8): `<button>`, não `<div>`. No protótipo o número diz
@@ -392,9 +402,9 @@ export default function Trabalho({
           )}
         </div>
 
-        {kpis.mostradas < kpis.total && (
+        {kpis.mostradas < encontradas && (
           <p role="status" className="px-3 py-2 text-sm text-muted-foreground" data-testid="trabalho-corte">
-            Mostrando as primeiras {kpis.mostradas.toLocaleString('pt-BR')} de {kpis.total.toLocaleString('pt-BR')} tarefas. Busque para ver as outras.
+            Mostrando as primeiras {kpis.mostradas.toLocaleString('pt-BR')} de {encontradas.toLocaleString('pt-BR')} tarefas. Busque para ver as outras.
           </p>
         )}
 

@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-VOZDOCLIENTE-004
 // @covers-us US-VOZDOCLIENTE-005
 // Cobre UC-VOZ-26 a UC-VOZ-38 (VozDoCliente/Caixa.casos.md): a conversa entre a equipe e quem relatou.
 
@@ -262,6 +263,12 @@ test('UC-VOZ-33 aceitar com o módulo certo corrige o chamado e a tarefa, e elog
     expect(McpTask::where('task_id', "CHAM-{$elogio}")->exists())->toBeFalse();
     convAgir($this, $elogio, 'fechar', ['motivo' => 'respondido', 'resposta' => 'Obrigado!']);
     expect(convMeus($this)[0])->toMatchArray(['fim' => 'Respondido', 'pode_voltar' => false]);
+
+    // UC-VOZ-21: marcado para o Claude ainda é fila; só "Fazendo" diz que começou.
+    $naTela = fn (): array => collect(convLista($this, '?situacao=triaged')['sinais']['itens'])->firstWhere('id', $id);
+    expect($naTela())->toMatchArray(['quem_faz' => 'claude', 'comecou' => false]);
+    app(TaskCrudService::class)->update("CHAM-{$id}", ['status' => 'doing'], 'claude');
+    expect($naTela())->toMatchArray(['quem_faz' => 'claude', 'comecou' => true]);
 });
 
 test('UC-VOZ-34 concluir leva a tarefa junto, e desfazer o aceite só antes de alguém começar', function () {

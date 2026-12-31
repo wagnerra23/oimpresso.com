@@ -48,7 +48,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const [titulo, setTitulo] = useState("");
   const [motivo, setMotivo] = useState("Resolvido");
   const [resposta, setResposta] = useState("");
-  const [quem, setQuem] = useState("Claude");
+  const [quem, setQuem] = useState("Equipe");
   const [modCerto, setModCerto] = useState("");
   const [igual, setIgual] = useState("");
   const [destino, setDestino] = useState("aceitar");
@@ -78,7 +78,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const mover = (id, muda, t) => {
     window.CHAMADOS.lista = window.CHAMADOS.lista.map((x) => x.id !== id ? x : { ...x, ...muda, hist: [{ t, q: "Wagner", at: AGORA }, ...(x.hist || [])] }); // a Equipe e quem relatou leem a mesma lista
   };
-  const abrirAcao = (x, qual) => { setTriar(x); setDestino(qual); setTitulo(x.sugestao || sugere(x)); setResposta(x.tipo === "elogio" ? "Obrigado! A equipe toda leu." : ""); setQuem("Claude"); setMotivo(x.tipo === "elogio" ? "Respondido" : x.status === "pending" ? "Não vamos fazer" : "Resolvido"); setModCerto(x.modulo); setIgual(""); setErro(null); };
+  const abrirAcao = (x, qual) => { setTriar(x); setDestino(qual); setTitulo(x.sugestao || sugere(x)); setResposta(x.tipo === "elogio" ? "Obrigado! A equipe toda leu." : ""); setQuem("Equipe"); setMotivo(x.tipo === "elogio" ? "Respondido" : x.status === "pending" ? "Não vamos fazer" : "Resolvido"); setModCerto(x.modulo); setIgual(""); setErro(null); };
   const repetido = destino === "fechar" && motivo === "Duplicado";
   const aplicar = () => {
     const falta = destino === "aceitar" ? !titulo.trim() && "Escreva o que precisa ser feito." : repetido ? !igual && "Escolha o chamado que já existe." : !resposta.trim() && (destino === "perguntar" ? "Escreva a pergunta." : "Escreva a resposta.");
@@ -102,7 +102,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   };
 
   const selo = (tone, label) => StatusBadge ? <StatusBadge tone={tone} label={label} /> : <b>{label}</b>;
-  const andamento = (x) => x.espera ? "Espera a decisão na Jana" : x.quem === "Claude" ? "O Claude está resolvendo" : x.quem === "Equipe" ? "Esperando alguém da equipe pegar" : `${x.quem} está resolvendo`;
+  const andamento = (x) => x.espera ? "Espera a decisão na Jana" : x.quem === "Claude" ? (x.comecou ? "O Claude está resolvendo" : "Na fila do Claude") : x.quem === "Equipe" ? "Esperando alguém da equipe pegar" : `${x.quem} está resolvendo`;
   const situacao = (x) => x.status !== "closed" && x.aguardando ? selo("neutral", "Esperando quem relatou") : x.status !== "closed" && x.respondeu ? selo("info", "Quem relatou respondeu") : x.status === "triaged" ? selo(x.espera ? "warning" : "info", andamento(x)) : x.status === "closed" ? selo(["Resolvido", "Respondido", "Era uma dúvida"].includes(x.fim) ? "success" : "neutral", x.fim) : x.sev === "alta" ? selo("danger", "Gravidade alta") : null;
   const tipo = (x) => x.tipo && x.tipo !== "problema" ? <span className="vdc-mod">{x.tipo === "elogio" ? "Elogio" : "Sugestão"}</span> : null;
   const marcado = filtrada.find((x) => x.id === escolhido);
@@ -111,7 +111,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
   const cont = (st) => base.filter((x) => x.status === st).length;
   const esperando = base.filter((x) => x.espera).length;
   const sub = !base.length ? "Nenhum chamado ainda"
-    : [cont("pending") ? `O mais antigo chegou ${idade(base.filter((x) => x.status === "pending").reduce((m, x) => x.at < m ? x.at : m, AGORA))}` : "Tudo que chegou já tem alguém cuidando",
+    : [cont("pending") ? `O mais antigo chegou ${idade(base.filter((x) => x.status === "pending").reduce((m, x) => x.at < m ? x.at : m, AGORA))}` : "Tudo que chegou já foi aceito",
        esperando > 0 && `${esperando} ${esperando === 1 ? "espera" : "esperam"} decisão na Jana`].filter(Boolean).join(" · ");
 
   if (papel === "sem-acesso") {
@@ -239,7 +239,7 @@ function VozDoClientePage({ estado = "dados", papel = "produto", dense = false }
                 ? <>
                     {Input ? <Input label="O que precisa ser feito" value={titulo} onChange={(e) => setTitulo(e.target.value)} error={erro && erro.campo} help="Título sugerido: confira e mude se precisar. Toda a equipe vê, então não escreva nome nem dado do cliente." />
                       : <input aria-label="O que precisa ser feito" value={titulo} onChange={(e) => setTitulo(e.target.value)} />}
-                    {[["Claude", "O Claude tenta primeiro"], ["Equipe", "Vai direto para a equipe"]].map(([k, l]) => (
+                    {[["Equipe", "Vai direto para a equipe"], ["Claude", "O Claude tenta primeiro"]].map(([k, l]) => (
                       <label key={k} className="vdc-motivo"><input type="radio" name="vdc-quem" checked={quem === k} onChange={() => setQuem(k)} /> {l}</label>))}
                     <label className="fj-campo"><span>Módulo</span><select value={modCerto} onChange={(e) => setModCerto(e.target.value)}>{[...new Set([...lista.map((x) => x.modulo), triar.modulo])].sort((a, b) => a.localeCompare(b, "pt-BR")).map((m) => <option key={m}>{m}</option>)}</select></label>
                   </>

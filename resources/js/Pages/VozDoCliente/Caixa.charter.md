@@ -48,7 +48,7 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 - O topo diz há quanto tempo espera o mais antigo.
 - Filtro por módulo e busca quando a fila é longa; 20 por vez.
 - Aceitar (vira a tarefa de mesmo número), perguntar, concluir com resposta, fechar sem fazer e reabrir, com Desfazer.
-- O aceito diz com quem está: Claude, uma pessoa, a equipe ou a decisão na Jana.
+- O aceito diz com quem está (Claude, uma pessoa, a equipe ou a decisão na Jana) e se já começou ou está na fila.
 
 ## Non-Goals
 
