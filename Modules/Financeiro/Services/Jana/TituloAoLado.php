@@ -58,7 +58,7 @@ final class TituloAoLado implements FichaAoLado
     private static function endereco(Titulo $t, string $numero): string
     {
         $filtros = array_filter(['lente' => $t->tipo, 'busca' => $numero]);
-        if ($t->vencimento !== null && ! $t->vencimento->isSameMonth(now())) {
+        if (! $t->vencimento->isSameMonth(now())) {
             $dia = $t->vencimento->toDateString();
             $filtros += ['data_inicio' => $dia, 'data_fim' => $dia];
         }
