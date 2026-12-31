@@ -179,6 +179,16 @@ Medição que motivou (28 a 30/12/2026): este passo executou 81 vezes em 54 runs
 
 **A conta do smoke.** Conferido em produção em 2026-12-30, só com leitura: o login do run é o usuário `smoke_bot_99`, com o papel `Admin#225`, na empresa **225 "SMOKE TESTE"**, que é só do smoke e não tem dado de cliente. O "99" do nome não é o número da empresa: em produção não existe empresa 99, e por isso o `smoke:usuario-teste` (§4b) não enxerga essa conta. A licença da 225 tem `arquivos`, `auditoria`, `brief`, `consultaos` e `financeiro`. Desde 2026-12-30 tem também `comunicacao_visual_module`, liberado com o sim do [W] no pacote 618 "SMOKE CI", que só a 225 usa. A primeira abertura da calculadora ou de Materiais grava na 225 o catálogo padrão e liga as funções da gráfica: sem isso, Painel e Rede dão 404. Por isso a calculadora vem antes delas em `routes.json`.
 
+**Compra de teste na 225.** Em 2026-12-31, com o sim do [W], a 225 ganhou o que faltava para lançar uma compra pela nota do fornecedor. Serviu para conferir em produção o conserto do custo no Editar compra (PR 13772):
+
+- **Pacote:** `compras_module` no pacote 618 e na assinatura 181. Sem ele, enviar o XML da nota dá 403.
+- **CNPJ fictício:** em Configurações › Impostos, o mesmo de `tests/Feature/Estoque/EditarCompraDaNotaCustoTest.php`. O campo do Fiscal segue com zeros, porque esse módulo não está no pacote. Sem CNPJ, o sistema recusa a nota. Salvar essa tela também preencheu o desconto padrão, as opções do PDV e os rótulos personalizados, que estavam vazios.
+- **Dados:** a compra 1234 (id 87708), recebida e em aberto, com a nota, o fornecedor fictício e os produtos "TESTE CUSTO - TINTA COM IPI" e "TESTE CUSTO - BRINDE". O pacote aceita 10 produtos.
+
+Resultado: abrir a compra em Editar e salvar sem mexer manteve o custo da tinta com o IPI (22) e o do brinde (7). Para repetir, entre na 225 pelo "Entrar como" do Superadmin e volte à sua conta no fim: enquanto isso, todas as abas do oimpresso naquele navegador ficam na 225.
+
+O smoke não abre tela de compra, então nada disso é medido por ele. Os dados ficam lá para repetir o teste, e por isso a 225 não é mais uma empresa vazia nas fotos do smoke.
+
 **SEM-PACOTE.** A rota existe e a tela está inteira, mas a empresa do smoke não tem o pacote do módulo e a trava recusa. Em `routes.json` a rota declara a recusa que se espera:
 
 ```json
