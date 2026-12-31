@@ -298,11 +298,16 @@ class GradesDoPainelService
      * `transaction_payments` + `groupBy`, o que quebra a contagem do `paginate()`.
      * Aqui o pago vem por subconsulta escalar — mesmo número, sem agregação na
      * cláusula principal.
+     *
+     * Diferença de regra, só na venda (UC-DASH-26): a que não tem mais nada a receber fica fora, mesmo marcada como
+     * parcial, e o troco não conta como pago. Quando o Financeiro quita a venda, ele mesmo a marca como paga.
      */
     private function titulosVencendo(int $businessId, ?int $locationId, int $pagina, string $tipo): LengthAwarePaginator
     {
         $ordem = $this->ordenacao($tipo === 'sell' ? 'venc-venda' : 'venc-compra');
         $vencimento = "DATE_ADD(transactions.transaction_date, INTERVAL IF(transactions.pay_term_type = 'days', transactions.pay_term_number, 30 * transactions.pay_term_number) DAY)";
+        $valor = $tipo === 'sell' ? 'IF(tp.is_return = 1, -1 * tp.amount, tp.amount)' : 'tp.amount';
+        $pago = "(SELECT COALESCE(SUM({$valor}), 0) FROM transaction_payments tp WHERE tp.transaction_id = transactions.id)";
 
         $query = Transaction::query()
             ->join('contacts as c', 'transactions.contact_id', '=', 'c.id')
@@ -314,7 +319,8 @@ class GradesDoPainelService
 
         if ($tipo === 'sell') {
             $query->whereNotNull('transactions.pay_term_number')
-                ->whereNotNull('transactions.pay_term_type');
+                ->whereNotNull('transactions.pay_term_type')
+                ->whereRaw("ROUND(transactions.final_total, 2) > ROUND({$pago}, 2)");
         }
 
         $this->escoparLocais($query, $locationId);
@@ -329,7 +335,7 @@ class GradesDoPainelService
                 'c.name as contato',
                 'c.supplier_business_name',
                 DB::raw("{$vencimento} as vencimento"),
-                DB::raw('(SELECT COALESCE(SUM(tp.amount), 0) FROM transaction_payments tp WHERE tp.transaction_id = transactions.id) as total_pago'),
+                DB::raw("{$pago} as total_pago"),
             ])
             ->when($ordem[0] !== null, fn ($q) => $q->orderBy($ordem[0], $ordem[1]))
             ->when($ordem[0] === null, fn ($q) => $q->orderBy('vencimento'))

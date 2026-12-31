@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // @covers-us US-DASH-007
 
+use App\Services\Dashboard\GradesDoPainelService;
 use App\Services\Dashboard\NumerosDaVisaoGeral;
 use App\Support\Plataforma\PlanoDaJana;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -182,4 +183,27 @@ it('UC-DASH-25 · sem dashboard.data não vem número nenhum', function () {
     $this->quem = $this->usuarioComPermissoes(['jana.access'], $this->business);
 
     expect(nvgAbrir($this, 'analises')['analises'] ?? null)->toBeNull();
+});
+
+it('UC-DASH-26 · venda sem nada a receber sai de Vencimentos e de Pendências; a que deve fica, com o troco descontado', function () {
+    $this->quem = $this->usuarioComPermissoes(['dashboard.data', 'access_all_locations', 'sell.view'], $this->business);
+    $this->actingAs($this->quem);
+    $cliente = nvgCliente($this->quem->id, 'Cliente Um');
+    // Pago a mais e pago justo, as duas ainda marcadas como parciais.
+    nvgPagamento($this, nvgVenda($this, $cliente, 100, 20, 'partial', 5), 580, 'cash');
+    nvgPagamento($this, nvgVenda($this, $cliente, 70, 20, 'partial', 5), 70, 'cash');
+    // Entregou 110 e levou 20 de troco: pagou 90 de 100. Sem descontar o troco, pareceria quitada.
+    $comTroco = nvgVenda($this, $cliente, 100, 20, 'partial', 5);
+    nvgPagamento($this, $comTroco, 110, 'cash');
+    nvgPagamento($this, $comTroco, 20, 'cash', 1);
+    $semPagar = nvgVenda($this, $cliente, 50, 30, 'due', 5);
+
+    $grades = app(GradesDoPainelService::class);
+    $linhas = collect($grades->linhas('venc-venda', 98, $this->loja)->items());
+
+    expect($linhas->pluck('devido', 'id')->all())->toEqual([$semPagar => 50, $comTroco => 10]);
+    expect(collect($grades->pendencias(98, $this->loja))->pluck('total', 'aba')->get('venc-venda'))->toBe(2);
+    // O cartão Vencido, que vem de outra consulta, diz o mesmo.
+    $vencido = app(NumerosDaVisaoGeral::class)->montar(98, $this->de, $this->ate, $this->loja, false)['vencido'];
+    expect($vencido['vendas'])->toBe(2)->and($vencido['total'])->toEqual(60);
 });
