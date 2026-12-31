@@ -91,7 +91,7 @@ função da lista Blade que roda hoje em produção.
   Confortável/Compacto; **Colunas** (lembradas no navegador); **Cadastro rápido**.
 - Tabela (`shared/DataTable`, densidade `grid`, colunas redimensionáveis pela borda do cabeçalho —
   menos Ação, Imagem e a última; a largura não é lembrada entre visitas): Ação, Imagem, Produto (+ 2ª linha: estoque
-  gerenciado · não para venda · inativo · N variações), Locais, Preço de compra, Preço de venda,
+  gerenciado · não para venda · inativo · N variações), Lojas, Preço de compra, Preço de venda,
   Estoque atual (vermelho abaixo do alerta), Tipo, Categoria (+ subcategoria), Marca, Imposto, SKU;
   opcionais IMEI/série e os campos personalizados que a empresa rotulou. Linha inativa apagada, linha
   abaixo do alerta com faixa vermelha. Ordenação e **paginação no servidor**, com as opções da lista
