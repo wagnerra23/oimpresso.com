@@ -2024,7 +2024,7 @@ Sessão Eliana 2026-06-08 ~6h. Fecha o loop da migração WR Comercial→oimpres
 > blocked_by: —
 > parent_plan: migracao-firebird-boletos-contratos
 
-**Implementado em:** _pendente_ — script idempotente de reparo dos 59 boletos órfãos + 3.372 `fin_titulos` com `origem_id` incorreto (resíduo da migração Firebird) nunca construído.
+**Implementado em:** _pendente_ — o comando que corrige os títulos existe e, por padrão, só simula: `Modules/Financeiro/Console/Commands/CorrigirLigacaoMensalidadeCommand.php` (2026-12-31). Nada foi gravado em produção.
 
 **Iniciativa-plano perdida** recuperada pro backlog (triagem 2026-06-20 · run wf_1bfbefba).
 labels: `plano-perdido`, `backlog-2026-06-20`
@@ -2032,10 +2032,18 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 **Sinal (ADR 0105):** handoff 2026-06-08 — 59 boletos órfãos + 3.372 `fin_titulos` com `origem_id` incorreto (resíduo da migração Firebird).
 **Dedup:** distinto de US-FIN-039 (vincular-baixas-sem-conta), US-FIN-040 (health-check) e US-FIN-042 (backfill cliente_descricao).
 
+**Medido em produção em 2026-12-31, só leitura (empresa 1, a única com esses títulos):** 25.856 mensalidades importadas têm em `origem_id` a linha do arquivo da carga.
+- 648 apontam para a própria fatura. Em 630 delas outro título, mais antigo, aponta para a mesma fatura, e a busca dos ouvintes pode achar o errado.
+- 3.389 têm fatura própria e apontam para outra (243 em aberto). A prova está no número da fatura, `RB-{contrato}-{mês}-L{título}`, confirmada por cliente e vencimento.
+- 21.819 não têm fatura (1.037 em aberto).
+- Os números da carga passam do último id de fatura em 22.062 títulos: cada fatura nova da empresa pode cair em mais um.
+- Efeito em cliente: nenhum. Não há baixa automática, cancelamento nem pendência em título importado.
+
 **DoD:**
-- Script idempotente de reparo dos 59 boletos + 3.372 origem_id.
-- Reconciliação + audit log.
-- Multi-tenant Tier 0: filtro `business_id` (ADR 0093).
+- [x] Comando `financeiro:corrigir-ligacao-mensalidade --business=N`: religa o título à própria fatura ou o solta; simula por padrão e, com `--apply`, desfaz tudo se a busca dos ouvintes ou a soma dos valores não bater. A `origem` segue `recurring`: virar `manual` somaria o título no resumo da empresa (`ContasDaEmpresa`). Teste: `CorrigirLigacaoMensalidadeContratoTest`.
+- [ ] Simulação em produção aprovada pelo [W], depois `--apply`.
+- [x] Boletos: as 1.311 cobranças de fatura da empresa 1 têm fatura existente e do mesmo cliente (2026-12-31). Nenhum órfão a reparar por essa ligação.
+- [x] Multi-tenant Tier 0: filtro `business_id` (ADR 0093), com teste da empresa 99.
 
 **Fonte:** memory/requisitos/_processo/BATCH-BACKLOG-34-2026-06-20.md (§Aprovação [W] 2026-06-20)
 
