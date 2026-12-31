@@ -40,6 +40,7 @@ use Modules\Financeiro\Services\Recursos\AjudaNoLancamento;
 use Modules\Financeiro\Services\Recursos\ContasReservadas;
 use Modules\Financeiro\Services\Recursos\DividaPerdida;
 use Modules\Financeiro\Services\Recursos\DesfazerBaixa;
+use Modules\Financeiro\Services\Recursos\GavetaDaBaixa;
 use Modules\Financeiro\Services\Recursos\MesFechado;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
 use Modules\Financeiro\Services\Recursos\ContasDaLoja;
@@ -314,9 +315,11 @@ class UnificadoController extends Controller
                 $qq->where('cliente_descricao', 'like', $busca)
                     ->orWhere('numero', 'like', $busca)
                     ->orWhere('observacoes', 'like', $busca)
-                    // O número que a pessoa conhece é o da venda, não o do título.
+                    // O número que a pessoa conhece é o da venda ou o da compra, não o do título.
                     ->orWhere(fn ($v) => $v->where('origem', 'venda')->whereIn('origem_id',
-                        Transaction::where('business_id', $businessId)->where('type', 'sell')->where('invoice_no', 'like', $busca)->select('id')));
+                        Transaction::where('business_id', $businessId)->where('type', 'sell')->where('invoice_no', 'like', $busca)->select('id')))
+                    ->orWhere(fn ($c) => $c->where('origem', 'compra')->whereIn('origem_id',
+                        Transaction::where('business_id', $businessId)->where('type', 'purchase')->where('ref_no', 'like', $busca)->select('id')));
             });
         }
 
@@ -1165,7 +1168,7 @@ class UnificadoController extends Controller
             $msg .= '. '.\Modules\Financeiro\Services\CobrancaAbertaDoTitulo::aviso($antiga);
         }
 
-        return back()->with('success', $msg);
+        return back()->with('success', $msg.app(GavetaDaBaixa::class)->aviso($businessId));
     }
 
     /** POST /financeiro/unificado/{id}/perda — US-FIN-099: dá a dívida como perda, com motivo. Função desligada: 404. */
@@ -1214,7 +1217,7 @@ class UnificadoController extends Controller
                 $t = Titulo::where('business_id', $businessId)->lockForUpdate()->findOrFail($id);
                 MesFechado::pagando(fn () => $estorno->estornar($t, $request->user(), 'via Visão Unificada', $motivo));
                 // O pedaço de um recebimento em partes volta para a conta de onde saiu; solto, seria cobrado de novo.
-                app(BaixaManual::class)->juntarAoOriginal($t->refresh(), (int) $request->user()->id);
+                app(BaixaManual::class)->juntarAoOriginal($t->refresh(), (int) $request->user()->id, $motivo);
             });
         } catch (\DomainException $e) {
             throw ValidationException::withMessages(['motivo' => $e->getMessage()]);
@@ -1238,7 +1241,8 @@ class UnificadoController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', ($titulo->tipo === 'receber' ? 'Recebimento desfeito: ' : 'Pagamento desfeito: ').$titulo->numero.' voltou a ficar em aberto.');
+        return back()->with('success', ($titulo->tipo === 'receber' ? 'Recebimento desfeito: ' : 'Pagamento desfeito: ')
+            .($titulo->status === 'cancelado' ? 'o valor voltou para a conta de onde saiu.' : $titulo->numero.' voltou a ficar em aberto.'));
     }
 
     /**
@@ -1466,7 +1470,7 @@ class UnificadoController extends Controller
             ->where('subject_id', $tituloId)
             ->where('business_id', $businessId)
             ->with('causer:id,first_name,last_name,username')
-            ->orderBy('created_at', 'desc')
+            ->orderBy('created_at', 'desc')->orderBy('id', 'desc') // dois no mesmo segundo: o último gravado em cima
             ->limit(50)
             ->get();
 
@@ -1490,6 +1494,8 @@ class UnificadoController extends Controller
                 'who' => $who,
                 'action' => $action,
                 'event' => $a->event,
+                // Escrito para pessoas: receber, desfazer com o motivo, mudar o valor (o mesmo histórico do aplicativo).
+                'texto' => $a->event === null && $a->log_name === EstornoDeBaixa::LOG ? (string) $a->description : null,
             ];
 
             // Diff: Spatie ActivityLog grava ['old' => [...], 'attributes' => [...]]

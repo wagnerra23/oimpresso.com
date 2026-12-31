@@ -76,6 +76,16 @@ describe('Cancelar em lote — título com pagamento', () => {
     expect(onConfirmar).toHaveBeenCalledTimes(1);
   });
 
+  it('UC-FUNI-49: receber e pagar juntos não se somam na confirmação', () => {
+    const { container } = render(
+      <FinCancelarLoteSheet open onClose={() => {}} onConfirmar={() => {}} brl={brl}
+        selecionados={[lanc(1, { kind: 'receivable', valor_aberto: 160 }), lanc(2, { kind: 'payable', valor_aberto: 999.99 })]} />,
+    );
+    const texto = (container.ownerDocument.body.textContent ?? '');
+    expect(texto).toContain('com R$ 160.00 a receber e R$ 999.99 a pagar');
+    expect(texto).not.toContain('1159.99');
+  });
+
   it('UC-FCAN-03: título com pagamento estornado (tem_baixa_ativa=false) segue cancelável', () => {
     const r = separarParaCancelar([lanc(1, { tem_baixa_ativa: false }), lanc(2, { tem_baixa_ativa: true })]);
     expect(r.elegiveis.map((l) => l.id)).toEqual([1]);

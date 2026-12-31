@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor/conferencia
 irmaos: Conferencia.charter.md (lei) · Conferencia.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-30"
 ---
 
 # Casos de uso: /forja/motor/conferencia
@@ -77,5 +77,5 @@ Dado títulos suspeitos nas empresas 98 e 99, inclusive um título da 99 com o m
 Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
 
 ## UC-MOTOR-395 · O financeiro acha a conferência no menu
-Dado alguém do financeiro na empresa 98 (sem ser dono nem superadmin) com a permissão que já abre os títulos a receber, o menu traz "Conferir cobranças" no grupo Finanças, levando a `/forja/motor/conferencia`, e a tela abre. "Decisões do dia" continua fora do menu dele, porque é do dono. Antes, o financeiro só chegava à conferência pela URL (simulação da semana da gráfica, 2026-12-14).
+Dado alguém do financeiro na empresa 98 (sem ser dono nem superadmin) com a permissão que já abre os títulos a receber, o menu traz "Conferir cobranças" no grupo Finanças, levando a `/forja/motor/conferencia`, e a tela abre. O menu e a tela são de quem vê todas as contas da empresa (US-FIN-102). "Decisões do dia" continua fora do menu dele, porque é do dono. Antes, o financeiro só chegava à conferência pela URL (simulação da semana da gráfica, 2026-12-14).
 Status: 🧪 (`ForjaSidebarEntradaContratoTest.php`)

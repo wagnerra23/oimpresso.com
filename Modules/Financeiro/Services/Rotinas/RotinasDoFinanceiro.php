@@ -8,6 +8,7 @@ use App\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\Recursos\ContasDaLoja;
 use Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro;
+use Modules\Financeiro\Services\Recursos\Trilha;
 
 /** As rotinas que existem, quais a pessoa vê e a gravação de uma: uma vez por envio, e só o que a prévia mostrou (US-FIN-100). */
 final class RotinasDoFinanceiro
@@ -86,6 +87,8 @@ final class RotinasDoFinanceiro
             $resumo = mb_substr($rotina->fazer($biz, $d, $quem), 0, 255);
             DB::table('fin_rotinas_feitas')->insert(['business_id' => $biz, 'rotina' => $nome, 'idempotency_key' => $chave, 'resumo' => $resumo,
                 'user_id' => $quem->id, 'created_at' => now(), 'updated_at' => now()]);
+
+            app(Trilha::class)->gravar($biz, 'Rotina feita', ['rotina' => $rotina->nome(), 'feito' => $resumo]);
 
             return $resumo;
         });

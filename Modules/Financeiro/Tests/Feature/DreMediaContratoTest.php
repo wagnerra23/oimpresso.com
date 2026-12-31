@@ -68,7 +68,7 @@ it('UC-FROT-12 · caso 8 · energia de 1.000,00 vira 600,00 e 400,00 por centro,
 
     rfFazer($this, 'dividir-entre-centros', $dividir($t, 60, 40))->assertSessionHas('success');
     [$linhas, $resumo] = rpQuadro($this, 'resultado-por-centro', ['mes' => '2031-04', 'por' => 'centro']);
-    expect($linhas)->toEqual(['Produção RP' => ['R$ 0,00', 'R$ 600,00', 'R$ -600,00'], 'Administrativo RP' => ['R$ 0,00', 'R$ 400,00', 'R$ -400,00'], 'Sem centro' => ['R$ 0,00', 'R$ 50,00', 'R$ -50,00']])
+    expect($linhas)->toEqual(['Produção RP' => ['R$ 0,00', 'R$ 600,00', '-R$ 600,00'], 'Administrativo RP' => ['R$ 0,00', 'R$ 400,00', '-R$ 400,00'], 'Sem centro' => ['R$ 0,00', 'R$ 50,00', '-R$ 50,00']])
         ->and($resumo['Gastos'])->toBe('R$ 1.050,00');
 });
 
@@ -122,7 +122,7 @@ it('UC-FROT-14 · caso 10 · doze meses: a despesa que cresce 100,00 por mês ap
     rfLigar($this, 'resultado_mes_a_mes');
     [$linhas] = rpQuadro($this, 'resultado-mes-a-mes', ['mes' => '2031-04']);
     // À mão: 100 + 200 + … + 1.200 = 7.800; 12 × 2.000 = 24.000; resultado de 1.900 a 800, somando 16.200.
-    expect($linhas['Frete RP'])->toBe(['R$ -100,00', 'R$ -200,00', 'R$ -300,00', 'R$ -400,00', 'R$ -500,00', 'R$ -600,00', 'R$ -700,00', 'R$ -800,00', 'R$ -900,00', 'R$ -1.000,00', 'R$ -1.100,00', 'R$ -1.200,00', 'R$ -7.800,00'])
+    expect($linhas['Frete RP'])->toBe(['-R$ 100,00', '-R$ 200,00', '-R$ 300,00', '-R$ 400,00', '-R$ 500,00', '-R$ 600,00', '-R$ 700,00', '-R$ 800,00', '-R$ 900,00', '-R$ 1.000,00', '-R$ 1.100,00', '-R$ 1.200,00', '-R$ 7.800,00'])
         ->and($linhas['Vendas RP'])->toBe([...array_fill(0, 12, 'R$ 2.000,00'), 'R$ 24.000,00'])
         ->and([$linhas['Resultado operacional'][0], $linhas['Resultado operacional'][11], $linhas['Resultado operacional'][12]])->toBe(['R$ 1.900,00', 'R$ 800,00', 'R$ 16.200,00'])
         ->and($linhas)->not->toHaveKey('Vendas da vizinha');

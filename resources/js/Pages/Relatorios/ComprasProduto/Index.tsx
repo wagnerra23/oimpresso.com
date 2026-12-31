@@ -22,9 +22,9 @@ type Filtros = { supplier_id: string; location_id: string; brand_id: string; sta
 type CampoSelect = 'supplier_id' | 'location_id' | 'brand_id';
 type Linha = {
   produto: string; sku: string; fornecedor: string; compra: string; compra_id?: number; data: string;
-  quantidade: number; ajustado: number; preco_unitario: number; subtotal: number; unidade: string;
+  quantidade: number; ajustado: number; preco_unitario: number | null; subtotal: number | null; unidade: string;
 };
-type Rodape = { subtotal: number; por_unidade: { unidade: string; quantidade: number; ajustado: number }[] };
+type Rodape = { subtotal: number | null; por_unidade: { unidade: string; quantidade: number; ajustado: number }[] };
 type Props = {
   linhas: Linha[];
   rodape: Rodape;
@@ -40,7 +40,8 @@ const TODOS = 'todos';
 
 function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores, locais, marcas, moeda }: Props) {
   const consulta = useCarregando();
-  const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
+  // Nulo: quem não vê o preço de compra (UC-EST-94).
+  const dinheiro = (v: number | null) => v === null ? '—' : `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
   // Como o __sum_stock da Blade: "10,00 UN, 5,00 KG".
   const porUnidade = (campo: 'quantidade' | 'ajustado') => rodape.por_unidade.map(r => qtd(r[campo], r.unidade)).join(', ') || '0';

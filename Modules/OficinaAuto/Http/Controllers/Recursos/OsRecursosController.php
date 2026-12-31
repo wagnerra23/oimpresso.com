@@ -64,7 +64,7 @@ class OsRecursosController extends RecursoController
             'nomes' => app(OpcoesDaOficina::class)->nomesDaOs((int) $order->business_id, $fichaDaOs, $fichas, array_merge(array_column($andamento, 'user_id'), $eventos->pluck('user_id')->filter()->all())), 'versao' => app(CicloDaOs::class)->versao($order), 'ficha' => $fichaDaOs,
             'itens' => array_map(static fn (object $p): array => ['id' => (int) $p->item->id, 'ficha' => $p->ficha], $ficha->itens($order)->all()),
             'eventos' => $eventos->all()];
-        isset($on['pecas']) && $dados += ['faltas' => $order->itensFechados() ? [] : app(EstoqueDaOs::class)->faltas($order), 'lucro' => $valores->podeVer() ? app(PecasDaOs::class)->lucro($order) : null];
+        isset($on['pecas']) && $dados += ['faltas' => $order->itensFechados() ? [] : app(EstoqueDaOs::class)->faltas($order), 'lucro' => $valores->podeVer() && $valores->veCusto() ? app(PecasDaOs::class)->lucro($order) : null];
         isset($on['garantia']) && $dados += ['garantias' => app(GarantiaDaOs::class)->daOs($order), 'retorno_de' => $order->garantia_de_id === null ? null : ['os' => (int) $order->garantia_de_id, 'tipo' => (string) $order->retrabalho_tipo]];
         isset($on['equipe']) && $dados['tempos'] = app(TemposDaOs::class)->previstoContraFeito((int) $order->business_id, (int) $order->id);
         isset($on['frota']) && $dados += ['planos' => app(PlanosDeManutencao::class)->doVeiculo((int) $order->business_id, (int) $order->vehicle_id), 'contestada' => in_array((int) $order->id, app(FrotaDaOficina::class)->contestadas((int) $order->business_id), true),

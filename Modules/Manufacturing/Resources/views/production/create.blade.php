@@ -131,7 +131,7 @@
 					<p><strong>
 					{{__('manufacturing::lang.total_production_cost')}}:
 				</strong>
-				<span id="total_production_cost" class="display_currency" data-currency_symbol="true">0</span></p>
+				@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span id="total_production_cost" class="display_currency" data-currency_symbol="true">0</span>@else — @endif</p>
 				</div>
 			</div>
 		</div>
@@ -141,7 +141,7 @@
 				<strong>
 					{{__('manufacturing::lang.total_cost')}}:
 				</strong>
-				<span id="final_total_text" class="display_currency" data-currency_symbol="true">0</span>
+				@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span id="final_total_text" class="display_currency" data-currency_symbol="true">0</span>@else — @endif
 			</div>
 		</div>
 		<div class="row">

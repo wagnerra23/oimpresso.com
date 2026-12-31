@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Acesso\LojasPermitidas;
+use App\Services\Pessoas\LojasDaPessoa;
 use App\BusinessLocation;
 use App\Charts\CommonChart;
 use App\Currency;
@@ -520,6 +521,7 @@ class HomeController extends Controller
                     ->where('transactions.business_id', $business_id)
                     ->where('transactions.type', 'purchase')
                     ->where('transactions.payment_status', '!=', 'paid')
+                    ->whereRaw(LojasDaPessoa::sql()) // US-FIN-102
                     ->whereRaw("DATEDIFF( DATE_ADD( transaction_date, INTERVAL IF(transactions.pay_term_type = 'days', transactions.pay_term_number, 30 * transactions.pay_term_number) DAY), '$today') <= 7");
 
             //Check for permitted locations of a user
@@ -542,8 +544,13 @@ class HomeController extends Controller
             )
                         ->groupBy('transactions.id');
 
+            $ve_total = app(\App\Services\Estoque\CustoSoParaQuemVe::class)->veTotal((int) $business_id);
+
             return Datatables::of(app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->naConsulta((int) $business_id, $dues))
-                ->addColumn('due', function ($row) {
+                ->addColumn('due', function ($row) use ($ve_total) {
+                    if (! $ve_total) {
+                        return '—';
+                    }
                     $total_paid = ! empty($row->total_paid) ? $row->total_paid : 0;
                     $due = $row->final_total - $total_paid;
 
@@ -595,6 +602,7 @@ class HomeController extends Controller
                     ->where('transactions.business_id', $business_id)
                     ->where('transactions.type', 'sell')
                     ->where('transactions.payment_status', '!=', 'paid')
+                    ->whereRaw(LojasDaPessoa::sql()) // US-FIN-102
                     ->whereNotNull('transactions.pay_term_number')
                     ->whereNotNull('transactions.pay_term_type')
                     ->whereRaw("DATEDIFF( DATE_ADD( transaction_date, INTERVAL IF(transactions.pay_term_type = 'days', transactions.pay_term_number, 30 * transactions.pay_term_number) DAY), '$today') <= 7");

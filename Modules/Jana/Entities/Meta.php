@@ -63,8 +63,8 @@ class Meta extends Model
     public function periodoAtual(): HasOne
     {
         return $this->hasOne(MetaPeriodo::class, 'meta_id')
-            ->where('data_ini', '<=', now())
-            ->where('data_fim', '>=', now());
+            ->whereDate('data_ini', '<=', now()->toDateString())
+            ->whereDate('data_fim', '>=', now()->toDateString()); // dia com dia: com a hora, a meta ficava sem alvo no último dia
     }
 
     public function fonte(): HasOne

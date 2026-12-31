@@ -216,7 +216,8 @@ class TransactionPaymentController extends Controller
 
         $pode = match ((string) $transaction?->getAttribute('type')) {
             'sell', 'sell_return' => $user->can($venda),
-            'purchase', 'purchase_return' => $user->can($compra),
+            // Pedido, ajuste, transferência, estoque inicial e ordem valem preço de compra: não é quem recebe de cliente que os abre.
+            'purchase', 'purchase_return', 'purchase_order', 'purchase_requisition', 'purchase_transfer', 'sell_transfer', 'stock_adjustment', 'opening_stock', 'production_purchase', 'production_sell' => $user->can($compra),
             'expense', 'expense_refund' => $user->can('all_expense.access')
                 || ($user->can('view_own_expense') && in_array((int) $user->id, [(int) $transaction->created_by, (int) $transaction->expense_for], true)),
             'payroll' => $user->can($venda) || $user->can($compra) || $user->can('all_expense.access') || $user->can('view_own_expense'),

@@ -600,17 +600,17 @@ class ExpenseController extends Controller
                                 ->whereNull('parent_id')
                                 ->pluck('name', 'id');
         $expense = Transaction::where('business_id', $business_id)
-                                ->where('id', $id)
-                                ->first();
+                                ->whereIn('type', ['expense', 'expense_refund'])
+                                ->findOrFail($id);
 
         $users = User::forDropdown($business_id, true, true);
 
         $taxes = TaxRate::forBusinessDropdown($business_id, true, true);
 
         $contacts = Contact::contactDropdown($business_id, false, false);
-        // A lista só traz contato ativo: o gravado entra nela para aparecer e continuar na despesa (UC-PUREDT-21).
+        // A lista só traz contato ativo: o gravado (inativo ou excluído) entra nela para aparecer e continuar na despesa (UC-PUREDT-21).
         $contacts = collect($contacts);
-        $gravado = empty($expense?->contact_id) || $contacts->has($expense->contact_id) ? null : Contact::where('business_id', $business_id)->find($expense->contact_id);
+        $gravado = empty($expense?->contact_id) || $contacts->has($expense->contact_id) ? null : Contact::withTrashed()->where('business_id', $business_id)->find($expense->contact_id);
         if ($gravado !== null) {
             $contacts->put($gravado->id, $gravado->name ?: $gravado->supplier_business_name);
         }

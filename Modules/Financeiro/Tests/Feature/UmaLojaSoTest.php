@@ -109,7 +109,9 @@ it('US-FIN-102 · conserto do filtro por loja · o que conta como movimento', fu
         'os da gráfica' => DB::table('comvis_os')->insert($agora + ['business_id' => $this->biz, 'numero' => 'UL-'.uniqid(), 'producao_location_id' => $this->vazia]),
     };
     expect(LojasPermitidas::daPessoa($u, $this->biz))->toBe([$this->local]);
-    // O que é de outra empresa não muda nada aqui.
+    // O que é de outra empresa não muda nada aqui. Ela tem duas lojas, criadas pelo teste, para o limite valer lá.
+    EstoqueFixture::locationId(99, '-U1-'.uniqid());
+    EstoqueFixture::locationId(99, '-U2-'.uniqid());
     expect(LojasPermitidas::daPessoa($u, 99))->toBe([]);
 })->with(['compra', 'despesa', 'caixa', 'estoque', 'os da oficina', 'os da gráfica']);
 

@@ -44,6 +44,9 @@ class ItemRecursosController extends RecursoController
         $campos = array_filter(self::FICHA, fn ($c) => in_array($c[0], $on, true));
         abort_if($campos === [], 404);
         $dados = $r->validate(array_map(fn ($c) => ['sometimes', ...$c[1]], $campos));
+        if (! app(ValoresDaOs::class)->veCusto()) {
+            unset($dados['custo_previsto']); // a tela não recebeu o custo: o que voltou dela não vale por cima do gravado
+        }
         $soDepois = array_filter($dados, fn ($k) => self::FICHA[$k][2], ARRAY_FILTER_USE_KEY);
         $linha = $this->item($order, $item, count($soDepois) !== count($dados));
         foreach (['mecanico_id' => 'users', 'fornecedor_id' => 'contacts'] as $campo => $tabela) {

@@ -2,6 +2,7 @@
 
 namespace Modules\Forja\Http\Controllers;
 
+use App\Services\Acesso\ContasDaPessoa;
 use App\System;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
@@ -154,7 +155,7 @@ class DataController extends Controller
         }
 
         $pode = $user->can('financeiro.contas_receber.view') || $user->can('financeiro.dashboard.view');
-        if (! $pode) {
+        if (! $pode || ContasDaPessoa::limitada($businessId)) { // a rota leva SoComTodasAsContas (US-FIN-102)
             return;
         }
 

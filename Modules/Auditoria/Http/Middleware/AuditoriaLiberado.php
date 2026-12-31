@@ -2,6 +2,7 @@
 
 namespace Modules\Auditoria\Http\Middleware;
 
+use App\Services\Acesso\ContasDaPessoa;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -19,7 +20,10 @@ use Illuminate\Http\Request;
  * menu core "Activity log" e o botão de Arquivos continuam oferecendo. O vazamento era de usuário
  * comum, e a permissão sozinha o fecha. O menu do próprio módulo segue exigindo o pacote.
  *
- * As duas leituras usam o business da sessão, a mesma fonte que o AuditoriaController usa para
+ * A trilha é da empresa inteira: abre para quem vê todas as contas e todas as lojas (US-FIN-102). O
+ * administrador e o superadmin sempre veem.
+ *
+ * As leituras usam o business da sessão, a mesma fonte que o AuditoriaController usa para
  * filtrar o activity_log.
  */
 class AuditoriaLiberado
@@ -27,6 +31,8 @@ class AuditoriaLiberado
     public const PERMISSAO = 'auditoria.view';
 
     public const SEM_PERMISSAO = 'Usuário sem permissão para ver a trilha de auditoria.';
+
+    public const SO_A_EMPRESA_INTEIRA = 'A trilha é da empresa inteira, e o seu acesso é só a uma parte.';
 
     public function handle(Request $request, Closure $next)
     {
@@ -37,6 +43,7 @@ class AuditoriaLiberado
         }
 
         abort_unless($user->can(self::PERMISSAO), 403, self::SEM_PERMISSAO);
+        abort_unless(ContasDaPessoa::veAEmpresaInteira($user), 403, self::SO_A_EMPRESA_INTEIRA);
 
         return $next($request);
     }
