@@ -54,6 +54,7 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 | UC-PCV-56 | Trabalho marcado nas férias gera aviso, e passo para quem está livre | Gestor | Pessoas | should | ✅ |
 | UC-PCV-57 | Tarefas de uma OS e tarefas avulsas na mesma lista | Gestor · Balcão | Tarefas · Ficha | should | ✅ |
 | UC-PCV-58 | Quem não coordena vê só o que é dele: Meu dia, as OS em que tem etapa, sem valor em dinheiro | Operador | Meu dia · Quadro · Tarefas | must | ✅ |
+| UC-PCV-59 | Distribuir a semana: o sistema propõe quem faz e quando, com o motivo, e o gestor confirma | Gestor | Pessoas | should | ✅ |
 | UC-PCV-10 | A OS é um projeto: etapas, responsável, máquina, previsto × apontado | Gestor · Balcão | Ficha | must | ✅ |
 | UC-PCV-51 | Tarefas da OS com responsável e prazo, e as duas datas da OS | Gestor · Balcão | Ficha · Painel · Quadro | should | ✅ |
 | UC-PCV-11 | A arte aprovada fica travada e anda com a OS | Balcão · Operador | Ficha · Apontamento | must | ✅ |
@@ -166,6 +167,14 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 - **Teste:** com o usuário do Diego, pedir a etapa da Paula e o custo da OS direto pela rota é recusado; a resposta das abas não traz outro responsável.
 - **No sistema:** o "Meu dia" já existe em `/comunicacao-visual/dia`, só com instalações. É ele que passa a mostrar também as etapas da fábrica; não nasce outra tela.
 - **No desenho:** a faixa "Ver como" troca o papel e não existe no sistema.
+
+### UC-PCV-59 · Distribuir a semana · `should` · ✅
+- **Aceite:** Dado etapas sem dia marcado · Quando o gestor toca em "Distribuir a semana" · Então vê uma prévia dos próximos 5 dias úteis com quem faz, dia, hora e o motivo de cada escolha · E o que não coube aparece em "Ficam sem dia", com a razão · E nada muda até "Confirmar" · E "Desfazer" volta cada responsável ao que era.
+- **Regra, na ordem:** a OS que vence antes; a etapa anterior pronta; quem faz aquele setor e tem espaço na jornada; o dia mais cedo; no empate, quem é do setor. Férias, feriado e material a caminho empurram o dia. Arte sem aprovação, sinal não pago e falta de material sem compra deixam a etapa de fora. O que já tem hora marcada ou já começou não sai do lugar. Instalação segue na agenda dela.
+- **O gestor manda:** troca a pessoa entre as que fazem aquela etapa, ou tira a etapa; as seguintes da mesma OS são recalculadas. Escolha que passa do prazo é aceita, com o aviso.
+- **Teste:** nenhuma pessoa nem máquina com dois trabalhos na mesma hora; nada fora da jornada; nenhuma etapa antes da anterior; confirmar duas vezes programa uma só; se outra pessoa programou a etapa depois da prévia, a confirmação recusa essa etapa e mostra qual; prévia e confirmação só alcançam OS da própria empresa.
+- **Medido no desenho (2026-12-31):** de 10 etapas sem dia, 5 distribuídas e 5 de fora com motivo; 0 choque, 0 fora da jornada, 0 fora do prazo.
+- **No sistema falta:** a jornada e os setores de cada pessoa no cadastro. O posto já tem operadores (`pcp_posto_operadores`) e a gravação já existe (`AlocacaoDaEtapa`), uma etapa por vez.
 
 ### UC-PCV-11 · Arte aprovada travada · `must` · ✅
 - **Aceite:** Dado a arte aprovada às 16:40 · Quando alguém troca o arquivo da arte · Então a OS volta para "aguardando aprovação" e um novo link é enviado · E o operador, no celular, abre sempre a versão aprovada.
