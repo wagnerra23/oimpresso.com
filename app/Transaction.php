@@ -425,6 +425,9 @@ class Transaction extends Model
         return self::filtrarVendaComumOuBonificacao($query, $coluna);
     }
 
+    /** Qualquer uma destas abre a lista de Vendas (`SellController::index`); sem nenhuma, nem a lista nem o relatório de atendentes mostram venda. */
+    public const ABRE_A_LISTA = ['sell.view', 'sell.create', 'direct_sell.access', 'direct_sell.view', 'view_own_sell_only', 'view_commission_agent_sell', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping', 'so.view_all', 'so.view_own'];
+
     /** Permissões que limitam a pessoa às vendas dela (criadas por ela / comissão dela). */
     private const VE_AS_QUE_CRIOU = ['view_own_sell_only', 'access_own_shipping'];
 

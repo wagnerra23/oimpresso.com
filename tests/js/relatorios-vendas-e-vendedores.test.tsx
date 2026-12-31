@@ -99,6 +99,19 @@ describe('Listas do vendedor', () => {
     await waitFor(() => expect(cai).toHaveBeenCalledTimes(2));
   });
 
+  it('UC-COM-11 · a venda com devolução leva o sinal da clássica, na lista e no arquivo', async () => {
+    const data = [{ ...venda('V-1', 300), return_exists: 1 }, { ...venda('V-2', 80), return_exists: 0 }];
+    vi.stubGlobal('fetch', responde({ data, recordsFiltered: 2 }));
+    render(<ListasDoVendedor {...props} comPagamentos={false} />);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'V-1' })).toBeTruthy());
+    const sinais = screen.getAllByRole('img', { name: 'Venda com devolução' });
+    expect(sinais).toHaveLength(1);
+    expect(sinais[0]!.closest('tr')!.textContent).toContain('V-1');
+    const arquivo = csvDaLista('vendas', lerResposta('vendas', { data }).linhas, v => String(v));
+    expect(arquivo).toContain('V-1 (com devolução);');
+    expect(arquivo).toContain(';V-2;');
+  });
+
   it('UC-COM-09 · célula com código não roda, texto que viraria fórmula ganha apóstrofo no arquivo', () => {
     expect(lerCelula('<img src=x onerror="alert(1)">Ana')).toEqual({ texto: 'Ana', valor: null });
     const { linhas } = lerResposta('pagamentos', { data: [{ payment_ref_no: '=1+1', paid_on: 'x', amount: '<span data-orig-value="-40.5">y</span>', customer: 'A;B', method: 'Cartão<br>(cartão nº 1)', invoice_no: '<a href="#">V-9</a>', transaction_id: 5, document: 'recibo 1.pdf' }] });

@@ -5,7 +5,7 @@ component: resources/js/Pages/Relatorios/Mesas/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/relatorios-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-10-07"
+last_validated: "2026-12-31"
 parent_module: Relatorios
 related_adrs: [93, 104, 358]
 tier: A
@@ -20,7 +20,7 @@ related_runbook: memory/requisitos/Relatorios/RUNBOOK-mesas.md
 
 # Page Charter — /reports/table-report (DRAFT)
 
-> Draft · thread `sistema/playbook/07` · responde em `?tela=nova` (sem ele, Blade) · casos: [`Index.casos.md`](./Index.casos.md).
+> Draft · thread `sistema/playbook/07` · responde no endereço de sempre ([W] 2026-12-25 "Começar agora"); a Blade só com `?classico=1` · casos: [`Index.casos.md`](./Index.casos.md).
 
 ## Mission
 

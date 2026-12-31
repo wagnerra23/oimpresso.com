@@ -13,6 +13,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import { CampoFiltro } from '../_shared/CampoFiltro';
+import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
@@ -50,8 +51,8 @@ function MesasIndex({ linhas, periodo, paginacao, filtros, locais, moeda }: Prop
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-        <Inline data-contract="filtros" wrap gap={2}>
-          <CampoFiltro rotulo="Local" largura="w-52">
+        <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
+          <CampoFiltro rotulo="Local" largura={filtros.location_id ? 'w-52' : 'w-52 print:hidden'}>
             <Select value={filtros.location_id || TODOS} onValueChange={v => navegar({ location_id: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -63,9 +64,12 @@ function MesasIndex({ linhas, periodo, paginacao, filtros, locais, moeda }: Prop
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <Deferred data="periodo" fallback={<RelatoriosTotalDoPeriodo valor={null} />}>
-          <RelatoriosTotalDoPeriodo valor={dinheiro(periodo?.total ?? 0)} dica="Todas as mesas do filtro" />
-        </Deferred>
+        <Inline justify="between" align="center" wrap gap={2}>
+          <Deferred data="periodo" fallback={<RelatoriosTotalDoPeriodo valor={null} />}>
+            <RelatoriosTotalDoPeriodo valor={dinheiro(periodo?.total ?? 0)} dica="Todas as mesas do filtro" />
+          </Deferred>
+          <RelatoriosAcoes url="/reports/table-report" filtros={filtros} />
+        </Inline>
 
         <EstadoDaConsulta {...consulta} />
 
