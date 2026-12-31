@@ -342,9 +342,22 @@ class PainelController extends Controller
 
                 return 'Aviso atualizado.';
             }
-            $acao === 'publicar' ? $novidades->publicar($id, $eu) : $novidades->retirar($id, $eu);
+            if ($acao === 'publicar') {
+                // O cartão da Jana manda o texto como o dono deixou; a tela da Equipe publica o que já salvou.
+                $d = $request->validate(['titulo' => ['sometimes', 'required', 'string', 'max:160'], 'texto' => ['sometimes', 'required', 'string', 'max:5000']],
+                    ['titulo.*' => 'Escreva o título.', 'texto.*' => 'Escreva o que mudou.']);
+                $novidades->publicar($id, $eu, $d);
 
-            return $acao === 'publicar' ? 'Publicada.' : 'Retirada do cliente.';
+                return 'Publicada.';
+            }
+            if ($acao === 'dispensar') {
+                $novidades->dispensar($id, $eu);
+
+                return 'Dispensada. Nada vai para os clientes.';
+            }
+            $novidades->retirar($id, $eu);
+
+            return 'Retirada do cliente.';
         });
     }
 

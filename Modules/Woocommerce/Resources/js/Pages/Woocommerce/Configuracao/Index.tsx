@@ -225,7 +225,7 @@ function ConfiguracaoIndex({ config, segredos, demonstracao, opcoes }: Props) {
                 <Input id="woocommerce_app_url" variant="cowork" value={data.woocommerce_app_url}
                   onChange={(e) => setData('woocommerce_app_url', e.target.value)} placeholder="https://minhaloja.com.br" />
               </Campo>
-              <Campo rotulo="Local do estoque enviado" htmlFor="location_id" ajuda="O estoque deste local é o que sobe para a loja.">
+              <Campo rotulo="Loja do estoque enviado" htmlFor="location_id" ajuda="O estoque desta loja é o que sobe para a loja virtual.">
                 <Escolha id="location_id" valor={paraVazio(data.location_id)} aoMudar={(v) => setData('location_id', deVazio(v))} opcoes={opcoes.locais} />
               </Campo>
               <Campo rotulo="Sincronização automática" htmlFor="enable_auto_sync" ajuda="Precisa do agendador do servidor (instruções no fim da página).">

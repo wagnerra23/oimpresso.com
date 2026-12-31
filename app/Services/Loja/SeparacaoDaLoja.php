@@ -406,7 +406,7 @@ final class SeparacaoDaLoja
                 $peca = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $v)->first(['p.name', 'p.type', 'v.name as grade']);
                 $nome = trim(($peca->name ?? 'Peça').' '.(($peca->type ?? '') === 'variable' ? $peca->grade : ''));
                 if (! $g['naFila']) {
-                    throw new LojaException(sprintf('%s: com esta venda sobrariam %s no estoque desta filial, e a quantidade reservada para outra venda ou OS é %s. Esta empresa não vende peça reservada: diminua a quantidade ou libere a reserva.',
+                    throw new LojaException(sprintf('%s: com esta venda sobrariam %s no estoque desta loja, e a quantidade reservada para outra venda ou OS é %s. Esta empresa não vende peça reservada: diminua a quantidade ou libere a reserva.',
                         $nome, MovimentoEntreLojas::qtd($agora), MovimentoEntreLojas::qtd($g['guardado'])));
                 }
                 throw new LojaException(sprintf('%s: a loja tem %s e %s guardada para cliente (livre: %s). Veja em Separação.', $nome,

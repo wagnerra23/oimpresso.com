@@ -61,7 +61,7 @@ function GruposClientesIndex({ linhas, total, filtros, grupos, locais, moeda }: 
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, filtros.customer_group_id, 'customer_group_id')}
-          {filtro('Local', 'Todos os locais', locais, filtros.location_id, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, filtros.location_id, 'location_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => filtrar({ start_date, end_date })} />
         </Inline>
 

@@ -598,11 +598,11 @@ final class ConsignacaoDaVenda
     {
         $ok = DB::table('business_locations')->where('business_id', $businessId)->where('id', $localId)->exists();
         if (! $ok) {
-            throw new ConsignacaoRecusada('Local não encontrado.');
+            throw new ConsignacaoRecusada('Loja não encontrada.');
         }
         $permitidos = auth()->user()?->permitted_locations($businessId) ?? 'all';
         if ($permitidos !== 'all' && ! in_array($localId, array_map('intval', (array) $permitidos), true)) {
-            throw new ConsignacaoRecusada('Você não tem acesso a este local.');
+            throw new ConsignacaoRecusada('Você não tem acesso a esta loja.');
         }
     }
 
@@ -637,7 +637,7 @@ final class ConsignacaoDaVenda
                 ->whereIn('p.type', ['single', 'variable'])
                 ->first(['p.id']);
             if ($p === null) {
-                throw new ConsignacaoRecusada('Produto não encontrado neste local.');
+                throw new ConsignacaoRecusada('Produto não encontrado nesta loja.');
             }
             $saida[] = ['product_id' => (int) $p->id, 'variation_id' => $variationId, 'quantidade' => $quantidade, 'preco_unitario' => $preco];
         }

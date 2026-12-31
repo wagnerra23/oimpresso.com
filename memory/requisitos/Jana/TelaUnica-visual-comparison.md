@@ -32,7 +32,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
 | 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem foto de nota (só para quem lança conta a pagar, #12700), orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo. Desenho do menu igual ao `.faz` (2026-12-18, [W] "igualar ao protótipo"): da largura do campo, 2 colunas, ícone de 20px na cor de destaque em coluna de 34px, raio 12px e a sombra do protótipo, abrindo 4px acima dos chips. Medido no protótipo a 1280 (760px, colunas de 371px, item de 53px); na tela, a conferir no smoke | 51, 52, 65 |
-| 14 | Perguntas prontas até a pessoa falar (500) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
+| 14 | Dica dentro do campo até a pessoa falar, com Tab (681 a 687; era a linha das perguntas prontas, que saíram do protótipo) | `AssistantUiChat` (compacto), `DicaDoCampo` | feito em 2026-12-31, medido no fim do documento | 41, 57 |
 | 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta, `GraficoNaConversa` | feito: o gráfico vem dentro da resposta (#12664) pelo `CaixaNaConversaTool`. Lido em 2026-12-18 na âncora e no HTML de 2026-12-16, o protótipo só desenha gráfico na conversa nesta resposta (`RESP` `/caixa\|semana/` → `grafico()`); metas, agenda, cobrança e atrasos respondem com texto ou lista, e "Vendas de dezembro" (`NOVO.rel`) é tabela em Artefatos. Nenhuma outra resposta ganha gráfico, porque o protótipo não mostra outra. O outro `grafico()` é o do painel Metas (linha 24), onde a tela viva abre o caixa por um atalho | 20, 29, 31, 63, 74 |
 | 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado`, `PausaNaConversa` | feito: a pausa aparece na conversa com "Voltar a trabalhar" (#12595, UC-JUNICA-53; conferido no código em 2026-12-18) | 07, 08 |
@@ -125,6 +125,26 @@ Sobra pequena, não corrigida: o `summary` mede 104 px no protótipo e 117 px na
 | Divisa | 7 px, da altura da lista | igual | igual |
 
 Fica diferente, de propósito ou fora desta tela: a tinta do texto (0,965 · 240 no protótipo, 0,94 · 90 na tela) é a família de token já registrada acima, decisão do Design System; fonte e padding dos dois botões da busca não aparecem, porque eles só têm ícone. A lista cede largura antes de a conversa ficar com menos de 420 px, como no protótipo; com o painel aberto a tela reserva 660 px, e o protótipo só 420.
+
+**Dica dentro do campo, medida em 2026-12-31** (sonda do `design-diff.mjs`, duas leituras com 1 s de intervalo, escuro, 1280 × 800 e 375 × 812 com toque). De um lado o protótipo do git no shell (`oimpresso.com.html`, rota `jana-unica`); do outro o `JanaAssistantUiChat` do PR com o CSS do app, montado **fora do menu do ERP**. Não é medida de produção: falta conferir depois do deploy. A sonda avisou `NÃO MEDI` para `oficina-fila.css`, folha vazia do shell do protótipo que não entra na shadow root da Jana.
+
+| Elemento | Protótipo | Tela | Resultado |
+|---|---|---|---|
+| Perguntas acima do campo | não há | não há | igual |
+| Texto da dica em Tudo | "Como está o caixa da semana?" | igual | igual |
+| Botão da dica, computador | "Tab", 38,2 × 24, raio 6, 12,5 px, borda de 1 px, margem de 4 px | igual | igual |
+| Botão da dica, celular | "Usar", 49,9 × 40, 13,5 px | era 12,5 px | corrigido, igual |
+| Campo vazio, computador | 760 × 46, texto de 36 px de altura | igual | igual |
+| Tab com a dica | preenche, foco fica no campo, cursor no fim (28), nada enviado | igual | igual |
+| Segundo Tab | o foco sai do campo (Enviar) | o foco sai do campo (microfone, que o navegador da medida não deu ao protótipo) | igual |
+| Apagar o texto | a dica volta | igual | igual |
+| Shift+Tab | vai para o "+" | igual | igual |
+| Dica maior que o campo | uma linha, com reticências | era cortada sem reticências | corrigido, igual |
+| Cor da dica | cinza padrão do navegador, `rgb(117,117,117)` | `--muted-foreground`, 0,74 · 240 | diferente: a tela fica com o token do sistema, que se lê melhor no escuro |
+
+Já eram diferentes antes desta mudança, e ficam: aviso da IA com 11 px (12,5 no protótipo); ícones de 16 px (18); no celular, campo de 343 × 50 com texto de 15 px (351 × 52 e 16 px). Depois do Tab no celular a tela mostra a frase inteira em duas linhas (57 px), porque o campo dela cresce com o texto; o do protótipo tem uma linha só.
+
+**Cartão da decisão, 2026-12-31** (pedido [W]: "melhorar o design dos cards"). Protótipo e tela mudaram juntos: caixa de 1 px, raio 12 e padding 16; título e valor no alto, 18 px; quem recebe em linha própria acima da mensagem, com divisa de 1 px; mensagem em `--fs-4`; registros à direita dos botões (só na tela: o protótipo os mostra em Ver detalhes); "faltam N" fora da caixa. Conferido só por foto do componente com dados fictícios (1000 px claro e escuro, 375 px escuro, sem rolagem lateral). Não medido com a sonda nem em produção.
 
 ## Para fechar este inventário
 

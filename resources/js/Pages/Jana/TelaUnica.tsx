@@ -94,7 +94,7 @@ type Props = Partial<PartesDoDono> & {
   /** "Mandar foto de nota" no "+": só para quem lança conta a pagar (UC-JUNICA-65). */
   fotoDeNota?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
-  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
+  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; dica?: string | null; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
   /** A última conversa do assunto aberto, de um dia anterior (UC-JUNICA-75); vem depois da primeira pintura. */
   ultimaDoAssunto?: UltimaDoAssunto | null;
@@ -372,7 +372,8 @@ export default function TelaUnica(daTela: Props) {
   const canal = props.assuntosLigados ? props.assuntos?.find((a) => !a.meu && a.nome === 'Chamados') : undefined;
   const chamados = useChamados({ listaAberta: historico, decide: !!canal, mudou: chamadosEsperando });
   const esperamNoCanal = canal ? chamados.aDecidir.length : 0;
-  const estado = estadoDaJana(props, esperamNoCanal);
+  const novidadeEspera = !!canal && chamados.novidade;
+  const estado = estadoDaJana(props, esperamNoCanal + (novidadeEspera ? 1 : 0));
   const [chamadoAberto, setChamadoAberto] = useState<number | null>(null);
   const chamadoAqui = props.assunto ? undefined : chamados.meus.find((c) => c.id === chamadoAberto);
   const linhas = linhasDaLista({
@@ -736,7 +737,7 @@ export default function TelaUnica(daTela: Props) {
                     pedidoDeFora={pedidoDeFora}
                     mensagensIniciais={mensagens}
                     compacto
-                    perguntasProntas={props.assunto?.perguntas}
+                    dica={props.assunto ? (props.assunto.dica ?? null) : undefined}
                     mais={mais}
                     voz
                     linhaDoCampo={linhaDaNota}
@@ -777,7 +778,7 @@ export default function TelaUnica(daTela: Props) {
                         {/* Em Tudo, todas as decisões; num assunto, só as dele (UC-JUNICA-59), sem a abertura do dia. */}
                         {donoAqui && (
                           <>
-                            <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} escolhida={escolhida} chamados={canal ? { quantos: esperamNoCanal, abrir: () => escolherConversa(String(canal.conversa_id)) } : undefined} />
+                            <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} escolhida={escolhida} chamados={canal ? { quantos: esperamNoCanal, novidade: novidadeEspera, abrir: () => escolherConversa(String(canal.conversa_id)) } : undefined} />
                             {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                           </>
                         )}

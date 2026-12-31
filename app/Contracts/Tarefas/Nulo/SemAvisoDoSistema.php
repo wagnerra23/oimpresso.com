@@ -14,4 +14,14 @@ final class SemAvisoDoSistema implements AvisoDoSistema
     {
         return null;
     }
+
+    public function esperandoODono(): ?array
+    {
+        return null;
+    }
+
+    public function publicadas(array $tarefas, User $pessoa): array
+    {
+        return [];
+    }
 }

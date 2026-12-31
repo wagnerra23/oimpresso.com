@@ -69,7 +69,7 @@ const COLUNAS: [string, string, string][] = [
   ['Margem de lucro (%)', OPC, 'Em branco, usa a margem padrão do negócio.'],
   ['Preço de venda', OPC, 'Em branco, é calculado pela margem.'],
   ['Estoque inicial', OPC, 'Só vale se Gerenciar estoque = 1.'],
-  ['Local do estoque inicial', OPC, 'Nome do local (Matriz, Filial Centro). Em branco = primeiro local do negócio.'],
+  ['Loja do estoque inicial', OPC, 'Nome da loja (Matriz, Loja Centro). Em branco = primeira loja.'],
   ['Data de validade', OPC, 'mm-dd-aaaa (mês-dia-ano).'],
   ['Controla IMEI / nº de série', OPC + ', padrão 0', '1 = sim · 0 = não.'],
   ['Peso', OPC, 'Usado no frete e no romaneio de entrega.'],
@@ -83,7 +83,7 @@ const COLUNAS: [string, string, string][] = [
   ['Campo personalizado 3', OPC, 'Campo livre do negócio.'],
   ['Campo personalizado 4', OPC, 'Campo livre do negócio.'],
   ['Não para venda', OPC, '1 = insumo, não aparece no PDV · 0 = vende.'],
-  ['Locais do produto', OPC, 'Nomes separados por vírgula — em branco entra em todos.'],
+  ['Lojas do produto', OPC, 'Nomes separados por vírgula — em branco entra em todas.'],
 ];
 
 // UC-VLOJ-162: não estão no modelo; quem usa acrescenta no fim da planilha.
@@ -95,7 +95,7 @@ const COLUNAS_DA_COLECAO: [string, string, string][] = [
 // Modo estoque: copy de produto-acoes.jsx (COLS_ESTOQUE), 2 textos corrigidos pelo store() — ver _saida-05.
 const colunasEstoque = (formato?: string): [string, string, string][] => [
   ['SKU', REQ, 'Precisa existir no catálogo — é a chave da linha.'],
-  ['Local do negócio', OPC, 'Nome do local. Em branco, entra no primeiro local do negócio.'],
+  ['Loja', OPC, 'Nome da loja. Em branco, entra na primeira loja.'],
   ['Quantidade', REQ, 'Só numeral, sem unidade.'],
   ['Custo unitário antes do imposto', REQ, 'Base do custo médio e da margem.'],
   ['Lote', OPC, 'Se o negócio usa controle de lote.'],
@@ -200,7 +200,7 @@ export default function ImportacaoIndex({ modo, zip, aviso, resultado, conferenc
                 </p>
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-muted-foreground">
-                    <tr>{['Linha', 'SKU', 'Produto', 'Local', 'Quantidade', 'Custo s/ imposto', 'Saldo no local depois', 'Total do lançamento'].map((c) => <th key={c} className={th}>{c}</th>)}</tr>
+                    <tr>{['Linha', 'SKU', 'Produto', 'Loja', 'Quantidade', 'Custo s/ imposto', 'Saldo na loja depois', 'Total do lançamento'].map((c) => <th key={c} className={th}>{c}</th>)}</tr>
                   </thead>
                   <tbody>
                     {(conferencia as LinhaEstoque[]).map((l) => (
@@ -253,7 +253,7 @@ export default function ImportacaoIndex({ modo, zip, aviso, resultado, conferenc
           <Stack gap={2}>
             <h2 className="text-sm font-medium">Instruções</h2>
             <p className="text-sm text-muted-foreground">
-              {estoque ? 'Uma linha por SKU e local — o lançamento entra como “Estoque inicial” no histórico.' : 'Uma linha por produto.'} A primeira linha da planilha é cabeçalho e é ignorada. Mantenha a ordem
+              {estoque ? 'Uma linha por SKU e loja — o lançamento entra como “Estoque inicial” no histórico.' : 'Uma linha por produto.'} A primeira linha da planilha é cabeçalho e é ignorada. Mantenha a ordem
               das {colunas.length} colunas do modelo.
             </p>
             <table className="w-full text-sm">

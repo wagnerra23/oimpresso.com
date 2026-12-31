@@ -45,11 +45,11 @@ const NOMES_COR = ['preto', 'roxo', 'azul', 'rosa'];
 const COR_TITULO = 'rgb(0, 66, 132)';
 const COR_SUBTITULO = 'rgb(79, 79, 79)';
 const INSTRUCOES = [
-  'Escolha o local comercial e a cor do QR code',
+  'Escolha a loja e a cor do QR code',
   'Defina título, subtítulo e se o logo do negócio aparece',
   'Clique em gerar QR code',
 ];
-const SUBTITULO = 'O QR que o cliente aponta no balcão e abre o seu catálogo no celular — um por local comercial.';
+const SUBTITULO = 'O QR que o cliente aponta no balcão e abre o seu catálogo no celular — um por loja.';
 
 type QRCodeCtor = new (el: HTMLElement, opts: Record<string, unknown>) => unknown;
 
@@ -168,9 +168,9 @@ function CatalogueQr({ locais, negocio, link_base, qr_script }: Props) {
       <>
         {cabecalho}
         <Stack gap={4} className="px-6 pt-4">
-          <EmptyState icon="map-pin" title="Nenhum local comercial cadastrado."
-            description="O catálogo é por local — é dele que saem preço e estoque. Cadastre o primeiro local em Configurações › Locais comerciais e volte aqui."
-            action={<Button asChild><a href="/business-location">Abrir locais comerciais</a></Button>} />
+          <EmptyState icon="map-pin" title="Nenhuma loja cadastrada."
+            description="O catálogo é por loja — é dela que saem preço e estoque. Cadastre a primeira loja em Configurações › Lojas e volte aqui."
+            action={<Button asChild><a href="/business-location">Abrir lojas</a></Button>} />
         </Stack>
       </>
     );
@@ -185,7 +185,7 @@ function CatalogueQr({ locais, negocio, link_base, qr_script }: Props) {
           <Stack gap={4}>
           <Grid gap={3} className="min-[1101px]:grid-cols-2">
             <Stack gap={1}>
-              <Label htmlFor="cqr-local">Local comercial</Label>
+              <Label htmlFor="cqr-local">Loja</Label>
               <Select value={local} onValueChange={mudou(setLocal)}>
                 <SelectTrigger id="cqr-local"><SelectValue placeholder="Selecione…" /></SelectTrigger>
                 <SelectContent>
@@ -194,7 +194,7 @@ function CatalogueQr({ locais, negocio, link_base, qr_script }: Props) {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">Cada local tem catálogo próprio — o preço e o estoque saem do local escolhido.</p>
+              <p className="text-xs text-muted-foreground">Cada loja tem catálogo próprio — o preço e o estoque saem da loja escolhida.</p>
             </Stack>
 
             <Stack gap={1}>
@@ -236,7 +236,7 @@ function CatalogueQr({ locais, negocio, link_base, qr_script }: Props) {
               <Button disabled={!local || gerando} aria-busy={gerando} onClick={gerar}>
                 <QrCode className="size-4" /> {gerando ? 'Gerando QR code…' : 'Gerar QR code'}
               </Button>
-              {!local && <span className="text-sm text-muted-foreground">Escolha o local comercial primeiro.</span>}
+              {!local && <span className="text-sm text-muted-foreground">Escolha a loja primeiro.</span>}
             </Inline>
           </Stack>
 
@@ -259,7 +259,7 @@ function CatalogueQr({ locais, negocio, link_base, qr_script }: Props) {
           )}
           {!gerado && (
             <EmptyState icon="qr-code" title="Nenhum QR gerado ainda."
-              description="Escolha o local, ajuste título e cor, e clique em gerar — o QR aparece aqui pronto pra baixar e colar no balcão." />
+              description="Escolha a loja, ajuste título e cor, e clique em gerar — o QR aparece aqui pronto pra baixar e colar no balcão." />
           )}
           <Inline ref={alvo} justify="center" className={gerado ? undefined : 'hidden'} />
           {gerado && (
@@ -283,7 +283,7 @@ function CatalogueQr({ locais, negocio, link_base, qr_script }: Props) {
               <Alert>
                 <AlertTitle>O catálogo é público</AlertTitle>
                 <AlertDescription>
-                  Quem tiver o link vê os produtos e os preços daquele local, sem login. Trocar de local muda o link — o QR antigo continua valendo pro local antigo.
+                  Quem tiver o link vê os produtos e os preços daquela loja, sem login. Trocar de loja muda o link — o QR antigo continua valendo pra loja antiga.
                 </AlertDescription>
               </Alert>
             </Stack>

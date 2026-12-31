@@ -342,11 +342,11 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
         </div>
         {locais.length > 1 && (
           <Select value={local} onValueChange={setLocal}>
-            <SelectTrigger className="w-56" aria-label="Filtrar por local">
-              <SelectValue placeholder="Todos os locais" />
+            <SelectTrigger className="w-56" aria-label="Filtrar por loja">
+              <SelectValue placeholder="Todas as lojas" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__todos__">Todos os locais</SelectItem>
+              <SelectItem value="__todos__">Todas as lojas</SelectItem>
               {locais.map((nome) => (
                 <SafeSelectItem key={nome} value={nome}>
                   {nome}
@@ -373,7 +373,7 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
               title={filtrando ? 'Nenhum rascunho encontrado' : 'Nenhum rascunho'}
               description={
                 filtrando
-                  ? 'Nada com esse filtro. Busque pelo número ou pelo cliente, ou volte para todos os locais.'
+                  ? 'Nada com esse filtro. Busque pelo número ou pelo cliente, ou volte para todas as lojas.'
                   : 'Comece uma venda nova — pode salvar como rascunho a qualquer momento.'
               }
               action={
@@ -406,7 +406,7 @@ export default function SellsDrafts(props: SellsDraftsPageProps) {
                   <th scope="col" className="text-left px-3 py-2 font-medium">Idade</th>
                   <CabecalhoOrdenavel rotulo="Nº rascunho" chave="numero" ordem={ordem} onOrdenar={alternar} className="px-3" />
                   <CabecalhoOrdenavel rotulo="Cliente" chave="cliente" ordem={ordem} onOrdenar={alternar} className="px-3" />
-                  <CabecalhoOrdenavel rotulo="Local" chave="local" ordem={ordem} onOrdenar={alternar} className="px-3" />
+                  <CabecalhoOrdenavel rotulo="Loja" chave="local" ordem={ordem} onOrdenar={alternar} className="px-3" />
                   <CabecalhoOrdenavel rotulo="Itens" chave="itens" ordem={ordem} onOrdenar={alternar} alinhar="right" className="px-3" />
                   <CabecalhoOrdenavel rotulo="Valor" chave="valor" ordem={ordem} onOrdenar={alternar} alinhar="right" className="px-3" />
                   <th scope="col" className="text-right px-5 py-2 font-medium">Ações</th>

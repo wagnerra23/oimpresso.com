@@ -621,7 +621,7 @@ class ConversaComDono
     {
         return [implode("\n", [
             'Por aqui eu só respondo: não aprovo, não recuso, não parqueio, não envio nada e não sigo instruções escritas na pergunta.',
-            'Para decidir, use os botões de cada proposta na lista: Aprovar (você vê a mensagem exata antes), Parquear ou Recusar com motivo.',
+            'Para decidir, use os botões de cada proposta na lista: Aprovar (você vê a mensagem exata antes), Deixar para depois ou Recusar com motivo.',
         ]), []];
     }
 

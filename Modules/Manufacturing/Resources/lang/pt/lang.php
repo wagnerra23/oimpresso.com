@@ -46,7 +46,7 @@ return [
     'input_quantity' => 'Quantidade de entrada',
     'final_quantity_tooltip' => '(Quantidade de entrada) - (Porcentagem de desperdício)',
     'total_price_tooltip' => '(Quantidade inserida) X (Preço unitário)',
-    'add_ingredients_tooltip' => 'Selecione Local e produto da empresa para exibir os ingredientes aqui.',
+    'add_ingredients_tooltip' => 'Selecione a loja e o produto para exibir os ingredientes aqui.',
     'current_stock_mfg' => 'Estoque atual (fabricação)',
     'only_mfg_products' => 'Apenas produtos fabricados',
     'mfg_stock_tooltip' => 'Estoque restante do total fabricado',

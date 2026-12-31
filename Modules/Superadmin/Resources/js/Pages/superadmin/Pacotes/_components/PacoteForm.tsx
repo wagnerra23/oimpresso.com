@@ -288,7 +288,7 @@ export function PacoteForm({ dados, onFechar }: { dados: FormPacote; onFechar: (
 
         <Secao titulo="Limites">
           <div className="grid grid-cols-2 gap-3">
-            <Campo id="pc-locais" rotulo="Locais" erro={erro('location_count')}>
+            <Campo id="pc-locais" rotulo="Lojas" erro={erro('location_count')}>
               <Input id="pc-locais" value={d.location_count} onChange={(e) => setNumero('location_count')(e.target.value)} inputMode="numeric" className="tabular-nums" />
             </Campo>
             <Campo id="pc-usuarios" rotulo="Usuários" erro={erro('user_count')}>

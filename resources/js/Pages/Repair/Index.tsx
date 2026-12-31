@@ -264,11 +264,11 @@ function Index({ repairs, filters, meta, permissions }: Props) {
               applyFilter(filters, { location_id: v === '__none__' ? null : Number(v) })
             }
           >
-            <SelectTrigger variant="shadcn" aria-label="Local" className="text-sm">
-              <SelectValue placeholder="Todos os locais" />
+            <SelectTrigger variant="shadcn" aria-label="Loja" className="text-sm">
+              <SelectValue placeholder="Todas as lojas" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Todos os locais</SelectItem>
+              <SelectItem value="__none__">Todas as lojas</SelectItem>
               {Object.entries(meta.business_locations).map(([id, name]) => (
                 <SelectItem key={id} value={id}>
                   {String(name)}

@@ -387,7 +387,8 @@ Declara `dictation` e `tts` (voz). Plano: [`RUNBOOK-tela-unica.md`](../requisito
 
 | Medido em | Vista | Estado |
 |---|---|---|
-| 2026-12-14 | 👁 [Jana no menu — protótipo](https://claude.ai/artifact/YbVCbppmmDSEEXjUESHgis) | **viva** (retrato do commit `2a011071b7`) |
+| 2026-12-14 | 👁 [Jana no menu — protótipo](https://claude.ai/artifact/YbVCbppmmDSEEXjUESHgis) | **substituída** (o endereço não abre mais em 2026-12-31; retrato do commit `2a011071b7`) |
+| 2026-12-31 | 👁 [Jana no menu — protótipo](https://claude.ai/artifact/SGSAffiBMkbVZnRUqLFqfs) | **viva** (retrato do commit `647b6683c2`; sem voz) |
 
 **Recorte do Conector (API)** (tema `prototipo-connector`). O mesmo protótipo inteiro, aberto na rota
 `connector`: `node scripts/design/build-artefato-prototipo.mjs --out <pasta> --rota-inicial connector --titulo "Conector (API) — protótipo"`.

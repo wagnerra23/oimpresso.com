@@ -79,7 +79,7 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
           <PeriodoRelatorio rotulo="Compra" semAtalhos inicio={filtros.purchase_start} fim={filtros.purchase_end} onChange={(purchase_start, purchase_end) => navegar({ purchase_start, purchase_end })} aceitaVazio />
           <SeletorDoFiltro rotulo="Fornecedor" todos="Todos os fornecedores" opcoes={fornecedores} valor={filtros.supplier_id} escolher={supplier_id => navegar({ supplier_id })} />
           <SeletorDoFiltro rotulo="Cliente" todos="Todos os clientes" opcoes={clientes} valor={filtros.customer_id} escolher={customer_id => navegar({ customer_id })} />
-          <SeletorDoFiltro rotulo="Local" todos="Todos os locais" opcoes={locais} valor={filtros.location_id} escolher={location_id => navegar({ location_id })} />
+          <SeletorDoFiltro rotulo="Loja" todos="Todas as lojas" opcoes={locais} valor={filtros.location_id} escolher={location_id => navegar({ location_id })} />
           {mostra_fabricacao ? <SeletorDeFabricacao valor={filtros.only_mfg_products} escolher={only_mfg_products => navegar({ only_mfg_products })} /> : null}
           <RelatoriosBusca rotulo="Buscar" dica="Produto, SKU, lote, compra ou venda" valor={filtros.q} buscar={q => navegar({ q })} />
         </Inline>
@@ -108,7 +108,7 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
                 <th scope="col" className={`${th} text-left`}>Fornecedor</th>
                 {ve_custo ? <th scope="col" className={`${th} text-right`}>Preço de compra</th> : null}
                 <th scope="col" className={`${th} text-left`}>Saída</th>
-                <th scope="col" className={`${th} text-left`}>Cliente e local</th>
+                <th scope="col" className={`${th} text-left`}>Cliente e loja</th>
                 <th scope="col" className={`${th} text-right`}>Qtd.</th>
                 <th scope="col" className={`${th} text-right`}>Preço de venda</th>
                 <th scope="col" className={`${th} text-right`}>Subtotal</th>

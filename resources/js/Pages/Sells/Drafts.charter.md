@@ -38,7 +38,7 @@ Listar rascunhos de venda (status=draft, sub_status=NULL) — Larissa retoma pra
 - AppShellV2 + PageHeader inline
 - 1 KPI: total rascunhos pendentes
 - Search inline por nº / cliente
-- Tabela (data + idade + nº + cliente + local + itens + valor + ações) — coluna Valor desde 2026-11-10 (P-076, aprovada por [M])
+- Tabela (data + idade + nº + cliente + loja + itens + valor + ações) — coluna Valor desde 2026-11-10 (P-076, aprovada por [M])
 - Endpoint AJAX DataTables legacy preservado (`/sells/drafts` GET ajax) — fetch JSON
 - Action principal: "Continuar" → `/sells/{id}/edit-v3` (Venda V3, com desconto e pagamento ao virar venda — UC-V442, 2026-12-21; a rota manda ao editor atual o que a V3 não edita)
 - Menu Ações da linha: "Imprimir rascunho" (recibo via `/sells/{id}/print`) e "Excluir rascunho" com confirmação (cliente, itens, valor) — gate `draft.delete` (UC-DRAFT-06/07)

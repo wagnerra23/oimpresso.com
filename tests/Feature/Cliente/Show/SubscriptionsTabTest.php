@@ -26,7 +26,7 @@ test('SubscriptionsTab.tsx — 8 colunas + status Ativa/Pausada + intervalo PT-B
     expect($contents)
         ->toContain('>Data<')
         ->toContain('>Nº Assinatura<')
-        ->toContain('>Local<')
+        ->toContain('>Loja<')
         ->toContain('>Intervalo<')
         ->toContain('>Repetições<')
         ->toContain('>Geradas<')

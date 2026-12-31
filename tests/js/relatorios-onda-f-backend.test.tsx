@@ -217,7 +217,7 @@ describe('Tela nova por padrão (2026-12-25)', () => {
       locais: [], categorias: [], marcas: [], unidades: [], moeda,
     } as never)} />);
     expect(screen.getByText(/comprado até hoje, também o que ainda não chegou, menos o vendido/i)).toBeTruthy();
-    expect(screen.getByText(/só desta página, pelo saldo de cada local/i)).toBeTruthy();
+    expect(screen.getByText(/só desta página, pelo saldo de cada loja/i)).toBeTruthy();
   });
 
   it('UC-RLP-05 · nenhum CSS do sistema esconde a página inteira ao imprimir sem dizer em que tela', () => {

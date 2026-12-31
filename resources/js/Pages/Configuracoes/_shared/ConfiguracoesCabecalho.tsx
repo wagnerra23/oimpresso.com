@@ -15,11 +15,11 @@ import ConfiguracoesSubNav from '@/Pages/Configuracoes/_shared/ConfiguracoesSubN
 import '../../../../css/cowork-configuracoes-bundle.css';
 
 interface Props {
-  /** Nome da tela, como no menu: "Locais comerciais", "Impressoras de recibos"… */
+  /** Nome da tela, como no menu: "Lojas", "Impressoras de recibos"… */
   tela: string;
   /** Endereço da tela, mostrado à direita como no protótipo. */
   rota: string;
-  /** Contagem que a tela já mostrava (ex.: "3 locais ativos de 5"). Fica à direita, antes das ações. */
+  /** Contagem que a tela já mostrava (ex.: "3 lojas ativas de 5"). Fica à direita, antes das ações. */
   resumo?: ReactNode;
   acoes?: ReactNode;
 }

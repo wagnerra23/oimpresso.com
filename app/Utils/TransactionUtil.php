@@ -3507,7 +3507,9 @@ class TransactionUtil extends Util
                             ->where('transactions.business_id', $business_id)
                             ->where('transactions.type', 'sell')
                             ->where('transactions.status', 'final')
-                            ->whereBetween('transactions.transaction_date', [$start, $end]);
+                            // Até antes do dia seguinte: `$end` vem sem hora, e num BETWEEN o último dia parava em 00:00.
+                            ->where('transactions.transaction_date', '>=', $start)
+                            ->where('transactions.transaction_date', '<', \Carbon::parse($end)->addDay()->toDateString());
 
         //Check for permitted locations of a user
         $permitted_locations = auth()->user()->permitted_locations();

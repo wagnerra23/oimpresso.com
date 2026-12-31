@@ -200,7 +200,7 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
             </Select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="location_select">Local</Label>
+            <Label htmlFor="location_select">Loja</Label>
             <Select value={locationId} onValueChange={persistLocation}>
               <SelectTrigger id="location_select" className="w-56">
                 <SelectValue placeholder="Selecione" />
@@ -234,7 +234,7 @@ function ProdutoStockHistory(props: ProdutoStockHistoryPageProps) {
               <EmptyState
                 icon="package-search"
                 title="Sem movimentação registrada"
-                description="Não há entradas, saídas ou ajustes para a variação e o local selecionados."
+                description="Não há entradas, saídas ou ajustes para a variação e a loja selecionadas."
               />
             ) : (
               <Card>

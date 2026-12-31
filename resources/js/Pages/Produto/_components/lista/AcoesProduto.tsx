@@ -146,7 +146,7 @@ export default function AcoesProduto({ linha, permissoes, gruposDePreco, emiteNo
     // UC-PIDX-52: no grupo de "Dados fiscais", como no protótipo. Só o que tem saldo próprio para
     // transferir: estoque controlado e não é kit (D-30). A tela de transferência pede `purchase.create`.
     !linha.excluido && linha.controla_estoque && linha.tipo !== 'combo' && pode('transferir') &&
-      item('transferir', 'Transferir entre locais'),
+      item('transferir', 'Transferir entre lojas'),
     // Protótipo: "Dados fiscais (NCM/CFOP)" abre o painel de detalhe. Aqui ele abre direto na aba
     // Fiscal — no protótipo o painel não tem como nascer noutra aba e o item cai em "Dados", igual ao "Ver".
     // Só em empresa que emite nota, como a aba (decisão [F] 2026-10-26).

@@ -149,7 +149,7 @@ export default function NotaDeOperacaoModal({ operacoes, onClose }: { operacoes:
 
           {op && !op.origem && op.filial && (
             <Stack gap={2}>
-              <Label htmlFor="op-filial">Filial que recebe</Label>
+              <Label htmlFor="op-filial">Loja que recebe</Label>
               <Select value={filial} onValueChange={(v) => mudar(() => setFilial(v))}>
                 <SelectTrigger id="op-filial"><SelectValue placeholder="Escolha" /></SelectTrigger>
                 <SelectContent>{operacoes.filiais.map((f) => <SelectItem key={f.id} value={String(f.id)}>{f.nome}</SelectItem>)}</SelectContent>

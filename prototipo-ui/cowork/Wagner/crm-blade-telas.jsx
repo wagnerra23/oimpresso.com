@@ -150,17 +150,17 @@ function Comissoes({ densa, setDensa }) {
     { key: "nome", label: "Nome", width: 170 },
     { key: "cel", label: "Celular", width: 140, mono: true },
     { key: "inv", label: "Nº da fatura", width: 150, mono: true },
-    { key: "loc", label: "Local", width: 130 },
+    { key: "loc", label: "Loja", width: 130 },
     { key: "valor", label: "Comissão total", width: 150, align: "right", mono: true },
   ];
   const grade = rows.map((c) => ({ ...c, valor: fmtBRL(c.valor) }));
 
   return (
     <>
-      <Filtros nota="Contato, pessoa de contato, local e intervalo de datas." f={f} setF={setF} campos={[
+      <Filtros nota="Contato, pessoa de contato, loja e intervalo de datas." f={f} setF={setF} campos={[
         { k: "contato", l: "Contato", op: COMISSOES.map((c) => ({ id: c.contato, name: c.contato })) },
         { k: "pessoa", l: "Pessoa de contato", op: COMISSOES.map((c) => ({ id: c.nome, name: c.nome })) },
-        { k: "loc", l: "Local", op: LOCAIS.map((l) => ({ id: l.name, name: l.name })) },
+        { k: "loc", l: "Loja", op: LOCAIS.map((l) => ({ id: l.name, name: l.name })) },
         { k: "periodo", l: "Intervalo de datas", op: [{ id: "7", name: "Últimos 7 dias" }, { id: "30", name: "Últimos 30 dias" }] },
       ]} />
       <Widget contrato="crm-comissoes" titulo="Comissões" nota={rows.length + " lançamento(s)"} flush>
@@ -407,7 +407,7 @@ function Pedidos({ avisar, densa, setDensa }) {
     { key: "data", label: "Data", width: 150, mono: true, sortable: true },
     { key: "num", label: "Nº do pedido", width: 150, mono: true, sortable: true },
     { key: "contato", label: "Contato", width: 220 },
-    { key: "loc", label: "Local", width: 140 },
+    { key: "loc", label: "Loja", width: 140 },
     { key: "status", label: "Status", width: 180 },
     { key: "restante", label: "Quantidade restante", width: 170, align: "right", mono: true },
     { key: "total", label: "Total", width: 140, align: "right", mono: true },
@@ -420,8 +420,8 @@ function Pedidos({ avisar, densa, setDensa }) {
 
   return (
     <>
-      <Filtros nota="Local, status e intervalo de datas — os filtros do blade." f={f} setF={setF} campos={[
-        { k: "loc", l: "Local do negócio", op: LOCAIS.map((l) => ({ id: l.name, name: l.name })) },
+      <Filtros nota="Loja, status e intervalo de datas — os filtros do blade." f={f} setF={setF} campos={[
+        { k: "loc", l: "Loja", op: LOCAIS.map((l) => ({ id: l.name, name: l.name })) },
         { k: "status", l: "Status", op: STATUS_PEDIDO },
         { k: "periodo", l: "Intervalo de datas", op: [{ id: "7", name: "Últimos 7 dias" }, { id: "30", name: "Últimos 30 dias" }] },
       ]} />

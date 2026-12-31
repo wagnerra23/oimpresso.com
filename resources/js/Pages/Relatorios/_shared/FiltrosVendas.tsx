@@ -61,7 +61,7 @@ export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais
     <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
       {filtro('Cliente', 'Todos os clientes', clientes, 'customer_id')}
       {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
-      {filtro('Local', 'Todos os locais', locais, 'location_id')}
+      {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
       {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
       {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
       <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />

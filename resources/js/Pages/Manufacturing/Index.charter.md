@@ -32,16 +32,16 @@ antigo).
 
 ## Goals
 - G1: PageHeader + summary cards (total / final / pendente / valor). **Desde 2026-10-07 (UC-OP-10,
-  decisão [W] 2026-10-06) os 4 cartões seguem o filtro de local e período** (prop `kpis`); o
+  decisão [W] 2026-10-06) os 4 cartões seguem o filtro de loja e período** (prop `kpis`); o
   contador da barra de abas segue com todas as ordens (prop `summary`). "Só finalizadas" não
   recorta os cartões.
 - ~~G2: Tabela enxuta com 5 colunas (ref, data, local, total, status)~~ → **G2 (US-MANU-004,
-  2026-09-04): 8 colunas do §4.5** — Data · Referência · Local · Produto (com
+  2026-09-04): 8 colunas do §4.5** — Data · Referência · Loja · Produto (com
   `N ingredientes · quem lançou`) · Qtd · Custo total (sufixo `fix` na finalizada) ·
   Custo unit. · Situação
 - G3: EmptyState honesto quando sem dados
 - G4: Multi-tenant Tier 0 — todas queries via ProductionService scoped por business_id
-- G5 (US-MANU-004): filtros de **leitura** — local, intervalo de data e o checkbox
+- G5 (US-MANU-004): filtros de **leitura** — loja, intervalo de data e o checkbox
   "Só finalizadas", que governa o mesmo filtro do KPI clicável. São controles que only
   **filtram a listagem**; nenhum deles escreve. O Non-Goal de CRUD abaixo segue intacto:
   create/edit/destroy continuam no Blade legado.
@@ -85,7 +85,7 @@ Três divergências de FORMA foram medidas contra o protótipo (`manufacturing-p
 `manufacturing-page.jsx`) e corrigidas. A cadeia aqui é a do eixo FORMA — protótipo soberano
 ([UI-0029](../../../../memory/requisitos/_DesignSystem/adr/ui/0029-prototipo-soberano-sobre-adr-ui.md)):
 
-- **Rótulos LOCAL / DE / ATÉ** sobre os filtros. O protótipo põe cada controle num `<Campo label=…>`
+- **Rótulos LOJA / DE / ATÉ** sobre os filtros. O protótipo põe cada controle num `<Campo label=…>`
   (`.mfg-fld > span`: 10px, caixa alta, tracking .07em, `--text-mute`); a tela só tinha `aria-label`.
   Cada `<label>` agora associa por `htmlFor`/`id` — o `aria-label` saiu, porque dois nomes fariam o
   leitor de tela anunciar coisa diferente do que está escrito.

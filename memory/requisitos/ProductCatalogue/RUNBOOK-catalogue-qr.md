@@ -22,7 +22,7 @@ related_adrs:
 ## Estado final esperado
 
 `GET /product-catalogue/catalogue-qr` (`ProductCatalogueController::generateQr`) responde Inertia
-`ProductCatalogue/CatalogueQr` com os locais comerciais do negócio da sessão, o nome e o logo do negócio e a
+`ProductCatalogue/CatalogueQr` com as lojas do negócio da sessão, o nome e o logo do negócio e a
 base do link (`/catalogue/{business_id}`). O QR é gerado no navegador, como na Blade, pelo
 `easy.qrcode.min.js` que o módulo já publica — nenhuma dependência nova.
 
@@ -50,7 +50,7 @@ Só tokens do DS. As cores do QR são dado escolhido pelo operador (vão para a 
 
 ## 5. Estados visuais
 
-Formulário · nenhum QR gerado · QR gerado · nenhum local comercial cadastrado · erro ao carregar o gerador.
+Formulário · nenhum QR gerado · QR gerado · nenhuma loja cadastrada · erro ao carregar o gerador.
 Sem permissão = 403 do servidor (a tela não chega a abrir).
 
 ## 6. Responsividade

@@ -13,17 +13,19 @@ const decisao = (id: number, extra = {}) => ({
   entrega: { causa: 'O frete não somava', mudanca: 'O total soma o frete', testes: '12 passaram', risco: 'Baixo' }, resposta: 'O total agora soma o frete.', ...extra,
 });
 let lista: unknown[] = [];
+let novidade: unknown = null;
 let resposta = { ok: true, status: 200, corpo: { ok: true, msg: 'Chamado 1 concluído. Quem relatou recebe a resposta.' } };
 const envios: Array<[string, unknown]> = [];
 const quantas = vi.fn();
 
 beforeEach(() => {
   lista = [decisao(1)];
+  novidade = null;
   resposta = { ok: true, status: 200, corpo: { ok: true, msg: 'Chamado 1 concluído. Quem relatou recebe a resposta.' } };
   envios.length = 0;
   quantas.mockClear();
   globalThis.fetch = vi.fn(async (url: string, init: RequestInit) => {
-    if (init.method === 'GET') return { ok: true, status: 200, json: async () => ({ decisoes: lista }) };
+    if (init.method === 'GET') return { ok: true, status: 200, json: async () => ({ decisoes: lista, novidade }) };
     envios.push([url, JSON.parse(String(init.body))]);
     return { ok: resposta.ok, status: resposta.status, json: async () => resposta.corpo };
   }) as unknown as typeof fetch;
@@ -88,5 +90,48 @@ describe('UC-VOZ-36 · decidir na Jana', () => {
     lista = [decisao(3, { entrega: {} })];
     render(<ChamadosNaConversa onQuantas={quantas} />);
     expect((await cartao(3)).getByText(/sem dizer o que mudou/)).toBeTruthy();
+  });
+});
+
+describe('UC-VOZ-45 · as novidades da semana esperam o dono', () => {
+  const rascunho = (extra = {}) => ({ id: 7, titulo: 'O que mudou até 04/01', texto: 'Corrigido:\n- O total soma o frete', no_cliente: true, ...extra });
+  const semana = async () => within(await screen.findByRole('article', { name: 'Novidades da semana' }));
+
+  it('publica o texto como o dono deixou, uma vez só, e o cartão sai', async () => {
+    lista = [];
+    novidade = rascunho();
+    resposta = { ok: true, status: 200, corpo: { ok: true, msg: 'Publicada.' } };
+    render(<ChamadosNaConversa onQuantas={quantas} />);
+    const c = await semana();
+    await waitFor(() => expect(quantas).toHaveBeenLastCalledWith(1));
+    expect(screen.queryByText('Nenhum chamado espera a sua decisão.')).toBeNull();
+    fireEvent.change(c.getByLabelText('O que mudou'), { target: { value: 'Corrigido:\n- O frete entra no total' } });
+    fireEvent.click(c.getByRole('button', { name: 'Publicar' }));
+    fireEvent.click(c.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText('Publicada.')).toBeTruthy();
+    expect(envios).toEqual([['/forja/desenvolvimento/novidades/7/publicar', { titulo: 'O que mudou até 04/01', texto: 'Corrigido:\n- O frete entra no total' }]]);
+    expect(screen.queryByRole('article')).toBeNull();
+    await waitFor(() => expect(quantas).toHaveBeenLastCalledWith(0));
+  });
+
+  it('texto vazio não sai, a recusa do servidor aparece, e avisa quando nenhum cliente vê', async () => {
+    novidade = rascunho({ no_cliente: false });
+    resposta = { ok: false, status: 422, corpo: { ok: false, msg: 'Só dá para publicar um rascunho.' } };
+    render(<ChamadosNaConversa onQuantas={quantas} />);
+    const c = await semana();
+    expect(c.getByText(/falta ligar em Ajustes/)).toBeTruthy();
+    fireEvent.change(c.getByLabelText('Título'), { target: { value: ' ' } });
+    fireEvent.click(c.getByRole('button', { name: 'Publicar' }));
+    expect(c.getByRole('alert').textContent).toBe('Escreva o título e o que mudou.');
+    expect(envios).toEqual([]);
+    fireEvent.click(c.getByRole('button', { name: 'Não publicar' }));
+    await waitFor(() => expect(c.getByRole('alert').textContent).toBe('Só dá para publicar um rascunho.'));
+    expect(envios[0][0]).toBe('/forja/desenvolvimento/novidades/7/dispensar');
+  });
+
+  it('o cartão do chamado mostra a linha que vai para as Novidades', async () => {
+    lista = [decisao(1, { entrega: { novidade: 'O total do orçamento soma o frete' } })];
+    render(<ChamadosNaConversa onQuantas={quantas} />);
+    expect((await cartao()).getByText('O total do orçamento soma o frete')).toBeTruthy();
   });
 });

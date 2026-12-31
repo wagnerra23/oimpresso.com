@@ -297,7 +297,7 @@ class NfeInutilizacaoService
         $cnpj = (string) preg_replace('/\D/', '', (string) ($loc->cnpj ?? ''));
         $uf = strtoupper(trim((string) ($loc->state ?? '')));
         if (strlen($cnpj) !== 14 || preg_match('/^[A-Z]{2}$/', $uf) !== 1) {
-            throw new RuntimeException("O local que emite na série {$serie} está sem CNPJ ou UF no cadastro.");
+            throw new RuntimeException("A loja que emite na série {$serie} está sem CNPJ ou UF no cadastro.");
         }
 
         return ['cnpj' => $cnpj, 'uf' => $uf, 'loja' => (int) $local->location_id, 'ambiente' => $local->ambiente];

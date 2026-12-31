@@ -21,6 +21,8 @@ Fallback Blade preservado via `?legacy=1` — usuário que precisa de gráficos 
 
 A Visão geral mostra também o ticket médio, o vencido por idade, os melhores clientes, as formas de pagamento e quem parou de comprar (US-DASH-007). Os três últimos só com a Jana Pro e acesso à Jana.
 
+Trocar a loja ou o período troca todos os números que dependem dele, e mostra que está carregando até a resposta chegar (UC-DASH-27).
+
 ## Telas em prod (1 canon)
 
 | Rota | Fase | Nota | Funções |

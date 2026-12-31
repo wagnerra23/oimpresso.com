@@ -354,3 +354,5 @@ tests/js/nfse-so-o-servico.test.tsx
 tests/js/fiscal-recusa-explicada.test.tsx
 tests/js/sells-emitir-nota-lote.test.tsx
 tests/js/tributacao-contador-e-natureza.test.tsx
+# Comportamento React — Visão geral, trocar loja ou período recarrega tudo que depende deles (UC-DASH-27)
+tests/js/visao-geral-recarga-por-loja.test.tsx

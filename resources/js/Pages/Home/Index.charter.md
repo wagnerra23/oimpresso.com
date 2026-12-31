@@ -131,6 +131,10 @@ Responder **"como foi o período"** numa tela só: o usuário escolhe a janela, 
   e loja. Só as **5 da âncora**, só as permitidas, e só as com total > 0 (um zero em "Pendências"
   não é pendência, é ruído). Prop `Inertia::defer`, fora do first-paint
 - Estado do período, da loja **e da aba** em QUERY STRING, nunca em session (anti-hook)
+- Trocar a loja ou o período recarrega **todas** as props que dependem dele, numa resposta só, e um filtro não apaga o
+  outro (UC-DASH-27). As listas são `DEPENDE_DA_LOJA` e `DEPENDE_DO_PERIODO`, no `Index.tsx`: prop nova que o servidor
+  calcula com a loja ou com o período entra nelas
+- O seletor de loja mostra a loja que está na URL, também ao abrir por link ou recarregar (UC-DASH-28)
 - Totais derivados todos do mesmo `getTransactionTotals` + `getSellTotals` + `getPurchaseTotals` — sem AJAX extra
 
 ---

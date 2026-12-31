@@ -210,7 +210,7 @@ it('UC-MOTOR-191 · a tarefa anda pelos estados: precisa de você, parado com o 
     $t->refresh();
     expect($t->estado)->toBe(Trabalho::PARADO)
         ->and($t->motivo)->toContain('envio ao cliente está desligado')
-        ->and($t->passos[2]['resultado'])->toBe('1 aprovado, 1 recusado, 0 parqueados.');
+        ->and($t->passos[2]['resultado'])->toBe('1 aprovado, 1 recusado, 0 deixados para depois.');
 
     // A mensagem saiu e o cliente pagou depois: a tarefa termina com o resultado.
     $titulo = (int) DB::table('fin_titulos')->where('business_id', 1)->where('cliente_id', Tarefa::query()->find($um)->explicacao['cliente_id'])->value('id');

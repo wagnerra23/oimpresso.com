@@ -30,7 +30,7 @@ Ver as despesas e os estornos do período, com quanto falta pagar, filtrando com
 ## Goals — Features (faz)
 
 - Lista paginada no servidor (25 por página, data mais recente primeiro), com a MESMA consulta e o MESMO escopo do DataTable legado (`ExpenseController::consultaDespesas`).
-- Filtros da Blade: local, despesa para, contato, categoria, subcategoria, status de pagamento e período (padrão = ano fiscal).
+- Filtros da Blade: loja, despesa para, contato, categoria, subcategoria, status de pagamento e período (padrão = ano fiscal).
 - Colunas da Blade, estorno com selo e valores negativos, selos de recorrência.
 - Rodapé com total, devido e contagem por status **da página visível**, igual à Blade.
 - Drawer da despesa com Editar, Documento e Excluir (mesmo `destroy`); pagamento na tela clássica.

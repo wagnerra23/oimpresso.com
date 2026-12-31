@@ -174,7 +174,7 @@ export default function SalesOrderIndex({ salesOrderEnabled, filters, permission
     },
     { id: 'cliente', header: 'Cliente', cell: ({ row }) => row.original.cliente || '—' },
     { id: 'contato', header: 'Contato', meta: { mono: true }, cell: ({ row }) => row.original.contato || '—' },
-    { id: 'local', header: 'Local', cell: ({ row }) => row.original.local },
+    { id: 'local', header: 'Loja', cell: ({ row }) => row.original.local },
     {
       id: 'status', header: 'Status',
       cell: ({ row }) => {
@@ -234,7 +234,7 @@ export default function SalesOrderIndex({ salesOrderEnabled, filters, permission
 
         <Inline asChild wrap gap={3} align="end" className="rounded-lg border border-border bg-card p-4">
           <section data-contract="filtros">
-            {filtro('location_id', 'Local do negócio', filters.businessLocations)}
+            {filtro('location_id', 'Loja', filters.businessLocations)}
             {/* customers é Inertia::defer — fallback mostra só "Todos" até a prop chegar. */}
             <Deferred data="customers" fallback={filtro('customer_id', 'Cliente', undefined)}>
               {filtro('customer_id', 'Cliente', filters.customers)}

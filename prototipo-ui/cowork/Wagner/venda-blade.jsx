@@ -222,7 +222,7 @@ function TelaPos({ avisar, densa, setDensa, onIr, perms, editarInicial = null })
     { key: "inv", label: "Nº da fatura", width: 148, mono: true, sortable: true },
     { key: "cli", label: "Cliente", width: 210, sortable: true },
     { key: "tel", label: "Contato", width: 138, mono: true },
-    { key: "loc", label: "Local", width: 120 },
+    { key: "loc", label: "Loja", width: 120 },
     { key: "pg", label: "Status do pagamento", width: 150 },
     { key: "forma", label: "Forma de pagamento", width: 158 },
     { key: "total", label: "Valor total", width: 128, align: "right", mono: true, sortable: true, sortValue: (r) => r._s.total },
@@ -261,9 +261,9 @@ function TelaPos({ avisar, densa, setDensa, onIr, perms, editarInicial = null })
   if (!Widget) return null; // PBUI (produto-blade.jsx) chega por lazy-load; sem ele o 1º render quebrava
   return (
     <>
-      <Filtros nota="Mesmos filtros do índice de POS: local, cliente, status de pagamento, vendedor e tipo de serviço."
+      <Filtros nota="Mesmos filtros do índice de POS: loja, cliente, status de pagamento, vendedor e tipo de serviço."
         f={f} setF={setF} campos={[
-          { k: "loc", l: "Local do negócio", op: LOCAIS.map((l) => l.name) },
+          { k: "loc", l: "Loja", op: LOCAIS.map((l) => l.name) },
           { k: "cli", l: "Cliente", op: CLIENTES, vazio: "Todos" },
           { k: "pg", l: "Status do pagamento", op: PGTO },
           { k: "periodo", l: "Período", op: PERIODOS, vazio: "Tudo" },
@@ -330,7 +330,7 @@ function TelaDraft({ tipo, avisar, densa, setDensa, onIr, perms }) {
     ...(cot ? [] : [{ key: "idade", label: "Idade", width: 104 }]),
     { key: "ref", label: cot ? "Nº cotação" : "Nº rascunho", width: 152, mono: true, sortable: true },
     { key: "cli", label: "Cliente", width: 210, sortable: true },
-    { key: "loc", label: "Local", width: 130 },
+    { key: "loc", label: "Loja", width: 130 },
     { key: "itens", label: "Itens", width: 92, align: "right", mono: true, sortable: true, sortValue: (r) => r._s.itens },
     { key: "total", label: "Valor", width: 124, align: "right", mono: true, sortable: true, sortValue: (r) => r._s.total },
     { key: "acao", label: "Ações", width: cot ? 172 : 196, align: "right", resizable: false },
@@ -370,8 +370,8 @@ function TelaDraft({ tipo, avisar, densa, setDensa, onIr, perms }) {
   return (
     <>
       <Kpis itens={[{ l: cot ? "Total cotações" : "Total rascunhos", v: base.length }]} />
-      <Filtros nota={"Filtros do blade: local, cliente, período e usuário."} f={f} setF={setF} campos={[
-        { k: "loc", l: "Local do negócio", op: LOCAIS.map((l) => l.name) },
+      <Filtros nota={"Filtros do blade: loja, cliente, período e usuário."} f={f} setF={setF} campos={[
+        { k: "loc", l: "Loja", op: LOCAIS.map((l) => l.name) },
         { k: "cli", l: "Cliente", op: CLIENTES },
         { k: "periodo", l: "Período", op: PERIODOS, vazio: "Tudo" },
         { k: "quem", l: "Usuário", op: VENDEDORES },
@@ -422,7 +422,7 @@ function TelaRemessas({ avisar, densa, setDensa }) {
     { key: "inv", label: "Nº da fatura", width: 148, mono: true, sortable: true },
     { key: "cli", label: "Cliente", width: 210, sortable: true },
     { key: "tel", label: "Contato", width: 138, mono: true },
-    { key: "loc", label: "Local", width: 118 },
+    { key: "loc", label: "Loja", width: 118 },
     { key: "entregador", label: "Entregador", width: 190 },
     { key: "envio", label: "Status de envio", width: 142 },
     { key: "docs", label: "Documentos da remessa", width: 172 },
@@ -446,9 +446,9 @@ function TelaRemessas({ avisar, densa, setDensa }) {
 
   return (
     <>
-      <Filtros nota="Filtros do blade de remessas: local, cliente, período, usuário, status de pagamento, status de envio e entregador."
+      <Filtros nota="Filtros do blade de remessas: loja, cliente, período, usuário, status de pagamento, status de envio e entregador."
         f={f} setF={setF} campos={[
-          { k: "loc", l: "Local do negócio", op: LOCAIS.map((l) => l.name) },
+          { k: "loc", l: "Loja", op: LOCAIS.map((l) => l.name) },
           { k: "cli", l: "Cliente", op: CLIENTES },
           { k: "periodo", l: "Período", op: PERIODOS, vazio: "Tudo" },
           { k: "quem", l: "Usuário", op: VENDEDORES },
@@ -497,7 +497,7 @@ function TelaDescontos({ avisar, densa, setDensa }) {
     { key: "marca", label: "Marca", width: 130 },
     { key: "cat", label: "Categoria", width: 168 },
     { key: "produtos", label: "Produtos", width: 106, align: "right", mono: true },
-    { key: "loc", label: "Local", width: 130 },
+    { key: "loc", label: "Loja", width: 130 },
     { key: "ativo", label: "Situação", width: 118 },
   ];
   const linhas = rows.map((d) => ({
@@ -538,7 +538,7 @@ function TelaDescontos({ avisar, densa, setDensa }) {
             <Fld label="Produtos" span={2}><input value={novo.prods || ""} onChange={(e) => setNovo({ ...novo, prods: e.target.value })} placeholder="Buscar produtos (deixe vazio para valer por marca/categoria)" /></Fld>
             <Fld label="Marca"><Sel value={novo.marca} onChange={(v) => setNovo({ ...novo, marca: v })} options={["Vinilcor", "3M", "Avery", "Coral", "Suprema", "Sem marca"]} vazio="Selecione" /></Fld>
             <Fld label="Categoria"><Sel value={novo.cat} onChange={(v) => setNovo({ ...novo, cat: v })} options={["Comunicação visual", "Impressos", "Adesivos", "Acabamento", "Insumos", "Serviços"]} vazio="Selecione" /></Fld>
-            <Fld label="Local" req><Sel value={novo.loc} onChange={(v) => setNovo({ ...novo, loc: v })} options={LOCAIS.map((l) => l.name)} vazio="Selecione" /></Fld>
+            <Fld label="Loja" req><Sel value={novo.loc} onChange={(v) => setNovo({ ...novo, loc: v })} options={LOCAIS.map((l) => l.name)} vazio="Selecione" /></Fld>
             <Fld label="Prioridade" req dica="Quando dois descontos batem no mesmo produto, vale o de prioridade menor."><input className="num" value={novo.prio ?? ""} onChange={(e) => setNovo({ ...novo, prio: e.target.value })} /></Fld>
             <Fld label="Tipo de desconto" req><Sel value={novo.tipo} onChange={(v) => setNovo({ ...novo, tipo: v })} options={[{ id: "fixed", name: "Fixo" }, { id: "percentage", name: "Percentual" }]} /></Fld>
             <Fld label="Valor do desconto" req><input className="num" value={novo.valor ?? ""} onChange={(e) => setNovo({ ...novo, valor: e.target.value })} placeholder={novo.tipo === "fixed" ? "R$" : "%"} /></Fld>
@@ -614,7 +614,7 @@ function TelaImportar({ avisar, onPreview }) {
   const [loc, setLoc] = useState("");
   const PASSOS = [
     "Envie os dados em formato Excel (.xlsx).",
-    "Escolha o local do negócio e por qual campo agrupar as linhas em vendas.",
+    "Escolha a loja e por qual campo agrupar as linhas em vendas.",
     "Mapeie as colunas da planilha com os campos de venda correspondentes — a prévia já chega pré-mapeada por semelhança de nome.",
     "Revise a prévia antes de confirmar — a venda importada nasce finalizada e baixa estoque.",
   ];
@@ -625,7 +625,7 @@ function TelaImportar({ avisar, onPreview }) {
           <Fld label="Arquivo para importar" req span={2}>
             <input type="file" onChange={(e) => setArquivo(e.target.files?.[0]?.name || "")} accept=".xlsx,.xls,.csv" />
           </Fld>
-          <Fld label="Local do negócio" req><Sel value={loc} onChange={setLoc} options={LOCAIS.map((l) => l.name)} vazio="Selecione" /></Fld>
+          <Fld label="Loja" req><Sel value={loc} onChange={setLoc} options={LOCAIS.map((l) => l.name)} vazio="Selecione" /></Fld>
         </div>
         <div className="pb-filters-h" style={{ marginTop: 12 }}>
           <span className="pb-help">{arquivo ? "Selecionado: " + arquivo : "Nenhum arquivo escolhido."}</span>

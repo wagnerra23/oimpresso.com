@@ -130,7 +130,7 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses, tro
       </div>
 
       <div className="mt-4 max-w-3xl">
-        <SecaoDevolucao data-contract="regras" titulo="Depósito por motivo" sub="Perdas: entra no estoque e sai num ajuste de perda. Outro local: entra no local da venda e é transferido." semPadding>
+        <SecaoDevolucao data-contract="regras" titulo="Depósito por motivo" sub="Perdas: entra no estoque e sai num ajuste de perda. Outra loja: entra na loja da venda e é transferida." semPadding>
           <table className="w-full text-[13px]" aria-label="Depósito de cada motivo de devolução">
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--bg-2)] text-left text-[10.5px] uppercase tracking-[.04em] text-[var(--text-dim)] [&>th]:font-semibold">
@@ -144,7 +144,7 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses, tro
                   <td className="px-3 py-2">
                     <Stack gap={0}>
                       <strong>{m.rotulo}</strong>
-                      <span className="text-xs text-muted-foreground">Padrão: {m.padrao_tipo === 'perda' ? 'Perdas' : 'local da venda'}</span>
+                      <span className="text-xs text-muted-foreground">Padrão: {m.padrao_tipo === 'perda' ? 'Perdas' : 'loja da venda'}</span>
                     </Stack>
                   </td>
                   <td className="px-3 py-2">
@@ -153,7 +153,7 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses, tro
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={LOCAL_DA_VENDA}>Local da venda</SelectItem>
+                        <SelectItem value={LOCAL_DA_VENDA}>Loja da venda</SelectItem>
                         {locais.map((l) => (
                           <SelectItem key={l.id} value={`loc:${l.id}`}>
                             {l.nome}

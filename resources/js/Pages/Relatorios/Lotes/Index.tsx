@@ -54,7 +54,10 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
   const [rastreio, setRastreio] = useState<AlvoRastreio | null>(null);
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
   // Como o __sum_stock da Blade: "10,00 UN, 5,00 KG".
-  const porUnidade = (campo: 'estoque' | 'vendido' | 'ajustado') => rodape.map(r => qtd(r[campo], r.unidade)).join(', ') || '0';
+  // No celular, uma unidade por linha: todas na mesma alargavam a coluna e cortavam o estoque.
+  const porUnidade = (campo: 'estoque' | 'vendido' | 'ajustado') => rodape.length === 0 ? '0' : rodape.map((r, i) => (
+    <span key={r.unidade} className="max-sm:block">{i > 0 ? <span className="max-sm:hidden">, </span> : null}{qtd(r[campo], r.unidade)}</span>
+  ));
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
     router.get('/reports/lot-report', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
@@ -86,7 +89,7 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
           {subcategorias.length > 0 ? <SeletorDoFiltro rotulo="Subcategoria" todos="Todas as subcategorias" opcoes={subcategorias} valor={filtros.sub_category_id} escolher={sub_category_id => navegar({ sub_category_id })} /> : null}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}

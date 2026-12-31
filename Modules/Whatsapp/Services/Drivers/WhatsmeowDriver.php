@@ -13,6 +13,7 @@ use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\WhatsappBusinessConfig;
 use Modules\Whatsapp\Entities\WhatsappBusinessPhone;
 use Modules\Whatsapp\Services\Canais\RecebimentoNoCanal;
+use Modules\Whatsapp\Services\Webhook\SegredoDoWebhook;
 
 /**
  * WhatsmeowDriver — driver não-oficial substituto Baileys (ADR 0204).
@@ -289,15 +290,20 @@ class WhatsmeowDriver implements DriverInterface
         $webhookUrl = rtrim((string) config('app.url'), '/')
             . "/api/whatsapp/webhook/whatsmeow/{$businessUuid}";
 
+        // Com o daemon já provado, o canal nasce assinando e sem segredo na URL (US-WA-338). Antes da
+        // primeira troca nada muda: vale o `?wh=`.
+        $segredos = app(SegredoDoWebhook::class);
+        $chave = $segredos->daemonAssina() ? $segredos->criar($channel) : null;
+
         $response = Http::withHeaders(['Authorization' => $adminToken])
             ->withoutVerifying() // Daemon CT 100 self-signed dev; cert LE pendente
             ->timeout($timeout)
             ->baseUrl($daemonUrl)
             ->asJson()
-            ->post('/admin/users', [
+            ->post('/admin/users', ($chave ? ['hmacKey' => $chave->segredo] : []) + [
                 'name' => $userName,
                 'token' => $userToken,
-                'webhook' => $this->comSegredoDoWebhook($webhookUrl),
+                'webhook' => $chave ? $webhookUrl : $this->comSegredoDoWebhook($webhookUrl),
                 // LoggedOut assinado (Fase B · incidente 2026-06-18 / POC WAHA-GOWS Phase 2):
                 // o WuzAPI RECEBE "logged out from another device" mas só repassa o webhook
                 // se o tipo estiver assinado. Sem ele, logout remoto some → channel_health
@@ -310,6 +316,11 @@ class WhatsmeowDriver implements DriverInterface
             throw new \RuntimeException(
                 "Daemon /admin/users retornou {$response->status()}: {$response->body()}"
             );
+        }
+
+        if ($chave !== null) {
+            $segredos->gravadaNoDaemon($chave, SegredoDoWebhook::JANELA_MINIMA);
+            $segredos->urlTrocada($chave, SegredoDoWebhook::JANELA_MINIMA);
         }
 
         return [
@@ -407,7 +418,8 @@ class WhatsmeowDriver implements DriverInterface
      * endpoint `POST /webhook` (UPDATE `users.events` no daemon + refresh do cache)
      * — NÃO reconecta nem re-pareia, zero impacto na sessão viva. Idempotente
      * (convergente). Reenvia a URL salva COM o segredo `?wh=` (sem ele o app
-     * recusa tudo — incidente 2026-12-10). Validado em canário 2026-06-18.
+     * recusa tudo — incidente 2026-12-10), a não ser que o canal já assine as
+     * entregas (US-WA-338). Validado em canário 2026-06-18.
      *
      * @return array{ok: bool, status?: int, reason?: string}
      */
@@ -425,10 +437,29 @@ class WhatsmeowDriver implements DriverInterface
         }
 
         $response = $this->client($userToken)->post('/webhook', [
-            'webhookurl' => $this->comSegredoDoWebhook($webhookUrl),
+            'webhookurl' => app(SegredoDoWebhook::class)->dispensaUrl($channel)
+                ? $this->semSegredoDoWebhook($webhookUrl)
+                : $this->comSegredoDoWebhook($webhookUrl),
             // Mesma lista canon de provisionSession/connect (inclui LoggedOut).
             'events' => self::EVENTOS_ASSINADOS,
         ]);
+
+        return ['ok' => $response->successful(), 'status' => $response->status()];
+    }
+
+    /**
+     * Grava no daemon a chave com que ele assina as entregas deste canal. Vale na próxima entrega, sem
+     * reconectar. O corpo da resposta não é lido nem logado.
+     *
+     * @return array{ok: bool, status?: int, reason?: string}
+     */
+    public function gravarChaveDoWebhook(Channel $channel, string $chave): array
+    {
+        $userToken = $this->resolveUserTokenFromChannel($channel);
+        if ($userToken === null) {
+            return ['ok' => false, 'reason' => 'no_token'];
+        }
+        $response = $this->client($userToken)->post('/session/hmac/config', ['hmac_key' => $chave]);
 
         return ['ok' => $response->successful(), 'status' => $response->status()];
     }
@@ -487,7 +518,7 @@ class WhatsmeowDriver implements DriverInterface
     /**
      * Põe o segredo `?wh=` na URL que vai para o daemon.
      *
-     * O daemon não assina nem manda header de auth, então o único jeito de o app
+     * Enquanto o canal não assina as entregas (US-WA-338), o único jeito de o app
      * reconhecer o envio é o segredo na URL (VerifyWhatsmeowSignature, incidente
      * 2026-06-16). O `config_json` guarda a URL sem ele, e o segredo fica só no
      * .env. Reenviar a URL salva sem acrescentar o segredo derrubou o recebimento
@@ -497,13 +528,17 @@ class WhatsmeowDriver implements DriverInterface
     private function comSegredoDoWebhook(string $url): string
     {
         $segredo = (string) config('whatsapp.whatsmeow.webhook_url_secret', '');
-        $base = (string) preg_replace('/([?&])wh=[^&]*(&|$)/', '$1', $url);
-        $base = rtrim($base, '?&');
+        $base = $this->semSegredoDoWebhook($url);
         if ($segredo === '') {
             return $base;
         }
 
         return $base . (str_contains($base, '?') ? '&' : '?') . 'wh=' . rawurlencode($segredo);
+    }
+
+    private function semSegredoDoWebhook(string $url): string
+    {
+        return rtrim((string) preg_replace('/([?&])wh=[^&]*(&|$)/', '$1', $url), '?&');
     }
 
     private function resolveUserTokenFromChannel(Channel $channel): ?string
