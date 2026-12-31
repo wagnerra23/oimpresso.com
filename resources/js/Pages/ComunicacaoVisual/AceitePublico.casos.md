@@ -35,6 +35,7 @@ related_us: [US-COMVIS-023, US-COMVIS-087]
 | UC-CVACEP-13 | antes de aceitar, o cliente vê prazo, sinal e parcelas | must `[V0]` | US-COMVIS-023 · uso da tela 2026-12-24 | `OsDaCalculadoraContratoTest` · `tests/js/cv-media-e-grande.test.tsx` |
 | UC-CVACEP-14 | depois do aceite, a página diz o que falta para começar | must | US-COMVIS-023 · uso da tela 2026-12-24 | `OsDaCalculadoraContratoTest` · `tests/js/cv-media-e-grande.test.tsx` |
 | UC-CVACEP-15 | quem vê uma opção não aceita a outra | must `[V0]` | US-COMVIS-087 · auditoria independente 2026-12-29 | `OrcamentoDaFachadaContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx` |
+| UC-CVACEP-16 | resposta que não diz qual orçamento foi visto é recusada | must `[V0]` | US-COMVIS-087 | `OrcamentoAceitePublicoContratoTest` |
 
 ## UC-CVACEP-01 · Link válido abre a página com itens e total · `must`
 
@@ -161,5 +162,12 @@ Status: 🧪
 
 **Dado** uma proposta com opções aberta em duas abas do mesmo link, e a segunda aba troca a opção **Quando** o cliente aceita ou pede ajuste na primeira **Então** a gráfica não recebe nada, a página mostra a opção de agora e pede para responder de novo, mesmo que as duas custem o mesmo. Responder o que está na tela funciona, e o clique duplo gera uma OS só.
 Teste: `OrcamentoDaFachadaContratoTest` · `tests/js/cv-mudancas-do-combinado.test.tsx`.
+
+Status: 🧪
+
+### UC-CVACEP-16 · Resposta que não diz qual orçamento o cliente viu é recusada · `must` `[V0]`
+
+**Dado** um link aberto **Quando** chega um aceite ou um pedido de ajuste sem a `versao` da página, ou com ela vazia **Então** nenhuma OS nasce, o orçamento não muda, o link não é gasto **E** a página pede para conferir e responder de novo. Com a `versao` de agora, o aceite funciona.
+Teste: `OrcamentoAceitePublicoContratoTest`.
 
 Status: 🧪

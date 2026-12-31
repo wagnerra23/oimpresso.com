@@ -169,7 +169,7 @@ final class AceiteDoOrcamento
      * outro orçamento em aberto. `$totalVisto` é o valor que a página mostrou; se não for o do servidor, nada é gravado.
      *
      * `$versao` é a que a página recebeu (UC-CVACEP-15): outra aba pode ter trocado a opção deste mesmo link, e o cliente
-     * aprovaria uma proposta olhando outra. Na proposta com opções ela é obrigatória; nas demais, editar já fecha o link.
+     * aprovaria uma proposta olhando outra. Sem ela a resposta é recusada, com ou sem opções (UC-CVACEP-16).
      *
      * @param  list<int>|null  $itens
      * @return array{decisao: string, os_numero: string|null}
@@ -211,7 +211,10 @@ final class AceiteDoOrcamento
 
             $agora = now();
             $retrato = $this->retrato($biz, $orc);
-            if ((int) $link->orcamento_id !== (int) $orc->id || ($versao === null ? $orc->opcao_grupo !== null : ! hash_equals(self::versao($orc, $retrato), $versao))) {
+            if ($versao === null) {
+                throw new \DomainException('Não deu para confirmar qual orçamento você viu. Confira o que está aparecendo agora e responda de novo.');
+            }
+            if ((int) $link->orcamento_id !== (int) $orc->id || ! hash_equals(self::versao($orc, $retrato), $versao)) {
                 throw new \DomainException('O orçamento desta página mudou. Confira o que está aparecendo agora e responda de novo.');
             }
             $osNumero = null;
