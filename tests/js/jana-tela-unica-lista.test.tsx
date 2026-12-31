@@ -1,4 +1,4 @@
-/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 e 90). */
+/** A lista de assuntos da tela única: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-89 a 92). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -10,7 +10,12 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode }) => <div>{fimDaConversa?.(0, { vez: 0, ids: [] })}</div>,
+  JanaAssistantUiChat: ({ fimDaConversa, pedidoDeFora }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode; pedidoDeFora?: { texto: string } | null }) => (
+    <div>
+      {fimDaConversa?.(0, { vez: 0, ids: [] })}
+      {pedidoDeFora && <p data-testid="pedido">{pedidoDeFora.texto}</p>}
+    </div>
+  ),
 }));
 
 import { router } from '@inertiajs/react';
@@ -195,14 +200,61 @@ describe('UC-JUNICA-90: a lista na tela', () => {
     expect(screen.getByText('Nada encontrado.')).toBeTruthy();
   });
 
-  it('UC-JUNICA-90: as arquivadas ficam à parte, a um toque', () => {
+  const linhas = () => Array.from(document.querySelectorAll('[data-linha]')).map((n) => n.getAttribute('data-linha'));
+  const filtrar = (nome: RegExp) => {
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Filtrar/ }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitemradio', { name: nome }));
+  };
+
+  it('UC-JUNICA-91: o filtro mostra os sete estados e os módulos presentes, com a contagem', () => {
+    abrirLista(comoDono);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Filtrar' }), { key: 'Enter' });
+    const grupo = (name: string) => Array.from(screen.getByRole('group', { name }).querySelectorAll('[role="menuitemradio"]')).map((n) => n.textContent?.replace(/\s+/g, ' ').trim());
+    expect(grupo('Estado')).toEqual(['Nova 2', 'Esperando você 0', 'A Jana está trabalhando 0', 'Pronta para conferir 0', 'Adiada 0', 'Concluída 2', 'Travada 0', 'Arquivadas 1']);
+    expect(grupo('Módulo')).toEqual(['Cobrança 2', 'Conversas 2']);
+    expect(screen.queryByRole('menuitem', { name: /Mostrar tudo/ })).toBeNull();
+  });
+
+  it('UC-JUNICA-91: estado e módulo se somam, a busca diz onde procura, e Mostrar tudo limpa', () => {
+    abrirLista(comoDono);
+    filtrar(/^Nova/);
+    expect(linhas()).toEqual(['d:1', 'd:2']);
+    filtrar(/^Conversas/);
+    expect(linhas()).toEqual([]);
+    expect(screen.getByText('Nada encontrado.')).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Buscar em Nova · Conversas' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Filtrar: Nova · Conversas' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitem', { name: /Mostrar tudo/ }));
+    expect(linhas()).toHaveLength(4);
+  });
+
+  it('UC-JUNICA-91: as arquivadas só aparecem no filtro delas, e o filtro continua ao reabrir a lista', () => {
     abrirLista({ ehDono: false });
-    expect(linha('c:3')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver arquivadas' }));
-    expect(linha('c:3')).toBeTruthy();
-    expect(linha('c:1')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar aos assuntos' }));
-    expect(linha('c:1')).toBeTruthy();
+    expect(linhas()).toEqual(['c:1', 'c:2']);
+    filtrar(/^Arquivadas/);
+    expect(linhas()).toEqual(['c:3']);
+    fireEvent.click(document.querySelector('[data-linha="c:3"]')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    expect(linhas()).toEqual(['c:3']);
+  });
+
+  it('UC-JUNICA-92: Pedir uma conferência leva o pedido para a conversa; só o dono pede', () => {
+    abrirLista(comoDono);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pedir uma conferência' }));
+    const campo = screen.getByRole('textbox', { name: 'O que a Jana deve conferir?' }) as HTMLInputElement;
+    expect(campo.maxLength).toBe(80);
+    fireEvent.submit(campo.closest('form')!);
+    expect(screen.queryByTestId('pedido')).toBeNull();
+    fireEvent.change(campo, { target: { value: ' notas de dezembro ' } });
+    fireEvent.submit(campo.closest('form')!);
+    expect(screen.getByTestId('pedido').textContent).toBe('Confira para mim e traga os dados: notas de dezembro');
+    expect(router.post).not.toHaveBeenCalled();
+    cleanup();
+
+    abrirLista({ ehDono: false });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Novo' }), { key: 'Enter' });
+    expect(screen.queryByRole('menuitem', { name: 'Pedir uma conferência' })).toBeNull();
   });
 
   it('UC-JUNICA-90: só o título que não cabe termina em degradê', () => {
