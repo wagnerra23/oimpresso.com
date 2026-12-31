@@ -102,7 +102,7 @@ it('UC-CVVER-02 [V0] mudar um pedido aceito cria a versão 2 igual, e a OS só m
 
     DB::table('comvis_os')->where('id', $os->id)->update(['status_etapa' => 'finalizando']);
     $token = app(AceiteDoOrcamento::class)->gerar($this->biz->id, $v2)['token'];
-    $this->post("/orcamento-cv/{$token}/aceitar")->assertSessionHas('aceite_feito');
+    $this->post("/orcamento-cv/{$token}/aceitar", ['versao' => app(AceiteDoOrcamento::class)->paraCliente($token)['versao']])->assertSessionHas('aceite_feito');
 
     $depois = DB::table('comvis_os')->where('id', $os->id)->first();
     expect(DB::table('comvis_os')->where('business_id', $this->biz->id)->whereIn('orcamento_id', [$this->orc->id, $v2])->count())->toBe(1)
@@ -177,10 +177,10 @@ it('UC-CVACEP-09 [V0] cliente aceita só a faixa: o resto vira outro orçamento 
     $this->get("/orcamento-cv/{$token}")->assertInertia(fn (AssertableInertia $p) => $p->where('orcamento.aceita_parte', true)->where('orcamento.itens.0.id', (int) $ids[0]));
 
     // Desconto da parte: 17 × 250 ÷ 340 = 12,50. Aceito: 250 − 12,50 + 60 = 297,50. Resto: 90 − 4,50 = 85,50.
-    $this->post("/orcamento-cv/{$token}/aceitar", ['itens' => [$ids[0]], 'total_visto' => 300])->assertSessionHasErrors('decisao');
+    $this->post("/orcamento-cv/{$token}/aceitar", ['itens' => [$ids[0]], 'total_visto' => 300, 'versao' => app(AceiteDoOrcamento::class)->paraCliente($token)['versao']])->assertSessionHasErrors('decisao');
     expect(($this->total)($this->orc->id))->toBe(383.0)->and(DB::table('comvis_orcamento_itens')->where('orcamento_id', $this->orc->id)->count())->toBe(2);
 
-    $this->post("/orcamento-cv/{$token}/aceitar", ['itens' => [$ids[0]], 'total_visto' => 297.5])->assertSessionHas('aceite_feito');
+    $this->post("/orcamento-cv/{$token}/aceitar", ['itens' => [$ids[0]], 'total_visto' => 297.5, 'versao' => app(AceiteDoOrcamento::class)->paraCliente($token)['versao']])->assertSessionHas('aceite_feito');
     $resto = DB::table('comvis_orcamentos')->where('origem_id', $this->orc->id)->where('origem_tipo', 'parte')->first();
     expect(($this->total)($this->orc->id))->toBe(297.5)->and(($this->soma)($this->orc->id))->toBe(297.5)
         ->and([(float) $resto->total, $resto->status])->toBe([85.5, 'rascunho'])->and(($this->soma)((int) $resto->id))->toBe(85.5)
@@ -193,9 +193,9 @@ it('UC-CVACEP-10 com a função desligada, ou com peça de outro orçamento, a p
     $token = app(AceiteDoOrcamento::class)->gerar($this->biz->id, $this->orc->id)['token'];
     $id = (int) DB::table('comvis_orcamento_itens')->where('orcamento_id', $this->orc->id)->value('id');
     $this->get("/orcamento-cv/{$token}")->assertInertia(fn (AssertableInertia $p) => $p->where('orcamento.aceita_parte', false));
-    $this->post("/orcamento-cv/{$token}/aceitar", ['itens' => [$id], 'total_visto' => 297.5])->assertSessionHasErrors('decisao');
+    $this->post("/orcamento-cv/{$token}/aceitar", ['itens' => [$id], 'total_visto' => 297.5, 'versao' => app(AceiteDoOrcamento::class)->paraCliente($token)['versao']])->assertSessionHasErrors('decisao');
     app(RecursosDaGrafica::class)->definir($this->biz->id, 'aceite_parcial', true, null);
-    $this->post("/orcamento-cv/{$token}/aceitar", ['itens' => [$id, 999999999], 'total_visto' => 297.5])->assertSessionHasErrors('decisao');
+    $this->post("/orcamento-cv/{$token}/aceitar", ['itens' => [$id, 999999999], 'total_visto' => 297.5, 'versao' => app(AceiteDoOrcamento::class)->paraCliente($token)['versao']])->assertSessionHasErrors('decisao');
     expect(($this->total)($this->orc->id))->toBe(383.0)->and(DB::table('comvis_os')->where('orcamento_id', $this->orc->id)->exists())->toBeFalse();
 });
 

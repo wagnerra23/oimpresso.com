@@ -140,7 +140,7 @@ it('UC-CVACEP-13 · UC-CVACEP-14 [V0] o link diz o sinal e as parcelas antes, e 
     expect($pdf)->toContain('Sinal de 40% para começar')->toContain('360,00')->toContain('30, 60 dias depois da entrega');
 
     $this->semLogin();
-    $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => 'Bia Souza'])->assertSessionHasNoErrors();
+    $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => 'Bia Souza', 'versao' => $ver($token)['versao']])->assertSessionHasNoErrors();
     expect($ver($token)['proximos'])->toBe(['arte' => true, 'sinal' => ['pct' => 40.0, 'valor' => 360.0]]);
     $os = (int) DB::table('comvis_os')->where('orcamento_id', $o->id)->value('id');
     $this->api('POST', "os/{$os}/arte-aprovada", ['quem' => 'Bia', 'fora' => 'Aprovou pelo WhatsApp'])->assertOk();
