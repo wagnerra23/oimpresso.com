@@ -375,8 +375,8 @@ class NfeService
         $businessId = (int) $tx->business_id;
         $business = DB::table('business')->where('id', $businessId)->first();
         $loja = $business === null ? null : $this->resolverEmitente($business, $tx->location_id ? (int) $tx->location_id : null, $modelo)['location_id'];
-        $ate = $this->certificadoService->carregarParaSefaz($businessId, $loja === null ? null : (int) $loja)['valido_ate'] ?? null;
-        if ($ate instanceof \DateTimeInterface && $ate->format('Y-m-d') < now()->toDateString()) {
+        $ate = $this->certificadoService->carregarParaSefaz($businessId, $loja === null ? null : (int) $loja)['valido_ate'];
+        if ($ate->format('Y-m-d') < now()->toDateString()) {
             throw new RuntimeException('Certificado expirado em ' . $ate->format('d/m/Y') . '.');
         }
     }

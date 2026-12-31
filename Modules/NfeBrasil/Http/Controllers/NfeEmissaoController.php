@@ -308,7 +308,7 @@ class NfeEmissaoController extends Controller
             return $this->recusa($e, $venda, $modelo, 'previa', ['xml' => null, 'avisos' => $avisos]);
         }
 
-        $previa = ['xml' => $xml, 'avisos' => $avisos, 'resumo' => ResumoDaPrevia::de($xml, $venda->contact?->name)];
+        $previa = ['xml' => $xml, 'avisos' => $avisos, 'resumo' => ResumoDaPrevia::de($xml, $venda->contact()->value('name'))];
         // A nota se monta sem certificado, mas não sai: a prévia continua à vista e já traz o botão que resolve.
         try {
             $nfe->exigirCertificadoDaVenda($venda, $modelo);
