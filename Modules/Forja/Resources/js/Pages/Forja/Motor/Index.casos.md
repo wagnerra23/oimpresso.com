@@ -158,7 +158,7 @@ No fim da janela (3 dias), a nota autorizada (ou outra emissão autorizada da me
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 
 ## UC-MOTOR-40 · O resumo da manhã traz as 3 decisões do topo da própria empresa
-Dado propostas do grupo tratado em duas empresas, quando o resumo da empresa 1 é montado, ele lista só as 3 de maior nota da empresa 1, na ordem da tela, sem casos do controle nem já decididos, e diz quantas sobram.
+Dado propostas do grupo tratado em duas empresas, quando o resumo da empresa 1 é montado, ele lista só as 3 de maior nota da empresa 1, sem casos do controle nem já decididos, e diz quantas sobram.
 Status: 🧪 (`Tests/Feature/Motor/MotorResumoTest.php`)
 
 ## UC-MOTOR-41 · O resumo traz os números do caixa da empresa
@@ -182,7 +182,7 @@ Quando o dono abre /forja/motor, o resumo de hoje ganha `lido_em` e a etiqueta "
 Status: 🧪 (`MotorResumoTest.php`)
 
 ## UC-MOTOR-46 · Filtrar as propostas por objetivo
-Os chips Todos, Caixa, Vendas, Entrega, Margem e Fiscal mostram a contagem de cada objetivo e filtram a lista sem mudar a ordem da nota.
+Os chips Todos, Caixa, Vendas, Entrega, Margem e Fiscal mostram a contagem de cada objetivo e filtram a lista sem mudar a ordem (UC-MOTOR-545).
 Status: 🧪 (`MotorResumoTest.php`, contagens; o filtro na tela não tem teste de navegador)
 
 ## UC-MOTOR-47 · O ciclo de eventos só mexe nas ações de prazo curto
@@ -1455,3 +1455,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
 ## UC-MOTOR-539 · Cobrança só conta como recebida pelo que entrou por baixa
 Título cancelado, baixa estornada, perda, desconto, baixa de antes da proposta e baixa de outra empresa não são recebimento. Conta no máximo o que estava em aberto.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php`)
+
+## UC-MOTOR-545 · O que é para hoje vem antes, mesmo com a fila maior que a tela
+Dado mais de 50 propostas em aberto e algumas marcadas para hoje (avisar agora ou no resumo) com nota baixa, a tela recebe 50: primeiro o recado e o orçamento que o dono pediu, depois as de hoje, depois as outras; dentro de cada parte, pela nota. Assim o que a Jana diz que é para hoje bate com o número da contagem por objetivo. Decidida, do grupo de controle ou de outra empresa não entra. Vale para `/forja/motor` e para a tela única da Jana.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorResumoTest.php`)
