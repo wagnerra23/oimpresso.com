@@ -263,7 +263,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-143 | O comando conta as cidades erradas por empresa e só grava com o sim | `[must]` `[T0]` | ADR 0093 | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
-| UC-FNFE-145 | A prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente e avisa do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
@@ -871,8 +871,9 @@ Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
 ## UC-FNFE-145 · Avisos do cadastro do cliente na prévia · `should`
 
-Cliente sem CPF nem CNPJ: a prévia avisa que a NF-e não sai. Estado por extenso ("Paraná"): avisa qual sigla pôr,
-porque a nota só lê a sigla. O cliente genérico do balcão não recebe o aviso do documento. Só avisa, não bloqueia.
+Cliente sem CPF nem CNPJ, ou com CEP incompleto: a prévia da NF-e diz o que falta e não deixa confirmar, antes de gastar o
+número, porque a assinatura recusaria. Venda no nome do consumidor: pede para escolher o cliente ou usar a NFC-e, que sai sem ele.
+Estado por extenso ("Paraná"): avisa qual sigla pôr, porque a nota só lê a sigla; esse só avisa, não bloqueia.
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
 

@@ -24,7 +24,8 @@ use Illuminate\Support\Facades\Route;
  * qual título baixar e se o botão aparece. Nenhuma rota emite nota.
  *
  * `ligado` segue a flag da venda V3 (`useV3SellsGravar`, desligada por padrão): sem ela o bloco não
- * aparece na gaveta, que é a mesma da tela de venda padrão.
+ * aparece na gaveta, que é a mesma da tela de venda padrão. A `prontidao` monta a nota para responder como o Emitir
+ * (UC-SH-35), então só sai com o bloco ligado e para a aba Fiscal (`?parte=receber`, da aba Pagamento, não a lê).
  * Permissão: a mesma de abrir a gaveta (`SellController::sheetData`); quem só vê as próprias vendas
  * (ou as em que é comissionado) só lê essas. Tier 0: a empresa vem da sessão; venda de outra empresa = 404.
  */
@@ -60,15 +61,17 @@ class FaturarReceberController extends Controller
         }
         $venda = $consulta->first(['id', 'type', 'location_id', 'invoice_no', 'final_total', 'status']) ?? abort(404, 'Venda não encontrada.');
 
+        $ligado = app(FeatureFlagService::class)->isOn(SellsV3Controller::FLAG_GRAVAR, ['business_id' => $biz]);
+
         return response()->json(['data' => [
-            'ligado' => app(FeatureFlagService::class)->isOn(SellsV3Controller::FLAG_GRAVAR, ['business_id' => $biz]),
+            'ligado' => $ligado,
             'venda' => [
                 'id' => (int) $venda->id,
                 'numero' => (string) $venda->invoice_no,
                 'valor' => round((float) $venda->final_total, 2),
                 'status' => (string) $venda->status,
             ],
-            'prontidao' => $this->prontidao->daVenda($biz, (int) $venda->id),
+            'prontidao' => $ligado && $request->query('parte') !== 'receber' ? $this->prontidao->daVenda($biz, (int) $venda->id) : null,
             'recebivel' => \App\Services\Pessoas\LojasDaPessoa::deOutra($venda) ? null : $this->recebimento->recebivel($biz, (int) $venda->id), // US-FIN-102
             'pode' => ['receber' => $this->podeReceber($request)],
         ]]);

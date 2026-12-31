@@ -68,7 +68,7 @@ export default function JanaSugere({ cstat, motivo, modelo, transactionId, detal
           </Button>,
         ];
       case 'abrir-venda':
-        // `?open=` abre a venda na lista e `aba=fiscal`, direto na aba Fiscal, onde ficam "Emitir NFC-e" e "Emitir NFe".
+        // `?open=` abre a venda na lista e `aba=fiscal`, direto na aba Fiscal, onde ficam "Emitir NFC-e" e "Emitir NF-e".
         return transactionId
           ? [<Button key={acao} asChild {...btnProps('primary')}><a href={`/sells?open=${transactionId}&aba=fiscal`}>Abrir a venda</a></Button>]
           : [];

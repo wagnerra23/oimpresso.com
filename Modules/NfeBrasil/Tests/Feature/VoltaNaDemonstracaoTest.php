@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\Venda\AvisosAntesDeEmitir;
 use Modules\NfeBrasil\Services\Venda\PedidoDoCliente;
+use Modules\NfeBrasil\Support\ClienteDaNfe;
+use Modules\NfeBrasil\Support\RecusaDaNota;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\EstoqueFixture;
@@ -96,7 +98,7 @@ it('UC-FNFE-144 · com outra coluna escolhida grava nela, e com a função desli
         ->and(PedidoDoCliente::paraGravar($this->biz, ['pedido_do_cliente' => ['x']]))->toBe([]);
 });
 
-it('UC-FNFE-145 · a prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso', function () {
+it('UC-FNFE-145 · a prévia diz que falta o CPF ou CNPJ do cliente, e avisa do estado escrito por extenso', function () {
     [$id] = vndVenda($this);
     $avisos = fn () => implode(' ', AvisosAntesDeEmitir::de(Transaction::findOrFail($id)));
     $mudar = fn (array $c) => DB::table('contacts')->where('id', $this->cliente)->update($c);
@@ -105,10 +107,23 @@ it('UC-FNFE-145 · a prévia avisa do cliente sem CPF ou CNPJ e do estado escrit
     $mudar(['state' => 'Paraná']);
     expect($avisos())->toContain('escrito como Paraná')->toContain('troque por PR no cadastro');
     $mudar(['state' => 'SC', 'tax_number' => null, 'cpf_cnpj' => null]);
-    expect($avisos())->toContain('sem CPF ou CNPJ');
-    // O cliente genérico do balcão nunca tem documento: ali o aviso só atrapalharia.
+    // Sem documento a NF-e não sai: é recusa, e não aviso. No cliente genérico do balcão a saída é escolher o cliente.
+    $recusa = function (string $modelo) use ($id): ?string {
+        try {
+            ClienteDaNfe::exigir(Transaction::findOrFail($id), $modelo);
+        } catch (RuntimeException $e) {
+            return RecusaDaNota::de($e, Transaction::findOrFail($id))['message'];
+        }
+
+        return null;
+    };
+    expect($avisos())->not->toContain('CPF')->and($recusa('55'))->toContain('sem CPF ou CNPJ')->and($recusa('65'))->toBeNull();
     $mudar(['is_default' => 1]);
-    expect($avisos())->not->toContain('CPF');
+    expect($recusa('55'))->toContain('Escolha o cliente na venda ou use a NFC-e');
+    $mudar(['is_default' => 0, 'tax_number' => '529.982.247-25', 'zip_code' => '880']); // pii-allowlist (documento fictício)
+    expect($recusa('55'))->toContain('CEP do cliente está incompleto');
+    $mudar(['zip_code' => null]);
+    expect($recusa('55'))->toBeNull();
 });
 
 it('UC-FNFE-146 · o painel diz o mês que contou, e o SPED não chama de entregue o que ninguém registrou', function () {

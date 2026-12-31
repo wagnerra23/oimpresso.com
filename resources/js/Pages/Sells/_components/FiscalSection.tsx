@@ -2,7 +2,7 @@
 // Mostra emissões NFC-e (65) + NFe (55) com badges + ações (emitir/reenviar/PDF).
 // Cancelar fica em PR separado (US-NFE-CANCEL).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -69,6 +69,8 @@ interface Previa {
   } | null;
 }
 const NOME: Record<'55' | '65', string> = { '55': 'NF-e', '65': 'NFC-e' };
+/** No celular o botão tem altura de dedo (44 px); no computador segue como era. */
+const TOQUE = 'max-sm:min-h-11';
 const dia = (iso: string) => iso.split('-').reverse().join('/');
 
 const brl = (v: number) => `R$ ${formatDecimalPtBR(v, 2)}`;
@@ -83,6 +85,11 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
   // O primeiro toque só mostra o que vai sair; quem emite é o "Confirmar e emitir".
   const [conferir, setConferir] = useState<'55' | '65' | null>(null);
   const [previa, setPrevia] = useState<Previa | null>(null);
+  // No celular o quadro abre no pé da gaveta: quando a prévia chega, ele sobe até o "Confirmar e emitir" caber.
+  const quadro = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (conferir) quadro.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [conferir, previa]);
 
   // Só pergunta a separação; sem permissão de NFS-e (403) ou venda de uma natureza só, o botão não aparece.
   useEffect(() => {
@@ -161,7 +168,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
       }
       setActionMsg({
         tone: 'success',
-        text: modelo === '65' ? 'NFC-e emitida — aguarde processamento SEFAZ.' : 'NFe emitida — aguarde processamento SEFAZ.',
+        text: modelo === '65' ? 'NFC-e emitida. Aguarde a resposta da SEFAZ.' : 'NF-e emitida. Aguarde a resposta da SEFAZ.',
       });
       refetch();
     } catch (e) {
@@ -272,6 +279,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
             <Button
               variant="outline"
               size="sm"
+              className={TOQUE}
               onClick={() => void abrirPrevia('65')}
               disabled={emitting !== null || conferir !== null}
             >
@@ -287,6 +295,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
             <Button
               variant="outline"
               size="sm"
+              className={TOQUE}
               onClick={() => void abrirPrevia('55')}
               disabled={emitting !== null || conferir !== null}
             >
@@ -295,13 +304,14 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
               ) : (
                 <Send size={13} className="mr-1.5" />
               )}
-              Emitir NFe
+              Emitir NF-e
             </Button>
           )}
           {!hasNfe && separacao?.separavel && (
             <Button
               variant="outline"
               size="sm"
+              className={TOQUE}
               onClick={() => setConfirmarDuas(true)}
               disabled={emitting !== null || confirmarDuas || conferir !== null}
               data-acao="emitir-nfe-nfse"
@@ -314,7 +324,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
       )}
 
       {conferir && (
-        <div className="mt-3 rounded-md border border-border bg-background p-3 text-xs" data-contract="fiscal-previa" role="group" aria-label={`Conferir a ${NOME[conferir]}`}>
+        <div ref={quadro} className="mt-3 rounded-md border border-border bg-background p-3 text-xs" data-contract="fiscal-previa" role="group" aria-label={`Conferir a ${NOME[conferir]}`}>
           <p className="font-medium text-foreground mb-2">Confira a {NOME[conferir]} antes de enviar</p>
           {previa === null && <p className="text-muted-foreground" role="status">Montando a prévia…</p>}
           {previa?.resumo && (
@@ -337,11 +347,11 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
             <p className="mt-2 text-destructive-fg" role="alert"><AlertTriangle size={11} className="inline mr-1" />{previa.message} <AcaoDaRecusa acao={previa.acao} /></p>
           )}
           <Inline gap={2} className="mt-3">
-            <Button size="sm" onClick={() => emitir(conferir)} disabled={emitting !== null || !previa?.xml || !!previa.message}>
+            <Button size="sm" className={TOQUE} onClick={() => emitir(conferir)} disabled={emitting !== null || !previa?.xml || !!previa.message}>
               {emitting === conferir && <Loader2 size={13} className="mr-1.5 animate-spin" />}
               Confirmar e emitir
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConferir(null)} disabled={emitting !== null}>
+            <Button variant="ghost" size="sm" className={TOQUE} onClick={() => setConferir(null)} disabled={emitting !== null}>
               Cancelar
             </Button>
           </Inline>
@@ -369,22 +379,23 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
           <Inline gap={2} className="mt-3">
             <Button
               size="sm"
+              className={TOQUE}
               onClick={emitirDuas}
               disabled={emitting !== null || (separacao.pendentes?.length ?? 0) > 0}
             >
               {emitting === 'duas' && <Loader2 size={13} className="mr-1.5 animate-spin" />}
               Confirmar e emitir
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmarDuas(false)} disabled={emitting !== null}>
+            <Button variant="ghost" size="sm" className={TOQUE} onClick={() => setConfirmarDuas(false)} disabled={emitting !== null}>
               Cancelar
             </Button>
           </Inline>
         </div>
       )}
 
-      {emissoes.length === 0 && !loading && !soServico && (
+      {emissoes.length === 0 && !loading && !soServico && !conferir && !confirmarDuas && (
         <p className="text-xs text-muted-foreground mt-2">
-          Nenhuma emissão fiscal nessa venda. Clique em <strong className="text-foreground">Emitir NFC-e</strong> ou <strong className="text-foreground">NFe</strong> acima.
+          Nenhuma emissão fiscal nessa venda. Clique em <strong className="text-foreground">Emitir NFC-e</strong> ou <strong className="text-foreground">Emitir NF-e</strong> acima.
         </p>
       )}
     </section>
@@ -434,7 +445,7 @@ function NotaDeServico({ saleId, total, emitida }: { saleId: number; total: numb
       {msg?.acao && <p className="mb-2"><AcaoDaRecusa acao={msg.acao} /></p>}
       {!msg?.ok && !confirmar && (
         <>
-          <Button variant="outline" size="sm" onClick={() => setConfirmar(true)}>
+          <Button variant="outline" size="sm" className={TOQUE} onClick={() => setConfirmar(true)}>
             <FileText size={13} className="mr-1.5" />
             Emitir NFS-e
           </Button>
@@ -445,11 +456,11 @@ function NotaDeServico({ saleId, total, emitida }: { saleId: number; total: numb
         <div className="rounded-md border border-border bg-background p-3">
           <p className="text-foreground">A NFS-e sai com o total da venda, <strong className="tabular-nums">{brl(total)}</strong>.</p>
           <Inline gap={2} className="mt-3">
-            <Button size="sm" onClick={emitir} disabled={enviando}>
+            <Button size="sm" className={TOQUE} onClick={emitir} disabled={enviando}>
               {enviando && <Loader2 size={13} className="mr-1.5 animate-spin" />}
               Confirmar e emitir
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmar(false)} disabled={enviando}>Cancelar</Button>
+            <Button variant="ghost" size="sm" className={TOQUE} onClick={() => setConfirmar(false)} disabled={enviando}>Cancelar</Button>
           </Inline>
         </div>
       )}

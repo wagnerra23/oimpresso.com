@@ -180,6 +180,33 @@ it('UC-NFSEM-20 · [valor] em venda com mercadoria e serviço, o botão da ficha
     expect(nsjEnviadas()[0]->valorServicos)->toBe(600.0)->and(nsjEnviadas()[0]->descricao)->toContain('Placa instalada')->not->toContain('Caixa');
 });
 
+// Contrato: resources/js/Pages/Sells/Index.casos.md (UC-SH-35).
+it('UC-SH-35 · na venda só de serviço a lista "Pronto para faturar" responde pela NFS-e, e nada vai para a fila', function () {
+    $ate = now()->addYear();
+    $this->mock(Modules\NfeBrasil\Services\CertificadoService::class)->shouldReceive('certificadoAtivo')->andReturnUsing(function () use (&$ate) {
+        return $ate === null ? null : new Modules\NfeBrasil\Models\NfeCertificado(['valido_ate' => $ate]);
+    });
+    nsjConfig($this->biz, ['lc116_codigo_default' => null, 'ctrib_nac_default' => null]);
+    $venda = nsjVenda($this->biz, [['Instalação', 100, '']], 100);
+    $lista = fn () => app(App\Services\Sells\ProntidaoDaVendaParaFaturar::class)->daVenda($this->biz, (int) $venda->id);
+    $faltas = fn (array $l) => array_values(array_filter($l['itens'], fn ($i) => ! $i['ok'] && ! $i['informativo']));
+
+    $r = nsjEmitir($this, $venda)->assertStatus(422)->json();
+    $l = $lista();
+    expect($l['faltam'])->toBe(1)->and($l['resumo'])->toStartWith('Falta 1 item para emitir a nota.')
+        ->and($faltas($l)[0]['texto'])->toBe($r['message'])->and($faltas($l)[0]['acao'])->toBe($r['acao']);
+
+    DB::table('nfse_provider_configs')->where('business_id', $this->biz)->update(['lc116_codigo_default' => '24.01', 'ctrib_nac_default' => '240102']);
+    expect($lista()['pronto'])->toBeTrue()->and($lista()['resumo'])->toStartWith('Tudo certo para emitir a nota.');
+
+    // Sem certificado a NFS-e era aceita no toque e só falhava na fila: a lista avisa antes.
+    $ate = null;
+    expect($faltas($lista())[0]['texto'])->toContain('sem certificado digital');
+    $ate = now()->subDay();
+    expect($faltas($lista())[0]['texto'])->toContain('venceu');
+    Bus::assertNotDispatched(EmitirNfseJob::class);
+});
+
 it('UC-NFSEM-20 · produto ainda a decidir junto do serviço segura a nota; empresa que nunca separou segue com o total', function () {
     nsjConfig($this->biz);
     $venda = nsjVenda($this->biz, [['Placa instalada', 600, ''], ['Kit', 400, null]], 1000);
