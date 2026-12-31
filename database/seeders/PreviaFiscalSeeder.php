@@ -30,9 +30,9 @@ class PreviaFiscalSeeder extends Seeder
             $this->empresa();
             $this->vendas();
         }
-        DB::table('nfe_certificados')->where('business_id', self::BIZ)->update(['ativo' => $estado !== 'sem-certificado']);
+        DB::table('nfe_certificados')->where('business_id', self::BIZ)->update(['ativo' => ! str_ends_with($estado, 'certificado')]);
         DB::table('nfe_business_configs')->updateOrInsert(['business_id' => self::BIZ], ['regime' => 'simples', 'created_at' => now(), 'updated_at' => now(),
-            'tributacao_default' => json_encode(($estado === 'sem-ncm' ? [] : ['ncm_default' => '49111090']) + ['cfop' => '5102', 'csosn' => '102'])]);
+            'tributacao_default' => json_encode((str_starts_with($estado, 'sem-ncm') ? [] : ['ncm_default' => '49111090']) + ['cfop' => '5102', 'csosn' => '102'])]);
     }
 
     private function empresa(): void
@@ -64,6 +64,20 @@ class PreviaFiscalSeeder extends Seeder
         $paga = $this->venda('F-101', 180, $cliente, $produto, 'paid');
         DB::table('transaction_payments')->insert(['transaction_id' => $paga->id, 'business_id' => self::BIZ, 'amount' => 180, 'method' => 'cash', 'is_return' => 0, 'paid_on' => now(),
             'created_by' => self::DONO, 'created_at' => now(), 'updated_at' => now()]);
+
+        // A prazo em três vezes, com a função das parcelas ligada: a nota leva um vencimento por parcela.
+        \Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal::definir(self::BIZ, ['parcelas']);
+        $prazo = $this->venda('F-104', 300, $cliente, $produto, 'due');
+        foreach ([30, 60, 90] as $i => $dias) {
+            \Modules\Financeiro\Models\Titulo::create(['business_id' => self::BIZ, 'tipo' => 'receber', 'status' => 'aberto', 'moeda' => 'BRL', 'emissao' => now(), 'origem' => 'venda', 'origem_id' => $prazo->id,
+                'numero' => 'F-104/' . ($i + 1), 'parcela_numero' => $i + 1, 'parcela_total' => 3, 'valor_total' => 100, 'valor_aberto' => 100, 'vencimento' => now()->addDays($dias)->toDateString(),
+                'competencia_mes' => now()->format('Y-m'), 'created_by' => self::DONO, 'cliente_id' => $cliente]);
+        }
+
+        // Cliente sem CPF ou CNPJ: a NF-e não sai, a NFC-e sai.
+        $semCpf = (int) DB::table('contacts')->insertGetId(['business_id' => self::BIZ, 'created_by' => self::DONO, 'type' => 'customer', 'name' => 'Cliente Fictício sem CPF', 'contact_id' => 'CLI-0105',
+            'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        $this->venda('F-105', 90, $semCpf, $produto, 'due');
 
         // Duas vendas num acerto só: 150,00 quitados com 135,00 no Pix e 15,00 de desconto.
         $titulo = fn (Transaction $v) => (int) app(\Modules\Financeiro\Services\TituloAutoService::class)->sincronizarDeTransacao($v)->id;

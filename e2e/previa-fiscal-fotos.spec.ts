@@ -13,14 +13,20 @@ test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 const estado = (e: string) => execSync('php artisan db:seed --class=Database\\\\Seeders\\\\PreviaFiscalSeeder --force', { env: { ...process.env, FOTO_ESTADO: e }, stdio: 'pipe' });
 const idDa = (numero: string) => execSync(`php artisan tinker --execute="echo 'ID='.DB::table('transactions')->where('business_id', 98)->where('invoice_no', '${numero}')->value('id');"`).toString().match(/ID=(\d+)/)?.[1] ?? '';
 
-const CASOS: Array<[string, string, string, 'NFe' | 'NFC-e', boolean]> = [
-  ['1-pode-sair', 'pronta', 'F-101', 'NFe', false],
-  ['1b-pode-sair-nfce', 'pronta', 'F-101', 'NFC-e', false],
-  ['2-sem-ncm-padrao', 'sem-ncm', 'F-101', 'NFe', false],
-  ['3-sem-certificado', 'sem-certificado', 'F-101', 'NFe', false],
-  ['4a-agrupada-com-desconto', 'pronta', 'F-102', 'NFe', false],
-  ['4b-agrupada-com-desconto', 'pronta', 'F-103', 'NFe', false],
-  ['5-escuro-sem-certificado', 'sem-certificado', 'F-101', 'NFe', true],
+const CASOS: Array<{ nome: string; situacao: string; venda: string; nota: 'NF-e' | 'NFC-e'; escuro?: boolean; v3?: boolean }> = [
+  { nome: '1-pode-sair', situacao: 'pronta', venda: 'F-101', nota: 'NF-e' },
+  { nome: '1b-pode-sair-nfce', situacao: 'pronta', venda: 'F-101', nota: 'NFC-e' },
+  { nome: '2-sem-ncm-padrao', situacao: 'sem-ncm', venda: 'F-101', nota: 'NF-e' },
+  { nome: '3-sem-certificado', situacao: 'sem-certificado', venda: 'F-101', nota: 'NF-e' },
+  { nome: '4a-agrupada-com-desconto', situacao: 'pronta', venda: 'F-102', nota: 'NF-e' },
+  { nome: '4b-agrupada-com-desconto', situacao: 'pronta', venda: 'F-103', nota: 'NF-e' },
+  { nome: '5-escuro-sem-certificado', situacao: 'sem-certificado', venda: 'F-101', nota: 'NF-e', escuro: true },
+  { nome: '6-a-prazo-com-vencimentos', situacao: 'pronta', venda: 'F-104', nota: 'NF-e' },
+  { nome: '7-cliente-sem-cpf', situacao: 'pronta', venda: 'F-105', nota: 'NF-e' },
+  { nome: 'v3-1-tudo-certo', situacao: 'pronta', venda: 'F-101', nota: 'NF-e', v3: true },
+  { nome: 'v3-2-faltam-dois', situacao: 'sem-ncm-nem-certificado', venda: 'F-101', nota: 'NF-e', v3: true },
+  { nome: 'v3-3-cliente-sem-cpf', situacao: 'pronta', venda: 'F-105', nota: 'NF-e', v3: true },
+  { nome: 'v3-4-escuro-faltam-dois', situacao: 'sem-ncm-nem-certificado', venda: 'F-101', nota: 'NF-e', v3: true, escuro: true },
 ];
 
 for (const [onde, width, height] of [['pc', 1440, 900], ['cel', 390, 844]] as const) {
@@ -31,19 +37,27 @@ for (const [onde, width, height] of [['pc', 1440, 900], ['cel', 390, 844]] as co
     await page.route('**/transactions/*/emitir', (r) => r.abort());
     page.on('pageerror', (e) => diz(`ERRO ${e.message.slice(0, 200)}`));
     await page.setViewportSize({ width, height });
-    for (const [nome, situacao, venda, nota, escuro] of CASOS) {
+    for (const { nome, situacao, venda, nota, escuro = false, v3 = false } of CASOS) {
+      const base = v3 ? 'http://127.0.0.1:8001' : 'http://127.0.0.1:8000';
       try {
         estado(situacao);
-        await page.goto(`/_visreg-login/${DONA}?to=/sells`);
+        await page.goto(`${base}/_visreg-login/${DONA}?to=/sells`);
         // O aviso de cookies sai antes de a gaveta abrir: depois ele fica atrás dela.
         const cookies = page.getByRole('button', { name: 'Só essenciais' });
         if (await cookies.waitFor({ timeout: 2500 }).then(() => true, () => false)) { await cookies.click(); await expect(cookies).toBeHidden(); }
         await page.evaluate((e) => localStorage.setItem('oi.theme', e ? 'dark' : 'light'), escuro);
-        await page.goto(`/sells?open=${idDa(venda)}&aba=fiscal`);
+        await page.goto(`${base}/sells?open=${idDa(venda)}&aba=fiscal`);
         const emitir = page.getByRole('button', { name: `Emitir ${nota}`, exact: true });
         await emitir.waitFor({ timeout: 30_000 });
         await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
-        if (nome.startsWith('1-')) { await page.waitForTimeout(500); await page.screenshot({ path: `${PASTA}/${onde}-0-antes-de-tocar.png` }); }
+        if (v3) {
+          const lista = page.locator('[data-contract="sale-faturar-checklist"]');
+          await lista.waitFor({ timeout: 20_000 });
+          diz(`${onde} ${nome}: ${(await lista.locator('xpath=..').innerText()).replace(/\s+/g, ' ')}`);
+        }
+        const baixos = await page.getByRole('dialog').getByRole('button').evaluateAll((bs) => bs.map((b) => [(b.textContent || b.getAttribute('aria-label') || '').trim(), Math.round(b.getBoundingClientRect().height)] as const).filter(([, h]) => h > 0 && h < 44).map(([t, h]) => `${t}=${h}`));
+        if (nome.startsWith('1-') && onde === 'cel') diz(`botões com menos de 44 px: ${baixos.join(', ') || 'nenhum'}`);
+        if (nome.startsWith('1-') || v3) { await page.waitForTimeout(500); await page.screenshot({ path: `${PASTA}/${onde}-${v3 ? nome : '0'}-antes-de-tocar.png` }); }
         await emitir.click();
         const quadro = page.locator('[data-contract="fiscal-previa"]');
         await expect(quadro.getByText('Montando a prévia…')).toHaveCount(0, { timeout: 30_000 });
