@@ -19,4 +19,9 @@ final class SemOrdemDaTarefa implements OrdemDaTarefa
     {
         return [];
     }
+
+    public function varias(User $user, int $businessId, array $pares): array
+    {
+        return [];
+    }
 }

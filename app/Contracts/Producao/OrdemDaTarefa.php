@@ -27,4 +27,12 @@ interface OrdemDaTarefa
 
     /** @return list<array{tipo: string, id: int, numero: string, cliente: ?string, href: string}> OS em aberto que a pessoa vê */
     public function abertas(User $user, int $businessId): array;
+
+    /**
+     * Várias OS de uma vez, abertas ou não, com o prazo delas. A que não existe na empresa ou a pessoa não pode ver não volta.
+     *
+     * @param  list<array{0: string, 1: int}>  $pares  origem e id
+     * @return array<string, array{tipo: string, id: int, numero: string, cliente: ?string, href: string, prazo: ?string}> por "origem:id"
+     */
+    public function varias(User $user, int $businessId, array $pares): array;
 }

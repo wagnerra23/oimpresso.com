@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Essentials\Services;
 
+use App\User;
 use App\Util\OtelHelper;
 use App\Utils\ModuleUtil;
 use App\Utils\Util;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Essentials\Entities\ToDo;
 use Modules\Essentials\Notifications\NewTaskNotification;
 
@@ -148,8 +151,9 @@ class TodoService
      * `$businessId` vem do servidor (sessão ou proposta), nunca do input.
      *
      * @param array<string, mixed> $data campos validados de `ToDoStoreRequest`
+     * @param bool $podeFicarSemResponsavel quem pode atribuir e não escolheu ninguém deixa a tarefa para alguém assumir (US-PCP-037)
      */
-    public function criar(int $businessId, Model $user, array $data, string $prefix = ''): ToDo
+    public function criar(int $businessId, Model $user, array $data, string $prefix = '', bool $podeFicarSemResponsavel = false): ToDo
     {
         $createdBy = (int) $user->getKey();
 
@@ -159,7 +163,9 @@ class TodoService
         $data['created_by']  = $createdBy;
         $data['status']      = $data['status'] ?? 'new';
 
-        $assignees = $this->resolveAssignees($user, $data['users'] ?? [], $createdBy);
+        $assignees = $podeFicarSemResponsavel && empty($data['users']) && $user instanceof User && $user->can('essentials.assign_todos')
+            ? []
+            : $this->resolveAssignees($user, $data['users'] ?? [], $createdBy);
         unset($data['users']);
 
         $refCount        = $this->commonUtil->setAndGetReferenceCount('essentials_todos', $businessId);
@@ -176,6 +182,33 @@ class TodoService
         \Notification::send($toNotify, new NewTaskNotification($todo));
 
         return $todo;
+    }
+
+    /**
+     * Pessoas ativas da empresa, pelo nome: quem pode ser responsável por uma tarefa.
+     *
+     * @return Builder<User>
+     */
+    public function pessoasDaEmpresa(int $businessId): Builder
+    {
+        $q = User::query()->where('business_id', $businessId);
+        if (Schema::hasColumn('users', 'user_type')) {
+            $q->where('user_type', 'user');
+        }
+        if (Schema::hasColumn('users', 'status')) {
+            $q->where(fn ($w) => $w->whereNull('status')->orWhere('status', '!=', 'inactive'));
+        }
+
+        return $q->orderBy('first_name')->select(['id', 'first_name', 'last_name', 'username']);
+    }
+
+    /** Prefixo do número da tarefa, o mesmo que a tela usa (Configurações do Essentials). */
+    public function prefixo(int $businessId): string
+    {
+        $json = DB::table('business')->where('id', $businessId)->value('essentials_settings');
+        $cfg = is_string($json) ? (array) json_decode($json, true) : [];
+
+        return (string) ($cfg['essentials_todos_prefix'] ?? '');
     }
 
     /**

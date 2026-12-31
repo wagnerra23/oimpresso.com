@@ -27,6 +27,7 @@ use Modules\Producao\Http\Controllers\QuadroController;
 use Modules\Producao\Http\Controllers\RelatorioLucroPorOsController;
 use Modules\Producao\Http\Controllers\RomaneioController;
 use Modules\Producao\Http\Controllers\RoteirosController;
+use Modules\Producao\Http\Controllers\TarefasController;
 
 /*
  * Esqueleto (ADR 0431): só as rotas Install 1-clique (ADR 0024 /
@@ -220,4 +221,21 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::post('distribuicao/previa', [PessoasController::class, 'previa'])->name('distribuicao.previa');
         Route::post('distribuicao/confirmar', [PessoasController::class, 'confirmar'])->name('distribuicao.confirmar');
         Route::post('distribuicao/desfazer', [PessoasController::class, 'desfazer'])->name('distribuicao.desfazer');
+    });
+
+// ── Aba Tarefas · o que não é etapa de máquina, com ou sem OS (US-PCP-037 · UC-PCTAR-01..08) ──
+// Cada PUT grava um campo só. A tarefa é a do Essentials, pelo contrato App\Contracts\Tarefas\TarefasDaProducao.
+Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])
+    ->prefix('producao/tarefas')
+    ->name('producao.tarefas.')
+    ->group(function () {
+        Route::get('/', [TarefasController::class, 'index'])->name('index');
+        Route::post('/', [TarefasController::class, 'store'])->name('store');
+        Route::get('{id}', [TarefasController::class, 'show'])->whereNumber('id')->name('show');
+        Route::put('{id}/situacao', [TarefasController::class, 'situacao'])->whereNumber('id')->name('situacao');
+        Route::post('{id}/comentarios', [TarefasController::class, 'comentar'])->whereNumber('id')->name('comentar');
+        Route::post('{id}/assumir', [TarefasController::class, 'assumir'])->whereNumber('id')->name('assumir');
+        Route::put('{id}/prazo', [TarefasController::class, 'prazo'])->whereNumber('id')->name('prazo');
+        Route::put('{id}/prioridade', [TarefasController::class, 'prioridade'])->whereNumber('id')->name('prioridade');
+        Route::put('{id}/pessoas', [TarefasController::class, 'pessoas'])->whereNumber('id')->name('pessoas');
     });

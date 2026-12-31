@@ -100,6 +100,7 @@ class DataController extends Controller
                     ['key' => 'quadro',   'label' => 'Quadro',             'href' => '/producao/quadro',   'icon' => 'kanban'],
                     ['key' => 'linha',    'label' => 'Linha do tempo',     'href' => '/producao/linha',    'icon' => 'gantt-chart'],
                     ['key' => 'pessoas',  'label' => 'Pessoas',            'href' => '/producao/pessoas',  'icon' => 'users'],
+                    ['key' => 'tarefas',  'label' => 'Tarefas',            'href' => '/producao/tarefas',  'icon' => 'list-checks'],
                     ['key' => 'roteiros', 'label' => 'Roteiros',           'href' => '/producao/roteiros', 'icon' => 'route'],
                     ['key' => 'postos',   'label' => 'Postos e cadastros', 'href' => '/producao/postos',   'icon' => 'factory'],
                     // Onda E (2026-12-14) · UC-PCAPA-07: o celular do operador não tinha caminho no menu (só o

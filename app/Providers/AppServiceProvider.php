@@ -374,6 +374,8 @@ class AppServiceProvider extends ServiceProvider
         // implementação real no próprio ServiceProvider. `bindIf` deixa a vazia como padrão
         // sem sobrescrever a do módulo, qualquer que seja a ordem dos providers.
         $this->app->bindIf(\App\Contracts\Tarefas\TarefasEssentials::class, \App\Contracts\Tarefas\Nulo\SemTarefasEssentials::class);
+        // US-PCP-037: a aba Tarefas da Produção lê e grava as tarefas do Essentials só por aqui.
+        $this->app->bindIf(\App\Contracts\Tarefas\TarefasDaProducao::class, \App\Contracts\Tarefas\Nulo\SemTarefasDaProducao::class);
         $this->app->bindIf(\App\Contracts\Tarefas\JustificativasPonto::class, \App\Contracts\Tarefas\Nulo\SemJustificativasPonto::class);
         $this->app->bindIf(\App\Contracts\Tarefas\PedidosDoCliente::class, \App\Contracts\Tarefas\Nulo\SemPedidosDoCliente::class);
         $this->app->bindIf(\App\Contracts\Tarefas\AvisoDoSistema::class, \App\Contracts\Tarefas\Nulo\SemAvisoDoSistema::class);
