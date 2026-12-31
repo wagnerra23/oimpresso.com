@@ -87,39 +87,39 @@ it('CONTROLE: a sonda de chave pega um custo aninhado (valor conhecido antes do 
     expect(preg_grep(CUSTOS_CHAVE_PROIBIDA, $chaves))->toBe([2 => 'a.b.custo_ia_brl']);
 });
 
-it('UC-JPERM-04 · o render inicial de /ia não tem nenhuma chave de custo/consumo de IA', function () {
+it('UC-JPERM-04 · o render inicial de /ia/unica não tem nenhuma chave de custo/consumo de IA', function () {
     $props = [];
-    $this->get(route('jana.index', ['classico' => 1]))
+    $this->get(route('jana.unica'))
         ->assertStatus(200)
         ->assertInertia(function ($page) use (&$props) {
             $props = $page->toArray()['props'];
         });
 
     $chaves = custosChaves($props);
-    // Anti-vácuo: o payload tem o que o Painel sempre entrega.
-    expect($chaves)->toContain('metas');
+    // Anti-vácuo: o payload tem o que a tela única sempre entrega.
+    expect($chaves)->toContain('mensagens');
     expect(array_values(preg_grep(CUSTOS_CHAVE_PROIBIDA, $chaves)))->toBe([]);
 })->group('tier0');
 
-it('UC-JPERM-04 · a prop DEFERIDA (coworkAggregates) também não carrega custo', function () {
+it('UC-JPERM-04 · as props DEFERIDAS (metas e módulos) também não carrega custo', function () {
     // O render inicial não traz props deferidas — o vazamento podia morar só nelas.
     // Partial reload com os headers que o cliente Inertia manda de fato (§5 2026-09-08).
     // A versão sai do próprio render — `Inertia::getVersion()` fora do middleware dá
     // outra e o servidor responde 409 (medido no 1º run).
     $versao = '';
-    $this->get(route('jana.index', ['classico' => 1]))->assertInertia(function ($page) use (&$versao) {
+    $this->get(route('jana.unica'))->assertInertia(function ($page) use (&$versao) {
         $versao = (string) ($page->toArray()['version'] ?? '');
     });
-    $resp = $this->get(route('jana.index', ['classico' => 1]), [
+    $resp = $this->get(route('jana.unica'), [
         'X-Inertia' => 'true',
         'X-Requested-With' => 'XMLHttpRequest',
         'X-Inertia-Version' => $versao,
-        'X-Inertia-Partial-Component' => 'Jana/Index',
-        'X-Inertia-Partial-Data' => 'coworkAggregates',
+        'X-Inertia-Partial-Component' => 'Jana/TelaUnica',
+        'X-Inertia-Partial-Data' => 'metas,modulos',
     ]);
 
     $resp->assertStatus(200);
     $props = $resp->json('props') ?? [];
-    expect($props)->toHaveKey('coworkAggregates');
+    expect($props)->toHaveKeys(['metas', 'modulos']);
     expect(array_values(preg_grep(CUSTOS_CHAVE_PROIBIDA, custosChaves($props))))->toBe([]);
 })->group('tier0');

@@ -26,7 +26,6 @@ import { JanaAreaHeader } from '@/Pages/Jana/_components/JanaAreaHeader'
 import JanaConfigDrawer from '@/Pages/Jana/_components/JanaConfigDrawer'
 import { JanaPlanoBadge } from '@/Pages/Jana/_components/JanaPlanoBadge'
 import { useJanaPro } from '@/Pages/Jana/_components/useJanaPro'
-import { useJanaConfig } from '@/Pages/Jana/_components/useJanaConfig'
 import { Box, Inline, Stack, Text } from '@/Components/layout'
 
 interface MemoriaFato {
@@ -289,9 +288,8 @@ function FatoCard({ memoria }: { memoria: MemoriaFato }) {
 const TODAS = '__todas__'
 
 function Memoria({ memorias, janaContext, memoriaDoDono }: Props) {
-  // Config da Jana — mesmo hook e mesmo drawer do Painel (onda 4 da paridade).
+  // Config da Jana — o mesmo drawer das outras telas da área (onda 4 da paridade).
   const [configAberto, setConfigAberto] = useState(false)
-  const { config, alternarAnalise } = useJanaConfig()
   // Tier do pacote (`jana_pro_module`), não estado do cliente — ver JanaPlanoBadge.
   const pro = useJanaPro()
 
@@ -335,11 +333,8 @@ function Memoria({ memorias, janaContext, memoriaDoDono }: Props) {
       {/* Wagner 2026-05-25: JanaAreaHeader adicionado pós-audit browser MCP —
           /ia/memoria estava sem header da área Jana (vs Brief/Dashboard/etc).
           Consistência UX entre todos os ghosts. */}
-      {/* Onda 4 da paridade da área Jana: o "Configurar" existia SÓ no Painel — na
-          Conversa e na Memória o header não tinha ação nenhuma, embora a âncora
-          (`jana-merge.jsx` §JmConfigDrawer) o ponha no header da ÁREA, não de uma
-          aba. Drawer e hook já eram reusáveis (`useJanaConfig` mora fora do
-          componente de propósito, pra não quebrar react-refresh); só faltava montar. */}
+      {/* Onda 4 da paridade: a âncora (`jana-merge.jsx` §JmConfigDrawer) põe o "Configurar" no
+          header da ÁREA, não de uma aba. */}
       <JanaAreaHeader
         active="memoria"
         businessName={janaContext?.businessName}
@@ -364,8 +359,6 @@ function Memoria({ memorias, janaContext, memoriaDoDono }: Props) {
       <JanaConfigDrawer
         open={configAberto}
         onClose={() => setConfigAberto(false)}
-        config={config}
-        onAlternarAnalise={alternarAnalise}
       />
 
       {/* Onda 4 da paridade — LARGURA. Era `max-w-4xl mx-auto` (896px numa viewport de

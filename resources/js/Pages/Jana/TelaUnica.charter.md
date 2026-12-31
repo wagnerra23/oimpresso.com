@@ -12,7 +12,6 @@ related_prototype: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 related_adrs: [93, 104, 438, 496, 499]
 related_charters:
   - resources/js/Pages/Jana/Chat.charter.md
-  - resources/js/Pages/Jana/Index.charter.md
 related_us: [US-COPI-148]
 runbook: memory/requisitos/Jana/RUNBOOK-tela-unica.md
 related_casos:
@@ -42,7 +41,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Começa só com a conversa. Tarefas e Ajustes abrem ao lado, um por vez; Metas, pela conversa e por Ajustes. A divisa arrasta e a medida fica no navegador.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
 - A lista de assuntos abre por um ícone na barra e fica ao lado da conversa, de 200 a 480 px, até a pessoa fechar; no celular cobre a conversa (UC-JUNICA-93). "Nova conversa" fica dentro dela (o + do cabeçalho) e volta para esta tela (UC-JUNICA-69).
-- No menu lateral, "Conversar com Jana" e o item "Jana" abrem esta tela; a versão em abas fica fora do menu e o "Painel" das abas antigas abre `/ia?classico=1` (UC-JUNICA-71).
+- No menu lateral, "Conversar com Jana" e o item "Jana" abrem esta tela; a versão em abas fica fora do menu e as abas antigas não têm mais "Painel" (UC-JUNICA-71).
 - A conversa sem nome aparece com a primeira pergunta da pessoa; o título gravado não muda (UC-JUNICA-95).
 - O que a pessoa deixou para depois não some quando há muitas decididas (UC-JUNICA-96).
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
@@ -128,7 +127,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 
 ## Non-Goals
 
-- Não apaga o Painel antigo: `/ia?classico=1` segue abrindo. Desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos") `/ia` leva à tela única em toda empresa, sem chave. Nem as telas antigas que levam à tela única desde a etapa 8 (UC-JUNICA-70): Conversa e Metas seguem em `?classico=1`; Alertas, Ações e Memória não levam, porque a tela única não tem parte igual.
+- Não refaz o Painel antigo, que saiu em 2026-12-31: os números estão na Visão geral (`/home`), e `/ia`, com ou sem `?classico=1`, leva à tela única em toda empresa, sem chave (decisão [W]: "retire a chave e ligue para todos", UC-JUNICA-99). Não apaga as telas antigas que levam à tela única desde a etapa 8 (UC-JUNICA-70): Conversa e Metas seguem em `?classico=1`; Alertas, Ações e Memória não levam, porque a tela única não tem parte igual.
 - Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo. No "+" do campo, relatório e regra ficam de fora até existirem. A foto de nota só prepara a conta a pagar ao lado; quem grava é o Salvar do Financeiro (UC-JUNICA-65).
 - Não mostra botão de coisa que ainda não existe.
 

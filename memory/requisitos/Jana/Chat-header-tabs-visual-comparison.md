@@ -152,7 +152,7 @@ it('does not show search/bell buttons (charter Non-Goal)')
 ## Refs
 
 - [Chat.charter.md](../../../resources/js/Pages/Jana/Chat.charter.md) — Goals + Non-Goals
-- [Dashboard.charter.md](../../../resources/js/Pages/Jana/Index.charter.md)
+- Dashboard.charter.md
 - [prototipo-ui/_cowork-export-2026-05-15/app.jsx#L247-336](../../../prototipo-ui/_cowork-export-2026-05-15/app.jsx) — Header function canon _(removido em 2026-05-20, 1070e3759b7)_
 - [ADR 0107](../../decisions/0107-emendation-0104-visual-comparison-gate-f3.md)
 - [ADR 0110](../../decisions/0110-cockpit-pattern-v2-canon-list-detail.md)

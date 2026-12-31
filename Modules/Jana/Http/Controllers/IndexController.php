@@ -3,68 +3,23 @@
 namespace Modules\Jana\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Services\Sells\SellsCockpitAggregator;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
+use Illuminate\Http\RedirectResponse;
 use Modules\Jana\Entities\Meta;
 use Modules\Jana\Entities\MetaFonte;
 use Modules\Jana\Services\ApuracaoService;
 
 /**
- * Painel da Jana — a raiz do módulo (`GET /ia`).
+ * A raiz do módulo (`GET /ia`) leva à tela única (`/ia/unica`), e aqui mora o payload das metas que ela mostra.
  *
- * Onda 3 da fusão (US-COPI-148, 2026-08-07): era `DashboardController` em
- * `/ia/dashboard`. A rota mudou para `/ia` porque o Painel JÁ ERA o destino
- * pós-login — `routes/web.php` fazia `/home → redirect('/ia/dashboard')` —,
- * então a troca alinha a URL com o que já acontecia, em vez de inverter produto.
- * `/ia/dashboard` e `/ia/cockpit` viraram **301** para `/ia`.
- *
- * ⚠️ O conteúdo primário vem do `_components/JanaCockpit.tsx` (PT-04). O antigo
- * `components/JanaCockpitV2.tsx` foi **removido em 2026-08-10** (0 imports medidos);
- * até então este bloco afirmava que ele "serve a tab Insights de `/sells`", o que era
- * falso — a tab saiu de `/sells` e o `SellsInsightsView` já estava deletado. A regra
- * **R7** do `ui:lint` (sem bundle paralelo na Jana) segue valendo e não depende disso.
- * Ver `RUNBOOK-components.md`.
+ * O Painel saiu em 2026-12-31 (decisão [W]: "1 painel deve se juntar junto com visão geral ou morrer"). Os números foram
+ * para a Visão geral (`/home`, #13786) e as metas já abriam ao lado da conversa. O endereço antigo, `/ia?classico=1`,
+ * entra pelo mesmo redirecionamento.
  */
 class IndexController extends Controller
 {
-    public function index(
-        Request $request,
-        SellsCockpitAggregator $cockpitAggregator,
-        ApuracaoService $apuracao
-    ) {
-        $businessId = (int) $request->session()->get('user.business_id');
-        $businessName = (string) ($request->session()->get('business.name') ?? '');
-
-        // Empresa com a tela única ligada entra por ela; `?classico=1` abre este Painel.
-        if (! $request->boolean('classico') && TelaUnicaController::ligada($businessId)) {
-            return redirect()->route('jana.unica');
-        }
-
-        // Wagner 2026-05-25 HOTFIX pós-PR #1547: `metas` SEM Inertia::defer porque
-        // a Page lê `metas.length` direto. coworkAggregates pode usar defer
-        // (o cockpit é resiliente — sparkline opcional, idem em /sells).
-        return Inertia::render('Jana/Index', [
-            'metas' => $this->buildMetasPayload($businessId, $apuracao),
-
-            // Jana V2 cockpit (movido de /sells — agora canon aqui).
-            'sellKpis' => $cockpitAggregator->buildSellKpis($businessId, dividaDaPessoa: true),
-            'insightsAggregates' => $cockpitAggregator->buildInsightsAggregates($businessId),
-            'coworkAggregates' => Inertia::defer(fn () => $cockpitAggregator->buildCoworkAggregates($businessId)),
-
-            // Tenant context pro header da Jana (avatar + breadcrumb v2026.05).
-            'janaContext' => [
-                'businessId'   => $businessId,
-                'businessName' => $businessName,
-                'userName'     => optional(auth()->user())->nome_exibicao,
-            ],
-
-            // UC-JPERM-02/03 — o SERVIDOR diz o que o usuário pode; a tela só lê.
-            // A trava de verdade é o `can:` das rotas de escrita (routes.php); estas
-            // flags existem pra tela não oferecer o que o servidor vai recusar.
-            'podeConversar'      => (bool) $request->user()?->can('jana.chat'),
-            'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
-        ]);
+    public function index(): RedirectResponse
+    {
+        return redirect()->route('jana.unica');
     }
 
     /**

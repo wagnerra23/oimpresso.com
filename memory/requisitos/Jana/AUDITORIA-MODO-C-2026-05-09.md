@@ -111,7 +111,7 @@ framework: cockpit-runbook Modo C + BENCHMARKS.md (6 categorias) + Nielsen 8H + 
 
 ## 3. Dashboard.tsx — 74/100 🟡
 
-**Arquivo:** [resources/js/Pages/Jana/Index.tsx](../../../resources/js/Pages/Jana/Index.tsx) (224 linhas)
+**Arquivo:** resources/js/Pages/Jana/Index.tsx (224 linhas)
 **Categoria BENCHMARKS:** §3 Dashboard/KPI overview (cards de meta com farol).
 
 ### Score detalhado
@@ -131,9 +131,9 @@ framework: cockpit-runbook Modo C + BENCHMARKS.md (6 categorias) + Nielsen 8H + 
 
 ### Top 3 vitórias
 
-1. **Sparkline SVG inline + tendência up/down/flat** com lucide icons — [Dashboard.tsx:87-125](../../../resources/js/Pages/Jana/Index.tsx). Boa aplicação de R-DS-003.
-2. **Farol semântico com 4 estados** + `aria-hidden="true"` na faixa lateral — [Dashboard.tsx:136](../../../resources/js/Pages/Jana/Index.tsx). A11y consciente.
-3. **Persistent Layout** correto via `Dashboard.layout = (page) => <AppShellV2>...` — [Dashboard.tsx:220-224](../../../resources/js/Pages/Jana/Index.tsx). Padrão Anthropic atendido.
+1. **Sparkline SVG inline + tendência up/down/flat** com lucide icons — Dashboard.tsx:87-125. Boa aplicação de R-DS-003.
+2. **Farol semântico com 4 estados** + `aria-hidden="true"` na faixa lateral — Dashboard.tsx:136. A11y consciente.
+3. **Persistent Layout** correto via `Dashboard.layout = (page) => <AppShellV2>...` — Dashboard.tsx:220-224. Padrão Anthropic atendido.
 
 ### Prioridade fix
 

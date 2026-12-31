@@ -84,7 +84,7 @@ A Jana tem cinco partes. Função nova entra em uma delas; não se cria sexta pa
 | **Conversa** | Quero falar ou pedir | Resumo da manhã, cartão para decidir, histórico, assuntos | `Pages/Jana/Chat` e conversa do motor |
 | **Tarefas** | O que está andando? | Precisa de você, em andamento, rotinas e lembretes | `Pages/Forja/Motor/Index` e `Tarefas` |
 | **Artefatos** (era Prontos) | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
-| **Metas** | Como estou indo? | Metas, números do negócio, alerta que não pede ação | `Pages/Jana/Index` e `Alertas` |
+| **Metas** | Como estou indo? | Metas, atalho para os números (Visão geral), alerta que não pede ação | o Painel, que saiu em 2026-12-31, e `Alertas` |
 | **Ajustes** | O que ela sabe e pode fazer? | Pausa, o que faz sozinha, regras por cliente, memória, jeito de escrever, avisos | `Pages/Jana/Memoria` e seções de `Motor/Index` |
 
 As telas de trabalho abrem ao lado, mas não são da Jana: título é do Financeiro, OS é da Produção, venda é
@@ -200,6 +200,9 @@ ver/editar/criar meta (Metas ao lado, `?lado=metas`). Ficam, porque a tela únic
 (`/ia/alertas` e a configuração), Ações (`/ia/acoes`, a fila de aprovação), Memória (`/ia/memoria`, o que a Jana
 lembra). Ficam pela tabela acima: Jana Pro (a tela Plataforma foi excluída por [W] em 2026-12-30). Falta: Decisões do dia e Tarefas
 (`/forja/motor`, rotas da Forja) e trazer Alertas, Ações e Memória para dentro da tela única antes de levá-las.
+
+**Painel (2026-12-31).** `Jana/Index` saiu. `/ia` e `/ia?classico=1` levam à tela única (UC-JUNICA-99); os números
+estão na Visão geral (`/home`, US-DASH-007) e "Números do negócio", em Metas, abre ela.
 
 **Estado em 2026-12-17, etapa 5.** O lembrete de orçamento parado (`lembrar_orcamento`) passa a sair com o sim
 do dono no cartão, atrás da chave por empresa `janaSimLembrarOrcamento`, desligada (UC-MOTOR-480 a 484). Ligada

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SoComTodasAsContas;
 use App\Services\Acesso\RegrasDaEmpresa;
+use App\Services\Sells\SellsCockpitAggregator;
 use App\Support\Plataforma\PlanoDaJana;
 use App\Transaction;
 use App\User;
@@ -110,7 +111,7 @@ it('US-FIN-102 · conserto do filtro por loja · trilha de auditoria', function 
     }
 })->with([...PessoaLimitada::TIPOS, 'conferir_loja']);
 
-it('US-FIN-102 · conserto do filtro por loja · Ações e Painel da Jana', function (string $tipo) {
+it('US-FIN-102 · conserto do filtro por loja · Ações da Jana e os agregados que elas leem', function (string $tipo) {
     $jana = ['jana.access', 'jana.acoes.aprovar', 'access_all_locations'];
     $eu = ($this->pessoa)($jana);
     $loja = EstoqueFixture::locationId($this->biz, '-TJ-'.uniqid());
@@ -125,8 +126,14 @@ it('US-FIN-102 · conserto do filtro por loja · Ações e Painel da Jana', func
 
     $acoes = fn (User $x) => collect(data_get($this->como($x)->get('/ia/acoes')->assertOk()->viewData('page'), 'props.acoes'))->keyBy('key');
     $texto = fn ($a) => json_encode($a->all(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    $painel = fn (User $x) => data_get($this->como($x)->get('/ia?classico=1')->assertOk()->viewData('page'), 'props');
-    expect($texto($acoes($eu)))->toContain('Cliente de fora TE')->toContain('7.777.777,00')->and($painel($eu)['insightsAggregates']['topDevedor']['name'])->toBe('Cliente de fora TE');
+    // Os agregados, lidos como a pessoa: o pedido monta a sessão dela, e o serviço roda na mesma sessão.
+    $agregados = function (User $x): array {
+        $this->como($x)->get('/ia/acoes')->assertOk();
+        $svc = app(SellsCockpitAggregator::class);
+
+        return ['insightsAggregates' => $svc->buildInsightsAggregates($this->biz), 'sellKpis' => $svc->buildSellKpis($this->biz, dividaDaPessoa: true)];
+    };
+    expect($texto($acoes($eu)))->toContain('Cliente de fora TE')->toContain('7.777.777,00')->and($agregados($eu)['insightsAggregates']['topDevedor']['name'])->toBe('Cliente de fora TE');
     $this->como($eu)->post('/ia/acoes/negociar-top/aprovar')->assertRedirect(); // o recibo guarda o nome e o valor
 
     $dela = $acoes($u);
@@ -134,7 +141,7 @@ it('US-FIN-102 · conserto do filtro por loja · Ações e Painel da Jana', func
         ->and($dela['preventivo-pendentes']['previa'])->toContain(' 100,00')->and($dela['negociar-top']['recibo']['previa'])->toBe(AcaoHitlService::RECIBO_DE_OUTRA)->and($dela['negociar-top']['recibo']['contexto'])->toBe([])
         ->and($texto($dela))->not->toContain('Cliente de fora TE');
     expect($this->como($u)->getJson('/ia/acoes/negociar-top/previa')->assertOk()->json('previa'))->toContain('Cliente dela TE');
-    $p = $painel($u);
+    $p = $agregados($u);
     expect($p['insightsAggregates']['topDevedor'])->toEqual(['name' => 'Cliente dela TE', 'total' => 100])->and((float) $p['insightsAggregates']['totalAReceber'])->toBe(100.0)
         ->and((float) array_sum($p['insightsAggregates']['ageingBuckets']))->toBe(100.0)->and([$p['sellKpis']['due'], $p['sellKpis']['overdue']])->toBe([1, 1]);
 
