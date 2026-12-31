@@ -562,6 +562,26 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Os números que o menu por ramo mostra ao lado do lugar, também na tela antiga (ADR 0511).
+     *
+     * @return array{jana: int, atendimento: int}
+     */
+    public function numerosDoMenu(Request $request, int $businessId): array
+    {
+        return ['jana' => $this->decisoesEsperando($request), 'atendimento' => $this->conversasNaoLidas($businessId)];
+    }
+
+    /** Mensagens não lidas do Atendimento, só desta empresa; 0 sem o módulo Whatsapp (schema da ADR 0135). */
+    protected function conversasNaoLidas(int $businessId): int
+    {
+        try {
+            return (int) \DB::table('conversations')->where('business_id', $businessId)->sum('unread_count');
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
      * Counts reais pros atalhos da Sidebar (US-WA-083).
      *
      * Retorna 3 inteiros pra UI render badge no `SidebarShortcuts`:
@@ -580,18 +600,7 @@ class HandleInertiaRequests extends Middleware
      */
     protected function sidebarCounts(int $businessId, int $userId): array
     {
-        $counts = ['atendimento' => 0, 'tarefas' => 0, 'chat' => 0];
-
-        try {
-            // Atendimento: soma unread de Conversations omnichannel.
-            // Schema novo (ADR 0135) — `conversations` table.
-            // Se módulo Whatsapp não instalado (sem tabela), try/catch vira 0.
-            $counts['atendimento'] = (int) \DB::table('conversations')
-                ->where('business_id', $businessId)
-                ->sum('unread_count');
-        } catch (\Throwable $e) {
-            // Tabela ausente / módulo desinstalado — fica 0.
-        }
+        $counts = ['atendimento' => $this->conversasNaoLidas($businessId), 'tarefas' => 0, 'chat' => 0];
 
         try {
             // Tarefas: mapping user_id → actor.slug → tasks.owner.

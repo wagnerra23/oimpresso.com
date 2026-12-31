@@ -5,10 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
+
+<!-- REVALIDAÇÃO 2026-12-31 (G-6, ADR 0511): a mudança na tela é só o recuo do título e dos blocos, para alinhar com o menu por ramo. Nenhum caso muda. -->
 
 > ℹ️ **2026-12-29 (G-6): plano de contas em lote e na baixa.** A gaveta "Plano de contas em lote" mostra a recusa do servidor (UC-FUNI-43). Os demais UCs não mudam de texto nem foram reexecutados.
 

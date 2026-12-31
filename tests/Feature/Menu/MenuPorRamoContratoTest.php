@@ -179,6 +179,57 @@ it('UC-SHELL-19 · sobra do menu de hoje vai para o grupo do assunto, nunca para
     expect(array_map(fn ($g) => [$g['chave'], count($g['lugares'])], $menu['grupos']))->toBe([['financas', 2], ['sistema', 1]]);
 });
 
+it('UC-SHELL-19 · a sobra de cada módulo tem o ícone dela e entra na ordem da config, com a saúde logo abaixo do Comercial', function () {
+    $pessoa = ramoEntrar($this, ['customer.view', 'sell.view', 'user.view']);
+    // Na ordem em que os módulos publicam, com o ícone genérico que o menu de hoje dá.
+    $hoje = array_map(fn (array $x) => ['label' => $x[0], 'href' => $x[1], 'group' => $x[2], 'icon' => 'Circle'], [
+        ['Usuários', '/users', 'sistema'], ['Históricos recebidos', '/nucleo-paciente/recebimentos', 'saude'], ['Outra da saúde', '/tela-nova', 'saude'], ['Direitos', '/meus-direitos/guia', 'rede'],
+        ['Casos', '/juridico/escritorio', 'juridico'], ['Fisioterapia', '/fisio', 'saude'], ['Pacientes', '/pacientes', 'saude'], ['Associação', '/associacoes', 'rede'], ['Contatos', '/contacts?type=all', 'cadastro'],
+    ]);
+    $grupos = collect(ramoMontar($this, $pessoa, $hoje)['grupos'])->keyBy('chave');
+    expect($grupos->keys()->all())->toBe(['cadastro', 'saude', 'juridico', 'rede', 'sistema'])
+        ->and(array_column($grupos['saude']['lugares'], 'icone', 'nome'))->toBe(['Pacientes' => 'user-round', 'Fisioterapia' => 'activity', 'Históricos recebidos' => 'inbox', 'Outra da saúde' => 'Circle'])
+        ->and(array_column($grupos['rede']['lugares'], 'icone', 'nome'))->toBe(['Associação' => 'building-2', 'Direitos' => 'scale']);
+});
+
+it('UC-SHELL-23 · no escritório, "Novo caso" é uma ação do menu e "processo" acha os casos', function () {
+    $pessoa = ramoEntrar($this, []);
+    $lugar = collect(ramoMontar($this, $pessoa, [['label' => 'Casos', 'href' => '/juridico/escritorio', 'group' => 'juridico']])['grupos'])->firstWhere('chave', 'juridico')['lugares'][0];
+    expect($lugar['acoes'][0])->toMatchArray(['nome' => 'Novo caso', 'href' => '/juridico/escritorio?novo=1'])
+        ->and($lugar['telas'][0]['busca'])->toContain('processo');
+    // Sem a caixa de casos no menu, a ação não aparece.
+    expect(ramoEnderecosDoNovo(ramoMontar($this, $pessoa, [['label' => 'Prazos', 'href' => '/juridico/escritorio/prazos', 'group' => 'juridico']])))->not->toHaveKey('/juridico/escritorio?novo=1');
+});
+
+it('UC-SHELL-19 · quem cuida das compras com a permissão antiga acha a lista delas, também na empresa com o módulo Compras', function () {
+    $hoje = [['label' => 'Compras', 'href' => '/purchases/create', 'group' => 'estoque', 'children' => [['label' => 'Devoluções', 'href' => '/purchase-return']]]];
+    $telas = fn (array $pode, array $menu) => array_column(collect(ramoMontar($this, ramoEntrar($this, $pode), $menu)['grupos'])->firstWhere('chave', 'estoque')['lugares'][0]['telas'], 'href', 'nome');
+    expect($telas(['purchase.view', 'purchase.create', 'purchase.update'], $hoje))->toMatchArray(['Compras' => '/purchases', 'Devoluções' => '/purchase-return'])
+        // Só lança: a rota da lista a barra, e o menu não a oferece.
+        ->and($telas(['purchase.create'], $hoje))->not->toHaveKey('Compras')
+        // Quem tem a do módulo fica com ela, uma vez só.
+        ->and($telas(['purchase.view', 'purchase.create', 'compras.view'], [...$hoje, ['label' => 'Compras', 'href' => '/compras', 'group' => 'estoque']])['Compras'])->toBe('/compras');
+});
+
+it('UC-SHELL-22 · a tela aberta de dentro de uma ficha marca o lugar dela: contato, saldo inicial, devolução, compra, NFS-e e conta', function () {
+    $tambem = [];
+    foreach (config('menu_novo.lugares') as $chave => $lugar) {
+        foreach ($lugar['telas'] as $t) {
+            foreach ($t['tambem'] ?? [] as $x) {
+                $tambem[$x][] = $chave;
+            }
+        }
+    }
+    foreach (['/contacts' => 'clientes', '/opening-stock' => 'produtos', '/sell-return' => 'vendas', '/purchases' => 'compras', '/nfse' => 'fiscal', '/account' => 'banco', '/cash-register' => 'caixa'] as $comeco => $lugar) {
+        expect($tambem[$comeco] ?? [])->toContain($lugar);
+    }
+});
+
+it('UC-SHELL-22 · o negócio aberto diz ao shell que é do Funil', function () {
+    $menu = ramoMontar($this, ramoEntrar($this, []), [['label' => 'CRM', 'href' => '/crm/dashboard', 'group' => 'vender', 'children' => [['label' => 'Funil', 'href' => '/crm/funil']]]]);
+    expect(collect($menu['grupos'][0]['lugares'][0]['telas'])->firstWhere('nome', 'Funil')['tambem'])->toBe(['/crm/negocios']);
+});
+
 it('UC-SHELL-19 · a tela que o módulo não publica também fica num lugar só', function () {
     $pessoa = ramoEntrar($this, ['access_sell_return', 'business_settings.access']);
     $loja = array_map(fn (string $h) => ['label' => $h, 'href' => $h, 'group' => 'vender'], ['/sells', '/vendas/devolucoes', '/loja/lista-da-vez', '/loja/atendimento', '/loja/pedidos', '/loja/ajustes']);
@@ -209,6 +260,26 @@ it('UC-SHELL-20 · o que o menu de hoje mostra a quem a rota barra não entra no
     ['oficinaauto.access', '/oficina-auto/ordens-servico/board', 'oficinaauto.service_order.view'],
     ['job_sheet.view_all', '/pos/create?sub_type=repair', 'repair.create'],
 ]);
+
+it('UC-SHELL-20 · quem pode criar e não pode ver a lista segue com o botão de criar, em toda área', function () {
+    $acoes = collect(config('menu_novo.lugares'))->flatMap(fn (array $l) => array_map(fn (array $a) => [$l, $a], $l['acoes'] ?? []));
+    expect($acoes)->not->toBeEmpty();
+    foreach ($acoes as [$lugar, $acao]) {
+        // Como o módulo publica: o item abre a lista (que a rota barra) e o botão dele cria.
+        $publica = (string) (((array) ($acao['junto'] ?? []))[0] ?? $acao['prova'] ?? $acao[1]);
+        $hoje = [['label' => 'Módulo', 'href' => $lugar['telas'][0][1] ?? '#', 'group' => 'operar', 'primary' => ['label' => $acao[0], 'href' => $publica]]];
+        $permissoes = array_map(fn (string $p) => explode('|', $p)[0], (array) ($acao['pede'] ?? []));
+        expect(ramoEnderecosDoNovo(ramoMontar($this, ramoEntrar($this, $permissoes), $hoje)))->toHaveKey($acao[1]);
+    }
+    // Módulo que a config não lista e só publica o botão.
+    $so = ramoMontar($this, ramoEntrar($this, []), [['label' => 'Avulso', 'href' => '#', 'group' => 'operar', 'primary' => ['label' => 'Novo avulso', 'href' => '/avulso/novo']]]);
+    expect(ramoEnderecosDoNovo($so))->toHaveKey('/avulso/novo');
+
+    $os = ramoMontar($this, ramoEntrar($this, ['oficinaauto.access', 'oficinaauto.service_order.create']), [['label' => 'Oficina Auto', 'href' => '/oficina-auto/ordens-servico/board', 'group' => 'vender',
+        'primary' => ['label' => 'Nova OS', 'href' => '/oficina-auto/ordens-servico/create'], 'ghosts' => [['label' => 'Ordens de serviço', 'href' => '/oficina-auto/ordens-servico']]]]);
+    expect(ramoEnderecosDoNovo($os))->toBe(['/oficina-auto/ordens-servico/create' => ['os_da_oficina']])
+        ->and($os['grupos'][0]['lugares'][0]['nome'])->toBe('Nova OS');
+});
 
 it('UC-SHELL-38 · na faixa da Jana não há configuração nem decisão, e a busca ainda acha essas telas', function () {
     $pessoa = ramoEntrar($this);
@@ -333,6 +404,30 @@ it('UC-SHELL-21 · tela antiga abre a atual só com a chave ligada, guardando a 
     expect((string) $volta->headers->get('Location'))->not->toContain('/units');
 });
 
+it('UC-SHELL-21 · link que pede a tela clássica chega nela, com qualquer um dos dois nomes que as telas usam', function () {
+    ramoEntrar($this);
+    ramoLigar($this);
+    // Contas de pagamento: depositar, transferir e cadastrar ainda moram na clássica.
+    $this->get('/account/account')->assertRedirect('/financeiro/contas-bancarias');
+    $this->get('/account/account?legacy=1')->assertOk()->assertViewIs('account.index');
+
+    $porta = app(\App\Http\Middleware\TelaAntigaAbreAAtual::class);
+    foreach (array_keys(config('menu_novo.antigas')) as $antiga) {
+        foreach (['classico=1', 'legacy=1', 'classico'] as $pedido) {
+            $resposta = $porta->handle(\Illuminate\Http\Request::create("{$antiga}?{$pedido}"), fn () => response('<html>antiga</html>'));
+            expect($resposta->getStatusCode())->toBe(200, "{$antiga}?{$pedido}");
+        }
+    }
+    // Um terceiro nome criado numa tela cairia na atual sem aviso: aqui ele aparece.
+    $links = (string) shell_exec('grep -rhoE '.escapeshellarg('"(/[a-z0-9/_-]+)\?[a-z_]+=1"').' --include=*.tsx '.escapeshellarg(resource_path('js/Pages')).' '.implode(' ', array_map('escapeshellarg', glob(base_path('Modules/*/Resources/js')) ?: [])));
+    foreach (array_filter(explode("\n", $links)) as $link) {
+        [$caminho, $nome] = explode('?', trim($link, '"'));
+        if (isset(config('menu_novo.antigas')[$caminho])) {
+            expect(substr($nome, 0, -2))->toBeIn(['classico', 'legacy'], $link);
+        }
+    }
+});
+
 it('UC-SHELL-21 · o aviso de "salvo" ou de erro atravessa a tela antiga e aparece na atual', function (array $aviso, string $onde) {
     ramoEntrar($this);
     ramoLigar($this);
@@ -359,7 +454,8 @@ it('UC-SHELL-26 · a tela antiga abre com o menu por ramo só com a chave ligada
     $menu = json_decode($dados[1] ?? '', true)['menu'] ?? [];
     expect($ligada)->toContain('id="menu-por-ramo-barra"')->toContain('side-bar')->toContain('Usar o menu novo')
         ->and(ramoEnderecosDoNovo($menu))->toHaveKey('/reports/profit-loss')
-        ->and(json_decode($dados[1] ?? '', true)['casa'] ?? [])->toHaveKeys(['businessNome', 'businesses', 'usuarioNome', 'usuarioCargo']);
+        ->and(json_decode($dados[1] ?? '', true)['casa'] ?? [])->toHaveKeys(['businessNome', 'businesses', 'usuarioNome', 'usuarioCargo'])
+        ->and(json_decode($dados[1] ?? '', true)['numeros'] ?? [])->toHaveKeys(['jana', 'atendimento']);
 });
 
 it('UC-SHELL-26 · build sem o arquivo do menu não derruba a tela antiga: ela abre com o menu de sempre', function () {

@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -176,7 +176,7 @@ last_run: "2026-12-30"
 
 ## UC-SHELL-19 · Nenhuma tela se perde na troca de menu 🧪
 - **Aceite:** Todo endereço que o menu de hoje mostra a uma pessoa está no menu por ramo dela, uma vez só. O que a config não
-  lista entra ao lado dos irmãos.
+  lista entra ao lado dos irmãos, com o ícone dela e na ordem da config (a Saúde logo abaixo do Comercial).
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-19`.
 
 ## UC-SHELL-20 · O menu só mostra o que a pessoa abre · `[T0]` 🧪
@@ -188,7 +188,7 @@ last_run: "2026-12-30"
 
 ## UC-SHELL-21 · Tela antiga abre a atual 🧪
 - **Aceite:** Dado a chave ligada · Quando abro uma tela antiga ou repetida · Então vou para a atual, com a consulta do
-  endereço · E quem não tem a atual no menu, ou pede `?classico=1`, fica na antiga · E sem a chave nada redireciona · E a
+  endereço · E quem não tem a atual no menu, ou pede a clássica (`?classico=1` ou `?legacy=1`), fica na antiga · E sem a chave nada redireciona · E a
   lista de artigos do Essenciais, que saiu do menu, abre a `/kb`.
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-21`.
 
@@ -196,7 +196,9 @@ last_run: "2026-12-30"
 - **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, só as que
   cabem inteiras, com o resto em "Mais" · E um clique na aba abre a tela uma vez só, sem recarregar · E o título do alto
   fala o lugar e a aba ("Banco · Contas bancárias") e começa sempre no mesmo ponto da tela, com os blocos de baixo na mesma linha (24px; 16px no celular) · E a busca fica à vista quando o
-  menu rola · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado.
+  menu rola · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado ·
+  E a ficha aberta a partir de uma tela marca a tela de onde ela veio (o negócio é do Funil) · E o lugar aberto nunca fica escondido
+  embaixo da seta de rolar.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-22`.
 
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
@@ -212,12 +214,14 @@ last_run: "2026-12-30"
 ## UC-SHELL-25 · Barra fixa no celular 🧪
 - **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome da empresa e a busca, no lugar do
   botão flutuante · E a ação principal é o botão que a tela já tem, sem um segundo na barra · E os botões do
-  cabeçalho têm 44px de toque e ficam à esquerda, embaixo do título · E na gaveta fica aberto um grupo por vez.
+  cabeçalho têm 44px de toque e ficam à esquerda, embaixo do título · E na gaveta fica aberto um grupo por vez ·
+  E Esc fecha a gaveta e devolve o foco ao botão que a abriu · E a faixa do acesso de suporte não cobre a gaveta.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-25`.
 
 ## UC-SHELL-26 · A tela antiga abre com o menu por ramo 🧪
 - **Aceite:** Dado uma empresa com a chave ligada · Quando abro uma tela que ainda é antiga (Relatórios, Impostos) · Então o menu,
-  as abas do lugar e a busca são os mesmos das telas novas, com a empresa no alto e a pessoa no pé · E o cabeçalho antigo vira uma faixa com o título da tela e só o que o menu não tem · E "Usar o menu anterior" volta ao menu de sempre, que também aparece
+  as abas do lugar e a busca são os mesmos das telas novas, com a empresa no alto e a pessoa no pé · E as cores dos botões e os números da Jana e do Atendimento
+  são os mesmos das telas novas · E o cabeçalho antigo vira uma faixa com o título da tela e só o que o menu não tem · E "Usar o menu anterior" volta ao menu de sempre, que também aparece
   sozinho se o menu novo não carregar ou faltar no build · E com a chave desligada a tela não muda.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-26`.
 

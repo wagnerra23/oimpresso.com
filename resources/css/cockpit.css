@@ -24,7 +24,7 @@
 /* ────────────────── App shell ────────────────── */.cockpit {
   display: grid;
   grid-template-columns: 260px 1fr 320px;
-  height: 100vh;
+  height: calc(100vh - var(--faixa-do-suporte, 0px));
   width: 100%; /* não 100vw: 100vw conta a barra de rolagem vertical e criava uma lateral de 15 px */
   overflow: hidden;
   font-family: var(--font-sans);
@@ -2560,7 +2560,7 @@
   /* Sidebar vira drawer off-canvas (fixed, fora do fluxo do grid) */
   .cockpit .sb {
     position: fixed;
-    top: 0; left: 0; bottom: 0;
+    top: var(--faixa-do-suporte, 0px); left: 0; bottom: 0;
     width: min(290px, 84vw);
     z-index: 90;
     transform: translateX(-100%);
@@ -2595,7 +2595,7 @@
   /* botão hambúrguer fixo no topo-esquerdo; vira X colado na borda do drawer aberto */
   .sb-mobile-toggle {
     display: grid; place-items: center;
-    position: fixed; top: 8px; left: 8px;
+    position: fixed; top: calc(8px + var(--faixa-do-suporte, 0px)); left: 8px;
     width: 40px; height: 40px;
     border-radius: 10px;
     border: 1px solid var(--border);
@@ -2652,7 +2652,10 @@
   .cockpit [data-no-alto] :is(button, a):not(.rounded-full, p *) { min-height: 44px; }
   .cockpit [data-no-alto] button.rounded-full { position: relative; }
   .cockpit [data-no-alto] button.rounded-full::before { content: ""; position: absolute; inset: -12px 0; }
-  .cockpit [data-no-alto] .fx-kbd { display: none; } /* atalho de teclado: no celular não há */
+  /* Atalho de teclado: no celular não há. */
+  .cockpit [data-no-alto] .fx-kbd,
+  .cockpit [data-menu-por-ramo] [data-dica-teclado],
+  .cockpit [data-menu-por-ramo] :is(button, a, .search) kbd { display: none; }
   .cockpit [data-no-alto] .ml-auto { margin-left: 0; }
   .cockpit [data-no-alto] .justify-end { justify-content: flex-start; }
 }

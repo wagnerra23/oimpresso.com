@@ -9,6 +9,8 @@ export interface TelaDoMenu {
   inertia: boolean;
   /** Onde a tela para depois do redirecionamento do servidor. */
   abre?: string;
+  /** Outros começos de endereço desta aba: a ficha que a tela abre e que mora em outro caminho (`/crm/negocios/12` é do Funil). */
+  tambem?: string[];
   /** Fica no botão Mais, a não ser que seja a tela aberta. */
   mais?: boolean;
   /** Não é aba nem vai em Mais: a porta é dentro da própria tela do lugar. A busca acha. */
@@ -89,11 +91,12 @@ export function ondeEstou(menu: MenuNovo, endereco: string): OndeEstou | null {
       melhor = onde;
     }
   };
+  const quanto = (t: TelaDoMenu) => Math.max(...[t.href, ...(t.abre ? [t.abre] : []), ...(t.tambem ?? [])].map((h) => casa(h, url)));
   const varrer = (lugar: LugarDoMenu, grupo?: GrupoDoMenu) => {
     for (const aba of lugar.telas) {
       // A filha é testada antes: no empate (a mãe abre a primeira filha), a marca vai para as duas linhas.
-      for (const filha of aba.dentro ?? []) testar(casa(filha.href, url), { lugar, grupo, aba, filha });
-      testar(Math.max(casa(aba.href, url), aba.abre ? casa(aba.abre, url) : 0), { lugar, grupo, aba });
+      for (const filha of aba.dentro ?? []) testar(quanto(filha), { lugar, grupo, aba, filha });
+      testar(quanto(aba), { lugar, grupo, aba });
     }
     // Botão de ação abre o lugar sem marcar aba; endereço extra do módulo vale menos que uma tela de verdade.
     for (const acao of lugar.acoes) testar(casa(acao.href, url), { lugar, grupo });
@@ -108,6 +111,9 @@ export interface TituloDaTela {
   title: string;
   suffix?: string;
 }
+
+/** No celular, o nome comprido quebraria em duas linhas: fica só a tela, porque o lugar está na faixa de abas logo acima. */
+export const CABE_NO_CELULAR = 30;
 
 /**
  * Título pelo menu: "Banco · Contas bancárias". Um nome que já diz o outro fica sozinho ("Caixa do turno", "Clientes").

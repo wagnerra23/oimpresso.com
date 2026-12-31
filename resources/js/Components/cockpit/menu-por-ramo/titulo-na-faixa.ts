@@ -1,5 +1,14 @@
 // Menu por ramo na tela antiga (ADR 0511, UC-SHELL-26): o título dela na faixa do alto.
-import type { TituloDaTela } from './menu';
+import { CABE_NO_CELULAR, type TituloDaTela } from './menu';
+
+/** O lugar em preto e a aba em cinza, como nas telas novas; no celular, o nome comprido fica só com a aba. */
+function nomeDaTela({ title, suffix = '' }: TituloDaTela): Node[] {
+  if (!suffix) return [document.createTextNode(title)];
+  const [traco, nome] = suffix.startsWith(' · ') ? [' · ', suffix.slice(3)] : ['', suffix];
+  const parte = (classe: string, texto: string) => Object.assign(document.createElement('span'), { className: classe, textContent: texto });
+  const comprido = title.length + suffix.length > CABE_NO_CELULAR ? ' sai-no-celular' : '';
+  return [parte(`lugar-do-titulo${comprido}`, title + traco), parte('aba-do-titulo', nome)];
+}
 
 /**
  * O título da tela antiga sobe para a faixa clara do alto, na linha das abas, e fala o nome da aba, como nas telas novas.
@@ -12,7 +21,7 @@ export function tituloNaFaixa(aba: TituloDaTela | undefined): void {
   if (!h1 || !faixa || !secao) return;
   const texto = [...h1.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
   if (aba && texto) {
-    texto.textContent = `${aba.title}${aba.suffix ?? ''} `;
+    texto.replaceWith(...nomeDaTela(aba), ' ');
     h1.querySelectorAll(':scope > small').forEach((s) => { if (s.childElementCount === 0) s.remove(); });
   }
   // No papel a faixa não sai: a tela que imprimia o título segue imprimindo.

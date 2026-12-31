@@ -8,6 +8,7 @@ use Modules\Direitos\Http\Controllers\InstallController;
 use Modules\Direitos\Http\Controllers\PedidosController;
 use Modules\Direitos\Http\Controllers\SimuladorController;
 use Modules\Direitos\Http\Middleware\DireitosLiberado;
+use Modules\Direitos\Http\Middleware\MenuParaQuemEntrou;
 
 /*
  * Prefixo `meus-direitos`: o `/direitos` é do site da Uniafibro (routes/web.php, domínio uniafibro.com.br).
@@ -32,7 +33,8 @@ Route::middleware(['web', 'throttle:60,1'])
     ->prefix('meus-direitos')
     ->name('direitos.')
     ->group(function () {
-        Route::get('guia', [GuiaController::class, 'show'])->name('guia');
+        // Quem entrou no sistema abre dentro dele, com o menu.
+        Route::get('guia', [GuiaController::class, 'show'])->middleware(MenuParaQuemEntrou::class)->name('guia');
     });
 
 /*

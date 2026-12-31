@@ -254,6 +254,8 @@ function resolveAutoTheme(): 'light' | 'dark' {
 
 // Com a barra do lugar, a coluna vira pilha: as barras no alto e a tela rolando embaixo. A folga de 48px do
 // celular era do botão flutuante do menu, que a barra substitui.
+/** Altura da faixa "Voltar para X" do acesso de suporte, em px. */
+const FAIXA_DO_SUPORTE = 32;
 const COLUNA_COM_BARRA: React.CSSProperties = { display: 'flex', flexDirection: 'column' };
 const TELA_SOB_A_BARRA: React.CSSProperties = { flex: '1 1 0%', paddingTop: 0 };
 
@@ -486,6 +488,17 @@ export default function AppShellV2({
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
   }, [isMobile, mobileMenuOpen]);
+  // Esc fecha a gaveta, e o foco volta ao botão que a abriu. Lista aberta dentro dela responde antes.
+  useEffect(() => {
+    if (!(isMobile && mobileMenuOpen)) return undefined;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      setMobileMenuOpen(false);
+      document.querySelector<HTMLElement>('[data-contract="barra-do-celular"] button, .sb-mobile-toggle')?.focus();
+    };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [isMobile, mobileMenuOpen]);
   // No mobile o drawer abre sempre EXPANDIDO (rail de 56px é inútil como menu).
   const renderSidebarMode: SidebarMode = isMobile ? 'expanded' : sidebarMode;
 
@@ -609,6 +622,8 @@ export default function AppShellV2({
   const cockpitStyle: React.CSSProperties = {
     ['--row-h' as never]: menuNovo && isMobile ? '44px' : `${26 + (density / 100) * 16}px`,
     ['--card-pad' as never]: `${8 + (density / 100) * 8}px`,
+    // A faixa do acesso de suporte fica por cima de tudo: o shell e a gaveta do celular começam embaixo dela.
+    ...(switchedFrom && !aoLado ? { ['--faixa-do-suporte' as never]: `${FAIXA_DO_SUPORTE}px` } : null),
   };
   const densityLabel = density < 30 ? 'skim' : density > 70 ? 'briefing' : 'normal';
 
@@ -674,7 +689,10 @@ export default function AppShellV2({
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
-            padding: '6px 16px',
+            height: FAIXA_DO_SUPORTE,
+            padding: '0 16px',
+            overflow: 'hidden',
+            whiteSpace: 'nowrap',
             background: '#dc2626',
             color: '#fff',
             fontSize: 12.5,
@@ -914,7 +932,7 @@ export default function AppShellV2({
           {!aoLado && <RelatarChamado />}
           {!aoLado && <AvisoNoAlto aviso={shellProps?.do_sistema?.aviso} />}
 
-          <main className="main-body" ref={mainBodyRef} style={menuNovo ? TELA_SOB_A_BARRA : undefined}>
+          <main className="main-body" data-menu-por-ramo={menuNovo ? '' : undefined} ref={mainBodyRef} style={menuNovo ? TELA_SOB_A_BARRA : undefined}>
             {espaco && (
               <div className={menuNovo ? 'px-4 pt-3 sm:px-6' : 'px-4 pt-3 pl-14 md:pl-4'} data-contract="barra-busca-pessoas">
                 <BotaoBuscaPessoas onAbrir={() => setBuscaOpen(true)} />

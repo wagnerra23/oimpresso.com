@@ -19,7 +19,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import SubNav from '@/Components/shared/SubNav';
-import { alinharTela, desfazerAlinhamento } from '@/Components/cockpit/menu-por-ramo/alinhar';
+import { alinharTela, desfazerAlinhamento, vigiarAlinhamento } from '@/Components/cockpit/menu-por-ramo/alinhar';
 import { lembrarTela, telasRecentes } from '@/Components/cockpit/menu-por-ramo/recentes';
 import { ondeEstou, procurar, quantasCabem, repartir, sugestoes, tituloDaTela, type MenuNovo, type TelaDoMenu } from '@/Components/cockpit/menu-por-ramo/menu';
 
@@ -52,9 +52,9 @@ const MENU: MenuNovo = {
 const HOJE = [{ label: 'Clientes', href: '/cliente', group: 'cadastro' }, { label: 'Vendas', href: '/sells', group: 'comercial' }];
 
 let estreita = false;
-function montar(url: string, { novo = MENU as MenuNovo | null, espaco = null as string | null, filho = <p>Conteúdo</p> as React.ReactNode } = {}) {
+function montar(url: string, { novo = MENU as MenuNovo | null, espaco = null as string | null, filho = <p>Conteúdo</p> as React.ReactNode, suporte = false } = {}) {
   window.history.pushState({}, '', url);
-  Object.assign(pagina, { url, props: { shell: { menu: HOJE, menu_novo: novo, espaco, cockpit: { businessNome: 'Empresa Fictícia', businesses: [] }, shortcuts: { ia: false, atendimento: false } }, auth: { user: { id: 1, business_id: 98 } } } });
+  Object.assign(pagina, { url, props: { shell: { menu: HOJE, menu_novo: novo, espaco, cockpit: { businessNome: 'Empresa Fictícia', businesses: [] }, shortcuts: { ia: false, atendimento: false } }, auth: { user: { id: 1, business_id: 98 }, switched_from: suporte ? { user_id: 7, username: 'suporte' } : null } } });
   return render(<AppShellV2>{filho}</AppShellV2>);
 }
 const lado = () => screen.getByRole('navigation', { name: 'Navegação principal' });
@@ -82,6 +82,15 @@ describe('onde a página fica no menu', () => {
     expect(chaves('/sells/create')).toEqual(['vendas', undefined, undefined]);
     expect(chaves('/pos/create')).toEqual(['pdv', 'Abrir o PDV', undefined]);
     expect(chaves('/homenagem')).toBeNull();
+  });
+  it('UC-SHELL-22 · a ficha que a tela abre em outro caminho segue na aba dela', () => {
+    const novo = structuredClone(MENU);
+    novo.grupos[1]!.lugares.push({ chave: 'crm', nome: 'CRM', icone: 'user-plus', acoes: [], telas: [t('Painel', '/crm/dashboard'), t('Funil', '/crm/funil', { tambem: ['/crm/negocios'] })] });
+    montar('/crm/negocios/12', { novo });
+    expect(within(lado()).getByRole('link', { name: 'CRM' }).getAttribute('aria-current')).toBe('page');
+    expect(within(screen.getByRole('navigation', { name: 'Telas de CRM' })).getByRole('tab', { selected: true }).textContent).toBe('Funil');
+    // O negócio tem o próprio nome: o título não vira "CRM · Funil".
+    expect(tituloDaTela(ondeEstou(novo, '/crm/negocios/12'), '/crm/negocios/12')).toBeUndefined();
   });
   it('UC-SHELL-22 · até 7 abas à vista; o que é de Mais só sobe quando cabe tudo', () => {
     const vendas = MENU.grupos[1]!.lugares[0]!;
@@ -222,6 +231,25 @@ describe('menu do lado', () => {
     expect(within(lado()).queryByRole('button', { name: /Fiscal/ })).toBeNull();
     expect(within(lado()).getByRole('link', { name: 'Fiscal' }).getAttribute('href')).toBe('/fiscal');
   });
+  it('UC-SHELL-22 · o item aberto sai de baixo da seta e da busca fixa', () => {
+    // Lista de 400 com 1000 dentro; o item aberto está a `y` do alto da lista.
+    const medir = (y: number, rolado = 0) => {
+      const r = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 260, width: 260 }) as DOMRect;
+      const espia = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return this.matches('nav.sb-body') ? r(0, 400) : r(y, 32); });
+      const alturas = [vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000), vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)];
+      const topo = vi.spyOn(HTMLElement.prototype, 'scrollTop', 'get').mockReturnValue(rolado);
+      const rolou = vi.spyOn(HTMLElement.prototype, 'scrollTop', 'set').mockImplementation(() => undefined);
+      montar('/compras');
+      const foi = rolou.mock.calls.length > 0;
+      [espia, topo, rolou, ...alturas].forEach((x) => x.mockRestore());
+      cleanup();
+      return foi;
+    };
+    expect(medir(100)).toBe(false);
+    expect(medir(350)).toBe(true); // cabe na lista (382 de 400), mas embaixo da seta
+    expect(medir(20, 300)).toBe(true); // debaixo da busca fixa
+    expect(medir(350, 600)).toBe(false); // no fim da lista não há seta
+  });
   it('UC-SHELL-22 · fechar um grupo fica gravado, inclusive o da tela aberta', () => {
     const { unmount } = montar('/cliente');
     fireEvent.click(within(lado()).getByRole('button', { name: /Comercial/ }));
@@ -339,6 +367,27 @@ describe('celular', () => {
     fireEvent.click(within(barra).getByRole('button', { name: 'Abrir menu' }));
     expect(document.querySelector('.cockpit')?.getAttribute('data-mobile-menu')).toBe('open');
   });
+  it('UC-SHELL-25 · Esc fecha a gaveta e devolve o foco ao botão; o Esc que já fechou uma lista não a fecha', () => {
+    montar('/sells');
+    const gaveta = () => document.querySelector('.cockpit')?.getAttribute('data-mobile-menu');
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    const tratado = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+    tratado.preventDefault();
+    act(() => { window.dispatchEvent(tratado); });
+    expect(gaveta()).toBe('open');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(gaveta()).toBe('closed');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Abrir menu' }));
+  });
+  it('UC-SHELL-25 · no acesso de suporte o shell e a gaveta começam embaixo da faixa', () => {
+    const faixa = () => document.querySelector<HTMLElement>('.cockpit')!.style.getPropertyValue('--faixa-do-suporte');
+    montar('/sells', { suporte: true });
+    expect(faixa()).toBe('32px');
+    expect(screen.getByRole('alert', { name: 'Voltar para suporte' }).style.height).toBe('32px');
+    cleanup();
+    montar('/sells');
+    expect(faixa()).toBe('');
+  });
   it('UC-SHELL-25 · na gaveta fica aberto um grupo por vez', () => {
     montar('/sells');
     expect(within(lado()).getByRole('link', { name: 'PDV' })).toBeTruthy();
@@ -382,10 +431,41 @@ it('UC-SHELL-26 · o título da tela antiga sobe para a faixa com o nome da aba,
   tituloNaFaixa({ title: 'Configurações', suffix: ' · Impostos' });
   const naFaixa = document.querySelector('.cabecalho-antigo h1')!;
   expect(naFaixa.textContent).toBe('Configurações · Impostos ?');
+  expect(naFaixa.querySelector('.sai-no-celular')).toBeNull();
   expect(document.querySelectorAll('#ajuda')).toHaveLength(1);
   expect(document.querySelector('.content-header')!.className).toContain('secao-sem-titulo');
   expect(document.querySelector('.content-header h1.visible-print-block')?.textContent).toContain('Impostos');
   document.body.innerHTML = '';
+});
+
+it('UC-SHELL-26 · na tela antiga, o nome que não cabe no celular fica só com a aba', async () => {
+  document.body.innerHTML = '<div class="cabecalho-antigo"><div><div></div></div></div><section class="content-header"><h1>Descontos</h1></section>';
+  const { tituloNaFaixa } = await import('@/Components/cockpit/menu-por-ramo/titulo-na-faixa');
+  tituloNaFaixa({ title: 'Promoções e fidelidade', suffix: ' · Descontos' });
+  const naFaixa = document.querySelector('.titulo-na-faixa')!;
+  expect(naFaixa.textContent?.trim()).toBe('Promoções e fidelidade · Descontos');
+  expect(naFaixa.querySelector('.sai-no-celular')?.textContent).toBe('Promoções e fidelidade · ');
+  expect(naFaixa.querySelector('.aba-do-titulo')?.textContent).toBe('Descontos');
+  // No papel sai o nome inteiro.
+  expect(document.querySelector('.visible-print-block.titulo-na-faixa')).toBeNull();
+  document.body.innerHTML = '';
+});
+
+it('UC-SHELL-26 · o estilo do menu não registra variável na página: vira valor de partida só dentro dele', async () => {
+  const { estiloIsolado } = await import('@/Components/cockpit/menu-por-ramo/estilo-isolado');
+  const css = estiloIsolado(':root{--a:1}@property --tw-gradient-from{syntax:"<color>";inherits:false;initial-value:#0000}@property --tw-ring-color{syntax:"*";inherits:false}.x{color:red}');
+  expect(css).not.toContain('@property');
+  expect(css).toBe('@layer properties{*,::before,::after,::backdrop{--tw-gradient-from:#0000;--tw-ring-color:initial}}:host{--a:1}.x{color:red}');
+});
+
+it('UC-SHELL-26 · na tela antiga o lugar mostra o número, como nas novas', async () => {
+  const { MenuNaTelaAntiga } = await import('@/menu-na-tela-antiga');
+  const barra = document.body.appendChild(document.createElement('div'));
+  const novo = structuredClone(MENU);
+  novo.topo.unshift({ chave: 'jana', nome: 'Jana', icone: 'sparkles', acoes: [], telas: [t('Conversa', '/ia/unica')] });
+  render(<MenuNaTelaAntiga menu={novo} casa={{ businessNome: 'Empresa Fictícia', usuarioNome: 'P', usuarioCargo: '', usuarioIniciais: 'P', businesses: [] }} numeros={{ jana: 3, atendimento: 0 }} barra={barra} />);
+  expect(within(lado()).getByRole('link', { name: /Jana/ }).textContent).toBe('Jana3');
+  barra.remove();
 });
 
 describe('UC-SHELL-22 · título e blocos na linha das abas', () => {
@@ -448,6 +528,31 @@ describe('UC-SHELL-22 · título e blocos na linha das abas', () => {
     const form = tela('<div id="fora" class="mx-auto" style="max-width:672px;padding-left:32px"><header id="cab"><h1>A</h1></header></div>');
     expect(form.onde('cab')[0]).toBe(24);
     expect(document.getElementById('fora')!.style.maxWidth).toBe('672px');
+  });
+  it('lista comprida anda inteira, com o mesmo custo para 60 ou 5.000 linhas', () => {
+    const medir = HTMLElement.prototype.getBoundingClientRect as unknown as ReturnType<typeof vi.fn>;
+    const com = (linhas: number) => {
+      medir.mockClear();
+      const t2 = tela(`<div><header id="cab"><h1>A</h1></header><div id="lista">${'<div style="padding-left:16px;padding-right:16px">x</div>'.repeat(linhas)}</div></div>`);
+      const n1 = medir.mock.calls.length;
+      return { custo: n1, margem: t2.onde('lista')[0], linhas: [...document.querySelectorAll<HTMLElement>('#lista > div')].filter((l) => l.style.paddingLeft !== '16px').length };
+    };
+    const [poucas, muitas] = [com(60), com(5000)];
+    expect(muitas).toEqual({ ...poucas, margem: 8, linhas: 0 }); // 8 da caixa + 16 da linha = 24
+  });
+  it('muitas mudanças no mesmo quadro viram uma medida só', async () => {
+    const { corpo } = tela('<div id="fora" style="padding-left:14px"><header id="cab"><h1>A</h1></header></div>');
+    const parar = vigiarAlinhamento(corpo);
+    const quadros: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => quadros.push(f));
+    for (let i = 0; i < 5; i++) {
+      document.getElementById('fora')!.append(Object.assign(document.createElement('p'), { textContent: 'novo' }));
+      await Promise.resolve();
+    }
+    expect(quadros).toHaveLength(1);
+    parar();
+    vi.unstubAllGlobals();
+    expect(document.getElementById('fora')!.style.paddingLeft).toBe('14px');
   });
   it('no celular a linha é 16; repetir não muda nada, e desligar devolve a margem da tela', () => {
     largura = 390;

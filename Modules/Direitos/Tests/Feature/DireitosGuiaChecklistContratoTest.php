@@ -4,14 +4,14 @@ declare(strict_types=1);
 // @covers-us US-DIREITOS-001
 // @covers-us US-DIREITOS-002
 // @covers-us US-DIREITOS-004
-// Cobre UC-DRG-01..03 (resources/js/Pages/Direitos/Public/Guia.casos.md).
+// Cobre UC-DRG-01..04 (resources/js/Pages/Direitos/Public/Guia.casos.md).
 
 use Inertia\Testing\AssertableInertia;
 use Modules\Direitos\Services\ChecklistDireitos;
 use Modules\Direitos\Services\GuiaDireitos;
 use Modules\Direitos\Services\ModelosDeDocumento;
 
-uses(Tests\TestCase::class);
+uses(Tests\TestCase::class, \Illuminate\Foundation\Testing\DatabaseTransactions::class);
 
 /**
  * Guia e checklist GRATUITOS e o catálogo do gerador (US-DIREITOS-001/002/004). Sem banco: roda em qualquer
@@ -28,6 +28,25 @@ it('UC-DRG-01 · o guia abre sem login e sem pacote, com seções, checklist e a
         ->has('perguntas', count(ChecklistDireitos::perguntas()))
         ->where('premium', false)
         ->where('aviso', config('direitos.aviso_educativo')));
+});
+
+it('UC-DRG-04 · quem entrou no sistema recebe o guia com a empresa e o menu; sem login e cliente do portal recebem a página pública', function () {
+    if (\Illuminate\Support\Facades\DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('Exige MySQL com a pessoa e a empresa do teste (ADR 0358).');
+    }
+    $abrir = fn () => $this->get('/meus-direitos/guia')->assertOk()->original->getData()['page']['props'];
+    expect($abrir()['no_sistema'])->toBeFalse();
+
+    $pessoa = $this->usuarioComPermissoes([], $this->seededTenant());
+    $this->actingAs($pessoa);
+    $props = $abrir();
+    expect($props['no_sistema'])->toBeTrue()
+        ->and($props['shell']['menu'] ?? [])->not->toBe([])
+        ->and((int) session('user.business_id'))->toBe((int) $pessoa->business_id);
+
+    $pessoa->forceFill(['user_type' => 'user_customer'])->save();
+    $this->actingAs($pessoa->fresh());
+    expect($abrir()['no_sistema'])->toBeFalse();
 });
 
 it('UC-DRG-02 · o guia diz o que a lei exige: Leis 14.705 e 15.176, LC 142, BPC; IFBr-M sem decreto e CID isolado não basta (TJSC)', function () {

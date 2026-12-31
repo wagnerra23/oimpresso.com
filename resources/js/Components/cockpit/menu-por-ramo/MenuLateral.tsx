@@ -1,5 +1,5 @@
 // O menu do lado: busca, uma linha por lugar, grupos que abrem e fecham. Usa as classes `.sb-*` do menu anterior.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { ChevronDown, Search, Undo2 } from 'lucide-react';
 import { Icon } from '@/Components/Icon';
 import { Inline } from '@/Components/layout';
@@ -7,7 +7,7 @@ import { cn } from '@/Lib/utils';
 import { enderecoDo, type GrupoDoMenu, type LugarDoMenu, type MenuNovo, type OndeEstou } from './menu';
 
 /** Grupos que nascem abertos; os outros abrem no clique e o navegador lembra. */
-const ABERTOS = ['cadastro', 'comercial', 'oficina', 'loja', 'juridico', 'servico', 'producao', 'espaco', 'espaco_clinica'];
+const ABERTOS = ['cadastro', 'comercial', 'saude', 'oficina', 'loja', 'juridico', 'servico', 'producao', 'espaco', 'espaco_clinica'];
 const CHAVE = 'oimpresso.menu.grupos';
 
 function lerGrupos(): Record<string, boolean> {
@@ -42,6 +42,22 @@ function TemMais() {
       <ChevronDown size={14} className="absolute bottom-0.5 left-1/2 -translate-x-1/2" />
     </div>
   );
+}
+
+/** O que cobre as pontas da lista: a busca fixa em cima e o esmaecido com a seta embaixo. */
+const COBRE = { alto: 56, baixo: 40 };
+
+/** O item aberto fica à vista: o menu é maior que a tela, e quem chega pela busca ou por um link não o acharia. */
+function useAbertoAVista(raiz: RefObject<HTMLDivElement | null>, quando: string) {
+  useEffect(() => {
+    const item = raiz.current?.querySelector<HTMLElement>('[aria-current="page"], .sb-rail-group.active');
+    const caixa = item?.closest('nav');
+    if (!item || !caixa) return;
+    const i = item.getBoundingClientRect();
+    const c = caixa.getBoundingClientRect();
+    const continua = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight > 12; // no fim da lista não há seta por cima
+    if (i.top < c.top + (caixa.scrollTop > 0 ? COBRE.alto : 0) || i.bottom > c.bottom - (continua ? COBRE.baixo : 0)) caixa.scrollTop += i.top - c.top - c.height / 2;
+  }, [raiz, quando]);
 }
 
 const corDo = (g: GrupoDoMenu) => ({ '--gh': g.cor }) as CSSProperties;
@@ -98,17 +114,8 @@ export default function MenuLateral({ menu, onde, modo, umPorVez, numeros = {}, 
       /* sem storage a escolha vale até sair da página */
     }
   };
-  // O item aberto fica à vista: o menu é maior que a tela, e quem chega pela busca ou por um link não o acharia.
   const raiz = useRef<HTMLDivElement>(null);
-  const lugarAtual = onde?.lugar.chave;
-  useEffect(() => {
-    const item = raiz.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    const caixa = item?.closest('nav');
-    if (!item || !caixa) return;
-    const i = item.getBoundingClientRect();
-    const c = caixa.getBoundingClientRect();
-    if (i.top < c.top || i.bottom > c.bottom) caixa.scrollTop += i.top - c.top - c.height / 2;
-  }, [lugarAtual, grupoAtual, aberto, unico]);
+  useAbertoAVista(raiz, [onde?.lugar.chave, grupoAtual, aberto, unico].join());
   const eAtual = (l: LugarDoMenu) => l.chave === onde?.lugar.chave;
 
   if (modo === 'rail') {
@@ -174,6 +181,7 @@ function Recolhido({ menu, onde, numeros, onBuscar, onAnterior }: {
 }) {
   const [aberto, setAberto] = useState<{ chave: string; top: number; left: number } | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
+  useAbertoAVista(raiz, onde?.lugar.chave ?? '');
   useEffect(() => {
     if (!aberto) return undefined;
     const fora = (e: MouseEvent) => { if (!raiz.current?.contains(e.target as Node)) setAberto(null); };
