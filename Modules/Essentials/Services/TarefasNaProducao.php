@@ -63,10 +63,10 @@ final class TarefasNaProducao implements TarefasDaProducao
         }
         $ordens = $coordena ? $this->ordens->varias($user, $businessId, $this->pares($this->daEmpresa($businessId)->where(fn ($q) => $q
             ->where(fn ($a) => $this->abertas($a))->orWhere(fn ($f) => $this->feitasHaPouco($f))))) : [];
-        $visiveis = fn (): Builder => $this->visiveis($user, $businessId, array_values($ordens))->with('users')->withCount('comments');
+        $visiveis = fn (): Builder => $this->visiveis($user, $businessId, array_values($ordens))->withCount('comments');
 
-        $abertas = $visiveis()->where(fn ($q) => $this->abertas($q))->orderByRaw(self::ORDEM)->limit(self::TETO + 1)->get();
-        $feitas = $visiveis()->where(fn ($q) => $this->feitasHaPouco($q))->orderByDesc('updated_at')->orderByDesc('id')->limit(self::TETO_FEITAS + 1)->get();
+        $abertas = $visiveis()->where(fn ($q) => $this->abertas($q))->orderByRaw(self::ORDEM)->limit(self::TETO + 1)->get()->load('users');
+        $feitas = $visiveis()->where(fn ($q) => $this->feitasHaPouco($q))->orderByDesc('updated_at')->orderByDesc('id')->limit(self::TETO_FEITAS + 1)->get()->load('users');
         $linhas = $abertas->take(self::TETO)->concat($feitas->take(self::TETO_FEITAS));
 
         $ids = $linhas->pluck('id')->all();
@@ -348,7 +348,9 @@ final class TarefasNaProducao implements TarefasDaProducao
         }
 
         return $this->daEmpresa($businessId)->where(function ($q) use ($user, $businessId, $porTipo): void {
-            $q->whereIn('id', $this->todos->scopedQueryForUser($businessId, $user)->select('id'))->orWhereDoesntHave('users');
+            $q->whereIn('id', $this->todos->scopedQueryForUser($businessId, $user)->select('id'))
+                ->orWhereNotExists(fn ($n) => $n->from('essentials_todos_users as de_alguem')
+                    ->join('users as alguem', 'alguem.id', '=', 'de_alguem.user_id')->whereNull('alguem.deleted_at')->whereColumn('de_alguem.todo_id', 'essentials_to_dos.id'));
             foreach ($porTipo as $tipo => $ids) {
                 $q->orWhere(fn ($o) => $o->where('os_tipo', $tipo)->whereIn('os_id', $ids));
             }

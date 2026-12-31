@@ -163,7 +163,7 @@ class TodoService
         $data['created_by']  = $createdBy;
         $data['status']      = $data['status'] ?? 'new';
 
-        $assignees = $podeFicarSemResponsavel && empty($data['users']) && $user->can('essentials.assign_todos')
+        $assignees = $podeFicarSemResponsavel && empty($data['users']) && $user instanceof User && $user->can('essentials.assign_todos')
             ? []
             : $this->resolveAssignees($user, $data['users'] ?? [], $createdBy);
         unset($data['users']);

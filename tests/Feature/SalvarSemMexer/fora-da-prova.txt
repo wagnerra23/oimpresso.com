@@ -336,6 +336,12 @@ producao/roteiros/{id}
 producao/roteiros/{id}/ativo
 producao/roteiros/{id}/padrao
 producao/roteiros/{id}/produtos
+# Tarefas da Produção: cada rota recebe um campo só e não há botão Salvar; escolher o mesmo valor nem manda pedido. A prova de
+# que os outros campos ficam está em ProducaoTarefasContratoTest (UC-PCTAR-05).
+producao/tarefas/{id}/pessoas
+producao/tarefas/{id}/prazo
+producao/tarefas/{id}/prioridade
+producao/tarefas/{id}/situacao
 products/{id}/armazenagem
 repair/device-models/{device_model}
 repair/job-sheet-update/{id}/status

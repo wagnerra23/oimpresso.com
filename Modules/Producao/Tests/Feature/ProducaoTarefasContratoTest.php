@@ -282,8 +282,19 @@ it('UC-PCTAR-05 · prazo e prioridade gravam só o campo deles', function () {
     ptPede($this, $this->gestor, 'PUT', "/{$id}/prioridade", ['prioridade' => 'altissima'])->assertStatus(422);
     expect(ptLida($id)['end_date'])->toBe('2026-10-28 17:30:00')->and(ptQuem($id))->toBe([(int) $this->ana->id]);
     if (Schema::hasTable('activity_log')) {
-        expect(DB::table('activity_log')->where('subject_id', $id)->where('subject_type', \Modules\Essentials\Entities\ToDo::class)->count())->toBe(2);
+        expect(DB::table('activity_log')->where('subject_id', $id)->where('subject_type', \Modules\Essentials\Entities\ToDo::class)->where('description', 'edited')->count())->toBe(2);
     }
+});
+
+it('UC-PCTAR-05 · mandar o valor que já está lá não muda nada na tarefa', function () {
+    $id = ptTarefa($this->b98, (int) $this->gestor->id, [(int) $this->ana->id], ['os_tipo' => 'cv', 'os_id' => $this->os, 'updated_at' => '2026-10-11 09:00:00']);
+    $antes = ptLida($id);
+    foreach ([['situacao', ['situacao' => 'new']], ['prazo', ['prazo' => '2026-10-16']], ['prioridade', ['prioridade' => 'medium']],
+        ['pessoas', ['entram' => [(int) $this->ana->id], 'saem' => []]], ['pessoas', []]] as [$acao, $dados]) {
+        ptPede($this, $this->gestor, 'PUT', "/{$id}/{$acao}", $dados)->assertOk();
+        expect(ptLida($id))->toBe($antes, $acao)->and(ptQuem($id))->toBe([(int) $this->ana->id]);
+    }
+    Notification::assertNothingSent();
 });
 
 it('UC-PCTAR-05 · trocar quem faz avisa quem entrou, mantém os outros e pede a permissão de atribuir', function () {
