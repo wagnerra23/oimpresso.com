@@ -24,6 +24,7 @@ return [
     'Modules/Financeiro/Console/Commands/DemoLimparCommand.php' => 8,
     'Modules/Financeiro/Console/Commands/FinanceiroHealthCommand.php' => 18,
     'Modules/Financeiro/Console/Commands/ResyncFromCoreCommand.php' => 9,
+    'Modules/Financeiro/Console/Commands/SoltarTituloImportadoCommand.php' => 5,
     'Modules/Financeiro/Events/TituloQuitacaoMudou.php' => 4,
     'Modules/Financeiro/Http/Controllers/Advisor/AdvisorPortalController.php' => 1,
     'Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php' => 2,

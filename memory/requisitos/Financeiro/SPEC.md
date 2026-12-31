@@ -2489,7 +2489,7 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 > owner: — · priority: p1 · status: todo · type: bug
 
-**Implementado em:** _pendente_ — a leitura da cobrança (gaveta da nota e folha da OS) já ignora título importado, em `Modules/Financeiro/Services/CobrancaDasVendas.php` (2026-12-23). Os dados e os outros leitores seguem como estavam.
+**Implementado em:** _pendente_ — a leitura da cobrança (gaveta da nota e folha da OS) já ignora título importado, em `Modules/Financeiro/Services/CobrancaDasVendas.php` (2026-12-23). O comando que corrige os dados existe e, por padrão, só simula: `Modules/Financeiro/Console/Commands/SoltarTituloImportadoCommand.php` (2026-12-31). Nada foi gravado em produção.
 
 **Sinal (ADR 0105):** smoke de produção de 2026-12-23 em `/fiscal/nfe`, empresa WR2: 2 das 4 notas com cobrança mostravam o título de outro cliente, uma delas com a venda já paga.
 
@@ -2503,9 +2503,12 @@ Também conferido: o comentário do `NotificadorClienteWhatsapp` promete "anexos
 
 **Aceite:**
 - [x] A gaveta da nota e a folha da OS não mostram título importado (UC-FNFE-97).
-- [ ] Contagem, por empresa, dos títulos importados cujo `origem_id` coincide com uma venda existente.
-- [ ] Decisão [W]: tirar a ligação falsa dos dados (`origem = 'manual'` e `origem_id` nulo, como o importador atual já grava) ou filtrar em cada leitor. Mexe em dado do Financeiro: dry-run com antes→depois antes de gravar.
-- [ ] Multi-tenant Tier 0: `business_id` explícito (ADR 0093).
+- [ ] Contagem, por empresa, dos títulos importados cujo `origem_id` coincide com uma venda existente. O comando a dá na simulação.
+- [x] Decisão [W] 2026-12-31: tirar a ligação falsa dos dados (`origem = 'manual'` e `origem_id` nulo, como o importador atual já grava), com simulação antes.
+- [x] Comando `financeiro:soltar-titulo-importado --business=N`: simula por padrão; com `--apply` grava, guarda a ligação antiga em `metadata.ligacao_desfeita` e desfaz tudo se a regra das telas não der o mesmo da simulação. Título do mesmo cliente da venda, ou com baixa de um pagamento dela, fica de fora para conferir à mão. Teste: `SoltarTituloImportadoContratoTest`.
+- [ ] Simulação em produção aprovada pelo [W], depois `--apply`.
+- [ ] A situação gravada (`payment_status`) da venda marcada como paga sem pagamento: o comando lista e não altera.
+- [x] Multi-tenant Tier 0: `business_id` explícito (ADR 0093), com teste de outra empresa.
 
 ### US-FIN-095 · Recorrência uma vez por ciclo, conta da própria empresa e mês certo no dia 31 — **P0**
 
