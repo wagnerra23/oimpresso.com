@@ -258,7 +258,7 @@ Cobertos em `tests/Feature/Home/GradesDoPainelTest.php` (15 testes · UC-DASH-07
     nem quando pedida explicitamente. **São 2 testes, e o par é o ponto:** só a degradação passaria
     num servidor que aceitasse qualquer aba pedida
 11. ✅ `UC-DASH-11` · `Tier 0 multi-tenant — a grade não devolve linha de outro business` — invariante ADR 0093
-12. ✅ `UC-DASH-12` · `PARIDADE com o endpoint legado` — mesmo total em `venc-venda` vs `/home/sales-payment-dues`.
+12. ✅ `UC-DASH-12` · `PARIDADE com o endpoint legado` — mesmos títulos em `venc-venda` vs `/home/sales-payment-dues`, menos os que não têm nada a receber (UC-DASH-26).
     Trava a duplicação de critério que o Non-Goal dos endpoints impõe
 13. ✅ `UC-DASH-13` · `Non-Goal GUARD — os 4 endpoints AJAX seguem respondendo`
 14. ✅ `UC-DASH-14` · `catálogo declara as 8 grades do Blade — e nenhuma inventada`
