@@ -42,7 +42,7 @@ interface Venda {
   contact_cpf: string | null;
   contact_email: string | null;
   final_total: number;
-  /** Só com `?separada=1`: a parte de serviço da venda, ou por que ela não pode sair (UC-NFSEM-08). */
+  /** Com `?separada=1`, mercadoria na venda ou serviço de código próprio: a parte de serviço da venda, ou por que ela não pode sair (UC-NFSEM-08). */
   servico?: { total?: number; descricao?: string; lc116?: string | null; aliquota_iss?: string | null; restam?: number; recusa?: string };
 }
 

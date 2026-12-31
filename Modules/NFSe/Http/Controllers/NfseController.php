@@ -171,7 +171,8 @@ class NfseController extends Controller
 
                 // UC-NFSEM-08: `separada=1` (OS da gráfica) prepara só a parte serviço, com a mesma
                 // separação de quem emite pela venda. Recusa vira aviso, sem sugerir valor nenhum.
-                if ($request->boolean('separada')) {
+                // Venda com mercadoria junto, ou com serviço de código próprio, também: o total dela não é uma nota só.
+                if ($request->boolean('separada') || $this->temMercadoriaEServico((int) $businessId, (int) $tx->id) || $this->soServicoComCodigo((int) $businessId, (int) $tx->id)) {
                     $servico = $this->parteServico((int) $businessId, (int) $tx->id);
                     $venda['servico'] = $servico instanceof \Illuminate\Http\JsonResponse
                         ? ['recusa' => (string) ($servico->getData(true)['message'] ?? 'Não foi possível separar a parte de serviço.')]
@@ -211,6 +212,8 @@ class NfseController extends Controller
         $businessId = (int) session('user.business_id');
         if (! empty($data['transaction_id'])) {
             $this->recusarNotaAMais($businessId, (int) $data['transaction_id'], (float) $data['valor_servicos']);
+            // Do servidor, nunca do formulário: a segunda nota igual à primeira, em outro código, é outra nota (UC-NFSEM-17).
+            $data['uma_por_codigo'] = $this->temVariosCodigos($businessId, (int) $data['transaction_id']);
         }
 
         // Service monta DTO (cert + RPS) + despacha job — Controller fica thin (apenas HTTP/auth/validate)
@@ -301,7 +304,7 @@ class NfseController extends Controller
         // UC-NFSEM-17: a venda só de serviço segue o mesmo caminho quando o produto tem código próprio.
         // UC-NFSEM-20: e a venda com mercadoria e serviço sempre, porque mercadoria não entra em NFS-e.
         $notas = null;
-        if ($request->boolean('separada') || $this->temMercadoriaEServico($businessId, $transaction->id) || $this->soServicoComCodigo($businessId, $transaction->id, $request)) {
+        if ($request->boolean('separada') || $this->temMercadoriaEServico($businessId, $transaction->id) || (! $request->anyFilled(['valor_servicos', 'lc116_codigo', 'descricao']) && $this->soServicoComCodigo($businessId, $transaction->id))) {
             $notas = $this->parteServico($businessId, $transaction->id);
             if ($notas instanceof \Illuminate\Http\JsonResponse) {
                 return $notas;
@@ -379,15 +382,24 @@ class NfseController extends Controller
         return response()->json(['error' => $erro, 'message' => $mensagem, 'acao' => $acao], 422);
     }
 
-    /**
-     * A venda inteira é serviço e algum produto tem código próprio (natureza do produto): cada código sai na sua nota. Quem
-     * informou valor, código ou descrição na hora manda, e a venda sem código próprio segue com o da empresa, como antes.
-     */
-    private function soServicoComCodigo(int $businessId, int $transactionId, Request $request): bool
+    /** A venda sai em mais de uma NFS-e, uma por código de serviço. */
+    private function temVariosCodigos(int $businessId, int $transactionId): bool
     {
-        if ($request->anyFilled(['valor_servicos', 'lc116_codigo', 'descricao'])) {
+        try {
+            $sep = app(SeparacaoNotasDaVenda::class)->separar($businessId, $transactionId);
+        } catch (\RuntimeException) {
             return false;
         }
+
+        return count(SeparacaoNotasDaVenda::porCodigo($sep[SeparacaoNotasDaVenda::SERVICO], NfseProviderConfig::where('business_id', $businessId)->value('lc116_codigo_default'))) > 1;
+    }
+
+    /**
+     * A venda inteira é serviço e algum produto tem código próprio (natureza do produto): cada código sai na sua nota. Pela
+     * ficha, quem informou valor, código ou descrição na hora manda; a venda sem código próprio segue com o da empresa.
+     */
+    private function soServicoComCodigo(int $businessId, int $transactionId): bool
+    {
         try {
             $sep = app(SeparacaoNotasDaVenda::class)->separar($businessId, $transactionId);
         } catch (\RuntimeException) {

@@ -92,7 +92,7 @@ last_run_ci: "2026-12-31: lista de impostos enviada ao contador pela tela e natu
 | UC-NFTR-25 | "Pronto pra emitir" = nenhuma pendência bloqueante | should `[fiscal]` | D-SUPORTE · UC-TRB-16 | `SaudeFiscalTest` | ✅ |
 | UC-NFTR-30 | Natureza a decidir não barra a nota e aparece na saúde fiscal (UC-FLX-31) | must `[fiscal]` | R-NFE-034 · D-NATUREZA · US-NFE-068 | `NaturezaFiscalTest` | ✅ |
 | UC-NFTR-31 | Item que o contador decidiu como serviço não sai em NF-e/NFC-e (UC-FLX-31) | must `[fiscal]` | R-NFE-034 · Súmula 156 STJ · US-NFE-069 (parcial) | `NaturezaFiscalTest` | ✅ |
-| UC-NFTR-32 | Só o contador decide a natureza, com fonte, e só de produto da própria empresa (UC-FLX-31) | must `[T0]` `[fiscal]` | R-NFE-034 · D-NATUREZA · ADR 0093 | `NaturezaFiscalTest` | ✅ |
+| UC-NFTR-32 | A natureza do produto se decide com fonte, por quem gere a tributação da empresa, e só de produto da própria empresa; o contador aprova (UC-FLX-31) | must `[T0]` `[fiscal]` | R-NFE-034 · D-NATUREZA · ADR 0093 | `NaturezaFiscalTest` | ✅ |
 | UC-NFTR-83 | Ligar/desligar a emissão automática grava quem fez, o tenant e o valor | must `[fiscal]` | US-NFE-062 · charter §Goals (AuditLog) | `TributacaoAuditLogContratoTest` | 🧪 |
 | UC-NFTR-84 | `regras` e `templates` chegam deferidas; `config` vem no render inicial | must | charter §Constraints (p95 first-paint) · Wave 25 D3 | `TributacaoIndexContratoTest` | 🧪 |
 | UC-NFTR-85 | Percentual digitado com ponto vale o mesmo que com vírgula | must `[V0]` | achado de 2026-12-24 (nota de telas) | `nfe-naturezas-editor.test.tsx` | 🧪 |
@@ -464,9 +464,9 @@ last_run_ci: "2026-12-31: lista de impostos enviada ao contador pela tela e natu
 ## UC-NFTR-23 · A revisão pelo link mostra só regras fiscais, com de → para, e baixa o CSV do Import · `must` `[T0]`
 
 - **Persona:** contador revisando pelo link.
-- **Aceite:** Dado versões pendentes · Então cada item mostra NCM/UF, o campo que mudou (de → para), autor,
-  data e origem. Toda consulta das rotas do link fica em regra fiscal, revisão, o próprio link e o nome do
-  autor e da empresa — nenhuma lê cliente, venda ou nota. "Baixar regras (CSV)" sai com as 10 colunas do
+- **Aceite:** Dado versões pendentes · Então cada item mostra NCM/UF ou o nome do produto, se é mercadoria ou serviço, o código do serviço,
+  o campo que mudou (de → para), autor, data e origem. Toda consulta das rotas do link fica em regra fiscal, revisão, o próprio link e o nome do
+  autor e da empresa — nenhuma lê cliente, venda, preço, custo ou nota. "Baixar regras (CSV)" sai com as 10 colunas do
   Import, só do business do link. Pedir ajuste sem comentário → 422; com comentário → "ajuste pedido".
   Controle positivo: o CSV baixado passa pelo `parse` do Import sem erro.
 - **Teste:** [`RevisaoContadorLinkTest`](../../../../../Modules/NfeBrasil/Tests/Feature/RevisaoContadorLinkTest.php) — `UC-NFTR-23 · só regras fiscais, com de → para e CSV do Import`.
@@ -602,7 +602,7 @@ last_run_ci: "2026-12-31: lista de impostos enviada ao contador pela tela e natu
 - **Fora daqui:** dividir a venda em NF-e + NFS-e é a US-NFE-069 (backlog abaixo).
 - **Status: ✅** — veredito `pass` no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-11-23 a partir do JUnit), 2 testes. Até 2026-11-24 dizia 🧪 ("veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.").
 
-## UC-NFTR-32 · Só o contador decide a natureza, com fonte, e só de produto da própria empresa · `must` `[T0]` `[fiscal]`
+## UC-NFTR-32 · A natureza do produto se decide com fonte, por quem gere a tributação da empresa, e só de produto da própria empresa; o contador aprova · `must` `[T0]` `[fiscal]`
 
 - **Persona:** qualquer fluxo que tente gravar a natureza — inclusive a Jana.
 - **Aceite:** **Quando** quem decide não tem `nfe.tributacao.manage`, ou tem a permissão mas é de outra

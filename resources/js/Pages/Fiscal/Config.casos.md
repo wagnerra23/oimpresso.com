@@ -101,7 +101,7 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 | UC-FCFG-27 | nota de teste não aparece em lista, total, SPED nem numeração | `[must]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
 | UC-FCFG-28 | o card só existe com a função ligada e a permissão do ambiente; o passo mostra a resposta da SEFAZ | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` · `fiscal-notas-de-teste.test.tsx` | 🧪 |
 | UC-FCFG-29 | Outro sistema é avisado quando a nota muda, sem nome nem valor, e uma vez só | `[must]` `[T0]` | função `aviso_nota` · LGPD, art. 6º | `OutroSistemaTest` | 🧪 |
-| UC-FCFG-36 | a alíquota provisória do Simples não vai para produção; só a confirmada com o contador | `[must]` `[T0]` | decisão [W] 2026-12-28 | `NfseConfiguracaoContratoTest` · `fiscal-aliquota-do-simples` | 🧪 |
+| UC-FCFG-36 | a alíquota provisória do Simples não vai para produção; só a conferida no extrato do DAS | `[must]` `[T0]` | decisão [W] 2026-12-28 | `NfseConfiguracaoContratoTest` · `fiscal-aliquota-do-simples` | 🧪 |
 | UC-FCFG-38 | o serviço e o ISS da NFS-e se escolhem pelo nome | `[must]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `NfseSemAjudaTest` | 🧪 |
 | UC-FCFG-39 | a loja que emite com o próprio CNPJ se cadastra na tela, nasce em teste e recebe o certificado dela | `[must]` `[T0]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `NfeCertificadoDaLojaTest` · `fiscal-lojas-que-emitem` | 🧪 |
 | UC-FCFG-40 | a tela pede o ISS de cada serviço que a empresa vende além do padrão | `[must]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `NfseSemAjudaTest` · `nfse-so-o-servico` | 🧪 |
@@ -633,9 +633,9 @@ primeira vez com "Simples", não rebaixa quem já está no regime normal: isso s
 
 ## UC-FCFG-36 — A alíquota provisória do Simples não vai para produção `[must]` `[T0]`
 
-**Dado** uma empresa ME/EPP do Simples com a alíquota efetiva gravada sem a confirmação do contador
+**Dado** uma empresa ME/EPP do Simples com a alíquota efetiva gravada sem a confirmação de quem conferiu o extrato do DAS
 **Quando** alguém troca a NFS-e para produção, ou muda o número com a empresa já em produção
-**Então** o servidor recusa, diz que a alíquota é provisória e nada grava. Com "Confirmada pelo contador" marcada, grava com a data, e quem confirmou fica no registro de atividades. Mudar o número desmarca a confirmação. Homologação aceita a provisória.
+**Então** o servidor recusa, diz que a alíquota é provisória e nada grava. Com "Conferi no extrato do DAS" marcada, grava com a data, e quem confirmou fica no registro de atividades. Mudar o número desmarca a confirmação. Homologação aceita a provisória.
 
 - **Por que existe:** a alíquota de teste gravada em homologação seguiria para a nota real na troca de ambiente. [W] 2026-12-28: "Fazer a trava". O que já estava gravado nasce sem confirmação.
 - **Última trava:** a emissão em produção também recusa a provisória antes de chamar a Sefin (empresa que entrou no Simples depois de já estar em produção). MEI e não optante não usam o campo e não são afetados.

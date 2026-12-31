@@ -1,5 +1,5 @@
 /**
- * Alíquota efetiva do Simples da NFS-e e a confirmação do contador (UC-FCFG-22 e 36).
+ * Alíquota efetiva do Simples da NFS-e e a confirmação de quem conferiu o extrato do DAS (UC-FCFG-22 e 36).
  *
  * Sem a confirmação o valor é provisório: serve para testar em homologação, e o servidor recusa a
  * produção (NfseConfiguracaoController). Mudar o número desmarca a confirmação, que era do número antigo.
@@ -27,7 +27,7 @@ export default function AliquotaDoSimples({ valor, confirmada, confirmadaEm, onC
       {erroValor && <small style={{ color: 'var(--bad)', display: 'block', fontSize: 11 }}>{erroValor}</small>}
       <label htmlFor="nfse-aliquota-sn-ok" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginTop: 8 }}>
         <Checkbox id="nfse-aliquota-sn-ok" checked={confirmada} disabled={vazia} onCheckedChange={(v) => onChange(valor, v === true)} aria-describedby="nfse-aliquota-sn-ok-ajuda" />
-        Confirmada pelo contador
+        Conferi no extrato do DAS
       </label>
       <small id="nfse-aliquota-sn-ok-ajuda" style={{ display: 'block', fontSize: 11, color: 'var(--fx-text-mute)', marginTop: 4 }}>
         {!confirmada && 'Sem marcar, o valor é provisório e a produção fica bloqueada.'}

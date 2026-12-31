@@ -127,10 +127,11 @@ Nunca biz=4.
 - **Fonte:** US-NFE-069 · UC-FLX-27 (venda separada) — a mesma `parteServico` que `POST /nfse/transactions/{tx}/emitir`
   já usa com `separada=true`.
 - **Aceite:** Dado a venda de 650,00 de peça + 350,00 de instalação · Quando abre
-  `/nfse/emitir?transaction_id=X&separada=1` · Então valor 350,00, descrição e código LC 116 vêm do serviço, e o painel
-  mostra o total da venda e a parte que vai na nota · Quando a parte não pode sair (sem serviço, natureza a decidir,
-  códigos diferentes, NFS-e já existente) · Então a tela diz por quê, o valor fica em branco e o Emitir trava ·
-  Sem `separada=1`, o valor segue sendo o total da venda · Venda da 99 na URL não traz cliente nem valor.
+  `/nfse/emitir?transaction_id=X`, com ou sem `separada=1` · Então valor 350,00, descrição e código LC 116 vêm do serviço, e o painel
+  mostra o total da venda e a parte que vai na nota · Com códigos de serviço diferentes, traz uma nota por vez, a
+  primeira que falta, e diz quantas ficam · Quando a parte não pode sair (sem serviço, natureza a decidir, NFS-e já
+  existente) · Então a tela diz por quê, o valor fica em branco e o Emitir trava ·
+  Empresa que nunca disse o que é serviço segue com o total da venda · Venda da 99 na URL não traz cliente nem valor.
   Abrir a tela não grava nada.
 - **Teste:** `tests/Feature/Modules/NFSe/NfseEmitirParteServicoTest.php` (lane `nfse-pest`) · `tests/js/cv-ordem-nfse.test.tsx` ·
   `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T26).

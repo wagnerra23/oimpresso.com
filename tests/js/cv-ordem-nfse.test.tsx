@@ -77,7 +77,7 @@ describe('UC-NFSEM-08 · a prévia com a parte de serviço', () => {
     expect((document.getElementById('aliquota_iss') as HTMLInputElement).value).toBe('');
   });
 
-  it('CONTROLE: sem `separada` segue o total da venda, como antes', () => {
+  it('CONTROLE: sem a parte de serviço vinda do servidor, segue o total da venda', () => {
     render(<NfseEmitir config={CONFIG} venda={VENDA} />);
     expect(valor()).toBe('1000');
     expect(emitir().disabled).toBe(false);
