@@ -493,6 +493,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/ReformaSchemaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaIbsCbsValidacaoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaUnicidadeTest.php \
+            Modules/NfeBrasil/Tests/Feature/RetransmitirSemPerderANotaTest.php \
             Modules/NfeBrasil/Tests/Feature/RevisaoContadorLinkTest.php \
             Modules/NfeBrasil/Tests/Feature/SaudeFiscalTest.php \
             Modules/NfeBrasil/Tests/Feature/SefazStatusRecorderTest.php \
