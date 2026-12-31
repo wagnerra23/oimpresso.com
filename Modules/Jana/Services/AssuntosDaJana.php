@@ -49,16 +49,14 @@ class AssuntosDaJana
     public const CHAMADOS = 'Chamados';
 
     /**
-     * As perguntas prontas de cada assunto de partida (UC-JUNICA-57), copiadas do protótipo
-     * (`jana-unica-page.jsx`, campo `q` de `ASS`). Assunto criado pela pessoa não tem: a tela
-     * mostra as de Tudo. Fica de fora o "O Bar do Zé pagou?" do protótipo: é um cliente de exemplo.
+     * A dica dentro do campo em cada assunto de partida (UC-JUNICA-57), copiada do protótipo
+     * (`jana-unica-page.jsx`, campo `dica` de `ASS`). Cobrança e Contas e notas são o Finanças do
+     * protótipo, que fica sem dica a pedido do [W]. Assunto criado pela pessoa também não tem.
      */
-    public const PERGUNTAS = [
-        'Cobrança'       => ['Quem está devendo?'],
-        'Produção'       => ['O que pode atrasar?'],
-        'Vendas'         => ['Faça um relatório das vendas do mês'],
-        'Contas e notas' => ['Como está o caixa da semana?'],
-        self::CHAMADOS   => ['Quais chamados ainda ninguém pegou?'],
+    public const DICAS = [
+        'Produção'       => 'O que pode atrasar?',
+        'Vendas'         => 'Faça um relatório das vendas do mês',
+        self::CHAMADOS   => 'Quais chamados ainda ninguém pegou?',
     ];
 
     /**
@@ -134,7 +132,7 @@ class AssuntosDaJana
             'nome'       => (string) $a->nome,
             'meu'        => $meu,
             'combinados' => $a->combinados ?? [],
-            'perguntas'  => $meu ? [] : (self::PERGUNTAS[(string) $a->nome] ?? []),
+            'dica'       => $meu ? null : (self::DICAS[(string) $a->nome] ?? null),
             'decisoes'   => $meu ? [] : (self::DECISOES[(string) $a->nome] ?? []),
         ];
     }
