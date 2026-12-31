@@ -239,7 +239,7 @@ final class Versoes implements LiberacaoPorEtapas
             if ($ultima !== null) {
                 $saiu = McpTask::where('status', 'done')->where('completed_at', '>', $ultima->publicada_em)->where('completed_at', '<=', $quando)
                     ->whereExists(fn ($q) => $q->from('mcp_git_links')->whereColumn('mcp_git_links.task_id', 'mcp_tasks.task_id')->whereIn('action', ['pr_merged', 'fixes']))
-                    ->pluck('task_id')->diff($comPr->keys())
+                    ->whereNotIn('task_id', $comPr->keys())->pluck('task_id')
                     ->merge($comPr->filter(fn (int $pr): bool => isset($noAr[$pr]))->keys())->unique()->values();
                 DB::table('forja_dev_versao_tarefas')->insertOrIgnore($saiu->map(fn (string $t): array => ['versao_id' => $id, 'task_id' => $t, 'created_at' => now(), 'updated_at' => now()])->all());
             }
