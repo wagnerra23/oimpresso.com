@@ -2540,7 +2540,8 @@ function ClienteSheet({
                   /* Wagner 2026-06-01 — habilita anexar/excluir/notas no drawer.
                      Legado concede view/create/delete de documentos a quem vê o
                      contato (DocumentAndNoteController::__getPermission p/ App\Contact). */
-                  permissions={{ upload: true, delete_document: true, edit_note: true, valores: verValores }}
+                  permissions={{ upload: true, delete_document: true, edit_note: true }}
+                  verValores={verValores}
                   /* chip "📎 N anexos" reflete a contagem viva após load/upload/delete */
                   onDocumentsCountChange={setLiveAnexosCount}
                   resumo={{
