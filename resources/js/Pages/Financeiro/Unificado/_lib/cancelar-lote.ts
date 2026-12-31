@@ -9,6 +9,7 @@ export const MSG_CANCELAR_COM_PAGAMENTO = 'Este título já tem pagamento regist
 
 export interface LancamentoParaCancelar {
   id: number;
+  kind?: string;
   status: string;
   valor: number;
   valor_aberto: number | null;

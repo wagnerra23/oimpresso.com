@@ -36,9 +36,9 @@
 	<tfoot>
 		<tr>
 			<td colspan="4" style="text-align: right;"><strong>@lang('manufacturing::lang.ingredients_cost')</strong></td>
-			<td><span class="display_currency" data-currency_symbol="true" id="total_ingredient_price">{{$total_ingredient_price}}</span>
+			<td>@if(\Modules\Manufacturing\Support\OcultaCusto::podeVer())<span class="display_currency" data-currency_symbol="true" id="total_ingredient_price">{{$total_ingredient_price}}</span>@else — @endif
 			<input type="hidden" id="waste_percent" value="{{$recipe->waste_percent ?? 0}}">
 			</td>
 		</tr>
 	</tfoot>
-</table>
+</table>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services;
 
+use App\Services\Pessoas\LojasDaPessoa;
 use App\Services\Sells\SellsCockpitAggregator;
 use App\Util\OtelHelper;
 use Illuminate\Support\Carbon;
@@ -60,6 +61,8 @@ class AcaoHitlService
         'preventivo-pendentes' => 'Lembrete antes do vencimento',
     ];
 
+    public const RECIBO_DE_OUTRA = 'Aprovada por outra pessoa. O texto usa os números da empresa inteira, e o seu acesso é só a uma parte.';
+
     public function __construct(private SellsCockpitAggregator $aggregator) {}
 
     /**
@@ -83,6 +86,7 @@ class AcaoHitlService
         $nomes = \App\User::whereIn('id', $recibos->pluck('user_id')->unique()->all())
             ->pluck('first_name', 'id');
 
+        $parcial = LojasDaPessoa::limitada(); // o recibo guarda os números de quem aprovou: quem vê só uma parte lê o texto do seu (US-FIN-102)
         $fila = [];
 
         foreach (self::ACOES as $key => $cta) {
@@ -100,8 +104,8 @@ class AcaoHitlService
                 'recibo'   => $r ? [
                     'quem'     => $nomes->get($r->user_id),
                     'quando'   => $r->aprovada_em?->toIso8601String(),
-                    'previa'   => $r->previa,
-                    'contexto' => (array) ($r->contexto ?? []),
+                    'previa'   => $parcial && (int) $r->user_id !== (int) auth()->id() ? self::RECIBO_DE_OUTRA : $r->previa,
+                    'contexto' => $parcial && (int) $r->user_id !== (int) auth()->id() ? [] : (array) ($r->contexto ?? []),
                 ] : null,
             ];
         }

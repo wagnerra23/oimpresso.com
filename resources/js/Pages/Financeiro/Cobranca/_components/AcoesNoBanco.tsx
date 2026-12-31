@@ -1,4 +1,4 @@
-// AcoesNoBanco.tsx — consultar e cancelar o boleto direto no banco, no detalhe da cobrança (UC-COB-33 e 34)
+// AcoesNoBanco.tsx — consultar e cancelar direto no banco, no detalhe da cobrança (UC-COB-26, 33 e 34)
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { RefreshCw, XCircle } from 'lucide-react';
@@ -12,12 +12,15 @@ const MOTIVO_MIN = 5;
 
 interface Props {
   id: number;
+  /** Muda só as palavras: boleto, ou cobrança (cartão e Pix). */
+  boleto: boolean;
+  podeConsultar: boolean;
   podeCancelar: boolean;
   /** A situação mudou: o detalhe mostra dado velho e fecha. */
   onMudou: () => void;
 }
 
-export default function AcoesNoBanco({ id, podeCancelar, onMudou }: Props) {
+export default function AcoesNoBanco({ id, boleto, podeConsultar, podeCancelar, onMudou }: Props) {
   const [ocupado, setOcupado] = useState<'consultar' | 'cancelar' | null>(null);
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
@@ -55,18 +58,20 @@ export default function AcoesNoBanco({ id, podeCancelar, onMudou }: Props) {
     <Stack gap={2} className="border-t border-border p-3 bg-card" data-contract="cob-no-banco">
       <Inline gap={2}>
         <span className="text-xs text-muted-foreground mr-1">No banco</span>
-        <Button size="sm" variant="outline" disabled={ocupado !== null} onClick={() => pedir('consultar')}>
-          <RefreshCw className="h-3 w-3" />{ocupado === 'consultar' ? 'Consultando…' : 'Consultar'}
-        </Button>
+        {podeConsultar && (
+          <Button size="sm" variant="outline" disabled={ocupado !== null} onClick={() => pedir('consultar')}>
+            <RefreshCw className="h-3 w-3" />{ocupado === 'consultar' ? 'Consultando…' : 'Consultar'}
+          </Button>
+        )}
         {podeCancelar && !cancelando && (
           <Button size="sm" variant="outline" disabled={ocupado !== null} onClick={() => setCancelando(true)}>
-            <XCircle className="h-3 w-3" />Cancelar boleto
+            <XCircle className="h-3 w-3" />{boleto ? 'Cancelar boleto' : 'Cancelar cobrança'}
           </Button>
         )}
       </Inline>
       {cancelando && (
         <Stack gap={2}>
-          <Label htmlFor="motivo-cancelamento" className="text-xs">Por que cancelar? O cliente não vai mais conseguir pagar este boleto.</Label>
+          <Label htmlFor="motivo-cancelamento" className="text-xs">Por que cancelar? O cliente não vai mais conseguir {boleto ? 'pagar este boleto' : 'pagar por ela'}.</Label>
           <Textarea id="motivo-cancelamento" value={motivo} onChange={e => setMotivo(e.target.value)} maxLength={200} rows={2} />
           <Inline gap={2}>
             <Button size="sm" variant="destructive" disabled={ocupado !== null || motivo.trim().length < MOTIVO_MIN} onClick={() => pedir('cancelar', { motivo: motivo.trim() })}>

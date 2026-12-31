@@ -8,6 +8,8 @@
 //                  console que NÃO está na lista de ruído, ou o juiz visual disse "quebrado".
 //   • LIMITADO   — o servidor respondeu 429 (limite de taxa) mesmo depois das tentativas. A tela
 //                  não foi medida; não é tela quebrada. Sai em amarelo (warning), visível no resumo.
+//   • MANUTENCAO — um deploy pôs produção em manutenção durante o smoke e ela não acabou no teto de
+//                  espera. A tela não foi medida; não é tela quebrada, e o job não fica verde.
 //   • SEM-PACOTE — a rota declara em routes.json que a empresa do smoke não tem o pacote do módulo, e
 //                  respondeu exatamente a recusa declarada. A trava funcionou; a tela não foi medida.
 //   • AVISO / OK — renderizou.
@@ -43,6 +45,18 @@ export function segundosDeEspera(retryAfter, tentativa, { base = 20, max = 120, 
   }
   if (s == null || s < 1) s = base * 2 ** Math.max(0, tentativa - 1);
   return Math.min(s, max);
+}
+
+/**
+ * true se a resposta é o `artisan down` de um deploy, e não outro 503. A prova são os cabeçalhos
+ * `Refresh` e `Retry-After` juntos, que saem do `--refresh` e do `--retry` do deploy.yml. O corpo não
+ * serve: `abort(503)` da aplicação mostra a mesma página (errors/503.blade.php).
+ * @param {number|null|undefined} status
+ * @param {Record<string,string>} [cabecalhos] nomes em minúsculas, como o Playwright devolve
+ */
+export function ehManutencao(status, cabecalhos) {
+  const numero = (nome) => /^\d+$/.test(String(cabecalhos?.[nome] ?? '').trim());
+  return status === 503 && numero('refresh') && numero('retry-after');
 }
 
 /**
@@ -90,6 +104,8 @@ export function ehRuido(erro, lista = RUIDO_CONSOLE) {
  * @param {{texto:string,origem:string}[]} m.consoleErros
  * @param {{severidade:string}} m.vision
  * @param {{pacotes:string[],http:number}} [m.semPacote] recusa esperada, declarada em routes.json
+ * @param {boolean} [m.docEmManutencao] o documento respondeu a página de manutenção até o teto
+ * @param {string[]} [m.recursosEmManutencao] URLs de recursos que responderam manutenção
  * @param {number} [m.tentativas] quantas vezes a navegação foi tentada (429 → retry)
  */
 export function vereditoDaRota(m) {
@@ -98,10 +114,22 @@ export function vereditoDaRota(m) {
   const reais = erros.filter((e) => !ehRuido(e));
   const ignorados = erros.length - reais.length;
 
+  // O que está na tela é a página de manutenção: nada do que se mediu ali é da tela pedida.
+  const naoMedida = ['produção em manutenção (deploy em curso)', 'tela não medida — não é tela quebrada'];
+  if (m.docEmManutencao) return { verdict: 'MANUTENCAO', motivos: naoMedida, reais: [], ignorados };
+
   let finalPath = '';
   try { finalPath = m.finalUrl ? new URL(m.finalUrl).pathname : ''; } catch { finalPath = ''; }
   if (m.auth && !String(m.rotaPath).startsWith('/login') && finalPath.startsWith('/login')) {
     return { verdict: 'SEM-SESSAO', motivos: [`redirecionou para ${finalPath} — o robô não estava logado nesta rota`], reais, ignorados };
+  }
+
+  // A tela abriu, mas um recurso dela pegou a manutenção. Só vale se não houver outro erro de console,
+  // de navegação ou de HTTP do documento: a manutenção não esconde falha.
+  const urlsManutencao = m.recursosEmManutencao || [];
+  if (urlsManutencao.length && !m.loadErr && !(m.httpStatus >= 400)) {
+    const outros = reais.filter((e) => !(e.texto.includes('status of 503') && urlsManutencao.includes(e.origem)));
+    if (!outros.length) return { verdict: 'MANUTENCAO', motivos: naoMedida, reais: [], ignorados };
   }
 
   // 429 = o servidor recusou por limite de taxa (LIMITADO). A tela NÃO foi medida: render,

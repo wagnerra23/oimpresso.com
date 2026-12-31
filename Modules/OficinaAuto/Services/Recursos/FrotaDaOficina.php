@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\OficinaAuto\Services\Recursos;
 
+use App\Services\Acesso\ContasDaPessoa;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Services\AgrupamentoDeTitulos;
 use Modules\OficinaAuto\Entities\ServiceOrder;
@@ -121,7 +122,8 @@ final class FrotaDaOficina
     }
 
     /**
-     * Uma fatura só com as OS concluídas do cliente no mês. OS contestada fica de fora até ser resolvida.
+     * Uma fatura só com as OS concluídas do cliente no mês. OS contestada fica de fora até ser resolvida. Quem só vê parte das
+     * contas junta as que vê (US-FIN-102).
      *
      * @return array{fatura:int,numero:string,titulos:int}
      */
@@ -129,11 +131,11 @@ final class FrotaDaOficina
     {
         return DB::transaction(function () use ($businessId, $contactId, $mes, $userId, $vencimento): array {
             DB::table('contacts')->where('business_id', $businessId)->where('id', $contactId)->lockForUpdate()->first(); // uma fatura por vez para o cliente
-            $ids = DB::table('fin_titulos as f')->join('transactions as t', 't.id', '=', 'f.origem_id')->join('service_orders as o', 'o.transaction_id', '=', 't.id')
+            $ids = ContasDaPessoa::limitar(DB::table('fin_titulos as f')->join('transactions as t', 't.id', '=', 'f.origem_id')->join('service_orders as o', 'o.transaction_id', '=', 't.id')
                 ->where('f.business_id', $businessId)->where('o.business_id', $businessId)->where('f.origem', 'venda')->where('f.cliente_id', $contactId)
                 ->whereIn('f.status', ['aberto', 'parcial'])->whereNull('f.deleted_at')->whereNull('f.titulo_pai_id')
                 ->whereBetween('t.transaction_date', [$mes.'-01 00:00:00', date('Y-m-t 23:59:59', (int) strtotime($mes.'-01'))])
-                ->whereNotIn('o.id', $this->contestadas($businessId))->orderBy('f.id')->pluck('f.id')->map(fn ($id) => (int) $id)->all();
+                ->whereNotIn('o.id', $this->contestadas($businessId)), $businessId, 'f')->orderBy('f.id')->pluck('f.id')->map(fn ($id) => (int) $id)->all();
             if (count($ids) < 2) {
                 throw new RegraDaOficina('São precisas ao menos duas OS em aberto neste mês para juntar numa fatura.');
             }

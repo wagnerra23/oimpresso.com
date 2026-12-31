@@ -17,9 +17,10 @@ use Modules\PaymentGateway\Services\BoletoNoBanco;
 use Modules\PaymentGateway\Services\CobrancaDoAppGateway;
 
 /**
- * O que o detalhe da Cobrança faz direto no banco: 2ª via, consultar e cancelar (UC-COB-32..34).
+ * O que o detalhe da Cobrança faz direto no banco: 2ª via, consultar e cancelar (UC-COB-26 e 32..34).
  *
- * Só atende os bancos de {@see BoletoNoBanco::GATEWAYS}. Consultar usa a permissão da tela; cancelar exige
+ * 2ª via e consultar só atendem os bancos de {@see BoletoNoBanco::GATEWAYS}; cancelar atende todos, também o cartão que
+ * ficou sem resposta (UC-COB-26). Consultar usa a permissão da tela; cancelar exige
  * `financeiro.cobranca.cancelar` e motivo, como no aplicativo (UC-COB-15), e segue o mesmo caminho dele, que
  * pergunta ao banco antes e nunca cancela cobrança paga (UC-COB-27..29).
  *
@@ -72,8 +73,8 @@ class CobrancaNoBancoController extends Controller
 
     public function consultar(Request $request, BoletoNoBanco $banco, int $id): JsonResponse
     {
-        $cobranca = $this->emAberto($request, $id);
-        if ($cobranca === null) {
+        $cobranca = $this->daEmpresa($request, $id);
+        if (! BoletoNoBanco::emAberto($cobranca)) {
             return $this->foraDoAberto();
         }
         try {
@@ -101,8 +102,8 @@ class CobrancaNoBancoController extends Controller
         if (mb_strlen($motivo) < self::MOTIVO_MIN) {
             return response()->json(['message' => 'Informe o motivo do cancelamento (pelo menos '.self::MOTIVO_MIN.' letras).'], 422);
         }
-        $cobranca = $this->emAberto($request, $id);
-        if ($cobranca === null) {
+        $cobranca = $this->daEmpresa($request, $id);
+        if (BoletoNoBanco::atende($cobranca) && ! BoletoNoBanco::emAberto($cobranca)) {
             return $this->foraDoAberto();
         }
         try {
@@ -111,19 +112,24 @@ class CobrancaNoBancoController extends Controller
             $causa = $e->getPrevious();
             $recusou = $causa instanceof GatewayUnavailableException && $causa->recusado();
             // Medido no C6 em 29 e 30/12/2026: no dia da emissão ele recusou, e no dia seguinte cancelou o mesmo boleto.
-            $dica = $recusou && $cobranca->created_at?->isToday() ? ' O C6 costuma recusar no dia da emissão: tente de novo amanhã.' : '';
+            $dica = $recusou && BoletoNoBanco::atende($cobranca) && $cobranca->created_at?->isToday() ? ' O C6 costuma recusar no dia da emissão: tente de novo amanhã.' : '';
 
-            return response()->json(['message' => $e->getMessage().$dica], $e->codigo === 'nao_cancelavel' ? 409 : ($recusou ? 422 : 503));
+            return response()->json(['message' => $e->getMessage().$dica], match (true) {
+                $e->codigo === 'nao_encontrado' => 404,
+                $e->codigo === 'nao_cancelavel' => 409,
+                $recusou => 422,
+                default => 503,
+            });
         } catch (ConnectionException $e) {
             report($e);
 
             return response()->json(['message' => self::SEM_RESPOSTA], 503);
         }
 
-        return response()->json(['message' => 'Boleto cancelado no banco.']);
+        return response()->json(['message' => $cobranca->getAttribute('tipo') === 'boleto' ? 'Boleto cancelado no banco.' : 'Cobrança cancelada no banco.']);
     }
 
-    private function emAberto(Request $request, int $id): ?Cobranca
+    private function daEmpresa(Request $request, int $id): Cobranca
     {
         $businessId = (int) $request->session()->get('user.business_id', $request->session()->get('business.id', 0));
         $cobranca = Cobranca::query()->where('business_id', $businessId)->where('id', $id)->first();
@@ -131,7 +137,7 @@ class CobrancaNoBancoController extends Controller
             abort(404);
         }
 
-        return BoletoNoBanco::emAberto($cobranca) ? $cobranca : null;
+        return $cobranca;
     }
 
     private function foraDoAberto(): JsonResponse

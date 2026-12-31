@@ -103,9 +103,11 @@ return [
     'Modules/Financeiro/Services/Recursos/AlcadaDePagamento.php' => 2,
     'Modules/Financeiro/Services/Recursos/ClientesPausados.php' => 1,
     'Modules/Financeiro/Services/Recursos/ContasDaLoja.php' => 5,
-    'Modules/Financeiro/Services/Recursos/DesfazerBaixa.php' => 3,
+    'Modules/Financeiro/Services/Recursos/DesfazerBaixa.php' => 4, // a conta de origem, que o aviso cita, é limitada à pessoa; as outras são do sistema
     'Modules/Financeiro/Services/Recursos/DividaPerdida.php' => 1,
+    'Modules/Financeiro/Services/Recursos/GavetaDaBaixa.php' => 1, // do sistema: se a baixa que acabou de nascer entra ou sai do caixa
     'Modules/Financeiro/Services/Recursos/MesDoRecebido.php' => 3,
+    'Modules/Financeiro/Services/Recursos/PagasSemConta.php' => 5, // soma da empresa: só o Resultado, fechado a quem é limitado, e o comando da D2
     'Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php' => 1,
     'Modules/Financeiro/Services/Recursos/SoDinheiro.php' => 1,
     'Modules/Financeiro/Services/ReemissaoBoletoDoTitulo.php' => 1,
@@ -134,9 +136,10 @@ return [
     'Modules/Financeiro/Services/Rotinas/Renegociar.php' => 1,
     'Modules/Financeiro/Services/Rotinas/ResultadoDoGrupo.php' => 1,
     'Modules/Financeiro/Services/Rotinas/ResultadoPorCentro.php' => 2,
-    'Modules/Financeiro/Services/Rotinas/ResultadoRecebido.php' => 4,
+    'Modules/Financeiro/Services/Rotinas/ResultadoRecebido.php' => 5, // soma da empresa: a rotina é fechada a quem é limitado
     'Modules/Financeiro/Services/Rotinas/ReterImposto.php' => 1,
     'Modules/Financeiro/Services/Rotinas/Rotina.php' => 3,
+    'Modules/Financeiro/Services/Rotinas/TrilhaFinanceira.php' => 1, // da empresa: a rotina é fechada a quem é limitado
     'Modules/Financeiro/Services/Simulacao/SimuladorRegraRecebido.php' => 8,
     'Modules/Financeiro/Services/Simulacao/SimuladorRegrasDre.php' => 5,
     'Modules/Financeiro/Services/TituloAutoService.php' => 35,
@@ -149,7 +152,6 @@ return [
     'Modules/Forja/Services/Motor/CartaoDoTitulo.php' => 3,
     'Modules/Forja/Services/Motor/Coletores/FuroDeCaixaColetor.php' => 4,
     'Modules/Forja/Services/Motor/Coletores/TitulosVencidosColetor.php' => 9,
-    'Modules/Forja/Services/Motor/ConferenciaDeCobrancas.php' => 20,
     'Modules/Forja/Services/Motor/EstadoDoCartao.php' => 5,
     'Modules/Forja/Services/Motor/Fontes/AtrasoPrevistoFonte.php' => 7,
     'Modules/Forja/Services/Motor/Fontes/TituloGrandeVencendoFonte.php' => 2,
@@ -211,4 +213,5 @@ return [
     'app/Services/Sells/RecebimentoDaVenda.php' => 5,
     'app/Services/Sells/RefazerParcelasDaVenda.php' => 5,
     'app/Services/Sells/SituacaoPagamentoVenda.php' => 2,
+    'app/Services/Sells/TurnoDoCaixa.php' => 2, // do sistema: acha pela chave a linha do caixa de onde veio o sinal, e não mostra nada
 ];

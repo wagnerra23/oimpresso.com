@@ -6,6 +6,7 @@ namespace Modules\PaymentGateway\Services;
 
 use Illuminate\Support\Facades\Schema;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Services\CobrancaAbertaDoTitulo;
 use Modules\PaymentGateway\Models\Cobranca;
 
 /**
@@ -104,7 +105,25 @@ final class CobrancaVivaDaDivida
         }
 
         return $this->daDivida($businessId, $origemType, $origemId)->where('tipo', 'card')->whereIn('status', ['pending', 'erro'])->whereNull('gateway_external_id')
-            ->orderBy('id')->get()->toBase()->filter(fn (Cobranca $c) => self::podeEstarViva($c))->values();
+            ->orderBy('id')->get()->toBase()->filter(fn (Cobranca $c) => self::podeEstarViva($c))
+            // A conta recebida em parte ou juntada em outra: o pedido ficou na conta de antes (US-FIN-114).
+            ->concat($this->nosTitulos($businessId, $origemType, $origemId, fn (CobrancaAbertaDoTitulo $a, int $id) => $a->cartoesSemResposta($businessId, $id)))->unique('id')->values();
+    }
+
+    /** O cartão que o cliente ainda pode pagar desta conta, da que ela é o restante ou das que foram juntadas nela: com outra cobrança, pagaria duas vezes. */
+    public function cartaoVivo(int $businessId, ?string $origemType, ?int $origemId): ?Cobranca
+    {
+        return $origemType === null || ! $origemId ? null
+            : $this->nosTitulos($businessId, $origemType, $origemId, fn (CobrancaAbertaDoTitulo $a, int $id) => $a->cartoesVivos($businessId, $id))->first();
+    }
+
+    /** @param \Closure(CobrancaAbertaDoTitulo, int): \Illuminate\Support\Collection<int, Cobranca> $ver @return \Illuminate\Support\Collection<int, Cobranca> */
+    private function nosTitulos(int $businessId, string $origemType, int $origemId, \Closure $ver): \Illuminate\Support\Collection
+    {
+        [, $ids] = $origemType === 'fin_titulo' ? ['', [$origemId]] : $this->outroNome($businessId, $origemType, $origemId);
+        $abertas = new CobrancaAbertaDoTitulo;
+
+        return collect($ids)->flatMap(fn (int $id) => $ver($abertas, $id))->values();
     }
 
     /** O pedido de cartão ainda não teve resposta: pode haver cobrança no provedor. O recusado, não. */

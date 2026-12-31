@@ -12,6 +12,7 @@ use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\Recursos\GavetaDaBaixa;
 
 /**
  * O sinal que ainda não é pagamento de venda: um título já quitado, com a baixa e a entrada no caixa no dia em que o
@@ -23,11 +24,11 @@ use Modules\Financeiro\Models\TituloBaixa;
  */
 final class RecebidoAntesDaVenda implements Contrato
 {
-    public function __construct(private readonly LancamentoDeTitulo $lancamento) {}
+    public function __construct(private readonly LancamentoDeTitulo $lancamento, private readonly GavetaDaBaixa $gaveta) {}
 
-    public function acompanhar(int $businessId, string $origem, int $origemId, int $centavos, string $forma, string $dia, ?int $contatoId, string $descricao, ?int $userId): void
+    public function acompanhar(int $businessId, string $origem, int $origemId, int $centavos, string $forma, string $dia, ?int $contatoId, string $descricao, ?int $userId, bool $virouPagamento = false): void
     {
-        DB::transaction(function () use ($businessId, $origem, $origemId, $centavos, $forma, $dia, $contatoId, $descricao, $userId) {
+        $gravar = fn () => DB::transaction(function () use ($businessId, $origem, $origemId, $centavos, $forma, $dia, $contatoId, $descricao, $userId) {
             $titulo = $this->lancamento->tituloDaOrigem($businessId, $origem, $origemId);
             if ($titulo === null && $centavos === 0) {
                 return;
@@ -59,6 +60,7 @@ final class RecebidoAntesDaVenda implements Contrato
             $titulo->fill(['status' => 'quitado', 'valor_total' => $valor, 'valor_aberto' => 0])->save();
             $this->baixar($titulo, $valor, MeioDaFormaDePagamento::de($businessId, $forma), $dia, $descricao, $autor);
         });
+        $virouPagamento ? $this->gaveta->semMexer($gravar) : $gravar();
     }
 
     public function acompanha(int $businessId, string $origem, array $origemIds): bool

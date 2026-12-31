@@ -414,7 +414,10 @@ class TributacaoController extends Controller
         $custo = $quantidade * (float) \Illuminate\Support\Facades\DB::table('variations')->where('product_id', $previa['produto']['id'])->whereNull('deleted_at')->min('default_purchase_price');
         $regime = NfeBusinessConfig::where('business_id', $businessId)->value('regime');
 
-        return response()->json($previa + ['reforma' => PrecoNaReforma::calcular($previa, (float) $previa['base'], $custo, $regime)]);
+        $reforma = PrecoNaReforma::calcular($previa, (float) $previa['base'], $custo, $regime);
+
+        // A sobra e a margem dizem o custo.
+        return response()->json($previa + ['reforma' => app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($businessId) ? $reforma : null]);
     }
 
     /** DELETE /nfe-brasil/tributacao/regras/{id} */

@@ -44,7 +44,7 @@ final class RecursosDoFinanceiro
         'antecipar' => ['Antecipar recebíveis', 'Baixa as contas antecipadas e lança a taxa como despesa.'],
         // Empresa grande (US-FIN-101)
         'cobradores' => ['Carteira por cobrador', 'Cada cliente com um cobrador, a meta do mês e quanto entrou.'],
-        'alcada' => ['Alçada de pagamento', 'Conta acima do limite nasce pedindo aprovação, e quem pediu não aprova.'],
+        'alcada' => ['Alçada de pagamento', 'Conta a partir do limite nasce pedindo aprovação, e quem pediu não aprova.'],
         'dados_bancarios' => ['Dados bancários do fornecedor', 'Trocar a chave de pagamento pede a conferência de uma segunda pessoa.'],
         'lote_pagamentos' => ['Lote de pagamentos', 'Paga várias contas de uma vez pelo banco, só para chave conferida.'],
         'boletos_em_lote' => ['Boletos em lote', 'Emite o boleto de várias contas em fila, pela conta escolhida, sem repetir.'],

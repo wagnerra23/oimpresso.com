@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Jobs\EnviarLinkAprovacaoWhatsappJob;
 use Tests\Support\WithSeededTenant;
 use Tests\Support\OficinaFixture;
+use Tests\Support\PessoaLimitada;
 use Tests\TestCase;
 
 uses(TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
@@ -171,6 +172,22 @@ it('M50 e G32 · uma fatura no mês juntando as OS; a contestada fica de fora at
     $this->f->fazer('post', $oss[2], 'contestacao/resolver', ['resposta' => 'Autorizado por telefone'])->assertOk();
     $this->f->fazer('post', $oss[2], 'contestacao/resolver', ['resposta' => 'x'])->assertStatus(422);
 });
+
+it('US-FIN-102 · conserto do filtro por loja · fatura do mês', function (string $tipo) {
+    $this->f->ligar('frota');
+    contrato($this, $this->f);
+    $vendas = array_map(fn () => (int) $this->f->venda($this->f->osOrcada('pronto_retirada')[0])->id, [1, 2, 3]);
+    $pedido = ['mes' => now()->format('Y-m'), 'vencimento' => now()->addDays(10)->toDateString()];
+    $u = PessoaLimitada::limitar($this->f->usuario(['financeiro.contas_receber.create', 'financeiro.contas_receber.view', 'vehicle.view', 'service_order.view']), $tipo);
+    // Duas são dela, pela loja ou por ter lançado a conta. A terceira, não.
+    foreach ([$vendas[0], $vendas[1]] as $v) {
+        $tipo === 'loja' ? DB::table('transactions')->where('id', $v)->update(['location_id' => (int) $u->permitted_locations($this->f->biz)[0]])
+            : DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $v)->update(['created_by' => $u->id]);
+    }
+    $this->f->como($u);
+    expect($this->postJson("/oficina-auto/frotas/{$this->f->cliente}/fatura", $pedido)->assertOk()->json('titulos'))->toBe(2)
+        ->and(DB::table('fin_titulos')->where('origem', 'venda')->where('origem_id', $vendas[2])->value('status'))->toBe('aberto');
+})->with(PessoaLimitada::TIPOS);
 
 it('G17 e G18 · posição e série do pneu, e socorro com local, km e horário', function () {
     $this->f->ligar('frota');

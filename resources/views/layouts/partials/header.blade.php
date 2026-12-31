@@ -165,7 +165,7 @@
                 @if (Module::has('Repair'))
                     @includeIf('repair::layouts.partials.header')
                 @endif
-                @can('profit_loss_report.view')
+                @if(auth()->user()->can('profit_loss_report.view') && app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve((int) auth()->user()->business_id))
                     <button type="button" type="button" id="view_todays_profit" title="{{ __('home.todays_profit') }}"
                         data-toggle="tooltip" data-placement="bottom"
                         class="tw-hidden sm:tw-inline-flex tw-items-center tw-ring-1 tw-ring-white/10 tw-justify-center tw-text-sm tw-font-medium tw-text-white hover:tw-text-white tw-transition-all tw-duration-200 tw-bg-@if(!empty(session('business.theme_color'))){{session('business.theme_color')}}@else{{'primary'}}@endif-800 hover:tw-bg-@if(!empty(session('business.theme_color'))){{session('business.theme_color')}}@else{{'primary'}}@endif-700 tw-p-1.5 tw-rounded-lg">
@@ -182,7 +182,7 @@
                             <path d="M6 12l.01 0" />
                         </svg>
                     </button>
-                @endcan
+                @endif
 
                 <button type="button"
                     class="sai-no-menu-novo tw-hidden lg:tw-inline-flex tw-transition-all tw-ring-1 tw-ring-white/10 tw-duration-200 tw-bg-@if(!empty(session('business.theme_color'))){{session('business.theme_color')}}@else{{'primary'}}@endif-800 hover:tw-bg-@if(!empty(session('business.theme_color'))){{session('business.theme_color')}}@else{{'primary'}}@endif-700 tw-py-1.5 tw-px-3 tw-rounded-lg tw-items-center tw-justify-center tw-text-sm tw-font-medium tw-text-white hover:tw-text-white tw-font-mono">

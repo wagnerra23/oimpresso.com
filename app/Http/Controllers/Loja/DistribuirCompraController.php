@@ -33,9 +33,14 @@ class DistribuirCompraController extends Controller
 
         return Inertia::render('Loja/DistribuirCompra/Index', [
             'compras' => $this->distribuir->compras($biz, array_keys($lojas)),
-            'aberta' => $id > 0 ? $this->distribuir->detalhe($biz, $lojas, $id) : null,
+            'aberta' => $id > 0 ? $this->semCusto($biz, $this->distribuir->detalhe($biz, $lojas, $id)) : null,
             'lojas' => array_map(fn ($id, $nome) => ['id' => (int) $id, 'nome' => $nome], array_keys($lojas), array_values($lojas)),
         ]);
+    }
+
+    private function semCusto(int $biz, mixed $dado): mixed
+    {
+        return app(\App\Services\Estoque\CustoSoParaQuemVe::class)->ve($biz) ? $dado : \App\Services\Estoque\CustoSoParaQuemVe::tirar($dado, ['custo']);
     }
 
     public function gerar(Request $request, int $compra): JsonResponse

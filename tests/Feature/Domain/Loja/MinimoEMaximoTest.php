@@ -145,3 +145,13 @@ it('UC-VLOJ-178 · só com a chave e a permissão; cada um mexe só nas suas loj
     $this->get('/loja/minimo-maximo')->assertNotFound();
     ($this->gravar)(($this->celula)($this->b, $this->m, 1, 2))->assertNotFound();
 });
+
+it('UC-EST-95 · quem não vê o custo recebe a reposição sem ele, e a transferência nasce com o do servidor', function () {
+    ($this->definir)();
+    app(App\Services\Suprimentos\RegrasDeSuprimentos::class)->definir($this->biz, 'custo_so_para_quem_ve', true);
+    ($this->repor)();
+    $t = $this->ultima['transferencias'][0];
+    expect(collect([...$this->ultima['transferencias'], ...$this->ultima['compras']])->pluck('linhas')->flatten(1)->pluck('custo')->unique()->values()->all())->toBe([null]);
+    $ref = $this->postJson('/stock-transfers', Colecao::corpoDaTransferencia($t))->assertOk()->json('ref_no');
+    expect((float) DB::table('transactions')->where('business_id', $this->biz)->where('type', 'sell_transfer')->where('ref_no', $ref)->value('final_total'))->toBe(array_sum(array_column($t['linhas'], 'quantidade')) * 10.0);
+});

@@ -55,7 +55,7 @@ final class PecasDaOs
         $previsto = $ficha->custo_previsto !== null ? (float) $ficha->custo_previsto : null;
 
         return $custo !== null && $previsto !== null && $custo > $previsto
-            ? 'Custou '.$this->reais($custo).' por unidade, '.$this->reais($custo - $previsto).' acima do orçado. Confira o preço com o cliente antes de seguir.' : null;
+            ? (! app(ValoresDaOs::class)->veCusto() ? 'Custou acima do orçado. Confira o preço com o cliente antes de seguir.' : 'Custou '.$this->reais($custo).' por unidade, '.$this->reais($custo - $previsto).' acima do orçado. Confira o preço com o cliente antes de seguir.') : null;
     }
 
     /** Liga a compra que trouxe a peça: o custo passa a ser o da nota de compra. */

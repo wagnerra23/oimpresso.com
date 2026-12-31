@@ -3,11 +3,17 @@
 namespace Modules\Auditoria\Services;
 
 use App\Observers\ActivityCauserKindObserver;
+use App\PurchaseLine;
+use App\Services\Acesso\ContasDaPessoa;
+use App\Services\Estoque\CustoSoParaQuemVe;
+use App\Transaction;
+use App\TransactionPayment;
 use App\User;
 use App\Util\OtelHelper;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -26,6 +32,8 @@ use Spatie\Activitylog\Models\Activity;
  */
 class AuditEntryService
 {
+    private const TITULO = 'Modules\\Financeiro\\Models\\Titulo';
+
     /**
      * Filtros aceitos (subset whitelist — colunas indexadas).
      */
@@ -50,6 +58,7 @@ class AuditEntryService
                 ->paginate($perPage ?? (int) config('auditoria.page_size', 50));
 
             $this->anexarRotuloDoAutor($businessId, $pagina);
+            $this->semPrecoDeCompra($businessId, $pagina->items());
 
             return $pagina;
         }, [
@@ -114,6 +123,51 @@ class AuditEntryService
         return $query;
     }
 
+    /**
+     * O antes e o depois de um produto ou de uma compra trazem o preço de compra: em branco para quem não o vê (regra
+     * `custo_so_para_quem_ve`, UC-EST-94). Só na resposta; a trilha gravada não muda.
+     *
+     * @param  array<int, Activity>  $linhas
+     */
+    private function semPrecoDeCompra(int $businessId, array $linhas): void
+    {
+        $regra = app(CustoSoParaQuemVe::class);
+        if ($linhas === [] || $regra->ve($businessId)) {
+            return;
+        }
+        $total = $regra->veTotal($businessId) ? [] : $this->valoresDeCompra($businessId, $linhas);
+        foreach ($linhas as $a) {
+            $a->setAttribute('properties', collect((array) CustoSoParaQuemVe::tirar($a->properties, [...CustoSoParaQuemVe::CAMPOS, ...($a->subject_type === PurchaseLine::class ? ['item_tax'] : []), ...($total[(int) $a->id] ?? [])])));
+        }
+    }
+
+    /**
+     * O total da compra aparece no documento, no pagamento dele e na conta a pagar.
+     *
+     * @param  array<int, Activity>  $linhas
+     * @return array<int, list<string>> id da linha => campos que dizem o total
+     */
+    private function valoresDeCompra(int $businessId, array $linhas): array
+    {
+        $ids = fn (string $tipo) => collect($linhas)->where('subject_type', $tipo)->pluck('subject_id')->all();
+        // Documento apagado não diz mais o tipo, e conta de outra loja não é da pessoa (US-FIN-102): na dúvida, o total não vai.
+        $livres = [
+            Transaction::class => Transaction::where('business_id', $businessId)->whereIn('id', $ids(Transaction::class))->whereNotIn('type', CustoSoParaQuemVe::DOCUMENTOS)->pluck('id'),
+            TransactionPayment::class => DB::table('transaction_payments as p')->leftJoin('transactions as t', 't.id', '=', 'p.transaction_id')->where('p.business_id', $businessId)->whereIn('p.id', $ids(TransactionPayment::class))
+                ->where(fn ($q) => $q->whereNull('t.type')->orWhereNotIn('t.type', CustoSoParaQuemVe::DOCUMENTOS))->pluck('p.id'),
+            self::TITULO => $ids(self::TITULO) === [] ? collect() : ContasDaPessoa::limitar(DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('id', $ids(self::TITULO))->where('tipo', 'receber'), $businessId)->pluck('id'),
+        ];
+        $campos = [Transaction::class => CustoSoParaQuemVe::TOTAIS, TransactionPayment::class => ['amount'], self::TITULO => ['valor_total', 'valor_aberto']];
+        $saida = [];
+        foreach ($linhas as $a) {
+            if (isset($campos[$a->subject_type]) && ! $livres[$a->subject_type]->contains((int) $a->subject_id)) {
+                $saida[(int) $a->id] = $campos[$a->subject_type];
+            }
+        }
+
+        return $saida;
+    }
+
     private function dia(mixed $valor): ?string
     {
         return preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $valor) === 1 ? (string) $valor : null;
@@ -128,6 +182,7 @@ class AuditEntryService
             /** @var Activity $activity */
             $activity = $this->baseQuery($businessId)->where('id', $activityId)->firstOrFail();
             $activity->setAttribute('feito_por', ActivityCauserKindObserver::feitoPor($activity));
+            $this->semPrecoDeCompra($businessId, [$activity]);
 
             return $activity;
         }, [

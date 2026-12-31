@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2026-12-30"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -1494,6 +1494,18 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Aceite:** Dado uma conta a receber que veio de outro módulo, como a mensalidade · Quando abro a Visão unificada · Então Contraparte traz o nome do cadastro, e não a descrição repetida · E o recibo e o histórico também · E salvar sem mexer não muda o texto gravado.
 - **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-42`.
 - **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-49 · Achar pelo número da compra, e o cancelamento em lote sem somar os dois lados
+- **Aceite:** Dado uma compra lançada com número próprio · Quando filtro a lista por esse número · Então a conta dela aparece, só a da empresa · E, cancelando em lote contas a receber e a pagar juntas, a confirmação diz quanto é de cada lado · E a tecla R não abre o pagamento de conta que espera aprovação.
+- **Teste:** `Modules/Financeiro/Tests/Feature/HistoricoEAlcadaContratoTest.php` e `tests/js/financeiro-cancelar-com-pagamento.test.tsx` — `UC-FUNI-49`.
+- **Regressão que defende:** "Nenhum lançamento" para uma conta que está na lista; um total que mistura entrada com saída.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-48 · O motivo de desfazer fica no histórico da conta
+- **Aceite:** Dado um recebimento, inteiro ou em parte · Quando desfaço com um motivo · Então o motivo aparece no histórico da conta que voltou a ficar em aberto, com o valor que voltou · E o aviso cita essa conta, não o pedaço que sumiu · E o histórico aberto na gaveta se atualiza.
+- **Teste:** `Modules/Financeiro/Tests/Feature/HistoricoEAlcadaContratoTest.php` e `tests/js/financeiro-unificado-usabilidade.test.tsx` — `UC-FUNI-48`.
+- **Regressão que defende:** a tela prometer que o desfeito fica no histórico e mostrar só a mudança de situação.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-47 · Editar uma conta já paga

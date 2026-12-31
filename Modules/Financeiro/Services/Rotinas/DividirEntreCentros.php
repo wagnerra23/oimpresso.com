@@ -26,7 +26,7 @@ final class DividirEntreCentros extends Rotina
     {
         return [
             ['nome' => 'titulo', 'rotulo' => 'Conta', 'tipo' => 'escolha', 'obrigatorio' => true, 'opcoes' => [...$this->opcoesDeTitulos($biz, 'pagar'), ...$this->opcoesDeTitulos($biz, 'receber')]],
-            ['nome' => 'centros', 'rotulo' => 'Percentual de cada centro', 'tipo' => 'pares', 'obrigatorio' => true, 'opcoes' => DB::table('fin_centros_custo')->where('business_id', $biz)->where('ativo', true)
+            ['nome' => 'centros', 'rotulo' => 'Percentual de cada centro', 'tipo' => 'pares', 'sufixo' => '%', 'obrigatorio' => true, 'opcoes' => DB::table('fin_centros_custo')->where('business_id', $biz)->where('ativo', true)
                 ->whereNull('deleted_at')->orderBy('nome')->get(['id', 'nome'])->map(fn ($c) => ['id' => (int) $c->id, 'texto' => (string) $c->nome])->all()],
         ];
     }
@@ -46,7 +46,7 @@ final class DividirEntreCentros extends Rotina
         [$t, $linhas] = $this->conta($biz, $d);
         app(RateioService::class)->salvar($t, $biz, RateioService::MODO_PERCENTUAL, $linhas);
 
-        return "Conta {$t->numero} dividida entre ".count($linhas).' centro(s).';
+        return "Conta {$t->numero} dividida entre ".count($linhas).(count($linhas) === 1 ? ' centro.' : ' centros.');
     }
 
     /** @return array{0: Titulo, 1: list<array{centro_custo_id: int, percentual: float}>} */
