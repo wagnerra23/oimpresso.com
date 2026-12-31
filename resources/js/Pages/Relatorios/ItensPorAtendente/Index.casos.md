@@ -1,11 +1,11 @@
 ---
 id: resources-js-pages-relatorios-itensporatendente-index-casos
-casos: Equipe de serviço, itens por atendente · /reports/service-staff-line-orders?tela=nova
+casos: Equipe de serviço, itens por atendente · /reports/service-staff-line-orders
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra o que cada atendente vendeu; valor diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Equipe de serviço, itens por atendente
@@ -44,5 +44,13 @@ last_run: "2026-12-14"
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
-## Backlog
-- [BACKLOG] Aba "pedidos por atendente" (vem do `SellController`, fora do `ReportController`).
+## UC-RIA-05 · O endereço abre a tela nova · `must` `[T0]`
+- **Aceite:** Quando abro `/reports/service-staff-line-orders` · Então recebo esta Page, já filtrada · E o XHR da aba da Blade segue recebendo o JSON · E sem `sales_representative.view` é 403.
+- **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RIA-06 · As duas leituras ligadas, e o arquivo · `should`
+- **Aceite:** Dado a leitura Itens dos pedidos · Então "Pedidos" leva à outra com os mesmos filtros · E o número abre a venda · E o CSV traz as linhas do filtro, com os números da clássica.
+- **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

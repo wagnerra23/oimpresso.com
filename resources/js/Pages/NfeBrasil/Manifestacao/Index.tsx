@@ -536,7 +536,7 @@ function Index({ itens, filters, kpis, nsuState, permissions }: Props) {
         </div>
 
         {/* Atalhos hint */}
-        <div className="mt-6 text-xs text-muted-foreground">
+        <div className="mt-6 text-xs text-muted-foreground" data-dica-teclado>
           Atalhos: <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono">J</kbd>/
           <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono">K</kbd> navegar ·{' '}
           <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono">C</kbd> confirmar ·{' '}

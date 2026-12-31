@@ -5,7 +5,7 @@ irmaos: Escritorio.charter.md (lei) · Escritorio.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
 por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
 related_us: [US-JURIDICO-013, US-JURIDICO-014]
 ---
@@ -41,6 +41,11 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCRIT-04`.
 - **Status: 🧪**
 
+## UC-ESCRIT-05 · "Novo caso" pela busca do menu · `must`
+- **Aceite:** Dado o advogado com o escritório no menu · Quando escolhe "Novo caso" na busca ou em Criar · Então a caixa abre com a janela de novo caso à frente, e fechar a janela deixa a caixa como estava.
+- **Teste:** `tests/js/juridico-novo-caso-pela-busca.test.tsx` — `UC-ESCRIT-05`; a ação no menu em `UC-SHELL-23`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -52,3 +57,4 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - 2026-12-02 · [CC] UC-ESCRIT-03 (abrir caso) e UC-ESCRIT-04 (próximo prazo), US-JURIDICO-014.
 - 2026-12-24 · [CC] aviso de conflito de interesse no "Novo caso", com a função ligada (UC-JURG-40).
 - 2026-12-24 · [CC] busca e página no servidor, por cliente, caso ou processo; cliente buscado ao abrir caso (UC-JURG-37). Casos em `resources/js/Pages/Gestao/Painel.casos.md`.
+- 2026-12-31 · [CC] UC-ESCRIT-05: `?novo=1` abre o "Novo caso", para a busca do menu por ramo.

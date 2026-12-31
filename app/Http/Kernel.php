@@ -59,7 +59,7 @@ class Kernel extends HttpKernel
             // ADR 0475 (U1-01): empresa num espaço (ex.: associação) não abre Vendas, Fiscal, Estoque
             // nem Produção pelo endereço; /home leva ao início do espaço. Regra em config/espacos.php.
             \App\Http\Middleware\RespeitaEspacoDaEmpresa::class,
-            // ADR 0511: com o menu por ramo ligado na empresa, tela antiga ou repetida abre a atual.
+            // ADR 0511: com o menu por ramo, tela antiga ou repetida abre a atual.
             \App\Http\Middleware\TelaAntigaAbreAAtual::class,
             \App\Http\Middleware\RegistraExportacao::class,
             // Documento, limite e salário não saem para a função da qual a empresa os escondeu; sem a regra, nada muda.

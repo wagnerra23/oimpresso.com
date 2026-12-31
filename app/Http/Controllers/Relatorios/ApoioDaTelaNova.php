@@ -175,4 +175,27 @@ trait ApoioDaTelaNova
     {
         return empty($pagamento->document) ? null : asset('uploads/documents/'.rawurlencode((string) $pagamento->document));
     }
+
+    /** O filtro "só os fabricados" existe onde o módulo de Fabricação está no sistema e no pacote da empresa, como no estoque. */
+    protected function mostraFabricacao(int $business_id): bool
+    {
+        return $this->moduleUtil->isModuleInstalled('Manufacturing')
+            && (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'manufacturing_module'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $filtros
+     * @return array<string, mixed>
+     */
+    protected function semProducaoSemModulo(array $filtros, int $business_id): array
+    {
+        return $this->mostraFabricacao($business_id) ? $filtros : array_diff_key($filtros, ['only_mfg_products' => 1]);
+    }
+
+    /** @return \Illuminate\Support\Collection<int, array{id: int, nome: string}> */
+    protected function subcategoriasDe(int $business_id, mixed $categoria): \Illuminate\Support\Collection
+    {
+        return empty($categoria) ? collect() : \App\Category::where('business_id', $business_id)->where('parent_id', $categoria)
+            ->orderBy('name')->get(['id', 'name'])->map(fn (\App\Category $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values();
+    }
 }

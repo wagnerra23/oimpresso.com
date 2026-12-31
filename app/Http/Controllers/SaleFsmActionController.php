@@ -69,7 +69,7 @@ class SaleFsmActionController extends Controller
         }
 
         $currentStage = SaleProcessStage::find($currentStageId);
-        $actions = SaleStageAction::with(['targetStage', 'roles'])
+        $actions = SaleStageAction::with(['targetStage', 'roles', 'stage.process'])
             ->where('stage_id', $currentStageId)
             ->get();
 
@@ -88,7 +88,7 @@ class SaleFsmActionController extends Controller
                 'is_critical' => (bool) ($a->is_critical ?? false),
                 'requires_confirmation' => (bool) $a->requires_confirmation,
                 'exige_motivo' => (bool) ($a->exige_motivo ?? false),
-                'has_side_effect' => ! empty($a->side_effect_class),
+                'has_side_effect' => $a->efeito($venda) !== null,
                 'can_execute' => $policy->canExecute($user, $venda, $a->key),
             ];
         });

@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Input } from '@/Components/ui/input';
 import { Inline } from '@/Components/layout';
+import { AvisoSoAsProprias } from './AvisoSoAsProprias';
 import { CampoFiltro } from './CampoFiltro';
 import { PeriodoRelatorio } from './PeriodoRelatorio';
 import { RelatoriosBusca } from './RelatoriosBusca';
@@ -15,6 +16,7 @@ export type FiltrosDasVendas = {
 };
 export type OpcoesDasVendas = {
   clientes: OpcaoVendas[]; grupos: OpcaoVendas[]; locais: OpcaoVendas[]; categorias: OpcaoVendas[]; marcas: OpcaoVendas[];
+  so_as_proprias?: boolean;
 };
 type CampoSelect = 'customer_id' | 'customer_group_id' | 'location_id' | 'category_id' | 'brand_id';
 type Props = OpcoesDasVendas & {
@@ -26,10 +28,10 @@ type Props = OpcoesDasVendas & {
 
 const TODOS = 'todos';
 
-export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais, categorias, marcas }: Props) {
+export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais, categorias, marcas, so_as_proprias }: Props) {
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: OpcaoVendas[], campo: CampoSelect) => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
+    <CampoFiltro rotulo={rotulo} largura={filtros[campo] ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -53,7 +55,9 @@ export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais
   );
 
   return (
-    // Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle.
+    <>
+    <AvisoSoAsProprias ligado={so_as_proprias} />
+    {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
     <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
       {filtro('Cliente', 'Todos os clientes', clientes, 'customer_id')}
       {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
@@ -68,5 +72,6 @@ export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais
       </Inline>
       <RelatoriosBusca rotulo="Buscar produto" dica={dica} valor={filtros.q} buscar={q => navegar({ q })} />
     </Inline>
+    </>
   );
 }
