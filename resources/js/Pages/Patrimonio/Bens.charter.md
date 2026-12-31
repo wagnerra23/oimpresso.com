@@ -47,9 +47,9 @@ e se **exclui** bem. Alocar ainda não — ver os Non-Goals.
 
 - Lista paginada de bens do business corrente, com ordenação e busca **server-side**
   (nome · código · modelo · número de série).
-- Os **quatro** filtros que o backend já servia: categoria, local, tipo de compra e
+- Os **quatro** filtros que o backend já servia: categoria, loja, tipo de compra e
   "somente alocáveis". Todos vivem na URL — link compartilhável, botão voltar honesto.
-- Por linha: código, imagem (quando há), nome + modelo, categoria, local, quantidade,
+- Por linha: código, imagem (quando há), nome + modelo, categoria, loja, quantidade,
   quantidade alocada, **valor unitário**, janela de garantia com dias restantes, data de
   compra e situação (operando / N em manutenção).
 - **Cadastro em drawer** ("Adicionar recurso", desenho do `BemForm` do protótipo): abre pelo

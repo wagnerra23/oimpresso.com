@@ -34,7 +34,7 @@ Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ 
 - Cadastrar da própria busca o fornecedor que não existe, com a permissão `supplier.create` (UC-VLOJ-757).
 - **Modo grade (US-COM-005):** produto `variable` → matriz tam×cor → 1 POST único de N `purchase_lines` (1 célula = 1 `variation_id`).
 - **Receber um pedido (onda E parte 3):** `?pedido={id}` (botão "Receber" da lista de pedidos) entra com o fornecedor e a
-  filial do pedido aberto da empresa e traz as linhas que faltam (prop `pedido_inicial`, UC-PURCRE-20).
+  loja do pedido aberto da empresa e traz as linhas que faltam (prop `pedido_inicial`, UC-PURCRE-20).
 - **Compra da Jana (UC-PURCRE-22 · UC-JUNICA-36):** `?rascunho={id}` (prop `rascunho_jana`) entra com o fornecedor e os itens que a Jana guardou, pelo caminho da busca e com o custo do cadastro; o rascunho não traz valor. O Salvar manda `rascunho` e o fecha.
 - **Sugerir pela curva (US-VEST-031):** com o Vestuário no pacote, o total digitado vira quantidades por variação na grade, editáveis (UC-PURCRE-16..19).
 - **Compra em parcelas (chave `parcelas_na_compra`):** 30/60/90 ou datas e valores; uma conta a pagar por parcela, e a soma tem de dar o total (UC-VLOJ-145/146).
@@ -47,7 +47,7 @@ Maiara/Felipe escritório (compras pequenas/médias ~5-30 itens). **+ Larissa @ 
 - NÃO cria/edita produto pra montar 2 eixos nativos (precisaria ADR de schema — M-AP-4).
 
 ## Hierarquia de informação
-1. Identificação (filial, fornecedor, data, status, ref)
+1. Identificação (loja, fornecedor, data, status, ref)
 2. Itens
 3. Totais (desconto, impostos, frete, total final)
 4. Pagamentos (opcional)
