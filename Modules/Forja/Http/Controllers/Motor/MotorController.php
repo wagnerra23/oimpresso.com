@@ -59,7 +59,7 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  * três botões (aprovar, parquear, recusar com motivo). ADR 0496, 0497 e 0498.
  *
  * No topo, o resumo da manhã do dia (montado por regra às 06:00); abrir a tela pelo
- * dono marca o resumo como lido. As propostas vêm numa lista só, por nota, e a tela
+ * dono marca o resumo como lido. As propostas vêm numa lista só, as de hoje antes e depois por nota, e a tela
  * filtra por objetivo com as contagens de `objetivos`.
  *
  * Tier 0 (ADR 0093): a empresa é SEMPRE `session('user.business_id')`, e toda
@@ -124,16 +124,8 @@ class MotorController extends Controller
         $envioLigado = $chave->ligado($businessId);
         $estadoDoCartao = app(EstadoDoCartao::class);
 
-        $propostas = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('status', Tarefa::PROPOSTA)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
-            // Recado e orçamento pedidos pelo dono não têm nota (não são aposta do motor): vêm primeiro, para ele achar.
-            ->orderByRaw('CASE WHEN acao_tipo IN (?, ?) THEN 0 ELSE 1 END', [MensagemAPessoaAcao::ACAO, OrcamentoPelaConversaAcao::ACAO])
-            ->orderByDesc('pontuacao')
-            ->orderBy('id')
-            ->limit(50)
-            ->get();
+        $painel = app(PainelDoDono::class);
+        $propostas = $painel->propostas($businessId);
         // UC-JUNICA-86: com quem está cada uma (o dono segue vendo tudo; a Jana separa o que é da equipe).
         $comQuem = app(ResponsaveisDoMotor::class)->comQuemEsta($businessId, $propostas, now());
         $propostas = $propostas
@@ -145,14 +137,7 @@ class MotorController extends Controller
             })
             ->values();
 
-        $decididasTarefas = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
-            ->whereIn('status', [Tarefa::APROVADA, Tarefa::PARQUEADA, Tarefa::RECUSADA])
-            ->where('decidida_em', '>=', now()->subDays(7))
-            ->orderByDesc('decidida_em')
-            ->limit(20)
-            ->get();
+        $decididasTarefas = self::decididasDaSemana($businessId);
         $estados = $estadoDoCartao->estados($businessId, $decididasTarefas);
         $decididas = $decididasTarefas
             ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))
@@ -173,7 +158,6 @@ class MotorController extends Controller
         $tratadoMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_TRATADO)->where('contou_para_peso', true);
         $controleMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_CONTROLE);
 
-        $painel = app(PainelDoDono::class);
         $user = $request->user();
         $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
 
@@ -221,6 +205,31 @@ class MotorController extends Controller
             // A agenda de hoje: a tela única mostra em Tarefas (UC-JUNICA-22). null sem agenda conectada.
             'agenda'        => app(\Modules\Forja\Services\Motor\EmailEAgenda\AgendaDoDono::class)->paraTela($businessId, \Carbon\CarbonImmutable::now()),
         ];
+    }
+
+    /**
+     * As decididas dos últimos 7 dias, a última em cima. As deixadas para depois têm limite próprio: no
+     * mesmo limite das aprovadas e recusadas, um dia de muitas decisões tirava a adiada da vista
+     * (UC-JUNICA-96).
+     *
+     * @return \Illuminate\Support\Collection<int, Tarefa>
+     */
+    protected static function decididasDaSemana(int $businessId): \Illuminate\Support\Collection
+    {
+        $dosStatus = static fn (array $status, int $limite) => Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('status', $status)
+            ->where('decidida_em', '>=', now()->subDays(7))
+            ->orderByDesc('decidida_em')
+            ->orderByDesc('id')
+            ->limit($limite)
+            ->get();
+
+        return $dosStatus([Tarefa::APROVADA, Tarefa::RECUSADA], 20)
+            ->concat($dosStatus([Tarefa::PARQUEADA], 50))
+            ->sortBy([['decidida_em', 'desc'], ['id', 'desc']])
+            ->values();
     }
 
     /**
@@ -1115,6 +1124,8 @@ class MotorController extends Controller
             'status'      => $t->status,
             'motivo'      => $t->motivo,
             'ciclo_data'  => $t->ciclo_data?->toDateString(),
+            // Quando o cartão chegou: a lista de assuntos da Jana é por ordem de chegada (UC-JUNICA-95).
+            'chegou_em'   => $t->created_at?->toIso8601String(),
             'decidida_em' => $t->decidida_em?->toIso8601String(),
             'desfazer_ate' => $t->desfazer_ate?->isFuture() === true ? $t->desfazer_ate->toIso8601String() : null,
             'lote_id'     => $t->lote_id,

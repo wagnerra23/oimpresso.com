@@ -173,6 +173,11 @@ jobs:
       - name: 'smoke diff misto bite-test (tela com rota é aberta · tela sem rota segue reprovando)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/screen-smoke/select-routes.test.mjs && node scripts/screen-smoke/smoke-diff-misto.test.mjs
+      # manutencao: deploy que derruba o site com o smoke em andamento (run 52834099837). Mesmo
+      # navegador falso; zero deps, sem rede.
+      - name: 'smoke em manutenção bite-test (espera e reabre · no teto não mede e reprova · outro 503 morde)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/manutencao.test.mjs
       # smoke-bundle: o gate de bundle do deploy.yml compara o /login com o manifest DESTE build.
       # Nasceu de 2026-09-30: o predicado antigo ("arquivo de front mudou e hash não mudou")
       # reprovava build idêntico (#8297, só comentário) e travava todo deploy seguinte. O

@@ -149,13 +149,14 @@ it('UC-JUNICA-54 · Artefatos abre ao lado para o dono, no axe, e Esc devolve o 
         ->and(jtfFoco($page))->toStartWith('BUTTON|Artefatos');
 });
 
-it('UC-JUNICA-55 · Conversas abre o histórico com Assuntos e Tudo; Esc fecha e volta a Conversas', function () {
+it('UC-JUNICA-90 · Conversas abre a lista por dia, com o estado em cada linha; Esc fecha e volta a Conversas', function () {
     $page = jtfAbrir();
     $page->click('header button[aria-label="Conversas"]');
-    jtfEsperar($page, '[data-contract="jana-assuntos"]', 'O grupo Assuntos não apareceu nas conversas.');
+    jtfEsperar($page, '[data-contract="jana-lista"] [data-linha]', 'A lista de assuntos não apareceu.');
     $page->wait(0.3); // o foco entra no histórico no quadro seguinte (requestAnimationFrame, TelaUnica.tsx)
 
-    expect($page->script('[...document.querySelectorAll(\'[data-contract="jana-assuntos"] ul[aria-label="Assuntos"] button\')].map((b) => b.textContent.trim())[0]'))->toBe('Tudo')
+    expect($page->script('document.querySelector(\'[data-contract="jana-lista"] h2\')?.textContent'))->toBe('Hoje')
+        ->and($page->script('[...document.querySelectorAll(\'[data-contract="jana-lista"] [data-linha]\')].every((l) => !!l.querySelector("[data-estado] svg"))'))->toBeTrue()
         ->and($page->script('document.querySelector(\'[data-contract="unica-historico"]\')?.contains(document.activeElement)'))->toBeTrue();
     $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 

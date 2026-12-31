@@ -78,6 +78,7 @@ export function estadoDaJana(p: Partial<PartesDoDono>): { ligado: boolean; texto
   if (!chegou(p)) return null;
   if (p.emPausa) return { ligado: false, texto: 'Em pausa' };
   const n = (p.trabalhos ?? []).filter((t) => t.estado === 'trabalhando').length;
-  if (n === 0) return { ligado: true, texto: 'Sem tarefas agora' };
+  // Sem nada andando, quem espera é a Jana: "Sem tarefas agora" ao lado de "Tarefas 142" dizia o contrário do botão.
+  if (n === 0) return { ligado: true, texto: totalParaDecidir(p) > 0 ? 'Esperando você' : 'Nada esperando você' };
   return { ligado: true, texto: n === 1 ? 'Trabalhando em 1 tarefa' : `Trabalhando em ${n} tarefas` };
 }

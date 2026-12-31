@@ -627,7 +627,7 @@ export function ConvSidePanel({
         <span className="kbd">⌘K</span>
       </div>
 
-      <div className="cs-tabs" role="tablist" aria-label="Filtros de conversa">
+      <div className="cs-tabs shrink-0" role="tablist" aria-label="Filtros de conversa">
         {CONV_TABS.map((t) => (
           <button
             key={t.id}

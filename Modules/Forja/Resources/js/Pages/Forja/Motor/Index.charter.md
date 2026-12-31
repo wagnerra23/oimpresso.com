@@ -4,12 +4,12 @@ page: /forja/motor
 component: Modules/Forja/Resources/js/Pages/Forja/Motor/Index.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-22"
+last_validated: "2026-12-31"
 parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
 related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016, US-FORJA-018]
 tier: B
-charter_version: 11
+charter_version: 12
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -47,7 +47,7 @@ muda: o motor no máximo sugere subir.
 |---|---|---|
 | `resumo` | `forja_motor_resumos` da data de hoje (America/Sao_Paulo) | texto, `redigido_por`, `notificado_em`, `lido_em`, `novo`; `null` se ainda não saiu |
 | `objetivos` | contagem de `forja_motor_tarefas` proposta/tratado por objetivo | `[{chave, rotulo, total, rs_em_jogo}]`, sempre os 5, na ordem da tela |
-| `propostas` | `forja_motor_tarefas` status `proposta`, grupo `tratado` | cartões para decidir, por nota; `mensagem` = `{status, canal, destinatario{nome, celular mascarado}, texto, hash, marca_link, valores, tom, na_lista, limite}` montada agora com os dados do banco, só em ação que fala com o cliente; `estado` = `EstadoDoCartao::estadoDaProposta` (`chave = para_decidir`, `proximo` conforme a mensagem e o envio, `precisa_de_voce = true`) |
+| `propostas` | `forja_motor_tarefas` status `proposta`, grupo `tratado` | até 50 cartões para decidir, as de hoje antes e depois por nota; `mensagem` = `{status, canal, destinatario{nome, celular mascarado}, texto, hash, marca_link, valores, tom, na_lista, limite}` montada agora com os dados do banco, só em ação que fala com o cliente; `estado` = `EstadoDoCartao::estadoDaProposta` (`chave = para_decidir`, `proximo` conforme a mensagem e o envio, `precisa_de_voce = true`) |
 | `decididas` | idem, aprovada/parqueada/recusada nos últimos 7 dias | histórico curto; `estado` = `{chave, rotulo, detalhe, proximo, valor, precisa_de_voce}` (`EstadoDoCartao`) e `mensagem` guardada (`texto`, `editada`) |
 | `caixa` | `forja_motor_sinais` (inadimplencia_total, faturamento_30d) | vencido a receber e desvio de 8 semanas |
 | `aprendizado` | `forja_motor_resultados` | tratado × controle, medidos em 14 dias |
@@ -168,7 +168,7 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
   recibo guarda `destinatario = tipo:id`. Sai só pelo WhatsApp da empresa, em horário comercial,
   com a chave do tipo ligada; sem limite de 48 h e fora da regra de envio sem perguntar. Recados vêm
   no topo de `propostas` (não têm nota) e não entram no aprendizado.
-- `propostas` segue uma lista só, por nota; os chips (Todos, Caixa, Vendas, Entrega, Margem,
+- `propostas` segue uma lista só: o que o dono pediu, o que é para hoje, o resto, e por nota dentro de cada parte (UC-MOTOR-545); os chips (Todos, Caixa, Vendas, Entrega, Margem,
   Fiscal) só filtram na tela, sem mudar a ordem.
 - Resumo da manhã: montado por regra (`ResumoDaManha`, 06:00 BRT, um por empresa e por dia).
   A IA só reescreve se `projectmgmt.motor.resumo_ia` = true, e todo número do texto dela tem de

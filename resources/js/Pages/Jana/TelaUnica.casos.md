@@ -7,6 +7,10 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+> ℹ️ **2026-12-30 (UC-JUNICA-89 e 90).** O histórico vira a lista de assuntos por dia, com estado em cada linha. UC-JUNICA-21, 55 e 69 reescritos no que a forma nova mudou (o protótipo vem primeiro na forma), com os testes deles.
+
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entram o UC-JUNICA-95 e o UC-JUNICA-96 (dados da lista de assuntos, sem mudar a forma da tela). Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
+
 > ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entra o UC-JUNICA-97 (vários títulos num botão só), com spec próprio; os UC-JUNICA-16, 23 e 26 foram ajustados e os testes deles rodaram verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **`last_run` 2026-12-22 → 2026-12-23 (G-6).** A tela mudou na main com o [#13296](https://github.com/wagnerra23/oimpresso.com/pull/13296): o menu saiu do JSX para `Page.layout`, sem mudar o que a tela mostra. Conferido em 2026-12-23: 321 testes de tela em `tests/` que citam a Jana verdes. Pest não rodou local: o veredito é o das lanes do PR. Nenhum `Status` de UC mudou.
@@ -177,7 +181,7 @@ só aparece para quem pode ver aquela tela. Sem saldo de banco informado, mostra
 ## UC-JUNICA-21 — [T0] Buscar conversas acha pelo que foi dito
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `BuscaNasConversasTest`)
 
-**Aceite:** No histórico, a busca acha a conversa pelo título, na hora, e pelo que a pessoa ou a Jana escreveram, a
+**Aceite:** Na lista, a busca acha a conversa pelo título (e a decisão ou tarefa, UC-JUNICA-90), na hora, e pelo que a pessoa ou a Jana escreveram, a
 partir de duas letras, mostrando o trecho em volta da palavra. Só acha conversas da própria pessoa na própria
 empresa; a colega da mesma empresa não acha as dela. Mensagem de sistema não conta. Sem resposta do servidor, fica a
 busca pelo título.
@@ -885,8 +889,8 @@ painel para tirar a pausa.
 ## UC-JUNICA-55 — Assuntos: conversas por assunto, de cada pessoa
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-55 …`)
 
-**Aceite:** Nas conversas, acima das anteriores, o grupo **Assuntos** com **Tudo** primeiro e um **+** para criar
-(nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
+**Aceite:** Na lista, cada assunto com conversa, e cada um criado pela pessoa, é uma linha; o de partida ainda sem
+conversa só aparece para quem procura por ele. O **+** tem Novo assunto (nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
 Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa), Contas e notas (Financeiro ou NF-e) e Chamados (só o
 superadmin, UC-VOZ-39 em `VozDoCliente/Caixa.casos.md`). Cada assunto
 é uma conversa própria da pessoa: abrir um assunto mostra o nome no topo e só as mensagens dele, e o que se diz ali
@@ -1044,7 +1048,7 @@ diferente do caixa ao lado, ou mostrar a série de outra empresa ou a quem não 
 ## UC-JUNICA-69 — "Nova conversa" fica dentro do histórico
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
-**Aceite:** A barra de cima não tem mais o lápis de "Nova conversa". Ela fica no + do cabeçalho do histórico (o
+**Aceite:** A barra de cima não tem mais o lápis de "Nova conversa". Ela fica no + ao lado da busca da lista (o
 ícone do relógio) e volta para esta tela. No estreito, o histórico abre pelo menu, em "Conversas".
 
 **Origem:** pedido [W] 2026-12-18 ("dentro do histórico, pelo menos era isso que eu esperaria").
@@ -1191,6 +1195,14 @@ dizer que havia algo para hoje ([W] 2026-12-30: "número conta as tarefas aberta
 **Limite conhecido:** a bolinha segue o que o motor marcou para hoje, não o que a pessoa já abriu; "não lida" de verdade
 depende de guardar o que foi aberto, que entra com a lista de assuntos. O item Jana do menu segue só com o número.
 
+## UC-JUNICA-98 — A frase do estado não contradiz o número de Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Sem nada andando, a frase ao lado do nome da Jana diz "Esperando você" quando há decisão em aberto e "Nada esperando
+você" quando não há · E com tarefa andando segue "Trabalhando em N tarefas" · E em pausa segue "Em pausa".
+
+**Regressão que defende:** a barra dizia "Sem tarefas agora" ao lado do botão "Tarefas 142" ([W] 2026-12-31).
+
 ## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
 
@@ -1209,6 +1221,76 @@ ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
 
 **Regressão que defende:** o dono e quem responde decidirem a mesma coisa ao mesmo tempo, ou uma decisão parada com
 a equipe sumir da vista do dono.
+
+## UC-JUNICA-95 — A conversa sem nome aparece pela primeira pergunta, e cada cartão diz quando chegou
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, o `UC-JUNICA-95 …`; a hora de chegada em `Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-96 …`)
+
+**Aceite:** Na lista, a conversa que ficou com o título "Nova conversa" (ou sem título) aparece com a primeira pergunta
+da pessoa, numa linha de até 90 letras. O título gravado não muda, e o nome que já existia fica como está. Cada conversa
+diz se a pessoa já perguntou algo (`tem_pergunta`); sem pergunta, continua "Nova conversa". Só entram conversas da
+própria pessoa, na empresa dela. Cada decisão leva a hora em que chegou (`chegou_em`), e não só o dia do ciclo: é a
+base da lista por ordem de chegada, decisão [W] 2026-12-30 ("é por ordem de chegada os assuntos tudo igual").
+
+**Regressão que defende:** várias linhas iguais de "Nova conversa", em que a pessoa não acha o que perguntou.
+
+## UC-JUNICA-96 — A decisão adiada não some depois de muitas decididas
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-96 …`)
+
+**Aceite:** As decisões deixadas para depois nos últimos 7 dias vêm com limite próprio (50), fora do limite de 20 das
+aprovadas e recusadas. A última decidida continua em cima. Nada de outra empresa entra.
+
+**Regressão que defende:** 20 decisões num dia tirarem a adiada de "Você deixou para depois", sem caminho de volta.
+
+## UC-JUNICA-89 — A lista de assuntos: uma linha por decisão, tarefa, aviso e conversa, por ordem de chegada
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-89 …`)
+
+**Aceite:** A lista junta o que é da pessoa numa ordem só, a de chegada, com o último em cima, separada por dia (Hoje,
+Ontem, o dia da semana, a data). Urgente não sobe, concluída não desce, e decidir, adiar ou abrir não muda o lugar. Para
+conversa e assunto vale a última mensagem. Cada linha tem um estado:
+
+| Estado | Quando |
+|---|---|
+| Nova | decisão ou aviso que a pessoa ainda não abriu neste navegador |
+| Esperando você | decisão já aberta, ou tarefa em passo do dono |
+| A Jana está trabalhando | tarefa em andamento |
+| Pronta para conferir | tarefa terminada ou com relatório, até ser aberta |
+| Adiada | decisão deixada para depois, ou tarefa que a pessoa parou |
+| Concluída | decidida, tarefa já vista, aviso já aberto e conversas |
+| Travada | envio aprovado que não saiu, ou tarefa parada por problema; fora do horário comercial não é trava |
+
+Triângulo é urgente e relógio é "precisa de você hoje"; concluída e adiada não mostram importância. Conversa sem
+pergunta não aparece, menos a de hoje. O que está com a equipe não aparece para o dono, a não ser que ele pegue. A
+última mensagem de um assunto é só da própria pessoa, na empresa da sessão. Decisão [W] 2026-12-30.
+
+**Regressão que defende:** a lista reordenar sozinha e a pessoa perder de vista o que estava lendo.
+
+## UC-JUNICA-90 — A linha da lista diz o que é e leva ao lugar certo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-90 …`, e `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`)
+
+**Aceite:** A linha tem o ícone do módulo, o título inteiro (o que não cabe some em degradê, sem reticências), a
+importância e o estado, com cor e forma, e o mesmo em texto para leitor de tela. Tocar numa decisão abre a conversa do
+assunto dela com ela à frente; sem assunto, na conversa de hoje. Adiada, concluída e aviso abrem Tarefas; tarefa com
+arquivo abre o arquivo. A busca acha também decisão e tarefa pelo título, sem ligar para acento. As arquivadas
+ficam no filtro (UC-JUNICA-91). Quem não é o dono vê só as conversas dele. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`).
+
+**Regressão que defende:** título cortado, sem dar para saber qual cliente é, e tocar na decisão sem ela aparecer.
+
+## UC-JUNICA-91 — Filtrar a lista por estado e por módulo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-91 …`)
+
+**Aceite:** O funil fica dentro da busca e abre um menu com os sete estados, que serve de legenda, e os módulos presentes
+na lista, cada um com a contagem. Escolhe-se um estado e um módulo, e os dois se somam. Com filtro, o botão e o campo
+dizem qual é, e "Mostrar tudo" limpa. As conversas arquivadas só aparecem no filtro Arquivadas. O filtro continua ao
+fechar e reabrir a lista. O módulo que deixou de existir na lista não filtra mais nada.
+
+**Regressão que defende:** a lista filtrada parecer vazia sem dizer por quê, e as arquivadas ficarem sem caminho.
+
+## UC-JUNICA-92 — Pedir uma conferência
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, o `UC-JUNICA-92 …`)
+
+**Aceite:** No +, "Pedir uma conferência" abre um campo (até 80 letras) e entrega o pedido à conversa, que é por onde a
+tarefa da Jana nasce (UC-JUNICA-44). Pedido vazio não vai. Só o dono pede, e só com a Jana respondendo.
 
 ## UC-JUNICA-88 — Configuração da Jana fica em Ajustes, não na faixa do alto
 Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-38`)

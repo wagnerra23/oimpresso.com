@@ -439,6 +439,7 @@ export default function DecisaoNaConversa({
   onVerMetas,
   onAbrirFicha,
   comAbertura = true,
+  escolhida = null,
 }: {
   dono: PartesDoDono;
   /** Mensagens mandadas nesta visita: cada uma recolhe a decisão, para a resposta ficar à vista. */
@@ -449,6 +450,8 @@ export default function DecisaoNaConversa({
   onAbrirFicha: (r: RegistroLigado) => void;
   /** A saudação com o resumo da manhã. Num assunto não entra: o topo dele já diz o que espera. */
   comAbertura?: boolean;
+  /** A decisão tocada na lista de assuntos (UC-JUNICA-89): vem antes da fila, até a próxima mensagem. */
+  escolhida?: { id: number; vez: number } | null;
 }) {
   const hoje = dono.propostas.filter(ehDeHoje);
   const depois = dono.propostas.filter((c) => !ehDeHoje(c));
@@ -461,9 +464,12 @@ export default function DecisaoNaConversa({
   // O recado que voltou à fila por "Usar outro contato" abre na hora, como no protótipo (UC-JUNICA-79).
   const [reaberta, setReaberta] = useState<number | null>(null);
 
-  const pedida = dono.propostas.find((c) => pedidos.ids.includes(c.id)) ?? (reaberta !== null ? dono.propostas.find((c) => c.reabre === reaberta) : undefined);
+  const [tocada, setTocada] = useState({ vez: 0, em: 0 });
+  if (escolhida && escolhida.vez !== tocada.vez) setTocada({ vez: escolhida.vez, em: enviadas });
+  const daLista = escolhida && tocada.em === enviadas ? dono.propostas.find((c) => c.id === escolhida.id) : undefined;
+  const pedida = daLista ?? dono.propostas.find((c) => pedidos.ids.includes(c.id)) ?? (reaberta !== null ? dono.propostas.find((c) => c.reabre === reaberta) : undefined);
   const atual = pedida ?? hoje[0] ?? (verDepois ? depois[0] : undefined);
-  const aberta = enviadas === abertaEm || (!!pedida && (pedidos.vez === enviadas || (reaberta !== null && pedida.reabre === reaberta)));
+  const aberta = enviadas === abertaEm || !!daLista || (!!pedida && (pedidos.vez === enviadas || (reaberta !== null && pedida.reabre === reaberta)));
   const faltam = hoje.length - 1;
   const resta = !hoje[0] || pedida ? null : faltam > 0 ? `Depois desta, ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`} para hoje.` : 'É a última de hoje.';
 

@@ -3,7 +3,7 @@ id: requisitos-user-briefing
 module: User
 status: parcial
 status_nota: "telas de usuário no núcleo (ManageUserController, UserController), sem módulo próprio"
-updated_at: "2026-12-24"
+updated_at: "2026-12-30"
 owner: W
 related_adrs:
   - '0104-processo-mwart-canonico-unico-caminho'
@@ -26,10 +26,11 @@ lifecycle: ativo
 
 ## Acesso (2026-12-24)
 
-As seis histórias, com o código e o teste de cada uma, estão no [SPEC](SPEC.md).
+As sete histórias, com o código e o teste de cada uma, estão no [SPEC](SPEC.md).
 
 - **Pessoas por planilha** e **link para criar a senha** (vale 7 dias e serve uma vez).
 - **Funções prontas** e cópia de função em `/roles`.
 - **Segurança** (`/seguranca`): senha, segundo fator, horário, rede, conta sem uso, aparelhos conectados, entradas, quem pode o quê e suporte. Cada regra nasce desligada; empresa sem regra segue como antes.
 - **Para todos:** senha nova pede 8 caracteres (a que já existe continua valendo) e mudança de acesso vai para a Auditoria.
+- **Vínculo quebrado:** `php artisan acesso:vinculo-quebrado <empresa>` mostra função e permissão gravadas com o tipo errado; só grava com `--aplicar`.
 - **Falta:** ver as telas novas num navegador depois do deploy.
