@@ -101,7 +101,8 @@ function jgcOsAceita($t, array $itens): object
     $url = $t->postJson("/comunicacao-visual/api/orcamentos/{$orc['id']}/link")->assertCreated()->json('url');
     $caminho = (string) parse_url($url, PHP_URL_PATH);
     jgcSair($t);
-    $t->post("{$caminho}/aceitar")->assertRedirect($caminho)->assertSessionHasNoErrors();
+    $versao = $t->get($caminho)->assertOk()->viewData('page')['props']['orcamento']['versao'];
+    $t->post("{$caminho}/aceitar", ['versao' => $versao])->assertRedirect($caminho)->assertSessionHasNoErrors();
     $os = DB::table('comvis_os')->where('business_id', $t->biz)->where('orcamento_id', $orc['id'])->first();
     expect($os)->not->toBeNull('o aceite não criou a OS');
 
@@ -269,7 +270,7 @@ it('UC-CVJOR-01 · da calculadora à OS: valor conferido, PDF, link que o client
     $visto = $this->get($link)->assertOk()->viewData('page')['props']['orcamento'];
     expect($visto['situacao'])->toBe('aberto')->and(jgcCent($visto['total']))->toBe('880.00');
     $this->get("{$link}/pdf")->assertOk();
-    $this->post("{$link}/aceitar")->assertRedirect($link)->assertSessionHasNoErrors();
+    $this->post("{$link}/aceitar", ['versao' => $visto['versao']])->assertRedirect($link)->assertSessionHasNoErrors();
     expect($this->get($link)->viewData('page')['props']['orcamento']['situacao'])->toBe('decidido');
 
     // A OS nasceu com número, prazo, valor e medidas, sem ninguém digitar de novo.
@@ -288,7 +289,7 @@ it('UC-CVJOR-01 · da calculadora à OS: valor conferido, PDF, link que o client
 
     // Aceitar de novo não cria outra OS.
     jgcSair($this);
-    $this->post("{$link}/aceitar")->assertSessionHasErrors('decisao');
+    $this->post("{$link}/aceitar", ['versao' => $visto['versao']])->assertSessionHasErrors('decisao');
     expect(DB::table('comvis_os')->where('orcamento_id', $orc['id'])->count())->toBe(1);
     // Cada um no seu papel: a produção não cria orçamento e o vendedor não muda etapa.
     jgcComo($this, $this->producao)->postJson('/comunicacao-visual/api/orcamentos', jgcOrcamento($this, [jgcLona($this)]))->assertForbidden();
