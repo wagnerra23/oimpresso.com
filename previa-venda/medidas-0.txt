@@ -1,0 +1,9 @@
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+FALHOU 1440 paga: locator.click: Error: strict mode violation: getByRole('button', { name: /Escolher Padaria/ }) resolved to 2 elements: |     1) <button type="button" aria-label="Escolher Padaria Pão Quente Fictícia UX98" class="cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring">UX-CO0003</button> aka getByRole('button', {
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+FALHOU 1440 parcelada: locator.click: Error: strict mode violation: getByRole('button', { name: /Escolher Padaria/ }) resolved to 2 elements: |     1) <button type="button" aria-label="Escolher Padaria Pão Quente Fictícia UX98" class="cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring">UX-CO0003</button> aka getByRole('button', {
+TELA 1440 98 /sells//edit-v3 -> /sells//edit-v3 404
+FALHOU 1440 editar-fechada: locator.click: Timeout 5000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: /[Dd]etalhe/ }).first()[22m
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+FALHOU 1440 bonificacao: locator.click: Error: strict mode violation: getByRole('button', { name: /Escolher Padaria/ }) resolved to 2 elements: |     1) <button type="button" aria-label="Escolher Padaria Pão Quente Fictícia UX98" class="cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring">UX-CO0003</button> aka getByRole('button', {
+FALHOU 1440 loja: locator.click: Test timeout of 600000ms exceeded. | Call log: | [2m  - waiting for getByRole('combobox', { name: 'Loja' })[22m
