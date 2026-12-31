@@ -154,8 +154,9 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
         if ($businessId <= 0 || $ids === [] || ! Schema::hasTable('fin_titulos')) {
             return [];
         }
-        $temNumero = Schema::hasColumn('fin_titulos', 'numero');
-        $temObservacao = Schema::hasColumn('fin_titulos', 'observacoes');
+        $colunas = Schema::getColumnListing('fin_titulos');
+        $temNumero = in_array('numero', $colunas, true);
+        $temObservacao = in_array('observacoes', $colunas, true);
         $q = DB::table('fin_titulos')
             ->where('business_id', $businessId)
             ->whereIn('id', $ids)
