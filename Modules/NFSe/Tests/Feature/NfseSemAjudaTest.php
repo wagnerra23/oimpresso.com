@@ -183,8 +183,13 @@ it('UC-NFSEM-20 · [valor] em venda com mercadoria e serviço, o botão da ficha
 // Contrato: resources/js/Pages/Sells/Index.casos.md (UC-SH-35).
 it('UC-SH-35 · na venda só de serviço a lista "Pronto para faturar" responde pela NFS-e, e nada vai para a fila', function () {
     $ate = now()->addYear();
-    $this->mock(Modules\NfeBrasil\Services\CertificadoService::class)->shouldReceive('certificadoAtivo')->andReturnUsing(function () use (&$ate) {
+    $abre = true;
+    $certificados = $this->mock(Modules\NfeBrasil\Services\CertificadoService::class);
+    $certificados->shouldReceive('certificadoAtivo')->andReturnUsing(function () use (&$ate) {
         return $ate === null ? null : new Modules\NfeBrasil\Models\NfeCertificado(['valido_ate' => $ate]);
+    });
+    $certificados->shouldReceive('carregarCertificado')->andReturnUsing(function () use (&$abre) {
+        return $abre ? ['pfx_binary' => 'x', 'senha' => 'x'] : throw new RuntimeException('Arquivo .pfx ausente no disco.');
     });
     nsjConfig($this->biz, ['lc116_codigo_default' => null, 'ctrib_nac_default' => null]);
     $venda = nsjVenda($this->biz, [['Instalação', 100, '']], 100);
@@ -201,9 +206,12 @@ it('UC-SH-35 · na venda só de serviço a lista "Pronto para faturar" responde 
 
     // Sem certificado a NFS-e era aceita no toque e só falhava na fila: a lista avisa antes.
     $ate = null;
-    expect($faltas($lista())[0]['texto'])->toContain('sem certificado digital');
-    $ate = now()->subDay();
-    expect($faltas($lista())[0]['texto'])->toContain('venceu');
+    expect(array_column($faltas($lista()), 'chave'))->toBe(['certificado']);
+    $ate = now()->subDay(); // vencido
+    expect(array_column($faltas($lista()), 'chave'))->toBe(['certificado']);
+    // Certificado que não abre também é falta, e a lista não quebra.
+    [$ate, $abre] = [now()->addYear(), false];
+    expect(array_column($faltas($lista()), 'chave'))->toBe(['certificado']);
     Bus::assertNotDispatched(EmitirNfseJob::class);
 });
 

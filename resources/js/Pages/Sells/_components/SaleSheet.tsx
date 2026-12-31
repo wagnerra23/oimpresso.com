@@ -982,7 +982,7 @@ export default function SaleSheet({
 
             {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
             {/* No celular, botão com altura de dedo; sem os ícones eles cabem em duas linhas, e não em três. */}
-            <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_[data-slot=button]]:min-h-11 max-sm:[&_[data-slot=button]_svg]:hidden">
+            <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
               {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
               {data.cobranca && !(data.cobranca.kind === 'none' && data.payment_status === 'paid') && (

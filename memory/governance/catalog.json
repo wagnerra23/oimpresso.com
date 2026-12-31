@@ -7202,6 +7202,13 @@
       "desc": ""
     },
     {
+      "id": "component:NfeBrasil/LojaEmissoraController",
+      "type": "component",
+      "module": "NfeBrasil",
+      "name": "LojaEmissoraController",
+      "desc": "cadastro da loja que emite com CNPJ próprio, e o certificado dela, pela tela (UC-FCFG-39)"
+    },
+    {
       "id": "component:NfeBrasil/ManifestacaoController",
       "type": "component",
       "module": "NfeBrasil",
@@ -7214,6 +7221,13 @@
       "module": "NfeBrasil",
       "name": "Middleware PermissaoNfe",
       "desc": "permissão por rota nas ações fiscais que só exigiam login (lote 3.2 da auditoria, #10728)"
+    },
+    {
+      "id": "component:NfeBrasil/NaturezaDosProdutosController",
+      "type": "component",
+      "module": "NfeBrasil",
+      "name": "NaturezaDosProdutosController",
+      "desc": "mercadoria ou serviço por produto, em lote, na Tributação (UC-NFTR-110)"
     },
     {
       "id": "component:NfeBrasil/NaturezaOperacaoController",
@@ -21789,6 +21803,12 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "component:NfeBrasil/LojaEmissoraController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "component:NfeBrasil/ManifestacaoController",
       "type": "hasComponent",
       "source": "contains"
@@ -21796,6 +21816,12 @@
     {
       "from": "module:NfeBrasil",
       "to": "component:NfeBrasil/Middleware PermissaoNfe",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "component:NfeBrasil/NaturezaDosProdutosController",
       "type": "hasComponent",
       "source": "contains"
     },

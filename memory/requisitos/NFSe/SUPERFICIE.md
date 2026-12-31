@@ -36,6 +36,7 @@ module: NFSe
 - [NfseEmissaoService.php](../../../Modules/NFSe/Services/NfseEmissaoService.php)
 - [NotaDaVendaNfse.php](../../../Modules/NFSe/Services/NotaDaVendaNfse.php)
 - [PresetsServico.php](../../../Modules/NFSe/Services/PresetsServico.php)
+- [RecusasDoEmitirNfse.php](../../../Modules/NFSe/Services/RecusasDoEmitirNfse.php)
 - [SubstituicaoNfse.php](../../../Modules/NFSe/Services/SubstituicaoNfse.php)
 
 ## Models / Entities

@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Support\OndeResolver;
+use Modules\NfeBrasil\Support\RecusaDaNota;
 use Modules\NFSe\Http\Controllers\NfseController;
 
 /**
@@ -25,7 +26,12 @@ final class RecusasDoEmitirNfse implements RecusasDoEmitir
             return [];
         }
         $recusas = [];
-        $notas = app(NfseController::class)->notasDaVenda(new Request(), $businessId, $venda);
+        try {
+            $notas = app(NfseController::class)->notasDaVenda(new Request(), $businessId, $venda);
+        } catch (\Throwable $e) {
+            // Certificado que não abre, por exemplo: no botão a nota também não sai.
+            return ['nfse' => [RecusaDaNota::de($e, $venda)]];
+        }
         // Já ter a nota não é problema: o botão nem aparece.
         if ($notas instanceof JsonResponse && ($r = $notas->getData(true))['error'] !== 'nfse_ja_existe') {
             $recusas[] = ['error' => (string) $r['error'], 'message' => (string) $r['message'], 'acao' => $r['acao'] ?? null];

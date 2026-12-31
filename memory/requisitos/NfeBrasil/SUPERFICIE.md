@@ -138,6 +138,7 @@ module: NfeBrasil
 - [KitNaNota.php](../../../Modules/NfeBrasil/Services/Venda/KitNaNota.php)
 - [KitsDaNotaNfeBrasil.php](../../../Modules/NfeBrasil/Services/Venda/KitsDaNotaNfeBrasil.php)
 - [PedidoDoCliente.php](../../../Modules/NfeBrasil/Services/Venda/PedidoDoCliente.php)
+- [RecusasDoEmitirNfeBrasil.php](../../../Modules/NfeBrasil/Services/Venda/RecusasDoEmitirNfeBrasil.php)
 - [ResumoDaPrevia.php](../../../Modules/NfeBrasil/Services/Venda/ResumoDaPrevia.php)
 
 ## Models / Entities
@@ -400,6 +401,7 @@ module: NfeBrasil
 - [.gitkeep](../../../Modules/NfeBrasil/Routes/.gitkeep)
 - [AmbienteDoEmitente.php](../../../Modules/NfeBrasil/Support/AmbienteDoEmitente.php)
 - [ArquivoFiscal.php](../../../Modules/NfeBrasil/Support/ArquivoFiscal.php)
+- [ClienteDaNfe.php](../../../Modules/NfeBrasil/Support/ClienteDaNfe.php)
 - [CnpjDoEmitente.php](../../../Modules/NfeBrasil/Support/CnpjDoEmitente.php)
 - [LojaEmissora.php](../../../Modules/NfeBrasil/Support/LojaEmissora.php)
 - [NotaDeTeste.php](../../../Modules/NfeBrasil/Support/NotaDeTeste.php)
