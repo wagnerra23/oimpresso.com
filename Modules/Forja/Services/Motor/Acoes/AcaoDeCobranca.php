@@ -55,7 +55,7 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
                 } catch (\Throwable $e) {
                     return ['status' => 'nao_enviada', 'motivo' => 'Não deu para gerar o link de pagamento do título '.$x['numero'].': '.$e->getMessage(), 'canal' => self::CANAL];
                 }
-                $urls[] = (count($titulos) > 1 ? 'título '.$x['numero'].': ' : '').url('/pagar/'.$link['token']);
+                $urls[] = (count($titulos) > 1 ? mb_lcfirst($x['nome']).': ' : '').url('/pagar/'.$link['token']);
             }
             $mensagem = str_replace(self::MARCA_LINK, implode(' | ', $urls), $mensagem);
         }
@@ -84,18 +84,18 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
 
         $total = round(array_sum(array_column($titulos, 'valor_aberto')), 2);
         $linhas = array_map(
-            fn (array $x): string => sprintf('- Título %s, vence em %s: %s', $x['numero'], self::data($x['vencimento']), self::rs($x['valor_aberto'])),
+            fn (array $x): string => sprintf('- %s, vence em %s: %s', $x['nome'], self::data($x['vencimento']), self::rs($x['valor_aberto'])),
             $titulos,
         );
         $comLink = self::linkLigado();
         $clienteId = isset($exp['cliente_id']) ? (int) $exp['cliente_id'] : null;
         $contato = $this->contato($businessId, $clienteId);
         $tom = $this->tom($businessId, $clienteId);
-        $um = count($titulos) === 1;
+        $vence = NomeDoTitulo::daLista($titulos).(count($titulos) === 1 ? ' vence' : ' vencem').' em breve';
         $abertura = match ($tom) {
-            'formal'   => $um ? 'Lembramos que o título abaixo vence em breve:' : 'Lembramos que os títulos abaixo vencem em breve:',
-            'amigavel' => $um ? 'Só um lembrete: o título abaixo vence em breve.' : 'Só um lembrete: os títulos abaixo vencem em breve.',
-            default    => $um ? 'Passando para lembrar que o título abaixo vence em breve:' : 'Passando para lembrar que os títulos abaixo vencem em breve:',
+            'formal'   => 'Lembramos que '.$vence.':',
+            'amigavel' => 'Só um lembrete: '.$vence.'.',
+            default    => 'Passando para lembrar que '.$vence.':',
         };
 
         $mensagem = self::texto($tom, (string) ($contato['nome'] ?? ''), self::empresa($businessId), $abertura, $linhas, 'Total a vencer', $total, $comLink);
@@ -142,11 +142,12 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
     }
 
     /**
-     * Títulos a receber em aberto da própria empresa, relidos no banco.
+     * Títulos a receber em aberto da própria empresa, relidos no banco, já com o nome que o cliente lê
+     * ({@see NomeDoTitulo}: "Mensalidade de julho" quando a observação do título diz o mês).
      *
      * @param  list<int>  $ids
      * @param  string|null  $venceDesde  só os que vencem nesta data ou depois (AAAA-MM-DD)
-     * @return list<array{id: int, numero: string, vencimento: ?string, valor_aberto: float}>
+     * @return list<array{id: int, numero: string, nome: string, mensalidade: bool, vencimento: ?string, valor_aberto: float}>
      */
     protected function titulosAbertos(int $businessId, array $ids, ?string $venceDesde = null): array
     {
@@ -154,6 +155,7 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
             return [];
         }
         $temNumero = Schema::hasColumn('fin_titulos', 'numero');
+        $temObservacao = Schema::hasColumn('fin_titulos', 'observacoes');
         $q = DB::table('fin_titulos')
             ->where('business_id', $businessId)
             ->whereIn('id', $ids)
@@ -166,7 +168,7 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
         }
         $linhas = $q->orderBy('vencimento')
             ->orderBy('id')
-            ->get(array_merge(['id', 'vencimento', 'valor_aberto'], $temNumero ? ['numero'] : []));
+            ->get(array_merge(['id', 'vencimento', 'valor_aberto'], $temNumero ? ['numero'] : [], $temObservacao ? ['observacoes'] : []));
 
         $recentes = $this->comLembreteRecente($businessId, $linhas->pluck('id')->all());
         $saida = [];
@@ -177,12 +179,13 @@ abstract class AcaoDeCobranca extends AcaoAoCliente
             $saida[] = [
                 'id'           => (int) $l->id,
                 'numero'       => $temNumero && (string) ($l->numero ?? '') !== '' ? (string) $l->numero : '#'.$l->id,
+                'observacoes'  => $temObservacao && $l->observacoes !== null ? (string) $l->observacoes : null,
                 'vencimento'   => $l->vencimento !== null ? substr((string) $l->vencimento, 0, 10) : null,
                 'valor_aberto' => round((float) $l->valor_aberto, 2),
             ];
         }
 
-        return $saida;
+        return NomeDoTitulo::nomear($saida);
     }
 
     /** @return array<int, true> */

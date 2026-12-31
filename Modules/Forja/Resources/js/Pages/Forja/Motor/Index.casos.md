@@ -1459,3 +1459,11 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
 ## UC-MOTOR-545 · O que é para hoje vem antes, mesmo com a fila maior que a tela
 Dado mais de 50 propostas em aberto e algumas marcadas para hoje (avisar agora ou no resumo) com nota baixa, a tela recebe 50: primeiro o recado e o orçamento que o dono pediu, depois as de hoje, depois as outras; dentro de cada parte, pela nota. Assim o que a Jana diz que é para hoje bate com o número da contagem por objetivo. Decidida, do grupo de controle ou de outra empresa não entra. Vale para `/forja/motor` e para a tela única da Jana.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorResumoTest.php`)
+
+## UC-MOTOR-546 · A cobrança chama a mensalidade pelo mês, não pelo código
+Dado um título cuja observação diz o mês da mensalidade ("MENSALIDADE REFERENTE AO MÊS DE 12-1/JUL/2026"), a cobrança e o lembrete dizem "Mensalidade de julho", com vencimento e valor. O mês vem só da observação, nunca do vencimento nem da competência. O ano aparece quando não é o do vencimento; duas do mesmo mês levam o número. Renegociação, parcelamento ou observação fora do formato seguem "Título N". O link de pagamento usa o mesmo nome.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/NomeDoTituloNaCobrancaTest.php`)
+
+## UC-MOTOR-547 · Quem não cobra mensalidade não vê mudança no texto
+Dado só títulos sem mensalidade na observação, a mensagem sai igual à de antes, letra por letra, e o hash já aprovado continua valendo.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/NomeDoTituloNaCobrancaTest.php`)
