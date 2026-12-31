@@ -50,6 +50,9 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 | UC-PCV-07 | O PCP move uma etapa à mão, e isso fica registrado | Gestor | Quadro | should | ✅ |
 | UC-PCV-08 | Linha do tempo por máquina com fim de turno, bloqueio por arte e estouro | Gestor | Linha | must | ✅ |
 | UC-PCV-09 | Gargalo previsto com sugestão de reprogramação aplicável e reversível | Gestor | Painel · Linha | should | ✅ |
+| UC-PCV-55 | Calendário único: etapas, instalações, tarefas, entregas, férias e feriados, por semana ou mês | Gestor · Balcão | Calendário | should | ✅ |
+| UC-PCV-56 | Vejo quem está com o quê, quem tem espaço e o trabalho marcado em férias | Gestor | Pessoas · Calendário | should | ✅ |
+| UC-PCV-57 | Tarefas de uma OS e tarefas avulsas na mesma lista | Gestor · Balcão | Tarefas · Ficha | should | ✅ |
 | UC-PCV-10 | A OS é um projeto: etapas, responsável, máquina, previsto × apontado | Gestor · Balcão | Ficha | must | ✅ |
 | UC-PCV-51 | Tarefas da OS com responsável e prazo, e as duas datas da OS | Gestor · Balcão | Ficha · Painel · Quadro | should | ✅ |
 | UC-PCV-11 | A arte aprovada fica travada e anda com a OS | Balcão · Operador | Ficha · Apontamento | must | ✅ |
@@ -139,6 +142,22 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 - **Aceite:** Dado uma OS que precisa de "separar as chapas" e "fechar o arquivo de corte" · Quando crio as duas tarefas com responsável e prazo · Então cada responsável é avisado no app (D-AVISO: WhatsApp só para o cliente) · E a aba Tarefas e o cartão do quadro mostram quantas faltam · E a tarefa vencida aparece como atrasada no Painel · E a ficha mostra a data da produção e a combinada com o cliente (decisão [W] de 2026-10-20).
 - **Regra:** falta de material não vira tarefa; segue o fluxo de Aguardando material (UC-PCMAT-02), que abre a compra.
 - **Teste:** duas tarefas na mesma OS, uma com prazo vencido e uma no prazo; o Painel lista só a vencida. Sem tarefa vencida, o widget não aparece.
+
+### UC-PCV-55 · Calendário único · `should` · ✅
+- **Origem:** [W] 2026-12-31, "como juntar Produção/OS, Tarefas, Calendário e Equipe". As abas da Produção passam a ser Quadro · Calendário · Pessoas · Tarefas; as outras vistas abrem pelo menu "Mais telas".
+- **Aceite:** Dado uma OS com três etapas programadas, uma instalação e uma tarefa em dias diferentes · Quando abro o Calendário · Então cada uma aparece no dia dela, as etapas da mesma OS no mesmo dia viram uma linha, e clicar abre a ficha da OS · E consigo esconder um tipo, filtrar por pessoa e trocar entre semana e mês · E a tarefa ou a entrega vencida aparece como atrasada.
+- **Regra:** o calendário só lê. Cada módulo segue dono do que é seu; nenhum dado é copiado. Férias aparecem sem o motivo da licença.
+- **Teste:** empresa 98 e 99 com etapa no mesmo dia; a 98 só vê a dela. Quem não tem permissão de ver a produção não recebe as etapas.
+
+### UC-PCV-56 · Pessoas · `should` · ✅
+- **Aceite:** Dado Diego com horário marcado além do turno e Paula com metade do dia · Quando abro Pessoas · Então ele aparece como "Passa do turno" e ela como "Tem espaço" · E a tarefa sem responsável aparece no alto, para eu escolher quem faz · E quem tem instalação ou tarefa marcada nas férias gera um aviso, com o botão de passar para alguém livre do mesmo setor.
+- **Regra:** as horas são as já programadas contra o turno da empresa, e duas máquinas no mesmo horário contam uma vez. Não é produtividade individual (`producao.desempenho.ver`, LGPD Art. 7º). O operador sem visão de gestão vê só a linha dele.
+- **Teste:** dois blocos sobrepostos de 08h às 10h e de 09h às 11h somam 3 h, não 4.
+
+### UC-PCV-57 · Tarefas em um lugar · `should` · ✅
+- **Aceite:** Quando crio uma tarefa · Então escolho se ela é de uma OS ou avulsa, com responsável opcional e prazo · E a de uma OS aparece também na ficha e no cartão do quadro · E a lista separa atrasadas, para hoje, próximas e concluídas · E concluir pode ser desfeito.
+- **No sistema:** hoje a tarefa (`essentials_to_dos`) não guarda a OS; falta esse vínculo. Empresa sem o módulo Produção segue com Tarefas e Calendário como estão.
+- **Teste:** a tarefa criada na ficha da OS aparece em Tarefas e no Calendário no dia do prazo; tarefa de outra empresa não aparece nem pelo endereço direto.
 
 ### UC-PCV-11 · Arte aprovada travada · `must` · ✅
 - **Aceite:** Dado a arte aprovada às 16:40 · Quando alguém troca o arquivo da arte · Então a OS volta para "aguardando aprovação" e um novo link é enviado · E o operador, no celular, abre sempre a versão aprovada.

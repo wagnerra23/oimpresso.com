@@ -1,4 +1,5 @@
 // producao-cv-page.jsx — módulo Produção (comunicação visual): a OS como projeto.
+// Abas ([W] 2026-12-31): Quadro · Calendário · Pessoas · Tarefas. O resto abre pelo menu "Mais telas".
 // Vistas: Painel do gestor · Quadro por setor · Linha do tempo por máquina · Custo real × orçado ·
 // Instalação · Apontamento (celular) · Terminal (tablet preso à máquina) · Roteiros · Postos e cadastros. A ficha da OS (projeto) abre em drawer PT-02 de 760px.
 // Diferenciais sobre o Mubisys (grade 33-grade-producao-concorrentes.md): quadro + linha do tempo, custo real × orçado,
@@ -17,6 +18,9 @@ const Ic = ({ name, size = 14 }) => { const F = (window.I || {})[name]; return F
 const VAZIOS = {
   painel: { titulo: "Nenhuma OS em produção", texto: "Quando um orçamento é aprovado, ele vira OS com as etapas do roteiro da família. Comece por um orçamento aprovado.", novaOs: true },
   quadro: { titulo: "Nenhuma OS com etapa aberta", texto: "As OS entram aqui quando o roteiro gera as etapas.", novaOs: true },
+  calendario: { titulo: "Nada marcado ainda", texto: "Etapas, instalações, tarefas, entregas, férias e feriados aparecem aqui no dia de cada um." },
+  pessoas: { titulo: "Ninguém na equipe ainda", texto: "Cadastre os operadores de cada posto para ver quem está com o quê." },
+  tarefas: { titulo: "Nenhuma tarefa ainda", texto: "Crie uma tarefa solta ou ligada a uma OS." },
   linha: { titulo: "Nenhuma etapa programada", texto: "Quando uma OS entra na produção, as etapas dela aparecem aqui, em cada máquina." },
   custo: { titulo: "Nenhuma OS para comparar", texto: "O custo real aparece quando a OS tem tempo apontado, material baixado ou refugo." },
   instalacao: { titulo: "Nenhuma instalação agendada", texto: "As OS com etapa de instalação entram na agenda quando o PCP marca o dia e a equipe." },
@@ -25,12 +29,15 @@ const VAZIOS = {
   roteiros: { titulo: "Nenhum roteiro ainda", texto: "Comece pela família que você mais produz." },
   postos: { titulo: "Nenhum posto cadastrado ainda", texto: "Os postos são as máquinas e bancadas que recebem as etapas das OS." },
 };
-const VISTAS = [
-  { key: "painel", label: "Painel" }, { key: "quadro", label: "Quadro" }, { key: "linha", label: "Linha do tempo" },
+// As quatro abas: o mesmo trabalho por situação, por dia, por pessoa e por fazer (producao-cv-trabalho.jsx).
+const ABAS = [{ key: "quadro", label: "Quadro" }, { key: "calendario", label: "Calendário" }, { key: "pessoas", label: "Pessoas" }, { key: "tarefas", label: "Tarefas" }];
+const MAIS = [
+  { key: "painel", label: "Painel" }, { key: "linha", label: "Linha do tempo" },
   { key: "custo", label: "Custo real × orçado" }, { key: "instalacao", label: "Instalação" },
   { key: "apontamento", label: "Apontamento" }, { key: "terminal", label: "Terminal" }, { key: "roteiros", label: "Roteiros" },
   { key: "postos", label: "Postos e cadastros" },
 ];
+const VISTAS = [...ABAS, ...MAIS];
 const PRIO = { urgente: ["Urgente", "danger"], alta: ["Alta", "warning"], normal: ["Normal", "neutral"] };
 const ARTE = { aprovada: ["Arte aprovada", "success"], aguardando: ["Aguardando cliente", "warning"], ajuste: ["Ajuste pedido", "danger"] };
 
@@ -94,7 +101,7 @@ const B2 = (par) => <Badge par={par} />;
 function useEventos() {
   const [, setN] = useState(0);
   React.useEffect(() => { const f = () => setN((n) => n + 1); window.addEventListener("pcv:evento", f); return () => window.removeEventListener("pcv:evento", f); }, []);
-  return P().EVENTOS;
+  return (P() || {}).EVENTOS || [];
 }
 function Feed({ eventos, onAbrir, max = 10, compacto, vazio = "Nada por aqui ainda." }) {
   const D = P();
@@ -450,7 +457,7 @@ function Linha({ onAbrir, f, setF }) {
 }
 
 function ProducaoCvPage({ view = "painel", estado = "dados" }) {
-  const { PageHeader, TabBar, Button, Skeleton, EmptyState, Toast } = DS();
+  const { PageHeader, TabBar, Button, Kebab, Skeleton, EmptyState, Toast } = DS();
   const [nova, setNova] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [, setVer] = useState(0);
@@ -466,13 +473,18 @@ function ProducaoCvPage({ view = "painel", estado = "dados" }) {
   const D = P();
   const [vista, setVista] = useState(VISTAS.some((v) => v.key === view) ? view : "painel");
   const [aberta, setAberta] = useState(null);
+  const [quemTar, setQuemTar] = useState("");
+  useEventos();
   const [f, setF] = useState({ q: "", so: "todas", resp: "" });
   const filtrar = (so) => { setF({ q: "", so, resp: "" }); setVista("quadro"); };
-  const O = window.PcvOs || {}; const C = window.PcvCampo || {};
+  const T = window.PcvTrabalho || {}; const O = window.PcvOs || {}; const C = window.PcvCampo || {};
   if (!D) return <div className="pcv-root"><p className="pcv-help" style={{ padding: 24 }}>Carregando a produção…</p></div>;
   const atrasadas = D.OS.filter((o) => D.atual(o).estado !== "pronto" && (D.atraso(o) === "atrasada" || D.atraso(o) === "vence hoje")).length;
   const corpoDados = vista === "painel" ? <Painel onAbrir={setAberta} ir={setVista} filtrar={filtrar} />
     : vista === "quadro" ? <Quadro onAbrir={setAberta} f={f} setF={setF} />
+    : vista === "calendario" && T.Calendario ? <T.Calendario onAbrir={setAberta} />
+    : vista === "pessoas" && T.Pessoas ? <T.Pessoas onAbrir={setAberta} verTarefas={(p) => { setQuemTar(p); setVista("tarefas"); }} />
+    : vista === "tarefas" && T.Tarefas ? <T.Tarefas onAbrir={setAberta} quem={quemTar} setQuem={setQuemTar} />
     : vista === "linha" ? <Linha onAbrir={setAberta} f={f} setF={setF} />
     : vista === "custo" && O.Custo ? <O.Custo onAbrir={setAberta} />
     : vista === "roteiros" && O.Roteiros ? <O.Roteiros />
@@ -491,7 +503,9 @@ function ProducaoCvPage({ view = "painel", estado = "dados" }) {
       {PageHeader && <div className="pcv-ph"><PageHeader title="Produção" context="COMUNICAÇÃO VISUAL · OS COMO PROJETO"
         stats={estado === "dados" ? [{ label: "em produção", value: D.emProducao().length }, { label: "atrasadas ou vencendo", value: atrasadas, tone: atrasadas ? "danger" : undefined }] : undefined}
         actions={Button && <Button variant="primary" onClick={() => setNova(true)}><Ic name="plus" size={13} /> Nova OS do orçamento</Button>} /></div>}
-      {TabBar && <TabBar ariaLabel="Vistas da produção" tabs={VISTAS} active={vista} onChange={setVista} inset={24} />}
+      {TabBar && <div className="pcv-abas"><TabBar ariaLabel="Vistas da produção" active={vista} onChange={setVista} inset={24}
+        tabs={[...ABAS.map((a) => (a.key === "tarefas" && estado === "dados" && window.PcvTarefas ? { ...a, count: window.PcvTarefas.todas().filter((t) => !t.feita).length } : a)), ...MAIS.filter((m) => m.key === vista)]} />
+        {Kebab && <div className="pcv-mais"><Kebab label="Mais telas da produção" orientation="horizontal" items={MAIS.map((m) => ({ id: m.key, label: m.label, onSelect: () => setVista(m.key) }))} /></div>}</div>}
       {corpo}
       {aberta && O.FichaOs && <O.FichaOs id={aberta} onClose={() => setAberta(null)} />}
       {nova && O.NovaOs && D.ORCAMENTOS.length > 0 && <O.NovaOs onClose={() => setNova(false)} onCriada={(orc, etapas, rot) => { const nv = criar(orc, etapas, rot); setNova(false); setAviso(orc.id + " virou " + nv.id + " com " + etapas.length + " etapas. Ela já está no quadro, na coluna Arte e aprovação."); }} />}

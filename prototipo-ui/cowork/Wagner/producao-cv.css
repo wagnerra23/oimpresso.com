@@ -357,3 +357,73 @@ body.pcv-arrastando,body.pcv-arrastando *{-webkit-user-select:none!important;use
 
 /* Aguardando material (US-PCP-032): aviso, tabela do que falta e ações, empilhados na aba Materiais */
 .pcv-falta { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+/* Calendário, Pessoas e Tarefas (producao-cv-trabalho.jsx, 2026-12-31) */
+.pcv-abas{display:flex;align-items:center;border-bottom:1px solid var(--border)}
+.pcv-tb-conf{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pcv-tb-conf li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.pcv-abas>nav{flex:1 1 auto;min-width:0;border-bottom:0}
+.pcv-abas>.pcv-mais{flex:none;padding-right:24px}
+.pcv-tb-barra .pcv-filtro-r{margin-left:auto}
+.pcv-tb-tit{margin:0 0 0 4px;font-size:16px;font-weight:600}
+.pcv-tb-tipos{display:flex;flex-wrap:wrap;gap:6px}
+.pcv-tb-tipos button{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;background:var(--surface)}
+.pcv-tb-tipos button[aria-pressed=false]{color:var(--text-mute);background:transparent;text-decoration:line-through}
+.pcv-tb-tipos button[aria-pressed=false] .pcv-dot{opacity:.35}
+.pcv-tb-tipos button:focus-visible,.pcv-tb-num:focus-visible,button.pcv-tb-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pcv-tb-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--border);gap:1px}
+.pcv-tb-dia{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;background:var(--surface)}
+.is-semana>.pcv-tb-dia{min-height:320px}.is-mes>.pcv-tb-dia{min-height:104px}
+.pcv-tb-dia.is-folga{background:var(--bg-2,var(--bg))}
+.pcv-tb-dia.is-fora>*{opacity:.45}
+.pcv-tb-dia>header{display:flex;align-items:center;gap:6px;min-height:28px;font-size:13px}
+.pcv-tb-dia.is-hoje{box-shadow:inset 0 2px 0 var(--accent)}
+.pcv-tb-dia.is-hoje>header{color:var(--accent);font-weight:600}
+.pcv-tb-dia>header em{margin-left:auto;font-style:normal;font-size:12px}
+.pcv-tb-sm{color:var(--text-mute)}
+.is-mes .pcv-tb-sm{display:none}
+.pcv-tb-num{all:unset;cursor:pointer;min-width:28px;min-height:28px;font-weight:600}
+.pcv-tb-fer,.pcv-tb-nada{margin:0;font-size:12px;color:var(--text-mute)}
+.pcv-tb-i{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;min-width:0;padding:6px 8px;border-radius:6px;font-size:12.5px;line-height:1.35;background:color-mix(in srgb,var(--c) 24%,var(--surface))}
+button.pcv-tb-i{cursor:pointer}
+button.pcv-tb-i:hover{background:color-mix(in srgb,var(--c) 36%,var(--surface))}
+.pcv-tb-i small{font-size:11.5px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis}
+.pcv-tb-i-t{font-weight:600;overflow-wrap:anywhere}
+.pcv-tb-i-t time{font-weight:400;margin-right:6px}
+.pcv-tb-i.is-feito .pcv-tb-i-t{text-decoration:line-through;font-weight:400;color:var(--text-dim)}
+.pcv-tb-cont{list-style:none;margin:0;padding:0;font-size:12px;display:flex;flex-direction:column;gap:3px}
+.pcv-tb-pes,.pcv-tb-sem ul,.pcv-tb-gr ul{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.pcv-tb-pes>li{display:grid;grid-template-columns:150px 170px minmax(0,1fr) 110px;gap:16px;align-items:start;padding:12px 16px}
+.pcv-tb-pes>li+li,.pcv-tb-sem li+li,.pcv-tb-gr li+li{border-top:1px solid var(--border)}
+.pcv-tb-quem,.pcv-tb-carga,.pcv-tb-ta{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.pcv-tb-carga>:first-child:not(small){width:100%}
+.pcv-tb-pes small,.pcv-tb-sem small,.pcv-tb-gr small{font-size:12px;color:var(--text-mute)}
+.pcv-tb-faz{display:flex;flex-wrap:wrap;gap:6px}
+.pcv-tb-faz .pcv-tb-i{max-width:240px}
+.pcv-tb-sem h2,.pcv-tb-gr h2{margin:0 0 8px;font-size:14px;font-weight:600}
+.pcv-tb-sem h2 b,.pcv-tb-gr h2 b{font-weight:400;color:var(--text-mute);margin-left:4px}
+.pcv-tb-sem li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 16px}
+.pcv-tb-sem li>div:first-child,.pcv-tb-tx{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.pcv-tb-gr li{display:grid;grid-template-columns:24px minmax(0,1fr) 210px 56px;gap:12px;align-items:center;padding:8px 16px;font-size:13.5px}
+.pcv-tb-ck{display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}
+.pcv-tb-tx b{font-weight:500}
+.pcv-tb-gr time{text-align:right}
+.pcv-tb-nova{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;padding:16px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.pcv-tb-nova>.pcv-bar{grid-column:1/-1}
+@media (max-width:900px){
+  .pcv-tb-cal,.pcv-tb-pes>li{grid-template-columns:minmax(0,1fr)}
+  .is-semana>.pcv-tb-dia,.is-mes>.pcv-tb-dia{min-height:0}
+  .is-mes>.pcv-tb-dia.is-vazio,.is-mes>.pcv-tb-dia.is-fora{display:none}
+  .is-mes .pcv-tb-sm{display:inline}
+  .pcv-tb-num,.pcv-tb-tipos button,button.pcv-tb-i,.pcv-tb-cal .pcv-link,.pcv-tb-pes .pcv-link,.pcv-tb-gr .pcv-link{min-height:44px}
+  button.pcv-tb-i{justify-content:center}
+  .pcv-tb-num{display:inline-flex;align-items:center;gap:6px}
+  .pcv-tb-faz .pcv-tb-i{max-width:none;width:100%}
+  .pcv-tb-pes>li{gap:10px}
+  .pcv-tb-barra .pcv-filtro-r{margin-left:0}
+  .pcv-tb-gr li{grid-template-columns:24px minmax(0,1fr) 56px}
+  .pcv-tb-gr li>.pcv-tb-q{grid-column:2/-1;grid-row:2}
+  .pcv-abas>.pcv-mais{padding-right:12px}
+}
+/* A área de toque é o <label> de 44px; a caixa fica do tamanho normal. */
+.pcv-tb-ck .pcv-tf-ck{width:20px!important;height:20px!important;min-width:0!important;min-height:0!important}
+@media (max-width:760px){.pcv-ph{padding-left:64px}} /* o botão do menu fica por cima do canto esquerdo */

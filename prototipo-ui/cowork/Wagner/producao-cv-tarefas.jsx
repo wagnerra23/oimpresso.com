@@ -27,7 +27,23 @@ const TAREFAS = {
 // Data da produção (quando a fábrica termina). A data combinada com o cliente é o `prazo` da OS.
 const PRAZO_PRODUCAO = { "OS-2614": "2026-10-19", "OS-2608": "2026-10-15", "OS-2617": "2026-10-22", "OS-2611": "2026-10-16" };
 
+// Tarefas sem OS ("tarefa avulsa"): mesma lista, mesma tela ([W] 2026-12-31).
+const AVULSAS = [
+  { id: "T-39", titulo: "Limpar o filtro da cabine de pintura", resp: "Marcos", prazo: "2026-10-16", feita: null },
+  { id: "T-40", titulo: "Pedir orçamento da revisão da Fiorino", resp: "Larissa", prazo: "2026-10-15", feita: null },
+  { id: "T-43", titulo: "Organizar os retalhos da prateleira B2", resp: null, prazo: "2026-10-19", feita: null },
+];
 let seq = 45;
+const todas = () => [...Object.keys(TAREFAS).flatMap((os) => TAREFAS[os].map((t) => { t.os = os; return t; })), ...AVULSAS];
+const avisar = (ev) => P().registrar({ tipo: "pcp", ...ev });
+const criarTarefa = ({ os, titulo, resp, prazo }) => {
+  const t = { id: "T-" + seq++, titulo, resp, prazo, feita: null };
+  (os ? (TAREFAS[os] = TAREFAS[os] || []) : AVULSAS).push(t);
+  avisar({ os, texto: "Criou a tarefa \"" + titulo + "\"" + (resp ? " para " + resp : ", sem responsável") + ", prazo " + P().d2(prazo) + "." + (resp ? " " + resp + " foi avisado no app." : "") });
+};
+const concluirTarefa = (t) => { t.feita = { quem: "Você", quando: "agora" }; avisar({ os: t.os, texto: "Concluiu a tarefa: " + t.titulo }); };
+const reabrirTarefa = (t) => { t.feita = null; avisar({ os: t.os, texto: "Reabriu a tarefa: " + t.titulo }); };
+const passarTarefa = (t, resp) => { t.resp = resp || null; avisar({ os: t.os, texto: "Passou a tarefa \"" + t.titulo + "\" para " + (resp || "sem responsável") }); };
 const tarefasDe = (id) => TAREFAS[id] || [];
 const situacao = (t) => { const D = P(); if (t.feita) return "feita"; if (t.prazo < D.HOJE) return "atrasada"; if (t.prazo === D.HOJE) return "vence hoje"; return "no prazo"; };
 const abertas = (id) => tarefasDe(id).filter((t) => !t.feita);
@@ -40,10 +56,9 @@ function AbaTarefas({ os }) {
   const [nova, setNova] = useState(null);
   const lista = tarefasDe(os.id);
   const pessoas = Object.keys(D.PESSOAS);
-  const concluir = (t) => { t.feita = { quem: "Você", quando: "agora" }; D.registrar({ os: os.id, tipo: "pcp", texto: "Concluiu a tarefa: " + t.titulo }); };
+  const concluir = (t) => { t.os = os.id; concluirTarefa(t); };
   const criar = () => {
-    (TAREFAS[os.id] = TAREFAS[os.id] || []).push({ id: "T-" + seq++, titulo: nova.titulo.trim(), resp: nova.resp, prazo: nova.prazo, feita: null });
-    D.registrar({ os: os.id, tipo: "pcp", texto: "Criou a tarefa \"" + nova.titulo.trim() + "\" para " + nova.resp + ", prazo " + D.d2(nova.prazo) + ". " + nova.resp + " foi avisado no app." });
+    criarTarefa({ os: os.id, titulo: nova.titulo.trim(), resp: nova.resp, prazo: nova.prazo });
     setNova(null);
   };
   const prod = PRAZO_PRODUCAO[os.id];
@@ -56,7 +71,7 @@ function AbaTarefas({ os }) {
       {lista.length ? <ul className="pcv-refugo" aria-label={"Tarefas da " + os.id}>{lista.map((t) => { const s = situacao(t); return (
         <li key={t.id}>
           <input className="pcv-tf-ck" type="checkbox" checked={!!t.feita} disabled={!!t.feita} onChange={() => concluir(t)} aria-label={"Concluir " + t.titulo} />
-          <div><b className={t.feita ? "pcv-tf-feita" : ""}>{t.titulo}</b><small>{t.resp} · prazo {D.d2(t.prazo)}{t.feita ? " · concluída por " + t.feita.quem + " " + t.feita.quando : ""}</small></div>
+          <div><b className={t.feita ? "pcv-tf-feita" : ""}>{t.titulo}</b><small>{t.resp || "Sem responsável"} · prazo {D.d2(t.prazo)}{t.feita ? " · concluída por " + t.feita.quem + " " + t.feita.quando : ""}</small></div>
           {B(SIT[s])}
         </li>); })}</ul>
         : <p className="pcv-help">Nenhuma tarefa nesta OS.</p>}
@@ -92,5 +107,5 @@ function SeloCartao({ id }) {
   return B([a.length === 1 ? "1 tarefa" : a.length + " tarefas", atr ? "danger" : "neutral"]);
 }
 
-window.PcvTarefas = { AbaTarefas, TarefasPainel, SeloCartao, abertas };
+window.PcvTarefas = { AbaTarefas, TarefasPainel, SeloCartao, abertas, todas, criar: criarTarefa, concluir: concluirTarefa, reabrir: reabrirTarefa, passar: passarTarefa };
 })();
