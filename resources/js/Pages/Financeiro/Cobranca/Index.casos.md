@@ -283,6 +283,21 @@ Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Q
 - **Teste:** `Modules/PaymentGateway/Tests/Feature/InterDriverConsultarPixCobTest.php`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
+## UC-COB-38 · O mesmo aviso de Pix repetido no mesmo instante paga uma vez `[V0]` `[must]`
+- **Aceite:** Dado uma venda de 100,00 com cobrança Pix · Quando o banco manda o mesmo aviso quatro vezes juntas e mais uma depois · Então a venda e a conta a receber recebem 100,00 uma vez · E o banco ouve 200 em todas.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/WebhookPixAoMesmoTempoTest.php` (MySQL e MariaDB).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-39 · Duas cobranças da mesma venda pagas juntas não somam na venda `[V0]` `[must]`
+- **Aceite:** Dado duas cobranças de 100,00 da mesma venda · Quando as duas são pagas no mesmo instante · Então a venda recebe 100,00 · E os outros 100,00 viram um pagamento sem destino, à espera de decisão.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/WebhookPixAoMesmoTempoTest.php` (MySQL e MariaDB).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-40 · Falha no meio da baixa não deixa nada pela metade `[V0]` `[must]`
+- **Aceite:** Dado um aviso de Pix · Quando a baixa cai depois de gravar o pagamento · Então a cobrança e a venda voltam a como estavam · E a nova tentativa da fila paga uma vez só.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/WebhookPixAoMesmoTempoTest.php` (MySQL e MariaDB).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -291,6 +306,7 @@ Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Q
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-31 · [W+C] `UC-COB-38..40`: aviso de Pix repetido, em dobro e com falha no meio. Só teste; a tela não muda.
 - 2026-12-30 · [E+C] `UC-COB-32..36`: 2ª via, consultar e cancelar do C6 no detalhe; conferência automática do C6, desligada; conta destino certa na lista.
 - 2026-12-30 · [W+C] `UC-COB-27..31` (US-FIN-116): cancelar pergunta ao banco antes e nunca grava por cima de cobrança paga; o pagamento que chega depois da venda cancelada vira pendência.
 - 2026-12-29 · [W+C] `UC-COB-25`: a conta destino da "Nova cobrança" segue a conta em que o banco foi ligado, e só vem escolhida se tiver banco.

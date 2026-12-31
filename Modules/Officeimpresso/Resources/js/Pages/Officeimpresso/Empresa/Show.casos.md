@@ -179,6 +179,14 @@ de outra empresa com o mesmo CNPJ, ou cliente sem CNPJ, não conta.
 
 Status: 🧪
 
+## UC-EMP-32 · Contrato que nasce depois da cobrança do fim do teste não gera outra · `must` `[V0]`
+
+**Dado** um cliente cujo teste venceu e já recebeu a cobrança dele **Quando** o contrato de mensalidade nasce
+depois **Então** sai a fatura do contrato e nenhuma outra cobrança do teste, nem no mês seguinte. A cobrança
+que já tinha saído continua aberta: o que fazer com ela é decisão pendente do [W].
+
+Status: 🧪
+
 ## Fora do teste por ora
 
 - [BACKLOG] Data final e dias restantes só quando existem (parity 11–14). O limite está no UC-EMP-25.
