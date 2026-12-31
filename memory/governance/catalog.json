@@ -4997,6 +4997,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/CorrigirLigacaoMensalidadeCommand",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "CorrigirLigacaoMensalidadeCommand",
+      "desc": "financeiro:corrigir-ligacao-mensalidade --business=N faz a mensalidade importada apontar para a própria fatura, ou para nenhuma (US-FIN-058); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
+    },
+    {
       "id": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "component",
       "module": "Financeiro",
@@ -17370,6 +17377,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/ContaBancariaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/CorrigirLigacaoMensalidadeCommand",
       "type": "hasComponent",
       "source": "contains"
     },
