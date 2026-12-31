@@ -9,7 +9,6 @@ use App\Scopes\NotasDaLoja;
 use App\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Producao\Entities\Ordem;
 use Modules\Producao\Entities\PessoaDaProducao;
@@ -89,7 +88,7 @@ final class SemanaDaProducao
         // ── OS com etapa sem dia ──
         $comSolta = $abertas->filter(fn ($e) => $e->status === 'pendente' && $e->programada_em === null && $minhas->has($e->id))->map($chave)->unique()->values();
         $rotulos = $this->quadro->rotulos($businessId, $comSolta->map(fn (string $k) => explode(':', $k))->map(fn ($p) => [$p[0], (int) $p[1]])->all());
-        $travas = $this->travas($businessId, $comSolta, $agora);
+        $travas = $this->travas($businessId, $comSolta->all(), $agora);
         $todas = $abertas->merge($feitas)->groupBy($chave);
         $ordens = [];
         foreach ($comSolta as $k) {
@@ -175,7 +174,7 @@ final class SemanaDaProducao
             $dela = collect($itens[$id] ?? [])->sortBy('inicio')->values();
             $linhas[] = ['id' => $id, 'nome' => $p['nome'], 'setor' => $p['setor'], 'propria' => $p['propria'], 'inicio' => $hm($p['abre']), 'fim' => $hm($p['fecha']),
                 'postos' => ($postos[$id] ?? collect())->pluck('nome')->values()->all(), 'ausente' => array_keys($ausentes[$id] ?? []),
-                'ocupado' => $this->ocupado($dela), 'itens' => $dela->all()];
+                'ocupado' => $this->ocupado($dela->all()), 'itens' => $dela->all()];
         }
 
         return ['dias' => array_map(fn (string $d) => ['dia' => $d, 'util' => $this->util($regras, Carbon::parse($d))], $dias), 'pessoas' => $linhas];
@@ -307,12 +306,12 @@ final class SemanaDaProducao
      * O que deixa a OS de fora (arte, sinal, material sem compra) ou a empurra (material a caminho). Só a OS por item tem
      * arte, sinal e material. O sinal entra sem valor: a prévia é vista por quem não vê dinheiro.
      *
-     * @param  Collection<int, string>  $chaves
+     * @param  array<int, string>  $chaves
      * @return array<string, array{parada:?string, chega:?string}>
      */
-    private function travas(int $businessId, Collection $chaves, CarbonInterface $agora): array
+    private function travas(int $businessId, array $chaves, CarbonInterface $agora): array
     {
-        $ids = $chaves->filter(fn (string $k) => str_starts_with($k, Ordem::OS_TIPO.':'))->map(fn (string $k) => (int) substr($k, strlen(Ordem::OS_TIPO) + 1))->values()->all();
+        $ids = collect($chaves)->filter(fn (string $k) => str_starts_with($k, Ordem::OS_TIPO.':'))->map(fn (string $k) => (int) substr($k, strlen(Ordem::OS_TIPO) + 1))->values()->all();
         if ($ids === []) {
             return [];
         }
@@ -363,10 +362,10 @@ final class SemanaDaProducao
     /**
      * Minutos ocupados por dia. Dois trabalhos ao mesmo tempo contam uma vez.
      *
-     * @param  Collection<int, array<string, mixed>>  $itens  em ordem de início
+     * @param  array<int, array<string, mixed>>  $itens  em ordem de início
      * @return array<string, int>
      */
-    private function ocupado(Collection $itens): array
+    private function ocupado(array $itens): array
     {
         $soma = $ate = [];
         foreach ($itens as $i) {
