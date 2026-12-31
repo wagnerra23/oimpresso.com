@@ -128,11 +128,33 @@ final class SituacaoPagamento
         if ($cnpj === '') {
             return false;
         }
-        $quemCobra = array_values(array_unique(array_filter([(int) config('officeimpresso.mensalidade_business_id', 0), (int) config('app.saas_owner_business_id', 0)], fn (int $id) => $id > 0 && $id !== $empresaId)));
+        $quemCobra = array_values(array_diff(self::quemCobra(), [$empresaId]));
 
         return $quemCobra !== [] && DB::table('rb_subscriptions as s')->join('contacts as c', fn ($j) => $j->on('c.id', '=', 's.contact_id')->on('c.business_id', '=', 's.business_id'))
             ->whereIn('s.business_id', $quemCobra)->whereNull('s.deleted_at')->where('s.status', '!=', 'canceled')->whereNull('c.deleted_at')
             ->whereRaw(self::sqlDigitos('c.tax_number').' = ?', [$cnpj])->exists();
+    }
+
+    /** @return list<int> as empresas que cobram mensalidade: a das mensalidades e a operadora */
+    public static function quemCobra(): array
+    {
+        return array_values(array_unique(array_filter([(int) config('officeimpresso.mensalidade_business_id', 0), (int) config('app.saas_owner_business_id', 0)], fn (int $id) => $id > 0)));
+    }
+
+    /**
+     * O caminho inverso de temContrato(): de quais empresas-clientes é este contato de quem cobra a mensalidade. CNPJ vazio = nenhuma.
+     *
+     * @return list<int>
+     */
+    public function empresasDoContato(int $quemCobraId, int $contatoId): array
+    {
+        $cnpj = self::digitos(DB::table('contacts')->where('business_id', $quemCobraId)->where('id', $contatoId)->value('tax_number'));
+        if ($cnpj === '' || ! in_array($quemCobraId, self::quemCobra(), true)) {
+            return [];
+        }
+
+        return DB::table('business')->where('id', '!=', $quemCobraId)->whereRaw(self::sqlDigitos('cnpj').' = ?', [$cnpj])
+            ->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     private static function digitos(?string $v): string

@@ -12,8 +12,10 @@ use Illuminate\Support\Facades\Log;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
+use Modules\PaymentGateway\Jobs\CancelarCobrancasDaVendaJob;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\PaymentGateway\Models\PaymentGatewayCredential;
+use Modules\PaymentGateway\Services\CobrancaDoTesteComContrato;
 use Modules\Superadmin\Entities\Subscription;
 
 /**
@@ -35,6 +37,9 @@ use Modules\Superadmin\Entities\Subscription;
  *     ocorrer no mesmo mês, evita dupla emissão).
  *   - Skip Subscriptions que já têm cobrança em status emitida|paga este mês.
  *
+ * Antes de emitir (US-RB-086): cancela no banco a cobrança do teste de quem já tem contrato de mensalidade. É a garantia
+ * para o contrato que nasceu com o banco fora do ar e para o CNPJ corrigido depois; o caminho normal é o job do contrato.
+ *
  * Multi-tenant Tier 0:
  *   - Cobranca.business_id = 1 (Wagner emite)
  *   - Subscription.business_id = <tenant> (cross-tenant withoutGlobalScopes)
@@ -54,6 +59,8 @@ class EmitTrialExpiredCobrancasCommand extends Command
         if ($dryRun) {
             $this->warn('[dry-run] Nenhuma cobrança será emitida.');
         }
+
+        $naoCancelou = $this->acertarQuemTemContrato($dryRun);
 
         // 1. Pré-condições Wagner biz=1 — canon Onda 5 (Wagner 2026-05-19):
         // resolve via payment_gateway_credentials.conta_bancaria_id (wizard step 3)
@@ -201,6 +208,23 @@ class EmitTrialExpiredCobrancasCommand extends Command
             $failed,
         ));
 
-        return $failed > 0 ? self::FAILURE : self::SUCCESS;
+        return $failed + $naoCancelou > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** @return int quantas o banco não cancelou (amanhã tenta de novo) */
+    private function acertarQuemTemContrato(bool $dryRun): int
+    {
+        $acerto = app(CobrancaDoTesteComContrato::class);
+        if ($dryRun) {
+            foreach ($acerto->pares()->where('do_teste', true)->whereIn('status', CancelarCobrancasDaVendaJob::ABERTAS) as $par) {
+                $this->line(sprintf('  Cobrança #%d biz=%d: WOULD cancel, o cliente tem contrato', $par['cobranca'], $par['empresa']));
+            }
+
+            return 0;
+        }
+        $feito = $acerto->acertar();
+        $this->line(sprintf('Cobranças do teste de quem tem contrato: %d cancelada(s), %d já paga(s), %d que o banco não cancelou.', count($feito['canceladas']), count($feito['pagas']), count($feito['falhas'])));
+
+        return count($feito['falhas']);
     }
 }
