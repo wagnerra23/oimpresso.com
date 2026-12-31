@@ -206,6 +206,8 @@ SEM-PACOTE é tela **não medida**, não é verde. Para medir, um superadmin lib
 
 As 16 rotas declaradas em 2026-12-30 deram a mesma recusa nas duas vezes em que foram abertas nos runs de 07 a 30/12 (dias 09 e 30): nunca abriram para esta conta, então não houve regressão.
 
+**Lista vazia não é tela quebrada.** A empresa 225 quase não tem cadastro. Em 2026-12-31 (run 53052094341, repetido com o mesmo resultado) o juiz visual reprovou `/sells` por "tabela de vendas vazia", com a página em 200, renderizada e sem erro de console. Agora ele sabe que a empresa é quase vazia e diz a causa. "Quebrado" só por `sem_dados` vira AVISO, visível no log. Qualquer outra causa, ou causa ausente, continua QUEBRADO, assim como HTTP de erro, erro de console e tela que não renderizou. Limite: se uma consulta passar a devolver vazio sem dar erro, o smoke só avisa em amarelo; quem prova o conteúdo da lista são os testes da tela.
+
 **Juízo visual NÃO MEDIDO.** O log traz o código do erro da OpenAI:
 
 | `erro=` | O que é | Quem resolve |

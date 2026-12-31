@@ -5,7 +5,8 @@
 //   • SEM-SESSAO — a rota auth redirecionou para /login: o robô não estava logado ali.
 //                  Não é a tela quebrada, é a medição que não aconteceu (continua falhando o job).
 //   • QUEBRADO   — a tela não renderizou: HTTP ≥ 500, navegação falhou, tela branca, erro de
-//                  console que NÃO está na lista de ruído, ou o juiz visual disse "quebrado".
+//                  console que NÃO está na lista de ruído, ou o juiz visual disse "quebrado"
+//                  por outra causa que não a falta de registros (lerJuizo).
 //   • LIMITADO   — o servidor respondeu 429 (limite de taxa) mesmo depois das tentativas. A tela
 //                  não foi medida; não é tela quebrada. Sai em amarelo (warning), visível no resumo.
 //   • MANUTENCAO — um deploy pôs produção em manutenção durante o smoke e ela não acabou no teto de
@@ -83,6 +84,31 @@ export function motivoDaVisao(status, corpo) {
   try { erro = JSON.parse(corpo)?.error; } catch { /* corpo não é JSON */ }
   const codigo = [erro?.code, erro?.type].find((c) => /^[a-z][a-z_]{2,60}$/.test(String(c ?? ''))) || null;
   return { texto: `OpenAI HTTP ${status} erro=${codigo || 'sem-codigo'}`, codigo, semCredito: CODIGOS_SEM_CREDITO.includes(codigo) };
+}
+
+/** O que o juiz visual pode apontar como causa. Só `sem_dados` não é defeito da tela. */
+export const CAUSAS_DO_JUIZ = ['nenhuma', 'tela_branca', 'erro_visivel', 'layout', 'componente', 'sem_dados'];
+
+/** O que se pergunta ao juiz visual. A empresa do smoke é fictícia e quase vazia (RUNBOOK §4e). */
+export function perguntaDoJuiz(label) {
+  return `Esta é a tela "${label}" de um ERP em produção logo após um deploy, aberta numa empresa de teste quase sem cadastro. Ela renderizou CORRETAMENTE ou está QUEBRADA (tela branca, mensagem de erro visível, layout destruído, pedaço da tela faltando)? Lista, tabela ou gráfico vazio e totais zerados são esperados nessa empresa e NÃO são defeito, desde que o resto da tela (título, menu, filtros, cabeçalho da tabela) esteja inteiro. Responda SÓ com JSON, sem texto fora dele: {"ok": true|false, "severidade": "ok"|"aviso"|"quebrado", "causa": "nenhuma"|"tela_branca"|"erro_visivel"|"layout"|"componente"|"sem_dados", "problemas": ["..."], "resumo": "uma frase curta em pt-BR"}. Use "sem_dados" só quando a ÚNICA observação for falta de registros; havendo qualquer outro problema, use a causa dele.`;
+}
+
+/**
+ * Lê a resposta do juiz. "Quebrado" só por falta de registros vira AVISO: continua visível, sem acusar a
+ * tela (run 53052094341). Causa ausente ou fora da lista não absolve ninguém: segue "quebrado".
+ */
+export function lerJuizo(resposta) {
+  const dita = ['ok', 'aviso', 'quebrado'].includes(resposta?.severidade) ? resposta.severidade : 'aviso';
+  const causa = CAUSAS_DO_JUIZ.includes(resposta?.causa) ? resposta.causa : null;
+  const soSemDados = dita === 'quebrado' && causa === 'sem_dados';
+  return {
+    ok: !!resposta?.ok,
+    severidade: soSemDados ? 'aviso' : dita,
+    causa,
+    problemas: [...(Array.isArray(resposta?.problemas) ? resposta.problemas : []), ...(soSemDados ? ['lista vazia na empresa do smoke: não conta como tela quebrada'] : [])],
+    resumo: String(resposta?.resumo || '').slice(0, 240),
+  };
 }
 
 /** true se o erro de console está na lista explícita de ruído. */
