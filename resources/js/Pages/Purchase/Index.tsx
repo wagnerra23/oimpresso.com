@@ -240,11 +240,11 @@ function PurchaseIndex({ rows, total, filters, business_locations, suppliers, or
         <CardContent className="p-3 flex flex-wrap items-center gap-2">
           <Select value={filters.location_id || '__none__'}
                   onValueChange={(v) => aplicar({ location_id: v === '__none__' ? '' : v })}>
-            <SelectTrigger variant="shadcn" size="sm" aria-label="Filial" className="text-[12.5px]">
-              <SelectValue placeholder="Todas as filiais" />
+            <SelectTrigger variant="shadcn" size="sm" aria-label="Loja" className="text-[12.5px]">
+              <SelectValue placeholder="Todas as lojas" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Todas as filiais</SelectItem>
+              <SelectItem value="__none__">Todas as lojas</SelectItem>
               {business_locations.map(l => <SafeSelectItem key={l.id} value={String(l.id ?? '')}>{l.label}</SafeSelectItem>)}
             </SelectContent>
           </Select>
@@ -317,7 +317,7 @@ function PurchaseIndex({ rows, total, filters, business_locations, suppliers, or
         <Alert role="status" className="mt-3" data-contract="limite-da-lista">
           <AlertDescription>
             Mostrando as {inteiro(rows.length)} compras mais recentes de {inteiro(total)}. Para ver as outras, filtre por
-            data, fornecedor ou filial. A busca procura só entre as {inteiro(rows.length)} mostradas.
+            data, fornecedor ou loja. A busca procura só entre as {inteiro(rows.length)} mostradas.
           </AlertDescription>
         </Alert>
       )}
@@ -331,7 +331,7 @@ function PurchaseIndex({ rows, total, filters, business_locations, suppliers, or
               <tr className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border bg-muted/40">
                 <th scope="col" className="pl-4 pr-2 py-2 text-left font-medium">Data</th>
                 <th scope="col" className="px-2 py-2 text-left font-medium">Ref. Nº</th>
-                <th scope="col" className="px-2 py-2 text-left font-medium">Filial</th>
+                <th scope="col" className="px-2 py-2 text-left font-medium">Loja</th>
                 <th scope="col" className="px-2 py-2 text-left font-medium">Fornecedor</th>
                 <th scope="col" className="px-2 py-2 text-left font-medium">Status</th>
                 <th scope="col" className="px-2 py-2 text-left font-medium">Pagamento</th>

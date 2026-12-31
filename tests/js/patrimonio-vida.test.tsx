@@ -61,14 +61,14 @@ it('UC-VIDA-03 · lança a manutenção com número brasileiro e mostra o erro d
   expect((screen.getByLabelText('Quanto custou') as HTMLInputElement).value).toBe('1.150,50');
 });
 
-it('UC-VIDA-04 · conferir avisa quando o bem está em outra filial e diz quantos faltam', async () => {
+it('UC-VIDA-04 · conferir avisa quando o bem está em outra loja e diz quantos faltam', async () => {
   resposta = { status: 200, corpo: { id: 5, nome: 'Plotter', no_lugar: false } };
   abrir();
   expect(screen.getByText('Falta 1 bem')).toBeTruthy();
   const campo = screen.getByLabelText('Código da etiqueta') as HTMLInputElement;
   fireEvent.change(campo, { target: { value: 'B5' } });
   fireEvent.submit(campo.closest('form')!);
-  expect((await screen.findByRole('status')).textContent).toBe('Plotter: está aqui, mas o cadastro diz outra filial');
+  expect((await screen.findByRole('status')).textContent).toBe('Plotter: está aqui, mas o cadastro diz outra loja');
   expect(enviados[0]).toEqual({ url: '/asset/vida/conferir', corpo: { codigo: 'B5', local: 1 } });
 });
 

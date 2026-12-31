@@ -27,7 +27,7 @@ final class DividirCompra extends Assunto
 
     public function explica(): string
     {
-        return 'Comprou numa filial para várias: divida o que chegou. Cada parte vira uma transferência com o custo da compra.';
+        return 'Comprou numa loja para várias: divida o que chegou. Cada parte vira uma transferência com o custo da compra.';
     }
 
     public function permissaoDeMudar(): string
@@ -38,13 +38,13 @@ final class DividirCompra extends Assunto
     public function colunas(): array
     {
         return ['compra' => ['Compra', 'texto'], 'data' => ['Recebida em', 'data'], 'produto' => ['Produto', 'texto'], 'filial' => ['Chegou em', 'texto'], 'quantidade' => ['Chegou', 'qtd'], 'dividida' => ['Já dividido', 'qtd'],
-            'fica' => ['Fica na filial', 'qtd'], 'partes' => ['Foi para', 'texto']];
+            'fica' => ['Fica na loja', 'qtd'], 'partes' => ['Foi para', 'texto']];
     }
 
     public function acoes(Contexto $c): array
     {
-        return ['dividir' => ['rotulo' => 'Dividir', 'confirma' => 'Cada filial recebe uma transferência pendente.', 'campos' => ['partes' => ['rotulo' => 'Partes', 'tipo' => 'itens', 'campos' => [
-            'filial' => ['rotulo' => 'Filial', 'tipo' => 'local', 'qualquer_filial' => true], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001]]]]]];
+        return ['dividir' => ['rotulo' => 'Dividir', 'confirma' => 'Cada loja recebe uma transferência pendente.', 'campos' => ['partes' => ['rotulo' => 'Partes', 'tipo' => 'itens', 'campos' => [
+            'filial' => ['rotulo' => 'Loja', 'tipo' => 'local', 'qualquer_filial' => true], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001]]]]]];
     }
 
     public function linhas(Contexto $c): iterable
@@ -73,7 +73,7 @@ final class DividirCompra extends Assunto
         [$compraId, $variacao] = array_pad(array_map('intval', explode('-', $id)), 2, 0);
         $compra = DB::table('transactions')->where('business_id', $c->empresa)->where('type', 'purchase')->where('status', 'received')->where('id', $compraId)->lockForUpdate()->first(['id', 'ref_no', 'location_id']);
         if ($compra === null || ! $c->podeFilial((int) $compra->location_id)) {
-            $this->recusar('Esta compra não existe mais ou é de outra filial.');
+            $this->recusar('Esta compra não existe mais ou é de outra loja.');
         }
         $chegou = DB::table('purchase_lines')->where('transaction_id', $compraId)->where('variation_id', $variacao)->selectRaw('SUM(quantity - quantity_returned) as q, SUM((quantity - quantity_returned) * purchase_price_inc_tax) as valor')->first();
         $ja = (float) DB::table('estoque_pedidos_filial')->where('business_id', $c->empresa)->where('purchase_id', $compraId)->where('variation_id', $variacao)->sum('quantidade');

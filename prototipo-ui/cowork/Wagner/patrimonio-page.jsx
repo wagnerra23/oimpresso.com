@@ -239,7 +239,7 @@ function PatPainel({ db, papel, onAba }) {
 // ═══════════════════ ABA BENS (asset/index) ═══════════════════
 const COLUNAS = [
   { id: "acao", l: "Ação", req: true }, { id: "codigo", l: "Código", req: true }, { id: "img", l: "Imagem" },
-  { id: "bem", l: "Bem", req: true }, { id: "categoria", l: "Categoria" }, { id: "local", l: "Local" },
+  { id: "bem", l: "Bem", req: true }, { id: "categoria", l: "Categoria" }, { id: "local", l: "Loja" },
   { id: "qtd", l: "Qtd" }, { id: "alocado", l: "Alocado" }, { id: "valor", l: "Valor" },
   { id: "garantia", l: "Garantia" }, { id: "situacao", l: "Situação" },
 ];
@@ -288,7 +288,7 @@ function AbaBens({ db, papel, dense, filtro, setFiltro, busca, setBusca, sel, on
     cols.img && { key: "img", label: "Imagem", width: 74, resizable: false },
     cols.bem && { key: "bem", label: "Bem", width: 250, sortable: true, sortValue: (r) => r.bem.nome.toLowerCase() },
     cols.categoria && { key: "categoria", label: "Categoria", width: 132, sortable: true },
-    cols.local && { key: "local", label: "Local", width: 128, sortable: true },
+    cols.local && { key: "local", label: "Loja", width: 128, sortable: true },
     cols.qtd && { key: "qtd", label: "Qtd", width: 66, align: "right", sortable: true, sortValue: (r) => r.bem.qtd },
     cols.alocado && { key: "alocado", label: "Alocado", width: 86, align: "right" },
     cols.valor && { key: "valor", label: "Valor", width: 124, align: "right", sortable: true, sortValue: (r) => r.bem.valor * r.bem.qtd },
@@ -344,7 +344,7 @@ function AbaBens({ db, papel, dense, filtro, setFiltro, busca, setBusca, sel, on
   const chips = [
     filtro !== "todos" && { id: "sub", label: "Recorte", value: { alocaveis: "alocáveis", garantia: "garantia crítica", manutencao: "em manutenção" }[filtro], limpar: () => setFiltro("todos") },
     cat !== "todas" && { id: "cat", label: "Categoria", value: P.CATEGORIAS[cat], limpar: () => setCat("todas") },
-    loc !== "todos" && { id: "loc", label: "Local", value: P.LOCAIS[loc], limpar: () => setLoc("todos") },
+    loc !== "todos" && { id: "loc", label: "Loja", value: P.LOCAIS[loc], limpar: () => setLoc("todos") },
     tipo !== "todos" && { id: "tipo", label: "Compra", value: P.TIPOS[tipo], limpar: () => setTipo("todos") },
     busca.trim() && { id: "q", label: "Busca", value: busca.trim(), limpar: () => setBusca("") },
   ].filter(Boolean);
@@ -362,7 +362,7 @@ function AbaBens({ db, papel, dense, filtro, setFiltro, busca, setBusca, sel, on
       <div className="ptr-toolbar">
         <div className="ptr-filtro"><Select label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)}
           options={[{ value: "todas", label: "todas" }].concat(Object.keys(P.CATEGORIAS).map((k) => ({ value: k, label: P.CATEGORIAS[k] })))} /></div>
-        <div className="ptr-filtro"><Select label="Local" value={loc} onChange={(e) => setLoc(e.target.value)}
+        <div className="ptr-filtro"><Select label="Loja" value={loc} onChange={(e) => setLoc(e.target.value)}
           options={[{ value: "todos", label: "todos" }].concat(locaisOpc.map((k) => ({ value: k, label: P.LOCAIS[k] })))} /></div>
         <div className="ptr-filtro"><Select label="Tipo de compra" value={tipo} onChange={(e) => setTipo(e.target.value)}
           options={[{ value: "todos", label: "todas" }].concat(Object.keys(P.TIPOS).map((k) => ({ value: k, label: P.TIPOS[k] })))} /></div>
@@ -386,11 +386,11 @@ function AbaBens({ db, papel, dense, filtro, setFiltro, busca, setBusca, sel, on
           {chips.length > 1 && <button className="ptr-limpar" onClick={() => chips.forEach((c) => c.limpar())}>limpar tudo</button>}
         </div>}
       {P.locaisPermitidos(papel) !== "all" &&
-        <div className="ptr-aviso-perm">Você vê só {P.locaisPermitidos(papel).map((k) => P.LOCAIS[k]).join(" e ")} — locais fora da sua permissão nem entram na contagem.</div>}
+        <div className="ptr-aviso-perm">Você vê só {P.locaisPermitidos(papel).map((k) => P.LOCAIS[k]).join(" e ")} — lojas fora da sua permissão nem entram na contagem.</div>}
       <div className="ptr-grid" ref={areaRef}>
         {linhas.length === 0 && EmptyState
           ? <EmptyState variant="no-results" title="Nenhum bem neste recorte"
-              description={visiveis.length ? "A busca ou o recorte escolhido não encontrou bem. Volte para Todos ou limpe a busca." : "Ainda não há bem cadastrado nos locais que o seu papel vê."} />
+              description={visiveis.length ? "A busca ou o recorte escolhido não encontrou bem. Volte para Todos ou limpe a busca." : "Ainda não há bem cadastrado nas lojas que o seu papel vê."} />
           : <DataTablePro key={gridKey} columns={colunas} rows={linhas} height={altura} density={dense ? "compact" : "comfortable"}
               selectable onSelectionChange={setSelecao} onRowClick={(r) => onSel(r.id)} />}
       </div>
@@ -641,7 +641,7 @@ function BemDrawer({ b, db, papel, close, acoes }) {
           <div className="ptr-fields">
             <F l="Código do ativo" v={b.id} mono /><F l="Série/Modelo" v={b.modelo} />
             <F l="Número de série" v={b.serie} mono /><F l="Categoria" v={P.CATEGORIAS[b.cat]} />
-            <F l="Local" v={P.LOCAIS[b.loc]} /><F l="Tipo de compra" v={P.TIPOS[b.tipo]} />
+            <F l="Loja" v={P.LOCAIS[b.loc]} /><F l="Tipo de compra" v={P.TIPOS[b.tipo]} />
             <F l="Data da compra" v={P.d2(b.compra)} mono /><F l="É atribuível?" v={b.alocavel ? "sim — pode ser alocado" : "não"} />
             <F l="Valor unitário" v={P.fmt(b.valor)} mono /><F l="Valor de aquisição" v={P.fmt(b.valor * b.qtd)} mono />
           </div>
@@ -697,7 +697,7 @@ function BemDrawer({ b, db, papel, close, acoes }) {
                 {!P.encerrada(a) && P.can(papel, "revoke") && <Button size="sm" variant="ghost" onClick={() => acoes.revogar(a)}>Revogar</Button>}
               </div>)}
             {alocs.length === 0 && Alert && <Alert tone="info" title="Nenhuma alocação registrada">Alocar é o que liga a unidade a um responsável.</Alert>}
-          </> : Alert && <Alert tone="info" title="Bem não atribuível">Fica no local, não vai pra mão de colaborador.</Alert>}
+          </> : Alert && <Alert tone="info" title="Bem não atribuível">Fica na loja, não vai pra mão de colaborador.</Alert>}
         </DrawerSection>}
 
       {tab === "manutencao" &&
@@ -812,7 +812,7 @@ function PatrimonioPage({ view, dense, estado = "dados", toque, papel: papelProp
     <div className={"ptr-root mp-page" + (dense ? " ptr-dense" : "") + (toque === "tablet" ? " ptr-toque" : "")} data-screen-label="01 Patrimônio">
       {MP.Header &&
         <MP.Header modulo="Patrimônio" papel={P.PAPEIS[papel].label}
-          contexto={["OFFICEIMPRESSO", P.locaisPermitidos(papel) === "all" ? "todos os locais" : P.locaisPermitidos(papel).map((k) => P.LOCAIS[k]).join(" · "), dbv.bens.length + " bens"]}
+          contexto={["OFFICEIMPRESSO", P.locaisPermitidos(papel) === "all" ? "todas as lojas" : P.locaisPermitidos(papel).map((k) => P.LOCAIS[k]).join(" · "), dbv.bens.length + " bens"]}
           atualizadoAs={hora}
           onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — patrimônio, garantias e alocações.", "ok"); }}
           glyph={<Ic name="database" />}

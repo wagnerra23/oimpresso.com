@@ -43,7 +43,7 @@ final class CascosDosClientes extends Assunto
 
     public function colunas(): array
     {
-        return ['venda' => ['Venda', 'texto'], 'cliente' => ['Cliente', 'texto'], 'peca' => ['Peça', 'texto'], 'filial' => ['Filial', 'texto'], 'quantidade' => ['Cascos', 'qtd'], 'cobrado' => ['Cobrado', 'dinheiro'],
+        return ['venda' => ['Venda', 'texto'], 'cliente' => ['Cliente', 'texto'], 'peca' => ['Peça', 'texto'], 'filial' => ['Loja', 'texto'], 'quantidade' => ['Cascos', 'qtd'], 'cobrado' => ['Cobrado', 'dinheiro'],
             'devolvido' => ['Devolvido', 'dinheiro'], 'conosco' => ['Está na loja', 'dinheiro'], 'ate' => ['Trazer até', 'data'], 'situacao' => ['Situação', 'selo']];
     }
 
@@ -89,7 +89,7 @@ final class CascosDosClientes extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         $casco = $this->registro('cascos_cobrados', $c, $id);
-        $c->podeFilial((int) $casco->location_id) || $this->recusar('Este casco é de outra filial.');
+        $c->podeFilial((int) $casco->location_id) || $this->recusar('Este casco é de outra loja.');
         if ($acao === 'recusar') {
             $this->cascos->recusar($c->empresa, (int) $casco->id, $d['quantidade'], $d['motivo'], (int) $c->usuario->id);
 

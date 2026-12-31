@@ -40,13 +40,13 @@ final class ComTerceiros extends Assunto
     {
         return ['com' => ['rotulo' => 'Com quem está', 'tipo' => 'escolha', 'opcoes' => DB::table('contacts')->where('business_id', $c->empresa)->where('contact_status', 'active')->whereNull('deleted_at')
             ->whereIn('type', ['customer', 'supplier', 'both'])->orderBy('name')->limit(3000)->selectRaw("id, COALESCE(NULLIF(supplier_business_name, ''), name) as nome")->pluck('nome', 'id')->all()],
-            'produto' => ['rotulo' => 'Produto', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Saiu da filial', 'tipo' => 'local'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001],
+            'produto' => ['rotulo' => 'Produto', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Saiu da loja', 'tipo' => 'local'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001],
             'motivo' => ['rotulo' => 'Para quê', 'tipo' => 'texto', 'livre' => true], 'saiu' => ['rotulo' => 'Saiu em', 'tipo' => 'data', 'inicial' => now()->toDateString()], 'volta_ate' => ['rotulo' => 'Volta até', 'tipo' => 'data', 'livre' => true]];
     }
 
     public function colunas(): array
     {
-        return ['com' => ['Com quem', 'texto'], 'produto' => ['Produto', 'texto'], 'filial' => ['Filial', 'texto'], 'motivo' => ['Para quê', 'texto'], 'saiu' => ['Saiu', 'data'], 'quantidade' => ['Mandado', 'qtd'],
+        return ['com' => ['Com quem', 'texto'], 'produto' => ['Produto', 'texto'], 'filial' => ['Loja', 'texto'], 'motivo' => ['Para quê', 'texto'], 'saiu' => ['Saiu', 'data'], 'quantidade' => ['Mandado', 'qtd'],
             'voltou' => ['Voltou', 'qtd'], 'resta' => ['Está fora', 'qtd'], 'situacao' => ['Situação', 'selo']];
     }
 
@@ -94,7 +94,7 @@ final class ComTerceiros extends Assunto
     {
         $livre = $this->presa->livre($c->empresa, (int) $d['local'], (int) $d['produto']);
         if ($d['quantidade'] > $livre + 0.00005) {
-            $this->recusar('Nesta filial só há '.Listas::br(max(0, $livre)).' livre deste produto.');
+            $this->recusar('Nesta loja só há '.Listas::br(max(0, $livre)).' livre deste produto.');
         }
         DB::table('estoque_com_terceiros')->insert(['business_id' => $c->empresa, 'contact_id' => $d['com'], 'location_id' => $d['local'], 'variation_id' => $d['produto'], 'quantidade' => $d['quantidade'], 'motivo' => $d['motivo'],
             'saiu_em' => $d['saiu'], 'volta_ate' => $d['volta_ate'], 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()]);

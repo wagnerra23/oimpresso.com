@@ -27,7 +27,7 @@ final class LimitesPorFilial extends Assunto
 
     public function explica(): string
     {
-        return 'Quando pedir e até quanto repor em cada filial. Sem limite aqui, vale o alerta do cadastro do produto.';
+        return 'Quando pedir e até quanto repor em cada loja. Sem limite aqui, vale o alerta do cadastro do produto.';
     }
 
     public function botao(): string
@@ -37,7 +37,7 @@ final class LimitesPorFilial extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['produto' => ['rotulo' => 'Produto', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Filial', 'tipo' => 'local']] + $this->numerosDoLimite();
+        return ['produto' => ['rotulo' => 'Produto', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Loja', 'tipo' => 'local']] + $this->numerosDoLimite();
     }
 
     private function numerosDoLimite(): array
@@ -47,7 +47,7 @@ final class LimitesPorFilial extends Assunto
 
     public function colunas(): array
     {
-        return ['produto' => ['Produto', 'texto'], 'filial' => ['Filial', 'texto'], 'saldo' => ['Saldo', 'qtd'], 'minimo' => ['Mínimo', 'qtd'], 'ponto' => ['Pedir em', 'qtd'], 'maximo' => ['Repor até', 'qtd'], 'mes' => ['Sai em 30 dias', 'qtd'], 'situacao' => ['Situação', 'selo']];
+        return ['produto' => ['Produto', 'texto'], 'filial' => ['Loja', 'texto'], 'saldo' => ['Saldo', 'qtd'], 'minimo' => ['Mínimo', 'qtd'], 'ponto' => ['Pedir em', 'qtd'], 'maximo' => ['Repor até', 'qtd'], 'mes' => ['Sai em 30 dias', 'qtd'], 'situacao' => ['Situação', 'selo']];
     }
 
     public function acoes(Contexto $c): array
@@ -71,7 +71,7 @@ final class LimitesPorFilial extends Assunto
         $this->conferir($d);
         $igual = ['business_id' => $c->empresa, 'location_id' => $d['local'], 'variation_id' => $d['produto']];
         if (DB::table('estoque_limites')->where($igual)->exists()) {
-            $this->recusar('Este produto já tem limite nesta filial. Use Mudar.');
+            $this->recusar('Este produto já tem limite nesta loja. Use Mudar.');
         }
         DB::table('estoque_limites')->insert($igual + ['minimo' => $d['minimo'], 'ponto' => $d['ponto'], 'maximo' => $d['maximo'], 'created_by' => $c->usuario->id, 'created_at' => now(), 'updated_at' => now()]);
 
@@ -81,7 +81,7 @@ final class LimitesPorFilial extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         $x = $this->registro('estoque_limites', $c, $id);
-        $c->podeFilial((int) $x->location_id) || $this->recusar('Você não cuida desta filial.');
+        $c->podeFilial((int) $x->location_id) || $this->recusar('Você não cuida desta loja.');
         if ($acao === 'tirar') {
             DB::table('estoque_limites')->where('id', $x->id)->delete();
 

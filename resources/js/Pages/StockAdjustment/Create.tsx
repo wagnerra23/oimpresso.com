@@ -145,7 +145,7 @@ function StockAdjustmentCreate({
         <CardContent className="px-4 pb-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <Label htmlFor="aj-local" className="text-[12px] text-[var(--text-dim)]">Filial *</Label>
+              <Label htmlFor="aj-local" className="text-[12px] text-[var(--text-dim)]">Loja *</Label>
               <select
                 id="aj-local"
                 className="mt-1 w-full h-9 px-2 rounded-md border border-border bg-background text-foreground text-[13px]"

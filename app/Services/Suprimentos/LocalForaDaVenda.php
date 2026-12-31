@@ -47,7 +47,7 @@ final class LocalForaDaVenda
         }
         $nome = (string) DB::table('business_locations')->where('business_id', $empresa)->where('id', $local)->value('name');
 
-        return "O local {$nome} está marcado como \"não vende\". Venda de outro local, ou transfira antes a peça para uma loja.";
+        return "A loja {$nome} está marcada como \"não vende\". Venda de outra loja, ou transfira antes a peça para uma loja que vende.";
     }
 
     /**
@@ -106,7 +106,7 @@ final class LocalForaDaVenda
         }
         foreach ($this->quantidades($venda) as $variacao => $quantidade) {
             if ($quantidade > ($antes[$variacao] ?? 0.0) + 0.00005) {
-                throw new PurchaseSellMismatch('Esta venda é de um local marcado como "não vende": dá para tirar itens, mas não para levar mais. Faça uma venda nova em outro local.', $variacao);
+                throw new PurchaseSellMismatch('Esta venda é de uma loja marcada como "não vende": dá para tirar itens, mas não para levar mais. Faça uma venda nova em outra loja.', $variacao);
             }
         }
     }

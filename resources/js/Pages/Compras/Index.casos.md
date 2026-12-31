@@ -403,7 +403,7 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 ## UC-CMP-18 · Os filtros valem na lista inteira e no rodapé · `must` `[V0]` `[T0]`
 
 - **Persona:** quem compra e quem paga, procurando "o que vence deste fornecedor" ou "o que chegou nesta filial".
-- **Aceite:** Dado compras de duas filiais e dois fornecedores · Quando escolhe Filial, Fornecedor, Etapa, Pagamento, De
+- **Aceite:** Dado compras de duas filiais e dois fornecedores · Quando escolhe Loja, Fornecedor, Etapa, Pagamento, De
   ou Até, sozinhos ou juntos · Então a lista traz só as compras que batem, de todas as páginas, e Total, Pago e A pagar
   são os delas · E De e Até valem cada um sozinho, com o dia inteiro · E cada filtro ligado aparece num chip que o
   desliga, fica na URL e continua ao buscar, ordenar, abrir e fechar uma compra · E a filial escolhida não mostra a loja

@@ -40,7 +40,7 @@ final class CotacaoDeCompra
             throw new InvalidArgumentException('A cotação precisa de ao menos um item e um fornecedor.');
         }
         if (! DB::table('business_locations')->where('id', $locationId)->where('business_id', $businessId)->exists()) {
-            throw new InvalidArgumentException('Local inválido para este negócio.');
+            throw new InvalidArgumentException('Loja inválida para este negócio.');
         }
 
         $variacoes = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')

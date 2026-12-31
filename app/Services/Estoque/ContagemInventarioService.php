@@ -55,7 +55,7 @@ final class ContagemInventarioService
         $localValido = DB::table('business_locations')
             ->where('business_id', $businessId)->where('id', $locationId)->exists();
         if (! $localValido) {
-            throw new ContagemInventarioException('local_invalido', 'Local não encontrado nesta empresa.');
+            throw new ContagemInventarioException('local_invalido', 'Loja não encontrada nesta empresa.');
         }
 
         return DB::transaction(function () use ($businessId, $locationId, $userId, $descricao, $setor) {
@@ -63,7 +63,7 @@ final class ContagemInventarioService
                 ->where('business_id', $businessId)->where('location_id', $locationId)
                 ->where('status', 'aberta')->lockForUpdate()->value('id');
             if ($aberta) {
-                throw new ContagemInventarioException('ja_aberta', "Já existe a contagem #{$aberta} aberta neste local.");
+                throw new ContagemInventarioException('ja_aberta', "Já existe a contagem #{$aberta} aberta nesta loja.");
             }
 
             return (int) DB::table('estoque_contagens')->insertGetId([

@@ -48,7 +48,7 @@ final class TrocaDeInsumo extends Assunto
 
     public function colunas(): array
     {
-        return ['ordem' => ['Ordem', 'texto'], 'material' => ['Material da ordem', 'texto'], 'filial' => ['Filial', 'texto'], 'precisa' => ['Precisa', 'qtd'], 'falta' => ['Falta', 'qtd'], 'equivalente' => ['Equivalente', 'texto'], 'livre' => ['Livre', 'qtd'],
+        return ['ordem' => ['Ordem', 'texto'], 'material' => ['Material da ordem', 'texto'], 'filial' => ['Loja', 'texto'], 'precisa' => ['Precisa', 'qtd'], 'falta' => ['Falta', 'qtd'], 'equivalente' => ['Equivalente', 'texto'], 'livre' => ['Livre', 'qtd'],
             'diferenca' => ['Muda no custo, por unidade', 'custo'], 'aceite' => ['Quem aceitou', 'texto'], 'situacao' => ['Situação', 'selo']];
     }
 

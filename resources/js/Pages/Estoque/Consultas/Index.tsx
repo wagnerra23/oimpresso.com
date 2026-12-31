@@ -112,7 +112,7 @@ const SITUACAO: Record<Situacao, { texto: string; tom: 'danger' | 'warning' | 'i
   normal: { texto: 'Em dia', tom: 'success' },
 };
 
-const ORIGEM: Record<string, string> = { purchase: 'Compra', production_purchase: 'Fabricado aqui', opening_stock: 'Estoque inicial', purchase_transfer: 'Veio de outra filial' };
+const ORIGEM: Record<string, string> = { purchase: 'Compra', production_purchase: 'Fabricado aqui', opening_stock: 'Estoque inicial', purchase_transfer: 'Veio de outra loja' };
 
 const n = (v: number | null | undefined) => (v == null ? '' : v.toLocaleString('pt-BR', { maximumFractionDigits: 4 }));
 const reais = (v: number | null | undefined) => (v == null ? '' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
@@ -150,7 +150,7 @@ function Produto({ l }: { l: Linha }) {
 }
 
 const Resto = ({ d }: { d: Lista }) => (d.total > d.linhas.length ? (
-  <p className="px-3 py-3 text-sm text-muted-foreground">Mostrando {d.linhas.length} de {n(d.total)}. Busque pelo produto ou escolha a filial para ver os outros.</p>
+  <p className="px-3 py-3 text-sm text-muted-foreground">Mostrando {d.linhas.length} de {n(d.total)}. Busque pelo produto ou escolha a loja para ver os outros.</p>
 ) : null);
 
 function Hoje({ d, atual, verCusto, onFiltrar }: { d: Painel; atual: Situacao | null; verCusto: boolean; onFiltrar: (s: Situacao | null) => void }) {
@@ -359,9 +359,9 @@ function ConsultasIndex({ filtros: f, filiais, ver_custo, dados }: ConsultasPage
           {filiais.length > 1 && (
             <div className="w-48">
               <Select value={f.local ? String(f.local) : 'todas'} onValueChange={(v) => ir({ local: v === 'todas' ? null : Number(v) })}>
-                <SelectTrigger aria-label="Filial"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Loja"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="todas">Todas as filiais</SelectItem>
+                  <SelectItem value="todas">Todas as lojas</SelectItem>
                   {filiais.map((x) => <SelectItem key={x.id} value={String(x.id)}>{x.nome}</SelectItem>)}
                 </SelectContent>
               </Select>
