@@ -84,7 +84,7 @@ Invariante [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-t
 ## UC-DASH-12 — Paridade de critério com o endpoint legado
 Status: 🧪 (1 teste em `GradesDoPainelTest` cita este UC.)
 O Non-Goal dos endpoints AJAX cria uma duplicação deliberada: o React lê pelo `GradesDoPainelService` (query própria, porque os endpoints legados devolvem HTML dentro das células), enquanto `/home/sales-payment-dues` segue de pé. Duas implementações do mesmo critério **divergem em silêncio** — este UC é o que torna a divergência barulhenta.
-**Pronto quando:** a aba `venc-venda` e o endpoint `/home/sales-payment-dues` reportam o **mesmo total** de títulos de venda vencendo, pro mesmo business e período.
+**Pronto quando:** a aba `venc-venda` e o endpoint `/home/sales-payment-dues` reportam os mesmos títulos de venda vencendo, pro mesmo business e período, menos os que não têm nada a receber: esses só o endpoint legado lista (UC-DASH-26).
 
 ## UC-DASH-13 — Non-Goal GUARD: os 4 endpoints AJAX seguem respondendo
 Status: 🧪 (1 teste em `GradesDoPainelTest` cita este UC.)
@@ -160,6 +160,10 @@ Status: 🧪 (`NumerosDaVisaoGeralTest` e `visao-geral-analises.test.tsx`.)
 ## UC-DASH-25 — Nome de cliente só para quem já podia ver no Painel
 Status: 🧪 (`NumerosDaVisaoGeralTest` e `visao-geral-analises.test.tsx`.)
 - **Aceite:** Dado uma pessoa sem acesso à Jana, ou uma empresa sem a Jana Pro · Quando abro a Visão geral · Então aparece só o Vencido, e os nomes não vão na resposta do servidor · E sem `dashboard.data` não vem número nenhum.
+
+## UC-DASH-26 — Venda sem nada a receber não aparece como vencimento
+Status: 🧪 (`NumerosDaVisaoGeralTest`.)
+- **Aceite:** Dado uma venda marcada como parcial, mas com o total já pago ou pago a mais · Quando abro a Visão geral · Então ela não aparece em Vencimentos de venda nem na conta de Pendências · E a venda que ainda deve continua lá, com o troco descontado do que foi pago · E a grade e o cartão Vencido dizem o mesmo.
 
 ## Primeiros passos — onboarding guiado (US-SUPER-012)
 

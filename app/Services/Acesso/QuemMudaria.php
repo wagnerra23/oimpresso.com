@@ -16,6 +16,7 @@ final class QuemMudaria
         'home' => 'totais da tela inicial', 'itens' => 'relatório de itens', 'lucro' => 'lucro', 'contas' => 'contas bancárias',
         'despesas' => 'despesas', 'caixa' => 'caixas', 'estoque' => 'relatório de estoque', 'produtos' => 'produtos pela API',
         'contatos' => 'clientes e fornecedores pela API', 'leads' => 'leads pela API',
+        'rascunhos' => 'lista de rascunhos', 'orcamentos' => 'lista de orçamentos', 'vendas' => 'impressão e link da venda', 'devido' => 'compras, pagamentos e saldo na ficha do contato',
     ];
 
     public function __construct(private readonly ProtecaoDeConta $protecao) {}

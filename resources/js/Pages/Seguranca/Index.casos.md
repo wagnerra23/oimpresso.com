@@ -178,6 +178,10 @@ Status: 🧪
 - **Aceite:** Dado "Registrar quem abriu cadastro" ligada · Quando o suporte abre um cliente pela conta de alguém da empresa · Então a aba Cadastros mostra "Suporte · nome, na conta de Fulano", em linha própria, mesmo se a pessoa abriu o mesmo cliente nos mesmos 5 minutos · E a leitura da própria pessoa segue no nome dela · E as linhas de antes ficam como estavam.
 - **Status: 🧪**
 
+## UC-SEGU-41 · Rascunho, orçamento, papel da venda e saldo do cliente só para quem tem a tela · `[T0]`
+- **Aceite:** Dado a regra "Valores só para quem tem a permissão" ligada e alguém sem nenhuma permissão de venda, como o papel de atendimento · Quando abre pelo endereço a lista de rascunhos ou de orçamentos, a impressão, o link público, o PDF ou o carnê de uma venda, o recibo da devolução ou quanto o cliente deve · Então é recusado · E quem só vê o cadastro abre a lista e a ficha do cliente e a conversa do WhatsApp sem saldo, sem total comprado, sem as abas Extrato, Vendas, Pagamentos, Assinaturas e Pontos e sem o resumo por IA · E quem tem a tela correspondente segue abrindo · E desligada, nada muda.
+- **Status: 🧪**
+
 ## UC-SEGU-31 · Limite de desconto e comissão com o administrador · `[T0]`
 - **Aceite:** Dado a regra ligada · Quando quem edita usuários aumenta o próprio limite de desconto ou a própria comissão · Então é recusado e pede um administrador · E diminuir segue livre · E desligada, nada muda.
 - **Status: 🧪**
