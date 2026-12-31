@@ -2379,13 +2379,23 @@ Estende o menu da US-WA-324: mesmas guardas e mesmo envio. O que dizer vem do m�
 
 ### US-WA-338 · Segredo do webhook troca por comando e sai dos logs; backup das sessões fora do servidor
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — código dos itens 1 a 3 pronto em `Modules/Whatsapp/Console/Commands/WhatsmeowSegredoWebhookCommand.php`, `Modules/Whatsapp/Services/Webhook/SegredoDoWebhook.php`, `scripts/infra/whatsmeow-copia-externa.sh` e `scripts/infra/whatsmeow-ensaio-restauracao.sh`; falta executar a troca e instalar a cópia em produção, as duas com o sim do [W], e o item 4
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/SegredoDoWebhookContratoTest.php` · `tests/Feature/Backup/CopiaDeForaTest.php` · `scripts/infra/whatsmeow-copia.test.sh`
 
 > owner: wagner · priority: p2 · estimate: 6h · status: todo · type: story
 > origem: auditoria de 2026-12-30, sessão `2026-12-30-whatsapp-client-outdated-9-dias` (achados 6, 8 e 9)
 
 1. Comando idempotente troca o segredo do webhook: grava o novo, regrava a URL em cada usuário do daemon e aceita o antigo
    por uma janela curta, para não emudecer o canal (incidente de 2026-09-02).
-2. O segredo deixa de ir na URL; em timeout o daemon grava a URL inteira no log.
+2. O segredo deixa de ir na URL; em timeout o daemon grava a URL inteira no log. O daemon passa a assinar cada entrega com
+   a chave do canal, e a URL só perde o segredo depois de uma entrega real assinada.
+   Passo a passo: `runbooks/trocar-segredo-webhook.md`.
 3. Backup de `/srv/backup/whatsmeow` copiado para fora do CT 100 e restauração testada uma vez.
 4. Decisão [W]: canal reserva para a empresa 1, hoje dispensada do fallback.
+
+**Aceite:**
+- [ ] Troca executada em produção: todo canal ativo com entrega real assinada e nenhuma recusa (401) durante a janela.
+- [ ] Nenhum usuário do daemon com `wh=` na URL, e o segredo antigo recusado depois da janela.
+- [ ] Cópia de hoje na Hostinger, e uma cópia trazida de lá restaurada com os aparelhos e usuários esperados.
+- [ ] Canal reserva da empresa 1 decidido pelo [W].

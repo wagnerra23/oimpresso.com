@@ -10,18 +10,23 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Channel;
+use Modules\Whatsapp\Services\Webhook\SegredoDoWebhook;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Verifica autenticação do webhook Whatsmeow (ADR 0204) — daemon Go WuzAPI.
  *
- * WuzAPI envia em cada webhook 2 mecanismos de autenticação:
+ * Mecanismos aceitos, nesta ordem:
  *
- *  1. Header `x-hmac-signature: sha256={hex}` — HMAC-SHA256 do body com
- *     `WUZAPI_GLOBAL_HMAC_KEY` configurado no daemon (env). Comparação
- *     timing-safe via `hash_equals()`.
+ *  1. Header `x-hmac-signature: {hex}` com a chave DO CANAL (US-WA-338) — HMAC-SHA256
+ *     do body, chave gravada no daemon por `whatsapp:whatsmeow-segredo-webhook`.
  *
- *  2. Header `Token: {user_token}` (fallback) — token gerado quando Laravel
+ *  2. Segredo na URL (`?wh=`) — o caminho anterior. Para de valer sozinho quando todos
+ *     os canais da empresa assinam e a janela da troca passou.
+ *
+ *  3. Header `x-hmac-signature` com a chave única do .env (`WHATSMEOW_HMAC_SECRET`).
+ *
+ *  4. Header `Token: {user_token}` (fallback) — token gerado quando Laravel
  *     criou a sessão via POST /admin/users no daemon. Stored cifrado em
  *     `channels.config_json.whatsmeow_user_token`.
  *
@@ -42,11 +47,13 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * @see memory/decisions/0204-whatsmeow-driver-substituto-baileys.md
  * @see Modules/Whatsapp/Http/Controllers/Api/WhatsmeowWebhookController.php
- * @see Modules/Whatsapp/daemon-go/docker-compose.yml (WUZAPI_GLOBAL_HMAC_KEY)
+ * @see Modules/Whatsapp/Services/Webhook/SegredoDoWebhook.php
  * @see https://github.com/asternic/wuzapi (HMAC global)
  */
 class VerifyWhatsmeowSignature
 {
+    public function __construct(private readonly SegredoDoWebhook $segredos) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $businessUuid = (string) $request->route('business_uuid');
@@ -74,19 +81,30 @@ class VerifyWhatsmeowSignature
 
         $businessId = (int) $businessRow->id;
 
+        // ─── Assinatura com a chave do canal (US-WA-338) ────────────────
+        $assinatura = (string) $request->header('x-hmac-signature', '');
+        $instancia = $request->input('instanceName');
+        if ($assinatura !== '' && $this->segredos->assinaturaConfere(
+            $businessId, (string) $request->getContent(), $assinatura, is_string($instancia) ? $instancia : ''
+        )) {
+            $request->attributes->set('whatsapp.business_id', $businessId);
+            $request->attributes->set('whatsapp.channel', $this->resolveChannel($request, $businessId));
+
+            return $next($request);
+        }
+
         // ─── Defesa por segredo na URL (hotfix incidente 2026-06-16) ────
-        // O daemon WuzAPI (asternic/wuzapi) NÃO assina HMAC nem manda header
-        // de auth — a única coisa configurável nele é a URL do webhook. Um
-        // segredo compartilhado no query string `?wh=` trafega apenas via TLS
+        // Caminho de antes da assinatura por canal (acima): um segredo
+        // compartilhado no query string `?wh=` trafega apenas via TLS
         // daemon→app e NÃO é spoofável como o antigo IP-whitelist removido em
         // #2726 (não depende de `X-Forwarded-For` sob `TrustProxies = '*'`).
         // Restaura o recebimento preservando Tier 0 (ADR 0093). Inerte quando
         // `WHATSMEOW_WEBHOOK_URL_SECRET` não está setado (fail-safe, timing-safe,
-        // sem downgrade silencioso). Substituível por HMAC quando/se o daemon
-        // ganhar suporte a assinatura.
+        // sem downgrade silencioso) e quando a empresa inteira já assina e a
+        // janela da troca passou (`urlAindaVale`).
         $urlSecret = (string) config('whatsapp.whatsmeow.webhook_url_secret', '');
         $providedUrlSecret = is_string($wh = $request->query('wh')) ? $wh : '';
-        if ($urlSecret !== '' && hash_equals($urlSecret, $providedUrlSecret)) {
+        if ($urlSecret !== '' && hash_equals($urlSecret, $providedUrlSecret) && $this->segredos->urlAindaVale($businessId)) {
             $channel = $this->resolveChannel($request, $businessId);
             $request->attributes->set('whatsapp.business_id', $businessId);
             $request->attributes->set('whatsapp.channel', $channel);
@@ -94,12 +112,11 @@ class VerifyWhatsmeowSignature
             return $next($request);
         }
 
-        // ─── Defesa primária: HMAC global SHA-256 (timing-safe) ─────────
-        // Daemon assina cada POST com HMAC-SHA256(body, WUZAPI_GLOBAL_HMAC_KEY)
-        // — ver daemon-go/docker-compose.yml (WUZAPI_GLOBAL_HMAC_KEY_FILE).
-        // Laravel valida com a mesma chave (env WHATSMEOW_HMAC_SECRET).
+        // ─── HMAC com a chave única do .env (WHATSMEOW_HMAC_SECRET) ─────
+        // O daemon só usa a chave global no webhook global, que não ligamos;
+        // fica para o emissor que assine com ela.
         $hmacSecret = (string) config('whatsapp.whatsmeow.hmac_secret', '');
-        $providedSignature = (string) $request->header('x-hmac-signature', '');
+        $providedSignature = $assinatura;
 
         if ($providedSignature !== '') {
             // Fail-closed: assinatura presente mas secret não configurado NÃO
