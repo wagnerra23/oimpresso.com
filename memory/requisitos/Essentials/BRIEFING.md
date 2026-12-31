@@ -2,10 +2,10 @@
 id: requisitos-essentials-briefing
 module: Essentials
 status: shared-infra
-status_nota: "shared infrastructure backend HRM (em prod via biz=4 + cross-business)"
+status_nota: "shared infrastructure backend HRM (em prod, cross-business)"
 piloto: "N/A (utilitário interno cross-business — Todo/Leave/Documents usados por todos)"
 last_review: 2026-05-16
-updated_at: "2026-12-22"
+updated_at: "2026-12-31"
 owner: W
 parent_adr: 0011
 related_adrs: [0011-alinhamento-padrao-jana, 0093-multi-tenant-isolation-tier-0, 0358-doutrina-de-teste-tenant-98-supersede-0101, 0153-module-grade-rubrica-v1, 0155-module-grade-v3-sub-dimensoes-gate-ci, 0156-module-grade-v3-errata-otel-helper-na-justified]
@@ -20,7 +20,7 @@ na_justified: [D5]
 
 ## O que é
 
-**Modules/Essentials** é o módulo base UltimatePOS herdado, oferecendo capacidades horizontais HRM (Human Resource Management) + Todo + Project legacy + Calendar Reminder + Document Sharing pro núcleo oimpresso. **Em uso ativo por biz=4 (ROTA LIVRE)** como base operacional pra controle de tarefas, ausências e documentos compartilhados.
+**Modules/Essentials** é o módulo base UltimatePOS herdado, oferecendo capacidades horizontais HRM (Human Resource Management) + Todo + Project legacy + Calendar Reminder + Document Sharing pro núcleo oimpresso. **Uso medido em 2026-12-31 (produção, só leitura):** nenhuma tarefa, mensagem, documento ou lembrete novo em 90 dias, em nenhuma empresa. O módulo continua necessário: feriados, licenças, metas, folha e as tarefas do aplicativo das lojas moram nele.
 
 Origem: módulo opcional UltimatePOS v6 — preservado intencionalmente como **shared infrastructure** entre verticais (Vestuario, ComunicacaoVisual, OficinaAuto). Não é foco de competitividade vs mercado; é fundação que outros módulos vertical-específicos consomem.
 
@@ -81,6 +81,12 @@ Módulo estável — **zero feature nova**; a leva desde jun foi **hardening de 
 - Quatro rotas da onda F respondiam 500 quando abertas sem parâmetros; corrigido (#12461).
 - Tarefa nova pela conversa da Jana: a Jana monta a proposta, o usuário confirma e o `TodoService::criar` grava (#12561).
 - Feriado, licença, lembrete e tarefa usam a data de hoje de Brasília também depois das 21h (#12934).
+
+## Tarefas no menu (2026-12-31)
+
+- No menu por ramo, tarefa tem um lugar só: as Tarefas da Jana ([W]). A lista de tarefas, os lembretes, as mensagens e os documentos saíram do RH; a busca acha e o endereço abre (UC-SHELL-38). O menu anterior não mudou.
+- Hoje as Tarefas da Jana só chegam ao dono e a quem responde por uma área; ela não mostra as tarefas deste módulo.
+- O Calendário abre a tarefa clicada e leva à tela de criar, só para quem pode criar (UC-ETDC-05, UC-ETDS-07).
 
 ## Arquitetura
 

@@ -4,7 +4,7 @@ casos: Essentials · Nova tarefa · /essentials/todo/create
 irmaos: Create.charter.md (lei) · Create.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-31"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
@@ -46,6 +46,13 @@ Status: ⬜ não verificado (aguarda o run do CI)
 - **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando crio a tarefa sem mexer na data · Então ela é enviada com início em 20/12.
 - **Teste:** `tests/js/essentials-hoje-no-fuso-do-brasil.test.tsx` — `UC-ETDC-04` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-ETDC-05 · O Calendário leva à tela de criar tarefa, só para quem pode criar `[must]`
+Status: 🧪 sem veredito
+- **Persona:** quem está no Calendário e quer anotar uma tarefa.
+- **Aceite:** Dado o Calendário aberto · Quando tenho o pacote e `essentials.add_todos` · Então "Adicionar tarefa" é um link para `/essentials/todo/create` · E sem a permissão o botão não aparece.
+- **Teste:** `tests/Feature/Essentials/GuardPacotePermissaoTest.php` — `UC-ETDC-05 · …`
+- **Regressão que defende:** o botão abria a rota numa janela da Blade, mas ela responde uma página inteira (Inertia).
 
 ---
 

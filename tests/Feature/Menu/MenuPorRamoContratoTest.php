@@ -234,6 +234,20 @@ it('UC-SHELL-38 · a mesa da equipe fica na Equipe, fora das abas, só para quem
     expect($mesa(['jana.mcp.usage.all']))->toMatchArray(['lugar' => 'equipe', 'nome' => 'Aprovar', 'fora' => true]);
 });
 
+it('UC-SHELL-38 · tarefa não tem segundo lugar no menu: as telas do Essenciais saem do RH e a busca ainda acha', function () {
+    ramoEntrar($this);
+    ramoLigar($this);
+    $menu = ramoShell()['menu_novo'];
+    $doEssenciais = ['/essentials/todo', '/essentials/reminder', '/essentials/messages', '/essentials/document'];
+    $rh = collect($menu['grupos'])->firstWhere('chave', 'pessoas')['lugares'] ?? [];
+    expect($rh)->not->toBeEmpty()
+        ->and(array_intersect($doEssenciais, collect($rh)->flatMap(fn (array $l) => array_column($l['telas'], 'href'))->all()))->toBe([]);
+
+    $telas = collect(collect($menu['topo'])->keyBy('chave')['visao_geral']['telas']);
+    expect($telas->reject(fn (array $t) => $t['fora'] ?? false)->pluck('nome')->values()->all())->toBe(['Visão geral', 'Calendário'])
+        ->and($telas->where('fora', true)->pluck('href')->values()->all())->toEqualCanonicalizing($doEssenciais);
+});
+
 it('UC-CXU-97 · o Atendimento tem três abas: Conversas, Relatórios e Configurar', function () {
     ramoEntrar($this);
     ramoLigar($this);

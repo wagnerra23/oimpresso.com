@@ -54,7 +54,7 @@ return [
             ['chave' => 'financas', 'nome' => 'Finanças', 'icone' => 'wallet', 'cor' => 145, 'lugares' => ['caixa', 'financeiro', 'banco', 'cobranca_recorrente']],
             ['chave' => 'fiscal', 'nome' => 'Fiscal', 'icone' => 'file-text', 'cor' => 175, 'lugares' => ['fiscal']],
             ['chave' => 'estoque', 'nome' => 'Estoque', 'icone' => 'package', 'cor' => 315, 'lugares' => ['compras', 'colecao', 'movimentacoes', 'controle_do_estoque', 'patrimonio']],
-            ['chave' => 'pessoas', 'nome' => 'RH', 'icone' => 'users', 'cor' => 88, 'lugares' => ['ponto', 'bater_ponto', 'pessoas_e_folha', 'tarefas']],
+            ['chave' => 'pessoas', 'nome' => 'RH', 'icone' => 'users', 'cor' => 88, 'lugares' => ['ponto', 'bater_ponto', 'pessoas_e_folha']],
             ['chave' => 'gestao', 'nome' => 'Gestão', 'icone' => 'chart-column', 'cor' => 275, 'lugares' => ['resultados', 'relatorios', 'base_de_conhecimento', 'planilhas']],
             ['chave' => 'rede', 'nome' => 'Associação', 'icone' => 'heart-handshake', 'cor' => 115, 'lugares' => []],
             ['chave' => 'sistema', 'nome' => 'Sistema', 'icone' => 'settings', 'cor' => 245, 'lugares' => ['usuarios', 'configuracoes', 'fluxos', 'auditoria', 'arquivos', 'chamados']],
@@ -156,6 +156,12 @@ return [
         'visao_geral' => ['nome' => 'Visão geral', 'icone' => 'home', 'telas' => [
             ['Visão geral', '/home'],
             ['Calendário', '/calendar', 'junto' => '/home'],
+            // [W] 2026-12-31: tarefa tem um lugar só no menu, as Tarefas da Jana. As telas do Essenciais saem das abas;
+            // a busca acha, o Calendário abre a tarefa e o endereço continua.
+            ['Lista de tarefas', '/essentials/todo', 'fora' => true, 'antes' => ['Tarefas', 'Tarefas e recados']],
+            ['Lembretes', '/essentials/reminder', 'fora' => true],
+            ['Mensagens', '/essentials/messages', 'pede' => ['essentials.view_message|essentials.create_message'], 'fora' => true, 'antes' => ['Recados']],
+            ['Documentos', '/essentials/document', 'fora' => true],
         ]],
         'atendimento' => ['nome' => 'Atendimento', 'icone' => 'message-circle', 'telas' => [
             ['Conversas', '/atendimento/caixa-unificada', 'antes' => ['Caixa unificada'], 'busca' => ['mensagens', 'whatsapp', 'caixa de entrada']],
@@ -546,12 +552,6 @@ return [
             ['Departamentos', '/taxonomies?type=hrm_department', 'mais' => true],
             ['Cargos', '/taxonomies?type=hrm_designation', 'mais' => true],
             ['Configurações', '/hrm/settings', 'pede' => ['administrador'], 'mais' => true],
-        ]],
-        'tarefas' => ['nome' => 'Tarefas e recados', 'icone' => 'list-checks', 'telas' => [
-            ['Tarefas', '/essentials/todo'],
-            ['Mensagens', '/essentials/messages', 'pede' => ['essentials.view_message|essentials.create_message']],
-            ['Documentos', '/essentials/document'],
-            ['Lembretes', '/essentials/reminder'],
         ]],
         'resultados' => ['nome' => 'Metas e resultados', 'icone' => 'target', 'telas' => [
             ['Painel', '/gestao/painel', 'busca' => ['indicadores']],
