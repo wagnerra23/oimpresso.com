@@ -27,6 +27,10 @@ on:
     paths:
       - 'app/Services/**/*.php'
       - 'tests/Feature/Services/**/*.php'
+      - 'Modules/RecurringBilling/Services/ValorDaFatura.php'
+      - 'Modules/RecurringBilling/Services/Centavos.php'
+      - 'Modules/RecurringBilling/Tests/Feature/ValorDaFaturaCalculoTest.php'
+      - 'Modules/RecurringBilling/Tests/Feature/CentavosTest.php'
       - '.github/workflows/mutation-gate.yml'
 
 concurrency:
@@ -110,3 +114,31 @@ jobs:
             --covered-only \
             --min=66 \
             --ignore-min-score-on-zero-mutations
+
+      - name: Mutação no dinheiro (soma da fatura e centavos)
+        # Roda mesmo se o passo de cima ficou vermelho: são alvos independentes.
+        if: ${{ !cancelled() }}
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"
+          CACHE_DRIVER: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        # Cálculo puro, sem banco: nenhum teste daqui pula. --covered-only deixa de fora os métodos
+        # do ValorDaFatura que leem o banco (esses são provados na lane MySQL do RecurringBilling).
+        #
+        # pcov.directory é obrigatório: sem ele o pcov só mede a pasta app/, saem 0 mutantes e nada
+        # é provado. Não use --parallel: os processos filhos não herdam o -d, e volta a 0 mutantes.
+        # Sem --ignore-min-score-on-zero-mutations, de propósito: 0 mutantes aqui é defeito.
+        #
+        # --min=93: medido no CT 100 em 2026-12-31, 118 mutantes, 110 pegos (93,2%). Os 8 que sobram
+        # não mudam a conta (conversão de tipo redundante e peso de ordenação). Nunca baixe sem dizer
+        # no PR qual mutante deixou de ser pego.
+        run: |
+          php -d pcov.directory="$PWD/Modules/RecurringBilling/Services" vendor/bin/pest Modules/RecurringBilling/Tests/Feature/ValorDaFaturaCalculoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CentavosTest.php \
+            --mutate \
+            --path=Modules/RecurringBilling/Services/ValorDaFatura.php,Modules/RecurringBilling/Services/Centavos.php \
+            --covered-only \
+            --min=93
