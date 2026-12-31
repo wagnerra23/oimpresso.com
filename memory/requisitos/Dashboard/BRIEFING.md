@@ -1,5 +1,8 @@
 ---
 id: requisitos-dashboard-briefing
+module: Dashboard
+status: producao
+updated_at: "2026-12-31"
 ---
 
 # BRIEFING — Dashboard `/home`
