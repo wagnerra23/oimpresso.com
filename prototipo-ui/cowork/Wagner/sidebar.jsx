@@ -504,18 +504,16 @@ function SidebarUser() {
   }, [open]);
 
   return (
-    <div className="sb-user" ref={ref} style={{ position: "relative" }}>
+    <div className="sb-user" ref={ref}>
       {open && <UserMenu onClose={() => setOpen(false)} />}
       <button type="button" className="sb-user-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}
         aria-label="Wagner Rocha — menu da conta">
         <span className="avatar" aria-hidden="true">WR</span>
-        <div className="who" style={{ paddingRight: 30 }}>
-          <b>Wagner Rocha</b>
-          {/* Com a Jana, o plano no lugar do cargo; o cargo segue no menu da conta (UC-SB-24, #12724). */}
-          <small>Jana Pro</small>
-        </div>
+        {/* Uma linha só ([W] 2026-12-31): o plano e o número do mês ficam no cartão do anel (UC-SB-24). */}
+        <div className="who"><b>Wagner Rocha</b></div>
         <I.chevUd className="ic chev" />
       </button>
+      {window.BotaoRelatar && <window.BotaoRelatar />}
       <AnelDeUso respostas={JANA_USO_DEMO.respostas} franquia={JANA_USO_DEMO.franquia} />
     </div>);
 
@@ -551,7 +549,7 @@ function AnelDeUso({ respostas, franquia }) {
       <a className="sb-anel" data-nivel={nivel} href="#" aria-label={texto} aria-describedby={aberto ? "sb-uso" : undefined}
         onClick={abreAjustes} onMouseEnter={mostra} onMouseLeave={esconde} onFocus={mostra} onBlur={esconde}
         onKeyDown={(e) => { if (e.key === "Escape") setAberto(false); }}
-        style={{ position: "absolute", right: 38, top: "50%", transform: "translateY(-50%)", display: "block", width: 22, height: 22, padding: 2, borderRadius: "50%" }}>
+        style={{ display: "block", flex: "0 0 auto", width: 22, height: 22, padding: 2, borderRadius: "50%" }}>
         <svg viewBox="0 0 36 36" width="18" height="18" style={{ display: "block" }} fill="none" strokeWidth="5" aria-hidden="true">
           <circle cx="18" cy="18" r="14" style={{ stroke: "var(--sb-border)" }} />
           <circle cx="18" cy="18" r="14" style={{ stroke: COR_DO_ANEL[nivel] }} strokeLinecap="round"
@@ -746,6 +744,7 @@ function SidebarUserRail() {
       <button type="button" className="sb-rail-btn sb-user-rail-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Wagner Rocha — menu do usuário" data-tip="Wagner Rocha">
         <span className="avatar" aria-hidden="true">WR</span>
       </button>
+      {window.BotaoRelatar && <window.BotaoRelatar />}
     </div>);
 
 }
@@ -804,7 +803,6 @@ function Sidebar({ company, onCompany, activeRoute, onSelectRoute, mode = "expan
       </div>
       {/* .sb-user-wrap: mesmo invólucro do vivo (SidebarFooter, data-contract="sb-rodape") — sem ele o
           seletor "aside > .sb-user" do alvo não casa com o vivo e o sb-rodape sai AUSENTE (_saida-07). */}
-      {window.BotaoRelatar && <div className="sb-relatar"><window.BotaoRelatar compacto={rail} /></div>}
       <div className="sb-user-wrap">{rail ? <SidebarUserRail /> : <SidebarUser />}</div>
       {tip &&
       <div className="sb-rail-tip" role="presentation" style={{ top: tip.top, left: tip.left }}>{tip.texto}</div>}
