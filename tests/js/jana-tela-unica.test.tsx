@@ -156,11 +156,23 @@ describe('tela única da Jana', () => {
     expect(screen.getByRole('link', { name: 'O que a Jana lembra' })).toBeTruthy();
   });
 
+  it('UC-JUNICA-98: a frase do estado não contradiz o número de Tarefas', () => {
+    const frase = () => document.querySelector('[data-contract="unica-estado"]')?.textContent;
+    montar(dono);
+    expect(frase()).toBe('Esperando você');
+    cleanup();
+    montar({ ...dono, objetivos: [{ ...dono.objetivos[0], total: 0, hoje: 0 }] });
+    expect(frase()).toBe('Nada esperando você');
+    cleanup();
+    montar({ ...dono, emPausa: true });
+    expect(frase()).toBe('Em pausa');
+  });
+
   it('UC-JUNICA-08: estreito, a frase do estado sai da barra, mas a pausa continua à vista', () => {
     largura = 375;
     window.innerWidth = 375;
     montar(dono);
-    expect(screen.queryByText('Sem tarefas agora')).toBeNull();
+    expect(document.querySelector('[data-contract="unica-estado"]')).toBeNull();
     expect(screen.queryByRole('separator')).toBeNull();
     // Um ícone só, com a contagem: Conversas, Tarefas e Ajustes ficam dentro dele.
     expect(screen.getByRole('button', { name: 'Abrir, 3 em aberto, 3 para hoje' })).toBeTruthy();
