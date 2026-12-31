@@ -48,7 +48,7 @@ for (const [larg, alt] of [[1280, 720], [1440, 900]] as const) {
       for (const [n, l] of alvos) { const b = await l.first().boundingBox().catch(() => null); diz(`CABE ${larg}x${alt} ${nome} · ${n}: ${b ? `${Math.round(b.y)} a ${Math.round(b.y + b.height)} ${b.y >= 0 && b.y + b.height <= alt ? 'sim' : 'NÃO'}` : 'sem caixa'}`); }
       const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); diz(`SOBRA ${larg} ${nome}: ${sobra}`);
     };
-    const finalizar = async () => { await page.getByRole('button', { name: 'Finalizar venda' }).click(); await expect(page.getByText(/Venda .* gravada/)).toBeVisible({ timeout: 30_000 }); };
+    const finalizar = async () => { await page.getByRole('button', { name: 'Finalizar venda' }).click(); await expect(page.getByRole('link', { name: 'Abrir a venda' })).toBeVisible({ timeout: 30_000 }); };
     let vendaPaga = ''; let vendaPrazo = '';
     const idDaGravada = async () => ((await page.getByRole('link', { name: 'Abrir a venda' }).getAttribute('href')) ?? '').split('/').pop() ?? '';
 
@@ -62,6 +62,7 @@ for (const [larg, alt] of [[1280, 720], [1440, 900]] as const) {
       await tira('dois-itens-desconto-e-pago');
       await cabe('com 2 itens', [['desconto', page.getByRole('textbox', { name: 'Desconto do pedido em reais' })], ['dinheiro', page.getByLabel('Valor recebido em Dinheiro')], ['parcelar', page.getByRole('button', { name: /^Parcela/ })], ['total', page.getByText('Total da venda')], ['finalizar', page.getByRole('button', { name: 'Finalizar venda' })]]);
       await inteira(page, `${PASTA}/${larg}-inteira-venda.png`);
+      await page.getByRole('button', { name: 'Impostos' }).first().click(); await page.waitForTimeout(900); await tira('item-de-servico'); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
       await finalizar(); vendaPaga = await idDaGravada(); await tira('gravada-e-na-producao');
     });
     await tenta('parcelada', async () => {

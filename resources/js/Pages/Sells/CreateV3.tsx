@@ -206,6 +206,8 @@ type Props = {
   businessId: number;
   /** A venda que acabou de ser gravada (UC-V463); null ou ausente = tela aberta do zero. */
   vendaSalva?: { id: number; numero: string; total: number; ordemDeEntrega: string | null; producao?: 'aprovada' | 'aguarda' | null } | null;
+  /** A empresa grava por aqui, mas esta pessoa não tem loja liberada (UC-V385). */
+  semLoja?: boolean;
   /* Flag useV3SellsGravar ligada: a venda grava em /pos pelo payload do Create (UC-V380). */
   gravacao?: {
     locationId: number;
@@ -371,7 +373,7 @@ function linhaTotal(l: Item): number {
   return totalDaLinha(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc), l.descTipo, parseBR(l.acr || '0'));
 }
 
-export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva }: Props) {
+export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semLoja = false }: Props) {
   const { catalogo, tabelas, fsm, papeisDoUsuario, executantes, permissoes } = cena;
 
   /* O cliente virou ESTADO na onda extra (consulta de clientes). Antes era const
@@ -1859,7 +1861,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva }: Pr
               </span>
             </Inline>
 
-            {saldo > 0.005 && (
+            {!bonificacao && saldo > 0.005 && (
               <Inline gap={1} align="baseline" className="text-[11.5px] leading-[1.3] text-warning-fg">
                 <span>Falta receber</span>
                 <b className="font-mono">{brl(saldo)}</b>
@@ -2161,7 +2163,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva }: Pr
     <Stack gap={4} className="venda-v3 mx-auto max-w-[1400px] px-6 py-4">
       {/* Marcador honesto: quem abrir por engano precisa saber em 1 segundo.
           Só sem `gravacao` — com a flag useV3SellsGravar ligada a tela grava de verdade. */}
-      {!gravacao && (
+      {!gravacao && semLoja && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm leading-[1.45] text-destructive-fg">
+          <b className="font-semibold">Seu usuário não tem loja liberada para vender.</b> Peça ao administrador para liberar a loja no cadastro do usuário. Os dados abaixo são só exemplo.
+        </p>
+      )}
+      {!gravacao && !semLoja && (
         <Inline gap={3} align="center" wrap className="rounded-lg border border-warning/30 bg-warning-soft px-4 py-3">
           <div className="min-w-0 text-sm">
             <b className="font-semibold">Preview de design — não é a tela de produção.</b>{' '}
@@ -2317,7 +2324,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva }: Pr
                   setPags((s) => s.filter((p) => p.m !== METODO_CREDITO));
                   // Cliente com tabela aplica a dele; sem tabela mantém a atual (Create).
                   setTabelaId(tabelaAposCliente(tabelaId, c.grupoPrecoId));
-                  setDestAberto(true);
+                  /* Fica recolhido: aberto, empurrava os itens para fora da tela (UC-V475). O documento e a cidade
+                     do cliente seguem à vista na linha, para conferir. */
                   setUndo({
                     msg: `Cliente trocado — ${c.consulta.nome}`,
                     desfazer: () => {
@@ -2346,7 +2354,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva }: Pr
       {undo && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-[60] inline-flex -translate-x-1/2 items-center gap-4 rounded-lg bg-foreground px-4 py-3 text-[12.5px] leading-[1.3] text-background shadow-xl"
+          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-4 rounded-lg bg-foreground px-4 py-3 text-[12.5px] leading-[1.3] text-background shadow-xl"
         >
           <span>{undo.msg}</span>
           <button

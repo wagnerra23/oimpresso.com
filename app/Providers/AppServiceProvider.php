@@ -455,6 +455,7 @@ class AppServiceProvider extends ServiceProvider
         // gaveta não mostra nem um nem outro.
         // US-SELL-087: preço da linha pelo cadastro da gráfica. Sem a Comunicação Visual, a linha segue como era.
         $this->app->bindIf(\App\Contracts\Grafica\PrecoPorMedida::class, \App\Contracts\Grafica\Nulo\SemPrecoPorMedida::class);
+        $this->app->bindIf(\App\Contracts\Grafica\FuncoesDaGrafica::class, \App\Contracts\Grafica\Nulo\SemFuncoesDaGrafica::class);
         $this->app->bindIf(\App\Contracts\Producao\ProducaoDaVenda::class, \App\Contracts\Producao\Nulo\SemProducaoDaVenda::class);
         $this->app->bindIf(\App\Contracts\Producao\OrdensDaVendaEditada::class, \App\Contracts\Producao\Nulo\SemOrdensDaVendaEditada::class);
         $this->app->bindIf(\App\Contracts\Motor\CartoesDoTrabalho::class, \App\Contracts\Motor\Nulo\SemCartoesDoTrabalho::class);

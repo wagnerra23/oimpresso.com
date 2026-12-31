@@ -158,8 +158,8 @@ export function LancarItem({
   reserva?: ReservaDaPeca | null;
   /** Quanto desta peça já está nas linhas da venda. */
   jaNaVenda?: number;
-  /** Gravação ligada (UC-V408): as informações adicionais não chegam à gravação, e as listas de
-   *  local e de impressão eram de demonstração. A dobra dá lugar a um aviso. */
+  /** Gravação ligada (UC-V408): observações, local e impressão se preenchem no detalhe do item (UC-V449),
+   *  e as listas daqui eram de demonstração. A dobra dá lugar a onde preencher. */
   gravando?: boolean;
   /** Casas da empresa (UC-V425): quantidade e preço unitário. Sem elas, 2 e 2 como sempre. */
   casas?: Casas;
@@ -553,8 +553,7 @@ export function LancarItem({
           {/* ─── informações adicionais (dobra) ───────────────────────────── */}
           {gravando && (
             <span className="text-[11.5px] leading-[1.4] text-muted-foreground">
-              As informações adicionais do item (observações, local da aplicação e tipo de impressão) ainda não são
-              gravadas pela nova venda.
+              Observações, local da aplicação e impressão: depois de adicionar, na lupa do item.
             </span>
           )}
           {!gravando && (
@@ -650,7 +649,8 @@ export function LancarItem({
           )}
         </Stack>
 
-        <DialogFooter className="sm:justify-between">
+        {/* Preso à base: em tela de 720 px o "Adicionar" ficava abaixo da dobra (UC-V475). */}
+        <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 border-t border-border bg-background px-6 py-3 sm:justify-between">
           <div className="text-left">
             <Lbl className="mb-0">Total do item</Lbl>
             <b className="font-mono text-[18px] font-semibold leading-none tabular-nums">{brl(total)}</b>

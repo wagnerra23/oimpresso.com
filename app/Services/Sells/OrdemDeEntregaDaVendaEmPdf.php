@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Contracts\Grafica\FuncoesDaGrafica;
 use App\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as Documento;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 
 /**
  * Ordem de entrega da venda em PDF (US-SELL-081 · UC-V462): as peças com medida, o que entrou no caixa e as
@@ -35,8 +35,7 @@ final class OrdemDeEntregaDaVendaEmPdf
 
     public static function ligada(int $businessId): bool
     {
-        return class_exists(RecursosDaGrafica::class) && Schema::hasTable('comvis_recursos')
-            && app(RecursosDaGrafica::class)->ligado($businessId, self::FUNCAO);
+        return app(FuncoesDaGrafica::class)->ligada($businessId, self::FUNCAO);
     }
 
     /** Endereço do papel, ou null quando a empresa não usa ou a venda não está fechada. */

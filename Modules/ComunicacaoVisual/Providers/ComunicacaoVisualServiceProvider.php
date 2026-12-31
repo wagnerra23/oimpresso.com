@@ -61,6 +61,7 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
 
         // US-SELL-087: a Venda V3 pergunta o preço da linha de m² ao cadastro de materiais e acabamentos.
         $this->app->bind(\App\Contracts\Grafica\PrecoPorMedida::class, \Modules\ComunicacaoVisual\Services\Venda\PrecoPorMedidaDaGrafica::class);
+        $this->app->bind(\App\Contracts\Grafica\FuncoesDaGrafica::class, \Modules\ComunicacaoVisual\Services\Venda\FuncoesDaGraficaNaVenda::class); // US-SELL-081
 
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê a instalação em risco por contrato do núcleo.
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Motor\InstalacaoEmRiscoSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);

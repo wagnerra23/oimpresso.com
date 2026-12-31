@@ -951,7 +951,7 @@ class SellController extends Controller
 
             return [
                 'source' => $source,
-                'label' => $sourceLabels[$source] ?? ucfirst($source),
+                'label' => $sourceLabels[$source] ?? ucfirst(str_replace('_', ' ', $source)),
                 'count' => (int) $r->cnt,
                 'total' => (float) $r->tot,
                 'refs' => $refsBySource->get($source, []),

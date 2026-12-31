@@ -58,13 +58,17 @@ class PreviaVendaSeeder extends Seeder
             'password' => bcrypt(bin2hex(random_bytes(12))), 'language' => 'pt', 'business_id' => self::BIZ, 'status' => 'active', 'allow_login' => 1]);
         $papel = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Vendedora#'.self::BIZ, 'guard_name' => 'web', 'business_id' => self::BIZ], ['is_default' => 0]);
         foreach (['sell.view', 'sell.create', 'sell.update', 'sell.payments', 'direct_sell.access', 'direct_sell.view', 'direct_sell.update', 'list_drafts', 'list_quotations', 'customer.view', 'product.view',
-            'view_cash_register', 'close_cash_register', 'location.'.self::BIZ] as $p) {
+            'view_cash_register', 'close_cash_register'] as $p) {
             $papel->givePermissionTo(\Spatie\Permission\Models\Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']));
         }
         $enviar = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'vendas.enviar#'.self::BIZ, 'guard_name' => 'web', 'business_id' => self::BIZ], ['is_default' => 0]);
         \App\User::find(self::VENDEDORA)->assignRole($papel, $enviar);
-        \App\User::find(self::DONO)->assignRole($enviar);
+        $gerente = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'vendas.gerente#'.self::BIZ, 'guard_name' => 'web', 'business_id' => self::BIZ], ['is_default' => 0]);
+        \App\User::find(self::DONO)->assignRole($enviar, $gerente);
+        // A loja é permissão da pessoa, não do papel.
+        \App\User::find(self::VENDEDORA)->givePermissionTo(\Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'location.'.self::BIZ, 'guard_name' => 'web']));
 
+        DB::table('nfe_naturezas_produto')->insert(['business_id' => self::BIZ, 'product_id' => $lona, 'natureza' => 'servico', 'codigo_servico' => '24.01', 'fonte' => 'exemplo', 'created_at' => now(), 'updated_at' => now()]);
         $this->comunicacaoVisual();
     }
 
@@ -72,7 +76,7 @@ class PreviaVendaSeeder extends Seeder
     private function comunicacaoVisual(): void
     {
         $recursos = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class);
-        foreach (['ordem_de_entrega', 'saldo_da_os'] as $f) {
+        foreach (['faturar_os', 'ordem_de_entrega', 'saldo_da_os'] as $f) {
             $recursos->definir(self::BIZ, $f, true, null);
         }
         app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->definir(self::BIZ, 'gaveta_completa', true, self::DONO);
@@ -84,6 +88,7 @@ class PreviaVendaSeeder extends Seeder
         $orc = app(\Modules\ComunicacaoVisual\Services\OrcamentoGravador::class)->gravar(self::BIZ, app(\Modules\ComunicacaoVisual\Services\OrcamentoCalculator::class)->calcular([
             'data_emissao' => now()->toDateString(), 'contato_id' => $cliente, 'itens' => [['descricao' => 'Painel da fachada', 'largura_m' => 4, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 300]]]), 'enviado');
         $os = app(\Modules\ComunicacaoVisual\Services\OrcamentoViraOs::class)->aprovar(self::BIZ, $orc->id)[0];
+        auth()->onceUsingId(self::DONO); // o dinheiro entra no caixa de quem recebeu
         app(\Modules\ComunicacaoVisual\Services\SaldoDaOs::class)->receber(self::BIZ, (int) $os->id, 500, 'cash', null, self::DONO);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\Fiscal\NaturezaDoProduto;
 use App\Business;
 use App\Category;
 use App\Contact;
@@ -75,9 +76,10 @@ class SellsV3Controller extends Controller
 
         $props = ['businessId' => $businessId, 'cena' => $this->dadosDeCena()];
 
-        $gravacao = app(FeatureFlagService::class)->isOn(self::FLAG_GRAVAR, ['business_id' => $businessId])
-            ? $this->dadosDeGravacao((int) $businessId, $this->lojaEscolhida())
-            : null;
+        $grava = app(FeatureFlagService::class)->isOn(self::FLAG_GRAVAR, ['business_id' => $businessId]);
+        $gravacao = $grava ? $this->dadosDeGravacao((int) $businessId, $this->lojaEscolhida()) : null;
+        // A empresa grava por aqui e a pessoa não tem loja: a tela diz o que pedir, em vez de parecer demonstração (UC-V385).
+        $props['semLoja'] = $grava && $gravacao === null && BusinessLocation::forDropdown($businessId)->isEmpty();
         if ($gravacao !== null) {
             $cliente = $gravacao['cliente'];
             unset($gravacao['cliente']);
@@ -181,7 +183,8 @@ class SellsV3Controller extends Controller
      *
      * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna),
      * `location_id` e `contact_id` (opcionais; com o cliente, a conta é a da NF-e para ele).
-     * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão).
+     * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão). Produto
+     * decidido como serviço sai na NFS-e: `{ natureza: 'servico', codigo_servico }`, sem ICMS (UC-V474).
      */
     public function impostosDoItem(int $id)
     {
@@ -199,6 +202,13 @@ class SellsV3Controller extends Controller
 
         $businessId = (int) request()->session()->get('user.business_id');
         abort_if($businessId <= 0, 404);
+
+        if (isset(app(\App\Services\Sells\ServicoNaVenda::class)->produtos($businessId, [$id])[$id])) {
+            abort_unless(DB::table('products')->where('business_id', $businessId)->where('id', $id)->exists(), 404);
+            $natureza = app()->bound(NaturezaDoProduto::class) ? (app(NaturezaDoProduto::class)->dosProdutos($businessId, [$id])[$id] ?? null) : null;
+
+            return response()->json(['natureza' => 'servico', 'codigo_servico' => $natureza['codigo_servico'] ?? null]);
+        }
 
         try {
             $previa = app(PreviaTributariaDoItem::class)->calcular(
