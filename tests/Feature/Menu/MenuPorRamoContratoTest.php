@@ -218,7 +218,7 @@ it('UC-SHELL-38 · a Jana fica só com a Conversa, sem faixa, e a busca ainda ac
     $aba = $telas->reject(fn (array $t) => $t['fora'] ?? false)->pluck('nome')->all();
 
     expect(array_values($aba))->toBe(['Conversa'])
-        ->and($telas->where('fora', true)->pluck('nome')->all())->toContain('Painel', 'Alertas', 'Ações', 'Memória', 'Metas', 'Jana Pro')
+        ->and($telas->where('fora', true)->pluck('nome')->all())->toContain('Alertas', 'Ações', 'Memória', 'Metas', 'Jana Pro')->not->toContain('Painel')
         ->and($telas->pluck('href')->all())->not->toContain('/forja/aprovacoes');
 });
 
