@@ -146,7 +146,7 @@ Nenhum UC tem backend: ✅ quer dizer "pronto para virar Page", não "pronto em 
 - **Teste:** duas tarefas na mesma OS, uma com prazo vencido e uma no prazo; o Painel lista só a vencida. Sem tarefa vencida, o widget não aparece.
 
 ### UC-PCV-55 · A semana de cada pessoa · `should` · ✅
-- **Origem:** [W] 2026-12-31. As 5 abas do sistema (Painel, Quadro, Linha do tempo, Roteiros, Postos e cadastros) e a entrada no Painel ficam como estão; entram só Pessoas e Tarefas.
+- **Origem:** [W] 2026-12-31. As 5 abas do sistema (Painel, Quadro, Linha do tempo, Roteiros, Postos e cadastros) e a entrada no Painel ficam como estão; entram Pessoas e Tarefas. Custo real × orçado e Instalação seguem na barra, e Apontamento e Terminal ficam no botão "Telas do operador" ([W] 2026-12-31).
 - **Aceite:** Dado Diego com horário marcado além do turno e Paula com parte do dia livre · Quando abro Pessoas · Então vejo uma linha por pessoa e uma coluna por dia, com o que cada um tem marcado · E a célula do Diego diz "Passa do turno", com o atalho para reprogramar na Linha do tempo, e a da Paula diz quantas horas estão livres · E ando para a semana anterior e a próxima · E clicar em um trabalho abre a ficha da OS.
 - **Regra:** a aba só lê; cada módulo segue dono do que é seu. As horas são as já programadas contra o turno da empresa, e duas máquinas no mesmo horário contam uma vez. Não é produtividade individual (`producao.desempenho.ver`, LGPD Art. 7º). Férias aparecem sem o motivo da licença.
 - **No sistema:** o formato é o da Agenda de instalação (`/comunicacao-visual`), que hoje mostra só instalações e visitas. Faltam nela as etapas da fábrica, as tarefas e as férias.

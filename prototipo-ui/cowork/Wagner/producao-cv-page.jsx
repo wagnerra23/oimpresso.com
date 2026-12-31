@@ -28,19 +28,19 @@ const VAZIOS = {
   roteiros: { titulo: "Nenhum roteiro ainda", texto: "Comece pela família que você mais produz." },
   postos: { titulo: "Nenhum posto cadastrado ainda", texto: "Os postos são as máquinas e bancadas que recebem as etapas das OS." },
 };
-// As 5 abas que o sistema tem (ProducaoAbas.tsx), mais Pessoas e Tarefas ([W] 2026-12-31; producao-cv-trabalho.jsx).
+// As 5 abas que o sistema tem (ProducaoAbas.tsx), mais Pessoas e Tarefas (producao-cv-trabalho.jsx), Custo e Instalação:
+// o gestor usa as duas, e no menu de três pontos elas pareciam ter sumido ([W] 2026-12-31).
 const ABAS = [
   { key: "painel", label: "Painel" }, { key: "quadro", label: "Quadro" }, { key: "linha", label: "Linha do tempo" },
   { key: "pessoas", label: "Pessoas" }, { key: "tarefas", label: "Tarefas" },
+  { key: "custo", label: "Custo real × orçado" }, { key: "instalacao", label: "Instalação" },
   { key: "roteiros", label: "Roteiros" }, { key: "postos", label: "Postos e cadastros" },
 ];
-// Vistas que no sistema não são aba da Produção: Custo está na ficha da OS, Instalação é da Comunicação Visual,
-// Apontamento é o celular do operador e o Terminal ainda não existe.
-const MAIS = [
-  { key: "custo", label: "Custo real × orçado" }, { key: "instalacao", label: "Instalação" },
+// Telas de quem produz, no botão "Telas do operador". No sistema o Apontamento tem item próprio no menu e o Terminal ainda não existe.
+const OPERADOR = [
   { key: "apontamento", label: "Apontamento" }, { key: "terminal", label: "Terminal" },
 ];
-const VISTAS = [...ABAS, ...MAIS];
+const VISTAS = [...ABAS, ...OPERADOR];
 const PRIO = { urgente: ["Urgente", "danger"], alta: ["Alta", "warning"], normal: ["Normal", "neutral"] };
 const ARTE = { aprovada: ["Arte aprovada", "success"], aguardando: ["Aguardando cliente", "warning"], ajuste: ["Ajuste pedido", "danger"] };
 
@@ -461,7 +461,7 @@ function Linha({ onAbrir, f, setF }) {
 }
 
 function ProducaoCvPage({ view = "painel", estado = "dados" }) {
-  const { PageHeader, TabBar, Button, Kebab, Skeleton, EmptyState, Toast } = DS();
+  const { PageHeader, TabBar, Button, DropdownMenu, Skeleton, EmptyState, Toast } = DS();
   const [nova, setNova] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [, setVer] = useState(0);
@@ -512,8 +512,9 @@ function ProducaoCvPage({ view = "painel", estado = "dados" }) {
         stats={estado === "dados" && !eu ? [{ label: "em produção", value: D.emProducao().length }, { label: "atrasadas ou vencendo", value: atrasadas, tone: atrasadas ? "danger" : undefined }] : undefined}
         actions={Button && !eu && <Button variant="primary" onClick={() => setNova(true)}><Ic name="plus" size={13} /> Nova OS do orçamento</Button>} /></div>}
       {TabBar && <div className="pcv-abas"><TabBar ariaLabel="Vistas da produção" active={vista} onChange={setVista} inset={24}
-        tabs={[...(eu ? [{ key: "pessoas", label: "Meu dia" }, ...ABAS.filter((a) => a.key === "quadro" || a.key === "tarefas")] : ABAS).map((a) => (a.key === "tarefas" && estado === "dados" && window.PcvTarefas ? { ...a, count: window.PcvTarefas.todas().filter((t) => !t.feita && (!eu || t.resp === eu)).length } : a)), ...MAIS.filter((m) => m.key === vista)]} />
-        {Kebab && <div className="pcv-mais"><Kebab label="Mais telas da produção" orientation="horizontal" items={MAIS.filter((m) => !eu || m.key === "apontamento").map((m) => ({ id: m.key, label: m.label, onSelect: () => setVista(m.key) }))} /></div>}</div>}
+        tabs={[...(eu ? [{ key: "pessoas", label: "Meu dia" }, ...ABAS.filter((a) => a.key === "quadro" || a.key === "tarefas"), OPERADOR[0]] : ABAS).map((a) => (a.key === "tarefas" && estado === "dados" && window.PcvTarefas ? { ...a, count: window.PcvTarefas.todas().filter((t) => !t.feita && (!eu || t.resp === eu)).length } : a))]} />
+        {DropdownMenu && !eu && <div className="pcv-mais"><DropdownMenu align="end" width={200} items={OPERADOR.map((m) => ({ id: m.key, label: m.label, onSelect: () => setVista(m.key) }))}
+          trigger={({ open, onClick }) => <button type="button" className={"pcv-mais-b" + (OPERADOR.some((m) => m.key === vista) ? " is-aqui" : "")} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onClick(); }}>Telas do operador <Ic name="chevDown" size={12} /></button>} /></div>}</div>}
       {corpo}
       {aberta && O.FichaOs && <O.FichaOs id={aberta} semValor={!!eu} onClose={() => setAberta(null)} />}
       {nova && O.NovaOs && D.ORCAMENTOS.length > 0 && <O.NovaOs onClose={() => setNova(false)} onCriada={(orc, etapas, rot) => { const nv = criar(orc, etapas, rot); setNova(false); setAviso(orc.id + " virou " + nv.id + " com " + etapas.length + " etapas. Ela já está no quadro, na coluna Arte e aprovação."); }} />}

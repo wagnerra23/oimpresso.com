@@ -363,6 +363,11 @@ body.pcv-arrastando,body.pcv-arrastando *{-webkit-user-select:none!important;use
 .pcv-tb-conf li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .pcv-abas>nav{flex:1 1 auto;min-width:0;border-bottom:0}
 .pcv-abas>.pcv-mais{flex:none;padding-right:24px}
+.pcv-mais-b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;white-space:nowrap;color:var(--text-dim)}
+.pcv-mais-b:hover{color:var(--text)}
+.pcv-mais-b.is-aqui{color:var(--accent);border-color:var(--accent)}
+.pcv-mais-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (max-width:900px){.pcv-mais-b{min-height:44px}.pcv-abas{flex-wrap:wrap}.pcv-abas>nav{flex-basis:100%}.pcv-abas>.pcv-mais{margin-left:auto;padding-block:8px}} /* no celular o botão desce: ao lado, ele cobria metade das abas */
 .pcv-tb-tit{margin:0 0 0 4px;font-size:16px;font-weight:600}
 .pcv-tb-i{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;min-width:0;padding:6px 8px;border-radius:6px;font-size:12.5px;line-height:1.35;background:color-mix(in srgb,var(--c) 24%,var(--surface))}
 button.pcv-tb-i{cursor:pointer}
