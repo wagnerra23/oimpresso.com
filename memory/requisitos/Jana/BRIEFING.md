@@ -36,11 +36,15 @@ Atualização manual em 2026-12-30: na tela única, o botão Tarefas segue conta
 
 Atualização manual em 2026-12-31: as decisões de hoje chegam à tela antes das outras, então a frase "N coisas precisam de você hoje" conta o mesmo que o botão Tarefas, mesmo com a fila maior que 50 (UC-MOTOR-545). A mesma ordem vale em Decisões (`/forja/motor`).
 
+Atualização manual em 2026-12-31: a cobrança e o lembrete ao cliente dizem "Mensalidade de julho" no lugar do código, quando a observação do título diz o mês, e só "Mensalidade", com o vencimento, quando o mês não é confiável (UC-MOTOR-546). Fora disso, segue "Título N", com o texto igual ao de antes (UC-MOTOR-547).
+
 Atualização manual em 2026-12-30 (faixa do alto): com o menu por ramo, Memória, Metas, Conectar meu Claude e Jana Pro deixaram de ser abas e ficam em Ajustes da tela única; Decisões fica em Tarefas, e a mesa da equipe, no botão "Aprovar" da Equipe. As telas seguem abrindo pelo endereço e pela busca. Desde 2026-12-31, com a lista de assuntos, Painel, Alertas e Ações também saíram: a Conversa fica sozinha, sem faixa.
 
 Atualização manual em 2026-12-31: em Tarefas, no celular e nas telas do trabalho, o cartão mostra primeiro o título, o valor, o atraso e a mensagem, com chance e conta em "Ver detalhes"; "Parquear" virou "Deixar para depois", também no celular (UC-MOTOR-551 a 553).
 
 Atualização manual em 2026-12-31: na tela única, a frase ao lado do nome da Jana diz "Esperando você" ou "Nada esperando você" quando ela não tem nada andando (UC-JUNICA-98), e os botões Todas e Arquivadas não encolhem mais com a lista cheia (UC-JCHAT-20).
+
+Atualização manual em 2026-12-31: o lembrete de orçamento, o contato com o cliente parado e o aviso de atraso seguem o tom que o dono escolheu para o cliente, como a cobrança (UC-MOTOR-548). No dia do prazo, o aviso diz que o pedido vai atrasar, não que já atrasou (UC-MOTOR-549).
 
 Atualização manual em 2026-12-31 (Painel): os números do Painel passaram para a Visão geral (US-DASH-007) e a tela saiu, por decisão do [W]. `/ia`, com ou sem `?classico=1`, leva à tela única (UC-JUNICA-99). As metas ficam ao lado da conversa, e as ações sugeridas, em `/ia/acoes`.
 

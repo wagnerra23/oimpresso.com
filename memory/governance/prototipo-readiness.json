@@ -66,7 +66,6 @@
     "Jana/Acoes",
     "Jana/Alertas",
     "Jana/Chat",
-    "Jana/Index",
     "Jana/Memoria",
     "Jana/TelaUnica",
     "Juridico/Escritorio",
@@ -825,5 +824,5 @@
       ]
     }
   ],
-  "total": 288
+  "total": 286
 }

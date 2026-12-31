@@ -340,6 +340,7 @@ module: Financeiro
 - [ResyncFromCoreCommand.php](../../../Modules/Financeiro/Console/Commands/ResyncFromCoreCommand.php)
 - [SimularRegraRecebidoCommand.php](../../../Modules/Financeiro/Console/Commands/SimularRegraRecebidoCommand.php)
 - [SimularRegrasDreCommand.php](../../../Modules/Financeiro/Console/Commands/SimularRegrasDreCommand.php)
+- [SoltarTituloImportadoCommand.php](../../../Modules/Financeiro/Console/Commands/SoltarTituloImportadoCommand.php)
 
 ## Providers
 

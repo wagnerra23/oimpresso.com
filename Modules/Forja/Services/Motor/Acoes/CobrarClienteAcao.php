@@ -33,7 +33,7 @@ final class CobrarClienteAcao extends AcaoDeCobranca
 
         $total = round(array_sum(array_column($titulos, 'valor_aberto')), 2);
         $linhas = array_map(
-            fn (array $x): string => sprintf('- Título %s, vencido em %s: %s', $x['numero'], self::data($x['vencimento']), self::rs($x['valor_aberto'])),
+            fn (array $x): string => sprintf('- %s, %s em %s: %s', $x['nome'], $x['mensalidade'] ? 'vencida' : 'vencido', self::data($x['vencimento']), self::rs($x['valor_aberto'])),
             $titulos,
         );
         $comLink = self::linkLigado();
@@ -41,10 +41,11 @@ final class CobrarClienteAcao extends AcaoDeCobranca
         $contato = $this->contato($businessId, $clienteId);
         $tom = $this->tom($businessId, $clienteId);
         $um = count($titulos) === 1;
+        $lista = NomeDoTitulo::daLista($titulos);
         $abertura = match ($tom) {
-            'formal'   => $um ? 'Informamos que consta em aberto o título abaixo:' : 'Informamos que constam em aberto os títulos abaixo:',
-            'amigavel' => $um ? 'Passando para lembrar que ficou em aberto o título abaixo:' : 'Passando para lembrar que ficaram em aberto os títulos abaixo:',
-            default    => $um ? 'Consta em aberto o título abaixo:' : 'Constam em aberto os títulos abaixo:',
+            'formal'   => ($um ? 'Informamos que consta em aberto ' : 'Informamos que constam em aberto ').$lista.':',
+            'amigavel' => ($um ? 'Passando para lembrar que ficou em aberto ' : 'Passando para lembrar que ficaram em aberto ').$lista.':',
+            default    => ($um ? 'Consta em aberto ' : 'Constam em aberto ').$lista.':',
         };
 
         $mensagem = self::texto($tom, (string) ($contato['nome'] ?? ''), self::empresa($businessId), $abertura, $linhas, 'Total em aberto', $total, $comLink);

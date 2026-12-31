@@ -16,6 +16,9 @@ use Modules\Forja\Entities\Motor\Tarefa;
  * `pcp_ordens`); pronta = nada a mandar. A nova data é regra fixa: hoje + N dias úteis
  * (`projectmgmt.motor.avisar_atraso_os_dias_nova_data`, padrão 2), e vai marcada em `campos`
  * como data por regra para o dono conferir antes de aprovar o texto.
+ *
+ * O cartão também nasce no dia do prazo (`vence hoje`): enquanto o prazo não passou, o texto diz que
+ * o pedido vai atrasar, nunca que já atrasou.
  */
 final class AvisarAtrasoOsAcao extends AcaoAoCliente
 {
@@ -36,23 +39,31 @@ final class AvisarAtrasoOsAcao extends AcaoAoCliente
         }
 
         $dias = max(1, (int) config('projectmgmt.motor.avisar_atraso_os_dias_nova_data', 2));
-        $nova = self::diasUteis(CarbonImmutable::now('America/Sao_Paulo')->startOfDay(), $dias);
+        $hoje = CarbonImmutable::now('America/Sao_Paulo')->startOfDay();
+        $nova = self::diasUteis($hoje, $dias);
         $numero = (string) ($exp['numero'] ?? ('OS '.$osId));
         $prazo = (string) ($exp['prazo'] ?? '');
 
-        $contato = $this->contato($businessId, isset($exp['cliente_id']) ? (int) $exp['cliente_id'] : null);
+        $clienteId = isset($exp['cliente_id']) ? (int) $exp['cliente_id'] : null;
+        $contato = $this->contato($businessId, $clienteId);
+        $tom = $this->tom($businessId, $clienteId);
+        $passou = $prazo === '' || substr($prazo, 0, 10) < $hoje->toDateString();
         $empresa = self::empresa($businessId);
-        $mensagem = self::saudacao((string) ($contato['nome'] ?? ''))
+        $mensagem = self::saudacao((string) ($contato['nome'] ?? ''), $tom)
             .($empresa !== '' ? ' Aqui é da '.$empresa.'.' : '')
-            ."\n\nPedimos desculpas: o seu pedido ".$numero
-            .($prazo !== '' ? ', previsto para '.self::data($prazo).',' : '')
-            .' atrasou.'
-            ."\nA nova previsão de entrega é ".$nova->format('d/m/Y').'. Assim que ficar pronto, avisamos por aqui.';
+            ."\n\nPedimos desculpas: o seu pedido (".$numero.') '.($passou ? 'está atrasado.' : 'vai atrasar.')
+            .($prazo !== '' ? ' O prazo '.($passou ? 'era ' : 'é ').self::data($prazo).'.' : '')
+            ."\nA nova previsão de entrega é ".$nova->format('d/m/Y').'. '.match ($tom) {
+                'formal'   => 'Avisaremos assim que estiver pronto.',
+                'amigavel' => 'Assim que ficar pronto, a gente avisa por aqui!',
+                default    => 'Assim que ficar pronto, avisamos por aqui.',
+            };
 
         return $this->pronto($contato, $mensagem, [
             'os_tipo'          => $tipo,
             'os_id'            => $osId,
             'numero'           => $numero,
+            'tom'              => $tom,
             'prazo_original'   => $prazo !== '' ? $prazo : null,
             'nova_data'        => $nova->toDateString(),
             'nova_data_origem' => 'regra: hoje + '.$dias.' dias úteis — confira antes de aprovar',
