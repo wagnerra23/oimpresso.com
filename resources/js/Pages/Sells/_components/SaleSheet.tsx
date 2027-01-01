@@ -66,7 +66,7 @@ import SaleLinkifier from './SaleLinkifier';
 // US-SELL-COWORK-R4-DISTRIBUICAO — Onda 4 KB-9.75:
 // transcript A4 print · presentation fullscreen · WhatsApp message preview.
 import SaleTranscriptPDF from './SaleTranscriptPDF';
-import { comAsBaixas, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './papel-da-venda';
+import { comAsBaixas, faltaDaVenda, type CobrancaDaVenda, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './papel-da-venda';
 import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
@@ -91,6 +91,8 @@ interface Line {
   product_name: string | null;
   /** Tamanho e cor da peça; nulo sem grade. */
   variacao?: string | null;
+  /** "3 peças de 2,370 × 0,730 m"; nulo quando o item não foi vendido por medida. */
+  medida?: string | null;
   product_sku: string | null;
   quantity: number;
   unit_price: number;
@@ -109,7 +111,7 @@ interface Payment {
   troco?: boolean;
 }
 
-interface SaleDetail {
+interface SaleDetail extends CobrancaDaVenda {
   id: number;
   invoice_no: string;
   transaction_date: string;
@@ -158,6 +160,8 @@ interface SaleDetail {
   crediario?: VendaNoCrediario | null;
   /** Endereço do cupom de presente (chave `cupom_de_presente`). null = desligada ou venda não finalizada. */
   cupom_de_presente?: string | null;
+  /** Endereço da ordem de entrega (função `ordem_de_entrega`). null = desligada ou venda não finalizada. */
+  ordem_de_entrega?: string | null;
   /** Endereço de Ajuste e bainha com esta venda (chave `ajuste_de_peca`). */
   ajuste_da_peca?: string | null;
   /** Empresa com o pacote fiscal_module (lote 3.3 NfeBrasil). false = sem a seção fiscal. */
@@ -181,6 +185,8 @@ interface Props {
   initialAiOpen?: boolean;
   /** Aba em que a venda abre, vinda do link (`/sells?open=ID&aba=fiscal`). Sem ela, abre em Itens. */
   initialAba?: AbaVenda;
+  /** Abre já na confirmação de cancelar a venda (UC-SIDX-43). */
+  cancelarAoAbrir?: boolean;
   onSaleChanged?: () => void;
 }
 
@@ -244,6 +250,7 @@ const PAYMENT_STATUS_LABEL: Record<string, string> = {
   paid: 'Pago',
   due: 'A receber',
   partial: 'Parcial',
+  bonificacao: 'Bonificação',
 };
 
 const PAYMENT_STATUS_STYLE: Record<string, string> = {
@@ -259,6 +266,7 @@ export default function SaleSheet({
   onSaleChanged,
   initialAiOpen = false,
   initialAba = 'itens',
+  cancelarAoAbrir = false,
 }: Props) {
   const [data, setData] = useState<SaleDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -370,7 +378,9 @@ export default function SaleSheet({
   const recebimentos = data?.recebimentos_financeiro ?? [];
   const formaPagamento = data?.forma_pagamento ?? (data?.payments[0] ? nomeDaForma(data.payments[0]) : null);
 
-  const saldoDevedor = data ? data.final_total - data.total_paid : 0;
+  const saldoDevedor = data ? faltaDaVenda(data) : 0;
+  // UC-VSHOW-49: a bonificação não está "a receber"; é entrega sem cobrança.
+  const situacao = data?.sem_cobranca ? 'bonificacao' : (data?.payment_status ?? '');
 
   // Resumo de valores — espelha a fórmula canônica de Sells/Create.tsx:
   //   subtotalProdutos = Σ (qty × unit_price − desconto_linha)  [já vem pronto em l.subtotal]
@@ -488,7 +498,7 @@ export default function SaleSheet({
                       Rascunho
                     </span>
                   ) : (
-                    <PaymentBadge status={data.payment_status} />
+                    <PaymentBadge status={situacao} />
                   )}
                   {data.shipping_status && data.shipping_status !== 'delivered' && (
                     <span className="inline-flex items-center rounded-full border border-warning/20 bg-warning-soft px-2.5 py-0.5 text-[11px] font-medium text-warning-fg">
@@ -514,6 +524,7 @@ export default function SaleSheet({
                   saleId={data.id}
                   enabled={open}
                   variante="etapa"
+                  cancelarAoAbrir={cancelarAoAbrir}
                   onTransition={() => {
                     // Refresh sheet-data + history após transição bem-sucedida
                     void fetchData();
@@ -570,6 +581,7 @@ export default function SaleSheet({
                                     {l.product_sku}
                                   </small>
                                 )}
+                                {l.medida && <small className="block text-[11px] text-muted-foreground">{l.medida}</small>}
                               </div>
                               <span className="text-right font-mono tabular-nums text-muted-foreground">
                                 {formatQtd(l.quantity)}×
@@ -720,6 +732,12 @@ export default function SaleSheet({
                           <dd className={'font-mono font-semibold tabular-nums ' + (saldoDevedor > 0 ? 'text-warning-fg' : 'text-success-fg')}>
                             {formatBRL(saldoDevedor)}
                           </dd>
+                          {(data.a_descontar ?? 0) > 0 && (
+                            <>
+                              <dt className="text-muted-foreground">Devolução</dt>
+                              <dd className="text-foreground">{formatBRL(data.a_descontar ?? 0)} a descontar no acerto</dd>
+                            </>
+                          )}
                           <dt className="text-muted-foreground">Forma</dt>
                           <dd className="text-foreground">
                             {formaPagamento ?? '—'}
@@ -729,7 +747,7 @@ export default function SaleSheet({
                             {data.status === 'draft' ? (
                               <span className="text-muted-foreground">Rascunho</span>
                             ) : (
-                              <PaymentBadge status={data.payment_status} />
+                              <PaymentBadge status={situacao} />
                             )}
                           </dd>
                         </dl>
@@ -752,7 +770,7 @@ export default function SaleSheet({
                           <CreditCard size={11} />
                           Pagamentos ({data.payments.length + recebimentos.length})
                         </h3>
-                        {data.payment_status !== 'paid' && data.status !== 'draft' && !showAddPayment && (
+                        {data.payment_status !== 'paid' && !data.sem_cobranca && data.status !== 'draft' && !showAddPayment && (
                           <Button
                             type="button"
                             size="sm"
@@ -928,6 +946,7 @@ export default function SaleSheet({
                             transaction_date: data.transaction_date,
                             final_total: data.final_total,
                             payment_status: data.payment_status,
+                            sem_cobranca: data.sem_cobranca,
                             payment_method: formaPagamento,
                             customer_name: data.customer?.name ?? null,
                             customer_mobile: data.customer?.mobile ?? null,
@@ -985,7 +1004,7 @@ export default function SaleSheet({
             <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
               {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
-              {data.cobranca && !(data.cobranca.kind === 'none' && data.payment_status === 'paid') && (
+              {data.cobranca && !(data.cobranca.kind === 'none' && (data.payment_status === 'paid' || data.sem_cobranca)) && (
                 <CobrancaChip
                   venda={{
                     id: data.id,
@@ -1050,6 +1069,11 @@ export default function SaleSheet({
                   ))}
                   <ImprimirCrediario crediario={data.crediario} />
                   <ImprimirCupomDePresente url={data.cupom_de_presente} />
+                  {data.ordem_de_entrega && (
+                    <DropdownMenuItem asChild>
+                      <a href={data.ordem_de_entrega} target="_blank" rel="noopener noreferrer">Ordem de entrega</a>
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
               <MandarAjustar url={data.ajuste_da_peca} />
@@ -1086,6 +1110,9 @@ export default function SaleSheet({
                   transaction_date: data.transaction_date,
                   final_total: data.final_total,
                   total_paid: data.total_paid,
+                  sem_cobranca: data.sem_cobranca,
+                  a_descontar: data.a_descontar,
+                  falta: data.falta,
                   payment_status: data.payment_status,
                   customer_name: data.customer?.name ?? null,
                   customer_secondary: data.customer?.secondary ?? null,
@@ -1098,6 +1125,7 @@ export default function SaleSheet({
                     id: l.id,
                     product_name: l.variacao ? `${l.product_name ?? ''} · ${l.variacao}` : l.product_name,
                     product_sku: l.product_sku,
+                    medida: l.medida,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
                     subtotal: l.quantity * l.unit_price,
@@ -1121,6 +1149,7 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   final_total: data.final_total,
                   payment_status: data.payment_status,
+                  sem_cobranca: data.sem_cobranca,
                   payment_method: formaPagamento,
                   business_name: data.empresa_no_papel?.nome,
                   lines: data.lines.map((l) => ({

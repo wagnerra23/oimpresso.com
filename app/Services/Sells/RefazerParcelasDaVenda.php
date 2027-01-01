@@ -35,7 +35,7 @@ final class RefazerParcelasDaVenda
         if (($input['status'] ?? 'final') !== 'final') {
             return $this->recusaDeixarDeValer($antes);
         }
-        $plano = $this->vigente($antes);
+        $plano = $this->vigente($antes, self::daV3($input));
         if ($plano === []) {
             return null;
         }
@@ -138,10 +138,10 @@ final class RefazerParcelasDaVenda
     }
 
     /** O plano que ainda vale para esta venda (o mesmo teste do Financeiro e do carnê); vazio sem a chave `crediario`. @return list<array{numero: int, centavos: int, vencimento: string, forma: string, conta: int|null, total: int}> */
-    public function vigente(Transaction $venda): array
+    public function vigente(Transaction $venda, bool $daV3 = false): array
     {
         $plano = $venda->getRawOriginal('type') === 'sell' && $venda->getRawOriginal('status') === 'final'
-            && $this->regras->ligada((int) $venda->business_id, 'crediario')
+            && ($daV3 || $this->regras->ligada((int) $venda->business_id, 'crediario'))
             ? PlanoDeParcelasDaVenda::daVenda((int) $venda->business_id, (int) $venda->id) : [];
 
         return $plano !== [] && $plano[0]['total'] === PlanoDeParcelasDaVenda::centavos($venda->final_total) ? $plano : [];
@@ -152,9 +152,9 @@ final class RefazerParcelasDaVenda
      *
      * @return array{parcelas: list<array{numero: int, valor: float, vencimento: string, recebida: bool}>, maxParcelas: int}|null
      */
-    public function paraTela(Transaction $venda): ?array
+    public function paraTela(Transaction $venda, bool $daV3 = false): ?array
     {
-        $plano = $this->vigente($venda);
+        $plano = $this->vigente($venda, $daV3);
         if ($plano === []) {
             return null;
         }
@@ -210,6 +210,17 @@ final class RefazerParcelasDaVenda
         }
 
         return ['quantidade' => $n, 'primeiro' => $primeiro];
+    }
+
+    /**
+     * A Venda V3 mostra e refaz as parcelas da venda fechada (UC-V467), com ou sem a chave `crediario`: sem isto, mudar a
+     * medida de uma venda em 3 vezes trocava as três contas por uma só, sem avisar.
+     *
+     * @param  array<array-key, mixed>  $input
+     */
+    public static function daV3(array $input): bool
+    {
+        return ($input['origem_tela'] ?? null) === IniciarPipelineVendaV3::ORIGEM;
     }
 
     private static function rs(int $centavos): string

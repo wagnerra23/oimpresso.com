@@ -334,13 +334,13 @@ export default function ConsultaCliente({
 
           <p className="text-[11.5px] leading-snug text-muted-foreground">
             Clique na linha para trazer o cliente — grupo de preço, prazo e endereço de entrega vêm
-            do cadastro. A consulta só alcança cadastros do business atual.
+            do cadastro. A consulta só alcança cadastros desta empresa.
           </p>
 
           <DialogFooter className="sm:justify-start">
             <Inline gap={2} align="center" className="w-full flex-wrap">
               <span className="text-[11.5px] text-muted-foreground">
-                {remoto ? 'Digite 2 letras para buscar nos cadastros do business atual' : `${clientes.length} cadastros ativos no business atual`}
+                {remoto ? 'Digite 2 letras para buscar nos cadastros desta empresa' : `${clientes.length} cadastros ativos no business atual`}
               </span>
               <span className="ml-auto">
                 <Inline gap={2} align="center">

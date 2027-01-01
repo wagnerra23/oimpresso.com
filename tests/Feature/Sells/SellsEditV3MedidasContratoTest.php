@@ -316,7 +316,7 @@ it('UC-V419 · orçamento de outra empresa responde 404, sem direct_sell.update 
 
     $o = v3medOrcamento($this);
     DB::table('transactions')->where('id', $o['id'])->update(['status' => 'final', 'is_quotation' => 0, 'sub_status' => null]);
-    $this->get("/sells/{$o['id']}/edit-v3")->assertRedirect(action([\App\Http\Controllers\SellController::class, 'edit'], [$o['id']]));
+    $this->get("/sells/{$o['id']}/edit-v3")->assertRedirect(action([\App\Http\Controllers\SellController::class, 'edit'], [$o['id'], 'editor' => 'atual']));
 
     // Sem a alçada de edição do editor atual (direct_sell.update / so.update), 403. Usuário novo, sem
     // o papel Admin# (que passa em tudo pelo Gate::before), só com criar venda e os locais.

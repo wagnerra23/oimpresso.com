@@ -535,6 +535,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   // Totais das vendas finalizadas, para os cartões: em "Rascunhos" os `totals` são os dos rascunhos.
   const [totaisDasVendas, setTotaisDasVendas] = useState<TotalsSummary | null>(null);
   const [openSaleId, setOpenSaleId] = useState<number | null>(null);
+  /** A venda que a gaveta abre já perguntando se cancela (UC-SIDX-43). */
+  const [cancelarId, setCancelarId] = useState<number | null>(null);
   // Venda e aba que vieram no link (`?open=ID&aba=fiscal`). Vale só para essa venda e até ela fechar.
   const [doLink, setDoLink] = useState<{ id: number; aba?: AbaVenda } | null>(null);
 
@@ -1726,6 +1728,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           onToggleSel={toggleSel}
           onToggleAll={toggleAll}
           onRowClick={(id, ri) => { setFocusIdx(ri); setOpenSaleId(id); }}
+          onCancelarVenda={(id, ri) => { setFocusIdx(ri); setCancelarId(id); setOpenSaleId(id); }}
           onPaySuccess={() => setRefetchToken((t) => t + 1)}
           onPickOs={(osRef) => {
             window.location.href = enderecoDaOs(osRef);
@@ -1938,12 +1941,14 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         onOpenChange={(open) => {
           if (!open) {
             setOpenSaleId(null);
+            setCancelarId(null);
             setDoLink(null);
             setAiTriggered(false);
           }
         }}
         onSaleChanged={() => setRefetchToken((t) => t + 1)}
         initialAiOpen={aiTriggered}
+        cancelarAoAbrir={openSaleId != null && cancelarId === openSaleId}
         initialAba={doLink?.id === openSaleId ? doLink?.aba : undefined}
       />
 

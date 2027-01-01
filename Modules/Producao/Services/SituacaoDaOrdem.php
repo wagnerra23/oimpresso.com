@@ -344,25 +344,38 @@ final class SituacaoDaOrdem
         $this->processo->garantir($businessId);
         $canceladas = 0;
         foreach ($ids as $id) {
-            $canceladas += DB::transaction(function () use ($businessId, $transactionId, $id): int {
-                // SUPERADMIN: mesmo gancho da leitura acima; a empresa vem da venda cancelada, não da sessão.
-                $ordem = Ordem::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->with('currentStage')->lockForUpdate()->find($id);
-                if (! $ordem || $ordem->currentStage === null || $ordem->currentStage->is_terminal) {
-                    return 0;
-                }
-                $baixado = DB::table('pcp_consumos')->where('business_id', $businessId)->where('ordem_id', $ordem->id)
-                    ->groupBy('variation_id')->orderBy('variation_id')->selectRaw('variation_id, SUM(quantidade) as quantidade')->get()
-                    ->map(fn ($r) => ['variation_id' => (int) $r->variation_id, 'quantidade' => (string) $r->quantidade])->all();
-                $this->fsm->execute($ordem, 'cancelar_pela_venda', null, ['ator' => 'venda_cancelada', 'transaction_id' => $transactionId,
-                    'situacao_anterior' => $ordem->currentStage->key, 'material_baixado' => $baixado]);
-                Programacao::query()->where('business_id', $businessId)->where('os_tipo', Ordem::OS_TIPO)->where('os_id', $ordem->id)
-                    ->whereIn('status', ['pendente', 'iniciada'])->update(['status' => 'cancelada']);
-
-                return 1;
-            });
+            $canceladas += $this->cancelarUma($businessId, $transactionId, (int) $id, 'venda_cancelada');
         }
 
         return $canceladas;
+    }
+
+    /** O item saiu da venda na edição (UC-V467): a OS dele é cancelada pelo mesmo caminho. Quem chama já conferiu que ela não começou. */
+    public function cancelarItemRetirado(int $businessId, int $transactionId, int $ordemId): int
+    {
+        $this->processo->garantir($businessId);
+
+        return $this->cancelarUma($businessId, $transactionId, $ordemId, 'venda_editada');
+    }
+
+    private function cancelarUma(int $businessId, int $transactionId, int $id, string $ator): int
+    {
+        return DB::transaction(function () use ($businessId, $transactionId, $id, $ator): int {
+            // SUPERADMIN: a empresa vem da venda cancelada ou editada, não da sessão.
+            $ordem = Ordem::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->with('currentStage')->lockForUpdate()->find($id);
+            if (! $ordem || $ordem->currentStage === null || $ordem->currentStage->is_terminal) {
+                return 0;
+            }
+            $baixado = DB::table('pcp_consumos')->where('business_id', $businessId)->where('ordem_id', $ordem->id)
+                ->groupBy('variation_id')->orderBy('variation_id')->selectRaw('variation_id, SUM(quantidade) as quantidade')->get()
+                ->map(fn ($r) => ['variation_id' => (int) $r->variation_id, 'quantidade' => (string) $r->quantidade])->all();
+            $this->fsm->execute($ordem, 'cancelar_pela_venda', null, ['ator' => $ator, 'transaction_id' => $transactionId,
+                'situacao_anterior' => $ordem->currentStage->key, 'material_baixado' => $baixado]);
+            Programacao::query()->where('business_id', $businessId)->where('os_tipo', Ordem::OS_TIPO)->where('os_id', $ordem->id)
+                ->whereIn('status', ['pendente', 'iniciada'])->update(['status' => 'cancelada']);
+
+            return 1;
+        });
     }
 
     private function rodando(int $businessId, int $ordemId): bool

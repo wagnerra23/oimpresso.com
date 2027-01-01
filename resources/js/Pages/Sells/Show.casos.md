@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2027-01-01"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-31 (G-6): bonificação e devolução na página e nos papéis (UC-VSHOW-49, novo) e a medida do item (UC-VSHOW-50, novo). Os testes de tela da venda e dos papéis
+     foram reexecutados e passam. Venda comum, sem bonificação, devolução nem medida, fica igual; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6), por leitura do diff do .tsx: a tela deixou de mandar código de serviço e ISS fixos para a janela da NFS-e, que é o UC-VSHOW-44. Os outros UCs não mudam de texto nem foram reexecutados. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o tempo relativo do histórico conta pela hora da empresa (UC-VSHOW-38, novo). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: a aba Fiscal da gaveta segue a mesma regra da página na venda só de serviço (UC-VSHOW-35, texto ampliado); a contagem de Pagamentos soma o que entrou
@@ -408,7 +410,7 @@ itens, frete, desconto e acréscimo somam o total gravado; cada forma de pagamen
 - **Aceite:** Dado uma venda a prazo de 60,00, com 3 peças, em qualquer fluxo pronto de venda · Quando cancelo · Então o estoque volta, a venda fica cancelada, a conta a receber e a cobrança em aberto são canceladas · E com dinheiro recebido a tela recusa, diz o valor e nada muda · E o cliente não recebe aviso · E a pergunta diz isso em português.
 - **Regressão que defende:** a ação "Cancelar" do fluxo pronto não tinha efeito gravado e só trocava a etapa: a venda continuava valendo no estoque e no financeiro.
 - **Âncora de contrato:** `SaleStageAction::efeito()`. Vale para os fluxos já aplicados, sem mudar registro. Venda cancelada antes por esse caminho não é tocada.
-- **Teste:** `tests/Feature/Sells/CancelarNoFluxoProntoTest.php` e `tests/js/sells-cancelar-fluxo-pronto.test.tsx` — `UC-VCAN-20`.
+- **Teste:** `tests/Feature/Sells/CancelarNoFluxoProntoTest.php`, `tests/Feature/Sells/GraficaVendaComMedidaTest.php` (venda por medida, com as OS) e `tests/js/sells-cancelar-fluxo-pronto.test.tsx` — `UC-VCAN-20`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-VCAN-21 · "Marcar perdido" vale para orçamento, não para venda fechada `[V0]` `[must]`
@@ -579,6 +581,31 @@ Status: 🧪
 
 - **Âncora:** UC-NFSEM-15 (a nota usa a alíquota da empresa).
 - **Teste:** `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — `UC-VSHOW-44 …`.
+
+Status: 🧪
+
+## UC-VSHOW-49 · Nenhum papel cobra bonificação, e a devolução aparece para descontar · `must` `[V0]`
+
+**Dado** uma venda de 259,50 gravada como bonificação
+**Quando** abro a página, a gaveta, o recibo de 80 mm, o resumo, o recibo de sempre ou a ordem de entrega
+**Então** nenhum diz "falta", "a receber" ou "em aberto": é entrega sem cobrança, e nem a tela oferece receber ou emitir cobrança, nem a segunda via pelo link oferece "Pagar". A venda igual, a prazo, cobra 259,50.
+**E** se o cliente devolveu 86,50 de uma venda a prazo, a falta continua 259,50, a mesma do Financeiro (a parcela da venda não muda, regra de 2026-12-10), e cada papel (ordem de entrega, recibo de sempre, recibo de 80 mm, resumo na tela e em PDF) diz "Devolução a descontar 86,50" e fecha em "Fica a pagar 173,00"
+**E** com 100,00 pagos na hora, faltam 159,50 e ficam 73,00; na venda paga inteira não há falta nem desconto a mostrar; se a empresa não imprime a falta no recibo de sempre, a devolução sai entre os pagamentos, sem o fecho
+**E** a mensagem de WhatsApp da gaveta, na bonificação, diz "entrega sem cobrança" e não oferece "Cobrança amigável"; a janela antiga da venda diz "Bonificação, sem cobrança" e resta zero.
+
+- **Âncora:** `App\Services\Sells\CobrancaDaVenda`, a única conta para todos os papéis; a dívida é a de `PagamentoDaVendaPeloFinanceiro`.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-papel-da-venda.test.tsx` e `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-49 …`.
+
+Status: 🧪
+
+## UC-VSHOW-50 · A medida do item aparece onde a venda aparece · `should`
+
+**Dado** 3 peças de 0,730 × 2,370 m vendidas por medida
+**Quando** abro a página da venda, o recibo de 80 mm, o orçamento A4, o resumo ou o recibo de sempre
+**Então** o item diz "3 peças de 0,730 × 2,370 m", como a gaveta já dizia. Antes, só a área: 5,19.
+**E** item sem medida fica como sempre, e a observação do item segue saindo só se a empresa escolheu.
+
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-papel-da-venda.test.tsx` e `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-50 …`.
 
 Status: 🧪
 

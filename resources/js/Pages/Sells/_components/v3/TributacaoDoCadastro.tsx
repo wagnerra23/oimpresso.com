@@ -6,7 +6,8 @@
  * do produto para corrigir. Por isso esta aba mostra, sem nenhum campo editável:
  *  - o NCM e o CFOP que a nota usaria, e se o produto está sem NCM (a nota cairia no NCM padrão);
  *  - cada imposto com código, alíquota e valor estimado;
- *  - o link "Corrigir no cadastro do produto", em outra aba, para não perder a venda.
+ *  - o link "Corrigir no cadastro do produto", em outra aba, para não perder a venda;
+ *  - produto que o Fiscal decidiu como serviço: diz que sai na NFS-e, sem ICMS (UC-V474).
  *
  * TIER 0: nada é calculado aqui. O número vem de `GET /sells/create-v3/produtos/{id}/impostos`,
  * que chama a mesma montagem da emissão da NF-e (`PreviaTributariaDoItem`). É estimativa: não entra
@@ -36,6 +37,7 @@ export type PreviaDosImpostos = {
 type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'pronto'; previa: PreviaDosImpostos }
+  | { tipo: 'servico'; codigo: string | null }
   | { tipo: 'bloqueio'; motivo: string }
   | { tipo: 'erro' };
 
@@ -90,6 +92,10 @@ export default function TributacaoDoCadastro({
           setEstado({ tipo: 'bloqueio', motivo: (d as { bloqueio: string }).bloqueio });
           return;
         }
+        if (res.ok && d && (d as { natureza?: unknown }).natureza === 'servico') {
+          setEstado({ tipo: 'servico', codigo: (d as { codigo_servico?: string | null }).codigo_servico ?? null });
+          return;
+        }
         setEstado(res.ok && previaValida(d) ? { tipo: 'pronto', previa: d } : { tipo: 'erro' });
       } catch {
         if (!ctrl.signal.aborted) setEstado({ tipo: 'erro' });
@@ -136,6 +142,22 @@ export default function TributacaoDoCadastro({
       {podeConsultar && estado.tipo === 'erro' && (
         <Sec title="Classificação fiscal">
           <p className="text-[12.5px] text-muted-foreground">Não foi possível conferir a tributação deste item agora.</p>
+        </Sec>
+      )}
+
+      {podeConsultar && estado.tipo === 'servico' && (
+        <Sec title="Classificação fiscal">
+          <Stack gap={2}>
+            <Inline gap={2} align="center">
+              <Pill tom="info">serviço</Pill>
+              <span className="text-[12.5px]">
+                Este item sai na nota de serviço (NFS-e){estado.codigo ? `, item ${estado.codigo} da lista` : ''}. Não leva ICMS nem NCM.
+              </span>
+            </Inline>
+            <p className="text-[12.5px] text-muted-foreground">
+              Peça para revenda ou embalagem é mercadoria: use o produto cadastrado assim. Quem muda a natureza é o Fiscal.
+            </p>
+          </Stack>
         </Sec>
       )}
 

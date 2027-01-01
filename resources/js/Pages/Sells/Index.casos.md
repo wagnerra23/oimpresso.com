@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2026-12-31"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-31 (G-6): na gaveta, a bonificação deixa de aparecer como "A receber" e a devolução por acertar aparece junto do saldo (UC-VSHOW-49, em `Show.casos.md`). Lista, filtros e totais não mudam. -->
+
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: vencer hoje deixa de contar como vencida (UC-SIDX-24, novo). Na gaveta, a venda só de serviço oferece só NFS-e (UC-VSHOW-35, em `Show.casos.md`). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): na gaveta, o "Receber" da venda em parcelas propõe o valor da parcela que vai receber, com ou sem a chave `crediario`, diz qual parcela é (UC-SH-30) e trava com aviso o valor acima dela (UC-SH-31).
      Venda sem parcelas, multa e juros e a baixa do Financeiro não mudam. -->
@@ -1067,6 +1069,20 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado três vendas marcadas · Quando mando emitir · Então cada uma passa pela mesma emissão da nota única, uma por vez, e a lista mostra o número da nota autorizada ou o motivo de cada recusa · Quando mando parar · Então as que faltam não são emitidas · Dado uma nota sem resposta · Então ela não conta como autorizada.
 - **Regressão que defende:** até 2026-12-24 a janela sorteava o resultado e inventava o protocolo; nenhuma nota saía.
 - **Teste:** `tests/js/sells-emitir-nota-lote.test.tsx` — os `UC-SIDX-41 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-43 · Cancelar a venda pelo menu da linha `[must]`
+- **Persona:** quem atende o balcão e precisa cancelar sem procurar o botão na gaveta.
+- **Aceite:** Dado uma venda que segue as etapas · Quando clico em "Cancelar venda…" no menu da linha · Então a gaveta abre já perguntando, com a mesma ação, permissão e motivo do painel Etapa, e só cancela no Confirmar · E a pergunta diz em português o que acontece com o estoque e a conta a receber · Dado dinheiro recebido ou nota que não se cancela · Então nada muda e o motivo aparece · E sem permissão, ou numa etapa sem cancelamento, a tela avisa · E rascunho, venda cancelada e venda fora das etapas não mostram o item.
+- **Teste:** `tests/js/sells-cancelar-pela-lista.test.tsx` — os `UC-SIDX-43 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-34 · A gaveta mostra o total de cada linha como o cliente pagou `[V0]` `[must]`
+- **Persona:** quem confere a venda com o cliente ao telefone.
+- **Aceite:** Dado uma linha de 259,50 com 10% e outra de 4 × 80,00 com 5,00 a menos por peça · Quando abro a gaveta · Então leio 233,55 e 300,00, e a soma é o total da venda.
+- **Regressão que defende:** a gaveta tirava o número do desconto como se fosse sempre reais da linha inteira (249,50 no lugar de 233,55).
+- **Âncora de contrato:** `PrecoPagoDaLinha::daPropriaLinha()`, a mesma conta do orçamento em PDF e da ordem de entrega (UC-V465). Só leitura.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-SH-34 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SIDX-44 · Os cartões do dia não mudam com o filtro da lista `[V0]` `[must]`

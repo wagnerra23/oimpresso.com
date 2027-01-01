@@ -324,7 +324,7 @@ describe('Venda V3 gravando · sem dados de cena', () => {
       <LancarItem produto={produto} executantes={[]} podeEditarPreco gravando onFechar={() => {}} onConfirmar={() => {}} />,
     );
     expect(
-      screen.getByText(/As informações adicionais do item \(observações, local da aplicação e tipo de impressão\) ainda não são/),
+      screen.getByText(/Observações, local da aplicação e impressão: depois de adicionar, na lupa do item/),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Informações adicionais do item/ })).toBeNull();
 
@@ -333,6 +333,6 @@ describe('Venda V3 gravando · sem dados de cena', () => {
       <LancarItem produto={produto} executantes={[]} podeEditarPreco onFechar={() => {}} onConfirmar={() => {}} />,
     );
     expect(screen.getByRole('button', { name: /Informações adicionais do item/ })).toBeTruthy();
-    expect(screen.queryByText(/ainda não são/)).toBeNull();
+    expect(screen.queryByText(/na lupa do item/)).toBeNull();
   });
 });

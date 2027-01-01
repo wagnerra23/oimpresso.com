@@ -55,6 +55,10 @@ function abrir(props: Partial<React.ComponentProps<typeof LancarItem>> = {}) {
   );
   return onConfirmar;
 }
+const medir = () => {
+  digitar('Altura', '1,250');
+  digitar('Largura', '1,000');
+};
 const adicionar = () => screen.getByRole('button', { name: 'Adicionar à venda' }) as HTMLButtonElement;
 
 beforeEach(() => {
@@ -91,6 +95,7 @@ describe('UC-V443 · lançar item pelo cadastro de materiais', () => {
 
   it('mudou a medida, a conta antiga deixa de valer na hora', async () => {
     abrir();
+    medir();
     await waitFor(() => expect(adicionar().disabled).toBe(false));
     digitar('Peças', '9');
     expect(adicionar().disabled).toBe(true);
@@ -100,6 +105,7 @@ describe('UC-V443 · lançar item pelo cadastro de materiais', () => {
   it('recusa do servidor aparece e não deixa lançar', async () => {
     globalThis.fetch = responder(false, 422, { message: 'Um dos acabamentos não está mais no cadastro. Escolha de novo.' });
     abrir();
+    medir();
     expect(await screen.findByText(/não está mais no cadastro/)).toBeTruthy();
     expect(adicionar().disabled).toBe(true);
   });

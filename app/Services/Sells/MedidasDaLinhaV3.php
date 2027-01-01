@@ -9,6 +9,7 @@ use App\Transaction;
 use App\TransactionSellLine;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Medidas e dados de produção de cada linha da venda da V3 (US-SELL-081 · UC-V417..V420).
@@ -233,6 +234,44 @@ class MedidasDaLinhaV3
         }
 
         return $porLinha;
+    }
+
+    /**
+     * As medidas que ainda dizem a verdade. A tela de edição de sempre troca a quantidade sem conhecer as medidas:
+     * quando a quantidade da linha deixa de ser a que saiu delas, o papel mostraria uma peça que não é a vendida, então
+     * a medida some e fica a quantidade (UC-V462). Um centésimo cobre a casa decimal da empresa.
+     *
+     * @return array<int, array{transaction_sell_line_id:int, pecas:int, altura:float|null, largura:float|null, area:float|null, tipo_impressao:string|null, local_aplicacao:string|null, funcionario_id:int|null, acabamento:string|null, posto_id:int|null, prioridade:string|null, local_estoque_id:int|null, prazo_equipe:string|null, prazo_etapa:string|null, obs_producao:string|null, arquivo_arte:string|null, obs_interna:string|null, composicao:array<string, mixed>|null}>
+     */
+    public static function queValem(int $businessId, int $transactionId): array
+    {
+        $medidas = self::daVenda($businessId, $transactionId);
+        $quantidades = $medidas === [] ? [] : DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')
+            ->where('t.business_id', $businessId)->where('l.transaction_id', $transactionId)->pluck('l.quantity', 'l.id')->all();
+
+        return array_filter($medidas, function (array $m) use ($quantidades): bool {
+            $daMedida = $m['composicao']['quantidade'] ?? $m['area'];
+
+            return $daMedida === null || abs((float) ($quantidades[$m['transaction_sell_line_id']] ?? 0) - (float) $daMedida) <= 0.0100001;
+        });
+    }
+
+    /**
+     * "3 peças de 2,370 × 0,730 m", pelo id da linha; só as linhas que têm medida (UC-V462).
+     *
+     * @return array<int, string>
+     */
+    public static function textosDaVenda(int $businessId, int $transactionId): array
+    {
+        if (! Schema::hasTable(self::TABELA)) {
+            return [];
+        }
+        $metros = fn (float $m): string => number_format($m, 3, ',', '.');
+
+        return array_map(
+            fn (array $m): string => $m['pecas'].($m['pecas'] === 1 ? ' peça de ' : ' peças de ').($m['altura'] !== null ? $metros($m['altura']).' × ' : '').$metros((float) $m['largura']).' m',
+            array_filter(self::queValem($businessId, $transactionId), fn (array $m): bool => $m['largura'] !== null),
+        );
     }
 
     /**

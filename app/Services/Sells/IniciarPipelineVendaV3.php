@@ -59,6 +59,19 @@ class IniciarPipelineVendaV3
         return $this->processoDoModelo($businessId)?->key ?? self::PROCESSO;
     }
 
+    /**
+     * Onde a venda está para a produção por OS (UC-V466): 'aprovada', 'aguarda' (parou antes de Aprovado) ou null quando a
+     * empresa não produz por OS ou a venda está em outro processo.
+     */
+    public function situacaoNaProducao(int $businessId, int $etapaId): ?string
+    {
+        $processo = $etapaId > 0 ? $this->processoDoModelo($businessId) : null;
+        $etapa = $processo?->stages()->toBase()->where('id', $etapaId)->first(['key', 'sort_order']);
+        $aprovado = $etapa === null ? null : $processo->stages()->toBase()->where('key', AprovarOrcamentoConvertidoV3::ETAPA_APROVADO)->value('sort_order');
+
+        return $aprovado === null ? null : ((int) $etapa->sort_order < (int) $aprovado ? 'aguarda' : 'aprovada');
+    }
+
     public function iniciar(Transaction $venda, int $userId): void
     {
         if ($venda->current_stage_id !== null) {

@@ -266,6 +266,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente; o estado por extenso não pede troca | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
+| UC-FNFE-150 | Acima do sublimite, a devolução do cliente de venda antiga com CSOSN sai com CST, sem imposto que a venda não teve | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NfeAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-151 | Quem só vê as próprias vendas só alcança a nota delas, da prévia à DANFE | `[must]` | UC-SIDX-13 e UC-SIDX-14 (a regra de abrir e imprimir a venda) | `AlcanceDaNotaTest` | 🧪 |
 | UC-FNFE-152 | A nota recusada só sai da venda quando a nova pode sair | `[must]` | US-FISCAL-014 | `RetransmitirSemPerderANotaTest` | 🧪 |
 | UC-FNFE-153 | Retransmitir recusado diz o motivo e leva a quem resolve, como a gaveta da venda | `[must]` | US-FISCAL-014 · UC-VSHOW-45 | `RetransmitirSemPerderANotaTest` · `fiscal-retransmitir-recusado.test.tsx` | 🧪 |
@@ -825,6 +826,17 @@ DIFAL é o do regime normal (1.000,00 de SC para o PR: ICMS 120,00 e DIFAL 75,00
 **E** a devolução ao fornecedor repete o CST e o ICMS da nota dele, a remessa sem venda leva o CST da operação, e a natureza com base reduzida calcula sobre a base reduzida.
 
 Status: 🧪 (`NfeSimplesOutroEstadoTest` · `NfeAcimaDoSublimiteTest`)
+
+## UC-FNFE-150 · O cliente devolve venda de antes do sublimite · `must`
+
+**Dado** uma venda autorizada com CSOSN e a empresa hoje com CRT 2 **Quando** sai a NF-e de devolução **Então** o ICMS vai com
+CST: 101, 102, 201, 202 e 900 viram 90; 103 vira 40; 203 vira 30; 300 e 400 viram 41; 500 vira 60. Os valores continuam os da
+venda, pela fração: sem ICMS na venda, sem ICMS na devolução; 13,61 de ST voltam em 6,81 e 6,80. O texto da nota diz que a
+venda saiu com CSOSN e quanto do crédito do Simples voltou. No Simples comum sai como antes, e no regime normal segue recusada.
+
+A conferir com o contador: o CST 90 sem destaque é leitura nossa; não achamos consulta do estado sobre este caso.
+
+Status: 🧪 (`NfeAcimaDoSublimiteTest`), NASCE SEM RUN: sem veredito no manifesto ainda
 
 ## UC-FNFE-147 · Acima do sublimite, toda nota segue o que a tela mostra · `must`
 

@@ -107,7 +107,7 @@ describe('UC-V459 · na Venda V3', () => {
   it('mostra o nome que a empresa deu, e desmarcar um campo refaz a busca sem ele', async () => {
     render(<SellsCreateV3 cena={cena as never} gravacao={gravacao as never} />);
     buscar('LON-7');
-    await screen.findByRole('button', { name: /Lona 440g/ }, { timeout: 2000 });
+    await screen.findByRole('option', { name: /Lona 440g/ }, { timeout: 2000 });
     expect(campos(pedidos.at(-1))).toEqual(['name', 'sku', 'ean', 'lot', 'codigo_fabrica']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Configurar campos de busca' }));

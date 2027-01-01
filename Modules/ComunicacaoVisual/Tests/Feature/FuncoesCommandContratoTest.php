@@ -129,7 +129,7 @@ it('UC-CVMUD-22 a empresa que recebe o pacote depois abre o módulo com as funç
     expect(($this->ligadas)($this->biz->id))->toBe([])->and(($this->ligadas)($this->outra->id))->toBe([]);
 
     // Quem trabalha na empresa abre o orçamento: entram todas, as só de tela e as que agem sozinhas, e a vizinha fica como estava.
-    $todas = array_keys(RecursosDaGrafica::CATALOGO);
+    $todas = array_values(array_diff(array_keys(RecursosDaGrafica::CATALOGO), RecursosDaGrafica::NASCEM_DESLIGADAS));
     $abrir($this->usuarioComPermissoes(['comvis.orcamento.view'], $this->biz), $this->biz)->assertOk();
     expect(($this->ligadas)($this->biz->id))->toEqualCanonicalizing($todas)
         ->and(($this->ligadas)($this->outra->id))->toBe([]);
@@ -163,7 +163,7 @@ it('UC-CVMUD-23 cada função está numa lista só, só de tela ou das que agem 
 
         return $chaves[1];
     };
-    expect([...$telas, ...array_keys($sozinhas)])->toEqualCanonicalizing(array_keys(RecursosDaGrafica::CATALOGO))
+    expect([...$telas, ...array_keys($sozinhas), ...RecursosDaGrafica::NASCEM_DESLIGADAS])->toEqualCanonicalizing(array_keys(RecursosDaGrafica::CATALOGO))
         ->and(array_values(array_intersect($telas, [...RecursosDaGrafica::SO_ADMINISTRADOR, 'aviso_pronto', 'aviso_instalacao'])))->toBe([]) // a venda da OS e a mensagem ao cliente são das que agem sozinhas
         ->and(array_keys(array_filter($sozinhas, fn (string $motivo) => mb_strlen($motivo) < 30)))->toBe([]) // cada uma diz o que muda
         ->and($publicada('2026_12_30_100000_ligar_as_funcoes_so_de_tela.php'))->toEqualCanonicalizing($telas)
@@ -217,4 +217,17 @@ it('UC-CVMUD-29 o aviso da instalação nasce ligado em quem tem o pacote, e des
     expect($gravado($this->biz->id))->toBe([true])->and($gravado($this->outra->id))->toBe([false]);
     app(RecursosDaGrafica::class)->ligarPorPadrao($this->outra->id); // abrir o módulo não religa
     expect($gravado($this->outra->id))->toBe([false]);
+});
+
+it('UC-CVMUD-30 função nova que nasce desligada não liga sozinha em ninguém, e liga quando alguém escolhe', function () {
+    DB::table('comvis_recursos')->where('business_id', $this->biz->id)->delete();
+    $funcoes = app(RecursosDaGrafica::class);
+
+    expect($funcoes->ligarPorPadrao($this->biz->id))->toBeGreaterThan(50);
+    foreach (RecursosDaGrafica::NASCEM_DESLIGADAS as $f) {
+        expect($funcoes->ligado($this->biz->id, $f))->toBeFalse("{$f} ligou sozinha");
+    }
+    expect(Artisan::call('comunicacao-visual:funcoes', ['empresas' => (string) $this->biz->id, '--ligar' => 'ordem_de_entrega']))->toBe(0)
+        ->and($funcoes->ligado($this->biz->id, 'ordem_de_entrega'))->toBeTrue()
+        ->and($funcoes->ligado($this->outra->id, 'ordem_de_entrega'))->toBeFalse();
 });

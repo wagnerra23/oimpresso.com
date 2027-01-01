@@ -285,7 +285,7 @@ it('UC-V385 · gravando, usuário sem nenhum local permitido não recebe a grava
     v3gravarLigar($this);
     // Controle positivo: com todos os locais a gravação nasce.
     v3gravarPermitir($this->user, ['access_all_locations']);
-    $this->get('/sells/create-v3')->assertInertia(fn ($page) => $page->has('gravacao.locationId'));
+    $this->get('/sells/create-v3')->assertInertia(fn ($page) => $page->has('gravacao.locationId')->where('semLoja', false));
 
     // Sem access_all_locations e sem location.{id}: forDropdown volta vazio e não há onde gravar.
     $this->user->revokePermissionTo('access_all_locations');
@@ -293,7 +293,7 @@ it('UC-V385 · gravando, usuário sem nenhum local permitido não recebe a grava
     $this->user->refresh();
     $this->actingAs($this->user);
     expect($this->user->permitted_locations($this->bizId))->not->toBe('all');
-    $this->get('/sells/create-v3')->assertInertia(fn ($page) => $page->missing('gravacao'));
+    $this->get('/sells/create-v3')->assertInertia(fn ($page) => $page->missing('gravacao')->where('semLoja', true));
 });
 
 it('UC-V386 · gravando, a tela recebe as configurações do business lidas de pos_settings e de business', function () {
