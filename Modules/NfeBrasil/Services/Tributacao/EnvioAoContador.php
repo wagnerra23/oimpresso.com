@@ -55,14 +55,14 @@ final class EnvioAoContador
         return $link;
     }
 
-    /** O que espera o contador: revisão aberta de regra que ainda vale, ou da natureza de um produto. É a lista que ele vê. */
+    /** O que espera o contador: revisão aberta de regra que ainda vale, da natureza de um produto ou de proposta da IA. É a lista que ele vê. */
     public static function aConferir(int $businessId): Builder
     {
         return DB::table('nfe_revisoes_contador as v')
             ->leftJoin('nfe_fiscal_rules as r', fn ($j) => $j->on('r.id', '=', 'v.regra_id')->on('r.business_id', '=', 'v.business_id'))
             ->where('v.business_id', $businessId)
             ->whereIn('v.status', ['pendente', 'ajuste_pedido'])
-            ->where(fn ($q) => $q->whereNotNull('v.product_id')->orWhere(fn ($x) => $x->whereNotNull('r.id')->whereNull('r.deleted_at')
+            ->where(fn ($q) => $q->whereNotNull('v.product_id')->orWhereNotNull('v.sugestao_id')->orWhere(fn ($x) => $x->whereNotNull('r.id')->whereNull('r.deleted_at')
                 ->where(fn ($y) => $y->whereNull('r.valida_ate')->orWhere('r.valida_ate', '>=', now()->toDateString()))));
     }
 
