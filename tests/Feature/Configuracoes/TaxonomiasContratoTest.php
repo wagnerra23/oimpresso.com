@@ -46,9 +46,9 @@ function taxDeclara(array $tipos): void
 {
     $rh = [];
     foreach (['hrm_department' => 'Departamentos', 'hrm_designation' => 'Cargos'] as $tipo => $titulo) {
-        $rh[$tipo] = ! empty($tipos[$tipo]) ? ['heading' => $titulo, 'taxonomy_label' => $titulo, 'navbar' => 'essentials::layouts.nav_hrm'] : [];
+        $rh[$tipo] = ! empty($tipos[$tipo]) ? ['heading' => $titulo, 'taxonomy_label' => $titulo, 'grupo' => 'rh'] : [];
     }
-    $crm = ['source' => ! empty($tipos['source']) ? ['heading' => 'Fontes', 'taxonomy_label' => 'Fonte', 'navbar' => 'crm::layouts.nav'] : []];
+    $crm = ['source' => ! empty($tipos['source']) ? ['heading' => 'Fontes', 'taxonomy_label' => 'Fonte', 'grupo' => 'crm'] : []];
 
     $util = Mockery::mock(ModuleUtil::class)->makePartial();
     $util->shouldReceive('getModuleData')->with('addTaxonomies')->andReturn(['Essentials' => $rh, 'Crm' => $crm]);

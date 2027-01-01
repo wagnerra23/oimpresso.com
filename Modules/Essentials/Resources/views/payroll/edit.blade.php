@@ -3,7 +3,6 @@
 @section('title', __( 'essentials::lang.edit_payroll' ))
 
 @section('content')
-@include('essentials::layouts.nav_hrm')
 <!-- Content Header (Page header) -->
 <section class="content-header">
   <h1>@lang( 'essentials::lang.edit_payroll' )</h1>

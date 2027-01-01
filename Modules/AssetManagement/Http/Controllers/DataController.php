@@ -88,7 +88,7 @@ class DataController extends Controller
                 'sub_heading' => __('assetmanagement::lang.manage_asset_categories'),
                 'enable_taxonomy_code' => false,
                 'enable_sub_taxonomy' => false,
-                'navbar' => 'assetmanagement::layouts.nav',
+                'grupo' => 'patrimonio',
             ],
         ];
     }

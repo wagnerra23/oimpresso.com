@@ -198,10 +198,10 @@ last_run: "2026-12-31"
 - **Aceite:** Quando abro uma tela · Então um só lugar fica marcado no lado, e a barra no alto traz até 7 abas dele, só as que
   cabem inteiras, com o resto em "Mais" · E um clique na aba abre a tela uma vez só, sem recarregar · E o título do alto
   fala o lugar e a aba ("Banco · Contas bancárias") e começa sempre no mesmo ponto da tela, com os blocos de baixo na mesma linha (24px; 16px no celular) · E a busca fica à vista quando o
-  menu rola · E as abas que a tela já desenhava não se repetem · E o grupo que fecho continua fechado ·
+  menu rola · E as abas que a tela já desenhava não se repetem, nem a barra que a tela antiga do módulo trazia · E o grupo que fecho continua fechado ·
   E a ficha aberta a partir de uma tela marca a tela de onde ela veio (o negócio é do Funil) · E o lugar aberto nunca fica escondido
   embaixo da seta de rolar.
-- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-22`.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx`, `tests/js/abas-repetidas-dos-modulos.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-22`.
 
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
 - **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento, hífen ou plural, ou a sigla ("nfe", "OS") · Então a tela ou a ação aparece com o

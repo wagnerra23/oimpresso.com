@@ -8,7 +8,7 @@
 #   RDIR       checkout de produção         SITE   https://oimpresso.com
 #   ANTERIOR   commit que estava no ar      NOVO   commit deste deploy
 #   SADIO_ANTES  sim se /login respondia antes do deploy
-#   MIGROU     sim | nao                    SUBIU  sim se o passo "Maintenance mode OFF" passou
+#   MIGROU     sim | nao                    SUBIU  sim se o `artisan up` da troca passou
 #   MANIFEST_NOVO  manifest do build deste deploy      ROTAS_ANTES  saída do rotas.sh mede
 #   LIGADA     vazio ou 1 = ligada; "nao" = desligada (variável do repo DEPLOY_VOLTA_AUTOMATICA)
 #   ESPERA     segundos entre as reconferências (15)

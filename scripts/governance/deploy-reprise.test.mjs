@@ -59,7 +59,7 @@ export function lacunas(texto) {
   const faltam = [];
   for (const id of ['sync-light', 'deploy']) {
     const b = bloco(id);
-    const iSonda = b.indexOf(`- name: ${PASSO_SONDA}`); const iSsh = b.indexOf('/tmp/ssh_exec.sh "'); const iDown = b.indexOf('Maintenance mode ON');
+    const iSonda = b.indexOf(`- name: ${PASSO_SONDA}`); const iSsh = b.indexOf('/tmp/ssh_exec.sh "'); const iDown = b.indexOf('name: Troca com o site fechado');
     if (iSonda < 0) faltam.push(`${id}: sem sonda`);
     else if (iSonda > iSsh || (iDown >= 0 && iSonda > iDown)) faltam.push(`${id}: sonda depois de tocar o servidor`);
     if (!/name: Apaga a chave SSH[\s\S]{0,200}?if: always\(\)[\s\S]{0,60}?rm -f ~\/\.ssh\/id_ed25519/.test(b)) faltam.push(`${id}: chave SSH fica na máquina`);

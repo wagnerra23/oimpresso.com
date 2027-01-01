@@ -90,7 +90,6 @@ module: Woocommerce
 ## Views (Blade)
 
 - [master.blade.php](../../../Modules/Woocommerce/Resources/views/layouts/master.blade.php)
-- [nav.blade.php](../../../Modules/Woocommerce/Resources/views/layouts/nav.blade.php)
 - [sidebar.blade.php](../../../Modules/Woocommerce/Resources/views/layouts/partials/sidebar.blade.php)
 - [api_settings.blade.php](../../../Modules/Woocommerce/Resources/views/woocommerce/api_settings.blade.php)
 - [index.blade.php](../../../Modules/Woocommerce/Resources/views/woocommerce/index.blade.php)

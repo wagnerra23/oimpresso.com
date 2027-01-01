@@ -2,7 +2,6 @@
 @section('title', __('repair::lang.repair'))
 
 @section('content')
-@include('repair::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header no-print">
     <h1>@lang('repair::lang.invoices')

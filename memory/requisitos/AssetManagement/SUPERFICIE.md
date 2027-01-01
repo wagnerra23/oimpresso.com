@@ -98,7 +98,6 @@ module: AssetManagement
 - [index.blade.php](../../../Modules/AssetManagement/Resources/views/asset_allocation/index.blade.php)
 - [index.blade.php](../../../Modules/AssetManagement/Resources/views/asset_maintenance/index.blade.php)
 - [index.blade.php](../../../Modules/AssetManagement/Resources/views/index.blade.php)
-- [nav.blade.php](../../../Modules/AssetManagement/Resources/views/layouts/nav.blade.php)
 - [index.blade.php](../../../Modules/AssetManagement/Resources/views/settings/index.blade.php)
 - [notification_settings.blade.php](../../../Modules/AssetManagement/Resources/views/settings/notification_settings.blade.php)
 - [prefix_settings.blade.php](../../../Modules/AssetManagement/Resources/views/settings/prefix_settings.blade.php)

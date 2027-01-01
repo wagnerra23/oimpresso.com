@@ -3,7 +3,6 @@
 @section('title', __('repair::lang.view_job_sheet'))
 
 @section('content')
-@include('repair::layouts.nav')
 
 @php
 $custom_labels = json_decode(session('business.custom_labels'), true);

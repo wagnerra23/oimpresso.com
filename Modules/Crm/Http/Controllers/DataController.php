@@ -342,7 +342,7 @@ class DataController extends Controller
                 'enable_taxonomy_code' => false,
                 'enable_sub_taxonomy' => false,
                 'heading_tooltip' => __('crm::lang.source_are_used_when_lead_is_added'),
-                'navbar' => 'crm::layouts.nav',
+                'grupo' => 'crm',
             ];
         }
         if (auth()->user()->can('crm.access_life_stage')) {
@@ -353,7 +353,7 @@ class DataController extends Controller
                 'enable_taxonomy_code' => false,
                 'enable_sub_taxonomy' => false,
                 'heading_tooltip' => __('crm::lang.lifestage_of_leads'),
-                'navbar' => 'crm::layouts.nav',
+                'grupo' => 'crm',
             ];
 
             $output['followup_category'] = [
@@ -363,7 +363,7 @@ class DataController extends Controller
                 'enable_taxonomy_code' => false,
                 'enable_sub_taxonomy' => false,
                 //'heading_tooltip' => __('crm::lang.lifestage_of_leads'),
-                'navbar' => 'crm::layouts.nav',
+                'grupo' => 'crm',
             ];
         }
 

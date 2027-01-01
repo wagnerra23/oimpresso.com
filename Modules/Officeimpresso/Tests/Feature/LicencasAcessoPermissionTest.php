@@ -295,7 +295,7 @@ it('nega a porta de entrada pra autenticado sem permissão do módulo', function
     $user->forceDelete();
 });
 
-it('lista os links de licença no menu Blade pra quem tem access (não só superadmin)', function () {
+it('lista os links de licença no menu pra quem tem access (não só superadmin)', function () {
     $business = $this->seededTenant();
 
     Permission::firstOrCreate(['name' => PERM_OI_ACCESS, 'guard_name' => 'web']);
@@ -304,17 +304,15 @@ it('lista os links de licença no menu Blade pra quem tem access (não só super
     $suporte->givePermissionTo(PERM_OI_ACCESS);
     $this->actingAs($suporte);
 
-    $html = view('officeimpresso::layouts.nav')->render();
+    $links = oiTopnavHrefs();
 
     // Regressão real (2026-07-30): o suporte ABRIA /officeimpresso/computadores
-    // — o controller aceita `access` — mas não via link NENHUM pra navegar,
-    // porque esta nav (3ª fonte de menu do módulo, a que as telas Blade legacy
-    // renderizam) ainda gateava tudo por @can('superadmin'). O #5044 corrigiu o
-    // topnav.php e a sidebar e passou por aqui. Menu e guarda têm que contar a
-    // mesma história.
-    expect($html)->toContain('/officeimpresso/businessall')
-        ->and($html)->toContain('/officeimpresso/computadores')
-        ->and($html)->toContain('/officeimpresso/licenca_log');
+    // — o controller aceita `access` — mas não via link NENHUM pra navegar.
+    // A barra Blade onde isso aconteceu saiu em 2026-12-31; a regra segue: menu e
+    // guarda têm que contar a mesma história.
+    expect($links)->toContain('/officeimpresso/businessall')
+        ->and($links)->toContain('/officeimpresso/computadores')
+        ->and($links)->toContain('/officeimpresso/licenca_log');
 
     $suporte->forceDelete();
 });
@@ -327,10 +325,10 @@ it('não lista os links de licença pra quem não tem access', function () {
     $user = makeOiAcessoTestUser($business->id);
     $this->actingAs($user);
 
-    $html = view('officeimpresso::layouts.nav')->render();
+    $links = oiTopnavHrefs();
 
-    expect($html)->not->toContain('/officeimpresso/businessall')
-        ->and($html)->not->toContain('/officeimpresso/licenca_log');
+    expect($links)->not->toContain('/officeimpresso/businessall')
+        ->and($links)->not->toContain('/officeimpresso/licenca_log');
 
     $user->forceDelete();
 });
@@ -497,9 +495,9 @@ it('operador · usuário de empresa CLIENTE com officeimpresso.access leva 403 n
     $this->get('/officeimpresso')->assertForbidden();
 
     // Menu conta a mesma história da guarda.
-    $html = view('officeimpresso::layouts.nav')->render();
-    expect($html)->not->toContain('/officeimpresso/businessall')
-        ->and($html)->not->toContain('/officeimpresso/licenca_log');
+    $links = oiTopnavHrefs();
+    expect($links)->not->toContain('/officeimpresso/businessall')
+        ->and($links)->not->toContain('/officeimpresso/licenca_log');
 
     $user->forceDelete();
 });

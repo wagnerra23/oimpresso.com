@@ -120,7 +120,8 @@ afterEach(function () {
     }
 });
 
-it('UC-V407 · a aba Tributação mostra a prévia da emissão, igual ao simulador do Fiscal, e não grava', function () {
+it('UC-V407 · a aba Tributação mostra a prévia da emissão, igual ao simulador do Fiscal, e não grava', function (string $dia, float $cbs, float $aliquotaCbs, float $total) {
+    $this->travelTo($dia . ' 10:00:00'); // a CBS é a do ano da emissão
     $uf = v3impUfOrigem();
     v3impRegra(v3impBiz(), $uf);
     $pid = v3impProduto(v3impBiz(), 'V3IMP-A', '77090001', $this->vendedor->id);
@@ -145,7 +146,9 @@ it('UC-V407 · a aba Tributação mostra a prévia da emissão, igual ao simulad
 
     // Caminho 2 — conta à mão. Base = 3 × 333,33 = 999,99.
     //   ICMS 999,99 × 0,12 = 120,00 · PIS × 0,0165 = 16,50 · COFINS × 0,076 = 76,00
-    //   IBS × 0,001 = 1,00 · CBS × 0,009 = 9,00 · total destacado = 222,50
+    //   IBS × 0,001 = 1,00 · o resto soma 213,50
+    //   2026: CBS × 0,009 = 9,00 · total destacado = 222,50
+    //   2027: CBS × 0,104 = 104,00 · total destacado = 317,50 (Simples com CSOSN 102 não destaca ICMS: a base é a cheia)
     $valores = array_column($res['tributos'], 'valor', 'tributo');
     expect($res['ncm'])->toBe('77090001')
         ->and($res['ncm_padrao_usado'])->toBeFalse()
@@ -155,12 +158,15 @@ it('UC-V407 · a aba Tributação mostra a prévia da emissão, igual ao simulad
         ->and((float) $valores['PIS'])->toBe(16.5)
         ->and((float) $valores['COFINS'])->toBe(76.0)
         ->and((float) $valores['IBS'])->toBe(1.0)
-        ->and((float) $valores['CBS'])->toBe(9.0)
-        ->and((float) $res['total_destacado'])->toBe(222.5);
+        ->and((float) $valores['CBS'])->toBe($cbs)
+        ->and((float) $res['total_destacado'])->toBe($total);
     // A alíquota sai em fração, que é o que a tela multiplica por 100 (saía 12 e a tela dizia 1.200%).
     $aliquotas = array_column($res['tributos'], 'aliquota', 'tributo');
-    expect((float) $aliquotas['ICMS'])->toBe(0.12)->and((float) $aliquotas['PIS'])->toBe(0.0165)->and((float) $aliquotas['CBS'])->toBe(0.009);
-});
+    expect((float) $aliquotas['ICMS'])->toBe(0.12)->and((float) $aliquotas['PIS'])->toBe(0.0165)->and((float) $aliquotas['CBS'])->toBe($aliquotaCbs);
+})->with([
+    'nota de 2026' => ['2026-12-15', 9.0, 0.009, 222.5],
+    'nota de 2027' => ['2027-01-15', 104.0, 0.104, 317.5],
+]);
 
 it('UC-V452 · com o cliente da venda, a prévia traz o ICMS-ST da NF-e para ele', function () {
     $uf = v3impUfOrigem();

@@ -1101,3 +1101,5 @@ tests/Feature/Modules/Copiloto/MeilisearchDriverPhase2Test.php
 tests/Feature/Modules/Copiloto/MetricasApuradorTest.php
 tests/Feature/Modules/Copiloto/SchedulerMetricasTest.php
 tests/Feature/Modules/Copiloto/SqlDriverSegurancaTest.php
+tests/Unit/Rapidez/MapaDeRotasProntoTest.php
+tests/Unit/Rapidez/RotasComIndiceUmaVezTest.php

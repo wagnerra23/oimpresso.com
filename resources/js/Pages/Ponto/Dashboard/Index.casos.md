@@ -103,6 +103,7 @@ smoke_prod: "2026-08-24, apos o deploy de 8e7583e05b (PR #6160), Chrome MCP em h
 | UC-PAINEL-06 | A nota do que trava o fechamento vem acima dos KPIs e reflete o estado real | must | contrato §`ordem` + §`painel-nota-fechamento` | `PontoDashboardContratoTest` | ✅ verde na lane |
 | UC-PAINEL-07 | "Atrasado" na faixa de presença sai da escala do colaborador, nunca de horário fixo | must | RN-001 (`ApuracaoService`) + decisão [W] 2026-08-27 | `PontoDashboardContratoTest` | ✅ verde na lane |
 | UC-PAINEL-08 | A faixa espera a mesma tolerância que o KPI "Atrasos hoje" filtra | must | `pontowr2.clt.tolerancia_maxima_diaria_minutos` + decisão [W] 2026-08-27 | `PontoDashboardContratoTest` | ✅ verde na lane |
+| UC-PAINEL-09 | "HE do mês" e "dias em divergência" contam só o mês corrente deste ano | must `[T0]` `[V0]` | charter §Goals (HE do mês) + RUNBOOK-dashboard §4 (divergência na competência) | `PontoDashboardContratoTest` | 🧪 aguarda a lane |
 
 **[BACKLOG]:**
 
@@ -323,6 +324,19 @@ urgentes e `max(momento)` do dia, ambas em `buildKpis`). Segue sem teto declarad
   (`tolerancia - 1` e `tolerancia + 1`), com um guard que reprova se a tolerância for 0 (nesse
   caso as duas janelas colapsariam e o teste passaria valendo nada).
 - **Status: ⬜ não verificado** — mesma razão do UC-PAINEL-07.
+
+## UC-PAINEL-09 · "HE do mês" e "dias em divergência" contam só o mês corrente deste ano · `must` `[T0]` `[V0]`
+
+- **Persona:** gestor que lê no painel quanto de hora extra o mês já tem e quantos dias travam o
+  fechamento. Empresa com mais de um ano de ponto via os anos anteriores somados no número.
+- **Aceite:** Dado dias apurados no primeiro, no meio e no último dia do mês corrente · Quando abro
+  `/ponto` · Então os dois números somam esses dias. **E** quando existem dias no mesmo mês de anos
+  anteriores, no dia anterior ao mês, no primeiro dia do mês seguinte ou em outra empresa · Então
+  nenhum dos dois números muda. **E** isso vale às 22:30 do último dia do mês, no fuso da aplicação.
+- **Teste:** `PontoDashboardContratoTest` — `UC-PAINEL-09`. Confere por dois caminhos: a diferença
+  exata esperada e um SQL direto com `YEAR()` + `MONTH()`.
+- **O defeito que este caso mata.** Até 2026-12-31 o `buildKpis` filtrava com `whereMonth` sem ano.
+- **Status: 🧪 aguarda a lane.**
 
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
 

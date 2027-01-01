@@ -98,7 +98,7 @@ Checklist:
 - [ ] Migration destrutiva (drop/rename de coluna com dado) → passa pelo staging (§3) **e** confere backup do banco da noite (§7-D) antes do merge.
 - [ ] `composer.lock` em sincronia com `composer.json` (o workflow `composer-lock-sync.yml` acusa).
 - [ ] Nada de `--no-dev`: o Faker é usado em produção.
-- [ ] Merge em horário de baixo uso se tiver migration pesada. A janela de 503 do deploy completo tem mediana de ~78s.
+- [ ] Merge em horário de baixo uso se tiver migration pesada. O tempo fechado de cada deploy aparece no resumo do run.
 
 ## 3. Deploy no staging (CT 100, FrankenPHP clássico)
 
@@ -161,15 +161,22 @@ O que o job completo faz, em ordem (todos com gate, nenhum com `--force` cego):
 1. Build no runner (Node 24, `npm ci`, `build:inertia`, `build`), artefato `vite-build`.
 2. SSH com aquecimento, conferência de PHP/disco, hash do `composer.lock` do servidor.
 3. Snapshot de arquivos `~/backup-predeploy-<TS>.tar.gz` (guarda 5). **Não inclui banco.**
-4. `artisan down --render=errors::503 --secret=<aleatório>`.
-5. `git reset --hard <SHA do run>` + prova de que o fonte e o bundle são do mesmo commit.
-6. `composer install` só se o lock mudou → `dump-autoload -o` sempre → `verify-classmap.php` → `artisan about`.
-7. `artisan migrate --force`.
-8. Publica os bundles mesclando (chunks antigos ficam 3 dias; `manifest.anterior.json` guardado).
-9. Caches, permissões, chaves do Passport em 660, reset de OPcache antes do gate.
-10. **Boot gate WEB**: `/login` atrás do bypass do maintenance. 5xx aqui mantém 503 e falha o deploy.
-11. `artisan up` → reset de OPcache obrigatório → smoke `/login` + hash do bundle.
-12. Failsafe: só fica no ar se bootar. Senão volta a 503 gracioso (melhor que 500).
+4. Ainda com o site aberto: copia os assets novos, gera o autoload do commit novo em `~/deploy-autoload`
+   (`scripts/deploy/autoload-prepara-remoto.sh`) e garante o token do OPcache.
+5. **Troca com o site fechado**, numa conexão SSH só (`scripts/deploy/janela-remota.sh`):
+   `artisan down` → `git reset` no SHA do run e prova do commit → autoload preparado no lugar →
+   `verify-classmap.php` → `artisan about` → `artisan migrate --force` → índice dos bundles e css →
+   caches e permissões → reset de OPcache → **gate web** (`/login` pelo bypass; 5xx para aqui) → `artisan up`.
+6. Se o `composer.lock` mudou, ou se o preparo falhou, o Composer roda dentro da troca (janela maior).
+7. Parar em qualquer etapa deixa o site em maintenance; a volta automática ou o Failsafe decidem.
+8. O resumo do run diz quantos segundos o site ficou fechado, e o log do passo, quanto levou cada etapa.
+9. Os assets antigos ficam 3 dias (`manifest.anterior.json` guardado).
+10. Com o site aberto: reset de OPcache obrigatório → smoke `/login` + hash do bundle.
+11. Failsafe: só fica no ar se bootar. Senão volta a 503 gracioso (melhor que 500).
+
+> **O `config:cache` também renova o mapa de rotas do JavaScript** (`@routes`, `App\Support\Rapidez\MapaDeRotasPronto`):
+> a hora do `bootstrap/cache/config.php` faz parte da chave. Sem esse arquivo o mapa é montado a cada página, mais
+> devagar e com o mesmo conteúdo. Publicou código fora do pipeline? Rode `php artisan config:cache`.
 
 ### 5.2 Disparo manual (redeploy do tip, ou com `extra_artisan`)
 
