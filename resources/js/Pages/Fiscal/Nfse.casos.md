@@ -5,7 +5,7 @@ irmaos: Nfse.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v1.
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2027-01-01"
 last_run_ci: "revalidado em 2026-12-24: a tela mudou no #13387 e as lanes do fiscal e da NFS-e passaram inteiras na máquina, com os UC desta página. Anterior: revalidado em 2026-12-18: a única mudança da tela depois de 2026-12-14 é o #12418 (gaveta da NFS-e), o mesmo PR que revalidou o UC-FNFSE-19; o squash pôs o .tsx em 2026-12-15. UC-FNFSE-20 (envio ao tomador) é backend e não toca a tela. Anterior: revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
 related_us: [US-FISCAL-005, US-NFE-069]
 ---
@@ -386,6 +386,21 @@ Numa OS de 480,00 com 180,00 de mão de obra: antes 480,00 em mercadoria e 0 em 
 
 - **Teste:** `EmissaoSeparadaContratoTest` — `UC-FNFSE-21 · …` (2).
 - **Status:** 🧪
+
+## UC-FNFSE-24 · Na virada do mês, a recusada do mês anterior continua avisada `[must]`
+
+**Dado** notas de serviço recusadas em meses anteriores ao da tela, ainda sem outra no lugar **Quando** abro a aba NFS-e **Então** leio quantas são e um botão por mês leva a elas, já no filtro Rejeitadas. **E** o mês vazio diz "nenhuma nota no mês", e não "tudo autorizado".
+
+- **Por quê:** em 01/01 a aba abria janeiro com "tudo autorizado" e três recusadas de dezembro sumiam.
+- **Teste:** `NfseRecusadaEmAbertoTest` e `tests/js/fiscal-nfse-recusada-em-aberto.test.tsx` — `UC-FNFSE-24 · …`.
+- **Status:** 🧪 local, 2027-01-01
+
+## UC-FNFSE-25 · A lista de Notas fiscais diz o mesmo motivo da gaveta `[must]`
+
+**Dado** uma NFS-e recusada com a frase antiga gravada ("Configurações → NFSe", tela que não existe mais) **Quando** olho a linha em Notas fiscais **Então** leio o motivo de hoje, o mesmo da gaveta.
+
+- **Teste:** `NfseRecusadaEmAbertoTest` — `UC-FNFSE-25 · …`.
+- **Status:** 🧪 local, 2027-01-01
 
 ## Como rodar a suíte
 

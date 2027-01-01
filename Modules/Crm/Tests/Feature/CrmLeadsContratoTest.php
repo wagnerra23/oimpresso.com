@@ -272,6 +272,18 @@ it('UC-CRMLD-09 · salvar o formulário grava type=lead com fonte, estágio e at
     $this->actingAs($user)->post(LEAD_ROTA, ['first_name' => ''], leadInertia())->assertSessionHasErrors('first_name');
 });
 
+it('UC-CEDI-10 · o lead grava a sigla do estado, e o que não é estado volta no campo, ao criar e ao editar', function () {
+    $user = leadUsuario('lead_todos_test', ['crm.access_all_leads']);
+    $corpo = ['first_name' => 'Lead do estado '.LEAD_TAG, 'mobile' => '48900001011'];
+    $this->actingAs($user)->post(LEAD_ROTA, $corpo + ['state' => 'Sa'], leadInertia())->assertSessionHasErrors('state');
+    $this->actingAs($user)->post(LEAD_ROTA, $corpo + ['state' => 'Santa Catarina'], leadInertia())->assertRedirect(LEAD_ROTA);
+    $lead = DB::table('contacts')->where('name', $corpo['first_name'])->first();
+    expect($lead->state)->toBe('SC');
+    $this->actingAs($user)->put(LEAD_ROTA."/{$lead->id}", $corpo + ['state' => 'Sa'], leadInertia())->assertSessionHasErrors('state');
+    $this->actingAs($user)->put(LEAD_ROTA."/{$lead->id}", $corpo + ['state' => 'bahia'], leadInertia())->assertSessionHasNoErrors();
+    expect(DB::table('contacts')->where('id', $lead->id)->value('state'))->toBe('BA');
+});
+
 it('UC-CRMLD-10 · atribuído, fonte e estágio de outro negócio não entram no lead [T0]', function () {
     $user = leadUsuario('lead_todos_test', ['crm.access_all_leads']);
     $vizinho = leadUsuario('lead_vizinho_test', ['crm.access_all_leads'], LEAD_OUTRO);

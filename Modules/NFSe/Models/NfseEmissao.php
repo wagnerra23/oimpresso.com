@@ -3,6 +3,7 @@
 namespace Modules\NFSe\Models;
 
 use App\Scopes\NotasDaLoja;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\NFSe\Models\Concerns\NfseBusinessScope;
@@ -66,6 +67,26 @@ class NfseEmissao extends Model
     public function isCancelada(): bool { return $this->status === 'cancelada'; }
     public function isErro(): bool      { return $this->status === 'erro'; }
     public function isPendente(): bool  { return in_array($this->status, ['rascunho', 'processando']); }
+
+    /**
+     * Recusada que ainda pede alguém: dos últimos 90 dias, e sem outra nota do mesmo serviço da venda que tenha saído ou esteja saindo
+     * depois dela. A venda com dois códigos de serviço tem duas notas: a que saiu não encerra a outra.
+     *
+     * @param  Builder<NfseEmissao>  $query
+     */
+    public function scopeRecusadaEmAberto(Builder $query): void
+    {
+        $query->where('nfse_emissoes.status', 'erro')
+            ->where('nfse_emissoes.created_at', '>=', now()->subDays(90))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('nfse_emissoes as depois')
+                ->whereColumn('depois.business_id', 'nfse_emissoes.business_id')
+                ->whereColumn('depois.transaction_id', 'nfse_emissoes.transaction_id')
+                ->whereColumn('depois.id', '>', 'nfse_emissoes.id')
+                ->whereIn('depois.status', ['emitida', 'processando'])
+                ->whereNull('depois.deleted_at')
+                ->where(fn ($s) => $s->whereColumn('depois.lc116_codigo', 'nfse_emissoes.lc116_codigo')
+                    ->orWhereColumn('depois.valor_servicos', 'nfse_emissoes.valor_servicos')));
+    }
 
     public function statusLabel(): string
     {

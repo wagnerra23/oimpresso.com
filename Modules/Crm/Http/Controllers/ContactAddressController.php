@@ -7,6 +7,7 @@ namespace Modules\Crm\Http\Controllers;
 use App\Contact;
 use App\ContactAddress;
 use App\Http\Controllers\Controller;
+use App\Support\BR\Uf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -272,7 +273,11 @@ class ContactAddressController extends Controller
     /** Validator dos campos de endereço (mesma régua de ClienteAutosaveController::endereco). */
     private function validateAddress(Request $request): \Illuminate\Validation\Validator
     {
-        $validator = Validator::make($request->all(), [
+        $entrada = $request->all();
+        if (is_string($entrada['state'] ?? null)) {
+            $entrada['state'] = Uf::doCadastro($entrada['state']) ?? $entrada['state'];
+        }
+        $validator = Validator::make($entrada, [
             'label' => ['nullable', 'string', 'max:80'],
             'zip_code' => ['nullable', 'string', 'max:10'],
             'address_line_1' => ['nullable', 'string', 'max:255'],

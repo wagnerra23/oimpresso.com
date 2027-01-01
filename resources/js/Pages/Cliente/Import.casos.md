@@ -86,3 +86,12 @@ O modelo que a tela baixa tem 28 colunas e a última é o Bairro, que a NF-e exi
 - **Regressão que defende:** não havia coluna para o bairro, e o modelo que o botão pedia não estava no sistema.
 
 Status: 🧪 — verde em MySQL local em 2027-01-01; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+## UC-CIMP-05 · O estado da planilha vira sigla, e o que não existe aponta a linha · `must`
+
+"Santa Catarina" entra como SC. O que não é estado para a importação com "Linha N: não reconheci o estado", e nada entra. Linha com outro país guarda o estado de lá.
+
+- **Teste:** `tests/Feature/Cliente/EstadoDoClienteTest.php` — `UC-CIMP-05`.
+- **Regressão que defende:** a planilha gravava qualquer texto como estado, e a nota recusava depois.
+
+Status: 🧪 — verde em MySQL local em 2027-01-01; o veredito do CI entra no manifesto quando a lane rodar no PR.

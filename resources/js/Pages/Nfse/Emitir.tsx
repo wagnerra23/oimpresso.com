@@ -20,6 +20,7 @@ import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 
+import { percentual } from '@/Pages/Fiscal/_lib/fiscal-helpers';
 import NfseMoldura from './_components/NfseMoldura';
 import RetencoesEObra from './_components/RetencoesEObra';
 import { retencoesDeclaradas } from './_components/retencoesDeclaradas';
@@ -224,10 +225,10 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
         )}
 
         {/* Layout de 2 colunas: formulário + painel venda vinculada */}
-        <div className="flex gap-5 items-start">
+        <div className="flex flex-col-reverse gap-5 lg:flex-row lg:items-start" data-contract="nfse-emitir-colunas">
 
           {/* Formulário principal */}
-          <form onSubmit={handleSubmit} className="flex-1 min-w-0 space-y-5">
+          <form onSubmit={handleSubmit} className="min-w-0 space-y-5 lg:flex-1">
 
             {errosVisiveis.length > 0 && (
               <div
@@ -438,8 +439,8 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
                         className="w-28"
                         required
                       />
-                      <span className="text-sm text-[color:var(--text-mute)]">
-                        = {(aliqNum * 100).toFixed(2)}%
+                      <span className="shrink-0 whitespace-nowrap text-sm text-[color:var(--text-mute)]">
+                        = {percentual(aliqNum * 100)}
                       </span>
                     </div>
                     {errors.aliquota_iss && <p className="text-xs text-destructive mt-1">{errors.aliquota_iss}</p>}
@@ -513,13 +514,13 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
 
                 {/* Resumo financeiro */}
                 {valorNum > 0 && (
-                  <div className="rounded-lg bg-[color:var(--bg-2)] border border-[color:var(--border)] p-4 grid grid-cols-3 gap-3 text-sm mt-2">
+                  <div className="rounded-lg bg-[color:var(--bg-2)] border border-[color:var(--border)] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm mt-2">
                     <div>
                       <p className="text-xs text-[color:var(--text-mute)]">Valor serviços</p>
                       <p className="font-semibold tabular-nums">{brl(valorNum)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-[color:var(--text-mute)]">ISS ({(aliqNum * 100).toFixed(2)}%)</p>
+                      <p className="text-xs text-[color:var(--text-mute)]">ISS ({percentual(aliqNum * 100)})</p>
                       <p className="font-semibold tabular-nums text-amber-600 dark:text-amber-400">
                         {brl(valorIss)}
                         {data.iss_retido && <span className="text-xs font-normal ml-1">(retido)</span>}
@@ -543,11 +544,12 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
               {motivoBloqueio && (
                 <p id="emitir-bloqueio" className="mr-auto text-xs text-muted-foreground">{motivoBloqueio}</p>
               )}
-              <Button type="button" variant="outline" onClick={() => router.visit('/nfse')}>
+              <Button type="button" variant="outline" className="max-sm:min-h-11" onClick={() => router.visit('/nfse')}>
                 Cancelar
               </Button>
               <Button
                 type="submit"
+                className="max-sm:min-h-11"
                 disabled={processing || !!motivoBloqueio}
                 aria-describedby={motivoBloqueio ? 'emitir-bloqueio' : undefined}
               >
@@ -559,7 +561,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
 
           {/* Painel "Venda Vinculada" — só renderiza se veio venda */}
           {venda && (
-            <aside className="w-72 shrink-0 space-y-3">
+            <aside className="space-y-3 lg:w-72 lg:shrink-0">
               <div className="rounded-lg border border-[color:var(--border)] bg-[color:var(--panel)] overflow-hidden">
                 <div className="flex items-center gap-2 px-4 py-3 border-b border-[color:var(--border)] bg-[color:var(--panel-2)]">
                   <ShoppingCart size={14} className="text-[color:var(--accent)]" />

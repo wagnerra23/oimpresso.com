@@ -27,6 +27,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateContactRequest extends FormRequest
 {
+    use EstadoEmSigla;
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -74,7 +76,7 @@ class UpdateContactRequest extends FormRequest
             'address_line_2' => ['nullable', 'string', 'max:255'],
             'neighborhood' => ['nullable', 'string', 'max:120'],
             'city' => ['nullable', 'string', 'max:255'],
-            'state' => ['nullable', 'string', 'max:255'],
+            'state' => ['nullable', 'string', 'max:255', $this->regraDoEstado()],
             'country' => ['nullable', 'string', 'max:255'],
             'zip_code' => ['nullable', 'string', 'max:20'],
             'contact_id' => ['nullable', 'string', 'max:255'],

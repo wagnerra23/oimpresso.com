@@ -1,0 +1,16 @@
+// Os mesmos nomes e a mesma leitura de App\Support\BR\Uf.
+export const ESTADOS: Record<string, string> = {
+  AC: "Acre", AL: "Alagoas", AM: "Amazonas", AP: "Amapá", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal",
+  ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MG: "Minas Gerais", MS: "Mato Grosso do Sul", MT: "Mato Grosso",
+  PA: "Pará", PB: "Paraíba", PE: "Pernambuco", PI: "Piauí", PR: "Paraná", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte",
+  RO: "Rondônia", RR: "Roraima", RS: "Rio Grande do Sul", SC: "Santa Catarina", SE: "Sergipe", SP: "São Paulo", TO: "Tocantins",
+  EX: "Fora do Brasil",
+}
+
+const igualar = (v: string) => v.normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ").toLowerCase()
+
+/** "santa catarina" e "sc" viram "SC"; o que não é estado volta como veio, para a pessoa ver o que está gravado. */
+export function siglaDoEstado(texto: string): string {
+  const v = igualar(texto)
+  return Object.keys(ESTADOS).find((s) => s.toLowerCase() === v || igualar(ESTADOS[s] ?? "") === v) ?? texto.trim()
+}
