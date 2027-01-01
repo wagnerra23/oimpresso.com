@@ -359,7 +359,8 @@ it('UC-V462 [T0] desligada, de outra empresa ou orçamento: não há papel nem o
     gvmLigarOrdem($this, false);
     $this->get($url)->assertNotFound();
     $gaveta = $this->getJson("/sells/{$venda}/sheet-data")->assertOk();
-    expect($gaveta->json('ordem_de_entrega'))->toBeNull()->and($gaveta->json('lines.0.medida'))->toBe('3 peças de 0,73 × 2,37 m');
+    expect($gaveta->json('ordem_de_entrega'))->toBeNull()->and($gaveta->json('lines.0.medida'))->toBe('3 peças de 0,73 × 2,37 m')
+        ->and($gaveta->json('lines.0.unidade'))->not->toBeNull(); // "5,19 m²" (UC-SIDX-47)
 
     gvmLigarOrdem($this);
     expect($this->getJson("/sells/{$venda}/sheet-data")->json('ordem_de_entrega'))->toBe($url);

@@ -2155,6 +2155,9 @@ class SellController extends Controller
         $pagamento = $this->comoFoiPaga($sale);
         // UC-V462: "3 peças de 2,370 × 0,730 m" na linha vendida por medida; vazio em qualquer outra venda.
         $medidas = \App\Services\Sells\MedidasDaLinhaV3::textosDaVenda((int) $business_id, (int) $sale->id);
+        $unidades = $medidas === [] ? [] : DB::table('transaction_sell_lines')->join('products', 'products.id', '=', 'transaction_sell_lines.product_id')
+            ->join('units', 'units.id', '=', 'products.unit_id')->where('products.business_id', $business_id)
+            ->whereIn('transaction_sell_lines.id', array_keys($medidas))->pluck('units.short_name', 'products.id')->all();
         // UC-SH-34: o desconto da linha é em %, por peça ou da linha inteira, conforme a tela que gravou; vale a leitura que fecha com a venda.
         $pagoDaLinha = app(\App\Services\Loja\PrecoPagoDaLinha::class)->daPropriaLinha($sale);
 
@@ -2195,7 +2198,7 @@ class SellController extends Controller
                 'product_sku' => $this->skuParaMostrar($this->variacaoDaLinha($l) === null ? $l->product?->sku : (string) $l->getRelationValue('variations')?->getAttribute('sub_sku')),
                 'quantity' => (float) $l->quantity,
                 'medida' => $medidas[(int) $l->id] ?? null,
-                'unidade' => isset($medidas[(int) $l->id]) ? $l->product?->unit?->short_name : null,
+                'unidade' => isset($medidas[(int) $l->id]) ? ($unidades[(int) $l->product_id] ?? null) : null,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
                 'subtotal' => round((float) $l->quantity * (float) $l->unit_price_inc_tax * ($pagoDaLinha[(int) $l->id] ?? 1.0), 2),

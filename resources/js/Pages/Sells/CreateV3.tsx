@@ -1401,7 +1401,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                          o segundo é dinheiro derivado — e dinheiro não sai do domínio de colunas. */
                       if (c.k === 'produto') {
                         return (
-                          <td key={c.k} className="min-w-[150px] border-b border-border/60 px-3 py-2 sm:min-w-[206px]">
+                          <td key={c.k} className="min-w-[184px] border-b border-border/60 px-3 py-2 sm:min-w-[206px]">
                             <b className="font-semibold">{l.nome}</b>
                             <span className="block font-mono text-[11.5px] text-muted-foreground">
                               {l.sku} · {unidadeDeMedida(l.un)}

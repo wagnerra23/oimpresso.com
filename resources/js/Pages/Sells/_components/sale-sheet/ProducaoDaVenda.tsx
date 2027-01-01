@@ -140,16 +140,18 @@ export function ProducaoDaVenda({ transactionId, enabled = true, numeroVenda, no
   return (
     <section data-contract="producao-da-venda" aria-labelledby={`producao-venda-${transactionId}`}>
       <h3 id={`producao-venda-${transactionId}`} className="m-0">
-        <Inline asChild wrap gap={2} className="w-full cursor-pointer rounded-md border border-border bg-card px-3 py-2 text-left text-xs text-muted-foreground hover:border-primary max-sm:min-h-11">
+        <Inline asChild gap={2} className="w-full cursor-pointer rounded-md border border-border bg-card px-3 py-2 text-left text-xs text-muted-foreground hover:border-primary max-sm:min-h-11">
         <button type="button" aria-expanded={mostra} onClick={() => setAberto(!mostra)}>
           <Factory size={13} className="shrink-0" aria-hidden="true" />
-          <b className="font-semibold text-foreground">Produção ({painel.ordens.length} OS)</b>
-          {entregue.total > 0 && !mostra && (
-            <span className={entregue.bloqueado ? 'text-warning-fg' : undefined}>
-              {entregue.prontas} de {entregue.total} {entregue.total === 1 ? 'pronta' : 'prontas'}
-              {entregue.bloqueado ? ' · "Entregue" travado' : ''}
-            </span>
-          )}
+          <span className="min-w-0">
+            <b className="mr-2 font-semibold text-foreground">Produção ({painel.ordens.length} OS)</b>
+            {entregue.total > 0 && !mostra && (
+              <span className={entregue.bloqueado ? 'text-warning-fg' : undefined}>
+                {entregue.prontas} de {entregue.total} {entregue.total === 1 ? 'pronta' : 'prontas'}
+                {entregue.bloqueado ? ' · "Entregue" travado' : ''}
+              </span>
+            )}
+          </span>
           <ChevronDown size={14} className={'ml-auto shrink-0 transition-transform' + (mostra ? ' rotate-180' : '')} aria-hidden="true" />
         </button>
         </Inline>
