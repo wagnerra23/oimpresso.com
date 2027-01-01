@@ -1,0 +1,87 @@
+TELA 1280 98 /sells/create-v3 -> /sells/create-v3 200
+CABE 1280x720 com 2 itens · desconto: 293 a 311 sim
+CABE 1280x720 com 2 itens · dinheiro: 457 a 475 sim
+CABE 1280x720 com 2 itens · parcelar: 413 a 441 sim
+CABE 1280x720 com 2 itens · total: 575 a 591 sim
+CABE 1280x720 com 2 itens · finalizar: 599 a 635 sim
+SOBRA 1280 com 2 itens: 0
+TELA 1280 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1280 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1280 98 /sells/12/edit-v3 -> /sells/12/edit-v3 200
+TELA 1280 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1280 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1280 98 /sells?open=13 -> /sells?open=13 200
+TELA 1280 98051 /sells/create-v3 -> /sells/create-v3 200
+TELA 1280 98 /sells -> /sells 200
+TELA 1280 98 /sells?open=11 -> /sells?open=11 200
+CABE 1280x720 gaveta · abas: 342 a 380 sim
+CABE 1280x720 gaveta · primeiro item: 430 a 449 sim
+CABE 1280x720 gaveta · rodapé: 678 a 710 sim
+SOBRA 1280 gaveta: 0
+FALHOU 1280 gaveta: locator.click: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByRole('dialog').getByRole('tab', { name: /Pagamento/ })[22m
+TELA 1280 98 /sells/11 -> /sells/11 200
+TELA 1280 98 /sells/12 -> /sells/12 200
+TELA 1280 98 /sells/duplicate/11 -> /sells/14/edit-v3 200
+PAPEL 200 application/pdf
+TELA 1280 98 /sells/12 -> /sells/12 200
+TELA 1280 98 /vendas/caixa -> /vendas/caixa 200
+TELA 1280 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1280 98 /sells?open=11 -> /sells?open=11 200
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+CABE 1440x900 com 2 itens · desconto: 293 a 311 sim
+CABE 1440x900 com 2 itens · dinheiro: 457 a 475 sim
+CABE 1440x900 com 2 itens · parcelar: 413 a 441 sim
+CABE 1440x900 com 2 itens · total: 575 a 591 sim
+CABE 1440x900 com 2 itens · finalizar: 599 a 635 sim
+SOBRA 1440 com 2 itens: 0
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1440 98 /sells/16/edit-v3 -> /sells/16/edit-v3 200
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1440 98 /sells?open=17 -> /sells?open=17 200
+TELA 1440 98051 /sells/create-v3 -> /sells/create-v3 200
+TELA 1440 98 /sells -> /sells 200
+TELA 1440 98 /sells?open=15 -> /sells?open=15 200
+CABE 1440x900 gaveta · abas: 342 a 380 sim
+CABE 1440x900 gaveta · primeiro item: 430 a 449 sim
+CABE 1440x900 gaveta · rodapé: 858 a 890 sim
+SOBRA 1440 gaveta: 0
+FALHOU 1440 gaveta: locator.click: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByRole('dialog').getByRole('tab', { name: /Pagamento/ })[22m
+TELA 1440 98 /sells/15 -> /sells/15 200
+TELA 1440 98 /sells/16 -> /sells/16 200
+TELA 1440 98 /sells/duplicate/15 -> /sells/18/edit-v3 200
+PAPEL 200 application/pdf
+TELA 1440 98 /sells/16 -> /sells/16 200
+TELA 1440 98 /vendas/caixa -> /vendas/caixa 200
+TELA 1440 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 1440 98 /sells?open=15 -> /sells?open=15 200
+TELA 390 98 /sells/create-v3 -> /sells/create-v3 200
+CABE 390x844 com 2 itens · desconto: 489 a 508 sim
+CABE 390x844 com 2 itens · dinheiro: 654 a 672 sim
+CABE 390x844 com 2 itens · parcelar: 610 a 638 sim
+CABE 390x844 com 2 itens · total: 759 a 775 sim
+CABE 390x844 com 2 itens · finalizar: 783 a 819 sim
+SOBRA 390 com 2 itens: 0
+TELA 390 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 390 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 390 98 /sells/20/edit-v3 -> /sells/20/edit-v3 200
+TELA 390 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 390 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 390 98 /sells?open=21 -> /sells?open=21 200
+TELA 390 98051 /sells/create-v3 -> /sells/create-v3 200
+TELA 390 98 /sells -> /sells 200
+TELA 390 98 /sells?open=19 -> /sells?open=19 200
+CABE 390x844 gaveta · abas: 445 a 483 sim
+CABE 390x844 gaveta · primeiro item: 533 a 608 sim
+CABE 390x844 gaveta · rodapé: 792 a 836 sim
+SOBRA 390 gaveta: 0
+FALHOU 390 gaveta: locator.click: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByRole('dialog').getByRole('tab', { name: /Pagamento/ })[22m
+TELA 390 98 /sells/19 -> /sells/19 200
+TELA 390 98 /sells/20 -> /sells/20 200
+TELA 390 98 /sells/duplicate/19 -> /sells/22/edit-v3 200
+PAPEL 200 application/pdf
+TELA 390 98 /sells/20 -> /sells/20 200
+TELA 390 98 /vendas/caixa -> /vendas/caixa 200
+TELA 390 98 /sells/create-v3 -> /sells/create-v3 200
+TELA 390 98 /sells?open=19 -> /sells?open=19 200
