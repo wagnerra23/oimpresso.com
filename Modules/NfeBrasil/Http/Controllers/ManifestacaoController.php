@@ -184,8 +184,12 @@ class ManifestacaoController extends Controller
                 continue;
             }
             try {
-                $this->service->confirmar($dfe);
-                $sucessos++;
+                // Recusa da SEFAZ volta como evento rejeitado, não como exceção (UC-NFMA-08).
+                if ($this->service->confirmar($dfe)->recusaDaSefaz() === null) {
+                    $sucessos++;
+                } else {
+                    $falhas++;
+                }
             } catch (\Throwable $e) {
                 $falhas++;
                 Log::warning('ManifestacaoController::bulkConfirmar falha em DFe', [

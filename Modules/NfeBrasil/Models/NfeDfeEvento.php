@@ -68,6 +68,25 @@ class NfeDfeEvento extends Model
         return $this->status === 'autorizado';
     }
 
+    /**
+     * A frase para o operador quando a SEFAZ respondeu e recusou o evento; null quando não recusou.
+     *
+     * A recusa não é exceção: o ManifestacaoService devolve o evento `rejeitado` e a nota fica como
+     * estava. Quem chama precisa olhar o retorno, senão a tela diz "registrada" para uma
+     * manifestação que não existe na SEFAZ (UC-FDFE-25). Só o código vai para a tela; a resposta
+     * inteira fica em `payload_json`.
+     */
+    public function recusaDaSefaz(): ?string
+    {
+        if ($this->status !== 'rejeitado') {
+            return null;
+        }
+
+        $codigo = $this->cstat_evento ? " (código {$this->cstat_evento})" : '';
+
+        return "A SEFAZ recusou a manifestação{$codigo}. A nota continua como estava.";
+    }
+
     public function exigeJustificativa(): bool
     {
         return in_array($this->tipo, [self::TIPO_DESCONHECIMENTO, self::TIPO_NAO_REALIZADA], true);

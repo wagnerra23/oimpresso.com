@@ -49,6 +49,7 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 | UC-NFMA-05 | Os painéis laterais não abrem DF-e de outro tenant | must `[T0]` | ADR 0093 · SDD `CU-NFE-11` | `ManifestacaoContratoTest` | 🧪 |
 | UC-NFMA-06 | A lista e os KPIs contam só o meu business | must `[T0]` | ADR 0093 · charter §Anti-hooks | `ManifestacaoContratoTest` | 🧪 |
 | UC-NFMA-07 | A justificativa não sai antes do mínimo, e a tela diz quanto falta | must `[fiscal]` | NT 2014.002 · CU-FISC-07 · charter §Goals | vitest `nfe-manifestacao-justificativa` | 🧪 |
+| UC-NFMA-08 | Nota recusada pela SEFAZ não conta como confirmada | must `[fiscal]` | NT 2014.002 · CU-FISC-07 | `ManifestacaoContratoTest` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé.
 
@@ -79,6 +80,18 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
   linha nova em `nfe_dfe_eventos`), não sobre a mensagem de flash: a contagem em texto é
   apresentação e pode mudar; o que a nota alheia sofreu, não.
 - **Status: 🧪** — ver §Recibo.
+
+---
+
+## UC-NFMA-08 · Nota recusada pela SEFAZ não conta como confirmada · `must` `[fiscal]`
+
+- **Aceite:** Dado uma nota pendente minha que a SEFAZ recusa · Quando confirmo o lote · Então a
+  mensagem é de erro e diz 0 confirmada(s) e 1 falha.
+- **Teste:** [`ManifestacaoContratoTest`](../../../../../Modules/NfeBrasil/Tests/Feature/ManifestacaoContratoTest.php)
+  — `UC-NFMA-08 · no lote, a nota que a SEFAZ recusou conta como falha, não como confirmada`.
+- **Regressão que defende:** a recusa volta como evento `rejeitado`, sem exceção; até 2027-01-01 o lote
+  só contava exceção e dizia "1 confirmada(s)". A prova do caminho inteiro é o UC-FDFE-25 do Fiscal.
+- **Status: 🧪** — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ---
 

@@ -212,6 +212,28 @@ it('UC-NFMA-01 · bulk confirma só a pendente do próprio business e não toca 
 });
 
 // ---------------------------------------------------------------------------------------
+// UC-NFMA-08 · Nota recusada pela SEFAZ não conta como confirmada  [fiscal]
+// ---------------------------------------------------------------------------------------
+it('UC-NFMA-08 · no lote, a nota que a SEFAZ recusou conta como falha, não como confirmada', function () {
+    nfmaLogar(nfmaConceder('nfe.manifestacao.manage'));
+    $pendente = nfmaDfe(nfmaBiz(), 'pendente', 8);
+
+    // Igual ao Service real na recusa: devolve o evento `rejeitado`, sem exceção, e a nota não muda.
+    $this->app->bind(ManifestacaoService::class, fn () => new class(app(CertificadoService::class)) extends ManifestacaoService
+    {
+        public function confirmar(NfeDfeRecebido $dfe): NfeDfeEvento
+        {
+            return new NfeDfeEvento(['status' => 'rejeitado', 'cstat_evento' => '596']);
+        }
+    });
+
+    $this->post('/nfe-brasil/manifestacao/bulk/confirmar', ['ids' => [$pendente]])
+        ->assertRedirect()
+        ->assertSessionMissing('success')
+        ->assertSessionHas('error', fn (string $m) => str_starts_with($m, '0 confirmada(s); 1 '));
+});
+
+// ---------------------------------------------------------------------------------------
 // UC-NFMA-02 · Lote vazio não dispara SEFAZ  [fiscal]
 // ---------------------------------------------------------------------------------------
 it('UC-NFMA-02 · bulk sem ids devolve erro e não manifesta nada', function () {

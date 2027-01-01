@@ -2,7 +2,7 @@
 id: requisitos-fiscal-briefing
 module: Fiscal
 status: parcial
-updated_at: "2026-12-17"
+updated_at: "2027-01-01"
 distilled_at: "2026-11-23"
 distilled_by: "redestilação PARCIAL [C] — 2026-11-23: entraram em Capacidades e na Última mudança os PRs #11331, #11334, #11338, #11363 e #11392 (barra de lote, forma do protótipo no Cockpit, na NF-e e no SPED, testes dos débitos); Estado atual e Gaps seguem o retrato de 2026-11-06. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código (13 contra a linha de base 12). Antes — correção manual [C] — 2026-11-23: só a frase do estado da flag useV2NfeNaturezas na Última mudança, que dizia desligada para todas as empresas (medido por flag-get: ligada para biz=1 e biz=199). Antes — redestilação PARCIAL [C] — 2026-11-16: só entrou a Última mudança do PR #10942 (atalho Naturezas de operação no cockpit); Estado atual e Gaps seguem o retrato de 2026-11-06. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código (12 contra a linha de base 11). Antes — manual [C] — 2026-11-06 (auditoria Fiscal, lote 4): Estado atual, Capacidades e Gaps revistos contra o código do origin/main 0eb214f534 e os lotes 0 e 1 da auditoria (#10397, #10399, #10405, #10404, #10416, #10439, #10462). Antes — redestilação PARCIAL (2026-11-05): eventos no código e nos docs do módulo desde 2026-10-28 = #10117, #10133, #10153, #10160, #10178, #10196, #10201, #10268, #10314 e #10378. Só a Última mudança foi revista, pelos títulos e corpos dos PRs; Estado atual, Capacidades e Gaps seguem o retrato de 2026-10-20. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código depois do #10378 (main mediu 12 contra a linha de base 11). Redestilação anterior: 2026-10-28, PR #10117."
 ---
@@ -52,6 +52,8 @@ Em 2026-12-18 (topo da lista): `/fiscal/nfe` ganhou os botões **Eventos** (leva
 Em 2026-12-18 (Jana sugere): na gaveta da nota que a SEFAZ não aceitou, o quadro "Jana sugere" passou a seguir a tabela oficial de códigos da SEFAZ (antes contradizia o selo em 3 de 5 códigos) e só mostra botão que faz algo: abrir o produto do item recusado, retransmitir, abrir o cliente. Na nota denegada diz de quem é a pendência; quando é do cliente, abre o WhatsApp ou o e-mail com o aviso pronto para o operador conferir e enviar (UC-FNFE-95). Desde 2026-12-21 cobre também 709 e 716 (campos que o sistema preenche: só retransmitir) e 781 (empresa sem habilitação para NFC-e), e "Retransmitir" some na nota sem venda ligada.
 
 Em 2026-12-18 (cliente): clicar no nome do cliente numa linha de `/fiscal/nfe` filtra a lista por ele, com o chip "Filtrando por cliente" e o × que limpa, como no protótipo (UC-FNFE-93).
+
+Em 2027-01-01: quando a SEFAZ recusa uma manifestação, `/fiscal/dfe` (linha e lote) e `/nfe-brasil/manifestacao` dizem que recusou, com o código; antes respondiam como se tivesse sido registrada. O caminho inteiro da manifestação ganhou teste (UC-FDFE-25), e o débito saiu do quadro da tela.
 
 Em 2026-12-17 (busca): a lista de `/fiscal/nfe` mostra o cliente da venda ligada à nota (razão social ou nome, CPF/CNPJ e UF do cadastro) e a busca acha por ele, como no protótipo. Antes a coluna saía "—" em toda nota (UC-FNFE-92).
 

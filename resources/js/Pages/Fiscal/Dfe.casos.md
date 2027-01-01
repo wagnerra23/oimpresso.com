@@ -95,6 +95,7 @@ related_us: [US-FISCAL-008, US-FISCAL-012]
 | UC-FDFE-22 | A nota do fornecedor é conferida com o pedido de compra | `[must]` `[T0]` | função `nota_com_pedido` | `GuiaEPedidoTest` | 🧪 |
 | UC-FDFE-23 | A diferença de ICMS da compra de outro estado, conferida à mão | `[must]` `[T0]` | função `difal_compra` | `DifalDaCompraTest` | 🧪 |
 | UC-FDFE-24 | A conta nasce desligada e é só da própria empresa | `[must]` `[T0]` | função `difal_compra` | `DifalDaCompraTest` | 🧪 |
+| UC-FDFE-25 | a manifestação sai assinada para a SEFAZ, a nota muda de estado, e a recusa aparece como recusa | `[must]` | CU-FISC-07 | `AcoesDfeManifestacaoTest` | 🧪 |
 
 ---
 
@@ -376,9 +377,20 @@ O resumo chega primeiro e, depois da ciência, vem a nota completa com a mesma c
 - **Teste:** `DifalDaCompraTest` — `UC-FDFE-24 · …`.
 - **Status:** 🧪
 
+## UC-FDFE-25 — A manifestação chega à SEFAZ, e a resposta dela é a que a tela mostra `[must]`
+
+**Dado** uma nota recebida pendente, de empresa com CNPJ e certificado A1
+**Quando** o operador manifesta (ciência, confirmação, desconhecimento ou não realizada)
+**Então** sai um evento assinado para o ambiente nacional, com o CNPJ da empresa, a chave e o código certos; aceito (135/136), a nota muda de estado e um segundo clique não manda outro evento. **Se a SEFAZ recusar**, a tela diz que recusou, com o código, e a nota continua como estava, na linha e no lote.
+
+- **Por que existe:** os UC-07/08 param no Controller e o UC-18 para na montagem da conexão; nenhum provava o caminho inteiro. Ao escrevê-lo apareceu um defeito: a recusa da SEFAZ volta como evento `rejeitado`, sem exceção, e a tela respondia "Operação confirmada". O mesmo valia para o lote e para `/nfe-brasil/manifestacao` (UC-NFMA-08).
+- **Teste:** `Modules/Fiscal/Tests/Feature/AcoesDfeManifestacaoTest.php` — `UC-FDFE-25 · …` (as 4 ações, a recusa na linha e a recusa no lote). Controller, service, banco e NFePHP reais; só a rede é falsa.
+- **O que não prova:** que a SEFAZ de verdade aceita. Isso só uma nota recebida real mostra.
+- **Status:** 🧪 — veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 
-- **[BACKLOG · 🧪 em revisão] Nenhuma manifestação chegava à SEFAZ, por nenhum caminho** — `ManifestacaoService::buildConfig()` e `DistribuicaoDfeService::buildConfig()` fazem `select(['name','tax_number_1','state'])` em `business`. A coluna `state` **não existe**: 133 colunas no schema canônico (`database/schema/mysql-schema.sql`), 133 no staging CT 100 e 133 em produção Hostinger, sem `state` nos três — e nenhuma das 43 migrations que tocam `business` a cria. Toda manifestação morre em `SQLSTATE[42S22] Unknown column 'state'`, incluindo o `ManifestacaoController::bulkConfirmar` do próprio NfeBrasil. Os dois sites já carregam `?? 'SP'`, e o docblock diz *"UF default 35 (SP) — manifestação é nacional, mas Tools exige cUF"* — o default parece ter sido sempre a intenção, e a coluna no `select` o acidente. **Era motor fiscal, e a decisão [W] veio em 2026-09-04:** consertar pelo `resolverUF` canônico. Feito no PR [#6748](https://github.com/wagnerra23/oimpresso.com/pull/6748), nos **dois** sites (a lápide §5 2026-08-02 é explícita sobre corrigir só um de N) — e ali apareceram mais **dois** defeitos empilhados atrás deste. O #6748 **mergeou em 2026-09-04 13:59** — o item fica aqui até esta tela ganhar um UC que prove a manifestação ponta-a-ponta, que é o que falta para ele sair de vez.
+- **[~~BACKLOG~~ · feito em 2027-01-01 → UC-FDFE-25] ~~Nenhuma manifestação chegava à SEFAZ, por nenhum caminho~~** — o motor lia `business.state`, coluna que não existe, e toda manifestação morria ali. Consertado no [#6748](https://github.com/wagnerra23/oimpresso.com/pull/6748) (2026-09-04); faltava o caso que prova o caminho inteiro, que é o UC-FDFE-25.
 
 - [~~BACKLOG~~ · feito em 2026-11-19 → UC-FDFE-17] ~~A aba Histórico mostra manifestações reais~~ — hoje ela é servida por **dado de demonstração** com ator e observação inventados (`CU-FISC-16` do SDD §6.5 · §5.4.1). A consulta real está declarada como pendência no próprio código. **Precisa de decisão [W]** sobre marcar procedência, esconder atrás de flag ou declarar Non-Goal.
 
@@ -390,6 +402,7 @@ O resumo chega primeiro e, depois da ciência, vem a nota completa com a mesma c
 
 ## Trilha do tempo
 
+- 2027-01-01 · [C] **+1 UC (25)**, a manifestação de ponta a ponta. Sai do quadro de débitos o último item desta tela, e a recusa da SEFAZ deixa de aparecer como sucesso.
 - 2026-12-14 · [C] Onda E: **+1 UC (19)** — a tela vira o destino do cartão do gerente (ordem por prazo, linha
   em foco). O texto do aviso deixou de dizer "90 dias" (o prazo gravado é o da SEFAZ, coluna Prazo).
 

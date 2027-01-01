@@ -6,11 +6,17 @@ declare(strict_types=1);
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Fiscal\Http\Controllers\AcoesController;
 use Modules\NfeBrasil\Models\NfeDfeEvento;
 use Modules\NfeBrasil\Models\NfeDfeRecebido;
+use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\Manifestacao\ManifestacaoService;
+use Modules\NfeBrasil\Support\CnpjDoEmitente;
+use NFePHP\Common\Certificate;
+use NFePHP\Common\Soap\SoapBase;
+use NFePHP\NFe\Tools;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 uses(Tests\TestCase::class);
@@ -42,30 +48,17 @@ uses(Tests\TestCase::class);
  * os dois casos abaixo — foi o vermelho que motivou o conserto.
  *
  * =====================================================================================
- * POR QUE O CAMINHO FELIZ PARA NA FRONTEIRA (e não segue até o registro mudar de estado)
+ * O CAMINHO INTEIRO (UC-FDFE-25, 2027-01-01)
  * =====================================================================================
- * A primeira versão deste arquivo assertava o estado final (`status_manifestacao` virando
- * `ciencia`). Ela ficou vermelha DEPOIS do conserto, por um SEGUNDO defeito — este no motor,
- * fora do escopo deste PR:
- *
- *     ManifestacaoService::buildConfig()      `select(['name','tax_number_1','state'])`
- *     DistribuicaoDfeService::buildConfig()   idem (cópia)
- *
- * `business.state` NÃO EXISTE. Medido em 2026-09-04 nos três lugares, e os três dão o mesmo
- * número — schema canônico `database/schema/mysql-schema.sql` (133 colunas, zero `state`),
- * staging CT 100 (133, `tem_state=NAO`) e PRODUÇÃO Hostinger (133, `tem_state=NAO`). Nenhuma
- * das 43 migrations que tocam `business` cria a coluna. Toda manifestação morre ali com
- * `SQLSTATE[42S22] Unknown column 'state'`, por QUALQUER caminho — inclusive o
- * `ManifestacaoController::bulkConfirmar` do próprio NfeBrasil.
- *
- * Este arquivo NÃO finge que aquilo funciona, e também não trava o conserto do adaptador:
- * asserta até onde o Controller responde. Quando o motor for consertado (decisão [W] — o
- * `?? 'SP'` que os dois `buildConfig` já carregam sugere que o default sempre foi a intenção),
- * o caso de efeito ponta-a-ponta vem junto, aqui.
+ * Até 2026-09-04 o motor morria em `business.state`, coluna que não existe, e os casos 07/08 param
+ * na fronteira do Controller por isso. Consertado no #6748, o UC-FDFE-25 vai até o fim: Controller,
+ * ManifestacaoService, leitura do banco e Tools do NFePHP são os REAIS, com XML assinado e validado
+ * no XSD do pacote. O único dublê é o transporte (`SoapInterface`), que guarda o que sairia pela rede
+ * e devolve a resposta da SEFAZ. O que ele não prova: que a SEFAZ de verdade aceita a nota.
  *
  * Tenant fictício (ADR 0358) — nunca `biz=4`, que é cliente real.
  *
- * @see resources/js/Pages/Fiscal/Dfe.casos.md — UC-FDFE-07/08
+ * @see resources/js/Pages/Fiscal/Dfe.casos.md — UC-FDFE-07/08/25
  * @see Modules/Fiscal/Tests/Feature/AcoesContratoTest.php — UC-FDFE-03/04 (as camadas de cima)
  */
 const DFE_BIZ_PROPRIO = 98;
@@ -168,6 +161,10 @@ afterEach(function () {
     }
 
     NfeDfeRecebido::whereIn('business_id', [DFE_BIZ_PROPRIO, DFE_BIZ_ALHEIO])->delete();
+
+    if (isset($this->cnpjAntes)) {
+        DB::table('business')->where('id', DFE_BIZ_PROPRIO)->update(['cnpj' => $this->cnpjAntes]);
+    }
 });
 
 it('UC-FDFE-07 · manifestarDfe ENTREGA a DF-e carregada ao service (nao um id solto)', function () {
@@ -237,4 +234,163 @@ it('UC-FDFE-08 · manifestarDfe NAO alcanca DF-e de outro business (Tier 0 · AD
     expect($espiao->recebeu)->toBeNull('o service nao pode nem ser chamado com registro alheio')
         ->and($alheia->fresh()->status_manifestacao)
         ->toBe(NfeDfeRecebido::STATUS_PENDENTE, 'o registro alheio tem que ficar intacto');
+});
+
+// ─────────────────────────── UC-FDFE-25 · o caminho inteiro ───────────────────────────
+
+/** A1 autoassinado com o CNPJ no campo ICP-Brasil (2.16.76.1.3.3): sem ele o NFePHP não monta a tag CNPJ. */
+function dfePfxComCnpj(): string
+{
+    static $pfx = null;
+    if ($pfx !== null) {
+        return $pfx;
+    }
+
+    $cnf = (string) tempnam(sys_get_temp_dir(), 'dfe');
+    file_put_contents($cnf, "[req]\ndistinguished_name=dn\n[dn]\n[ext]\n"
+        . "subjectAltName=otherName:2.16.76.1.3.3;PRINTABLESTRING:11222333000181\n"); # pii-allowlist: CNPJ fictício de fixture
+    $op = ['config' => $cnf, 'digest_alg' => 'sha256', 'x509_extensions' => 'ext',
+        'private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA];
+    $chave = openssl_pkey_new($op);
+    $x509 = openssl_csr_sign(openssl_csr_new(['commonName' => 'TESTE DFE FICTICIO'], $chave, $op), null, $chave, 30, $op);
+    openssl_pkcs12_export($x509, $pfx, $chave, '1234');
+    unlink($cnf);
+
+    return $pfx;
+}
+
+/** A rede, e só ela: guarda o que sairia para a SEFAZ e responde com o cStat combinado por chave. */
+function dfeRedeFalsa(array $cstatPorChave = []): SoapBase
+{
+    return new class($cstatPorChave) extends SoapBase
+    {
+        /** @var list<string> */
+        public array $enviados = [];
+
+        public function __construct(private array $cstatPorChave)
+        {
+            parent::__construct();
+        }
+
+        public function send($url, $operation = '', $action = '', $soapver = SOAP_1_2, $parameters = [], $namespaces = [], $request = '', $soapheader = null)
+        {
+            $this->enviados[] = (string) $request;
+            preg_match('/<chNFe>(\d{44})</', (string) $request, $ch);
+            preg_match('/<tpEvento>(\d{6})</', (string) $request, $tp);
+            $cstat = $this->cstatPorChave[$ch[1]] ?? '135';
+
+            // O lote é 128 (processado) também quando o evento é recusado: o veredito é o de dentro.
+            return '<env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope"><env:Body>'
+                . '<nfeRecepcaoEventoNFResult xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4">'
+                . '<retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><tpAmb>2</tpAmb>'
+                . '<cOrgao>91</cOrgao><cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo>'
+                . "<retEvento versao=\"1.00\"><infEvento><tpAmb>2</tpAmb><cOrgao>91</cOrgao><cStat>{$cstat}</cStat>"
+                . "<xMotivo>Resposta de teste</xMotivo><chNFe>{$ch[1]}</chNFe><tpEvento>{$tp[1]}</tpEvento>"
+                . '<nSeqEvento>1</nSeqEvento></infEvento></retEvento></retEnvEvento></nfeRecepcaoEventoNFResult></env:Body></env:Envelope>';
+        }
+    };
+}
+
+/** O service REAL com o Tools REAL; só o transporte é trocado. */
+function dfeServiceReal(SoapBase $rede): ManifestacaoService
+{
+    $cert = Mockery::mock(CertificadoService::class);
+    $cert->shouldReceive('carregarParaSefaz')->andReturn(['pfx_binary' => dfePfxComCnpj(), 'senha' => '1234']);
+
+    return new ManifestacaoService($cert, function (string $config, array $dados) use ($rede): Tools {
+        $tools = new Tools($config, Certificate::readPfx($dados['pfx_binary'], $dados['senha']));
+        $tools->model(55);
+        $tools->loadSoapClass($rede);
+
+        return $tools;
+    });
+}
+
+function dfePrepararEmitente(): void
+{
+    test()->seededTenant();
+    test()->cnpjAntes = DB::table('business')->where('id', DFE_BIZ_PROPRIO)->value('cnpj');
+    DB::table('business')->where('id', DFE_BIZ_PROPRIO)->update(['cnpj' => '11.222.333/0001-81']); # pii-allowlist: CNPJ fictício de fixture
+}
+
+it('UC-FDFE-25 · a manifestação sai assinada para a SEFAZ e a nota muda de estado', function (string $acao, string $tpEvento, string $statusFinal) {
+    dfeBootstrap();
+    dfePrepararEmitente();
+    $dfe = dfeSemear(DFE_BIZ_PROPRIO);
+    $rede = dfeRedeFalsa();
+    $motivo = 'mercadoria nunca chegou ao endereco da empresa';
+    $clicar = fn () => (new AcoesController())->manifestarDfe(
+        Request::create('/x', 'POST', ['justificativa' => $motivo]),
+        dfeServiceReal($rede),
+        (int) $dfe->id,
+        $acao,
+    );
+
+    $resposta = $clicar();
+
+    expect($resposta->getSession()->get('error'))->toBeNull()
+        ->and($resposta->getSession()->get('success'))->not->toBeNull();
+
+    // O que saiu pela rede: ambiente nacional (91), o CNPJ da empresa, a chave e o evento certos.
+    expect($rede->enviados)->toHaveCount(1);
+    expect($rede->enviados[0])->toContain('<cOrgao>91</cOrgao>')
+        ->toContain('<CNPJ>' . CnpjDoEmitente::resolver(DFE_BIZ_PROPRIO) . '</CNPJ>')
+        ->toContain("<chNFe>{$dfe->chave_44}</chNFe>")
+        ->toContain("<tpEvento>{$tpEvento}</tpEvento>")
+        ->toContain('<SignatureValue>');
+    // A NT só leva a justificativa no XML da operação não realizada.
+    expect(str_contains($rede->enviados[0], "<xJust>{$motivo}</xJust>"))->toBe($acao === 'nao_realizada');
+
+    // O que ficou gravado.
+    $evento = NfeDfeEvento::where('dfe_recebido_id', $dfe->id)->sole();
+    expect($evento->tipo)->toBe($tpEvento)
+        ->and($evento->status)->toBe('autorizado')
+        ->and($evento->cstat_evento)->toBe('135');
+    expect($dfe->fresh()->status_manifestacao)->toBe($statusFinal)
+        ->and($dfe->fresh()->manifestado_em)->not->toBeNull();
+
+    // Clicar de novo não manda outro evento.
+    $clicar();
+    expect($rede->enviados)->toHaveCount(1)
+        ->and(NfeDfeEvento::where('dfe_recebido_id', $dfe->id)->count())->toBe(1);
+})->with([
+    'ciência'       => ['cienciar', '210210', NfeDfeRecebido::STATUS_CIENCIA],
+    'confirmação'   => ['confirmar', '210200', NfeDfeRecebido::STATUS_CONFIRMADA],
+    'desconhecida'  => ['desconhecer', '210220', NfeDfeRecebido::STATUS_DESCONHECIDA],
+    'não realizada' => ['nao_realizada', '210240', NfeDfeRecebido::STATUS_NAO_REALIZADA],
+]);
+
+it('UC-FDFE-25 · a SEFAZ recusou: a tela diz que recusou e a nota fica como estava', function () {
+    dfeBootstrap();
+    dfePrepararEmitente();
+    $dfe = dfeSemear(DFE_BIZ_PROPRIO);
+
+    $resposta = (new AcoesController())->manifestarDfe(
+        Request::create('/x', 'POST', []),
+        dfeServiceReal(dfeRedeFalsa([$dfe->chave_44 => '596'])),
+        (int) $dfe->id,
+        'confirmar',
+    );
+
+    expect($resposta->getSession()->get('success'))->toBeNull('recusa não pode aparecer como sucesso')
+        ->and((string) $resposta->getSession()->get('error'))->toContain('recusou')->toContain('596');
+    expect($dfe->fresh()->status_manifestacao)->toBe(NfeDfeRecebido::STATUS_PENDENTE)
+        ->and(NfeDfeEvento::where('dfe_recebido_id', $dfe->id)->sole()->status)->toBe('rejeitado');
+});
+
+it('UC-FDFE-25 · no lote, a nota recusada pela SEFAZ volta nomeada como falha', function () {
+    dfeBootstrap();
+    dfePrepararEmitente();
+    $aceita = dfeSemear(DFE_BIZ_PROPRIO);
+    $recusada = dfeSemear(DFE_BIZ_PROPRIO);
+
+    $resposta = (new AcoesController())->manifestarDfeLote(
+        Request::create('/x', 'POST', ['ids' => [$recusada->id, $aceita->id], 'acao' => 'confirmar']),
+        dfeServiceReal(dfeRedeFalsa([$recusada->chave_44 => '596'])),
+    );
+    $rel = (array) $resposta->getSession()->get('fiscal.dfe.lote');
+
+    expect(array_column($rel['aplicadas'], 'id'))->toBe([(int) $aceita->id])
+        ->and(array_column($rel['falhas'], 'id'))->toBe([(int) $recusada->id])
+        ->and($rel['falhas'][0]['erro'])->toContain('596');
 });
