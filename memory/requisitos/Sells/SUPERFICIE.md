@@ -253,6 +253,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [ResumoComissao.tsx](../../../resources/js/Pages/Sells/_components/v3/ResumoComissao.tsx)
 - [ResumoParcelas.tsx](../../../resources/js/Pages/Sells/_components/v3/ResumoParcelas.tsx)
 - [TributacaoDoCadastro.tsx](../../../resources/js/Pages/Sells/_components/v3/TributacaoDoCadastro.tsx)
+- [VendaGravada.tsx](../../../resources/js/Pages/Sells/_components/v3/VendaGravada.tsx)
 - [primitivos.tsx](../../../resources/js/Pages/Sells/_components/v3/primitivos.tsx)
 
 ## Charters (lei da tela)
@@ -348,6 +349,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [parcelas-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/parcelas-dominio.ts)
 - [tabela-preco-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/tabela-preco-dominio.ts)
 - [useContaDaLinha.ts](../../../resources/js/Pages/Sells/_components/v3/useContaDaLinha.ts)
+- [useTecladoDaBusca.ts](../../../resources/js/Pages/Sells/_components/v3/useTecladoDaBusca.ts)
 - [valores-gravados-dominio.ts](../../../resources/js/Pages/Sells/_components/v3/valores-gravados-dominio.ts)
 - [valesPresente.ts](../../../resources/js/Pages/Sells/_components/valesPresente.ts)
 - [valorDoDia.ts](../../../resources/js/Pages/Sells/_components/valorDoDia.ts)
