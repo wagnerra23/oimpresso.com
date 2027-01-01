@@ -108,7 +108,7 @@ class PreviaMenuSeeder extends VisregEspacoAssociacaoSeeder
                 'transaction_date' => max(now()->subMinutes(10 * ($i + 1)), now()->startOfDay())->toDateTimeString(), 'total_before_tax' => $preco * $qtd, 'discount_type' => 'fixed', 'discount_amount' => 0, 'tax_amount' => 0, 'final_total' => $preco * $qtd, 'is_direct_sale' => $i % 2, 'exchange_rate' => 1, 'created_by' => 3032]);
             DB::table('transaction_sell_lines')->insert(['transaction_id' => $venda->id, 'product_id' => $prod, 'variation_id' => $v, 'quantity' => $qtd, 'unit_price_before_discount' => $preco, 'unit_price' => $preco, 'unit_price_inc_tax' => $preco, 'item_tax' => 0] + $agora);
             if ($i % 3 !== 2) {
-                \App\TransactionPayment::create(['transaction_id' => $venda->id, 'business_id' => $biz, 'amount' => $preco * $qtd, 'method' => 'cash', 'paid_on' => now()->toDateTimeString(), 'created_by' => 3032, 'payment_for' => $pessoas[$quem], 'payment_ref_no' => 'LJ-PG-'.$i]);
+                \App\TransactionPayment::create(['transaction_id' => $venda->id, 'business_id' => $biz, 'amount' => $preco * $qtd, 'method' => ['cash', 'bank_transfer', 'cash', 'card', 'cheque'][$i], 'paid_on' => now()->toDateTimeString(), 'created_by' => 3032, 'payment_for' => $pessoas[$quem], 'payment_ref_no' => 'LJ-PG-'.$i]);
             }
         }
         // Mais vendas do que cabem numa página, com prazo e nota, para os cartões "A receber" e "Notas fiscais".
