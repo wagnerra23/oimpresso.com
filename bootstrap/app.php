@@ -41,6 +41,9 @@ $app->singleton(
     App\Exceptions\Handler::class
 );
 
+// Cada módulo manda refazer o índice das rotas no fim do boot; aqui ele é refeito uma vez só, quando alguém o lê.
+$app->extend('router', fn ($router) => tap($router)->setRoutes(new App\Support\Rapidez\RotasComIndiceUmaVez));
+
 /*
 |--------------------------------------------------------------------------
 | Return The Application
