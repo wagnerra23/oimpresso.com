@@ -32,6 +32,7 @@ import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Grid, Inline } from '@/Components/layout';
 import { EstadoSelect } from '../_form/EstadoSelect';
+import { foraDoBrasil } from '../_form/estados';
 import { maskCEP, onlyDigits } from '@/Lib/br-mask';
 import { validateCEP } from '@/Lib/br-validate';
 
@@ -45,6 +46,7 @@ export interface ContactInfo {
   neighborhood?: string | null;
   city?: string | null;
   state?: string | null;
+  country?: string | null;
   // Endereço de entrega (shipping_address) — opcional, texto livre.
   shipping_address?: string | null;
   // Aliases PT-BR (legado — listagem em /cliente emite assim hoje).
@@ -596,9 +598,24 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
 
         <div>
           <Label variant="shadcn" htmlFor="ed-uf" className={rotulo}>
-            UF
+            {foraDoBrasil(contact.country) ? `Estado (${contact.country?.trim()})` : 'UF'}
           </Label>
-          <EstadoSelect id="ed-uf" className="w-full" valor={stateUf} aoEscolher={handleUfChange} disabled={disabled} />
+          {foraDoBrasil(contact.country) ? (
+            <Input
+              variant="cowork"
+              id="ed-uf"
+              value={stateUf}
+              disabled={disabled}
+              onChange={(e) => {
+                const prev = stateUf;
+                setStateUf(e.target.value);
+                scheduleAutosave('state', e.target.value, prev);
+              }}
+              onBlur={(e) => handleBlur('state', e.target.value)}
+            />
+          ) : (
+            <EstadoSelect id="ed-uf" className="w-full" valor={stateUf} aoEscolher={handleUfChange} disabled={disabled} />
+          )}
           <FieldStatus
             saving={savingField === 'state'}
             saved={savedField === 'state'}

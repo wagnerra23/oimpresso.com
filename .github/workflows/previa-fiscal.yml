@@ -90,6 +90,7 @@ jobs:
           BCRYPT_ROUNDS=4
           TELESCOPE_ENABLED=false
           MWART_CLIENTE_INDEX=true
+          MWART_CLIENTE_IMPORT=true
           VIEW_COMPILED_PATH=storage/framework/views
           LC_CONSELHO_DRIVER=teste
           LC_ASSINATURA_DRIVER=teste

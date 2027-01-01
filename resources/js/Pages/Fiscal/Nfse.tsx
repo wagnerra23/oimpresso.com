@@ -72,7 +72,7 @@ interface RowsPayload {
 interface NfseProps {
   filters: Filters;
   counts: Counts;
-  /** Recusadas de meses anteriores que ainda pedem alguém, do mês mais novo para o mais antigo (UC-FNFSE-23). */
+  /** Recusadas de meses anteriores que ainda pedem alguém, do mês mais novo para o mais antigo (UC-FNFSE-24). */
   recusadasAntes?: { mes: string; total: number }[];
   rows?: RowsPayload;
 }

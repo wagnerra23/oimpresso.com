@@ -899,6 +899,7 @@ class ContactController extends Controller
             'contacts.email',
             'contacts.city',
             'contacts.state',
+            'contacts.country',
             'contacts.balance',
             'contacts.credit_limit',
             'contacts.pay_term_number',
@@ -1306,6 +1307,7 @@ class ContactController extends Controller
                 'numero' => EnderecoDoContato::numero($contact) ?: null,
                 'city' => $contact->city,
                 'state' => $contact->state,
+                'country' => $contact->country,
                 'shipping_address' => $contact->shipping_address,
             ];
             if (! $veValores) {
@@ -2711,6 +2713,7 @@ class ContactController extends Controller
                 'numero' => EnderecoDoContato::numero($contact) ?: null, // só para dizer: muda na aba Endereço da ficha
                 'city' => $contact->city ?? null,
                 'state' => $contact->state ?? null,
+                'country' => $contact->country ?? null, // de fora do Brasil, o estado é digitado
                 'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
                 'shipping_address' => $contact->shipping_address ?? null,
                 'customer_group_id' => $contact->customer_group_id ?? null,
@@ -3306,7 +3309,19 @@ class ContactController extends Controller
                 $is_valid = true;
                 $error_msg = '';
 
+                // Todos os estados errados de uma vez: com um por tentativa, a pessoa sobe a planilha uma vez para cada linha.
+                $estadosErrados = [];
+                foreach ($imported_data as $key => $value) {
+                    if (count($value) >= 27 && Uf::doCadastro((string) $value[17], (string) $value[18]) === null) {
+                        $estadosErrados[trim((string) $value[17])][] = $key + 1;
+                    }
+                }
+
                 DB::beginTransaction();
+                if ($estadosErrados !== []) {
+                    $lista = array_map(fn ($texto, array $linhas): string => '"'.$texto.'" '.(count($linhas) === 1 ? 'na linha ' : 'nas linhas ').implode(', ', $linhas), array_keys($estadosErrados), $estadosErrados);
+                    throw new \Exception('Nada foi importado. Não reconheci o estado: '.implode('; ', $lista).'. Use a sigla, como SC.');
+                }
                 foreach ($imported_data as $key => $value) {
                     // 28 colunas desde 2027-01-01, com o bairro na última; a planilha antiga, de 27, continua entrando.
                     if (! in_array(count($value), [27, 28], true)) {
@@ -3441,13 +3456,7 @@ class ContactController extends Controller
                     $contact_array['city'] = $value[16];
 
                     //State
-                    $estado = Uf::doCadastro((string) $value[17], (string) $value[18]);
-                    if ($estado === null) {
-                        $is_valid = false;
-                        $error_msg = "Linha $row_no: não reconheci o estado. Use a sigla, como SC.";
-                        break;
-                    }
-                    $contact_array['state'] = $estado;
+                    $contact_array['state'] = Uf::doCadastro((string) $value[17], (string) $value[18]);
 
                     //Country
                     $contact_array['country'] = $value[18];

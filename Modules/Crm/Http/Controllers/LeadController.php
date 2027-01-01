@@ -519,6 +519,7 @@ class LeadController extends Controller
                 'neighborhood' => $contact->neighborhood ?? null,
                 'city' => $contact->city ?? null,
                 'state' => $contact->state ?? null,
+                'country' => $contact->country ?? null,
                 'zip_code' => $contact->zip_code ?? null,
                 'shipping_address' => $contact->shipping_address ?? null,
                 'customer_group_id' => null,

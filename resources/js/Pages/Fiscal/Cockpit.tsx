@@ -147,6 +147,8 @@ interface CockpitProps {
   kpis: Kpis;
   /** Notas de serviço recusadas que ainda pedem alguém; os `kpis` só contam NF-e e NFC-e. */
   nfseEmAberto?: number;
+  /** NF-e e NFC-e recusadas nos últimos 7 dias, mas no mês passado: fora de `kpis.rejeitadas`. */
+  rejeitadasDeAntes?: number;
   sparklines: Sparklines;
   alerts: AlertaFiscal[];
   notas: NotaRow[];
@@ -244,7 +246,7 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
 }
 
 export default function Cockpit({
-  kpis, nfseEmAberto = 0, sparklines, alerts, notas, savedViewCounts, sefazStatus,
+  kpis, nfseEmAberto = 0, rejeitadasDeAntes = 0, sparklines, alerts, notas, savedViewCounts, sefazStatus,
   eventosSemana = [],
   procedencia,
   naturezasUrl = null,
@@ -370,7 +372,8 @@ export default function Cockpit({
   // O popmenu "+ Emitir" saiu em 2026-12-03: a emissão de NF-e, NFC-e e NFS-e é feita só pelas
   // vendas (decisão do dono). Os três itens levavam às listas, não a uma emissão.
 
-  const totalRej = kpis.rejeitadas + nfseEmAberto + (alerts.filter((a) => a.level === 'crit').length);
+  // Cada nota uma vez: o alerta da NF-e recusada não soma, porque ela já está nos contadores (UC-FCKP-33).
+  const totalRej = kpis.rejeitadas + rejeitadasDeAntes + nfseEmAberto + alerts.filter((a) => a.level === 'crit' && !a.contada).length;
   // O mês que o servidor contou (CockpitController). Uma constante só, para o título e o rodapé
   // dos números não discordarem entre si.
   const [anoDoMes, mesDoAno] = (kpis.mes ?? '').split('-').map(Number);

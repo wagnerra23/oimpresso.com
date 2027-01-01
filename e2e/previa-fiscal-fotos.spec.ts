@@ -30,25 +30,17 @@ export const abrirCadastro = async (p: Page, foto: (s: string) => Promise<void>)
 };
 const UF = 'button[aria-label="UF"], #ed-uf';
 const abrirUf = async (p: Page) => { const q = p.locator(UF).first(); await q.waitFor({ timeout: 30_000 }); await q.scrollIntoViewIfNeeded(); await q.click(); await p.getByRole('option', { name: /Santa Catarina/ }).waitFor({ timeout: 10_000 }); };
+const php = (codigo: string) => execSync(`php artisan tinker --execute="${codigo}"`, { stdio: 'pipe' });
+const deFora = () => { php("DB::table('contacts')->where('business_id', 98)->where('contact_id', 'CLI-0111')->update(['state' => 'Florida', 'country' => 'Estados Unidos']);"); return cliente('CLI-0111'); };
+const outroServico = () => php("\\$n = (array) DB::table('nfse_emissoes')->where('business_id', 98)->where('status', 'erro')->whereNotNull('transaction_id')->orderByDesc('id')->first(); unset(\\$n['id']); DB::table('nfse_emissoes')->insert(array_merge(\\$n, ['status' => 'emitida', 'numero' => '9001', 'lc116_codigo' => '7.10', 'descricao' => 'Limpeza', 'erro_mensagem' => null, 'rps_numero' => '9001', 'idempotency_key' => uniqid()]));");
+const planilha = () => ['h,'.repeat(27) + 'h', ...['SC', 'Sa', 'Parana', 'Xis', 'Sa'].map((uf, i) => { const l = Array(28).fill(''); l[0] = '1'; l[2] = `Cliente Ficticio ${i}`; l[13] = `4899999000${i}`; l[17] = uf; return l.join(','); })].join('\n');
 const CASOS: Caso[] = [
-  { nome: 'c1-editar-lista-de-estados', situacao: 'pronta', url: () => `/contacts/${cliente('CLI-0109')}/edit`, alvo: '[role="listbox"]', fazer: async (p, foto) => { await p.locator(UF).first().scrollIntoViewIfNeeded({ timeout: 30_000 }); await foto('a-gravado-por-extenso'); await abrirUf(p); } },
-  { nome: 'c2-editar-estado-cortado', situacao: 'pronta', url: () => `/contacts/${cliente('CLI-0111')}/edit`, alvo: UF, fazer: async () => undefined },
-  { nome: 'c3-ficha-lista-de-estados', situacao: 'pronta', url: () => `/cliente?contact_id=${cliente('CLI-0109')}&tab=endereco&campo=uf`, alvo: '[role="listbox"]', fazer: async (p, foto) => { await p.locator('#ed-uf').waitFor({ timeout: 30_000 }); await p.waitForTimeout(1500); await foto('a-fechada'); await abrirUf(p); } },
-  { nome: 'c4-pra-resolver-hoje', situacao: 'sem-certificado', url: () => '/fiscal', alvo: '.fx-table', fazer: async (p) => { await p.getByText('Pra resolver hoje').first().click({ timeout: 30_000 }); } },
-  { nome: 'c5-nfse-na-virada-do-mes', situacao: 'virada-sem-certificado', url: () => '/fiscal/nfse', alvo: '[data-contract="fiscal-nfse-recusadas-antes"]', fazer: async () => undefined },
-  { nome: 'c6-nfse-ver-as-do-mes', situacao: 'virada-sem-certificado', url: () => '/fiscal/nfse', alvo: '.fx-table', fazer: async (p) => { await p.getByRole('button', { name: /^Ver as? de / }).first().click({ timeout: 30_000 }); await p.waitForTimeout(2500); } },
-  { nome: 'c7-escuro-nfse-na-virada', situacao: 'virada-sem-certificado', escuro: true, url: () => '/fiscal/nfse', alvo: '[data-contract="fiscal-nfse-recusadas-antes"]', fazer: async () => undefined },
-  { nome: 'c8-formulario-da-nfse', situacao: 'pronta', url: () => `/nfse/emitir?transaction_id=${venda('F-107')}`, alvo: '[data-contract="nfse-emitir-colunas"]',
-    fazer: async (p, foto) => { await p.locator('#tomador_nome').waitFor({ timeout: 30_000 }); await foto('a-topo'); await p.locator('#tomador_nome').scrollIntoViewIfNeeded(); await foto('b-meio'); await p.locator('#retencao_federal_sujeito').scrollIntoViewIfNeeded(); await foto('c-fim'); await p.locator('#tomador_nome').scrollIntoViewIfNeeded(); } },
-  { nome: 'c9-previa-tentar-de-novo', situacao: 'pronta', url: () => `/sells?open=${venda('F-101')}&aba=fiscal`, alvo: '[data-contract="fiscal-previa"]',
-    fazer: async (p, foto) => {
-      let vez = 0;
-      await p.route('**/previa?modelo=*', (r) => (vez++ === 0 ? r.fulfill({ status: 503, contentType: 'text/html', body: '<html>Checking your browser</html>' }) : r.continue()));
-      await emitir(p);
-      const b = p.getByRole('button', { name: 'Tentar de novo' });
-      await b.waitFor({ timeout: 30_000 }); await b.scrollIntoViewIfNeeded(); await foto('a-falhou'); await b.click();
-      await p.getByText(/total de/).first().waitFor({ timeout: 30_000 });
-    } },
+  { nome: 'd1-editar-cliente-de-fora', situacao: 'pronta', url: () => `/contacts/${deFora()}/edit`, alvo: 'input[aria-label="Estado"]', fazer: async () => undefined },
+  { nome: 'd2-ficha-cliente-de-fora', situacao: 'pronta', url: () => `/cliente?contact_id=${deFora()}&tab=endereco&campo=uf`, alvo: '#ed-uf', fazer: async () => undefined },
+  { nome: 'd3-planilha-com-estados-errados', situacao: 'pronta', url: () => '/contacts/import', alvo: 'text=Falha na importação', fazer: async (p) => {
+    await p.locator('input[type="file"]').first().setInputFiles({ name: 'clientes.csv', mimeType: 'text/csv', buffer: Buffer.from(planilha()) });
+    await p.getByRole('button', { name: /importar/i }).last().click({ timeout: 30_000 }); } },
+  { nome: 'd4-dois-servicos-de-mesmo-valor', situacao: 'sem-certificado', url: () => { outroServico(); return '/fiscal'; }, alvo: '.fx-table', fazer: async (p, foto) => { await p.locator('.fx-table').first().waitFor({ timeout: 30_000 }); await foto('a-topo'); await p.getByText('Pra resolver hoje').first().click({ timeout: 30_000 }); } },
 ];
 
 for (const [onde, width, height] of [['pc', 1440, 900], ['cel', 390, 844]] as const) {

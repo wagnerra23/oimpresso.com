@@ -18,6 +18,7 @@ import DadosFiscaisBRSection, {
 } from "./DadosFiscaisBRSection"
 import { estaEscondido } from "@/Lib/campo-escondido"
 import { EstadoSelect } from "./EstadoSelect"
+import { foraDoBrasil } from "./estados"
 import { Field } from "./Field"
 import { ClienteRail } from "./ClienteRail"
 import type { ClienteFormShared, CustomerGroup } from "./cliente-form-types"
@@ -42,6 +43,7 @@ export function ClienteForm<T extends ClienteFormShared>({
   isJuridica,
   onCnpjLookup,
   numeroDaCasa = null,
+  pais = null,
   processing,
   submitLabel,
   cancelHref,
@@ -56,6 +58,8 @@ export function ClienteForm<T extends ClienteFormShared>({
   onCnpjLookup: (api: BrasilApiCnpjData) => void
   /** Número guardado à parte da rua (cadastro do Delphi e ficha do cliente): aqui só aparece. */
   numeroDaCasa?: string | null
+  /** País gravado no cadastro; a tela não o muda. */
+  pais?: string | null
   processing: boolean
   submitLabel: string
   cancelHref: string
@@ -207,8 +211,12 @@ export function ClienteForm<T extends ClienteFormShared>({
             <Field label="Cidade" error={err.city}>
               <Input variant="cowork" value={data.city} onChange={(e) => set("city", e.target.value)} />
             </Field>
-            <Field label="UF" error={err.state}>
-              <EstadoSelect valor={data.state} aoEscolher={(uf) => set("state", uf)} podeFicarSem />
+            <Field label={foraDoBrasil(pais) ? `Estado (${pais?.trim()})` : "UF"} error={err.state}>
+              {foraDoBrasil(pais) ? (
+                <Input variant="cowork" aria-label="Estado" value={data.state} onChange={(e) => set("state", e.target.value)} />
+              ) : (
+                <EstadoSelect valor={data.state} aoEscolher={(uf) => set("state", uf)} podeFicarSem />
+              )}
             </Field>
             <Field label="CEP" error={err.zip_code}>
               <Input

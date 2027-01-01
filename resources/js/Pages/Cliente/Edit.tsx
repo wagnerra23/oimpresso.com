@@ -35,6 +35,7 @@ interface ContactInfo {
   numero?: string | null;
   city: string | null;
   state: string | null;
+  country?: string | null;
   zip_code: string | null;
   shipping_address: string | null;
   customer_group_id: number | null;
@@ -203,6 +204,7 @@ export default function ClienteEdit(props: ClienteEditPageProps) {
           isJuridica={isJuridica}
           onCnpjLookup={handleCnpjLookup}
           numeroDaCasa={props.contact.numero}
+          pais={props.contact.country}
           processing={processing}
           submitLabel={destino.salvar}
           cancelHref={destino.voltar_href}

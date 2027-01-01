@@ -83,8 +83,11 @@ class CockpitController extends Controller
 
         return Inertia::render('Fiscal/Cockpit', [
             'kpis'       => $kpis,
-            // Fora do número guardado, que só conta nfe_emissoes: a nota de serviço recusada também "requer ação" (UC-FCKP-27).
+            // Fora do número guardado, que só conta nfe_emissoes: a nota de serviço recusada também "requer ação" (UC-FCKP-32).
             'nfseEmAberto' => \Modules\NFSe\Models\NfseEmissao::query()->recusadaEmAberto()->count(),
+            // As do mês já estão em kpis.rejeitadas; estas só aparecem nos alertas, que mostram no máximo duas.
+            'rejeitadasDeAntes' => $this->daEmpresa(NfeEmissao::query())->whereIn('status', ['rejeitada', 'denegada'])
+                ->where('emitido_em', '>=', now()->subDays(7))->where('emitido_em', '<', now()->startOfMonth())->count(),
             'sparklines' => $this->computeSparklines(),
             'alerts'     => $this->computeAlerts($contexto),
             // CU-FISC-16 (2026-09-02) — DADO REAL. O TODO[CL] daqui pedia exatamente
@@ -402,6 +405,7 @@ class CockpitController extends Controller
                 'action' => 'Abrir nota',
                 'goto'   => 'nfe',
                 'focus'  => (string) $rej->id,
+                'contada' => true, // já está em kpis.rejeitadas ou em rejeitadasDeAntes: o topo não soma de novo (UC-FCKP-33)
             ];
         }
 

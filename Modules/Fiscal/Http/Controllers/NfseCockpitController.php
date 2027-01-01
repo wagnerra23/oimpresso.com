@@ -75,7 +75,7 @@ class NfseCockpitController extends Controller
     }
 
     /**
-     * Recusadas de meses anteriores ao da tela que ainda pedem alguém: na virada do mês a tela abre vazia, e elas sumiam (UC-FNFSE-23).
+     * Recusadas de meses anteriores ao da tela que ainda pedem alguém: na virada do mês a tela abre vazia, e elas sumiam (UC-FNFSE-24).
      *
      * @return list<array{mes:string,total:int}> do mês mais novo para o mais antigo
      */
