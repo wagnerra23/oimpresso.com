@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\NfeBrasil\Services;
 
+use App\Support\BR\EnderecoDoContato;
 use Carbon\Carbon;
 use DOMDocument;
 use DOMElement;
@@ -1448,7 +1449,7 @@ class DevolucaoService
         if ($contato === null) {
             throw new RuntimeException('A venda não tem cliente: a NF-e de devolução de NFC-e precisa de CPF, nome e endereço de quem devolve.');
         }
-        if (trim((string) ($contato->address_line_1 ?? '')) === '' || trim((string) ($contato->city ?? '')) === '') {
+        if (EnderecoDoContato::rua($contato) === '' || trim((string) ($contato->city ?? '')) === '') {
             throw new RuntimeException('Cadastre o endereço do cliente (rua e cidade): a NF-e de devolução de NFC-e exige o endereço de quem devolve.');
         }
         $dest = $this->nfeService->destinatarioDoContato($contato, $ufEmitente);

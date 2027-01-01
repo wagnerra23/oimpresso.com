@@ -202,13 +202,15 @@ class ContactUtil extends Util
             }
 
             $contact = Contact::where('business_id', $business_id)->findOrFail($id);
-            // A tela mostra no campo Bairro também o da coluna antiga (`bairro`): sem mexer, fica onde está; apagado, sai das duas.
-            if (array_key_exists('neighborhood', $input) && trim((string) $contact->getAttribute('bairro')) !== '') {
-                if (trim((string) $input['neighborhood']) === '') {
-                    $input['bairro'] = null;
-                } elseif (trim((string) $contact->neighborhood) === '' && $input['neighborhood'] === $contact->getAttribute('bairro')) {
-                    unset($input['neighborhood']);
+            // A tela mostra o endereço da carga do Delphi nos campos de hoje: salvar sem mexer não o copia de uma coluna para a outra.
+            foreach (\App\Support\BR\EnderecoDoContato::ANTIGA as $campo => $antiga) {
+                if (! empty($input[$campo]) && trim((string) $contact->getAttribute($campo)) === '' && trim((string) $input[$campo]) === trim((string) $contact->getAttribute($antiga))) {
+                    unset($input[$campo]);
                 }
+            }
+            // Só a tela que mostra o bairro manda `neighborhood`: apagado nela, sai também da coluna antiga.
+            if (array_key_exists('neighborhood', $input) && trim((string) $input['neighborhood']) === '' && trim((string) $contact->getAttribute('bairro')) !== '') {
+                $input['bairro'] = null;
             }
             foreach ($input as $key => $value) {
                 $contact->$key = $value;

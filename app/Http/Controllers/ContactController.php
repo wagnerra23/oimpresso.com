@@ -27,6 +27,7 @@ use Yajra\DataTables\Facades\DataTables;
 use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
+use App\Support\BR\EnderecoDoContato;
 use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
@@ -931,6 +932,12 @@ class ContactController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', 'numero')) {
             $selectCols[] = 'contacts.numero';
         }
+        // As colunas da carga do Delphi, lidas quando as de cima estão vazias (EnderecoDoContato).
+        foreach (EnderecoDoContato::ANTIGA as $antiga) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', $antiga)) {
+                $selectCols[] = "contacts.{$antiga}";
+            }
+        }
         // Wave 2026-05-21 (canon BR restaurado pós-regressão UPOS 6.7 — ADR 0178).
         // Sem isso, drawer IdentificacaoTab (Index Cliente) abre com CNPJ/IE/RG
         // vazios mesmo com dado no banco — payload rows não enviava as chaves
@@ -1290,10 +1297,11 @@ class ContactController extends Controller
                 // dispara pós lookup CNPJ/CEP (`contact.zip_code ?? ''` com undefined → '').
                 // city/state já presentes acima como cidade/uf alias PT-BR — mas
                 // EnderecoTab prefere canon EN. Wagner 2026-05-27.
-                'zip_code' => $contact->zip_code,
-                'address_line_1' => $contact->address_line_1,
+                // Cadastro que veio do Delphi tem rua, bairro e CEP em outras colunas; a nota também lê de lá.
+                'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
+                'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
                 'address_line_2' => $contact->address_line_2,
-                'neighborhood' => $contact->neighborhood ?? null,
+                'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
                 'numero' => $contact->numero ?? null,
                 'city' => $contact->city,
                 'state' => $contact->state,
@@ -2695,12 +2703,13 @@ class ContactController extends Controller
                 'mobile' => $contact->mobile ?? null,
                 'landline' => $contact->landline ?? null,
                 'email' => $contact->email ?? null,
-                'address_line_1' => $contact->address_line_1 ?? null,
-                // `bairro` é a coluna antiga, que a nota também lê (ClienteDaNfe).
-                'neighborhood' => $contact->neighborhood ?: $contact->getAttribute('bairro'),
+                // Cadastro que veio do Delphi tem rua, bairro e CEP em outras colunas; a nota também lê de lá.
+                'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
+                'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
+                'numero' => $contact->numero ?? null, // só para dizer: muda na aba Endereço da ficha
                 'city' => $contact->city ?? null,
                 'state' => $contact->state ?? null,
-                'zip_code' => $contact->zip_code ?? null,
+                'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
                 'shipping_address' => $contact->shipping_address ?? null,
                 'customer_group_id' => $contact->customer_group_id ?? null,
                 'credit_limit' => $contact->credit_limit ?? null,

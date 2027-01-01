@@ -57,6 +57,20 @@ it('UC-CEDI-08 · o bairro da coluna antiga aparece; salvar sem mexer não o cop
     expect($this->get("/contacts/{$id}/edit")->json('props.contact.neighborhood'))->toBeNull();
 });
 
+it('UC-CEDI-08 · o endereço que veio do Delphi aparece na edição e na gaveta, e salvar sem mexer não o copia', function () {
+    $id = ($this->cliente)(['rua' => 'Rua do Cadastro Antigo', 'numero' => '77', 'bairro' => 'Oficinas', 'cep' => '88701-000', 'city' => 'Tubarao', 'state' => 'SC']);
+    $tela = $this->get("/contacts/{$id}/edit")->json('props.contact');
+    expect($tela)->toMatchArray(['address_line_1' => 'Rua do Cadastro Antigo', 'numero' => '77', 'neighborhood' => 'Oficinas', 'zip_code' => '88701-000']);
+    $gaveta = (new ReflectionMethod(\App\Http\Controllers\ContactController::class, 'contatoDoLink'))->invoke(app(\App\Http\Controllers\ContactController::class), $this->biz, $id);
+    expect($gaveta)->toMatchArray(['address_line_1' => 'Rua do Cadastro Antigo', 'numero' => '77', 'neighborhood' => 'Oficinas', 'zip_code' => '88701-000']);
+
+    $this->put("/contacts/{$id}", ($this->dados)(['address_line_1' => $tela['address_line_1'], 'neighborhood' => $tela['neighborhood'], 'zip_code' => $tela['zip_code']]))->assertSessionHasNoErrors();
+    expect(($this->ler)($id))->toMatchObject(['rua' => 'Rua do Cadastro Antigo', 'bairro' => 'Oficinas', 'cep' => '88701-000', 'address_line_1' => null, 'neighborhood' => null, 'zip_code' => null]);
+
+    $this->put("/contacts/{$id}", ($this->dados)(['address_line_1' => 'Rua Nova', 'neighborhood' => 'Oficinas', 'zip_code' => '88701-000']))->assertSessionHasNoErrors();
+    expect($this->get("/contacts/{$id}/edit")->json('props.contact.address_line_1'))->toBe('Rua Nova');
+});
+
 it('UC-CIDX-57 · o botão da recusa leva à aba Endereço com o campo que falta, e campo desconhecido não passa', function () {
     config(['mwart.cliente_index.enabled' => true]); // como na produção: a ficha é a gaveta
     $id = ($this->cliente)([]);

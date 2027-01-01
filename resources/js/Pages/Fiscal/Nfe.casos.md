@@ -895,6 +895,9 @@ O botão abre na aba Endereço, com o campo que falta em foco (UC-CIDX-57). **Da
 sigla e o cadastro não muda; o que não é estado ("XX", "Santa Cat.") recusa. **Dado** o bairro escrito no complemento **Então** a nota recusa e diz
 para escrever no campo Bairro: o complemento pode ser "Sala 2", e o sistema não adivinha.
 
+**Dado** um cliente que veio do Delphi, com rua, bairro e CEP nas colunas da carga (`rua`, `bairro`, `cep`) **Então** a nota, a prévia, a devolução, a
+fatura, o rascunho da loja e o "Pronto para faturar" leem de lá, campo a campo, quando a coluna de hoje está vazia. Nada é copiado no cadastro.
+
 Por quê: até 31/12/2026 a nota saía com a rua "NAO INFORMADO" e o bairro "CENTRO", e sem o estado usava o da empresa.
 
 Status: 🧪 (`EnderecoDoClienteTest`)

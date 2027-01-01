@@ -92,6 +92,38 @@ it('UC-FNFE-154 · o Retransmitir também recusa e não gasta número', function
     expect(($this->notas)())->toBe(1)->and(NfeEmissao::find($antiga)->status)->toBe('rejeitada')->and((int) NfeEmissao::find($antiga)->transaction_id)->toBe($this->venda)->and($this->enviados)->toBe([]);
 })->with('sem endereço');
 
+// A carga do Delphi grava em outras colunas: rua, bairro, cep e cpf_cnpj, com o número à parte.
+dataset('carga do Delphi', [[['address_line_1' => null, 'neighborhood' => null, 'zip_code' => null, 'tax_number' => null, 'rua' => 'Rua do Cadastro Antigo', 'numero' => '77', 'bairro' => 'Oficinas', 'cep' => '88701-000', 'cpf_cnpj' => '529.982.247-25']]]); // pii-allowlist (documento fictício)
+
+it('UC-FNFE-154 · o cliente que veio do Delphi emite com o endereço das colunas dele, e o cadastro não muda', function (array $cadastro) {
+    ($this->mudar)($cadastro);
+    $antes = (array) DB::table('contacts')->find($this->cliente);
+    ($this->entrar)();
+    $this->getJson("/nfe-brasil/api/transactions/{$this->venda}/previa?modelo=55")->assertOk();
+    $item = collect(app(\App\Services\Sells\ProntidaoDaVendaParaFaturar::class)->daVenda($this->biz, $this->venda)['itens'])->firstWhere('chave', 'cliente_fiscal');
+    expect($item['texto'])->toStartWith('Dados fiscais do cliente completos');
+
+    expect($this->svc->emitirParaTransaction(Transaction::findOrFail($this->venda), '55')->status)->toBe('autorizada')
+        ->and($this->enviados[0])->toContain('<xLgr>Rua do Cadastro Antigo</xLgr><nro>77</nro><xBairro>Oficinas</xBairro><cMun>4218707</cMun>')->toContain('<CEP>88701000</CEP>')
+        ->and((array) DB::table('contacts')->find($this->cliente))->toBe($antes);
+})->with('carga do Delphi');
+
+it('UC-FNFE-154 · a devolução, a fatura recorrente e quem monta o destinatário leem o mesmo endereço do Delphi', function (array $cadastro) {
+    ($this->mudar)($cadastro);
+    $dest = (new ReflectionMethod(\Modules\NfeBrasil\Services\DevolucaoService::class, 'destinatarioDaVenda'))->invoke(app(\Modules\NfeBrasil\Services\DevolucaoService::class), $this->biz, $this->venda, 'SC');
+    expect($dest)->toMatchArray(['logradouro' => 'Rua do Cadastro Antigo', 'numero' => '77', 'bairro' => 'Oficinas', 'cep' => '88701000'])->not->toHaveKey('falta_no_endereco');
+    $fatura = Invoice::create(['business_id' => $this->biz, 'contact_id' => $this->cliente, 'numero_documento' => 'FAT-' . uniqid(), 'valor' => 100, 'vencimento' => now()->toDateString(), 'status' => 'paid']);
+    expect($this->svc->emitirParaInvoice($fatura->fresh())->status)->toBe('autorizada')
+        ->and($this->enviados[0])->toContain('<xLgr>Rua do Cadastro Antigo</xLgr><nro>77</nro><xBairro>Oficinas</xBairro>');
+})->with('carga do Delphi');
+
+it('UC-FNFE-154 · o que está na coluna de hoje vale sobre a da carga, e faltando nas duas continua recusando', function (array $cadastro) {
+    ($this->mudar)(['address_line_1' => 'Rua Nova'] + $cadastro);
+    expect($this->svc->destinatarioDoContato((object) DB::table('contacts')->find($this->cliente), 'SC')['logradouro'])->toBe('Rua Nova');
+    ($this->mudar)(['address_line_1' => null, 'rua' => null, 'bairro' => null]);
+    expect(fn () => $this->svc->emitirParaTransaction(Transaction::findOrFail($this->venda), '55'))->toThrow(RuntimeException::class, 'falta a rua e o bairro');
+})->with('carga do Delphi');
+
 it('UC-FNFE-154 · o estado por extenso vira a sigla na nota, e o cadastro fica como está', function (string $escrito) {
     ($this->mudar)(['state' => $escrito]);
     expect($this->svc->emitirParaTransaction(Transaction::findOrFail($this->venda), '55')->status)->toBe('autorizada')
