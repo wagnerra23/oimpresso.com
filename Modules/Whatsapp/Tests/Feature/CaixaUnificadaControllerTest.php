@@ -318,7 +318,13 @@ function cuctIndexProps(CaixaUnificadaController $controller, Request $request):
     $reflection = new \ReflectionClass($response);
     $propsProp = $reflection->getProperty('props');
     $propsProp->setAccessible(true);
-    return $propsProp->getValue($response);
+    $props = $propsProp->getValue($response);
+    // Estas vão em closure (UC-CXU-99); as asserções leem o valor.
+    foreach (['queues', 'unhealthyChannels', 'thread', 'messages', 'customerContext'] as $prop) {
+        $props[$prop] = value($props[$prop]);
+    }
+
+    return $props;
 }
 
 function cuctBuildRequest(array $query = []): Request

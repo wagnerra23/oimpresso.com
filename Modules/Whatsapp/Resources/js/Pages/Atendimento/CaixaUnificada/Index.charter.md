@@ -299,6 +299,8 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 
 - **Centrifugo subscribe** `omnichannel:business:{id}:channel:{canal}` no `useEffect`.
 - **Polling 5s SEMPRE** com cleanup no unmount + pausa visibilityState.
+- **Prop que consulta o banco vai em closure** (ou `Inertia::defer`): a recarga parcial só roda o que o `only` pede.
+  A conversa do `?thread=` é marcada como lida só no pedido que traz `thread` ou `messages` (UC-CXU-99).
 - **Send via** `route('atendimento.inbox.send', conversationId)` —
   reusa contrato legacy (US-WA-069 + ADR 0142 notas internas).
 - **Resolve via** `route('atendimento.inbox.update_status')` —

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
+use Inertia\Support\Header;
 use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\ChannelUserAccess;
 use Modules\Whatsapp\Entities\Conversation;
@@ -112,66 +113,19 @@ class CaixaUnificadaController extends Controller
             $this->ensureChannelIdAccessOrAbort($accountFilter, $businessId, $userId);
         }
 
-        // Thread aberta?
-        $thread = null;
-        $messages = null;
-        $customerContext = null;
-        if ($threadId) {
-            $threadQuery = Conversation::query()
-                ->where('business_id', $businessId)
-                ->with(['channel', 'tags:id,slug,label,color', 'assignedUser:id,first_name,surname,last_name']);
-            $this->applyChannelAclFilter($threadQuery, $businessId, $userId);
-            $threadModel = $threadQuery->find($threadId);
-            if ($threadModel) {
-                // Ao abrir: conversa sem cliente tenta casar pelo telefone (DDD + 8 últimos).
-                if ($threadModel->contact_id === null) {
-                    try {
-                        app(\Modules\Whatsapp\Services\Contacts\ConversationContactLinker::class)->vincularPeloTelefone($threadModel);
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Log::warning('[atendimento.caixa.vinculo_cliente_falhou]', [
-                            'conversation_id' => $threadModel->id,
-                            'business_id' => $businessId,
-                            'erro' => $e->getMessage(),
-                        ]);
-                    }
-                }
-                $thread = $this->convToThreadArray($threadModel);
-                // Onda 3 — Saldo + Histórico do cliente (Tier 0; contact da conversa)
-                $customerContext = $this->buildCustomerContextPayload(
-                    $businessId,
-                    $threadModel->contact_id !== null ? (int) $threadModel->contact_id : null,
-                );
-                $messages = Message::query()
-                    ->where('business_id', $businessId)
-                    ->where('conversation_id', $threadId)
-                    ->with('senderUser:id,first_name,surname,last_name')
-                    // As 200 mais novas, na ordem da conversa. `id` desempata mensagens do mesmo segundo.
-                    ->orderByDesc('created_at')->orderByDesc('id')
-                    ->limit(200)
-                    ->get()->reverse()->values()
-                    ->map(fn (Message $m) => $this->msgToUiArray($m));
+        // A conversa da URL: uma busca por pedido, e só quando alguma prop que depende dela foi pedida.
+        $buscada = null;
+        $conversa = function () use (&$buscada, $threadId, $businessId, $userId): ?Conversation {
+            $buscada ??= [$threadId ? $this->conversaDaUrl($threadId, $businessId, $userId) : null];
 
-                // Zera unread quando abre + avisa o WhatsApp (ticks azuis no cliente)
-                if ($threadModel->unread_count > 0) {
-                    $naoLidas = (int) $threadModel->unread_count;
-                    $threadModel->forceFill(['unread_count' => 0])->save();
-                    $this->avisarLidaNoWhatsapp($threadModel, $naoLidas);
-                }
-            }
+            return $buscada[0];
+        };
+
+        // Marca de lida ANTES de montar as props: a lista, os totais e a contagem do menu do mesmo
+        // pedido já saem sem ela. Só quem pediu a conversa abriu a conversa (UC-CXU-99).
+        if ($this->pediu($request, 'thread', 'messages') && ($aberta = $conversa()) !== null) {
+            $this->marcarLida($aberta);
         }
-
-        // Centrifugo real-time: o token lista só os canais que o usuário enxerga (US-WA-069), e o
-        // servidor inscreve a conexão neles. Sem canal liberado não há token; o polling segue.
-        $canaisTempoReal = $this->canaisDeTempoReal($businessId, $userId);
-        $token = $canaisTempoReal === [] ? null : $tokenIssuer->issue(
-            $userId,
-            $canaisTempoReal,
-            (int) config('whatsapp.centrifugo.token_ttl_seconds', 3600)
-        );
-        $centrifugoConfig = $token !== null ? [
-            'wsUrl' => config('whatsapp.centrifugo.ws_url'),
-            'token' => $token,
-        ] : null;
 
         return Inertia::render('Atendimento/CaixaUnificada/Index', [
             // ─── DEFER: props caras (skip quando partial reload `only:[]` não pede) ───
@@ -188,10 +142,11 @@ class CaixaUnificadaController extends Controller
             // US-WA-301 (ADR 0267) — rows completas pro painel "Filas" (Sheet CRUD)
             'queuesAdmin' => Inertia::defer(fn () => $this->buildQueuesAdminPayload($businessId)),
 
-            // ─── Eager: estados de UI leves ───
+            // ─── Eager: estados de UI leves. O que consulta o banco vai em closure: a recarga parcial
+            // só roda o que o `only` pede (o polling de 5 s não refaz cliente, token nem canais) ───
             'businessId' => $businessId,
             // PR C1: empresa com dado de saúde não mostra os botões de IA (resumir, perguntar, sugerir).
-            'iaLiberada' => ! \App\Support\Saude\AnaliseDeTerceiros::bloqueada((int) $businessId),
+            'iaLiberada' => fn () => ! \App\Support\Saude\AnaliseDeTerceiros::bloqueada((int) $businessId),
             'statusFilter' => $statusFilter,
             'channelTypeFilter' => $channelTypeFilter,
             'accountFilter' => $accountFilter,
@@ -206,33 +161,111 @@ class CaixaUnificadaController extends Controller
             'broadcastDisparoHabilitado' => (bool) config('whatsapp.broadcast.disparo_enabled', false),
             'orderBy' => $orderBy,
             'activeTagIds' => array_values($activeTagIds),
-            'thread' => $thread,
-            'messages' => $messages,
-            // Onda 3 — contexto comercial do cliente (Saldo + Histórico); eager,
+            'thread' => fn () => ($c = $conversa()) !== null ? $this->convToThreadArray($c) : null,
+            'messages' => fn () => ($c = $conversa()) !== null ? $this->mensagensDaConversa($c) : null,
+            // Onda 3 — contexto comercial do cliente (Saldo + Histórico); vem na abertura e
             // refresca no thread switch via only:['customerContext'].
-            'customerContext' => $customerContext,
+            'customerContext' => fn () => ($c = $conversa()) !== null
+                ? $this->buildCustomerContextPayload($businessId, $c->contact_id !== null ? (int) $c->contact_id : null)
+                : null,
             'atendimento' => fn () => [
                 'ligados' => ($recursos = app(\Modules\Whatsapp\Services\Recursos\RecursosDoAtendimento::class))->ligados($businessId),
                 'assuntos' => (array) $recursos->ajuste($businessId, 'assuntos'), 'formularios' => (object) (array) $recursos->ajuste($businessId, 'formularios'),
             ],
             'avisos' => fn () => CicloDoAtendimento::pronto() ? app(Avisos::class)->naoLidos($businessId, $userId) : [],
             'minhaPresenca' => fn () => $this->marcarPresenca($businessId, $userId),
-            'digitando' => fn () => $thread !== null ? ConversaAtendimentoController::outrosDigitando($businessId, (int) $thread['id'], $userId) : [],
-            'centrifugoConfig' => $centrifugoConfig,
+            'digitando' => fn () => ($c = $conversa()) !== null ? ConversaAtendimentoController::outrosDigitando($businessId, (int) $c->id, $userId) : [],
+            'centrifugoConfig' => fn () => $this->configDoTempoReal($tokenIssuer, $businessId, $userId),
 
             // US-WA-308 (incidente 2026-06-18) — canais ATIVOS com saúde != healthy,
-            // eager (query trivial na tabela channels) pro banner "canal caiu —
+            // já na abertura (query trivial na tabela channels) pro banner "canal caiu —
             // religar" aparecer no first-paint sem esperar o defer de
             // availableAccounts. Tier 0 ADR 0093 + ACL canal=fila (US-WA-069).
-            'unhealthyChannels' => $this->buildUnhealthyChannelsPayload($businessId),
+            'unhealthyChannels' => fn () => $this->buildUnhealthyChannelsPayload($businessId),
 
             // US-WA-301 (ADR 0267) — filas agora vêm do DB (seed lazy do config
             // na 1ª visita; fallback config se DB vazio). Shape QueueConfig compat.
-            'queues' => $this->getQueuesConfig($businessId),
+            'queues' => fn () => $this->getQueuesConfig($businessId),
             'defaultQueue' => (string) config('whatsapp.default_queue', 'comercial'),
-            'canManageQueues' => (bool) (auth()->user()?->can('whatsapp.settings.manage') ?? false),
-            'canAssign' => (bool) (auth()->user()?->can('whatsapp.assign') ?? false),
+            'canManageQueues' => fn () => (bool) (auth()->user()?->can('whatsapp.settings.manage') ?? false),
+            'canAssign' => fn () => (bool) (auth()->user()?->can('whatsapp.assign') ?? false),
         ]);
+    }
+
+    /** A recarga parcial pediu alguma destas props? Visita completa pede todas. */
+    private function pediu(Request $request, string ...$props): bool
+    {
+        if ($request->header(Header::PARTIAL_COMPONENT) !== 'Atendimento/CaixaUnificada/Index') {
+            return true;
+        }
+        $lista = fn (string $cabecalho): array => array_filter(explode(',', (string) $request->header($cabecalho)));
+        $only = $lista(Header::PARTIAL_ONLY);
+
+        return array_diff($only === [] ? $props : array_intersect($props, $only), $lista(Header::PARTIAL_EXCEPT)) !== [];
+    }
+
+    /** A conversa do `?thread=`, só da empresa e dos canais que a pessoa enxerga. */
+    private function conversaDaUrl(mixed $threadId, int $businessId, int $userId): ?Conversation
+    {
+        $query = Conversation::query()
+            ->where('business_id', $businessId)
+            ->with(['channel', 'tags:id,slug,label,color', 'assignedUser:id,first_name,surname,last_name']);
+        $this->applyChannelAclFilter($query, $businessId, $userId);
+        $conversa = $query->find($threadId);
+
+        // Ao abrir: conversa sem cliente tenta casar pelo telefone (DDD + 8 últimos).
+        if ($conversa !== null && $conversa->contact_id === null) {
+            try {
+                app(\Modules\Whatsapp\Services\Contacts\ConversationContactLinker::class)->vincularPeloTelefone($conversa);
+            } catch (\Throwable $e) {
+                Log::warning('[atendimento.caixa.vinculo_cliente_falhou]', [
+                    'conversation_id' => $conversa->id,
+                    'business_id' => $businessId,
+                    'erro' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $conversa;
+    }
+
+    /** Zera o não lido de quem abriu a conversa e avisa o WhatsApp (ticks azuis no cliente). */
+    private function marcarLida(Conversation $conversa): void
+    {
+        $naoLidas = (int) $conversa->unread_count;
+        if ($naoLidas > 0) {
+            $conversa->forceFill(['unread_count' => 0])->save();
+            $this->avisarLidaNoWhatsapp($conversa, $naoLidas);
+        }
+    }
+
+    /** @return \Illuminate\Support\Collection<int, array<mixed>> as 200 mais novas, na ordem da conversa */
+    private function mensagensDaConversa(Conversation $conversa): \Illuminate\Support\Collection
+    {
+        return Message::query()
+            ->where('business_id', $conversa->business_id)
+            ->where('conversation_id', $conversa->id)
+            ->with('senderUser:id,first_name,surname,last_name')
+            // `id` desempata mensagens do mesmo segundo.
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->limit(200)
+            ->get()->reverse()->values()
+            ->map(fn (Message $m) => $this->msgToUiArray($m))
+            ->toBase();
+    }
+
+    /**
+     * Centrifugo real-time: o token lista só os canais que o usuário enxerga (US-WA-069), e o
+     * servidor inscreve a conexão neles. Sem canal liberado não há token; o polling segue.
+     *
+     * @return array{wsUrl: mixed, token: string}|null
+     */
+    private function configDoTempoReal(CentrifugoTokenIssuer $emissor, int $businessId, int $userId): ?array
+    {
+        $canais = $this->canaisDeTempoReal($businessId, $userId);
+        $token = $canais === [] ? null : $emissor->issue($userId, $canais, (int) config('whatsapp.centrifugo.token_ttl_seconds', 3600));
+
+        return $token !== null ? ['wsUrl' => config('whatsapp.centrifugo.ws_url'), 'token' => $token] : null;
     }
 
     /** A tela aberta diz que a pessoa está aqui (o painel do supervisor lê). Uma gravação por minuto basta. @return array{ausente: bool, motivo: ?string} */

@@ -369,6 +369,7 @@ it('IBS/CBS fallback Simples: regra sem IBS/CBS → valor 0 e cClassTrib null', 
 });
 
 it('IBS/CBS Nível 2 (regra exata) Regime Normal: calcula valores com cross-check numérico', function () {
+    $this->travelTo('2026-12-15 10:00:00'); // CBS de 0,9% é a de 2026; 2027 está em IbsCbsDaNota2027Test
     // Fase-teste 2026: IBS 0,1% (0.001) + CBS 0,9% (0.009). Base 1.000.
     // Dupla confirmação (regra-mestre valor): 1000*0.001=1.00 IBS ; 1000*0.009=9.00 CBS.
     regra([
@@ -399,6 +400,7 @@ it('IBS/CBS Nível 2 (regra exata) Regime Normal: calcula valores com cross-chec
 });
 
 it('IBS/CBS Nível 3 (regra NCM padrão) carrega os campos', function () {
+    $this->travelTo('2026-12-15 10:00:00'); // CBS de 0,9% é a de 2026; 2027 está em IbsCbsDaNota2027Test
     regra([
         'uf_destino'   => null,
         'cfop'         => '5102',
@@ -420,6 +422,7 @@ it('IBS/CBS Nível 3 (regra NCM padrão) carrega os campos', function () {
 });
 
 it('IBS/CBS Nível 4 (business default) extrai do tributacao_default JSON', function () {
+    $this->travelTo('2026-12-15 10:00:00'); // CBS de 0,9% é a de 2026; 2027 está em IbsCbsDaNota2027Test
     // Sem regra → cai no default do business. IBS/CBS vêm do JSON tributacao_default.
     configBusiness(1, [
         'c_class_trib' => '000003',
@@ -442,6 +445,7 @@ it('IBS/CBS Nível 4 (business default) extrai do tributacao_default JSON', func
 });
 
 it('IBS/CBS Nível 1 (override) carrega os campos da regra override', function () {
+    $this->travelTo('2026-12-15 10:00:00'); // CBS de 0,9% é a de 2026; 2027 está em IbsCbsDaNota2027Test
     regra(['uf_destino' => null, 'cfop' => '5102', 'aliquota_ibs' => 0.0]); // Nível 3 sem IBS
     $override = regra([
         'ncm'          => '99999999',

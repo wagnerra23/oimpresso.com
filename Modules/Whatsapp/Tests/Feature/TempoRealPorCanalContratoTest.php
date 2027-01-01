@@ -79,7 +79,7 @@ it('US-WA-069 · o token da Caixa lista só os canais liberados; quem vê todos 
     $deFora = ($this->canal)($this->outra->id, 'Outra empresa');
     $canaisDoToken = function () {
         $resposta = app(CaixaUnificadaController::class)->index(Request::create('/atendimento/caixa-unificada'), app(CentrifugoTokenIssuer::class));
-        $config = (fn () => $this->props['centrifugoConfig'])->call($resposta);
+        $config = (fn () => value($this->props['centrifugoConfig']))->call($resposta);
 
         return $config === null ? null : app(CentrifugoTokenIssuer::class)->verify($config['token'])['channels'];
     };
@@ -174,7 +174,7 @@ it('US-WA-069 · aviso da equipe sai só no canal de quem é avisado, que é o q
         ->and($publicados[trPessoa($this->biz->id, $user->id)]['type'])->toBe('aviso');
 
     $resposta = app(CaixaUnificadaController::class)->index(Request::create('/atendimento/caixa-unificada'), app(CentrifugoTokenIssuer::class));
-    $config = (fn () => $this->props['centrifugoConfig'])->call($resposta);
+    $config = (fn () => value($this->props['centrifugoConfig']))->call($resposta);
     $doToken = app(CentrifugoTokenIssuer::class)->verify($config['token'])['channels'];
     expect(in_array(trPessoa($this->biz->id, $user->id), $doToken, true))->toBeTrue()
         ->and(in_array(trPessoa($this->biz->id, $colega->id), $doToken, true))->toBeFalse();
