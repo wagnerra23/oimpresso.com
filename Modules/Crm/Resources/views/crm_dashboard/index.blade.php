@@ -4,7 +4,6 @@
 
 @section('content')
 
-@include('crm::layouts.nav')
 
 <section class="content no-print">
     <div class="row">

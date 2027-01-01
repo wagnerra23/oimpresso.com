@@ -125,7 +125,6 @@ module: Repair
 - [tagify_css.blade.php](../../../Modules/Repair/Resources/views/job_sheet/tagify_css.blade.php)
 - [upload_doc.blade.php](../../../Modules/Repair/Resources/views/job_sheet/upload_doc.blade.php)
 - [master.blade.php](../../../Modules/Repair/Resources/views/layouts/master.blade.php)
-- [nav.blade.php](../../../Modules/Repair/Resources/views/layouts/nav.blade.php)
 - [header.blade.php](../../../Modules/Repair/Resources/views/layouts/partials/header.blade.php)
 - [invoice_layout_settings.blade.php](../../../Modules/Repair/Resources/views/layouts/partials/invoice_layout_settings.blade.php)
 - [javascripts.blade.php](../../../Modules/Repair/Resources/views/layouts/partials/javascripts.blade.php)

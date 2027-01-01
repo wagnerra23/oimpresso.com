@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', __('crm::lang.add_recursive_follow_up'))
 @section('content')
-	@include('crm::layouts.nav')
 	<!-- Content Header (Page header) -->
 	<section class="content-header no-print">
 	   <h1>@lang('crm::lang.add_recursive_follow_up')</h1>

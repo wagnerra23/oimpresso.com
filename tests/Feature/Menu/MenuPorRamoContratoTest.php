@@ -180,6 +180,18 @@ it('UC-SHELL-18 · tirar telas do menu não deixa aba, lugar nem grupo vazio, e 
         ->and(array_column($fica['conta'], 'nome'))->toBe(['z']);
 });
 
+it('UC-SHELL-22 · a tela antiga do módulo abre sem a barra que repetia o menu, e os links dela estão no menu', function () {
+    ramoEntrar($this);
+    $menu = ramoEnderecosDoNovo(ramoShell()['menu_novo']);
+    foreach (['/taxonomies?type=asset', '/manufacturing/production/create', '/crm/commissions'] as $href) {
+        $html = (string) $this->get($href)->assertOk()->getContent();
+        expect(str_contains($html, 'id="menu-por-ramo"'))->toBeTrue($href)
+            ->and(str_contains($html, 'navbar-brand'))->toBeFalse($href);
+    }
+    expect($menu)->toHaveKeys(['/taxonomies?type=asset', '/asset/assets', '/asset/allocation', '/asset/settings', '/crm/leads', '/crm/reports', '/crm/settings',
+        '/manufacturing/recipe', '/manufacturing/report', '/repair/job-sheet', '/repair/repair-settings', '/hrm/payroll', '/hrm/holiday', '/officeimpresso/licenca_log']);
+});
+
 it('UC-SHELL-19 · nenhum endereço do menu de hoje se perde, e nenhum aparece em dois lugares', function () {
     ramoEntrar($this);
     $shell = ramoShell();

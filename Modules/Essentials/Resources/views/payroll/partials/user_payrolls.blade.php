@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', __('essentials::lang.my_payrolls'))
 @section('content')
-@include('essentials::layouts.nav_hrm')
 <section class="content-header">
     <h1>
         @lang('essentials::lang.my_payrolls')

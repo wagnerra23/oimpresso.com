@@ -96,7 +96,6 @@ module: Manufacturing
 
 - [index.blade.php](../../../Modules/Manufacturing/Resources/views/index.blade.php)
 - [master.blade.php](../../../Modules/Manufacturing/Resources/views/layouts/master.blade.php)
-- [nav.blade.php](../../../Modules/Manufacturing/Resources/views/layouts/nav.blade.php)
 - [common_script.blade.php](../../../Modules/Manufacturing/Resources/views/layouts/partials/common_script.blade.php)
 - [create.blade.php](../../../Modules/Manufacturing/Resources/views/production/create.blade.php)
 - [edit.blade.php](../../../Modules/Manufacturing/Resources/views/production/edit.blade.php)

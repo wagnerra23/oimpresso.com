@@ -177,8 +177,6 @@ module: Essentials
 - [show.blade.php](../../../Modules/Essentials/Resources/views/knowledge_base/show.blade.php)
 - [sidebar.blade.php](../../../Modules/Essentials/Resources/views/knowledge_base/sidebar.blade.php)
 - [master.blade.php](../../../Modules/Essentials/Resources/views/layouts/master.blade.php)
-- [nav_essentials.blade.php](../../../Modules/Essentials/Resources/views/layouts/nav_essentials.blade.php)
-- [nav_hrm.blade.php](../../../Modules/Essentials/Resources/views/layouts/nav_hrm.blade.php)
 - [footer_part.blade.php](../../../Modules/Essentials/Resources/views/layouts/partials/footer_part.blade.php)
 - [header_part.blade.php](../../../Modules/Essentials/Resources/views/layouts/partials/header_part.blade.php)
 - [sidebar.blade.php](../../../Modules/Essentials/Resources/views/layouts/partials/sidebar.blade.php)

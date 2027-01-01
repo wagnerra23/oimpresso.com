@@ -526,6 +526,7 @@ return [
             ['Alocações', '/asset/allocation'],
             ['Manutenções', '/asset/asset-maintenance', 'pede' => ['asset.view_all_maintenance|asset.view_own_maintenance']],
             ['Vida do bem', '/asset/vida'],
+            ['Categorias', '/taxonomies?type=asset', 'junto' => '/asset/assets', 'pede' => ['only_admin'], 'mais' => true],
             ['Configurações', '/asset/settings', 'pede' => ['administrador'], 'mais' => true],
             ['Auditoria', '/auditoria?subject_type=Modules%5CAssetManagement%5CEntities%5CAsset', 'mais' => true],
         ]],

@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', __('assetmanagement::lang.asset_maintenance'))
 @section('content')
-	@includeIf('assetmanagement::layouts.nav')
 	<!-- Content Header (Page header) -->
 	<section class="content-header no-print">
 	    <h1>
