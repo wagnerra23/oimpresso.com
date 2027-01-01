@@ -59,6 +59,8 @@ Em 2026-12-18 (Jana sugere): na gaveta da nota que a SEFAZ não aceitou, o quadr
 
 Em 2026-12-18 (cliente): clicar no nome do cliente numa linha de `/fiscal/nfe` filtra a lista por ele, com o chip "Filtrando por cliente" e o × que limpa, como no protótipo (UC-FNFE-93).
 
+Em 2027-01-01: quando a SEFAZ recusa uma manifestação, `/fiscal/dfe` (linha e lote) e `/nfe-brasil/manifestacao` dizem que recusou, com o código; antes respondiam como se tivesse sido registrada. O caminho inteiro da manifestação ganhou teste (UC-FDFE-25), e o débito saiu do quadro da tela.
+
 Em 2026-12-17 (busca): a lista de `/fiscal/nfe` mostra o cliente da venda ligada à nota (razão social ou nome, CPF/CNPJ e UF do cadastro) e a busca acha por ele, como no protótipo. Antes a coluna saía "—" em toda nota (UC-FNFE-92).
 
 Em 2026-12-17 (filtros): a lista de `/fiscal/nfe` trocou os chips pelas **visões salvas** do protótipo (Todas, Pra resolver hoje, Janela 24h aberta, Aguardando SEFAZ, Só balcão), com caixa de situação e "Filtro manual" (UC-FNFE-90). A situação **Janela 24h** passou a filtrar a lista no servidor; antes só o contador respeitava a janela (UC-FNFE-89).

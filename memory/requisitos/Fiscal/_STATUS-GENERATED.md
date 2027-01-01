@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 10 |
 | Telas com `casos.md` | 12 |
-| UC declarados | 395 |
-| UC com teste que os cita | 389 |
+| UC declarados | 399 |
+| UC com teste que os cita | 392 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -60,7 +60,9 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 |---|---|---|
 | UC-01 | apuracao-das (blade) | 🧪 aguarda veredito da lane |
 | UC-06 | Dfe | 🧪 aguarda veredito da lane |
+| UC-07 | Dfe | 🧪 aguarda veredito da lane |
 | UC-10 | Dfe | 🧪 aguarda veredito da lane |
+| UC-18 | Dfe | 📝 sem_teste |
 | UC-CIDX-57 | Nfe | 🧪 aguarda veredito da lane |
 | UC-DAS-01 | apuracao-das (blade) | 🧪 aguarda veredito da lane |
 | UC-DAS-02 | apuracao-das (blade) | 🧪 aguarda veredito da lane |
@@ -181,6 +183,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FDFE-22 | Dfe | 🧪 aguarda veredito da lane |
 | UC-FDFE-23 | Dfe | 🧪 aguarda veredito da lane |
 | UC-FDFE-24 | Dfe | 🧪 aguarda veredito da lane |
+| UC-FDFE-25 | Dfe | 🧪 aguarda veredito da lane |
 | UC-FEVT-01 | Eventos | 🧪 aguarda veredito da lane |
 | UC-FEVT-02 | Eventos | 🧪 aguarda veredito da lane |
 | UC-FEVT-03 | Eventos | 🧪 aguarda veredito da lane |
@@ -439,6 +442,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FTX-33 | Transporte | 🧪 aguarda veredito da lane |
 | UC-IMP-12 | Config | 🧪 aguarda veredito da lane |
 | UC-MOTOR-377 | Dfe | 🧪 aguarda veredito da lane |
+| UC-NFMA-08 | Dfe | 🧪 aguarda veredito da lane |
 | UC-NFSEM-17 | Nfse | 🧪 aguarda veredito da lane |
 | UC-NFSEM-20 | Nfse | 🧪 aguarda veredito da lane |
 | UC-PEDIT-44 | Config | 🧪 aguarda veredito da lane |
