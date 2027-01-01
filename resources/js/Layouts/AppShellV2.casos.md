@@ -170,10 +170,10 @@ last_run: "2026-12-31"
 - **Aceite:** Quando a equipe pergunta · Então respondo ali mesmo · Quando não resolveu · Então explico e o chamado volta.
 - **Teste:** `tests/js/shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-17`; servidor em `UC-VOZ-28` e `UC-VOZ-29`.
 
-## UC-SHELL-18 · Menu por ramo em toda empresa, sem opção de voltar para a pessoa 🧪
-- **Aceite:** Dado qualquer empresa, com ou sem algo gravado na chave antiga (`menu_por_ramo`) · Quando abro uma tela · Então o menu,
-  as abas e a busca são os novos, e nada oferece o anterior · E a escolha que ficou no navegador não vale mais · E a empresa que a
-  equipe devolveu ao menu anterior (ADR 0515) vê só ele · E o cliente no portal não recebe menu nenhum da empresa.
+## UC-SHELL-18 · Um menu só, em toda empresa 🧪
+- **Aceite:** Dado qualquer empresa, com ou sem algo gravado nas chaves antigas (`menu_por_ramo`, `menu_anterior`) · Quando abro uma tela ·
+  Então o menu, as abas e a busca são os mesmos, e nada oferece outro · E a escolha que ficou no navegador não vale mais · E pelo endereço com a
+  marca (app.vivafibro.com.br) o menu é esse, só com as telas do recorte dela · E o cliente no portal e o contador não recebem menu nenhum da empresa.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-18`.
 
 ## UC-SHELL-19 · Nenhuma tela se perde na troca de menu 🧪
@@ -190,7 +190,7 @@ last_run: "2026-12-31"
 
 ## UC-SHELL-21 · Tela antiga abre a atual 🧪
 - **Aceite:** Dado uma empresa no menu por ramo · Quando abro uma tela antiga ou repetida · Então vou para a atual, com a consulta do
-  endereço · E quem não tem a atual no menu, ou pede a clássica (`?classico=1` ou `?legacy=1`), fica na antiga · E na empresa devolvida ao menu anterior nada redireciona · E a
+  endereço · E quem não tem a atual no menu, ou pede a clássica (`?classico=1` ou `?legacy=1`), fica na antiga· E a
   lista de artigos do Essenciais, que saiu do menu, abre a `/kb`.
 - **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-21`.
 
@@ -208,10 +208,8 @@ last_run: "2026-12-31"
   caminho dela, e Enter abre. O nome inteiro vem primeiro, depois a palavra que a tela lista ("comissão", "troca"), depois um pedaço de nome; o relatório vem depois da tela em que se trabalha. Antes de digitar, aparecem as últimas telas que abri e as ações de criar. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
 
-## UC-SHELL-24 · Quem devolve a empresa ao menu anterior 🧪
-- **Aceite:** Só o superadmin vê "Voltar a empresa ao menu anterior" no menu da conta, também dentro da empresa em que entrou ·
-  E a volta vale só para aquela empresa, até ele desfazer · E outra pessoa que tente recebe 403.
-- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-24`.
+> **UC-SHELL-24 retirado em 2026-12-31** ([ADR 0517](../../../memory/decisions/0517-menu-anterior-sai-do-codigo-emenda-0515.md)): devolver a empresa ao
+> menu anterior. O menu anterior saiu do código; o botão e a rota dele também (UC-SHELL-18 prova que a rota não existe).
 
 ## UC-SHELL-25 · Barra fixa no celular 🧪
 - **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome da empresa e a busca, no lugar do
@@ -221,11 +219,10 @@ last_run: "2026-12-31"
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-25`.
 
 ## UC-SHELL-26 · A tela antiga abre com o menu por ramo 🧪
-- **Aceite:** Dado uma empresa no menu por ramo · Quando abro uma tela que ainda é antiga (Relatórios, Impostos) · Então o menu,
+- **Aceite:** Quando abro uma tela que ainda é antiga (Relatórios, Impostos) · Então o menu,
   as abas do lugar e a busca são os mesmos das telas novas, com a empresa no alto e a pessoa no pé · E as cores dos botões e os números da Jana e do Atendimento
-  são os mesmos das telas novas · E o cabeçalho antigo vira uma faixa com o título da tela e só o que o menu não tem · E ela não oferece o menu
-  anterior, que só aparece sozinho se o novo não carregar ou faltar no build · E na empresa devolvida ao menu anterior (ADR 0515) a tela
-  fica como era.
+  são os mesmos das telas novas · E o cabeçalho antigo vira uma faixa com o título da tela e só o que o menu não tem · E sem JavaScript, ou se o
+  arquivo do menu não carregar ou faltar no build, fica no lugar dele a lista de links dos mesmos lugares, com a saída.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-26`.
 
 ---

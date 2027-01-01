@@ -1,4 +1,4 @@
-// O menu do lado: busca, uma linha por lugar, grupos que abrem e fecham. Usa as classes `.sb-*` do menu anterior.
+// O menu do lado: busca, uma linha por lugar, grupos que abrem e fecham. Usa as classes `.sb-*` do cockpit.css.
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
 import { Icon } from '@/Components/Icon';

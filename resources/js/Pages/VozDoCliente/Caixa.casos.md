@@ -83,7 +83,7 @@ revalidacao_2026_12_22: "2026-12-22 (Chamados em três abas, ADR 0509): vitest e
   `/voz-do-cliente`, com o total pendente de todas as empresas ao lado, sem submenu · O item não se repete em SISTEMA. Quem só tem
   `vozdocliente.triar` vê "Chamados" em SISTEMA, e o número conta só a empresa dele. Com zero, não há número. A tela se
   chama "Chamados" nos dois casos.
-- **Teste:** `tests/js/voz-chamados-titulo.test.tsx` (tela), `tests/js/sidebar-superadmin-plataforma.test.tsx` (número)
+- **Teste:** `tests/js/voz-chamados-titulo.test.tsx` (tela), `tests/Feature/VozDoCliente/CaixaContratoTest.php` (número)
   e `UC-VOZ-18` em `CaixaContratoTest.php` (menu e contagem por empresa).
 - **Fonte:** pedido [W] 2026-12-22, "Voz do cliente é Chamados" · "Pode trocar". Nome: ADR 0495.
 - **Status: 🧪**

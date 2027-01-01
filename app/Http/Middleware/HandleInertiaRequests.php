@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Http\Controllers\MenuPorRamoController;
 use App\Services\ShellMenuBuilder;
 use App\Support\Shell\PropUmaVez;
 use App\Utils\ModuleUtil;
@@ -163,13 +162,8 @@ class HandleInertiaRequests extends Middleware
                 // Menu lazy: só computa quando a página precisa. `menu`, `menu_novo` e `topnavs` só descem de novo
                 // quando mudam (UC-SHELL-39): eram quase todo o peso de cada troca de tela.
                 'menu'    => new PropUmaVez('menu', $request, fn () => $user ? $menus->build($request) : []),
-                // Menu por ramo (ADR 0511): nulo só na empresa que a equipe devolveu ao anterior (ADR 0515). `menu` segue
-                // igual, porque as telas leem abas e permissões dele.
+                // O menu que a pessoa vê (ADR 0511). `menu` é a lista dos módulos: as telas leem abas e permissões dela.
                 'menu_novo' => new PropUmaVez('menu_novo', $request, fn () => $user ? $menus->porRamo($request) : null),
-                // O menu novo está valendo aqui? Só para quem pode trocar (o superadmin, também dentro da conta que ele abriu).
-                'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
-                    ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
-                    : null,
                 // TopNavs por módulo (ADR arq/0011) — fonte independente da sidebar
                 'topnavs' => new PropUmaVez('topnavs', $request, fn () => $user ? $menus->buildTopNavs($request) : (object) []),
                 // Cockpit shell props (ADR UI-0008): business + user formatados pra

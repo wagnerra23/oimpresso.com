@@ -105,7 +105,6 @@ import '../../css/cockpit.css';
 import {
   CompanyPicker,
   SidebarFooter,
-  SidebarMenu,
   SidebarReopenHandle,
 } from '@/Components/cockpit/Sidebar';
 import {
@@ -130,8 +129,6 @@ import {
   ShellMenuItem,
   SidebarMode,
   Vibe,
-  abrirSuperadmin,
-  isUserMenuItem,
 } from '@/Components/cockpit/shared';
 
 interface AppShellV2Props {
@@ -277,10 +274,8 @@ export default function AppShellV2({
   const allProps = page.props as {
     shell?: {
       menu?: ShellMenuItem[];
-      /** Menu por ramo (ADR 0511); nulo onde vale o anterior (ADR 0515). */
+      /** O menu da pessoa (ADR 0511 e 0517); nulo para quem não é da empresa. */
       menu_novo?: MenuNovo | null;
-      /** A empresa está no menu por ramo? Só para o superadmin, que pode trocar. */
-      menu_novo_chave?: boolean | null;
       sidebar_counts?: { atendimento?: number; jana?: number } | null;
       cockpit?: CockpitShellPropsRaw;
       /** ADR 0475 · PR U2: espaço da empresa (`associacao`, `clinica`) ou null. */
@@ -328,15 +323,6 @@ export default function AppShellV2({
     telaAnterior.current = page.component;
     if (mainBodyRef.current) mainBodyRef.current.scrollTop = 0;
   }, [page.component]);
-  // [W] 2026-12-22: as telas do "Super Admin" e os itens de admin (Módulos, Backup, CMS...)
-  // são itens do grupo PLATAFORMA. Os que sobram (sem o item "Super Admin" no menu) seguem
-  // pra cascata do avatar — ver abrirSuperadmin.
-  // useMemo: o `useSidebarShortcut` reinstala o listener quando a referência muda.
-  const menuBruto = shellProps?.menu;
-  const { menu: shellMenu, avulsos: superadminItems } = useMemo(
-    () => abrirSuperadmin(menuBruto ?? []),
-    [menuBruto],
-  );
   // Tema do user — aplicado no .cockpit pra cores ficarem coerentes com
   // shadcn (que usa dark mode automatico via classe 'dark' no <html>).
   // `ui_theme` NULL = "seguir sistema" (95% da base em 2026-07-16: 117/123).
@@ -350,8 +336,8 @@ export default function AppShellV2({
   // "Sign in as user"). Banner "Voltar para X" no topo de toda tela Inertia, espelha
   // link Blade em resources/views/layouts/partials/header.blade.php (linha 47-49).
   const switchedFrom = allProps?.auth?.switched_from ?? null;
-  // Menu por ramo (ADR 0511): lugares no lado, abas no alto, busca e barra no celular. Nulo na
-  // empresa que a equipe devolveu ao menu anterior (ADR 0515) e no portal da marca: aí vale o de sempre.
+  // Lugares no lado, abas no alto, busca e barra no celular (ADR 0511 e 0517). Nulo só para quem não é
+  // pessoa da empresa (contador, cliente no portal) e na tela aberta ao lado: aí não há menu nenhum.
   const menuNovo = aoLado ? null : (shellProps?.menu_novo ?? null);
   const onde = useMemo(() => (menuNovo ? ondeEstou(menuNovo, page.url) : null), [menuNovo, page.url]);
   // Números das abas que a tela aberta informa; trocar de tela limpa.
@@ -359,7 +345,7 @@ export default function AppShellV2({
   const abasNoShell = useMemo<AbasNoShell>(() => (menuNovo
     ? { enderecos: enderecosDoMenu(menuNovo), tela: page.url, titulo: tituloDaTela(onde, page.url), anotar: (numeros) => setNumerosDasAbas({ tela: page.component, numeros }) }
     : SEM_ABAS_NO_SHELL), [menuNovo, onde, page.component, page.url]);
-  // Título e blocos de toda tela começam na linha das abas; no menu anterior, cada uma na margem dela.
+  // Título e blocos de toda tela começam na linha das abas.
   const menuNovoEmUso = !!menuNovo;
   useLayoutEffect(() => {
     const corpo = mainBodyRef.current;
@@ -368,11 +354,7 @@ export default function AppShellV2({
   // As últimas telas abertas, para a busca oferecer antes de a pessoa digitar.
   useEffect(() => { if (menuNovoEmUso) lembrarTela(onde); }, [menuNovoEmUso, onde]);
   const [telasOpen, setTelasOpen] = useState(false);
-  const chaveDoMenu = shellProps?.menu_novo_chave ?? null;
-  const userMenuItems = [
-    ...shellMenu.filter((i) => isUserMenuItem(i.label)),
-    ...(menuNovo?.conta ?? []).map((t) => ({ label: t.nome, href: t.href })),
-  ];
+  const userMenuItems = (menuNovo?.conta ?? []).map((t) => ({ label: t.nome, href: t.href }));
 
   // Fallback pra business + user via shell.cockpit (Inertia shared) quando a
   // página não passa via props. Isso permite páginas MemCofre/Financeiro/etc
@@ -456,12 +438,8 @@ export default function AppShellV2({
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  // ── Atalhos de teclado `G X` (ADR 0180 Fase 8). Instalado AQUI, e não dentro
-  // do `SidebarMenu`, por dois motivos: o `SidebarMenu` tem retorno antecipado
-  // antes dos hooks (menu vazio / modo rail), e é aqui que o `shellMenu` existe
-  // uma vez só — o `<SidebarMenu>` é montado num lugar só, mas depender disso
-  // pra não duplicar listener seria frágil.
-  useSidebarShortcut(shellMenu);
+  // ── Atalhos de teclado `G X` (ADR 0180 Fase 8): cada módulo publica o dele em `shell.menu`.
+  useSidebarShortcut(shellProps?.menu);
 
   // ── Mobile: sidebar vira drawer off-canvas (≤768px) — Wagner 2026-06-17
   // (handoff Cowork). No celular o menu flutua por cima do conteúdo (não
@@ -741,7 +719,7 @@ export default function AppShellV2({
             <AvisoDoSistema />
             <AvisoDoPlano />
             <nav className="sb-body" aria-label="Navegação principal" data-contract="sb-corpo">
-              {menuNovo ? (
+              {menuNovo && (
                 <MenuLateral
                   menu={menuNovo}
                   onde={onde}
@@ -750,8 +728,6 @@ export default function AppShellV2({
                   numeros={{ jana: shellProps?.sidebar_counts?.jana, atendimento: shellProps?.sidebar_counts?.atendimento }}
                   onBuscar={buscarTela}
                 />
-              ) : (
-                <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
               )}
             </nav>
             <SidebarFooter
@@ -759,14 +735,12 @@ export default function AppShellV2({
               email={user.email}
               cargo={user.cargo}
               iniciais={user.iniciais}
-              superadminItems={menuNovo ? [] : superadminItems}
               userMenuItems={userMenuItems}
               vibe={vibe}
               onVibe={setVibe}
               // "Reclamar ou sugerir" no rodapé (ADR 0105, UC-SHELL-05): o flutuante no canto
               // inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11).
               acoes={<ReclamarOuSugerir />}
-              menuPorRamo={chaveDoMenu}
             />
             {/* Alça collapse/expand na borda direita — espelha .sb-collapse-handle
                 do protótipo Cowork. Aparece on-hover, atalho ⌘\ duplicado no useEffect. */}

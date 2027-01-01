@@ -103,17 +103,11 @@ it('UC-SB-19 · profissional sem a permissão do módulo não vê o item, mesmo 
     expect(sbS1Publicado($controller, $pacote, true, ['outro_modulo.access']))->toBe([]);
 })->with('modulos_saude_rede');
 
-it('UC-SB-20 · os grupos saude e rede existem no enum e no SIDEBAR_GROUPS, logo após COMERCIAL', function () {
+it('UC-SB-20 · os grupos saude e rede existem no enum e no menu, com a saúde logo abaixo do Comercial', function () {
     expect(\App\Sidebar\SidebarGroup::tryFrom('saude'))->toBe(\App\Sidebar\SidebarGroup::Saude)
         ->and(\App\Sidebar\SidebarGroup::tryFrom('rede'))->toBe(\App\Sidebar\SidebarGroup::Rede);
 
-    $tsx = file_get_contents(__DIR__ . '/../../../resources/js/Components/cockpit/Sidebar.tsx');
-    $comercial = strpos($tsx, "key: 'comercial'");
-    $saude = strpos($tsx, "key: 'saude'");
-    $rede = strpos($tsx, "key: 'rede'");
-    $financas = strpos($tsx, "key: 'financas'");
-    expect($comercial)->not->toBeFalse()
-        ->and($saude)->toBeGreaterThan($comercial)
-        ->and($rede)->toBeGreaterThan($saude)
-        ->and($financas)->toBeGreaterThan($rede);
+    $grupos = array_column(config('menu_novo.geral.grupos'), 'chave');
+    expect($grupos)->toContain('rede')
+        ->and(array_search('saude', $grupos, true))->toBe(array_search('comercial', $grupos, true) + 1);
 });

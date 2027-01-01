@@ -19,6 +19,13 @@ const pagina = {
         { label: 'Produtos', icon: 'x', href: '/products', shortcut: 'G P' },
         { label: 'Ajustes', icon: 'x', children: [{ label: 'Impostos', icon: '', href: '/tax-rates' }] },
       ],
+      menu_novo: {
+        topo: [], conta: [],
+        grupos: [
+          { chave: 'cadastro', nome: 'Cadastro', icone: 'x', cor: 1, lugares: [{ chave: 'produtos', nome: 'Produtos', icone: 'x', acoes: [], telas: [{ nome: 'Produtos', href: '/products', inertia: true }] }] },
+          { chave: 'sistema', nome: 'Sistema', icone: 'x', cor: 2, lugares: [{ chave: 'ajustes', nome: 'Ajustes', icone: 'x', acoes: [], telas: [{ nome: 'Impostos', href: '/tax-rates', inertia: true }] }] },
+        ],
+      },
       topnavs: {}, cockpit: {}, moldura: 'inteira',
     },
     auth: { user: null },
@@ -95,13 +102,16 @@ describe('UC-SHELL-10 · troca só a página filha', () => {
     expect(corpo.scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  it('UC-SHELL-10 · chegar num filho abre o item sem remontar o menu', () => {
+  it('UC-SHELL-10 · chegar numa tela abre o grupo dela sem remontar o menu', () => {
     const { container, rerender } = render(tela());
-    expect(container.querySelector('aside a[href="/tax-rates"]')).toBeNull();
+    const item = () => container.querySelector('aside a[href="/tax-rates"][aria-current="page"]');
+    const aside = container.querySelector('aside');
+    expect(item()).toBeNull();
     pagina.url = '/tax-rates';
     estouEm('/tax-rates');
     rerender(tela());
-    expect(container.querySelector('aside a[href="/tax-rates"]')).not.toBeNull();
+    expect(item()).not.toBeNull();
+    expect(container.querySelector('aside')).toBe(aside);
   });
 
   it('UC-SHELL-10 · escolher uma tela fecha o menu da conta', () => {
