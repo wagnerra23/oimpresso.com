@@ -189,7 +189,7 @@ it('UC-SHELL-22 · a tela antiga do módulo abre sem a barra que repetia o menu,
         expect(str_contains($html, 'id="menu-por-ramo"'))->toBeTrue($href)
             ->and(str_contains($html, 'navbar-brand'))->toBeFalse($href);
     }
-    expect($menu)->toHaveKeys(['/cms/cms-page?type=page', '/cms/cms-page?type=blog', '/cms/cms-page?type=testimonial', '/cms/site-details',
+    expect($menu)->toHaveKeys(['/woocommerce/view-sync-log', '/woocommerce/api-settings', '/cms/cms-page?type=page', '/cms/cms-page?type=blog', '/cms/cms-page?type=testimonial', '/cms/site-details',
         '/taxonomies?type=source', '/taxonomies?type=life_stage', '/taxonomies?type=followup_category', '/taxonomies?type=asset', '/asset/assets', '/asset/allocation', '/asset/settings', '/crm/leads', '/crm/reports', '/crm/settings',
         '/manufacturing/recipe', '/manufacturing/report', '/repair/job-sheet', '/repair/repair-settings', '/hrm/payroll', '/hrm/holiday', '/officeimpresso/licenca_log']);
 });

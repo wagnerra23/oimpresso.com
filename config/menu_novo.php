@@ -250,6 +250,8 @@ return [
             ['Pedidos dos marketplaces', '/marketplaces/pedidos', 'mais' => true],
             ['Catálogo QR', '/product-catalogue/catalogue-qr', 'mais' => true],
             ['WooCommerce', '/woocommerce', 'mais' => true],
+            ['Log do WooCommerce', '/woocommerce/view-sync-log', 'junto' => '/woocommerce', 'mais' => true],
+            ['Configuração do WooCommerce', '/woocommerce/api-settings', 'junto' => '/woocommerce', 'pede' => ['woocommerce.access_woocommerce_api_settings'], 'mais' => true],
             ['Importar vendas', '/import-sales', 'mais' => true],
         ], 'acoes' => [
             ['Nova venda', '/sells/create', 'busca' => ['vender', 'lançar venda']],
@@ -306,6 +308,8 @@ return [
             ['Repasses', '/loja/repasses'],
             ['Catálogo QR', '/product-catalogue/catalogue-qr'],
             ['WooCommerce', '/woocommerce'],
+            ['Log do WooCommerce', '/woocommerce/view-sync-log', 'junto' => '/woocommerce', 'mais' => true],
+            ['Configuração do WooCommerce', '/woocommerce/api-settings', 'junto' => '/woocommerce', 'pede' => ['woocommerce.access_woocommerce_api_settings'], 'mais' => true],
         ]],
         'rede_de_lojas' => ['nome' => 'Rede de lojas', 'icone' => 'network', 'telas' => [
             ['Comparar lojas', '/loja/comparar'],
