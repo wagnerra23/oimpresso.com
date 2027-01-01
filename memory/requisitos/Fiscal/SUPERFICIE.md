@@ -52,6 +52,7 @@ module: Fiscal
 - [ImpostoDasNotas.php](../../../Modules/Fiscal/Services/ImpostoDasNotas.php)
 - [NotaContraPedido.php](../../../Modules/Fiscal/Services/NotaContraPedido.php)
 - [NotaDetalheService.php](../../../Modules/Fiscal/Services/NotaDetalheService.php)
+- [NotasEsperandoAPessoa.php](../../../Modules/Fiscal/Services/NotasEsperandoAPessoa.php)
 - [NotasUnifiedService.php](../../../Modules/Fiscal/Services/NotasUnifiedService.php)
 - [RoteiroDeTeste.php](../../../Modules/Fiscal/Services/RoteiroDeTeste.php)
 - [SefazCstatService.php](../../../Modules/Fiscal/Services/SefazCstatService.php)
