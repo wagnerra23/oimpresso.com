@@ -482,23 +482,14 @@ jobs:
             echo "→ smoke não gerou artefato — nada a persistir."; exit 0
           fi
           # Só os review.md (screenshots ficam no artifact; review.md os referencia).
-          FOUND=0
-          REVIEW_FILES=()
-          while IFS= read -r f; do
-            rel="${f#_smoke_artifacts/}"
-            case "$rel" in
-              resources/js/Pages/*.review.md|Modules/*/Resources/js/Pages/*.review.md|Modules/*/resources/js/Pages/*.review.md)
-                mkdir -p "$(dirname "$rel")"; cp "$f" "$rel"; REVIEW_FILES+=("$rel"); FOUND=1 ;;
-            esac
-          done < <(find _smoke_artifacts -type f -name '*.review.md')
+          # Acrescenta só os rounds deste run: o artifact nasce do commit do deploy, que pode ser mais
+          # antigo que o main, e copiar o arquivo inteiro apagava rounds (PR #13843).
+          LISTA="$(node scripts/screen-smoke/acrescentar-revisao.mjs _smoke_artifacts "$RUN_ID")" \
+            || { echo "::error::acrescentar-revisao falhou — nada foi persistido."; exit 1; }
           rm -rf _smoke_artifacts
 
-          [ "$FOUND" = "0" ] && { echo "→ nenhum review.md no artifact."; exit 0; }
-          # `git diff --quiet` ignora arquivo novo não rastreado. O status cobre tanto
-          # o primeiro review de uma tela quanto rounds posteriores, no core e nos módulos.
-          if [ -z "$(git status --porcelain -- "${REVIEW_FILES[@]}")" ]; then
-            echo "→ review.md idêntico ao canon — nada a commitar."; exit 0
-          fi
+          [ -z "$LISTA" ] && { echo "→ nenhum round novo deste run — nada a commitar."; exit 0; }
+          mapfile -t REVIEW_FILES <<< "$LISTA"
           if [ -z "${BOT_PAT:-}" ]; then
             echo "::warning::COWORK_BOT_PAT ausente — review.md ficou só no artifact screen-smoke-${RUN_ID}."; exit 0
           fi

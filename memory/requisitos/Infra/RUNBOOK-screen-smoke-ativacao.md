@@ -68,6 +68,7 @@ Esperado: `detect` (should_smoke+infra_ready true) → `smoke` (screenshots + re
 - O PR `screen-smoke/review-<run>` existe com o `review.md` round 1 (`pending-wagner`).
 - O artifact `screen-smoke-<run_id>` tem os PNGs **sem PII/BRL** (conferir o escopo biz=99).
 - **Act:** editar `decisão: approved` no round e mergear. Um próximo smoke da mesma tela apenda **round 2** (herança append-only).
+- O PR do round só **acrescenta** linhas. O smoke testa o commit do deploy, que pode ser mais antigo que o `main`; por isso o `persist` leva só os rounds do próprio run (`acrescentar-revisao.mjs`), nunca o arquivo inteiro. PR de round que apaga linha é defeito: não mergear (caso #13843).
 
 ---
 

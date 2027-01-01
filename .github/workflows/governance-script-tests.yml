@@ -214,6 +214,10 @@ jobs:
       - name: 'rota-do-disparo bite-test (rota vazia abre todas · caractere fora da lista é recusado)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/screen-smoke/rota-do-disparo.test.mjs
+      # acrescentar-revisao: roda o passo real do YAML em bash, num repositório temporário. Zero deps.
+      - name: 'acrescentar-revisao bite-test (revisão que já está no main não some · só entra o round deste run)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/acrescentar-revisao.test.mjs
       # Fixtures do falso-positivo REAL de 2026-08-04: main parado a noite toda + rajada de
       # 2 commits -> a formula antiga (head - served) devolvia 14.4h e alarmava com o servidor
       # 3min atras. A fixture "a formula ANTIGA teria alarmado" impede a regressao voltar.
