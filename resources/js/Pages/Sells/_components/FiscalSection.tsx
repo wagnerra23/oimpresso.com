@@ -332,7 +332,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
           {previa?.message && (
             <p className="mt-2 text-destructive-fg" role="alert"><AlertTriangle size={11} className="inline mr-1" />{previa.message} <AcaoDaRecusa acao={previa.acao} /></p>
           )}
-          <Inline gap={2} className="mt-3">
+          <Inline gap={2} wrap className="mt-3">
             <Button size="sm" className={TOQUE} onClick={() => emitir(conferir)} disabled={emitting !== null || !previa?.xml || !!previa.message}>
               {emitting === conferir && <Loader2 size={13} className="mr-1.5 animate-spin" />}
               Confirmar e emitir

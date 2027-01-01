@@ -20,6 +20,7 @@ import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 
+import { percentual } from '@/Pages/Fiscal/_lib/fiscal-helpers';
 import NfseMoldura from './_components/NfseMoldura';
 import RetencoesEObra from './_components/RetencoesEObra';
 import { retencoesDeclaradas } from './_components/retencoesDeclaradas';
@@ -438,8 +439,8 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
                         className="w-28"
                         required
                       />
-                      <span className="text-sm text-[color:var(--text-mute)]">
-                        = {(aliqNum * 100).toFixed(2)}%
+                      <span className="shrink-0 whitespace-nowrap text-sm text-[color:var(--text-mute)]">
+                        = {percentual(aliqNum * 100)}
                       </span>
                     </div>
                     {errors.aliquota_iss && <p className="text-xs text-destructive mt-1">{errors.aliquota_iss}</p>}
@@ -519,7 +520,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
                       <p className="font-semibold tabular-nums">{brl(valorNum)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-[color:var(--text-mute)]">ISS ({(aliqNum * 100).toFixed(2)}%)</p>
+                      <p className="text-xs text-[color:var(--text-mute)]">ISS ({percentual(aliqNum * 100)})</p>
                       <p className="font-semibold tabular-nums text-amber-600 dark:text-amber-400">
                         {brl(valorIss)}
                         {data.iss_retido && <span className="text-xs font-normal ml-1">(retido)</span>}
@@ -543,11 +544,12 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
               {motivoBloqueio && (
                 <p id="emitir-bloqueio" className="mr-auto text-xs text-muted-foreground">{motivoBloqueio}</p>
               )}
-              <Button type="button" variant="outline" onClick={() => router.visit('/nfse')}>
+              <Button type="button" variant="outline" className="max-sm:min-h-11" onClick={() => router.visit('/nfse')}>
                 Cancelar
               </Button>
               <Button
                 type="submit"
+                className="max-sm:min-h-11"
                 disabled={processing || !!motivoBloqueio}
                 aria-describedby={motivoBloqueio ? 'emitir-bloqueio' : undefined}
               >
