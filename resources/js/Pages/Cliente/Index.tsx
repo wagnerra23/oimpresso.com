@@ -2266,7 +2266,8 @@ function ClienteSheet({
         // 760 + AppShellV2 sidebar 240 + main padding ~= 1024px (cabe sem
         // scroll horizontal). Pest Wave B asserta `w-[760px]` no HTML.
         // cw-sheet (ADR UI-0015): bg --cw-bg sutil — destaca seções brancas dentro
-        className="cw-sheet w-[760px] sm:max-w-[760px] p-0 flex flex-col gap-0"
+        // No celular, a tela inteira: sem o limite, a metade esquerda ficava fora da vista (UC-CIDX-57).
+        className="cw-sheet w-[760px] max-[760px]:w-full sm:max-w-[760px] p-0 flex flex-col gap-0"
         // Tema escuro 2026-12-02: o `.cw-sheet` pinta `--cw-bg-2` (L 0,19) no escuro; o protótipo usa
         // `--bg` (L 0,26) nos dois temas. Em `style` porque o bundle vence utilitário.
         // 2026-12-01: véu e sombra do protótipo (`.os-drawer-back` preto a 18% · `.cd-drawer`).

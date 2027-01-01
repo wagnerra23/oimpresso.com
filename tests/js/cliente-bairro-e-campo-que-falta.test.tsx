@@ -88,6 +88,14 @@ describe('O botão da nota recusada', () => {
     });
   }
 
+  // jsdom não mede: guarda a classe que segura a gaveta na largura da tela. A medida está nas fotos do PR.
+  it('UC-CIDX-57 · no celular a gaveta não passa da tela', async () => {
+    window.history.replaceState(null, '', '/cliente?contact_id=77&tab=endereco&campo=bairro');
+    render(tela(77));
+    await waitFor(() => expect(document.querySelector('[data-contract="drawer-de-detalhe"]')).toBeTruthy());
+    expect(document.querySelector('[data-contract="drawer-de-detalhe"]')!.classList.contains('max-[760px]:w-full')).toBe(true);
+  });
+
   it('UC-CIDX-57 · sem o campo no link, o endereço abre fechado, como antes', async () => {
     window.history.replaceState(null, '', '/cliente?contact_id=77&tab=endereco');
     render(tela(77));
