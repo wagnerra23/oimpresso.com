@@ -63,6 +63,17 @@ function memoriaMotivoActing(): int
     return 999_999_999;
 }
 
+/** Um fato do próprio usuário logado: gravar e apagar só valem no fato de quem pede (UC-MEM-15). */
+function memoriaMotivoFatoMeu(): int
+{
+    memoriaMotivoActing();
+
+    return (int) DB::table('jana_memoria_facts')->insertGetId([
+        'business_id' => session('user.business_id'), 'user_id' => auth()->id(), 'fato' => 'Cheque é depositado na terça.',
+        'valid_from' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
 it('UC-MEM-01 · rejeita a edição SEM motivo (LGPD — charter Anti-hook do activitylog)', function () {
     $id = memoriaMotivoActing();
 
@@ -89,7 +100,7 @@ it('UC-MEM-02 · rejeita motivo vazio ou curto demais (espaço em branco não é
 });
 
 it('UC-MEM-03 · aceita a edição COM motivo e grava a trilha com autor + motivo', function () {
-    $id = memoriaMotivoActing();
+    $id = memoriaMotivoFatoMeu();
     $motivo = 'Cliente corrigiu o dia da rotina por telefone';
 
     $antes = DB::table('activity_log')->where('log_name', 'jana_memoria_fato_editado')->count();
@@ -113,7 +124,7 @@ it('UC-MEM-03 · aceita a edição COM motivo e grava a trilha com autor + motiv
 });
 
 it('UC-MEM-04 · redige PII do motivo antes de persistir na trilha', function () {
-    $id = memoriaMotivoActing();
+    $id = memoriaMotivoFatoMeu();
 
     test()->from('/ia/memoria')->patch("/ia/memoria/{$id}", [
         'fato' => 'texto qualquer',
@@ -129,7 +140,7 @@ it('UC-MEM-04 · redige PII do motivo antes de persistir na trilha', function ()
 });
 
 it('UC-MEM-05 · esquecer um fato também deixa trilha (auditoria sem exclusão é quebrada)', function () {
-    $id = memoriaMotivoActing();
+    $id = memoriaMotivoFatoMeu();
 
     $antes = DB::table('activity_log')->where('log_name', 'jana_memoria_fato_esquecido')->count();
 

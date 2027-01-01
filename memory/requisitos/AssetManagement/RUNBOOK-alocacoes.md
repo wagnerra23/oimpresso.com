@@ -7,7 +7,7 @@ owner: W
 status: rascunho
 last_validated: "2026-11-16"
 preconditions:
-  - "Usuário autenticado; a tela exige hoje só a assinatura do módulo — `asset.*` NÃO guarda este controller (ver §9, assimetria declarada)"
+  - "Usuário autenticado com `asset.view` (ver); `asset.create` para alocar, `asset.update` para editar e devolver, `asset.delete` para excluir (ver §9)"
   - "`business_id` na sessão — `AssetTransaction` NÃO tem global scope; o isolamento é filtro manual (ADR 0093, Tier 0)"
   - "Módulo `assetmanagement_module` habilitado no pacote do business (Camada 1 — superadmin/packages)"
   - "Middleware `AdminSidebarMenu` na rota — é ele que dispara `DataController::modifyAdminMenu()`, dono dos ghosts que a sub-navegação lê"
@@ -128,11 +128,18 @@ tabela antes→depois foi aprovada por [W]; a simulação em produção não mud
 > como resíduo, preservado byte-a-byte por REGRA MESTRE (quantidade) e 1 PR = 1 intent, com o
 > antes→depois medido em `_saida-06-alocacoes.md`.
 
-⚠️ **Assimetria de permissão, declarada.** A thread 03 pôs `asset.view` no `index()` **de
-Bens**. Este controller **não tem** guarda `asset.*` em método nenhum — só a assinatura do
-módulo. **Não é conserto desta onda** (mudaria quem enxerga a tela, é decisão [W] e 1 PR = 1
-intent), mas fica registrado: quem for fechar tem o precedente pronto no
-`AssetController::index()`.
+✅ **Permissão por ação, decidida por [W] em 2026-12-31** (antes valia só a assinatura do módulo).
+A trava é `AssetAllocationController::exigir()`, usada também pelo `RevokeAllocatedAssetController`:
+
+| Ação | Permissão |
+|---|---|
+| ver a lista | `asset.view` |
+| alocar (`create`, `store`) | `asset.create` |
+| editar e devolver | `asset.update` |
+| excluir alocação ou devolução | `asset.delete` |
+
+Abrir um drawer traz a lista junto, por isso pede também `asset.view`. Sem a permissão: 403 na rota, e o
+botão (ou a aba) some. Administrador passa. Contrato: UC-ALOC-10, `AlocacoesPermissaoTest`.
 
 **LGPD:** a tela mostra **nome de pessoa** (quem recebeu, quem alocou). É dado pessoal de
 colaborador, já exposto pelo Blade — sem PII nova. Nada de CPF ou documento entra no payload.

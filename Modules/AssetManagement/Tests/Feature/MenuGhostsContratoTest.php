@@ -66,7 +66,9 @@ function menuGhostsUsuario(int $businessId): User
         'user_type' => 'user',
         'allow_login' => 1,
     ]);
-    $user->givePermissionTo('superadmin');
+    // `asset.view`: a aba Alocações só aparece para quem abre a tela (UC-ALOC-10).
+    \Spatie\Permission\Models\Permission::findOrCreate('asset.view', 'web');
+    $user->givePermissionTo(['superadmin', 'asset.view']);
 
     return $user;
 }

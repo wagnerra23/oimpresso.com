@@ -326,6 +326,43 @@ it('UC-BHSHOW-02 · ajuste exige justificativa e vira movimento novo [must][V0]'
 });
 
 /**
+ * O ajuste só pedia `ponto.access`: qualquer usuário do Ponto creditava horas para si mesmo.
+ * `ponto.colaboradores.manage` é a mesma permissão que grava o cadastro do colaborador.
+ */
+it('UC-BHSHOW-06 · sem gerenciar colaboradores o ajuste dá 403, nada é lançado e o formulário some [must][V0][T0]', function () {
+    $this->actAsAdmin();
+    bhimpPrecisaDe(['ponto_colaborador_config', 'ponto_banco_horas_saldo', 'ponto_banco_horas_movimentos']);
+    $this->garantirBizAlheio();
+
+    $colab = bhimpCriarColaboradorComSaldo($this->business->id, $this->business->id);
+    $alheio = bhimpCriarColaboradorComSaldo(PontoTestCase::BIZ_ALHEIO_FICTICIO, $this->business->id);
+    $lancados = fn ($c): int => DB::table('ponto_banco_horas_movimentos')->where('colaborador_config_id', $c->id)->count();
+    $tentar = fn ($c) => $this->from("/ponto/banco-horas/{$c->id}")->post("/ponto/banco-horas/{$c->id}/ajuste", ['minutos' => 30, 'observacao' => 'Acordo de teste']);
+    $vejo = fn (): bool => $this->inertiaGet("/ponto/banco-horas/{$colab->id}")->assertStatus(200)->json('props.pode_ajustar');
+    $antes = $lancados($colab);
+
+    // Só o acesso ao Ponto: vê o extrato, não lança. As outras gravações do módulo também não abrem esta.
+    $this->actingAs($this->usuarioComPermissoes(['ponto.access', 'ponto.aprovacoes.manage', 'ponto.configuracoes.manage'], $this->business));
+    $tentar($colab)->assertForbidden();
+    expect($lancados($colab))->toBe($antes)->and($vejo())->toBeFalse();
+
+    // Com a permissão: lança um, na própria empresa.
+    $this->actingAs($this->usuarioComPermissoes(['ponto.access', 'ponto.colaboradores.manage'], $this->business));
+    $tentar($colab)->assertRedirect();
+    expect($lancados($colab))->toBe($antes + 1)->and($vejo())->toBeTrue();
+
+    // Colaborador de outro empregador: nada é lançado, mesmo com a permissão.
+    $naOutra = $lancados($alheio);
+    $status = $tentar($alheio)->getStatusCode();
+    expect($status)->toBe(404)->and($lancados($alheio))->toBe($naOutra);
+
+    // Administrador segue podendo.
+    $this->actAsAdmin();
+    $tentar($colab)->assertRedirect();
+    expect($lancados($colab))->toBe($antes + 2)->and($vejo())->toBeTrue();
+});
+
+/**
  * Contrato: CU-PONTO-12 + US-PONTO-007 + ADR 0093.
  * BancoHorasController@show usa firstOrFail SEM business_id explícito — quem
  * valida o tenant é o global scope, não o firstOrFail (SDD §9 D-5).

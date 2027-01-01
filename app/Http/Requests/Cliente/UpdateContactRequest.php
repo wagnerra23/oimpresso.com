@@ -35,10 +35,9 @@ class UpdateContactRequest extends FormRequest
             return false;
         }
 
-        return $user->can('supplier.update')
-            || $user->can('customer.update')
-            || $user->can('customer.view_own')
-            || $user->can('supplier.view_own');
+        // "Ver os próprios" não é permissão de gravar. O contato em si (papel e dono) o
+        // controller confere com exigirAcaoNoContato, depois de buscá-lo na empresa.
+        return $user->can('supplier.update') || $user->can('customer.update');
     }
 
     /**

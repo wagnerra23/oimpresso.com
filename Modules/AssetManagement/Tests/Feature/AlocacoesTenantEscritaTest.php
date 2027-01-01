@@ -35,12 +35,17 @@ beforeEach(function () {
 
 function alocTenUsuario(int $businessId): User
 {
+    $permissoes = ['asset.view', 'asset.create', 'asset.update'];
+    foreach ($permissoes as $p) {
+        \Spatie\Permission\Models\Permission::findOrCreate($p, 'web');
+    }
+
     return User::factory()->create([
         'business_id' => $businessId,
         'username' => 'aloc_ten_'.uniqid(),
         'user_type' => 'user',
         'allow_login' => 1,
-    ]);
+    ])->givePermissionTo($permissoes);
 }
 
 function alocTenBem(int $businessId, int $ownerId, float $quantidade = 10): Asset
