@@ -277,6 +277,8 @@ export default function AppShellV2({
       /** O menu da pessoa (ADR 0511 e 0517); nulo para quem não é da empresa. */
       menu_novo?: MenuNovo | null;
       sidebar_counts?: { atendimento?: number; jana?: number } | null;
+      /** Endereço da aba => quantas notas esperam a pessoa; só vem nas telas do Fiscal (UC-SHELL-44). */
+      notas_esperando?: Record<string, number> | null;
       cockpit?: CockpitShellPropsRaw;
       /** ADR 0475 · PR U2: espaço da empresa (`associacao`, `clinica`) ou null. */
       espaco?: string | null;
@@ -790,7 +792,7 @@ export default function AppShellV2({
               {isMobile && (
                 <BarraDoCelular empresa={business.nome} menuAberto={mobileMenuOpen} onMenu={() => setMobileMenuOpen((v) => !v)} onBuscar={buscarTela} acoes={<Sino onde="celular" />} />
               )}
-              {onde && <BarraDoLugar onde={onde} numeros={numerosDasAbas.tela === page.component ? numerosDasAbas.numeros : undefined} />}
+              {onde && <BarraDoLugar onde={onde} esperando={shellProps?.notas_esperando ?? undefined} numeros={numerosDasAbas.tela === page.component ? numerosDasAbas.numeros : undefined} />}
             </div>
           )}
           {!hideTopbar && !aoLado && !(menuNovo && isMobile) && (

@@ -84,6 +84,8 @@ export interface PageHeaderGhost {
    * (Financeiro/Ponto) não mudam.
    */
   badge?: number | string;
+  /** OPT-IN: a contagem é de algo esperando a pessoa; sai em vermelho, também na aba ativa. */
+  badgeAlerta?: boolean;
   /**
    * OPT-IN: o destino ainda responde a tela antiga (Blade), não Inertia. A aba navega
    * recarregando a página, como o item do sidebar. Sem isto, o `<Link>` do Inertia abria a
@@ -469,7 +471,9 @@ export default function PageHeaderTabs({
                       // 2026-09-04. (O `primary` acima segue com literal oklch por hue dinamico —
                       // fora do escopo; aqui o alvo e so o pill do contador.)
                       style={
-                        isActive
+                        ghost.badgeAlerta
+                          ? { backgroundColor: 'var(--color-destructive-soft)', color: 'var(--color-destructive-fg)' }
+                          : isActive
                           ? { backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }
                           : { backgroundColor: tomPrototipo ? 'var(--border-2)' : 'var(--bg-2)', color: 'var(--text-dim)' }
                       }
@@ -477,6 +481,7 @@ export default function PageHeaderTabs({
                       {/* Número com ponto de milhar, como o título ao lado ("13.428", não "13428"
                           — medição de Contatos 2026-11-25, A-11). Texto passa como veio. */}
                       {typeof ghost.badge === 'number' ? ghost.badge.toLocaleString('pt-BR') : ghost.badge}
+                      {ghost.badgeAlerta && <span className="sr-only"> esperando você</span>}
                     </span>
                   )}
                 </Link>

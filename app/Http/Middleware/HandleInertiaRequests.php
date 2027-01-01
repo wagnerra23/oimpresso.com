@@ -206,6 +206,8 @@ class HandleInertiaRequests extends Middleware
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
                 // Respostas e perguntas da equipe que a pessoa ainda não leu em "Meus chamados".
                 'voz_novidades' => fn () => $user && $businessId ? $this->vozNovidades((int) $businessId, (int) $user->id) : 0,
+                // Notas recusadas e recebidas que esperam a pessoa, por aba (UC-SHELL-44). Só nas telas do Fiscal: fora delas não consulta.
+                'notas_esperando' => fn () => $user instanceof \App\User && $businessId ? $this->notasEsperando($request, $user, (int) $businessId) : null,
                 // Sino do layout: notificações do Laravel que a pessoa ainda não leu.
                 'sino' => fn () => $user instanceof \App\User ? $this->sinoNaoLidas($user) : 0,
                 // O que a empresa de software conta ao cliente (US-FORJA-030): nulo com as chaves desligadas e para quem entra por outra porta, como o contador.
@@ -787,6 +789,19 @@ class HandleInertiaRequests extends Middleware
             return app(\App\Services\Shell\Sino::class)->naoLidas($user);
         } catch (\Throwable $e) {
             return 0; // sem a tabela, o layout abre sem o número
+        }
+    }
+
+    /** @return array<string, int>|null endereço da aba => quantas; falha vira nulo, não erro de tela */
+    private function notasEsperando(Request $request, \App\User $user, int $businessId): ?array
+    {
+        if (! $request->is('fiscal', 'fiscal/*', 'nfse', 'nfse/*', 'nfe-brasil/*') || ! app()->bound(\App\Contracts\Fiscal\NotasEsperando::class)) {
+            return null;
+        }
+        try {
+            return app(\App\Contracts\Fiscal\NotasEsperando::class)->daPessoa($user, $businessId);
+        } catch (\Throwable $e) {
+            return null; // sem a tabela, o menu abre sem o número
         }
     }
 

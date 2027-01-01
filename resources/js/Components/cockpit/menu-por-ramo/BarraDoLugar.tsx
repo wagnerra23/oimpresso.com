@@ -10,10 +10,12 @@ import { AbasDoShell, SEM_ABAS_NO_SHELL, quantasCabem, repartir, type OndeEstou 
 /** Botão Mais com a folga dele, em px. */
 const LARGURA_DO_MAIS = 76;
 
-export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoShell, comLista = true }: {
+export default function BarraDoLugar({ onde, numeros = {}, esperando = {}, aoAbrir = navegarNoShell, comLista = true }: {
   onde: OndeEstou;
   /** Número ao lado da aba, por endereço: a tela aberta informa. */
   numeros?: Record<string, number | string>;
+  /** O que espera a pessoa em cada aba, por endereço: o servidor informa, e sai em vermelho em qualquer tela do lugar. */
+  esperando?: Record<string, number>;
   /** Como a aba abre: no shell, troca só a página filha; na tela antiga, carga completa. */
   aoAbrir?: (href: string) => void;
   /** Sem a lista do Mais, a faixa corre para o lado: na tela antiga a lista abriria fora do estilo do menu. */
@@ -25,7 +27,8 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
   const [medida, setMedida] = useState<{ larguras: number[]; espaco: number }>({ larguras: [], espaco: 0 });
   const segunda = aba?.dentro ?? [];
   const { ordem, aVista } = repartir(lugar);
-  const nomes = ordem.map((t) => `${t.nome}${numeros[t.href] ?? ''}`).join('|');
+  const numeroDaAba = (href: string) => esperando[href] || numeros[href];
+  const nomes = ordem.map((t) => `${t.nome}${numeroDaAba(t.href) ?? ''}`).join('|');
   // Aba cortada não se lê: mede cada uma e o que não cabe inteiro vai para o Mais. A régua é invisível.
   useLayoutEffect(() => {
     const nav = barra.current;
@@ -67,13 +70,13 @@ export default function BarraDoLugar({ onde, numeros = {}, aoAbrir = navegarNoSh
     <div className="cockpit-lugar border-b border-border bg-background px-4 md:px-6" data-contract="barra-do-lugar" onClick={abrirNoClique} onPointerOver={aoPassarNoShell} onPointerLeave={aoSairDoShell}>
       <nav ref={barra} aria-label={`Telas de ${lugar.nome}`} className="relative">
         <div ref={regua} aria-hidden="true" className="pointer-events-none invisible absolute h-0 overflow-hidden whitespace-nowrap text-[13px] font-semibold">
-          {ordem.map((t) => <span key={t.href} className={cn('inline-block px-[15px]', numeros[t.href] != null && 'pr-[45px]')}>{t.nome}</span>)}
+          {ordem.map((t) => <span key={t.href} className={cn('inline-block px-[15px]', numeroDaAba(t.href) != null && 'pr-[45px]')}>{t.nome}</span>)}
         </div>
         {ordem.length > 1 && (
           <AbasDoShell.Provider value={SEM_ABAS_NO_SHELL}>
             <PageHeaderTabs
               className="flex-nowrap max-md:[&_[role=tab]]:h-11 max-md:[&_[aria-haspopup]]:h-11"
-              ghosts={ordem.map((t) => ({ key: t.href, label: t.nome, href: t.href, badge: numeros[t.href] }))}
+              ghosts={ordem.map((t) => ({ key: t.href, label: t.nome, href: t.href, badge: numeroDaAba(t.href), badgeAlerta: !!esperando[t.href] }))}
               aoAbrir={aoAbrir}
               activeGhostKey={aba?.href}
               maxVisible={comLista ? cabem : ordem.length}

@@ -361,6 +361,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/NfseRecusadaEmAbertoTest.php \
             Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php \
             Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php \
+            Modules/Fiscal/Tests/Feature/NotasEsperandoNoMenuTest.php \
             Modules/Fiscal/Tests/Feature/OndaETelasFiscaisTest.php \
             Modules/Fiscal/Tests/Feature/OutroSistemaTest.php \
             Modules/Fiscal/Tests/Feature/PaletteSearchControllerTest.php \
