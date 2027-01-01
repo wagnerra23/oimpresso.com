@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
 last_run: "2027-01-01"
-last_run_ci: "revalidado em 2026-12-24: a tela mudou no #13387 e as lanes do fiscal e da NFS-e passaram inteiras na máquina, com os UC desta página. Anterior: revalidado em 2026-12-18: a única mudança da tela depois de 2026-12-14 é o #12418 (gaveta da NFS-e), o mesmo PR que revalidou o UC-FNFSE-19; o squash pôs o .tsx em 2026-12-15. UC-FNFSE-20 (envio ao tomador) é backend e não toca a tela. Anterior: revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
+last_run_ci: "revalidado em 2027-01-01: documento com ou sem pontuação (UC-FNFSE-14), páginas, limpar a busca e número dos chips (UC-FNFSE-26..28, testes novos). Anterior: revalidado em 2026-12-24: a tela mudou no #13387 e as lanes do fiscal e da NFS-e passaram inteiras na máquina, com os UC desta página. Anterior: revalidado em 2026-12-18: a única mudança da tela depois de 2026-12-14 é o #12418 (gaveta da NFS-e), o mesmo PR que revalidou o UC-FNFSE-19; o squash pôs o .tsx em 2026-12-15. UC-FNFSE-20 (envio ao tomador) é backend e não toca a tela. Anterior: revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
 related_us: [US-FISCAL-005, US-NFE-069]
 ---
 
@@ -255,8 +255,9 @@ processando, e "canceladas" a cancelada; sem chip vêm as cinco, da mais nova pa
 **Dado** as mesmas notas, e a vizinha com um tomador de mesmo nome
 **Quando** o operador busca
 **Então** acha pela parte do número, do código de verificação, do nome, do CNPJ e do CPF do tomador, e a nota da vizinha não entra.
+**E** o CNPJ e o CPF acham a nota com ou sem pontuação, qualquer que seja a forma gravada.
 
-- **Teste:** `it('UC-FNFSE-14 · a busca acha por número, código de verificação, nome e documento do tomador')`.
+- **Teste:** `it('UC-FNFSE-14 · a busca acha por número, código de verificação, nome e documento do tomador')` e `it('UC-FNFSE-14 · o documento acha a nota com ou sem pontuação, dos dois lados')`.
 - **Status:** 🧪 veredito pendente da lane.
 
 ## UC-FNFSE-15 — A competência restringe as linhas ao mês `[must]`
@@ -402,6 +403,30 @@ Numa OS de 480,00 com 180,00 de mão de obra: antes 480,00 em mercadoria e 0 em 
 - **Teste:** `NfseRecusadaEmAbertoTest` — `UC-FNFSE-25 · …`.
 - **Status:** 🧪 local, 2027-01-01
 
+## UC-FNFSE-26 · A lista tem páginas, e nenhuma nota fica de fora `[must]`
+
+**Dado** mais de 50 notas de serviço no mês **Quando** chego ao fim da lista **Então** leio "1–50 de 55" e vou à próxima página com os mesmos filtros; nenhuma nota repete nem some entre as páginas. **E** trocar um filtro volta para a primeira.
+
+- **Por quê:** a tela recebia 50 notas e não tinha como chegar à 51ª.
+- **Teste:** `NfseCockpitControllerTest` e `tests/js/fiscal-nfse-filtros.test.tsx` — `UC-FNFSE-26 · …`.
+- **Status:** 🧪
+
+## UC-FNFSE-27 · Limpar a busca refaz a lista `[must]`
+
+**Dado** uma busca aplicada **Quando** apago o texto ou uso o "x" do campo **Então** a lista volta inteira na hora, com a situação e o mês mantidos. Digitar um termo novo continua esperando o Enter.
+
+- **Por quê:** o campo ficava vazio e a lista seguia filtrada.
+- **Teste:** `tests/js/fiscal-nfse-filtros.test.tsx` — `UC-FNFSE-27 · …`.
+- **Status:** 🧪
+
+## UC-FNFSE-28 · O número do chip conta o que a busca acha `[must]` `[T0]`
+
+**Dado** uma busca aplicada **Quando** olho os chips **Então** cada um mostra quantas das notas achadas estão naquela situação, só da empresa. **E** o cabeçalho segue com o total e o valor do mês inteiro.
+
+- **Por quê:** com 1 nota achada, "Todas" continuava mostrando 55.
+- **Teste:** `NfseCockpitControllerTest` e `tests/js/fiscal-nfse-filtros.test.tsx` — `UC-FNFSE-28 · …`.
+- **Status:** 🧪
+
 ## Como rodar a suíte
 
 1. **Lane required:** `PHP / Pest (NfeBrasil · MySQL)` roda `NfseCockpitMultiTenantTest`.
@@ -409,6 +434,7 @@ Numa OS de 480,00 com 180,00 de mão de obra: antes 480,00 em mercadoria e 0 em 
 3. ⛔ **Nunca local** ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
 ## Trilha do tempo
+- 2027-01-01 · [W+C] `UC-FNFSE-26..28` — páginas, limpar a busca e número dos chips; o `UC-FNFSE-14` passa a aceitar documento com ou sem pontuação.
 - 2026-12-21 · [W+C] `UC-FNFSE-18` — o item solto "Notas de serviço" vira a aba "NFS-e" da entrada Fiscal ([W]: "Fiscal vira uma entrada só com abas"). Aceite e teste reescritos; os outros UC não mudam.
 - 2026-12-18 · [W+C] `UC-FNFSE-20` — a NFS-e autorizada vai ao tomador por e-mail com PDF, XML e boletos anexados (US-FIN-091 CU-BJ-04). Os UC-FNFSE-01..19 não mudam.
 - 2026-12-14 · [F+C] `UC-FNFSE-19` — a linha abre a gaveta da NFS-e, na forma do protótipo. Nasceu como 18 no branch e foi renumerado: o 18 foi usado no mesmo dia pela entrada de menu.
