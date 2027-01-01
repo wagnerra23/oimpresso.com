@@ -38,6 +38,7 @@ import { StrictMode } from 'react';
 import { configureEcho } from '@laravel/echo-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { AvisoDaAbertura } from '@/Lib/AvisoDaAbertura';
 import { showFlashToast, type PaginaComFlash } from '@/Lib/flashToast';
 import { motivoDaRecusa } from '@/Lib/recusaDoServidor';
 import { conferirOAcesso, limparCopias, nomeDaCopia, veioDoServidor } from '@/Lib/telaSemInternet';
@@ -141,6 +142,7 @@ createInertiaApp({
         <QueryClientProvider client={queryClient}>
           <App {...props} />
           <Toaster position="top-right" richColors closeButton />
+          <AvisoDaAbertura pagina={props.initialPage as PaginaComFlash} />
           {import.meta.env.DEV && (
             <ReactQueryDevtools initialIsOpen={false} />
           )}
@@ -174,10 +176,6 @@ createInertiaApp({
     }
 
     createRoot(el).render(tree);
-
-    // Flash presente já no primeiro carregamento (redirect full-page) — o
-    // router.on('success') só cobre visitas Inertia subsequentes.
-    showFlashToast((props as { initialPage?: PaginaComFlash }).initialPage);
   },
   progress: {
     color: '#4f46e5',
