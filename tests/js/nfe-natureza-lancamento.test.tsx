@@ -27,6 +27,7 @@ function servidor(naturezasStatus: number) {
         : { message: 'Not Found' };
       return { ok, status: naturezasStatus, json: async () => corpo } as Response;
     }
+    if (url.includes('/previa')) return { ok: true, status: 200, json: async () => ({ xml: '<x/>', avisos: [], resumo: null }) } as Response;
     if (url.endsWith('/emitir')) {
       posts.push(JSON.parse(String(init?.body ?? '{}')));
       return { ok: true, status: 200, json: async () => ({ emissao: { status: 'pendente' } }) } as Response;
@@ -35,6 +36,13 @@ function servidor(naturezasStatus: number) {
   });
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock, posts };
+}
+
+/** UC-VSHOW-46: o primeiro toque só mostra a prévia. */
+async function confirmar() {
+  const botao = screen.getByRole('button', { name: 'Confirmar e emitir' }) as HTMLButtonElement;
+  await waitFor(() => expect(botao.disabled).toBe(false));
+  fireEvent.click(botao);
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -47,7 +55,8 @@ describe('Natureza da operação ao emitir', () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/naturezas/lancamento'))).toBe(true));
     expect(screen.queryByRole('combobox', { name: 'Natureza da operação' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /Emitir NFe/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir NF-e' }));
+    await confirmar();
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ modelo: '55' });
   });
@@ -60,7 +69,8 @@ describe('Natureza da operação ao emitir', () => {
     fireEvent.keyDown(seletor, { key: 'Enter' });
     fireEvent.click(await screen.findByRole('option', { name: /Remessa em garantia/ }));
 
-    fireEvent.click(screen.getByRole('button', { name: /Emitir NFe/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir NF-e' }));
+    await confirmar();
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ modelo: '55', operacao_id: 7 });
 
@@ -70,6 +80,7 @@ describe('Natureza da operação ao emitir', () => {
     const nfce = screen.getByRole('button', { name: /Emitir NFC-e/ }) as HTMLButtonElement;
     await waitFor(() => expect(nfce.disabled).toBe(false));
     fireEvent.click(nfce);
+    await confirmar();
     await waitFor(() => expect(posts).toHaveLength(2));
     expect(posts[1]).toEqual({ modelo: '65' });
   });

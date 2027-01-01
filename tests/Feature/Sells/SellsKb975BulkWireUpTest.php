@@ -35,7 +35,8 @@ it('wires up BulkActionBar primary button with onClick to open VdBulkEmitModal',
 
     // State pra controlar abertura.
     expect($src)->toContain('setOpenBulk');
-    expect($src)->toContain('setBulkKind');
+    // Um botão só: cada venda recebe a nota dela (UC-SIDX-42), sem escolher o tipo antes.
+    expect($src)->toContain('Emitir notas em lote')->and($src)->not->toContain('setBulkKind');
 
     // O botão "Emitir NF-e em lote" agora tem handler (não é mais decorativo).
     // Heurística: existe ocorrência de `setOpenBulk(true)` (qualquer botão dispara).

@@ -15,6 +15,7 @@ use Modules\NFSe\Http\Requests\IndexNfseRequest;
 use Modules\NFSe\Http\Requests\StoreNfseRequest;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
+use Modules\NFSe\Services\Danfse;
 use Modules\NFSe\Services\NfseEmissaoService;
 use Modules\NFSe\Services\SubstituicaoNfse;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
@@ -22,6 +23,8 @@ use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
 use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
+use Modules\NfeBrasil\Support\OndeResolver;
 
 /**
  * Rotas operacionais NFSe — US-NFSE-006/008/009.
@@ -129,7 +132,7 @@ class NfseController extends Controller
             'valor_servicos' => (float) $n->valor_servicos,
             'valor_iss'      => $n->getRawOriginal('valor_iss') === null ? null : (float) $n->getRawOriginal('valor_iss'),
             'competencia'    => $n->competencia?->format('m/Y'),
-            'pdf_url'        => $n->pdf_url,
+            'pdf_url'        => Danfse::disponivel($n) ? route('nfse.pdf', $n->id) : null,
             'erro_mensagem'  => $n->erro_mensagem,
             'created_at'     => $n->created_at?->format('d/m/Y H:i'),
         ]);
@@ -168,11 +171,13 @@ class NfseController extends Controller
 
                 // UC-NFSEM-08: `separada=1` (OS da gráfica) prepara só a parte serviço, com a mesma
                 // separação de quem emite pela venda. Recusa vira aviso, sem sugerir valor nenhum.
-                if ($request->boolean('separada')) {
+                // Venda com mercadoria junto, ou com serviço de código próprio, também: o total dela não é uma nota só.
+                if ($request->boolean('separada') || $this->temMercadoriaEServico((int) $businessId, (int) $tx->id) || $this->soServicoComCodigo((int) $businessId, (int) $tx->id)) {
                     $servico = $this->parteServico((int) $businessId, (int) $tx->id);
                     $venda['servico'] = $servico instanceof \Illuminate\Http\JsonResponse
                         ? ['recusa' => (string) ($servico->getData(true)['message'] ?? 'Não foi possível separar a parte de serviço.')]
-                        : $servico;
+                        // Um formulário é uma nota: com mais de um código de serviço, vem o primeiro que falta e quantos ficam.
+                        : $servico[0] + ['restam' => count($servico) - 1, 'aliquota_iss' => $config?->aliquotaDoServico((string) $servico[0]['lc116'])];
                 }
             }
         }
@@ -207,6 +212,8 @@ class NfseController extends Controller
         $businessId = (int) session('user.business_id');
         if (! empty($data['transaction_id'])) {
             $this->recusarNotaAMais($businessId, (int) $data['transaction_id'], (float) $data['valor_servicos']);
+            // Do servidor, nunca do formulário: a segunda nota igual à primeira, em outro código, é outra nota (UC-NFSEM-17).
+            $data['uma_por_codigo'] = $this->temVariosCodigos($businessId, (int) $data['transaction_id']);
         }
 
         // Service monta DTO (cert + RPS) + despacha job — Controller fica thin (apenas HTTP/auth/validate)
@@ -269,6 +276,33 @@ class NfseController extends Controller
             return response()->json(['error' => 'transaction_not_found'], 404);
         }
 
+        $payloads = $this->notasDaVenda($request, $businessId, $transaction);
+        if ($payloads instanceof \Illuminate\Http\JsonResponse) {
+            return $payloads;
+        }
+        foreach ($payloads as $payload) {
+            $this->service->despacharEmissaoAsync($payload);
+        }
+        // Duas com a mesma chave são uma nota só: a tela diz quantas saem.
+        $n = count(array_unique(array_map(fn ($p): string => $p->idempotencyKey(), $payloads)));
+
+        return response()->json([
+            'status'         => 'processando',
+            'message'        => ($n > 1 ? "{$n} NFS-e enviadas para processamento, uma por código de serviço." : 'NFS-e enviada para processamento.') . ' Acompanhe o status na listagem.',
+            'rps'            => $payloads[0]->rpsNumero,
+            'notas'          => $n,
+            'transaction_id' => $transaction->id,
+        ], 202);
+    }
+
+    /**
+     * As notas de serviço desta venda prontas para a fila, ou a recusa com o botão que resolve. Só monta: quem envia é
+     * `emitirParaTransaction`. A lista "Pronto para faturar" da gaveta faz a mesma pergunta (UC-SH-35).
+     *
+     * @return non-empty-list<\Modules\NFSe\DTO\NfseEmissaoPayload>|\Illuminate\Http\JsonResponse
+     */
+    public function notasDaVenda(Request $request, int $businessId, Transaction $transaction): array|\Illuminate\Http\JsonResponse
+    {
         try {
             VendaNaoFechadaException::exigirFechada($transaction);
         } catch (VendaNaoFechadaException $e) {
@@ -277,19 +311,13 @@ class NfseController extends Controller
 
         $config = NfseProviderConfig::where('business_id', $businessId)->first();
         if (! $config) {
-            return response()->json([
-                'error'   => 'nfse_nao_configurada',
-                'message' => 'Configure o provedor NFS-e antes de emitir.',
-            ], 422);
+            return $this->recusar('nfse_nao_configurada', 'A NFS-e desta empresa ainda não foi configurada. Preencha a cidade, o CNPJ e o serviço uma vez e emita.', OndeResolver::nfse());
         }
 
         // Sem alíquota não se presume 5%: a nota sairia com o ISS errado (UC-NFSEM-15).
-        $aliquotaIss = $request->input('aliquota_iss') ?: $config->aliquota_iss;
-        if ($aliquotaIss === null) {
-            return response()->json([
-                'error'   => 'aliquota_iss_ausente',
-                'message' => 'Falta a alíquota do ISS desta empresa. Emita pela tela Emitir NFS-e e informe a alíquota que o contador passou.',
-            ], 422);
+        $aliquotaInformada = $request->input('aliquota_iss') ?: null;
+        if ($aliquotaInformada === null && $config->aliquota_iss === null) {
+            return $this->recusar('aliquota_iss_ausente', 'Falta a alíquota do ISS desta empresa. Preencha na configuração da NFS-e: é a da tabela da sua prefeitura para o serviço, de 2% a 5%.', OndeResolver::nfse());
         }
 
         // Tomador via query builder (contact_id → contacts) — evita a relação
@@ -300,48 +328,117 @@ class NfseController extends Controller
 
         // US-NFE-069 · UC-FLX-27: venda separada emite só a parte serviço, com o total e o código
         // LC 116 que vêm da separação — o valor do corpo é ignorado (regra mestre de valor).
-        $separacao = null;
-        if ($this->service->vendaTemNota($businessId, (int) $transaction->id)) {
+        // UC-NFSEM-17: a venda só de serviço segue o mesmo caminho quando o produto tem código próprio.
+        // UC-NFSEM-20: e a venda com mercadoria e serviço sempre, porque mercadoria não entra em NFS-e.
+        $notas = null;
+        if ($request->boolean('separada') || $this->temMercadoriaEServico($businessId, $transaction->id) || (! $request->anyFilled(['valor_servicos', 'lc116_codigo', 'descricao']) && $this->soServicoComCodigo($businessId, $transaction->id))) {
+            $notas = $this->parteServico($businessId, $transaction->id);
+            if ($notas instanceof \Illuminate\Http\JsonResponse) {
+                return $notas;
+            }
+        } elseif ($this->service->vendaTemNota($businessId, (int) $transaction->id)) {
             return $this->jaTemNota();
         }
-        if ($request->boolean('separada')) {
-            $separacao = $this->parteServico($businessId, $transaction->id);
-            if ($separacao instanceof \Illuminate\Http\JsonResponse) {
-                return $separacao;
+        $notas ??= [['total' => (float) ($request->input('valor_servicos') ?: $transaction->final_total), 'descricao' => null, 'lc116' => null, 'uma_por_codigo' => false]];
+
+        // Sem código não se presume serviço nenhum: até 31/12/2026 a nota saía como 1.01, desenvolvimento de software (UC-NFSEM-16).
+        $padrao = (string) ($request->input('lc116_codigo') ?: $config->lc116_codigo_default);
+        $aliquotas = [];
+        foreach ($notas as $n) {
+            $codigo = (string) ($n['lc116'] ?? '') ?: $padrao;
+            if ($codigo === '') {
+                return $this->recusar('codigo_servico_ausente', 'Falta o código do serviço desta empresa (lista da LC 116). Escolha na configuração da NFS-e: sem ele a nota sairia como outro serviço.', OndeResolver::nfse());
+            }
+            if (app(ListaServicoNacional::class)->desdobros($codigo) === []) {
+                return $this->recusar('codigo_servico_invalido', "O código do serviço {$codigo} não está na lista nacional. Troque na configuração da NFS-e ou no produto.", OndeResolver::nfse());
+            }
+            // Outro serviço pode ter outra alíquota na tabela da cidade: sem ela a nota não sai com a do serviço padrão (UC-NFSEM-19).
+            $aliquotas[$codigo] = $aliquotaInformada ?? $config->aliquotaDoServico($codigo);
+            if ($aliquotas[$codigo] === null) {
+                return $this->recusar('aliquota_iss_do_servico_ausente', "Falta o ISS do serviço {$codigo}, que pode ser diferente do ISS do serviço padrão. Preencha na configuração da NFS-e: está na tabela da sua prefeitura.", OndeResolver::nfse());
             }
         }
 
-        // Payload no MESMO formato validado do StoreNfseRequest — venda + defaults config.
-        $data = [
-            // Mês da venda (a coluna vem como texto, sem cast): a competência é do serviço, não do clique.
-            'competencia'    => Carbon::parse($transaction->transaction_date ?? now())->format('Y-m'),
-            'tomador_nome'   => $tomador?->name ?? $tomador?->supplier_business_name ?? 'Consumidor',
-            'tomador_cnpj'   => strlen($taxDigits) === 14 ? $taxRaw : null,
-            'tomador_cpf'    => strlen($taxDigits) === 11 ? $taxRaw : null,
-            'tomador_email'  => $tomador?->email,
-            'descricao'      => $request->input('descricao') ?: 'Serviços referentes à venda '.$transaction->invoice_no,
-            'lc116_codigo'   => $request->input('lc116_codigo') ?: ($config->lc116_codigo_default ?? '1.01'),
-            'valor_servicos' => (float) ($request->input('valor_servicos') ?: $transaction->final_total),
-            'aliquota_iss'   => (float) $aliquotaIss,
-            'iss_retido'     => (bool) $request->input('iss_retido', false),
-            'transaction_id' => $transaction->id,
-            'atendimento_domiciliar' => $request->boolean('atendimento_domiciliar'),
-        ];
-        if ($separacao !== null) {
-            $data['valor_servicos'] = $separacao['total'];
-            $data['descricao']      = $request->input('descricao') ?: $separacao['descricao'];
-            $data['lc116_codigo']   = $separacao['lc116'] ?? $data['lc116_codigo'];
+        $payloads = [];
+        try {
+            foreach ($notas as $n) {
+                // Payload no MESMO formato validado do StoreNfseRequest — venda + defaults config.
+                $payloads[] = $this->service->montarPayload([
+                    // Mês da venda (a coluna vem como texto, sem cast): a competência é do serviço, não do clique.
+                    'competencia'    => Carbon::parse($transaction->transaction_date ?? now())->format('Y-m'),
+                    'tomador_nome'   => $tomador?->name ?? $tomador?->supplier_business_name ?? 'Consumidor',
+                    'tomador_cnpj'   => strlen($taxDigits) === 14 ? $taxRaw : null,
+                    'tomador_cpf'    => strlen($taxDigits) === 11 ? $taxRaw : null,
+                    'tomador_email'  => $tomador?->email,
+                    'descricao'      => $request->input('descricao') ?: ($n['descricao'] ?? 'Serviços referentes à venda '.$transaction->invoice_no),
+                    'lc116_codigo'   => (string) ($n['lc116'] ?? '') ?: $padrao,
+                    'valor_servicos' => (float) $n['total'],
+                    'aliquota_iss'   => (float) $aliquotas[(string) ($n['lc116'] ?? '') ?: $padrao],
+                    'iss_retido'     => (bool) $request->input('iss_retido', false),
+                    'transaction_id' => $transaction->id,
+                    'atendimento_domiciliar' => $request->boolean('atendimento_domiciliar'),
+                    'uma_por_codigo' => $n['uma_por_codigo'],
+                ], $businessId);
+            }
+        } catch (NfseException $e) {
+            return $this->recusar(strtolower($e->codigo) ?: 'nfse_recusada', $e->getMessage(), $e->codigo === 'LOJA_DE_OUTRO_CNPJ' ? OndeResolver::lojas() : OndeResolver::nfse());
+        } catch (\RuntimeException $e) {
+            // O arquivo do certificado não abre: quem resolve é a tela do certificado, e não um erro 500.
+            report($e);
+
+            return $this->recusar('certificado_indisponivel', 'O certificado da empresa não pôde ser lido. Envie o certificado A1 de novo e emita.', OndeResolver::certificado());
         }
 
-        $payload = $this->service->montarPayload($data, $businessId);
-        $this->service->despacharEmissaoAsync($payload);
+        return $payloads;
+    }
 
-        return response()->json([
-            'status'         => 'processando',
-            'message'        => 'NFS-e enviada para processamento. Acompanhe o status na listagem.',
-            'rps'            => $payload->rpsNumero,
-            'transaction_id' => $transaction->id,
-        ], 202);
+    /** @param array{label:string,url:string} $acao o botão que resolve */
+    private function recusar(string $erro, string $mensagem, array $acao): \Illuminate\Http\JsonResponse
+    {
+        return response()->json(['error' => $erro, 'message' => $mensagem, 'acao' => $acao], 422);
+    }
+
+    /** A venda sai em mais de uma NFS-e, uma por código de serviço. */
+    private function temVariosCodigos(int $businessId, int $transactionId): bool
+    {
+        try {
+            $sep = app(SeparacaoNotasDaVenda::class)->separar($businessId, $transactionId);
+        } catch (\RuntimeException) {
+            return false;
+        }
+
+        return count(SeparacaoNotasDaVenda::porCodigo($sep[SeparacaoNotasDaVenda::SERVICO], NfseProviderConfig::where('business_id', $businessId)->value('lc116_codigo_default'))) > 1;
+    }
+
+    /**
+     * A venda inteira é serviço e algum produto tem código próprio (natureza do produto): cada código sai na sua nota. Pela
+     * ficha, quem informou valor, código ou descrição na hora manda; a venda sem código próprio segue com o da empresa.
+     */
+    private function soServicoComCodigo(int $businessId, int $transactionId): bool
+    {
+        try {
+            $sep = app(SeparacaoNotasDaVenda::class)->separar($businessId, $transactionId);
+        } catch (\RuntimeException) {
+            return false;
+        }
+
+        return $sep[SeparacaoNotasDaVenda::MERCADORIA]['linhas'] === []
+            && array_filter(array_column($sep[SeparacaoNotasDaVenda::SERVICO]['linhas'], 'codigo_servico')) !== [];
+    }
+
+    /**
+     * A venda tem serviço e tem mercadoria (ou produto ainda a decidir): a NFS-e leva só o serviço, com ou sem `separada`.
+     * Empresa que nunca disse o que é serviço não tem serviço aqui, e segue como antes.
+     */
+    private function temMercadoriaEServico(int $businessId, int $transactionId): bool
+    {
+        try {
+            $sep = app(SeparacaoNotasDaVenda::class)->separar($businessId, $transactionId);
+        } catch (\RuntimeException) {
+            return false;
+        }
+
+        return $sep[SeparacaoNotasDaVenda::SERVICO]['linhas'] !== [] && $sep[SeparacaoNotasDaVenda::MERCADORIA]['linhas'] !== [];
     }
 
     private function jaTemNota(): \Illuminate\Http\JsonResponse
@@ -350,11 +447,11 @@ class NfseController extends Controller
     }
 
     /**
-     * Parte serviço da venda separada, ou a resposta de recusa. Recusa (422/409) quando:
-     * natureza pendente (o contador decide antes — D-NATUREZA), venda sem serviço, serviços
-     * com códigos LC 116 diferentes (uma NFS-e tem um código só), ou NFS-e já emitida/em curso.
+     * A parte serviço em uma nota por código da LC 116, ou a resposta de recusa. Recusa quando: natureza pendente
+     * (D-NATUREZA), venda sem serviço, ou todas as notas dela já emitidas ou em curso. Se uma das notas falhou e a outra
+     * saiu, só a que falta volta para a fila.
      *
-     * @return array{total:float,descricao:string,lc116:?string}|\Illuminate\Http\JsonResponse
+     * @return non-empty-list<array{total:float,descricao:string,lc116:?string,uma_por_codigo:bool}>|\Illuminate\Http\JsonResponse
      */
     private function parteServico(int $businessId, int $transactionId)
     {
@@ -364,34 +461,36 @@ class NfseController extends Controller
             return response()->json(['error' => 'separacao_invalida', 'message' => $e->getMessage()], 422);
         }
         if ($sep['pendentes'] !== []) {
-            return response()->json([
-                'error'   => 'natureza_pendente',
-                'message' => 'Produto(s) ' . implode(', ', $sep['pendentes']) . ' com natureza fiscal a decidir: o contador decide antes de faturar.',
-            ], 422);
+            return $this->recusar('natureza_pendente', NaturezaFiscalService::avisoDePendentes($businessId, $sep['pendentes']), OndeResolver::naturezaDosProdutos());
         }
         $parte = $sep[SeparacaoNotasDaVenda::SERVICO];
         if ($parte['total'] <= 0) {
             return response()->json(['error' => 'sem_servico', 'message' => 'A venda não tem parte serviço — emita só a NF-e.'], 422);
         }
-        $codigos = array_values(array_unique(array_filter(array_column($parte['linhas'], 'codigo_servico'))));
-        if (count($codigos) > 1) {
-            return response()->json([
-                'error'   => 'codigos_servico_diferentes',
-                'message' => 'Os serviços da venda têm códigos LC 116 diferentes (' . implode(', ', $codigos) . '): uma NFS-e leva um código só.',
-            ], 422);
-        }
-        if ($this->service->vendaTemNota($businessId, $transactionId)) {
-            return $this->jaTemNota();
-        }
 
-        return [
-            'total'     => (float) $parte['total'],
+        $padrao = NfseProviderConfig::where('business_id', $businessId)->value('lc116_codigo_default');
+        $porCodigo = SeparacaoNotasDaVenda::porCodigo($parte, $padrao);
+        $notas = array_map(fn (array $n): array => [
+            'total'     => $n['total'],
             'descricao' => 'Serviços da venda: ' . implode('; ', array_map(
                 fn (array $l) => $l['descricao'] . ' (' . rtrim(rtrim(number_format((float) $l['quantidade'], 3, ',', ''), '0'), ',') . ')',
-                $parte['linhas'],
+                $n['linhas'],
             )),
-            'lc116'     => $codigos[0] ?? null,
-        ];
+            'lc116'     => $n['lc116'],
+            // Pelo total de códigos da venda, e não pelo que ainda falta: a segunda tentativa tem de achar a mesma nota.
+            'uma_por_codigo' => count($porCodigo) > 1,
+        ], array_values(array_filter($porCodigo, fn (array $n): bool => $n['total'] > 0)));
+
+        $emitido = $this->service->valorJaEmitido($businessId, $transactionId);
+        if ($emitido > 0) {
+            $vivas = $this->service->codigosJaEmitidos($businessId, $transactionId);
+            $notas = array_values(array_filter($notas, fn (array $n): bool => ! in_array(SeparacaoNotasDaVenda::codigo((string) $n['lc116']), $vivas, true)));
+            if ($notas === [] || round($emitido + array_sum(array_column($notas, 'total')) - $parte['total'], 2) > 0) {
+                return $this->jaTemNota();
+            }
+        }
+
+        return $notas === [] ? $this->jaTemNota() : $notas;
     }
 
     // US-NFSE-006: detalhe + status em tempo real
@@ -440,7 +539,7 @@ class NfseController extends Controller
                 'competencia'    => $nfse->competencia?->format('m/Y'),
                 'lc116_codigo'   => $nfse->lc116_codigo,
                 'descricao'      => $nfse->descricao,
-                'pdf_url'        => $nfse->pdf_url,
+                'pdf_url'        => Danfse::disponivel($nfse) ? route('nfse.pdf', $nfse->id) : null,
                 'erro_mensagem'  => $nfse->erro_mensagem,
                 'created_at'     => $nfse->created_at?->format('d/m/Y H:i'),
                 // Cancelada é terminal: depois da troca de status nada mais grava na linha, então
@@ -493,16 +592,19 @@ class NfseController extends Controller
             ->with('status', ['success' => true, 'msg' => 'Nota nova enviada. A antiga é cancelada quando a prefeitura autorizar a nova.']);
     }
 
-    // US-NFSE-006: proxy DANFSE
-    public function pdf(NfseEmissao $nfse)
+    /** UC-NFSD-12 · O PDF do provedor, quando ele devolve; no Sistema Nacional, o que sai daqui, do XML autorizado. */
+    public function pdf(NfseEmissao $nfse, Danfse $danfse)
     {
         $this->authorize('nfse.view');
-
-        if (! $nfse->pdf_url) {
-            abort(404, 'PDF não disponível para esta nota.');
+        abort_unless(Danfse::disponivel($nfse), 404, 'PDF não disponível para esta nota.');
+        if (filled($nfse->pdf_url)) {
+            return redirect($nfse->pdf_url);
         }
 
-        return redirect($nfse->pdf_url);
+        return response($danfse->pdf($nfse), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="nfse-' . preg_replace('/\D+/', '', (string) $nfse->numero) . '.pdf"',
+        ]);
     }
 
     /**

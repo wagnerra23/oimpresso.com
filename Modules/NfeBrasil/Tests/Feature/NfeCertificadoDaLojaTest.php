@@ -306,3 +306,54 @@ it('R-NFE-053 · o arquivo da nota do fornecedor para a loja é aceito, e fica m
     expect(fn () => $entrada->importar($this->biz, $xml('55666777000107')))->toThrow(Exception::class, 'outro CNPJ') // pii-allowlist (fictício)
         ->and($entrada->importar($this->biz, $xml(LJC_LOJA_B))->cnpj_destinatario)->toBe(LJC_LOJA_B);
 });
+
+it('UC-FCFG-39 · a empresa cadastra a loja que emite pela tela: nasce em teste, e produção pede a confirmação escrita', function () {
+    $nova = ljcLoja($this->biz, 'LJC TELA', LJC_LOJA_B);
+    $rota = "/nfe-brasil/configuracao/lojas/{$nova}";
+    $sessao = ['business.id' => $this->biz, 'user.business_id' => $this->biz];
+    $linha = fn (): ?NfeLocalEmissor => NfeLocalEmissor::withoutGlobalScopes()->where('location_id', $nova)->first();
+    $dados = ['serie_nfe' => '9', 'crt' => '2', 'ambiente' => 2, 'logradouro' => 'RUA T', 'numero' => 'S/N', 'bairro' => 'CENTRO', 'cep' => '88701-000'];
+
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.config.edit']))->withSession($sessao)->postJson($rota, $dados)->assertForbidden();
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.config.ambiente', 'nfe.configuracao.manage']))->withSession($sessao);
+
+    $this->postJson($rota, ['serie_nfe' => '1'] + $dados)->assertStatus(422)->assertJsonPath('errors.loja.0', fn (string $m): bool => str_contains($m, 'A loja LJC TELA') && str_contains($m, 'Nada foi gravado'));
+    $this->postJson($rota, ['cep' => '887'] + $dados)->assertStatus(422)->assertJsonValidationErrors(['cep' => 'O CEP tem 8 números.']);
+    expect($linha())->toBeNull();
+
+    $this->post($rota, $dados)->assertRedirect()->assertSessionHasNoErrors();
+    expect($linha()->only(['serie_nfe', 'crt', 'ambiente', 'cep', 'cod_municipio']))->toBe(['serie_nfe' => '9', 'crt' => 2, 'ambiente' => 2, 'cep' => '88701000', 'cod_municipio' => '4218707']);
+
+    $this->postJson($rota, ['ambiente' => 1] + $dados)->assertStatus(422)->assertJsonValidationErrors(['motivo', 'confirmacao']);
+    $this->postJson($rota, ['ambiente' => 1, 'motivo' => 'Fim dos testes desta loja.', 'confirmacao' => 'sim'] + $dados)->assertStatus(422);
+    expect($linha()->ambiente)->toBe(2);
+    $this->post($rota, ['ambiente' => 1, 'motivo' => 'Fim dos testes desta loja.', 'confirmacao' => 'producao'] + $dados)->assertSessionHasNoErrors();
+    expect($linha()->ambiente)->toBe(1);
+
+    // Escolher "o mesmo da empresa" apaga o regime próprio, em vez de ficar o antigo.
+    $this->post($rota, ['crt' => null, 'ambiente' => 1] + $dados)->assertSessionHasNoErrors();
+    expect($linha()->crt)->toBeNull()->and($linha()->ambiente)->toBe(1);
+
+    // Loja de outra empresa não entra.
+    $alheia = (int) DB::table('business_locations')->where('business_id', '!=', $this->biz)->value('id');
+    $this->postJson("/nfe-brasil/configuracao/lojas/{$alheia}", $dados)->assertStatus(422);
+    expect(NfeLocalEmissor::withoutGlobalScopes()->where('location_id', $alheia)->exists())->toBeFalse();
+});
+
+it('UC-FCFG-39 · o certificado da loja entra pela tela só se for do CNPJ dela, e a tela diz o que falta', function () {
+    $nova = ljcLoja($this->biz, 'LJC CERT', LJC_LOJA_B, '9', ['crt' => 1, 'ambiente' => 2]);
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.config.ambiente', 'nfe.configuracao.manage']))->withSession(['business.id' => $this->biz, 'user.business_id' => $this->biz]);
+    $arquivo = fn (string $cnpj) => Illuminate\Http\UploadedFile::fake()->createWithContent('loja.pfx', base64_decode(ljcPfx($cnpj)));
+    $daTela = fn (): array => collect(app(Modules\NfeBrasil\Services\CadastroDaLojaEmissora::class)->listar($this->biz)['lojas'])->firstWhere('id', $nova);
+    expect($daTela())->toMatchArray(['outroTitular' => true, 'certificado' => null, 'faltaNoCadastro' => []]);
+
+    $this->postJson("/nfe-brasil/configuracao/lojas/{$nova}/certificado", ['certificado' => $arquivo(LJC_EMPRESA), 'senha' => LJC_SENHA])->assertStatus(422)->assertJsonValidationErrors(['certificado' => 'outro CNPJ']);
+    expect(NfeCertificadoDaLoja::daLoja($this->biz, $nova))->toBeNull();
+    // A senha colada com espaço também abre.
+    $this->post("/nfe-brasil/configuracao/lojas/{$nova}/certificado", ['certificado' => $arquivo(LJC_LOJA_B), 'senha' => LJC_SENHA . ' '])->assertSessionHasNoErrors();
+    expect($daTela()['certificado']['vencido'])->toBeFalse()->and($this->svc->certificadoAtivo($this->biz)->cnpj_titular)->toBe(LJC_EMPRESA);
+
+    DB::table('business_locations')->where('id', $nova)->update(['inscricao_estadual' => null]);
+    expect($daTela()['faltaNoCadastro'])->toBe(['inscrição estadual'])->and($daTela()['emissora']['incompleta'])->toContain('LJC CERT');
+    expect(app(Modules\NfeBrasil\Services\CadastroDaLojaEmissora::class)->listar($this->biz)['serieSugerida'])->not->toBeIn(['1', '2', '3', '9', '']);
+});

@@ -5,6 +5,7 @@ declare(strict_types=1);
 // @covers-us US-NFE-009 — link read-only de 14 dias para o contador (D-CONTADOR caminho 1, thread 15b).
 // Contrato da tela: resources/js/Pages/NfeBrasil/Tributacao/Index.casos.md — UC-NFTR-22 · 23
 
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
@@ -87,6 +88,8 @@ beforeEach(function () {
         $this->markTestSkipped('Migrações da thread 15 não rodaram — rode as migrations do módulo.');
     }
     Mail::fake();
+    // O chamado da nossa equipe sai pela fila, fora das rotas do link (UC-NFTR-108, em EnvioAoContadorTest).
+    Bus::fake([\Modules\NfeBrasil\Jobs\AvisarAjusteDoContadorJob::class]);
     // O throttle das rotas públicas não é o que este arquivo prova, e o cache dele sobrevive entre
     // testes (uma rodada inteira passa de 30 requisições/min). O limite de tentativas do código é outro
     // mecanismo, e esse é provado aqui.
@@ -196,7 +199,7 @@ it('UC-NFTR-23 · só regras fiscais, com de → para e CSV do Import', function
     });
 
     $this->get($url)->assertOk()
-        ->assertSee('77160010')->assertSee('aliquota_icms')->assertSee('0.12')->assertSee('origem: csv')
+        ->assertSee('77160010')->assertSee('ICMS')->assertSee('12%')->assertSee('origem: csv')
         ->assertSee('Baixar regras (CSV)')->assertDontSee('77169910');
 
     $csv = $this->get("/nfe-brasil/contador/link/{$link->id}/regras.csv")->assertOk()->streamedContent();

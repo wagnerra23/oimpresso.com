@@ -2,6 +2,7 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use App\Support\BR\CodigoDaCidade;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -13,9 +14,14 @@ use Modules\Fiscal\Services\AvisoDeNota;
 use Modules\NfeBrasil\Services\Emitente\CadastroDoEmitente;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
+use Modules\NfeBrasil\Models\NfeNaturezaProduto;
+use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
+use Modules\NfeBrasil\Services\CadastroDaLojaEmissora;
 use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\ModoContingencia;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
 use Modules\NfeBrasil\Services\Tributacao\ContadorService;
 use Modules\NFSe\Models\NfseProviderConfig;
 
@@ -142,6 +148,8 @@ class ConfigController extends Controller
             ],
             'funcoes' => $this->funcoesPayload($businessId),
             'emitente' => CadastroDoEmitente::ler($businessId),
+            // Lojas que emitem com CNPJ próprio (UC-FCFG-39). Só a aba do ambiente mostra.
+            'lojasEmissoras' => $activeTab === 'ambiente' ? app(CadastroDaLojaEmissora::class)->listar($businessId) : null,
             'notasDeTeste' => NotasDeTesteController::payload($businessId),
             // Contador da empresa (playbook Fiscal thread 15c). Null = não cadastrado.
             'contador' => $this->contadorPayload($businessId),
@@ -308,16 +316,26 @@ class ConfigController extends Controller
             ->whereNull('deleted_at')
             ->first();
 
+        // Ainda sem configuração: a cidade e o CNPJ do cadastro da empresa já vêm preenchidos.
+        $empresa = $c === null ? DB::table('business as b')->leftJoin('cidades as d', 'd.id', '=', 'b.cidade_id')->where('b.id', $businessId)->first(['b.cnpj', 'd.officeimpresso_codigo']) : null;
+        $municipio = $c?->municipio_codigo_ibge ?? ($empresa?->officeimpresso_codigo !== null ? (string) $empresa->officeimpresso_codigo : null);
+        $nome = CodigoDaCidade::nome($municipio);
+
         return [
             'existe'        => (bool) $c,
             'ambiente'      => $c?->ambiente ?? 'homologacao',
-            'municipioIbge' => $c?->municipio_codigo_ibge,
-            'prestadorCnpj' => $c?->prestador_cnpj,
+            'municipioIbge' => $municipio,
+            'municipioNome' => $nome === null ? null : $nome . '/' . CodigoDaCidade::uf($municipio),
+            'prestadorCnpj' => $c?->prestador_cnpj ?? ((preg_replace('/\D/', '', (string) $empresa?->cnpj) ?? '') ?: null),
             'prestadorIm'   => $c?->prestador_im,
             // A coluna nasceu com o padrão "RPS" e o POST só aceita número; a emissão já usa
             // "1" no lugar de série não numérica (NfseEmissaoService). UC-FCFG-23.
             'serie'         => preg_match('/^\d{1,5}$/', (string) $c?->serie_default) === 1 ? (string) $c->serie_default : '1',
             'cnae'          => $c?->cnae,
+            // Serviço padrão e ISS, em pontos (5 = 5%). Vazios, a emissão recusa e manda para cá (UC-FCFG-38).
+            'servico'       => $this->servicoPadrao($c),
+            'aliquotaIss'   => $c?->aliquota_iss !== null ? rtrim(rtrim(number_format((float) $c->aliquota_iss * 100, 2, '.', ''), '0'), '.') : null,
+            'outrosServicos' => $this->outrosServicos($businessId, $c),
             'temCertificado' => (bool) $c?->cert_id,
             // pTotTribSN da DPS do ME/EPP; vazio = a emissão do ME/EPP recusa antes da Sefin.
             'aliquotaSimplesNacional' => $c?->aliquota_simples_nacional !== null
@@ -336,6 +354,46 @@ class ConfigController extends Controller
                 'cIndOp'     => $c?->ibscbs_cindop,
             ],
         ];
+    }
+
+    /** @return array{codigo:?string,lc116:string,descricao:?string}|null o serviço gravado; código nulo quando o item tem mais de um desdobro e falta escolher */
+    private function servicoPadrao(?NfseProviderConfig $c): ?array
+    {
+        $lc116 = (string) $c?->lc116_codigo_default;
+        if ($lc116 === '') {
+            return null;
+        }
+        $opcoes = app(ListaServicoNacional::class)->desdobros($lc116);
+        $codigo = (string) $c?->ctrib_nac_default ?: (count($opcoes) === 1 ? (string) array_key_first($opcoes) : '');
+
+        return ['codigo' => $codigo ?: null, 'lc116' => $lc116, 'descricao' => $opcoes[$codigo] ?? null];
+    }
+
+    /**
+     * Os serviços que a empresa vende além do padrão, com o ISS de cada um em pontos. Só quando o ISS segue a tabela da
+     * cidade: dentro do Simples e no MEI vale um só, e a tela não pergunta (UC-FCFG-40).
+     *
+     * @return list<array{codigo:string,descricao:string,aliquota:?string}>
+     */
+    private function outrosServicos(int $businessId, ?NfseProviderConfig $c): array
+    {
+        if (! NfseProviderConfig::issPelaTabelaDaCidade($businessId)) {
+            return [];
+        }
+        $gravadas = $c?->aliquotas_por_servico ?? [];
+        // SUPERADMIN: business_id explícito da sessão.
+        $usados = NaturezaFiscalService::disponivel() ? NfeNaturezaProduto::withoutGlobalScopes()->where('business_id', $businessId)
+            ->where('natureza', 'servico')->whereNotNull('codigo_servico')->distinct()->pluck('codigo_servico')->all() : [];
+        $padrao = SeparacaoNotasDaVenda::codigo((string) $c?->lc116_codigo_default);
+        $codigos = array_unique(array_map(fn ($cod): string => SeparacaoNotasDaVenda::codigo((string) $cod), [...$usados, ...array_keys($gravadas)]));
+        natsort($codigos);
+        $lista = app(ListaServicoNacional::class);
+
+        return array_values(array_map(fn (string $cod): array => [
+            'codigo' => $cod,
+            'descricao' => (string) (array_values($lista->desdobros($cod))[0] ?? ''),
+            'aliquota' => isset($gravadas[$cod]) ? rtrim(rtrim(number_format((float) $gravadas[$cod] * 100, 2, '.', ''), '0'), '.') : null,
+        ], array_filter($codigos, fn (string $cod): bool => $cod !== '' && $cod !== $padrao)));
     }
 
     private function contadorPayload(int $businessId): ?array

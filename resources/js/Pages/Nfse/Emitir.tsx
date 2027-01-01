@@ -42,8 +42,8 @@ interface Venda {
   contact_cpf: string | null;
   contact_email: string | null;
   final_total: number;
-  /** Só com `?separada=1`: a parte de serviço da venda, ou por que ela não pode sair (UC-NFSEM-08). */
-  servico?: { total?: number; descricao?: string; lc116?: string | null; recusa?: string };
+  /** Com `?separada=1`, mercadoria na venda ou serviço de código próprio: a parte de serviço da venda, ou por que ela não pode sair (UC-NFSEM-08). */
+  servico?: { total?: number; descricao?: string; lc116?: string | null; aliquota_iss?: string | null; restam?: number; recusa?: string };
 }
 
 interface Props {
@@ -103,7 +103,8 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
     descricao:      servico ? servico.descricao ?? '' : venda ? `Serviços referentes à venda ${venda.invoice_no ?? '#' + venda.transaction_id}` : '',
     lc116_codigo:   servico?.lc116 ?? config?.lc116_codigo_default ?? '1.05',
     valor_servicos: servico ? String(servico.total ?? '') : venda ? String(venda.final_total) : '',
-    aliquota_iss:   config?.aliquota_iss != null ? String(config.aliquota_iss) : '', // sem alíquota na empresa, o operador informa
+    // O ISS do serviço da nota; o que ainda não foi preenchido abre vazio (UC-NFSEM-19).
+    aliquota_iss:   servico?.aliquota_iss !== undefined ? servico.aliquota_iss ?? '' : config?.aliquota_iss != null ? String(config.aliquota_iss) : '', // sem alíquota na empresa, o operador informa
     iss_retido:     false as boolean,
     retencao_federal_sujeito: false as boolean,
     atendimento_domiciliar: false as boolean,
@@ -204,6 +205,13 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
           <Inline role="alert" data-contract="nfse-recusa-venda" gap={3} align="start" className="rounded-lg border border-warning/20 bg-warning-soft px-4 py-3 text-sm text-warning-fg">
             <AlertCircle size={16} className="shrink-0 mt-0.5" />
             <span>{servico.recusa}</span>
+          </Inline>
+        )}
+
+        {(servico?.restam ?? 0) > 0 && (
+          <Inline role="status" data-contract="nfse-restam" gap={3} align="start" className="rounded-lg border border-warning/20 bg-warning-soft px-4 py-3 text-sm text-warning-fg">
+            <AlertCircle size={16} className="shrink-0 mt-0.5" />
+            <span>Esta venda tem serviços com códigos diferentes, e cada código sai em uma nota. Esta é do código {servico?.lc116}; depois dela {servico?.restam === 1 ? 'falta mais uma' : `faltam mais ${servico?.restam}`}: abra o formulário pela venda de novo.</span>
           </Inline>
         )}
 

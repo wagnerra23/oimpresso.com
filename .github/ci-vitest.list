@@ -351,6 +351,11 @@ tests/js/sells-edit-serie-travada.test.tsx
 tests/js/campos-da-busca.test.tsx
 # Comportamento React — Visão geral, números do Painel da Jana (UC-DASH-24, UC-DASH-25)
 tests/js/visao-geral-analises.test.tsx
+tests/js/fiscal-lojas-que-emitem.test.tsx
+tests/js/nfse-so-o-servico.test.tsx
+tests/js/fiscal-recusa-explicada.test.tsx
+tests/js/sells-emitir-nota-lote.test.tsx
+tests/js/tributacao-contador-e-natureza.test.tsx
 # Comportamento React — Visão geral, trocar loja ou período recarrega tudo que depende deles (UC-DASH-27)
 tests/js/visao-geral-recarga-por-loja.test.tsx
 # Comportamento React — Menu: só desce quando muda e a tela vem antes do clique (UC-SHELL-39, UC-SHELL-40)

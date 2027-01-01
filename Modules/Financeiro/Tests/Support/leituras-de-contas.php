@@ -209,7 +209,7 @@ return [
     'app/Services/MigracaoDeEmpresa/Conferencia.php' => 2,
     'app/Services/MigracaoDeEmpresa/Migrador.php' => 5,
     'app/Services/Sells/ComissaoPorCliente.php' => 2,
-    'app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php' => 33,
+    'app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php' => 36,
     'app/Services/Sells/PreviaFinanceiraDevolucao.php' => 1,
     'app/Services/Sells/RecebidoPeloFinanceiro.php' => 6,
     'app/Services/Sells/RecebimentoDaVenda.php' => 5,

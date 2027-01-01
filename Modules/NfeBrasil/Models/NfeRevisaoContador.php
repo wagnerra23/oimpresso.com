@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property int $business_id
- * @property int $regra_id
+ * @property int|null $regra_id
+ * @property int|null $product_id preenchido na revisão da natureza do produto
  * @property int|null $regra_anterior_id
  * @property string $origem
  * @property int|null $autor_id
@@ -33,7 +34,7 @@ class NfeRevisaoContador extends Model
     protected $table = 'nfe_revisoes_contador';
 
     protected $fillable = [
-        'business_id', 'regra_id', 'regra_anterior_id', 'origem', 'autor_id', 'diff', 'status', 'comentario',
+        'business_id', 'regra_id', 'product_id', 'regra_anterior_id', 'origem', 'autor_id', 'diff', 'status', 'comentario',
         'aceito_por_nome', 'aceito_por_email', 'aceito_por_crc', 'aceito_por_user_id', 'aceito_em', 'aceito_ip',
     ];
 

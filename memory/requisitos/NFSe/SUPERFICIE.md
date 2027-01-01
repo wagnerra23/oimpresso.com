@@ -31,10 +31,12 @@ module: NFSe
 
 - [CancelamentoFiscalNfse.php](../../../Modules/NFSe/Services/CancelamentoFiscalNfse.php)
 - [DadosDaObra.php](../../../Modules/NFSe/Services/DadosDaObra.php)
+- [Danfse.php](../../../Modules/NFSe/Services/Danfse.php)
 - [NfseDeTeste.php](../../../Modules/NFSe/Services/NfseDeTeste.php)
 - [NfseEmissaoService.php](../../../Modules/NFSe/Services/NfseEmissaoService.php)
 - [NotaDaVendaNfse.php](../../../Modules/NFSe/Services/NotaDaVendaNfse.php)
 - [PresetsServico.php](../../../Modules/NFSe/Services/PresetsServico.php)
+- [RecusasDoEmitirNfse.php](../../../Modules/NFSe/Services/RecusasDoEmitirNfse.php)
 - [SubstituicaoNfse.php](../../../Modules/NFSe/Services/SubstituicaoNfse.php)
 
 ## Models / Entities
@@ -85,6 +87,7 @@ module: NFSe
 - [2026_12_21_000001_add_aliquota_simples_nacional_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_12_21_000001_add_aliquota_simples_nacional_to_nfse_provider_configs.php)
 - [2026_12_24_190000_add_substitui_id_to_nfse_emissoes.php](../../../Modules/NFSe/Database/Migrations/2026_12_24_190000_add_substitui_id_to_nfse_emissoes.php)
 - [2026_12_28_000001_add_aliquota_simples_confirmada_em_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_12_28_000001_add_aliquota_simples_confirmada_em_to_nfse_provider_configs.php)
+- [2026_12_31_110000_add_aliquotas_por_servico_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_12_31_110000_add_aliquotas_por_servico_to_nfse_provider_configs.php)
 
 ## Seeders
 
@@ -94,6 +97,11 @@ module: NFSe
 
 - [config.php](../../../Modules/NFSe/Config/config.php)
 - [retention.php](../../../Modules/NFSe/Config/retention.php)
+
+## Views (Blade)
+
+- [nota.blade.php](../../../Modules/NFSe/Resources/views/danfse/nota.blade.php)
+- [pessoa.blade.php](../../../Modules/NFSe/Resources/views/danfse/pessoa.blade.php)
 
 ## Telas (Inertia/React)
 

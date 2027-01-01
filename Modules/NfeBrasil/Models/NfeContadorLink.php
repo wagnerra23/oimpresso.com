@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property \Illuminate\Support\Carbon|null $bloqueado_em
  * @property \Illuminate\Support\Carbon $expira_em
  * @property int|null $criado_por
+ * @property \Illuminate\Support\Carbon|null $aberto_em
+ * @property list<int>|null $revisao_ids o que foi mandado neste envio
+ * @property \Illuminate\Support\Carbon|null $created_at
  */
 class NfeContadorLink extends Model
 {
@@ -36,7 +39,7 @@ class NfeContadorLink extends Model
 
     protected $fillable = [
         'business_id', 'nome', 'email', 'crc', 'codigo_hash', 'codigo_expira_em',
-        'tentativas', 'bloqueado_em', 'expira_em', 'criado_por',
+        'tentativas', 'bloqueado_em', 'expira_em', 'criado_por', 'aberto_em', 'revisao_ids',
     ];
 
     protected $hidden = ['codigo_hash'];
@@ -46,6 +49,8 @@ class NfeContadorLink extends Model
         'bloqueado_em'     => 'datetime',
         'expira_em'        => 'datetime',
         'tentativas'       => 'integer',
+        'aberto_em'        => 'datetime',
+        'revisao_ids'      => 'array',
     ];
 
     public function aberto(): bool

@@ -13,10 +13,12 @@
 // `POST /nfse/transactions/{id}/emitir` (reusa NfseEmissaoService; defaults LC116/
 // ISS vêm do NfseProviderConfig). Emissão é assíncrona (job) — homologação default.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, AlertCircle, CheckCircle2, FileText, Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
 import { validaIss, type ValidationResult } from '@/Lib/validacoesFiscaisBr';
+import { emitirNfse } from './notaDaVenda';
 import { hojeLocal } from './visaoSalva';
 
 function dispatchEmittedNfse(saleId: number, rps: string) {
@@ -55,12 +57,18 @@ interface Props {
 
 type EmitStatus = 'idle' | 'transmitting' | 'authorized' | 'rejected' | 'contingency';
 
+/** A parte de serviço de uma venda que também tem mercadoria: é só ela que a NFS-e leva (UC-NFSEM-20). */
+interface ParteServico {
+  itens: { descricao: string; quantidade: number; bruto: number; codigo_servico: string | null }[];
+  total: number;
+}
+
 interface ValidatedItem extends NfseEmitItem {
   issValidation: ValidationResult;
 }
 
-function buildPreviewRps(venda: NfseEmitVenda, items: ValidatedItem[]): string {
-  const total = items.reduce((s, it) => s + it.subtotal, 0);
+function buildPreviewRps(venda: NfseEmitVenda, items: ValidatedItem[], parte: ParteServico | null): string {
+  const total = parte?.total ?? items.reduce((s, it) => s + it.subtotal, 0);
   // Sem alíquota conhecida, o rascunho não inventa o ISS: quem calcula é a emissão (UC-VSHOW-44).
   const issTotal = items.every((it) => it.aliquotaIss != null)
     ? items.reduce((s, it) => s + it.subtotal * ((it.aliquotaIss ?? 0) / 100), 0)
@@ -119,50 +127,51 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
   const [rps, setRps] = useState<string | null>(null);
   // Onda E: a mensagem real da prefeitura (antes só no toast; o painel dizia sempre "revise LC 116").
   const [detalhe, setDetalhe] = useState<string | null>(null);
+  const [acao, setAcao] = useState<Acao | null>(null);
+
+  const [parte, setParte] = useState<ParteServico | null>(null);
+  const vendaId = open ? venda?.id ?? null : null;
+
+  // Só pergunta: venda com mercadoria e serviço mostra aqui só o serviço, que é o que o servidor manda.
+  useEffect(() => {
+    setParte(null);
+    if (vendaId === null) return;
+    let vivo = true;
+    fetch(`/nfe-brasil/api/transactions/${vendaId}/separacao`, { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => { if (vivo && s?.separavel) setParte(s.servico); })
+      .catch(() => { /* sem a separação, a janela mostra a venda; quem divide é o servidor */ });
+    return () => { vivo = false; };
+  }, [vendaId]);
 
   if (!open || !venda) return null;
 
-  const items: ValidatedItem[] = venda.itemsList.map((it) => ({
+  const doServico = parte?.itens.map((it, i): NfseEmitItem => ({ id: i, servico: it.descricao, codigoServico: it.codigo_servico ?? undefined, qtd: it.quantidade, unit: it.bruto, subtotal: it.bruto }));
+  const items: ValidatedItem[] = (doServico ?? venda.itemsList).map((it) => ({
     ...it,
     issValidation: it.aliquotaIss == null ? { ok: true } : validaIss(it.aliquotaIss),
   }));
 
   const allValid = items.every((it) => it.issValidation.ok);
-  const xml = buildPreviewRps(venda, items);
+  const xml = buildPreviewRps(venda, items, parte);
 
   const handleTransmit = async () => {
     setStatus('transmitting');
-    try {
-      const csrf =
-        document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
-      const res = await fetch(`/nfse/transactions/${venda.id}/emitir`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-TOKEN': csrf,
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify({}), // defaults (LC116/ISS) vêm do NfseProviderConfig
-      });
-      const json = await res.json().catch(() => ({}));
-      setDetalhe(json?.message || json?.error || null);
-
-      if (res.ok) {
-        const rpsNum = json?.rps || 'enviado';
-        setRps(rpsNum);
-        setStatus('authorized');
-        toast.success(`NFS-e enviada à Prefeitura · RPS ${rpsNum}`);
-        dispatchEmittedNfse(venda.id, rpsNum);
-        onSuccess?.(rpsNum);
-      } else {
-        setStatus('rejected');
-        toast.error(json?.message || json?.error || 'NFS-e rejeitada pela Prefeitura');
-      }
-    } catch {
+    const r = await emitirNfse(venda.id); // código do serviço e ISS vêm do servidor
+    setDetalhe(r.texto);
+    setAcao(r.acao ?? null);
+    if (r.situacao === 'enviada') {
+      setRps(r.texto);
+      setStatus('authorized');
+      toast.success(r.texto);
+      dispatchEmittedNfse(venda.id, r.texto);
+      onSuccess?.(r.texto);
+    } else if (r.situacao === 'sem_resposta') {
       setStatus('contingency');
-      toast.info('Falha de comunicação com a Prefeitura · tente novamente');
+      toast.info('A prefeitura não respondeu');
+    } else {
+      setStatus('rejected');
+      toast.error(r.texto);
     }
   };
 
@@ -217,6 +226,11 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
               <p className="vd-emit-hint">
                 Conferência por serviço. O código e o ISS são os da configuração da NFS-e da empresa; o ISS vai de 2% a 5% (LC 116/2003).
               </p>
+              {parte && (
+                <p className="vd-emit-hint" data-contract="nfse-so-servico">
+                  Esta venda também tem mercadoria. A NFS-e leva só o serviço, <strong className="tabular-nums">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(parte.total)}</strong>; a mercadoria sai na NF-e.
+                </p>
+              )}
               <table className="vd-emit-table">
                 <thead>
                   <tr>
@@ -294,7 +308,7 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
                   {/* A resposta aqui é "recebida para processar", não a autorização: quem confirma é a
                       prefeitura, depois (auditoria Fiscal 2026-12-11). Sem frase de contas a receber sem fonte. */}
                   <h3>NFS-e enviada à prefeitura</h3>
-                  <p>RPS: <code>{rps}</code></p>
+                  <p>{rps}.</p>
                   <p className="vd-emit-hint">
                     A prefeitura confirma em seguida. Acompanhe em <a href="/fiscal/nfse">Notas de serviço</a>.
                   </p>
@@ -303,17 +317,19 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
               {status === 'rejected' && (
                 <div className="vd-emit-result vd-emit-bad">
                   <AlertCircle size={32} />
-                  <h3>NFS-e rejeitada</h3>
-                  <p>{detalhe ?? 'A prefeitura recusou a nota. Confira o código do serviço, a alíquota de ISS e o certificado.'}</p>
+                  <h3>A NFS-e não foi enviada</h3>
+                  <p>{detalhe ?? 'Confira o código do serviço, a alíquota de ISS e o certificado.'}</p>
+                  <AcaoDaRecusa acao={acao} className="vd-emit-btn primary" />
                 </div>
               )}
               {status === 'contingency' && (
                 <div className="vd-emit-result vd-emit-warn-r">
                   <AlertCircle size={32} />
-                  <h3>Prefeitura indisponível</h3>
+                  <h3>A resposta não chegou</h3>
                   {/* Antes dizia "modo contingência ativado — RPS armazenado": nada era guardado e a
                       nota não sai sozinha depois (auditoria Fiscal 2026-12-11, A8). */}
-                  <p>A nota não foi enviada. Tente de novo em alguns minutos.</p>
+                  <p>{detalhe}</p>
+                  <AcaoDaRecusa acao={acao} className="vd-emit-btn" />
                 </div>
               )}
             </div>

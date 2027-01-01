@@ -59,6 +59,21 @@ final class CodigoDaCidade
         return is_scalar($codigo) && self::doEstado((string) $codigo, (string) array_search((int) substr((string) $codigo, 0, 2), self::ESTADOS, true));
     }
 
+    /** Sigla do estado do código; null = código que não é de cidade nenhuma. */
+    public static function uf(?string $codigo): ?string
+    {
+        return self::existe($codigo) ? (string) array_search((int) substr((string) $codigo, 0, 2), self::ESTADOS, true) : null;
+    }
+
+    /** Nome com acento, como está no cadastro de cidades. */
+    public static function nome(?string $codigo): ?string
+    {
+        $uf = self::uf($codigo);
+        $nome = $uf === null ? null : DB::table('cidades')->where('uf', $uf)->whereNull('deleted_at')->where('officeimpresso_codigo', $codigo)->orderBy('id')->value('descricao');
+
+        return filled($nome) ? (string) $nome : null;
+    }
+
     /** @return array<string, int> */
     private static function oficiais(string $uf): array
     {

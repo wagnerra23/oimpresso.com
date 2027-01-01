@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
 last_run: "2026-12-31"
-last_run_ci: "2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), local. Anterior: 2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run_ci: "2026-12-31: lista de impostos enviada ao contador pela tela e natureza dos produtos (UC-NFTR-106 a 110).  Anterior: 2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), local. Anterior: 2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -92,7 +92,7 @@ last_run_ci: "2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), loca
 | UC-NFTR-25 | "Pronto pra emitir" = nenhuma pendência bloqueante | should `[fiscal]` | D-SUPORTE · UC-TRB-16 | `SaudeFiscalTest` | ✅ |
 | UC-NFTR-30 | Natureza a decidir não barra a nota e aparece na saúde fiscal (UC-FLX-31) | must `[fiscal]` | R-NFE-034 · D-NATUREZA · US-NFE-068 | `NaturezaFiscalTest` | ✅ |
 | UC-NFTR-31 | Item que o contador decidiu como serviço não sai em NF-e/NFC-e (UC-FLX-31) | must `[fiscal]` | R-NFE-034 · Súmula 156 STJ · US-NFE-069 (parcial) | `NaturezaFiscalTest` | ✅ |
-| UC-NFTR-32 | Só o contador decide a natureza, com fonte, e só de produto da própria empresa (UC-FLX-31) | must `[T0]` `[fiscal]` | R-NFE-034 · D-NATUREZA · ADR 0093 | `NaturezaFiscalTest` | ✅ |
+| UC-NFTR-32 | A natureza do produto se decide com fonte, por quem gere a tributação da empresa, e só de produto da própria empresa; o contador aprova (UC-FLX-31) | must `[T0]` `[fiscal]` | R-NFE-034 · D-NATUREZA · ADR 0093 | `NaturezaFiscalTest` | ✅ |
 | UC-NFTR-83 | Ligar/desligar a emissão automática grava quem fez, o tenant e o valor | must `[fiscal]` | US-NFE-062 · charter §Goals (AuditLog) | `TributacaoAuditLogContratoTest` | 🧪 |
 | UC-NFTR-84 | `regras` e `templates` chegam deferidas; `config` vem no render inicial | must | charter §Constraints (p95 first-paint) · Wave 25 D3 | `TributacaoIndexContratoTest` | 🧪 |
 | UC-NFTR-85 | Percentual digitado com ponto vale o mesmo que com vírgula | must `[V0]` | achado de 2026-12-24 (nota de telas) | `nfe-naturezas-editor.test.tsx` | 🧪 |
@@ -116,6 +116,11 @@ last_run_ci: "2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), loca
 | UC-NFTR-103 | Cada mudança de regra aponta os produtos que ela pega, na data que a emissão obedece | must `[fiscal]` | `nfebrasil.pis_cofins_ate` · `nfebrasil.vnftot_desde` · tabela NCM do Siscomex | `MudancasDeRegraTest` | 🧪 |
 | UC-NFTR-104 | Acima do sublimite a natureza mostra o CST que vai na nota; a que ninguém conferiu não emite | must `[fiscal]` | LC 123/2006, art. 20 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` · `nfe-naturezas-editor` · `nfe-naturezas-lista` | 🧪 |
 | UC-NFTR-105 | Com lojas em regimes diferentes, a natureza mostra os códigos de todos, e os avisos seguem o regime da nota | must `[fiscal]` | R-NFE-049 · R-NFE-053 | `NaturezaAcimaDoSublimiteTest` · `nfe-naturezas-editor` | 🧪 |
+| UC-NFTR-106 | A empresa manda a lista de impostos ao contador dela, pela tela, e copia o link | must `[T0]` `[fiscal]` | [W] 2026-12-31: "Isso deve ser feito pelo próprio cliente e é manda para seu contador" | `EnvioAoContadorTest` · `tributacao-contador-e-natureza` | 🧪 |
+| UC-NFTR-107 | A empresa vê a situação de cada envio e manda de novo | must  | [W] 2026-12-31: "Isso deve ser feito pelo próprio cliente e é manda para seu contador" | `EnvioAoContadorTest` · `tributacao-contador-e-natureza` | 🧪 |
+| UC-NFTR-108 | O ajuste pedido chega à nossa equipe, e a empresa vê que chegou | must  | [W] 2026-12-31: "Isso deve ser feito pelo próprio cliente e é manda para seu contador" | `EnvioAoContadorTest` | 🧪 |
+| UC-NFTR-109 | Só quem gere a tributação envia, e cada empresa só vê o que é dela | must `[T0]` | ADR 0093 | `EnvioAoContadorTest` | 🧪 |
+| UC-NFTR-110 | A empresa diz o que é mercadoria e o que é serviço, com a fonte pronta | must `[T0]` `[fiscal]` | R-NFE-034 | `EnvioAoContadorTest` · `tributacao-contador-e-natureza` | 🧪 |
 
 > **Recibo:** ver §Recibo de execução no rodapé — status é o **veredito** da corrida, não leitura de código.
 
@@ -459,9 +464,9 @@ last_run_ci: "2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), loca
 ## UC-NFTR-23 · A revisão pelo link mostra só regras fiscais, com de → para, e baixa o CSV do Import · `must` `[T0]`
 
 - **Persona:** contador revisando pelo link.
-- **Aceite:** Dado versões pendentes · Então cada item mostra NCM/UF, o campo que mudou (de → para), autor,
-  data e origem. Toda consulta das rotas do link fica em regra fiscal, revisão, o próprio link e o nome do
-  autor e da empresa — nenhuma lê cliente, venda ou nota. "Baixar regras (CSV)" sai com as 10 colunas do
+- **Aceite:** Dado versões pendentes · Então cada item mostra NCM/UF ou o nome do produto, se é mercadoria ou serviço, o código do serviço,
+  o campo que mudou (de → para), autor, data e origem. Toda consulta das rotas do link fica em regra fiscal, revisão, o próprio link e o nome do
+  autor e da empresa — nenhuma lê cliente, venda, preço, custo ou nota. "Baixar regras (CSV)" sai com as 10 colunas do
   Import, só do business do link. Pedir ajuste sem comentário → 422; com comentário → "ajuste pedido".
   Controle positivo: o CSV baixado passa pelo `parse` do Import sem erro.
 - **Teste:** [`RevisaoContadorLinkTest`](../../../../../Modules/NfeBrasil/Tests/Feature/RevisaoContadorLinkTest.php) — `UC-NFTR-23 · só regras fiscais, com de → para e CSV do Import`.
@@ -597,7 +602,7 @@ last_run_ci: "2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), loca
 - **Fora daqui:** dividir a venda em NF-e + NFS-e é a US-NFE-069 (backlog abaixo).
 - **Status: ✅** — veredito `pass` no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-11-23 a partir do JUnit), 2 testes. Até 2026-11-24 dizia 🧪 ("veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.").
 
-## UC-NFTR-32 · Só o contador decide a natureza, com fonte, e só de produto da própria empresa · `must` `[T0]` `[fiscal]`
+## UC-NFTR-32 · A natureza do produto se decide com fonte, por quem gere a tributação da empresa, e só de produto da própria empresa; o contador aprova · `must` `[T0]` `[fiscal]`
 
 - **Persona:** qualquer fluxo que tente gravar a natureza — inclusive a Jana.
 - **Aceite:** **Quando** quem decide não tem `nfe.tributacao.manage`, ou tem a permissão mas é de outra
@@ -1148,6 +1153,51 @@ o CST conferido. **E** quem cadastra CST em CRT 2 não recebe aviso para usar CS
 - **Contrato:** R-NFE-049 · R-NFE-053
 - **Teste:** `NaturezaAcimaDoSublimiteTest` · `nfe-naturezas-editor.test.tsx`
 - **Status:** 🧪
+
+## UC-NFTR-106 · A empresa manda a lista de impostos ao contador dela, pela tela must `[T0]` `[fiscal]`
+
+- **Dado** impostos cadastrados, na Tributação ou em Fiscal › Configuração, com o contador cadastrado
+- **Quando** toco em Enviar para o contador aprovar
+- **Então** o e-mail dele já vem preenchido, a lista inteira vai (inclusive a regra cadastrada antes de a lista existir e a natureza dos produtos), e posso copiar o link, que sozinho não abre nada (UC-NFTR-22). Sem nada cadastrado, a tela diz o que fazer; e-mail que não saiu não vira envio
+- **Por quê:** [W] 2026-12-31: "Isso deve ser feito pelo próprio cliente e é manda para seu contador"
+- **Teste:** `EnvioAoContadorTest` · `tests/js/tributacao-contador-e-natureza.test.tsx`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFTR-107 · A empresa vê a situação de cada envio e manda de novo must
+
+- **Dado** um envio feito
+- **Quando** volto à tela
+- **Então** leio enviado, aberto, aprovado, ajuste pedido, corrigido, vencido ou bloqueado, com o que fazer em cada um; mandar de novo é um toque. Não há botão de aprovar: o aceite é só do contador (UC-NFTR-19)
+- **Por quê:** [W] 2026-12-31: "Isso deve ser feito pelo próprio cliente e é manda para seu contador"
+- **Teste:** `EnvioAoContadorTest` · `tributacao-contador-e-natureza`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFTR-108 · O ajuste pedido chega à nossa equipe, e a empresa vê que chegou must
+
+- **Dado** o contador pede ajuste, pelo link ou logado
+- **Quando** o pedido é gravado
+- **Então** abre um chamado com o item e o que ele escreveu, em nome de quem mandou a lista, que acompanha em Meus chamados. Corrigida a regra, a situação vira corrigido e a versão nova entra no próximo envio; a regra que saiu de vigor sai da lista. O chamado sai pela fila: a página do contador continua só em regra e revisão (UC-NFTR-23)
+- **Por quê:** [W] 2026-12-31: "Isso deve ser feito pelo próprio cliente e é manda para seu contador"
+- **Teste:** `EnvioAoContadorTest`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFTR-109 · Só quem gere a tributação envia, e cada empresa só vê o que é dela must `[T0]`
+
+- **Dado** duas empresas e um usuário sem `nfe.tributacao.manage`
+- **Quando** ele abre ou envia
+- **Então** recebe 403, e o quadro não aparece para ele; ninguém vê envio de outra empresa
+- **Por quê:** ADR 0093
+- **Teste:** `EnvioAoContadorTest`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFTR-110 · A empresa diz o que é mercadoria e o que é serviço, com a fonte pronta must `[T0]` `[fiscal]`
+
+- **Dado** os produtos da empresa
+- **Quando** busco, marco vários e escolho mercadoria ou o serviço pelo nome
+- **Então** a escolha é gravada com a fonte escrita pela nossa equipe e entra na lista que o contador aprova; trocar de ideia deixa na lista só o que vale. Produto de outra empresa derruba o lote inteiro. Quem pode e o que é obrigatório continuam os do UC-NFTR-32
+- **Por quê:** sem isso não se sabe se a venda sai em NF-e ou em NFS-e. [W] 2026-12-31: "Mais nois já vamos deixar tudo pronto. E dar a lista pro contador acessar e aprovar"
+- **Teste:** `EnvioAoContadorTest` · `tributacao-contador-e-natureza`
+- **Status:** 🧪 local, 2026-12-31
 
 ## Backlog — sem UC até ganhar teste
 

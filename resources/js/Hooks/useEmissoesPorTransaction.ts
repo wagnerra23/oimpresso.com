@@ -2,6 +2,7 @@
 // Substitui useNfceStatus (que só pegava modelo 65) quando precisa mostrar ambos modelos.
 // Usado por: Pages/Sells/_components/FiscalSection.tsx + Pages/Sells/Index.tsx (badge linha).
 
+import type { Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type EmissaoStatus =
@@ -22,6 +23,8 @@ export interface Emissao {
   status: EmissaoStatus;
   cstat: string | null;
   motivo: string | null;
+  /** Nota recusada: o que aconteceu, o primeiro passo e o botão que resolve (`RecusaDaNota`). */
+  explicacao?: { titulo: string; passo: string; acao: Acao } | null;
   valor_total: number;
   emitido_em: string | null;
   is_terminal: boolean;

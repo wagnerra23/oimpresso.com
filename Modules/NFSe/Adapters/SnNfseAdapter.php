@@ -386,8 +386,9 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                         // TSRegimeApuracaoSimpNac (1.01 e 1.02, entre opSimpNac e regEspTrib): a Sefin
                         // exige para o optante ME/EPP (opSimpNac 3) — "É obrigatorio o preenchimento do
                         // campo de regime de apuração dos tributos do SN". 1 = federais e municipal pelo
-                        // SN. MEI (2) e não optante (1) não levam o campo.
-                        'regApTribSN' => $this->opSimpNac($payload->regimePrestador) === '3' ? '1' : null,
+                        // SN; 2 = federais pelo SN e ISSQN por fora, o de quem passou do sublimite.
+                        // MEI (2) e não optante (1) não levam o campo.
+                        'regApTribSN' => $this->opSimpNac($payload->regimePrestador) !== '3' ? null : ($payload->issForaDoSimples ? '2' : '1'),
                         'regEspTrib' => '0', // 0 - Nenhum
                     ],
                 ],
@@ -412,9 +413,9 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                             'tpRetISSQN' => $payload->issRetido ? '2' : '1', // 2 - Retido pelo tomador
                             // Optante do Simples com ISS retido: a alíquota tem de ir na nota (Resolução
                             // CGSN 140/2018, art. 27, I); sem ela o cliente retém 5% (inciso V). Nos outros
-                            // casos fica de fora: no município do Sistema Nacional ela é parametrizada e
-                            // "será fornecida pelo sistema" (XSD, TCTribMunicipal).
-                            'pAliq' => $payload->issRetido && $this->opSimpNac($payload->regimePrestador) === '3'
+                            // casos, o ISS por fora do Simples entre eles, fica de fora: no município do Sistema
+                            // Nacional ela é parametrizada e "será fornecida pelo sistema" (XSD, TCTribMunicipal).
+                            'pAliq' => $payload->issRetido && ! $payload->issForaDoSimples && $this->opSimpNac($payload->regimePrestador) === '3'
                                 ? $this->dec($payload->aliquotaIss * 100) : null,
                         ],
                         // R-NFSE-003 — retenções federais, NT SE/CGNFS-e nº 007: PIS, COFINS e
