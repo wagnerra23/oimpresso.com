@@ -223,6 +223,9 @@ tests/js/fisio-enviar-programa.test.tsx
 tests/js/fisio-subnav-menu.test.tsx
 tests/js/fiscal-dfe-prazo.test.tsx
 tests/js/fiscal-onda-e-telas.test.tsx
+# Comportamento React — Fiscal, perfil do SPED e alíquotas da DAS (UC-FCFG-37, 41 e 42)
+tests/js/fiscal-config-simples.test.tsx
+tests/js/fiscal-aliquota-das.test.tsx
 tests/js/produto-painel-giro-compras.test.tsx
 tests/js/producao-painel-erro.test.tsx
 tests/js/producao-ordens-lista.test.tsx
@@ -362,9 +365,6 @@ tests/js/tributacao-contador-e-natureza.test.tsx
 tests/js/visao-geral-recarga-por-loja.test.tsx
 # Comportamento React — Menu: só desce quando muda e a tela vem antes do clique (UC-SHELL-39, UC-SHELL-40)
 tests/js/shell-adiantar.test.tsx
-# Comportamento React — Fiscal, perfil do SPED e alíquotas da DAS (UC-FCFG-37, 41 e 42)
-tests/js/fiscal-config-simples.test.tsx
-tests/js/fiscal-aliquota-das.test.tsx
 # Comportamento React — Fiscal, número do que espera a pessoa na barra do menu (UC-SHELL-44)
 tests/js/fiscal-numero-no-menu.test.tsx
 # Comportamento React — Fiscal por assunto no menu: marca, título, busca e abas repetidas (UC-SHELL-43)
