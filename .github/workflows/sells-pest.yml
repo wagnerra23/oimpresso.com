@@ -722,6 +722,7 @@ jobs:
             tests/Feature/Sells/JornadaOficinaTest.php \
             tests/Feature/Sells/NumeroDaVendaAoMesmoTempoTest.php \
             tests/Feature/Sells/OrcamentoPorM2JornadaTest.php \
+            tests/Feature/Sells/GraficaVendaComMedidaTest.php \
             tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \
             tests/Feature/Sells/SellsIndexFiltroDataFimContratoTest.php \
