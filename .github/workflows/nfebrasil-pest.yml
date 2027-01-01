@@ -330,6 +330,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/AcoesDfeManifestacaoTest.php \
             Modules/Fiscal/Tests/Feature/AcoesErroTecnicoTest.php \
             Modules/Fiscal/Tests/Feature/AcoesEscritaEntreEmpresasTest.php \
+            Modules/Fiscal/Tests/Feature/AliquotaDaDasTest.php \
             Modules/Fiscal/Tests/Feature/BuscaEventosPermissaoTest.php \
             Modules/Fiscal/Tests/Feature/CertHealthCheckAvisoEmailTest.php \
             Modules/Fiscal/Tests/Feature/CertHealthCheckCommandTest.php \
