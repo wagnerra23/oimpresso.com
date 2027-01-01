@@ -8,6 +8,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Impostos pela IA, conferidos pelo contador — 2027-01-01
+
+- **Botão "Configurar com a IA"** na Tributação, do Jana Pro. A IA classifica até 20 NCMs por vez e o sistema monta a proposta; a alíquota nunca
+  vem da IA. Nada muda na nota até o contador aceitar pela página dele (UC-NFTR-111, 112, 114, 115, 116).
+- **Todas as notas à vista.** A venda por tipo de cliente e de estado, calculada pelo código da emissão, e as outras notas com a origem do
+  imposto de cada uma (UC-NFTR-113).
+- **Venda para outro estado.** Regra que nasce do aceite da proposta troca CFOP e ICMS pelo destino (R-NFE-054). As outras regras não mudam.
+- **Aceite e pedido de ajuste do contador** travam a linha: clique duplo decide uma vez só.
+- **Limite:** a proposta cobre o estado da empresa. Loja em outro estado segue com regra cadastrada à mão.
+
 ### Bairro do cliente tem onde ser escrito — 2027-01-01
 
 - **Campo Bairro.** Em "Novo cliente", "Editar cliente", lead, no cadastro rápido das telas antigas e na planilha de importação (28ª coluna; a

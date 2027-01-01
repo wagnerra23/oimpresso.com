@@ -10,6 +10,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeRevisaoContador;
+use Modules\NfeBrasil\Services\Tributacao\PropostaDeImpostos;
 use Modules\VozDoCliente\Services\AbrirChamado;
 
 /**
@@ -38,9 +39,11 @@ class AvisarAjusteDoContadorJob implements ShouldQueue
         if ($r === null) {
             return;
         }
-        $item = $r->product_id !== null
-            ? 'produto ' . ($r->diff['produto'][1] ?? $r->product_id)
-            : 'NCM ' . DB::table('nfe_fiscal_rules')->where('business_id', $this->businessId)->where('id', $r->regra_id)->value('ncm');
+        $item = match (true) {
+            $r->product_id !== null => 'produto ' . ($r->diff['produto'][1] ?? $r->product_id),
+            $r->sugestao_id !== null => 'NCM ' . PropostaDeImpostos::ncm((int) DB::table('nfe_sugestoes_fiscais')->where('business_id', $this->businessId)->where('id', $r->sugestao_id)->value('alvo_id')) . ', proposta da IA que ainda não vale',
+            default => 'NCM ' . DB::table('nfe_fiscal_rules')->where('business_id', $this->businessId)->where('id', $r->regra_id)->value('ncm'),
+        };
         $chamados->abrir($this->businessId, 'sistema', "O contador {$this->contador} pediu um ajuste na lista de impostos ({$item}, revisão {$r->id}): {$this->comentario}", [
             'user_id' => $this->quemMandou, 'autor_nome' => $this->contador, 'tipo' => 'problema', 'severidade' => 3,
             'modulo' => 'Fiscal', 'tela' => 'Tributação', 'url_vista' => '/nfe-brasil/tributacao',

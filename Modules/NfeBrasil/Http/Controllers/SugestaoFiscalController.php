@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Modules\NfeBrasil\Http\Requests\SugestaoFiscalRequest;
 use Modules\NfeBrasil\Models\NfeSugestaoFiscal;
+use Modules\NfeBrasil\Services\Tributacao\PropostaDeImpostos;
 use Modules\NfeBrasil\Services\Tributacao\SugestaoFiscalService;
 
 /**
@@ -24,7 +25,7 @@ class SugestaoFiscalController extends Controller
         return response()->json([
             'sugestoes' => NfeSugestaoFiscal::query()
                 ->where('business_id', $this->businessId($request))
-                ->where('status', 'pendente')
+                ->where('status', 'pendente')->where('tipo', '!=', PropostaDeImpostos::TIPO)
                 ->orderByDesc('id')
                 ->get(['id', 'tipo', 'alvo_tipo', 'alvo_id', 'valor_sugerido', 'confianca', 'risco', 'motivo']),
         ]);

@@ -344,6 +344,18 @@ class MotorTributarioService
         return $this->cacheOperacoes[$chave] = $operacao;
     }
 
+    /** Regra ainda não gravada (proposta da IA), usada só na prévia deste motor. */
+    private ?NfeFiscalRule $hipotese = null;
+
+    /** Um motor novo que calcula como se `$regra` já estivesse em vigor. Nada é gravado, e quem emite não passa por aqui. */
+    public static function comHipotese(NfeFiscalRule $regra): self
+    {
+        $motor = new self();
+        $motor->hipotese = $regra;
+
+        return $motor;
+    }
+
     private function buscarRegra(
         int $businessId,
         string $ncm,
@@ -353,6 +365,12 @@ class MotorTributarioService
         ?string $data = null,
         ?int $crt = null,
     ): ?NfeFiscalRule {
+        $h = $this->hipotese;
+        if ($h !== null && $ufDestino === null && ($operacao === null || $operacao->padrao)
+            && (int) $h->business_id === $businessId && $h->ncm === $ncm && $h->uf_origem === $ufOrigem) {
+            return $h;
+        }
+
         $cacheKey = "{$businessId}|{$ncm}|{$ufOrigem}|" . ($ufDestino ?? 'NULL')
             . '|' . ($operacao?->id ?? 'padrao') . '|' . ($data ?? '-') . '|' . ($crt ?? '-');
 
@@ -398,6 +416,44 @@ class MotorTributarioService
         return $this->cacheRegras[$cacheKey] = $query->first();
     }
 
+    /**
+     * R-NFE-054 · a regra proposta pela IA e aprovada pelo contador traz CFOP e ICMS de dentro do estado e a marca
+     * `metadata.fora_do_estado = tabela`: na venda para outro estado valem o CFOP par e a alíquota interestadual do Senado.
+     * Regra sem a marca (todas as outras) e CFOP que já não é de dentro do estado saem como estão.
+     *
+     * @param array<string,mixed> $destino
+     */
+    private static function segueODestino(NfeFiscalRule $regra, array $destino): bool
+    {
+        $de = strtoupper((string) ($destino['uf_origem'] ?? ''));
+        $para = strtoupper((string) ($destino['uf_destino'] ?? ''));
+
+        return ($regra->metadata['fora_do_estado'] ?? null) === 'tabela' && str_starts_with((string) $regra->cfop, '5')
+            && $de !== '' && $para !== '' && $para !== 'EX' && $de !== $para;
+    }
+
+    /** @param array<string,mixed> $destino */
+    private function regraParaFora(NfeFiscalRule $regra, ProdutoFiscalContext $produto, array $destino, string $data): NfeFiscalRule
+    {
+        $para = strtoupper((string) $destino['uf_destino']);
+        if (! in_array($regra->cfop, ['5101', '5102'], true)) {
+            throw new TributacaoNaoConfiguradaException("O NCM {$regra->ncm} tem ICMS-ST, e a venda é para {$para}. "
+                . "O contador precisa dizer o imposto dessa venda: cadastre na Tributação a regra do NCM com destino {$para}.");
+        }
+        if ($regra->cst === null || in_array((string) $regra->cst, self::SEM_ICMS_PROPRIO, true)) {
+            return $regra; // Simples (CSOSN) ou CST sem ICMS próprio: não há alíquota para trocar
+        }
+        $copia = clone $regra;
+        $de = strtoupper((string) $destino['uf_origem']);
+        $copia->aliquota_icms = in_array((int) ($produto->origem_mercadoria ?? -1), self::ORIGEM_QUATRO_POR_CENTO, true)
+            ? 0.04
+            // Empresa sem a tabela por UF: vale a regra da Resolução do Senado 22/1989, a mesma que a semeia.
+            : (float) (\Modules\NfeBrasil\Models\NfeIcmsUf::aliquotaInterestadual((int) $regra->business_id, $de, $para, $data)
+                ?? \Modules\NfeBrasil\Database\Seeders\NfeIcmsUfSeeder::interestadual($de, $para));
+
+        return $copia;
+    }
+
     private function buscarConfig(int $businessId): ?NfeBusinessConfig
     {
         if (array_key_exists($businessId, $this->cacheConfigs)) {
@@ -415,6 +471,10 @@ class MotorTributarioService
         array $destino = [],
         ?string $data = null,
     ): TributoCalculado {
+        $foraDoEstado = self::segueODestino($regra, $destino);
+        if ($foraDoEstado) {
+            $regra = $this->regraParaFora($regra, $produto, $destino, $data ?? now()->toDateString());
+        }
         $extra = $this->calcularStFcpDifal([
             'business_id'   => (int) $regra->business_id,
             'aliquota_icms' => (float) $regra->aliquota_icms,
@@ -484,6 +544,7 @@ class MotorTributarioService
             c_benef:         $cBenef !== '' ? $cBenef : null,
             cst_pis:         $this->cstPisCofins($cstPis),
             cst_cofins:      $this->cstPisCofins($cstCofins),
+            cfop_do_padrao:  $foraDoEstado, // o CFOP par é trocado onde se sabe quem compra (NfeService::cfopDaVendaParaFora)
         );
     }
 
@@ -587,7 +648,7 @@ class MotorTributarioService
     }
 
     /** PIS e COFINS do regime, em decimal. */
-    private const PIS_COFINS_DO_REGIME = [
+    public const PIS_COFINS_DO_REGIME = [
         // Cumulativo (Lucro Presumido): PIS 0,65% — Lei 9.715/1998, art. 8º, I; COFINS 3% — Lei 9.718/1998, art. 8º.
         'LP' => ['pis' => 0.0065, 'cofins' => 0.03],
         // Não cumulativo (Lucro Real): PIS 1,65% — Lei 10.637/2002, art. 2º; COFINS 7,6% — Lei 10.833/2003, art. 2º.

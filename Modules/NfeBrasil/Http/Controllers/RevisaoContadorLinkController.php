@@ -22,7 +22,9 @@ use Modules\NfeBrasil\Services\Tributacao\ContadorService;
 use Modules\NfeBrasil\Services\Tributacao\EnvioAoContador;
 use Modules\NfeBrasil\Services\Tributacao\FechamentoContadorService;
 use Modules\NfeBrasil\Services\Tributacao\ImportRegrasCsvService;
+use Modules\NfeBrasil\Services\Tributacao\PropostaDeImpostos;
 use Modules\NfeBrasil\Services\Tributacao\RevisaoContadorService;
+use Modules\NfeBrasil\Services\Tributacao\SituacoesDeNota;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -80,7 +82,9 @@ class RevisaoContadorLinkController extends Controller
         if ($this->liberado($request, $l)) {
             return response()->view('nfebrasil::contador.revisao', [
                 'modo' => 'lista', 'link' => $l, 'empresa' => $this->empresa($l->business_id),
-                'revisoes' => $this->revisoes($l),
+                'revisoes' => $revisoes = $this->revisoes($l),
+                // UC-NFTR-113: as outras notas só interessam a quem está aprovando uma proposta.
+                'outras' => $revisoes->contains(fn ($v) => $v->proposta !== null) ? app(SituacoesDeNota::class)->outras((int) $l->business_id) : [],
                 'fechamento' => $this->fechamento($request, $l),
             ]);
         }
@@ -220,13 +224,19 @@ class RevisaoContadorLinkController extends Controller
     {
         return EnvioAoContador::aConferir((int) $l->business_id)
             ->leftJoin('users as u', 'u.id', '=', 'v.autor_id')
+            ->leftJoin('nfe_sugestoes_fiscais as s', fn ($j) => $j->on('s.id', '=', 'v.sugestao_id')->on('s.business_id', '=', 'v.business_id'))
             ->orderByDesc('v.id')
             ->get(['v.id', 'v.origem', 'v.diff', 'v.status', 'v.comentario', 'v.created_at',
-                'r.ncm', 'r.uf_origem', 'r.uf_destino', 'u.first_name', 'u.last_name'])
+                'r.ncm', 'r.uf_origem', 'r.uf_destino', 'u.first_name', 'u.last_name',
+                's.alvo_id as proposta_ncm', 's.valor_sugerido as proposta', 's.motivo as proposta_motivo'])
             ->map(function ($v) {
                 $v->diff = json_decode((string) $v->diff, true) ?: [];
                 $v->autor = trim(($v->first_name ?? '') . ' ' . ($v->last_name ?? '')) ?: '—';
                 unset($v->first_name, $v->last_name);
+                if ($v->proposta !== null) {
+                    $v->proposta = json_decode((string) $v->proposta, true) ?: [];
+                    [$v->ncm, $v->uf_origem] = [PropostaDeImpostos::ncm($v->proposta_ncm), $v->proposta['uf'] ?? null];
+                }
 
                 return $v;
             });

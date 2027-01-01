@@ -16,6 +16,7 @@ import { Switch } from '@/Components/ui/switch';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import ConfigurarPeloCertificado from './_components/ConfigurarPeloCertificado';
+import ImpostosPelaIa from './_components/ImpostosPelaIa';
 import EnvioAoContador from '@/Pages/Fiscal/_components/EnvioAoContador';
 import NaturezaDosProdutos from './_components/NaturezaDosProdutos';
 import SimuladorNota from './_components/SimuladorNota';
@@ -192,6 +193,9 @@ function Index({ regras, config, templates, localPadrao, produtoInicial, saude, 
         <Deferred data="saude" fallback={<Skeleton className="h-24 w-full" />}>
           {saude ? <SaudeFiscal saude={saude} /> : <></>}
         </Deferred>
+
+        {/* A IA propõe e só o contador faz valer (UC-NFTR-111 a 116). */}
+        <ImpostosPelaIa />
 
         {/* O contador da empresa confere e aprova, sem conta aqui (UC-NFTR-106 a 109). */}
         <Card id="contador">

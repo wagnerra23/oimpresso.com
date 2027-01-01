@@ -1056,6 +1056,23 @@ E repetir o cadastro da loja muda só o que foi informado, e a troca de ambiente
 **Implementação:** `Modules/NfeBrasil/Services/CertificadoService.php` (`carregarParaSefaz`, `salvar`) · `Modules/NfeBrasil/Support/LojaEmissora.php` · `Modules/NfeBrasil/Models/NfeCertificadoDaLoja.php` · comandos `nfe:loja-emissora` e `nfe:receber-certificado --loja`.
 **Testado em:** `Modules/NfeBrasil/Tests/Feature/NfeCertificadoDaLojaTest.php`.
 
+### R-NFE-054 · Regra aprovada na proposta da IA segue o estado do cliente
+
+```gherkin
+Dado uma regra que nasceu do aceite de uma proposta da IA (metadata.fora_do_estado = tabela), com CFOP 5101 ou 5102
+Quando a venda é para outro estado
+Então o CFOP é o par de fora (6101/6102, ou 6107/6108 para quem não é contribuinte)
+E o ICMS é o interestadual do Senado: 4% para importado, 7% ou 12% conforme origem e destino
+E o DIFAL segue a regra que já existia
+E no Simples só o CFOP muda
+E com ICMS-ST já retido a nota é recusada, com a mensagem que pede a regra daquele destino
+E regra sem a marca sai exatamente como saía
+```
+
+**Contrato:** Resoluções do Senado 22/1989 e 13/2012 · UC-NFTR-113.
+**Implementação:** `Modules/NfeBrasil/Services/MotorTributarioService.php` (`segueODestino`, `regraParaFora`) · `Modules/NfeBrasil/Services/Tributacao/PropostaDeImpostos.php`.
+**Testado em:** `Modules/NfeBrasil/Tests/Feature/PropostaDeImpostosTest.php`.
+
 ### R-NFSE-004 · A NFS-e lê o certificado ativo da empresa pelo CertificadoService
 
 ```gherkin

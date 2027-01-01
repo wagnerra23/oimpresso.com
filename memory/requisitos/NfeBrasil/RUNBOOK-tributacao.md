@@ -134,3 +134,12 @@ ou decisão do playbook responde os 9 pontos (garantia, conserto, IBS/CBS nas re
 Real, devolução de venda CST 98, 4/7/12% e importados, DIFAL/FCP, padrão PIS/COFINS, campos que faltam).
 Consequência: **as 10 naturezas de exemplo do protótipo NÃO viram seed.** Em produção cada empresa cadastra as suas
 e o contador aceita pelo fluxo que já existe (thread 15). Só a "Venda" padrão continua como hoje.
+
+## Impostos pela IA (2027-01-01)
+
+1. A empresa precisa do Jana Pro, da Configuração padrão preenchida e do mesmo regime nela e no cadastro da empresa.
+2. "Configurar com a IA" propõe até 20 NCMs por vez, do mais usado ao menos. "Propor os próximos" continua.
+3. A empresa tira o que não quiser e usa "Enviar para o contador aprovar". O aceite dele grava a regra; antes disso nada muda na nota.
+4. Item que é pergunta só recebe resposta. A resposta vira chamado nosso: cadastre a regra e tire a linha da proposta.
+5. Aceite recusado com "mudou depois da proposta": tire a linha e peça outra proposta.
+6. Loja em outro estado não entra na proposta: cadastre a regra com a UF de origem dela.
