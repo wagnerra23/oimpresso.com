@@ -30,8 +30,8 @@ export function ClienteRail<T extends ClienteFormShared>({
 
   // A NF-e leva o endereço do cliente: sem ele a nota sai incompleta ou é recusada.
   const endereco = {
-    label: "Endereço, cidade, UF e CEP",
-    done: !!(data.address_line_1?.trim() && data.city?.trim() && data.state?.trim() && data.zip_code?.trim()),
+    label: "Endereço, bairro, cidade, UF e CEP",
+    done: !!(data.address_line_1?.trim() && data.neighborhood?.trim() && data.city?.trim() && data.state?.trim() && data.zip_code?.trim()),
   }
   const checks = isJuridica
     ? [

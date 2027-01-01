@@ -219,7 +219,7 @@ final class PreencherCompraPelaNota
         $criado = $this->contactUtil->createNewContact([
             'business_id' => $businessId, 'type' => 'supplier', 'created_by' => $userId, 'contact_status' => 'active',
             'name' => $e['fantasia'] !== '' ? $e['fantasia'] : $lida['nome_emitente'], 'supplier_business_name' => $lida['nome_emitente'],
-            'tax_number' => $cnpj, 'mobile' => $e['telefone'], 'address_line_1' => trim($e['rua'].' '.$e['numero']), 'address_line_2' => $e['bairro'],
+            'tax_number' => $cnpj, 'mobile' => $e['telefone'], 'address_line_1' => trim($e['rua'].' '.$e['numero']), 'neighborhood' => mb_substr($e['bairro'], 0, 120),
             'city' => $e['cidade'], 'state' => $e['uf'], 'zip_code' => $e['cep'],
         ]);
 

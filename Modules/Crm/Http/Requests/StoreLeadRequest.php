@@ -65,6 +65,7 @@ class StoreLeadRequest extends FormRequest
             'dob' => ['nullable', 'string', 'max:30'],
             'address_line_1' => ['nullable', 'string', 'max:255'],
             'address_line_2' => ['nullable', 'string', 'max:255'],
+            'neighborhood' => ['nullable', 'string', 'max:120'],
             'zip_code' => ['nullable', 'string', 'max:30'],
             'supplier_business_name' => ['nullable', 'string', 'max:191'],
             'user_id' => ['nullable', 'array'],

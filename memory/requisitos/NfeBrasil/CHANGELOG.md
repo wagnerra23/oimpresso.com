@@ -8,6 +8,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Bairro do cliente tem onde ser escrito — 2027-01-01
+
+- **Campo Bairro.** Em "Novo cliente", "Editar cliente", lead, no cadastro rápido das telas antigas e na planilha de importação (28ª coluna; a
+  planilha antiga também entra). A consulta do CNPJ preenche, em vez de colar o bairro na rua. Não é obrigatório para salvar; é para a NF-e
+  (UC-CCRE-06, UC-CEDI-08, UC-CIMP-04). O fornecedor criado pela nota de compra também passa a ter o bairro no lugar.
+- **Botão no campo.** "Abrir o cadastro do cliente" abre a aba Endereço com o campo que falta em foco (UC-CIDX-57).
+- **Estado por extenso.** "Santa Catarina" vai como SC na nota, sem mudar o cadastro; o que não é estado recusa (UC-FNFE-154).
+
 ### Emitir sem pedir ajuda — 2026-12-31
 
 - **Recusa explicada.** O que o sistema recusa antes de enviar e o que a SEFAZ devolve saem em português, com o botão que abre a tela que

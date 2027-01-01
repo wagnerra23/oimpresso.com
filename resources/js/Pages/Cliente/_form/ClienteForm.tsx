@@ -191,6 +191,15 @@ export function ClienteForm<T extends ClienteFormShared>({
                 onChange={(e) => set("address_line_1", e.target.value)}
               />
             </Field>
+            <Field label="Bairro" error={err.neighborhood}>
+              <Input
+                variant="cowork"
+                aria-label="Bairro"
+                value={data.neighborhood}
+                onChange={(e) => set("neighborhood", e.target.value)}
+                maxLength={120}
+              />
+            </Field>
             <Field label="Cidade" error={err.city}>
               <Input variant="cowork" value={data.city} onChange={(e) => set("city", e.target.value)} />
             </Field>
