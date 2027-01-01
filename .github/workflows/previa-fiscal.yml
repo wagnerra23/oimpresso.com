@@ -131,4 +131,4 @@ jobs:
           mkdir -p previa-fiscal && rm -f previa-fiscal/*
           cp test-results/fiscal/* previa-fiscal/ || true
           git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f previa-fiscal && git commit -m "fotos das telas (dados fictícios)" && git push origin HEAD:claude/fiscal-previa-fotos
+          git add -f previa-fiscal && git commit -m "fotos das telas (dados fictícios)" && for i in 1 2 3; do timeout 90 git push origin HEAD:claude/fiscal-previa-fotos && break; sleep 10; done
