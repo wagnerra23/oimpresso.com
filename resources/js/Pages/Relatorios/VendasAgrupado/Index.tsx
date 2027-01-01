@@ -52,7 +52,7 @@ function VendasAgrupadoIndex({ linhas, rodape, paginacao, filtros, moeda, ...opc
         <FiltrosVendas filtros={filtros} navegar={navegar} dica="Produto ou SKU" {...opcoes} />
 
         <Inline justify="end">
-          <RelatoriosAcoes url={URL} classica="/reports/product-sell-report" filtros={filtros} />
+          <RelatoriosAcoes url={URL} filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />

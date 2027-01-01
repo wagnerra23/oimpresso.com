@@ -39,14 +39,14 @@ describe('Vendas por categoria e por marca', () => {
     expect(screen.getByText('Aqui entram só as suas vendas e as da sua equipe.')).toBeTruthy();
   });
 
-  it('UC-RVG-05 · mostra o que o servidor mandou, exporta com o mesmo agrupamento e volta para a clássica', () => {
+  it('UC-RVG-05 · mostra o que o servidor mandou, exporta com o mesmo agrupamento e não oferece a versão antiga', () => {
     render(<VendasPorGrupoIndex por="marca" linhas={[{ id: 3, nome: 'Marca 1', estoque: 17, quantidade: 7, subtotal: 205, no_rodape: true }]} rodape={{ estoque: 17, quantidade: 7, subtotal: 205 }} paginacao={paginacao} filtros={filtros} moeda={moeda} {...opcoes} />);
     expect(screen.getByRole('tab', { name: 'Por marca' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByTestId('vpg-rodape-subtotal').textContent).toContain('205,00');
     const csv = document.querySelector('[data-contract="exportar-csv"]')!.getAttribute('href')!;
     expect(csv).toContain('group_by=brand');
     expect(csv).toContain('formato=csv');
-    expect(screen.getByText('Abrir a versão clássica').getAttribute('href')).toBe('/reports/product-sell-report?classico=1');
+    expect(document.querySelector('a[href*="classico"]')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Por categoria' }));
     expect(router.get).toHaveBeenCalledWith('/reports/product-sell-grouped-by', expect.objectContaining({ group_by: 'category', start_date: '2026-12-01' }));
   });

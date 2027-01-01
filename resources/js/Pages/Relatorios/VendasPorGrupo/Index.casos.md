@@ -44,8 +44,8 @@ last_run: "2026-12-28"
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
 ## UC-RVG-05 · Leituras ligadas e volta para a clássica · `should`
-- **Aceite:** Dado a leitura por marca · Quando clico "Por categoria" · Então vou para ela com os mesmos filtros · E "Abrir a versão clássica"
-  leva a `/reports/product-sell-report?classico=1`.
+- **Aceite:** Dado a leitura por marca · Quando clico "Por categoria" · Então vou para ela com os mesmos filtros · E não há link para a
+  versão antiga ([W] 2027-01-01).
 - **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 

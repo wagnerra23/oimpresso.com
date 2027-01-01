@@ -45,14 +45,12 @@ last_run: "2026-12-31"
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
 ## Backlog
-- [BACKLOG] Ação da linha da Blade: fechar caixa (ver caixa: UC-RCX-04).
+- Nenhum item: ver caixa é o UC-RCX-04 e fechar caixa, o UC-RCX-06.
 
 ## UC-RCX-05 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
 - **Aceite:** Dado duas lojas com movimento dentro e fora do período · Quando abro `/reports/register-report` pelo menu, por favorito com
-  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
-  clássica", recebo a Blade · E as duas dão os mesmos números por período e para quem só tem uma loja, que não vê a outra ·
+  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, que nenhuma tela oferece mais ([W] 2027-01-01), recebo a Blade · E as duas dão os mesmos números por período e para quem só tem uma loja, que não vê a outra ·
   E sem `register_report.view` é 403 nas duas.
-- **Só na clássica:** a janela de fechar o caixa, a que a linha aberta leva.
 - **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
 - **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
@@ -64,7 +62,8 @@ last_run: "2026-12-31"
 - **Status: 🧪**
 
 ## UC-RCX-06 · "Fechar caixa" no caixa aberto · `must`
-- **Aceite:** Dado um caixa aberto · Quando tenho `close_cash_register` · Então a linha leva à clássica, onde o caixa se fecha ·
+- **Aceite:** Dado um caixa aberto · Quando tenho `close_cash_register` · Então a linha leva à contagem daquele caixa
+  (`/cash-register/close-register/{id}`, tela de Fechamento) · E não passa pela versão antiga ([W] 2027-01-01) ·
   E sem a permissão, ou com o caixa fechado, o link não aparece.
 - **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.

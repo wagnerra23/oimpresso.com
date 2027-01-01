@@ -1931,7 +1931,7 @@ class ReportController extends Controller
         // A linha abre o fechamento do caixa (CashRegisterController@show, o mesmo detalhe que o botão "Ver"
         // da Blade abre), só para quem tem a permissão daquela tela.
         $podeVerFechamento = auth()->user()->can('view_cash_register');
-        // Fechar caixa é janela da clássica: a linha aberta leva até ela, só para quem pode fechar.
+        // A linha aberta leva à contagem daquele caixa (CashRegisterController@getCloseRegister), só para quem pode fechar.
         $podeFechar = auth()->user()->can('close_cash_register');
 
         $linha = function (\stdClass $r) use ($podeVerFechamento, $podeFechar): array {
@@ -1952,7 +1952,7 @@ class ReportController extends Controller
                 'valores' => $valores,
                 'total' => $this->totalDoCaixa($r),
                 'fechamento_url' => $podeVerFechamento ? '/cash-register/'.(int) $r->id : null,
-                'fechar_url' => $podeFechar && $r->status != 'close' ? '/reports/register-report?classico=1' : null,
+                'fechar_url' => $podeFechar && $r->status != 'close' ? '/cash-register/close-register/'.(int) $r->id : null,
             ];
         };
 

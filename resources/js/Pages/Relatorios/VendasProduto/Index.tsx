@@ -71,7 +71,7 @@ function VendasProdutoIndex({ linhas, rodape, campos = [], paginacao, filtros, m
         <FiltrosVendas filtros={filtros} navegar={navegar} dica="Produto, SKU, cliente ou venda" {...opcoes} />
 
         <Inline justify="end">
-          <RelatoriosAcoes url={URL} classica="/reports/product-sell-report" filtros={filtros} />
+          <RelatoriosAcoes url={URL} filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />

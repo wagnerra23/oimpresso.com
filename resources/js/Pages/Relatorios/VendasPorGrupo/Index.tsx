@@ -51,7 +51,7 @@ function VendasPorGrupoIndex({ por, linhas, rodape, paginacao, filtros, moeda, .
         <FiltrosVendas filtros={filtros} navegar={navegar} dica="Produto ou SKU" {...opcoes} />
 
         <Inline justify="end">
-          <RelatoriosAcoes url={URL} classica="/reports/product-sell-report" filtros={{ group_by, ...filtros }} />
+          <RelatoriosAcoes url={URL} filtros={{ group_by, ...filtros }} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />

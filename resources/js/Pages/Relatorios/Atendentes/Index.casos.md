@@ -17,7 +17,7 @@ last_run: "2026-12-31"
 > **Status:** ✅ passa (manifesto G-7) · 🧪 teste cita o UC · ⬜ não verificado · ❌ quebrou.
 
 ## UC-RAT-01 · O endereço abre a tela nova · `must` `[T0]`
-- **Aceite:** Quando abro `/reports/service-staff-report` pelo menu ou por favorito com filtros · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão clássica", recebo a Blade · E sem `sales_representative.view` é 403 nas duas e no arquivo.
+- **Aceite:** Quando abro `/reports/service-staff-report` pelo menu ou por favorito com filtros · Então recebo esta Page, já filtrada · E com `?classico=1`, que nenhuma tela oferece mais ([W] 2027-01-01), recebo a Blade · E sem `sales_representative.view` é 403 nas duas e no arquivo.
 - **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
 - **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.

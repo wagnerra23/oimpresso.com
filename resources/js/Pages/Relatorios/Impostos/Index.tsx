@@ -105,7 +105,7 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
         </div> : null}
 
         <Inline justify="end">
-          <RelatoriosAcoes url="/reports/tax-details" classica="/reports/tax-report" filtros={{ tipo, ...filtros }} />
+          <RelatoriosAcoes url="/reports/tax-details" filtros={{ tipo, ...filtros }} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />
