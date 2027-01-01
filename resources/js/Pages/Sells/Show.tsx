@@ -49,6 +49,7 @@ import {
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
 import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './_components/VendaNoCrediario';
 import ExcluirPagamento from './_components/ExcluirPagamento';
+import { unidadeDeMedida } from './_components/v3/calculo-item';
 import VdNextActionPanel from './_components/VdNextActionPanel';
 import FsmActionPanel from './_components/FsmActionPanel';
 import VdNfeEmitModal, { type NfeEmitVenda } from './_components/VdNfeEmitModal';
@@ -117,7 +118,7 @@ interface SaleLine {
   unit: string;
   /** UC-VSHOW-31: o que foi feito, uma linha por peça ou serviço. */
   note?: string | null;
-  /** UC-VSHOW-50: "3 peças de 0,730 × 2,370 m", na venda por medida. */
+  /** UC-VSHOW-50: "3 peças de 0,73 × 2,37 m", na venda por medida. */
   medida?: string | null;
 }
 
@@ -1019,7 +1020,7 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                     <CustoDaLinha linha={detail.custo?.linhas.find((c) => c.id === line.id)} />
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">
-                    {Number(line.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {line.unit}
+                    {Number(line.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {unidadeDeMedida(line.unit ?? '')}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
                     {formatBRL(line.unit_price)}

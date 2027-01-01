@@ -154,7 +154,7 @@ describe('UC-VSHOW-49 · o papel não cobra bonificação, e a devolução apare
 });
 
 describe('UC-VSHOW-50 · a medida do item sai nos três papéis', () => {
-  const medida = '3 peças de 0,730 × 2,370 m';
+  const medida = '3 peças de 0,73 × 2,37 m';
   it('no recibo, no orçamento e no resumo; item sem medida não ganha linha', () => {
     const itens = linhasDoPapel({ lines: [{ id: 1, product_name: 'Lona', product_sku: 'L', quantity: 5.19, subtotal: 259.5, unit: 'm²', medida }, { id: 2, product_name: 'Cola', product_sku: 'C', quantity: 1, subtotal: 5, unit: 'un' }] });
     const vezes = () => (folha().textContent ?? '').split(medida).length - 1;

@@ -2121,7 +2121,7 @@ Valor: nenhum. A conta, o preço e o que é gravado são os mesmos do clique.
 - **E** bonificação sai como "Entrega sem cobrança", sem parcela nem falta; o que o cliente devolveu aparece para descontar (UC-VSHOW-49, em `Show.casos.md`).
 - **E** sem plano de parcelas, a falta sai numa linha, no vencimento do prazo da venda; quitada, o papel diz "Venda quitada".
 - **E** custo, perda, preço por m² e nota interna nunca saem. Função desligada, venda de outra empresa, orçamento ou venda fora do alcance da pessoa: 404. Com "Valores só para quem tem a permissão" ligada, quem não tem tela de venda recebe a mesma recusa dos outros papéis (UC-SEGU-41).
-- **E** a gaveta da venda mostra a medida da linha ("3 peças de 0,730 × 2,370 m"), em qualquer empresa que tenha vendido por medida.
+- **E** a gaveta da venda mostra a medida da linha ("3 peças de 0,73 × 2,37 m"), em qualquer empresa que tenha vendido por medida.
 - **E** se a edição de sempre trocar a quantidade, a medida antiga deixa de aparecer no papel, na gaveta e no orçamento em PDF.
 
 ## UC-V463 · Gravou a venda, a próxima começa ali mesmo, com o papel da que saiu à mão `[T0]` `[should]`
@@ -2291,6 +2291,7 @@ Valor, à mão: 3 × 1,7301 = 5,190 m² × 50,00 = 259,50; com 2 peças, 3,460 �
 - **Dado** a venda sem item, **Então** o Fechamento diz "Sem itens": nem "A receber", nem "Pagamento exato 0,00".
 - **Dado** 3 peças de 0,73 × 2,37 m, **Então** a linha diz "3 peças de 0,73 × 2,37 m" embaixo do código, ao lançar e ao reabrir, com a terceira casa só quando ela não é zero.
 - **Quando** lança por medida, **Então** a área aparece ao lado das medidas e o total no rodapé, uma vez cada; a área das peças só se repete quando a cobrada é outra (perda, mínimo ou emenda).
+- **E** no celular o aviso com Desfazer aparece no alto, e não em cima do total e do "Finalizar venda"; o nome do item fica inteiro à vista, e a quantidade não some embaixo das ações.
 - **E** no computador o "Falta receber" fica na faixa do recebimento; em coluna única, também junto do botão.
 - **Quando** a venda grava, **Então** só a faixa verde com o número avisa: o aviso solto "Venda adicionada com sucesso" não repete. Aviso com outra informação continua aparecendo.
 - **E** o cliente padrão que nasceu "Walk-In Customer" aparece como "Consumidor final". O cadastro não muda.

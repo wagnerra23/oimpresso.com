@@ -256,8 +256,16 @@ class MedidasDaLinhaV3
         });
     }
 
+    /** "3 peças de 2,37 × 0,73 m", como a Venda V3 escreve ao lançar (`calculo-item.ts`). A terceira casa aparece só quando não é zero. */
+    public static function porExtenso(int $pecas, ?float $altura, float $largura): string
+    {
+        $m = fn (float $v): string => number_format($v, (int) round($v * 1000) % 10 === 0 ? 2 : 3, ',', '.');
+
+        return $pecas.($pecas === 1 ? ' peça' : ' peças').' de '.($altura !== null ? $m($altura).' × ' : '').$m($largura).' m';
+    }
+
     /**
-     * "3 peças de 2,370 × 0,730 m", pelo id da linha; só as linhas que têm medida (UC-V462).
+     * "3 peças de 2,37 × 0,73 m", pelo id da linha; só as linhas que têm medida (UC-V462).
      *
      * @return array<int, string>
      */
@@ -266,10 +274,9 @@ class MedidasDaLinhaV3
         if (! Schema::hasTable(self::TABELA)) {
             return [];
         }
-        $metros = fn (float $m): string => number_format($m, 3, ',', '.');
 
         return array_map(
-            fn (array $m): string => $m['pecas'].($m['pecas'] === 1 ? ' peça de ' : ' peças de ').($m['altura'] !== null ? $metros($m['altura']).' × ' : '').$metros((float) $m['largura']).' m',
+            fn (array $m): string => self::porExtenso((int) $m['pecas'], $m['altura'], (float) $m['largura']),
             array_filter(self::queValem($businessId, $transactionId), fn (array $m): bool => $m['largura'] !== null),
         );
     }

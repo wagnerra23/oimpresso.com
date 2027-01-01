@@ -1183,7 +1183,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                 <SelectTrigger id="v3-loja" className="w-full [&>[data-slot=select-value]]:truncate">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent container={cockpit}>
                   {lojas.map((l) => (
                     <SafeSelectItem key={l.id} value={String(l.id)}>{l.nome}</SafeSelectItem>
                   ))}
@@ -1385,7 +1385,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                     acompanha o tema escuro). */}
                 <th
                   style={{ boxShadow: SOMBRA_COLUNA_FIXA }}
-                  className="sticky right-0 whitespace-nowrap border-b border-border bg-card px-3 py-2 text-center text-[10.5px] font-semibold uppercase leading-none tracking-[.05em] text-muted-foreground"
+                  className="right-0 whitespace-nowrap border-b border-border bg-card px-3 sm:sticky py-2 text-center text-[10.5px] font-semibold uppercase leading-none tracking-[.05em] text-muted-foreground"
                 >
                   Ações
                 </th>
@@ -1401,7 +1401,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                          o segundo é dinheiro derivado — e dinheiro não sai do domínio de colunas. */
                       if (c.k === 'produto') {
                         return (
-                          <td key={c.k} className="border-b border-border/60 px-3 py-2">
+                          <td key={c.k} className="min-w-[150px] border-b border-border/60 px-3 py-2 sm:min-w-[206px]">
                             <b className="font-semibold">{l.nome}</b>
                             <span className="block font-mono text-[11.5px] text-muted-foreground">
                               {l.sku} · {unidadeDeMedida(l.un)}
@@ -1425,7 +1425,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                         const campo = c.k as 'qtd' | 'preco' | 'desc' | 'acr';
                         const bloqueada = travada || cancelada || linhaSemPermissao(campo) || linhaDaConta(l, campo);
                         return (
-                          <td key={c.k} className="border-b border-border/60 px-2 py-1">
+                          <td key={c.k} className="min-w-[92px] border-b border-border/60 px-2 py-1">
                             <Inline gap={1} align="center">
                             {/* UC-V441: gravando, o desconto da linha escolhe % ou R$ por unidade. */}
                             {campo === 'desc' && gravacao && (
@@ -1482,7 +1482,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                     })}
                     <td
                       style={{ boxShadow: SOMBRA_COLUNA_FIXA }}
-                      className="sticky right-0 whitespace-nowrap border-b border-border/60 bg-card px-2 py-2 text-center"
+                      className="right-0 whitespace-nowrap border-b border-border/60 bg-card px-2 sm:sticky py-2 text-center"
                     >
                       {/* Três ações, na ordem da âncora (`sells-create.jsx:295-305`):
                           Impostos (rótulo + ícone) · detalhe (só ícone, cor de
@@ -1642,7 +1642,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                 <SelectTrigger aria-label="Prazo em dias ou meses" className="h-9 w-[110px] text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent container={cockpit}>
                   <SelectItem value="days">dias</SelectItem>
                   <SelectItem value="months">meses</SelectItem>
                 </SelectContent>
@@ -1933,7 +1933,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                   <SelectTrigger id="v3-comissionado" className="w-full">
                     <SelectValue placeholder="Escolha o comissionado" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent container={cockpit}>
                     {gravacao.comissionados.map((u) => (
                       <SafeSelectItem key={u.id} value={String(u.id)} className="text-[12.5px]">
                         {u.nome}
@@ -2038,7 +2038,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                 <SelectTrigger className="h-9 w-full text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent container={cockpit}>
                   {opcoesTabela.map((t) => (
                     <SafeSelectItem key={t} value={t}>
                       {t}
@@ -2391,7 +2391,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
       {undo && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-4 rounded-lg bg-foreground px-4 py-3 text-[12.5px] leading-[1.3] text-background shadow-xl"
+          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-4 max-lg:bottom-auto max-lg:top-16 max-sm:w-[calc(100vw-32px)] max-sm:justify-between rounded-lg bg-foreground px-4 py-3 text-[12.5px] leading-[1.3] text-background shadow-xl"
         >
           <span>{undo.msg}</span>
           <button

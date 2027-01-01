@@ -280,7 +280,7 @@ it('UC-V419 · reaberto na V3, o orçamento volta com as medidas e a produção 
     $itens = collect($props['cena']['itens'])->keyBy('sellLineId');
     expect($itens)->toHaveCount(2);
     $a = $itens[$o['linhaA']];
-    expect($a['qtd'])->toBe('12');
+    expect($a['qtd'])->toBe('12,00'); // como ao lançar: a área tem ao menos 2 casas (UC-V478)
     expect($a['preco'])->toBe('10,00');
     // toEqual: o número pode chegar como 3 ou 3.0 conforme a serialização da prop.
     expect($a['dimensoes'])->toEqual(['pecas' => 2, 'altura' => 3.0, 'largura' => 2.0, 'area' => 12.0]);

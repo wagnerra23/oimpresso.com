@@ -97,6 +97,7 @@ function Escolha({
   /** Texto puro, ou `{ value, label }` quando o que se mostra não é o que se guarda. */
   options: (string | { value: string; label: string })[];
 }) {
+  const cockpit = useCockpit();
   const opcoes = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
   return (
     <Campo label={label}>
@@ -104,7 +105,7 @@ function Escolha({
         <SelectTrigger className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent container={cockpit}>
           {opcoes.map((o) => (
             <SafeSelectItem key={o.value} value={o.value} className="text-[12.5px]">
               {o.label}
@@ -258,7 +259,7 @@ export default function ParcelasDrawer({
             </SheetDescription>
           </SheetHeader>
 
-          <Stack gap={4} className="min-h-0 flex-1 overflow-auto px-5 py-4">
+          <Stack gap={4} className="min-h-0 flex-1 overflow-auto px-5 py-4 [&>*]:shrink-0">
           {/* O drawer era um empilhado de blocos soltos; o protótipo organiza em
               CARDS NOMEADOS (`DrawerSection`), e é isso que faz a tela parecer
               outra. Medido no protótipo rodando: <h4> 10.5px/600 uppercase,
@@ -370,7 +371,7 @@ export default function ParcelasDrawer({
                       <td className="px-3 py-1.5 font-mono">
                         {p.num}/{p.de}
                       </td>
-                      <td className="px-3 py-1.5">
+                      <td className="min-w-[136px] px-3 py-1.5">
                         <Input
                           className="h-7 w-[110px] text-right text-[12px]"
                           value={p.valor}

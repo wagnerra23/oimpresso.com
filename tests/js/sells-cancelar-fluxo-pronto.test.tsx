@@ -22,7 +22,7 @@ async function abrir(a: ReturnType<typeof acao>) {
   }) }) as Response));
   render(<FsmActionPanel saleId={7} enabled />);
   fireEvent.click(await screen.findByRole('button', { name: /Cancelar/ }));
-  await screen.findByText(/Confirmar: Cancelar/);
+  await screen.findByText(a.key.startsWith('cancelar') ? 'Cancelar esta venda?' : /^Confirmar: /);
 }
 
 afterEach(() => {
@@ -35,6 +35,9 @@ describe('Cancelar a venda pela gaveta', () => {
     await abrir(acao('cancelar'));
     expect(screen.getByText(/O estoque volta e a conta a receber é cancelada/)).toBeTruthy();
     expect(screen.queryByText(/aviso|notificação|efeitos colaterais/)).toBeNull();
+    // Um botão volta, o outro cancela: "Cancelar" não aparece com dois sentidos.
+    expect(screen.getByRole('button', { name: 'Voltar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancelar a venda' })).toBeTruthy();
   });
 
   it('UC-VCAN-20 no fluxo antigo, que avisa, a pergunta conta isso', async () => {

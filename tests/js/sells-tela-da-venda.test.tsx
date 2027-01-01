@@ -295,8 +295,8 @@ describe('UC-VSHOW-49 e 50 · a página e a gaveta dizem a medida e o que ainda 
   const espacos = () => texto().replace(/\s/g, ' ');
 
   it('UC-VSHOW-50 a página mostra a medida só no item que tem', () => {
-    pagina({ lines: [{ ...linha, medida: '3 peças de 0,730 × 2,370 m' }, { ...linha, id: 2, product_name: 'Cola', medida: null }] });
-    expect(screen.getAllByText('3 peças de 0,730 × 2,370 m')).toHaveLength(1);
+    pagina({ lines: [{ ...linha, medida: '3 peças de 0,73 × 2,37 m' }, { ...linha, id: 2, product_name: 'Cola', medida: null }] });
+    expect(screen.getAllByText('3 peças de 0,73 × 2,37 m')).toHaveLength(1);
   });
 
   it('UC-VSHOW-49 bonificação na página: sem falta, sem "A receber"', () => {

@@ -2671,7 +2671,7 @@ class TransactionUtil extends Util
             if ($il->show_sale_description == 1) {
                 $line_array['sell_line_note'] = ! empty($line->sell_line_note) ? nl2br(e($line->sell_line_note)) : '';
             }
-            // Item vendido por medida diz "3 peças de 0,730 × 2,370 m" (UC-VSHOW-50), mesmo que a empresa não imprima a observação.
+            // Item vendido por medida diz "3 peças de 0,73 × 2,37 m" (UC-VSHOW-50), mesmo que a empresa não imprima a observação.
             if (isset($medidas[(int) $line->id])) {
                 $line_array['sell_line_note'] = implode('<br>', array_filter([e($medidas[(int) $line->id]), $line_array['sell_line_note'] ?? '']));
             }

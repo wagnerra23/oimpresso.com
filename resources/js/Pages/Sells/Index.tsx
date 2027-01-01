@@ -1089,6 +1089,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         return;
       }
       if (e.key === 'Escape') {
+        // Um menu aberto dentro da gaveta já usou este Esc: fecha só o menu, e a venda continua à vista.
+        if (e.defaultPrevented) return;
         if (cheatOpen) setCheatOpen(false);
         else if (palOpen) setPalOpen(false);
         else if (viewsOpen) setViewsOpen(false);

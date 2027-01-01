@@ -216,13 +216,14 @@ function Escolha({
   /** Nome do controle para leitor de tela; o `Lbl` é só visual. */
   nomeAcessivel?: string;
 }) {
+  const cockpit = useCockpit();
   return (
     <Campo label={label}>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger className="w-full" aria-label={nomeAcessivel}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent container={cockpit}>
           {options.map((o) => (
             <SafeSelectItem key={o} value={o} className="text-[12.5px]">
               {o}
@@ -544,7 +545,7 @@ export default function ItemDetalhe({
                 <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
                   <Texto label="Código do produto" value={linha.sku} />
                   <Texto label="Descrição na venda" value={linha.nome} />
-                  <Texto label="Unidade" value={linha.un} />
+                  <Texto label="Unidade" value={unidadeDeMedida(linha.un)} />
                   {linha.dimensoes && (
                     <>
                       <Texto label="Peças" value={String(linha.dimensoes.pecas)} />
@@ -632,7 +633,7 @@ export default function ItemDetalhe({
                       <SelectTrigger className="w-full" aria-label="Requisitar do estoque">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent container={cockpit}>
                         {[NAO_REQUISITA, ...locaisEstoque.map((l) => l.nome)].map((o) => (
                           <SafeSelectItem key={o} value={o} className="text-[12.5px]">
                             {o}
@@ -839,7 +840,7 @@ export default function ItemDetalhe({
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent container={cockpit}>
                         {LOCAIS_ESTOQUE.map((o) => (
                           <SafeSelectItem key={o} value={o} className="text-[12.5px]">
                             {o}

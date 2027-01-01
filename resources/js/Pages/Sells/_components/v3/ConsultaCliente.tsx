@@ -141,7 +141,7 @@ function NovoCliente({
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent container={cockpit}>
                 {GRUPOS_DE_PRECO.map((g) => (
                   <SafeSelectItem key={g} value={g} className="text-[12.5px]">
                     {g}

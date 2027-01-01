@@ -85,6 +85,14 @@ describe('UC-SIDX-47 · a gaveta abre com os itens à vista', () => {
     expect(screen.getByRole('menuitem', { name: /Apresentar em tela cheia/ })).toBeTruthy();
   });
 
+  it('UC-SIDX-47 item por medida diz a unidade; o que se conta em peças segue como sempre', async () => {
+    const [banner] = VENDA.lines;
+    servidor({ 'sheet-data': { ...VENDA, lines: [{ ...banner, quantity: 5.19, medida: '3 peças de 0,73 × 2,37 m', unidade: 'm2' }, { ...banner, id: 2, product_name: 'Cola', quantity: 2 }] }, 'fsm-actions': etapas });
+    render(<SaleSheet saleId={42} open onOpenChange={() => {}} />);
+    expect(await screen.findByText('5,19 m²')).toBeTruthy();
+    expect(screen.getByText('2×')).toBeTruthy();
+  });
+
   it('UC-SIDX-47 o botão da etapa não repete o destino que o nome já diz', async () => {
     servidor({ 'sheet-data': VENDA, 'fsm-actions': etapas });
     render(<SaleSheet saleId={42} open onOpenChange={() => {}} />);
