@@ -569,3 +569,6 @@ fireEvent.change(screen.getByLabelText('R$ 100,00'), { target: { value: '11' } }
 expect($com['ibscbs']['CST / cClassTrib'])->toBe('000 / 000001')->and($com['ibscbs']['Valor Total Apurado - CBS'])->toBe('R$ 1,71')->and($com['totais']['Total do IBS/CBS'])->toBe('R$ 1,90')
 ->and($com['totais']['Valor Líquido da NFS-e + IBS/CBS'])->toBe('R$ 201,90')->and($com['nota']['Finalidade'])->toBe('NFS-e regular');
 await waitFor(() => expect(quadro.textContent!.replace(/\s/g, ' ')).toContain('Para Cliente de Teste, total de R$ 100,00'));
+return [$nova('instalacao:1', "Confirmar a instalação: era para 24/12, atrasada {$ha}, R$ 500,00"), $nova('instalacao:2', "Confirmar outra: atrasada {$ha}, R$ ".(500 + $dias).',00')];
+expect($um('instalacao:1')->titulo)->toBe('Confirmar a instalação: era para 24/12, atrasada há 4 dias, R$ 500,00')
+->and($um('instalacao:2')->titulo)->toBe('Confirmar outra: atrasada há 1 dia, R$ 501,00')
