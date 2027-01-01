@@ -1558,33 +1558,6 @@ class NfeService
                         'Pra emitir outra nesta venda use o botão de emitir nota da venda ou execute action FSM `emitir_nova_apos_cancelamento`.'
                     );
                 }
-
-                // rejeitada / erro_envio: número não foi declarado. Marca como `inutilizado`
-                // preservando registro pra rastreabilidade (formal via NfeInutilizacaoService).
-                // Denegada está registrada na SEFAZ: mantém o status e só solta a venda.
-                Log::info('NfeService: emissão rejeitada — marcando inutilizado pra preservar sequencial', [
-                    'business_id'      => $businessId,
-                    'transaction_id'   => $transactionId,
-                    'emissao_id'       => $existente->id,
-                    'status_anterior'  => $existente->status,
-                    'motivo_anterior'  => $existente->motivo,
-                    'numero'           => $existente->numero,
-                ]);
-                // BUG FIX 2026-06-02: liberar a UNIQUE (business_id, transaction_id)
-                // setando transaction_id=null — MySQL trata NULL como distinto em
-                // UNIQUE. Sem isso, o NfeEmissao::create() abaixo (mesma transaction)
-                // viola `nfe_emissoes_biz_tx_unique` no retry pós-falha. Mesma técnica
-                // canônica do retransmitirInterno() (CONFAZ Art. 14 — nunca hard-delete;
-                // metadata.original_transaction_id preserva o vínculo pra audit).
-                $existente->update([
-                    'status' => $existente->status === 'denegada' ? 'denegada' : 'inutilizada',
-                    'transaction_id' => null,
-                    'metadata' => array_merge((array) ($existente->metadata ?? []), [
-                        'original_transaction_id'   => $transactionId,
-                        'inutilizada_em'            => now()->toIso8601String(),
-                        'status_antes_inutilizacao' => $existente->status,
-                    ]),
-                ]);
             }
         }
 
@@ -1616,6 +1589,36 @@ class NfeService
         // US-NFE-071: SVC (6/7) também é contingência, mas TRANSMITE na hora — para a SEFAZ
         // Virtual. Só EPEC (4) e off-line (9) guardam a nota e param antes da SEFAZ.
         $emContingencia = in_array($tpEmis, [NfeEmissao::TP_EMIS_EPEC, NfeEmissao::TP_EMIS_OFFLINE_NFCE], true);
+
+        // ── 2c. Solta a nota recusada, só agora que nada mais impede a nova (UC-FNFE-152) ──
+        if ($transactionId !== null && $existente !== null) {
+            // rejeitada / erro_envio: número não foi declarado. Marca como `inutilizado`
+            // preservando registro pra rastreabilidade (formal via NfeInutilizacaoService).
+            // Denegada está registrada na SEFAZ: mantém o status e só solta a venda.
+            Log::info('NfeService: emissão rejeitada — marcando inutilizado pra preservar sequencial', [
+                'business_id'      => $businessId,
+                'transaction_id'   => $transactionId,
+                'emissao_id'       => $existente->id,
+                'status_anterior'  => $existente->status,
+                'motivo_anterior'  => $existente->motivo,
+                'numero'           => $existente->numero,
+            ]);
+            // BUG FIX 2026-06-02: liberar a UNIQUE (business_id, transaction_id)
+            // setando transaction_id=null — MySQL trata NULL como distinto em
+            // UNIQUE. Sem isso, o NfeEmissao::create() abaixo (mesma transaction)
+            // viola `nfe_emissoes_biz_tx_unique` no retry pós-falha. Mesma técnica
+            // canônica do retransmitirInterno() (CONFAZ Art. 14 — nunca hard-delete;
+            // metadata.original_transaction_id preserva o vínculo pra audit).
+            $existente->update([
+                'status' => $existente->status === 'denegada' ? 'denegada' : 'inutilizada',
+                'transaction_id' => null,
+                'metadata' => array_merge((array) ($existente->metadata ?? []), [
+                    'original_transaction_id'   => $transactionId,
+                    'inutilizada_em'            => now()->toIso8601String(),
+                    'status_antes_inutilizacao' => $existente->status,
+                ]),
+            ]);
+        }
 
         // ── 3. Reserva número + cria emissao em transaction CURTA ───────────
         // BUG FIX P0 2026-05-10: SEFAZ HTTP call NUNCA pode rodar dentro de
@@ -2115,7 +2118,7 @@ class NfeService
      *     biz+tx pra a nova emissão) + `metadata.original_transaction_id` (audit
      *     trail) + `metadata.retransmitido_em`. Spatie LogsActivity (Wave 18 D7)
      *     captura o `updated` event automaticamente.
-     *  5. Chama `emitirParaTransaction($tx, $modelo)` que cria NfeEmissao NOVA
+     *  5. Chama `emitir()` com os dados já conferidos no passo 4, que cria NfeEmissao NOVA
      *     com próximo número (proximoNumeroLocked withTrashed = sequencial
      *     fiscal monotônico, sem reuso).
      *
@@ -2147,6 +2150,24 @@ class NfeService
             'module'         => 'NfeBrasil',
             'nfe_emissao_id' => $nfeEmissaoId,
         ]);
+    }
+
+    /**
+     * Os dados da nota da venda, depois de passar por tudo o que a emissão recusa sem falar com a SEFAZ: a venda e os itens, o
+     * cliente, o certificado e a nota montada (empresa, cidades e imposto). Só lê: não reserva número nem envia.
+     *
+     * @return array<string,mixed>
+     *
+     * @throws RuntimeException pelo mesmo motivo da emissão
+     */
+    private function dadosQuePodemSair(Transaction $tx, string $modelo, bool $separada, ?int $operacaoId): array
+    {
+        $dados = $this->dadosDaTransaction($tx, $modelo, $separada, operacaoId: $operacaoId);
+        ClienteDaNfe::exigir($tx, $modelo);
+        $this->exigirCertificadoDaVenda($tx, $modelo);
+        $this->previaXml((int) $tx->business_id, $dados);
+
+        return $dados;
     }
 
     private function retransmitirInterno(int $businessId, int $nfeEmissaoId): NfeEmissao
@@ -2200,14 +2221,17 @@ class NfeService
         if ($emissao->status === 'erro_envio' && $this->confirmarEnvio($emissao) === 'registrada') {
             return $emissao->refresh();
         }
-        // Também antes de soltar a antiga: sem o documento do cliente a nova não sai, e a venda ficaria sem nota nenhuma.
-        // Depois da consulta acima, porque a nota que a SEFAZ já tem não depende do cadastro de hoje.
-        ClienteDaNfe::exigir($tx, $modelo);
 
         $statusOriginal = $emissao->status;
         $cstatOriginal = $emissao->cstat;
         // US-NFE-069: a NF-e da parte mercadoria re-emite também separada (senão a recusa de serviço barra).
         $separada = isset(((array) ($emissao->metadata ?? []))['separacao']);
+        // Onda 5: a natureza escolhida no lançamento vale também na retransmissão (senão sairia como venda).
+        $operacaoDaNota = ((array) ($emissao->metadata ?? []))['operacao_id'] ?? null;
+
+        // Também antes de soltar a antiga: se a nova não pode sair, a venda ficaria sem nota nenhuma (UC-FNFE-152).
+        // Depois da consulta acima, porque a nota que a SEFAZ já tem não depende do cadastro de hoje.
+        $dados = $this->dadosQuePodemSair($tx, $modelo, $separada, $operacaoDaNota !== null ? (int) $operacaoDaNota : null);
 
         Log::info('NfeService.retransmitir: iniciando retransmissão', [
             'business_id'    => $businessId,
@@ -2227,7 +2251,8 @@ class NfeService
         // na tabela com audit completo. Spatie LogsActivity captura o 'updated'
         // automaticamente; metadata.original_transaction_id mantém referência
         // pra recuperação caso preciso futuramente.
-        $emissao->update([
+        // Com a trava da venda: outra emissão em andamento recusa aqui, e a antiga fica onde está.
+        $this->comTravaDaVenda($businessId, (int) $tx->id, fn () => $emissao->update([
             // Denegada está registrada na SEFAZ: o número não volta a ser livre.
             'status' => $statusOriginal === 'denegada' ? 'denegada' : 'inutilizada',
             'transaction_id' => null,
@@ -2238,14 +2263,12 @@ class NfeService
                 'status_antes_retransmissao' => $statusOriginal,
                 'cstat_antes_retransmissao' => $cstatOriginal,
             ]),
-        ]);
+        ]));
 
-        // ── 6. Re-emite via fluxo canon emitirParaTransaction ──────────────
+        // ── 6. Re-emite com os dados já conferidos, os mesmos de emitirParaTransaction ──
         // Cria NfeEmissao NOVA com próximo número (proximoNumeroLocked
         // withTrashed = sequencial monotônico — não reusa numero antigo).
-        // Onda 5: a natureza escolhida no lançamento vale também na retransmissão (senão sairia como venda).
-        $operacaoDaNota = ((array) ($emissao->metadata ?? []))['operacao_id'] ?? null;
-        $nova = $this->emitirParaTransaction($tx, $modelo, $separada, operacaoId: $operacaoDaNota !== null ? (int) $operacaoDaNota : null);
+        $nova = $this->emitir($businessId, $dados);
 
         Log::info('NfeService.retransmitir: retransmissão concluída', [
             'business_id'    => $businessId,

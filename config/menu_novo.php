@@ -138,6 +138,8 @@ return [
         '/warranties/create' => '/units?aba=garantias',
         '/whatsapp/settings' => '/atendimento/canais',
     ],
+    // Destino em React que recebe quem vem de dentro de outra tela em React sem recarregar a página: salvar a compra abre a lista.
+    'antigas_em_react' => ['/compras'],
 
     'lugares' => [
         'jana' => ['nome' => 'Jana', 'icone' => 'sparkles', 'telas' => [
@@ -427,7 +429,8 @@ return [
             ['Nova OS', '/pos/create?sub_type=repair', 'pede' => ['sell.create|repair.create'], 'busca' => ['ordem de serviço']],
         ]],
         'caixa' => ['nome' => 'Caixa', 'icone' => 'wallet', 'telas' => [
-            ['Caixa do turno', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa']],
+            // O fechamento é do turno; sem o Caixa do turno no menu da pessoa, a marca fica no Caixa do dia, que tem o resto de /cash-register.
+            ['Caixa do turno', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa'], 'tambem' => ['/cash-register/register-details', '/cash-register/close-register']],
             ['Caixa do dia', '/vendas/caixa', 'junto' => '/sells', 'pede' => ['direct_sell.view|view_own_sell_only|view_commission_agent_sell'], 'tambem' => ['/cash-register']],
             ['Fechamento do dia', '/loja/fechamento'],
         ]],

@@ -1502,6 +1502,7 @@ class SellController extends Controller
             });
         }
 
+        $semAba = clone $q; // UC-SIDX-46: o número de cada aba não depende da aba aberta
         // Pill filter.
         if ($payment_status === 'overdue') {
             $q->whereIn('transactions.payment_status', ['due', 'partial'])
@@ -1556,6 +1557,8 @@ class SellController extends Controller
         ];
         if ($listaPos) { // UC-POS-09: contagem por situação, forma e tipo de serviço no rodapé
             $totals += app(\App\Services\Sells\ListaDoPos::class)->resumo($q, (int) $business_id);
+        } elseif (! $somenteRascunhos) { // UC-SIDX-45 e 46: os cartões e as abas dizem o filtro inteiro, e não a página
+            $totals['cartoes'] = app(\App\Services\Sells\CartoesDoFiltro::class)->ler((int) $business_id, $q, $semAba);
         }
 
         // total_paid via subquery — coluna não existe em transactions (UltimatePOS pattern).

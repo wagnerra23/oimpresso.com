@@ -164,6 +164,7 @@ final class CicloDoMotor
             // Controle de outro dia não segura quem saiu do sorteio: o dono nunca viu aquele caso.
             if ($aberta !== null && ! ($aberta === Tarefa::CONTROLE && $c->semControle)) {
                 $resumo['ja_abertas']++;
+                $this->contarDiasDeNovo($businessId, $c);
 
                 continue;
             }
@@ -303,6 +304,28 @@ final class CicloDoMotor
         }
 
         return $saida;
+    }
+
+    /**
+     * O cartão que ainda espera o dono diz há quantos dias, contados quando nasceu: "atrasada há 1 dia" seguia
+     * assim uma semana depois. Refaz só o número de dias; se qualquer outra coisa do título mudou, fica o de antes,
+     * porque a mensagem do cartão foi montada com ele.
+     */
+    private function contarDiasDeNovo(int $businessId, Candidata $c): void
+    {
+        $semDias = static fn (string $t): string => (string) preg_replace('/\bhá \d+ dias?\b/u', 'há N dias', $t);
+        $tarefa = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('acao_tipo', $c->acaoTipo)
+            ->where('chave', $c->chave)
+            ->latest('id')
+            ->first(['id', 'titulo', 'explicacao']);
+        if ($tarefa === null || (string) $tarefa->titulo === $c->titulo || $semDias((string) $tarefa->titulo) !== $semDias($c->titulo)) {
+            return;
+        }
+        $dias = array_filter($c->explicacao, static fn ($v, $k): bool => str_starts_with((string) $k, 'dias_') && is_int($v), ARRAY_FILTER_USE_BOTH);
+        $tarefa->update(['titulo' => $c->titulo, 'explicacao' => array_merge((array) $tarefa->explicacao, $dias)]);
     }
 
     /**

@@ -7,6 +7,8 @@ namespace Modules\Fiscal\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
+use Modules\NfeBrasil\Exceptions\ReenvioRecusadoException;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\Operacoes\CorrecaoDaRecusa;
 use RuntimeException;
@@ -43,6 +45,10 @@ class CorrecaoDaRecusaController extends Controller
         abort_unless($biz > 0 && FuncoesDoFiscal::ligada($biz, 'corrigir_recusa'), 404);
         try {
             return response()->json($fazer($biz));
+        } catch (ReenvioRecusadoException $e) {
+            Log::error('Fiscal.correcao.reenvio falhou', ['business_id' => $biz, 'error' => $e->getPrevious()?->getMessage()]);
+
+            return response()->json(['message' => $e->getMessage(), 'acao' => $e->recusa['acao'] ?? null], 422);
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

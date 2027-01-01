@@ -260,3 +260,47 @@ it('UC-MOTOR-538 · caso sorteado que o dono não aprovou também é medido, sem
         ->and($medidos->every(fn (Resultado $r) => $r->contou_para_peso === false))->toBeTrue()
         ->and(Peso::query()->where('business_id', 1)->count())->toBe(0);
 });
+
+/** Uma instalação atrasada e um caso que mudou de valor, como as fontes de entrega devolvem a cada dia. */
+class FonteDeAtrasoDeTeste implements \Modules\Forja\Services\Motor\Fontes\FonteDeTarefas
+{
+    public function objetivo(): string { return 'entrega'; }
+
+    public function acaoTipo(): string { return 'confirmar_instalacao'; }
+
+    public function janelaDias(): int { return 7; }
+
+    public function candidatas(\Modules\Forja\Services\Motor\ContextoDoCiclo $ctx): array
+    {
+        $dias = (int) CarbonImmutable::parse('2026-12-24')->diffInDays($ctx->hoje->startOfDay());
+        $nova = fn (string $chave, string $titulo) => new \Modules\Forja\Services\Motor\Candidata('entrega', 'confirmar_instalacao', 'confirmar_instalacao:atrasada', $chave, $titulo, 500.0, 2.0, 5, 0.1,
+            explicacao: ['dias_atraso' => $dias, 'motivo' => 'atrasada'], semControle: true);
+        $ha = 'há '.$dias.($dias === 1 ? ' dia' : ' dias');
+
+        return [$nova('instalacao:1', "Confirmar a instalação: era para 24/12, atrasada {$ha}, R$ 500,00"), $nova('instalacao:2', "Confirmar outra: atrasada {$ha}, R$ ".(500 + $dias).',00')];
+    }
+
+    public function medir(int $businessId, Tarefa $tarefa, CarbonImmutable $hoje): ?array { return null; }
+}
+
+it('UC-MOTOR-554 · o cartão que espera o dono diz há quantos dias hoje, e só o número de dias muda', function () {
+    config(['projectmgmt.motor.fontes' => [FonteDeAtrasoDeTeste::class]]);
+    $um = fn (string $chave, int $biz = 98): ?Tarefa => Tarefa::query()->where('business_id', $biz)->where('chave', $chave)->first();
+    motorRodar(98, '2026-12-25');
+    motorRodar(99, '2026-12-25');
+    expect($um('instalacao:1')->titulo)->toContain('atrasada há 1 dia,');
+
+    motorRodar(98, '2026-12-28');
+    expect($um('instalacao:1')->titulo)->toBe('Confirmar a instalação: era para 24/12, atrasada há 4 dias, R$ 500,00')
+        ->and($um('instalacao:1')->explicacao)->toMatchArray(['dias_atraso' => 4, 'motivo' => 'atrasada'])
+        ->and(Tarefa::query()->where('business_id', 98)->count())->toBe(2)
+        // O valor também mudou: a mensagem do cartão foi montada com o de antes, e ele fica como estava.
+        ->and($um('instalacao:2')->titulo)->toBe('Confirmar outra: atrasada há 1 dia, R$ 501,00')
+        // A outra empresa não rodou hoje.
+        ->and($um('instalacao:1', 99)->titulo)->toContain('atrasada há 1 dia,');
+
+    // Decidido, o cartão é registro do que o dono leu.
+    $um('instalacao:1')->update(['status' => Tarefa::APROVADA, 'decidida_em' => now()]);
+    motorRodar(98, '2026-12-30');
+    expect($um('instalacao:1')->titulo)->toContain('atrasada há 4 dias,');
+});

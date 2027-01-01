@@ -356,6 +356,7 @@ module: NfeBrasil
 - [NaturezaDoLancamentoInvalidaException.php](../../../Modules/NfeBrasil/Exceptions/NaturezaDoLancamentoInvalidaException.php)
 - [NcmObrigatorioException.php](../../../Modules/NfeBrasil/Exceptions/NcmObrigatorioException.php)
 - [NcmPadraoAusenteException.php](../../../Modules/NfeBrasil/Exceptions/NcmPadraoAusenteException.php)
+- [ReenvioRecusadoException.php](../../../Modules/NfeBrasil/Exceptions/ReenvioRecusadoException.php)
 - [TributacaoNaoConfiguradaException.php](../../../Modules/NfeBrasil/Exceptions/TributacaoNaoConfiguradaException.php)
 - [VendaNaoFechadaException.php](../../../Modules/NfeBrasil/Exceptions/VendaNaoFechadaException.php)
 - [.gitkeep](../../../Modules/NfeBrasil/Http/Controllers/.gitkeep)

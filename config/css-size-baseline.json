@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-12-31T13:52:55.452Z",
-    "total_lines": 25964,
+    "generated_at": "2027-01-01T00:50:02.156Z",
+    "total_lines": 25981,
     "file_count": 47,
     "note": "Ratchet de tamanho — passo 1 MANUAL-CSS-JS. Cada .css só pode encolher; arquivo novo exige --write (decisão consciente / ADR).",
     "refs": [
@@ -10,7 +10,7 @@
     ]
   },
   "files": {
-    "resources/css/cockpit.css": 2685,
+    "resources/css/cockpit.css": 2683,
     "resources/css/cowork-arquivos-bundle.css": 139,
     "resources/css/cowork-canon-financeiro-bundle.css": 4915,
     "resources/css/cowork-compras-bundle.css": 181,
@@ -45,7 +45,7 @@
     "resources/css/sells-cowork-quotations.css": 92,
     "resources/css/sells-cowork-show.css": 132,
     "resources/css/sells-cowork-subscriptions.css": 142,
-    "resources/css/sells-cowork.css": 4037,
+    "resources/css/sells-cowork.css": 4056,
     "resources/css/sells-kb975-cheatsheet.css": 242,
     "resources/css/sells-kb975-emit-modals.css": 505,
     "resources/css/sells-kb975-next-action.css": 280,
