@@ -114,23 +114,6 @@ describe('Sidebar FINANÇAS canon — 4 entries flat (Wagner 2026-05-26)', funct
         expect($src)->not->toContain("Menu::modify");
         expect($src)->not->toContain("'Gateway de Pagamento'");
     });
-
-    it('Sidebar.tsx SIDEBAR_GROUPS.financas tem 4 labels canon flat', function () {
-        $src = file_get_contents(ROOT . '/resources/js/Components/cockpit/Sidebar.tsx');
-        // Whitelist canon (substitui ['Financeiro'] de antes)
-        // [W] 2026-12-21: a entrada volta a ser "Caixa"; 'Caixa do PDV' segue por causa do cache de menu antigo.
-        expect($src)->toContain("items: ['Caixa', 'Caixa do PDV', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],");
-        // MENU_ICON_MAP entries novos (o ícone é achado pelo rótulo: o rótulo novo precisa de entrada)
-        expect($src)->toContain("caixa: Banknote,");
-        expect($src)->toContain("'caixa do pdv': Banknote");
-        expect($src)->toContain("'cobrança': HandCoins");
-        // Ícones legacy preservados pra ghost render
-        expect($src)->toContain("'gateway de pagamento': CreditCard");
-        expect($src)->toContain("'cobrança recorrente': RefreshCw");
-        // Imports lucide novos
-        expect($src)->toContain("Banknote,");
-        expect($src)->toContain("HandCoins,");
-    });
 });
 
 /**

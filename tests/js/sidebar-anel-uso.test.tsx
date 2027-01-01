@@ -32,7 +32,7 @@ afterEach(() => {
 
 const montar = (jana?: object,) => {
   pagina.props = jana ? { jana } : {};
-  render(<SidebarFooter nome="Wagner Rocha" email="w@x" cargo="Admin" iniciais="WR" superadminItems={[]} acoes={<button type="button" className="sb-megafone" />} />);
+  render(<SidebarFooter nome="Wagner Rocha" email="w@x" cargo="Admin" iniciais="WR" acoes={<button type="button" className="sb-megafone" />} />);
 };
 /** Tudo o que o rodapé escreve ao lado do avatar. */
 const linha = () => document.querySelector('.sb-user-btn .who')?.textContent;

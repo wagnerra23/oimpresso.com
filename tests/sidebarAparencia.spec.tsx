@@ -55,7 +55,6 @@ function recarregarCom(tema: 'light' | 'dark') {
         email="wagner@oimpresso.com.br"
         cargo="Administrador"
         iniciais="WR"
-        superadminItems={[]}
         userMenuItems={[]}
       />
     </div>,
@@ -149,7 +148,6 @@ describe('abrir o menu NÃO mexe no tema (regressão pega pelo VRT, estado=dark)
           email="wagner@oimpresso.com.br"
           cargo="Administrador"
           iniciais="WR"
-          superadminItems={[]}
           userMenuItems={[]}
         />
       </div>,
@@ -177,7 +175,6 @@ describe('Rodapé — modo de trabalho, Buscar tela e atalho morto', () => {
           email="wagner@oimpresso.com.br"
           cargo="Administrador"
           iniciais="WR"
-          superadminItems={[]}
           userMenuItems={[]}
           vibe={vibe}
           onVibe={() => {}}

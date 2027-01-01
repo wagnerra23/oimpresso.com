@@ -271,7 +271,7 @@ export function procurar(menu: MenuNovo, texto: string, teto = 8): Achado[] {
 // ── para as barras de abas que as telas já tinham ──────────────────────
 
 export interface AbasNoShell {
-  /** Endereços que o menu do lado ou a barra do lugar já mostra. Vazio = menu anterior, e as telas ficam como sempre. */
+  /** Endereços que o menu do lado ou a barra do lugar já mostra. Vazio = tela sem menu em volta (aberta ao lado), e ela mostra as abas dela. */
   enderecos: ReadonlySet<string>;
   /** Endereço da página aberta. */
   tela: string;
@@ -298,7 +298,7 @@ export function enderecosDoMenu(menu: MenuNovo): Set<string> {
 /** O menu por ramo está em uso: a barra do lugar é quem mostra as abas do módulo. */
 export const useAbasNoShell = (): boolean => useContext(AbasDoShell).enderecos.size > 0;
 
-/** Nome da tela pelo menu, quando a página é a própria aba; nulo no menu anterior e na tela de dentro. */
+/** Nome da tela pelo menu, quando a página é a própria aba; nulo sem menu em volta e na tela de dentro. */
 export const useNomeNoMenu = (): TituloDaTela | undefined => useContext(AbasDoShell).titulo;
 
 /** Título da tela: com o menu por ramo, os nomes em que a pessoa clicou; sem ele, o de sempre. */
@@ -306,7 +306,7 @@ export const useTituloDaTela = (title: string, suffix?: string): TituloDaTela =>
 
 /**
  * O título começa no mesmo ponto em toda tela, e só o cabeçalho do alto da tela ganha o recuo (e o nome do menu). A margem da
- * tela em volta quem acerta é o `alinharTela`; o cabeçalho mede onde ficou e completa só o que falta. No menu anterior, ou
+ * tela em volta quem acerta é o `alinharTela`; o cabeçalho mede onde ficou e completa só o que falta. Sem menu em volta, ou
  * dentro de um painel ao lado, segue o recuo de sempre.
  */
 export function useRecuoDoTitulo<T extends HTMLElement>(): { cabecalho: RefObject<T | null>; recuo: CSSProperties | undefined } {

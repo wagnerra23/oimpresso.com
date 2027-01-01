@@ -87,8 +87,8 @@ Sidebar é **PRETA (dark-fixo)** nos dois temas — [UI-0023](../../../memory/re
 
 - 🚫 **Não** dar acesso pelo menu por ramo ([ADR 0511](../../../memory/decisions/0511-menu-por-ramo-atras-de-chave-por-empresa.md),
   UC-SHELL-18 a 25). `config/menu_novo.php` só arruma o que os módulos já publicaram para a pessoa; quem decide é a rota.
-- 🚫 **Não** oferecer o menu anterior à pessoa ([ADR 0515](../../../memory/decisions/0515-menu-por-ramo-padrao-em-todas-emenda-0511.md)): quem devolve
-  uma empresa a ele é o superadmin. `shell.menu_novo` nulo é o menu anterior, e ele tem de continuar funcionando até sair do código.
+- 🚫 **Não** criar um segundo menu, nem chave que troque de menu ([ADR 0517](../../../memory/decisions/0517-menu-anterior-sai-do-codigo-emenda-0515.md)). O menu é o
+  `shell.menu_novo`; `shell.menu` é a lista dos módulos, de onde as telas leem abas e permissões. Nulo só para quem não é pessoa da empresa.
 
 ## UX Target
 

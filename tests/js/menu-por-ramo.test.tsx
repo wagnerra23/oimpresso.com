@@ -267,10 +267,21 @@ describe('menu do lado', () => {
     expect(document.body.textContent).not.toMatch(/menu anterior|menu novo/i);
     expect(document.querySelector('[aria-label*="menu anterior"]')).toBeNull();
   });
-  it('UC-SHELL-18 · na empresa devolvida ao menu anterior, nada do menu novo aparece', () => {
+  it('UC-SHELL-18 · sem menu do servidor (quem não é pessoa da empresa), o lado fica vazio e nenhum outro menu aparece', () => {
     montar('/sells', { novo: null });
     expect(screen.queryByText('Buscar tela ou ação')).toBeNull();
     expect(document.querySelector('[data-contract="barra-do-lugar"]')).toBeNull();
+    expect(lado().querySelectorAll('a, button')).toHaveLength(0);
+  });
+  it('UC-INICIO-05 · no espaço da associação, o lado mostra só o grupo dela, na ordem do servidor', () => {
+    const lugar = (nome: string, href: string) => ({ chave: href, nome, icone: 'users', telas: [t(nome, href)], acoes: [] });
+    montar('/associacoes/associadas', { espaco: 'associacao', novo: {
+      topo: [lugar('Início', '/associacoes/inicio')],
+      grupos: [{ chave: 'espaco', nome: 'Associação', icone: 'heart-handshake', cor: 340, lugares: [lugar('Associados', '/associacoes/associadas'), lugar('Saúde', '/linha-cuidado'), lugar('Direitos', '/meus-direitos')] }],
+      conta: [],
+    } });
+    expect(within(lado()).getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Início', 'Associados', 'Saúde', 'Direitos']);
+    expect(within(lado()).getAllByRole('button', { name: /Associação/ })).toHaveLength(1);
   });
 });
 

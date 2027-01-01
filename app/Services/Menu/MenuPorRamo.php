@@ -21,11 +21,6 @@ use App\User;
  */
 final class MenuPorRamo
 {
-    public const AREA = 'menu_novo';
-
-    /** Ligada, a empresa volta ao menu anterior (ADR 0515). Sem linha gravada, vale o menu por ramo. */
-    public const VOLTA = 'menu_anterior';
-
     /** @var array<string, array{href: string, inertia: bool, nomes: list<string>, item: int, acao: bool, usada: bool}> */
     private array $publicadas = [];
 
@@ -48,15 +43,10 @@ final class MenuPorRamo
         private readonly EspacoDaEmpresa $espacos,
     ) {}
 
-    public function ligado(int $empresa): bool
-    {
-        return $empresa > 0 && ! $this->funcoes->ligada($empresa, self::AREA, self::VOLTA);
-    }
-
     /**
      * @param  array<int, array<string, mixed>>  $bruto  o que os módulos publicaram
      * @param  array<int, array<string, mixed>>  $hoje  o que o menu de hoje mostra (no espaço da empresa é menos)
-     * @return array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>}|null nulo = segue o menu de hoje
+     * @return array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>}|null nulo = espaço sem desenho na config
      */
     public function montar(array $bruto, array $hoje, User $pessoa, int $empresa): ?array
     {
@@ -112,6 +102,54 @@ final class MenuPorRamo
         }
 
         return ['topo' => $escolhe($desenho['topo']), 'grupos' => $saida, 'conta' => $conta];
+    }
+
+    /**
+     * O menu sem as telas que `$fora` recusa (recorte da marca do endereço). Lugar e grupo sem nenhuma tela saem.
+     *
+     * @param  array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>}  $menu
+     * @param  callable(string): bool  $fora
+     * @return array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>}
+     */
+    public static function semAsTelas(array $menu, callable $fora): array
+    {
+        $telas = function (array $lista) use (&$telas, $fora): array {
+            $ficam = [];
+            foreach ($lista as $t) {
+                $dentro = $telas($t['dentro'] ?? []);
+                if ($fora((string) $t['href'])) {
+                    // A aba sai, e as telas de dentro que ficam tomam o lugar dela.
+                    array_push($ficam, ...$dentro);
+
+                    continue;
+                }
+                unset($t['dentro']);
+                $ficam[] = $dentro === [] ? $t : $t + ['dentro' => $dentro];
+            }
+
+            return $ficam;
+        };
+        $lugares = function (array $lista) use ($telas): array {
+            $ficam = [];
+            foreach ($lista as $l) {
+                $l = ['telas' => $telas($l['telas']), 'acoes' => $telas($l['acoes'])] + $l;
+                if ($l['telas'] === []) {
+                    [$l['telas'], $l['acoes']] = [$l['acoes'], []];
+                }
+                if ($l['telas'] !== []) {
+                    $ficam[] = $l;
+                }
+            }
+
+            return $ficam;
+        };
+        $grupos = array_map(fn (array $g) => ['lugares' => $lugares($g['lugares'])] + $g, $menu['grupos']);
+
+        return [
+            'topo' => $lugares($menu['topo']),
+            'grupos' => array_values(array_filter($grupos, fn (array $g) => $g['lugares'] !== [])),
+            'conta' => $telas($menu['conta']),
+        ];
     }
 
     /** Tela atual para uma antiga, se esta pessoa a tem no menu. @param array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>} $menu */

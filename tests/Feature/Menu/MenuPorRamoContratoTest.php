@@ -60,12 +60,6 @@ function ramoEntrar(object $test, ?array $permissoes = null): User
     return $user;
 }
 
-/** A equipe devolve a empresa ao menu anterior (ADR 0515). Sem isto, toda empresa está no menu por ramo. */
-function ramoVoltarAoAnterior(object $test, bool $voltar = true): void
-{
-    app(FuncoesDaEmpresa::class)->definir((int) $test->biz->id, MenuPorRamo::AREA, MenuPorRamo::VOLTA, $voltar);
-}
-
 /** O shell que o React recebe em /home. @return array<string, mixed> */
 function ramoShell(): array
 {
@@ -120,11 +114,12 @@ it('UC-SHELL-18 · toda empresa abre no menu por ramo, com o que estiver gravado
     expect(ramoShell()['menu_novo'])->toEqual($semLinha['menu_novo'])
         ->and((int) DB::table('empresa_funcoes')->where($antiga)->value('ligada'))->toBe(0);
 
-    ramoVoltarAoAnterior($this);
-    $anterior = ramoShell();
-    expect($anterior['menu_novo'])->toBeNull()->and($anterior['menu'])->toEqual($semLinha['menu']);
-    ramoVoltarAoAnterior($this, false);
-    expect(ramoShell()['menu_novo'])->toEqual($semLinha['menu_novo']);
+
+    // A chave que devolvia a empresa ao menu anterior (ADR 0515) também não é mais lida, e não há rota que a grave.
+    DB::table('empresa_funcoes')->insert(['business_id' => $this->biz->id, 'area' => 'menu_novo', 'funcao' => 'menu_anterior', 'ligada' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $shell = ramoShell();
+    expect($shell['menu_novo'])->toEqual($semLinha['menu_novo'])->and($shell)->not->toHaveKey('menu_novo_chave');
+    $this->post('/menu-por-ramo', ['ligar' => false])->assertNotFound();
 });
 
 it('UC-SHELL-18 · o cliente no portal não recebe o menu da empresa', function () {
@@ -135,6 +130,54 @@ it('UC-SHELL-18 · o cliente no portal não recebe o menu da empresa', function 
     expect(app(\App\Services\ShellMenuBuilder::class)->porRamo($pedido))->not->toBeNull();
     $pessoa->user_type = 'user_customer';
     expect(app(\App\Services\ShellMenuBuilder::class)->porRamo($pedido))->toBeNull();
+});
+
+it('UC-SHELL-18 · todo espaço de empresa tem o desenho do menu dele', function () {
+    expect(array_keys(config('menu_novo.espacos')))->toEqualCanonicalizing(array_keys(config('espacos')));
+});
+
+it('UC-SHELL-18 · pelo endereço com a marca o menu é o mesmo, só com as telas do recorte dela', function () {
+    $pessoa = ramoEntrar($this);
+    ramoShell();
+    $menuEm = function (string $host) use ($pessoa): array {
+        $pedido = \Illuminate\Http\Request::create("https://{$host}/linha-cuidado");
+        $pedido->setLaravelSession(app('session.store'));
+        $pedido->setUserResolver(fn () => $pessoa);
+
+        return ramoEnderecosDoNovo(app(\App\Services\ShellMenuBuilder::class)->porRamo($pedido));
+    };
+    $inteiro = $menuEm('oimpresso.com');
+    $daMarca = $menuEm('app.vivafibro.com.br');
+
+    $recorte = \App\Support\Uniafibro\RecorteDaMarca::doHost('app.vivafibro.com.br');
+    expect($recorte)->not->toBeNull()
+        ->and($inteiro)->toHaveKey('/sells')
+        ->and($daMarca)->not->toBeEmpty()->not->toHaveKey('/sells')->not->toHaveKey('/home')
+        ->and(array_diff_key($daMarca, $inteiro))->toBe([]);
+    foreach (array_keys($daMarca) as $href) {
+        expect(\App\Support\Uniafibro\RecorteDaMarca::foraDoEndereco($recorte, $href))->toBeFalse($href);
+    }
+});
+
+it('UC-SHELL-18 · tirar telas do menu não deixa aba, lugar nem grupo vazio, e a tela de dentro que fica sobe', function () {
+    $t = fn (string $nome, array $dentro = []) => ['nome' => $nome, 'href' => '/'.$nome, 'inertia' => true] + ($dentro === [] ? [] : ['dentro' => $dentro]);
+    $l = fn (string $chave, array $telas, array $acoes = []) => compact('chave', 'telas', 'acoes');
+    $menu = [
+        'topo' => [$l('inicio', [$t('fora')])],
+        'grupos' => [
+            ['chave' => 'some', 'lugares' => [$l('a', [$t('fora')])]],
+            ['chave' => 'fica', 'lugares' => [$l('b', [$t('fora', [$t('x'), $t('fora')])]), $l('c', [$t('fora')], [$t('novo')]), $l('d', [$t('y', [$t('fora')])])]],
+        ],
+        'conta' => [$t('fora'), $t('z')],
+    ];
+    $fica = MenuPorRamo::semAsTelas($menu, fn (string $h) => $h === '/fora');
+
+    expect($fica['topo'])->toBe([])
+        ->and(array_column($fica['grupos'], 'chave'))->toBe(['fica'])
+        ->and(array_map(fn ($x) => array_column($x['telas'], 'nome'), $fica['grupos'][0]['lugares']))->toBe([['x'], ['novo'], ['y']])
+        ->and($fica['grupos'][0]['lugares'][1]['acoes'])->toBe([])
+        ->and($fica['grupos'][0]['lugares'][2]['telas'][0])->not->toHaveKey('dentro')
+        ->and(array_column($fica['conta'], 'nome'))->toBe(['z']);
 });
 
 it('UC-SHELL-19 · nenhum endereço do menu de hoje se perde, e nenhum aparece em dois lugares', function () {
@@ -431,12 +474,8 @@ it('UC-SHELL-20 · toda permissão que a config pede existe no sistema, e todo e
     }
 });
 
-it('UC-SHELL-21 · tela antiga abre a atual, guardando a consulta; na empresa devolvida ao menu anterior, não', function () {
+it('UC-SHELL-21 · tela antiga abre a atual, guardando a consulta', function () {
     ramoEntrar($this);
-    ramoVoltarAoAnterior($this);
-    expect($this->get('/warranties')->getStatusCode())->toBe(200);
-
-    ramoVoltarAoAnterior($this, false);
     $this->get('/warranties?x=1')->assertRedirect('/units?aba=garantias&x=1');
     // Pedido de dentro de outra tela (modal, tabela) e quem pede a antiga seguem na antiga.
     expect($this->get('/warranties', ['X-Requested-With' => 'XMLHttpRequest'])->isRedirection())->toBeFalse();
@@ -481,23 +520,20 @@ it('UC-SHELL-21 · o aviso de "salvo" ou de erro atravessa a tela antiga e apare
     'salvo' => [['success' => 1, 'msg' => 'Garantia salva'], 'success'],
 ]);
 
-it('UC-SHELL-26 · a tela antiga abre com o menu por ramo, sem oferecer o anterior; devolvida a empresa, só com o de sempre', function () {
+it('UC-SHELL-26 · a tela antiga abre com o mesmo menu das novas, e com os links dele para quem não roda o arquivo do menu', function () {
     ramoEntrar($this);
     $html = fn () => (string) $this->flushHeaders()->get('/reports/profit-loss?classico=1')->assertOk()->getContent();
-    ramoVoltarAoAnterior($this);
-    expect($html())->not->toContain('menu-por-ramo');
-
-    ramoVoltarAoAnterior($this, false);
     $ligada = $html();
     preg_match('~id="menu-por-ramo-dados">(.*?)</script>~s', $ligada, $dados);
     $menu = json_decode($dados[1] ?? '', true)['menu'] ?? [];
-    expect($ligada)->toContain('id="menu-por-ramo-barra"')->toContain('side-bar')->not->toContain('Usar o menu')->not->toContain('oimpresso.menu')
+    expect($ligada)->toContain('id="menu-por-ramo-barra"')->not->toContain('<aside class="side-bar')
+        ->and(preg_match('~<nav class="menu-so-links".*?href="/home".*?href="/logout".*?</nav>~s', $ligada))->toBe(1)
         ->and(ramoEnderecosDoNovo($menu))->toHaveKey('/reports/profit-loss')
         ->and(json_decode($dados[1] ?? '', true)['casa'] ?? [])->toHaveKeys(['businessNome', 'businesses', 'usuarioNome', 'usuarioCargo'])
         ->and(json_decode($dados[1] ?? '', true)['numeros'] ?? [])->toHaveKeys(['jana', 'atendimento']);
 });
 
-it('UC-SHELL-26 · build sem o arquivo do menu não derruba a tela antiga: ela abre com o menu de sempre', function () {
+it('UC-SHELL-26 · build sem o arquivo do menu não derruba a tela antiga: ela abre com os links do menu', function () {
     ramoEntrar($this);
     $this->app->instance(\Illuminate\Foundation\Vite::class, new class extends \Illuminate\Foundation\Vite
     {
@@ -509,7 +545,7 @@ it('UC-SHELL-26 · build sem o arquivo do menu não derruba a tela antiga: ela a
         }
     });
     $html = (string) $this->flushHeaders()->get('/reports/profit-loss?classico=1')->assertOk()->getContent();
-    expect($html)->toContain('side-bar')->not->toContain('id="menu-por-ramo');
+    expect($html)->toContain('menu-so-links')->toContain('href="/logout"');
 });
 
 it('UC-SHELL-21 · quem não tem a tela atual no menu fica na antiga', function () {
@@ -520,10 +556,6 @@ it('UC-SHELL-21 · quem não tem a tela atual no menu fica na antiga', function 
 
 it('UC-SHELL-21 · os artigos do Essenciais saem do menu e o endereço antigo abre a /kb', function () {
     ramoEntrar($this);
-    ramoVoltarAoAnterior($this);
-    expect($this->get('/essentials/knowledge-base')->getStatusCode())->toBe(200);
-
-    ramoVoltarAoAnterior($this, false);
     $this->get('/essentials/knowledge-base')->assertRedirect('/kb');
     // Criar um manual e ver a lista antiga seguem possíveis.
     expect($this->get('/essentials/knowledge-base?classico=1')->getStatusCode())->toBe(200)
@@ -540,31 +572,14 @@ it('UC-SHELL-21 · quem não tem a /kb no menu continua nos artigos do Essenciai
         ->and(MenuPorRamo::atualDe('/essentials/knowledge-base', ramoMontar($this, $pessoa, [$tarefas, $kb])))->toBe('/kb');
 });
 
-it('UC-SHELL-24 · conta que não é de pessoa da empresa (portal do contador) não recebe o menu nem a chave, e a página abre', function () {
+it('UC-SHELL-18 · conta que não é de pessoa da empresa (portal do contador) não recebe o menu', function () {
     ramoEntrar($this);
     $contador = new class extends \Illuminate\Foundation\Auth\User {};
     $contador->id = 1;
     request()->setLaravelSession(session()->driver());
     request()->setUserResolver(fn () => $contador);
 
-    expect(\App\Http\Controllers\MenuPorRamoController::podeLigar(request()))->toBeFalse()
-        ->and(app(\App\Services\ShellMenuBuilder::class)->porRamo(request()))->toBeNull();
-});
-
-it('UC-SHELL-24 · só o superadmin devolve a empresa ao menu anterior, e só a que está aberta', function () {
-    $novo = fn (int $biz) => app(MenuPorRamo::class)->ligado($biz);
-    $biz = (int) $this->biz->id;
-
-    ramoEntrar($this, ['business_settings.access']);
-    $this->post('/menu-por-ramo', ['ligar' => false])->assertForbidden();
-    expect(ramoShell()['menu_novo_chave'])->toBeNull()->and($novo($biz))->toBeTrue();
-
-    ramoEntrar($this);
-    expect(ramoShell()['menu_novo_chave'])->toBeTrue();
-    $this->post('/menu-por-ramo', ['ligar' => false])->assertRedirect();
-    expect($novo($biz))->toBeFalse()->and($novo($biz + 1))->toBeTrue()->and(ramoShell()['menu_novo_chave'])->toBeFalse();
-    $this->post('/menu-por-ramo', ['ligar' => true])->assertRedirect();
-    expect($novo($biz))->toBeTrue();
+    expect(app(\App\Services\ShellMenuBuilder::class)->porRamo(request()))->toBeNull();
 });
 
 it('US-FIN-102 · conserto do filtro por loja · o menu não leva a tela fechada', function (string $tipo) {

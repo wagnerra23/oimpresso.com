@@ -195,8 +195,8 @@ test('U2-01 · UC-PLAHUB-01 · a Visão geral do superadmin mostra a plataforma 
   await expandirSidebar(page);
   await expect(page.getByRole('complementary').getByRole('link', { name: 'Plataforma', exact: true })).toHaveCount(0);
   // Os itens da PLATAFORMA não montam aqui: o banco desta lane não registra `superadmin_version`, e
-  // registrar ligaria a checagem de pacote em todos os módulos. Quem prova os 7 itens e seus
-  // endereços é `tests/js/sidebar-superadmin-plataforma.test.tsx`.
+  // registrar ligaria a checagem de pacote em todos os módulos. Quem prova o menu e seus
+  // endereços é `tests/Feature/Menu/MenuPorRamoContratoTest.php`.
   await page.goto('/superadmin/business');
   await expect(page.getByRole('table')).toContainText('Clínica');
   // Nenhum paciente na plataforma.

@@ -41,7 +41,6 @@ it('o módulo declara o grupo do sidebar no modifyAdminMenu', function (string $
     );
 })->with('departamentos');
 
-it('os grupos declarados existem no SIDEBAR_GROUPS do cockpit', function (string $modulo, string $grupo) {
-    $tsx = file_get_contents(__DIR__ . '/../../../resources/js/Components/cockpit/Sidebar.tsx');
-    $this->assertStringContainsString("key: '{$grupo}'", $tsx, "grupo '{$grupo}' ausente em SIDEBAR_GROUPS");
+it('os grupos declarados existem no menu', function (string $modulo, string $grupo) {
+    expect(array_column(config('menu_novo.geral.grupos'), 'chave'))->toContain($grupo);
 })->with('departamentos');

@@ -2,8 +2,6 @@
 /**
  * PR U1 (ADR 0475) — espaço da associação no sidebar e telas vazias do Início.
  *
- * U1-01 · com o menu do espaço (`group: 'espaco'`), o sidebar mostra o grupo ASSOCIAÇÃO na ordem que o
- *         servidor mandou e esconde o item que só carrega as abas (`group: 'oculto'`).
  * U1-07 · Início sem ninguém: cada bloco vazio diz o próximo passo e traz o botão; os 4 passos
  *         mostram o progresso e o botão do próximo passo.
  *
@@ -21,42 +19,13 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 
-import { SidebarMenu } from '@/Components/cockpit/Sidebar';
-import type { ShellMenuItem } from '@/Components/cockpit/shared';
 import Inicio, { type Blocos } from '../../Modules/Associacoes/Resources/js/Pages/Associacoes/Inicio';
-
-/** O que o ShellMenuBuilder entrega no espaço da associação (config/espacos.php). */
-const MENU_DO_ESPACO: ShellMenuItem[] = [
-  { label: 'Início', href: '/associacoes/inicio', group: 'landing' },
-  { label: 'Associados', href: '/associacoes/associadas', group: 'espaco' },
-  { label: 'Saúde', href: '/linha-cuidado', group: 'espaco' },
-  { label: 'Direitos', href: '/meus-direitos', group: 'espaco' },
-  { label: 'Captação', href: '/captacao/projetos', group: 'espaco' },
-  { label: 'Documentos', href: '/associacoes/documentos', group: 'espaco' },
-  { label: 'Financeiro', href: '/associacoes/mensalidades', group: 'espaco' },
-  { label: 'Associação', href: '/associacoes', group: 'oculto', ghosts: [{ key: 'painel', label: 'Painel', href: '/associacoes' }] } as ShellMenuItem,
-];
-
-const cabecalhos = (): string[] =>
-  Array.from(document.querySelectorAll('.sb-group-h .sb-group-l')).map((el) => el.textContent?.trim() ?? '');
 
 beforeEach(() => {
   localStorage.clear();
 });
 
 describe('U1 · espaço da associação', () => {
-  it('U1-01 · UC-INICIO-05 · o sidebar mostra só o grupo ASSOCIAÇÃO, na ordem do servidor, sem o item das abas', () => {
-    render(<SidebarMenu items={MENU_DO_ESPACO} />);
-    expect(cabecalhos()).toEqual(['ASSOCIAÇÃO']);
-    const rotulos = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]')).map((a) => a.textContent?.trim());
-    for (const r of ['Associados', 'Saúde', 'Direitos', 'Captação', 'Documentos', 'Financeiro']) {
-      expect(rotulos).toContain(r);
-    }
-    expect(rotulos.indexOf('Associados')).toBeLessThan(rotulos.indexOf('Financeiro'));
-    // O item "Associação" só carrega as abas: não vira link no sidebar.
-    expect(document.querySelector('a[href="/associacoes"]')).toBeNull();
-  });
-
   it('U1-07 · UC-INICIO-03 · Início vazio: cada bloco diz o próximo passo e tem o botão; os passos mostram o progresso', () => {
     const vazio: Blocos = {
       associados: { ativos: 0, total: 0, aceite_pendente: 0, href: '/associacoes/associadas?situacao=ativa' },

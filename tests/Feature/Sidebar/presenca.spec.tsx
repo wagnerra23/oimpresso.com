@@ -41,7 +41,6 @@ function montarCom(presenca: string | undefined) {
         email="wagner@oimpresso.com.br"
         cargo="Administrador"
         iniciais="WR"
-        superadminItems={[]}
         userMenuItems={[]}
       />
     </div>,
