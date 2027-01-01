@@ -40,7 +40,7 @@ name: "Cockpit Sidebar jsdom Gate — os 9 specs vitest que defendem a sidebar d
 #     tests/js/sidebar-anel-uso.test.tsx tests/js/sidebar-configuracoes-sistema.test.tsx \
 #     tests/js/sidebar-jana-decisoes.test.tsx
 #
-# 2026-12-31: saíram os 13 specs que desenhavam o menu anterior (ADR 0517). O menu do meio é
+# 2026-12-31: saíram os 13 specs que desenhavam o menu anterior. O menu do meio é
 # `menu-por-ramo/`, e quem o prova é `tests/js/menu-por-ramo.test.tsx`, em outra lane.
 
 on:
