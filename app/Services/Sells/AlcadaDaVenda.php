@@ -27,6 +27,9 @@ use Illuminate\Support\Facades\Log;
  *    (padrão desligada). A tela da venda direta deixa mudar o preço sem a permissão, então recusar aqui
  *    mudaria o dia a dia de quem vende. Desligada (e sem a regra da loja), registra no log quantas vendas seriam recusadas.
  *
+ *  - Número que não existe no balcão (UC-VALC-06 a 08): quantidade zero ou negativa na venda finalizada e desconto maior que o valor.
+ *    Preço zero e desconto de 100% seguem valendo (brinde).
+ *
  * Só RECUSA: não calcula nem grava valor. Lê os números com o mesmo `num_uf` de quem grava.
  */
 final class AlcadaDaVenda
@@ -36,6 +39,8 @@ final class AlcadaDaVenda
     private const ABAIXO = 'Seu perfil não pode vender abaixo do preço de tabela.';
 
     private const TABELA = 'Seu perfil não pode usar esta tabela de preço. Escolha outra ou peça o acesso ao responsável.';
+
+    private const QUANTIDADE = 'A quantidade de cada item precisa ser maior que zero. Corrija a quantidade ou tire o item da venda.';
 
     private const EDITA_PRECO = ['edit_product_price_from_sale_screen', 'edit_product_price_from_pos_screen'];
 
@@ -69,6 +74,9 @@ final class AlcadaDaVenda
     public function recusa(User $usuario, int $businessId, array $input, ?Transaction $antes = null, bool $libera = false): ?string
     {
         $itens = array_values(array_filter((array) ($input['products'] ?? []), 'is_array'));
+        if (($impossivel = $this->impossivel($businessId, $itens, $input, $antes)) !== null) {
+            return $impossivel;
+        }
         $subtotal = 0.0;
         $folga = 1.0; // arredondamento do total da empresa (0,05 a 1,00)
         foreach ($itens as $item) {
@@ -410,6 +418,88 @@ final class AlcadaDaVenda
         }
 
         return $precos;
+    }
+
+    /**
+     * O que nenhuma venda tem, com ou sem limite de desconto na pessoa. Na edição, a linha e o desconto que já estavam
+     * gravados assim não travam a venda antiga: só o que mudou agora é conferido. O orçamento que vira venda não tem essa
+     * dispensa: é agora que ele passa a valer.
+     *
+     * O valor da venda é tudo o que ela cobra: itens, adicionais do PDV, frete, embalagem e despesas. O desconto que cabe nisso passa.
+     *
+     * @param  list<array<string, mixed>>  $itens
+     * @param  array<string, mixed>  $input
+     */
+    private function impossivel(int $businessId, array $itens, array $input, ?Transaction $antes): ?string
+    {
+        $final = ($input['status'] ?? 'final') === 'final';
+        $jaValia = $antes !== null && (! $final || $antes->status === 'final');
+        $gravadas = $jaValia ? $this->gravadas($businessId, $antes) : collect();
+        $soma = 0.0;
+        $folga = 0.01;
+        foreach ($itens as $item) {
+            $linha = $gravadas->get((int) ($item['transaction_sell_lines_id'] ?? 0));
+            $qtd = $this->n($item['quantity'] ?? 0);
+            $preco = max($this->n($item['unit_price'] ?? 0), $this->n($item['unit_price_inc_tax'] ?? 0));
+            $desconto = $this->n($item['line_discount_amount'] ?? 0);
+            $percentual = ($item['line_discount_type'] ?? '') === 'percentage';
+            if (($qtd < 0 || ($final && $qtd == 0.0)) && ! ($linha !== null && abs((float) $linha->quantity - $qtd) < 0.0001)) {
+                return self::QUANTIDADE;
+            }
+            // Na tela da venda (Create.tsx) o desconto em R$ é da linha inteira; nas outras é por peça (ver `descontoAcimaDoTeto`).
+            $daLinhaInteira = $antes === null && ! $percentual && empty($input['origem_tela']) && array_key_exists('discount', $item);
+            $adicional = $this->adicionais($item);
+            $cabe = $percentual ? 100.0 : ($daLinhaInteira ? $qtd * $preco + $adicional : $preco + ($qtd > 0 ? $adicional / $qtd : 0.0));
+            if ($qtd > 0 && $desconto > $cabe + 0.01 && ! ($linha !== null && abs((float) $linha->line_discount_amount - $desconto) < 0.005)) {
+                return 'O desconto de um item é maior que o preço dele ('.($percentual ? '100%' : $this->brl($cabe)).'). Confira o desconto.';
+            }
+            $tirado = $percentual ? $qtd * $preco * $desconto / 100 : ($daLinhaInteira ? $desconto : $qtd * $desconto);
+            $soma += max(0.0, $qtd * $preco + $adicional - $tirado);
+            $folga += 0.01; // a tela soma linha por linha, cada uma já em centavos
+        }
+        $extras = ($input['packing_charge_type'] ?? '') === 'percent' ? $soma * $this->n($input['packing_charge'] ?? 0) / 100 : $this->n($input['packing_charge'] ?? 0);
+        foreach (['shipping_charges', 'additional_expense_value_1', 'additional_expense_value_2', 'additional_expense_value_3', 'additional_expense_value_4'] as $campo) {
+            $extras += $this->n($input[$campo] ?? (float) $antes?->getAttribute($campo)); // a tela que não manda o campo não o apaga
+        }
+        $valor = $this->n($input['discount_amount'] ?? 0);
+        $tipo = (string) ($input['discount_type'] ?? 'fixed');
+        $soma += $tipo === 'percentage' ? 0.0 : max(0.0, $extras);
+        $jaEra = $jaValia && (string) $antes->discount_type === $tipo && abs((float) $antes->discount_amount - $valor) < 0.005
+            && ((float) $antes->final_total < 0.005 || ! $this->pesaMais($businessId, $antes, $itens, $tipo));
+        if ($itens !== [] && ! $jaEra && $valor > ($tipo === 'percentage' ? 100.01 : $soma + $folga)) {
+            return 'O desconto ('.($tipo === 'percentage' ? rtrim(rtrim(number_format($valor, 2, ',', '.'), '0'), ',').'%' : $this->brl($valor))
+                .') é maior que o valor da venda ('.$this->brl($soma).'). Confira o desconto.';
+        }
+
+        return null;
+    }
+
+    /**
+     * O orçamento gravado pode virar venda pelo botão "Converter em venda"? Ali não há pedido da tela: confere o que está gravado (UC-VALC-06 e 07).
+     */
+    public static function recusaAoConverter(Transaction $orcamento): ?string
+    {
+        $linhas = DB::table('transaction_sell_lines')->where('transaction_id', $orcamento->id)->whereNull('parent_sell_line_id');
+        if ((clone $linhas)->where('quantity', '<=', 0)->exists()) {
+            return self::QUANTIDADE;
+        }
+
+        return (float) $orcamento->final_total < -0.005 ? 'O desconto deste orçamento é maior que o valor dele. Edite o orçamento e confira o desconto.' : null;
+    }
+
+    /**
+     * Os adicionais da linha no PDV (a borda da pizza), como `calculateInvoiceTotal` os soma.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    private function adicionais(array $item): float
+    {
+        $soma = 0.0;
+        foreach ((array) ($item['modifier_price'] ?? []) as $i => $preco) {
+            $soma += $this->n($preco) * $this->n($item['modifier_quantity'][$i] ?? 0);
+        }
+
+        return $soma;
     }
 
     /**

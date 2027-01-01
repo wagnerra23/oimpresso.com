@@ -70,6 +70,7 @@ não toca lá ([SDD §10](../../../../memory/requisitos/ComunicacaoVisual/SDD-te
 | UC-CVAPT-03 | OS de outra empresa é recusada igual a OS que não existe | must `[T0]` | `CU-CV-04` · US-COMVIS-004 | `ApontamentoControllerTest` | 🧪 |
 | UC-CVAPT-04 | Peça de orçamento de outra empresa não entra no apontamento | must `[T0]` | `CU-CV-04` · US-COMVIS-004 | `ApontamentoControllerTest` | 🧪 |
 | UC-CVAPT-05 | O serviço também recusa OS de outra empresa | must `[T0]` | `CU-CV-04` · US-COMVIS-004 | `ApontamentoControllerTest` | 🧪 |
+| UC-CVAPT-06 | Produção muito acima da OS pergunta antes de gravar | must `[E0]` | `CU-CV-06` · US-COMVIS-004 | `ApontamentoControllerTest` · `cv-ficha-da-os.test.tsx` | ⬜ |
 | UC-CV-07 | A calculadora recebe o catálogo do business | must | `CU-CV-09` itens 1-3 | `ContratoTelaOrcamentoTest` | 🧪 verde no CT 100 (2026-09-23) ⏭ PR-skip |
 | UC-CV-08 | O rastro de auditoria não carrega PII | must `[reg]` | `CU-CV-08` itens 1-5 | `AuditTrailIntegrityTest` · `LgpdComplianceTest` | 🧪 |
 | UC-CV-09 | O substrato nasce com os campos fiscais do CNAE 1813 | should | `CU-CV-10` item 1 | `ContratoTelaOrcamentoTest` | 🧪 |
@@ -1195,6 +1196,16 @@ Status: 🧪
 **Então** ele lança erro, sem depender da validação do controller.
 
 Status: 🧪
+
+## UC-CVAPT-06 · Produção muito acima da OS pergunta antes de gravar · `must` `[E0]`
+
+**Dado** uma OS de 3 m² **Quando** termino a produção com 300 m², ou com a soma passando do dobro da área
+**Então** a tela pergunta, com os dois números, e só grava se eu confirmar. Reimprimir a peça uma vez não pergunta nada,
+e OS sem medida não tem com o que comparar.
+
+Regressão que defende: o material saía do estoque pelo número digitado (77 m² de lona viravam -223), sem aviso.
+
+Status: ⬜
 
 ## Arquivos do orçamento (US-COMVIS-020 · UC-FLX-01)
 

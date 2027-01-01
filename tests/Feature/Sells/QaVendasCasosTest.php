@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-05, UC-SEDIT-21 a UC-SEDIT-23 (resources/js/Pages/Sells),
+// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-08, UC-SCAIXA-31, UC-SEDIT-21 a UC-SEDIT-23 (resources/js/Pages/Sells),
 // UC-IMPV-12, UC-FUNI-30, UC-VAPI-01 e UC-VAPI-02.
 
 declare(strict_types=1);
@@ -484,6 +484,158 @@ it('UC-VALC-02 · desconto acima do limite do vendedor é recusado; dentro dele,
 
     $this->post('/pos', qavNovaVenda($this, $p, 20.0, 54.0, ['discount_type' => 'percentage', 'discount_amount' => 10]));
     expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeTrue();
+});
+
+it('UC-VALC-06 · quantidade zero ou negativa não vira venda nem mexe no estoque', function (float|string $qtd) {
+    $p = qavProduto($this, 10)['p'];
+    $venda = qavNovaVenda($this, $p, 20.0, 0.0, ['payment' => []]);
+    $venda['products'][0]['quantity'] = $qtd;
+
+    $this->post('/pos', $venda);
+    expect((string) data_get(session('status'), 'msg'))->toContain('maior que zero');
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeFalse();
+    expect(qavSaldo($this, $p))->toBe(10.0);
+})->with(['negativa' => [-2], 'zero' => [0], 'em branco' => ['']]);
+
+it('UC-VALC-06 · a edição também recusa, e o preço zero (brinde) continua valendo', function () {
+    $p = qavProduto($this, 10)['p'];
+    $this->post('/pos', qavNovaVenda($this, $p, 0.0, 0.0, ['payment' => []]));
+    $linha = DB::table('transaction_sell_lines')->where('product_id', $p->productId)->first();
+    expect($linha)->not->toBeNull((string) data_get(session('status'), 'msg'))->and(qavSaldo($this, $p))->toBe(7.0);
+
+    $this->put("/pos/{$linha->transaction_id}", ['transaction_date' => now()->format('d/m/Y H:i'), 'contact_id' => $this->contato, 'location_id' => $this->loc, 'status' => 'final',
+        'discount_type' => 'percentage', 'discount_amount' => '0,0000', 'tax_rate_id' => null, 'shipping_charges' => '0,0000', 'calcular_total_no_servidor' => 1,
+        'products' => [['transaction_sell_lines_id' => $linha->id, 'product_id' => $p->productId, 'variation_id' => $linha->variation_id, 'quantity' => '-3,0000', 'unit_price' => '20,0000',
+            'unit_price_inc_tax' => '20,0000', 'item_tax' => '0,0000', 'tax_id' => null, 'line_discount_type' => 'fixed', 'line_discount_amount' => '0,0000']]]);
+    expect((string) data_get(session('status'), 'msg'))->toContain('maior que zero')->and(qavSaldo($this, $p))->toBe(7.0);
+    expect((float) DB::table('transactions')->where('id', $linha->transaction_id)->value('final_total'))->toBe(0.0);
+});
+
+it('UC-VALC-07 · desconto maior que o valor da venda é recusado; igual ao valor passa', function (string $tipo, float $demais, float $cabe) {
+    $p = qavProduto($this, 10)['p']; // 3 × 20 = 60
+    $this->post('/pos', qavNovaVenda($this, $p, 20.0, 0.0, ['payment' => [], 'discount_type' => $tipo, 'discount_amount' => $demais]));
+    expect((string) data_get(session('status'), 'msg'))->toContain('maior que o valor da venda');
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeFalse();
+
+    $this->post('/pos', qavNovaVenda($this, $p, 20.0, 0.0, ['payment' => [], 'discount_type' => $tipo, 'discount_amount' => $cabe]));
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeTrue((string) data_get(session('status'), 'msg'));
+})->with(['150%' => ['percentage', 150, 100], 'R$ 61' => ['fixed', 61, 60]]);
+
+it('UC-VALC-06 · orçamento com quantidade zero é salvo, e não vira venda: nem pelo botão, nem pela edição', function () {
+    $p = qavProduto($this, 10)['p'];
+    $orcamento = qavNovaVenda($this, $p, 20.0, 0.0, ['payment' => [], 'status' => 'quotation']);
+    $orcamento['products'][0]['quantity'] = 0;
+    $this->post('/pos', $orcamento);
+    $linha = DB::table('transaction_sell_lines')->where('product_id', $p->productId)->first();
+    expect($linha)->not->toBeNull((string) data_get(session('status'), 'msg'));
+    $situacao = fn () => DB::table('transactions')->where('id', $linha->transaction_id)->value('status');
+    expect($situacao())->toBe('draft');
+
+    $this->get("/sells/convert-to-draft/{$linha->transaction_id}");
+    expect((string) data_get(session('status'), 'msg'))->toContain('maior que zero')->and($situacao())->toBe('draft');
+
+    $v = ['id' => (int) $linha->transaction_id, 'linha' => (int) $linha->id, 'p' => $p, 'qtd' => 0, 'preco' => 20];
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, 'final'));
+    expect((string) data_get(session('status'), 'msg'))->toContain('maior que zero')->and($situacao())->toBe('draft');
+
+    // Com a quantidade certa, o mesmo orçamento vira venda pelo botão.
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, 'quotation', 2));
+    qavSalvou();
+    $this->get("/sells/convert-to-draft/{$linha->transaction_id}");
+    expect($situacao())->toBe('final')->and(qavSaldo($this, $p))->toBe(8.0);
+});
+
+it('UC-VALC-07 · orçamento antigo com desconto maior que o valor não vira venda pelo botão', function () {
+    $v = qavVenda($this, 1, 50, 'draft');
+    DB::table('transactions')->where('id', $v['id'])->update(['discount_amount' => 80, 'final_total' => -30]);
+    $this->get("/sells/convert-to-draft/{$v['id']}");
+    expect((string) data_get(session('status'), 'msg'))->toContain('maior que o valor dele')->and(DB::table('transactions')->where('id', $v['id'])->value('status'))->toBe('draft');
+});
+
+it('UC-VALC-07 · no PDV o adicional conta no valor: 20 de pizza e 15 de borda com 30 de desconto grava 5', function (float $desconto, ?float $total) {
+    \App\CashRegister::create(['business_id' => $this->biz, 'location_id' => $this->loc, 'user_id' => $this->user->id, 'status' => 'open']);
+    $pizza = qavProduto($this, 10)['p'];
+    $borda = qavProduto($this, 10)['p'];
+    DB::table('products')->where('id', $borda->productId)->update(['type' => 'modifier', 'enable_stock' => 0]);
+    $pdv = qavNovaVenda($this, $pizza, 20.0, max(0, 35 - $desconto), ['discount_amount' => $desconto]);
+    unset($pdv['is_direct_sale']);
+    $pdv['products'][0] = ['quantity' => 1, 'modifier' => [(int) $borda->variations[0]['variation_id']], 'modifier_price' => [15], 'modifier_quantity' => [1], 'modifier_set_id' => [$borda->productId]] + $pdv['products'][0];
+
+    $r = $this->post('/pos', $pdv);
+    $gravado = DB::table('transactions as t')->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')->where('l.product_id', $pizza->productId)->value('t.final_total');
+    expect($gravado === null ? null : (float) $gravado)->toBe($total, $r->getContent());
+})->with(['30 cabe em 35' => [30, 5.0], '36 não cabe' => [36, null]]);
+
+it('UC-VALC-07 · o frete e as despesas contam no valor: desconto de 60 em 50 de item e 20 de frete vale 10', function () {
+    // Venda nova.
+    $p = qavProduto($this, 10)['p'];
+    $nova = fn (float $frete, float $despesa) => qavNovaVenda($this, $p, 20.0, 60 + $frete + $despesa - 75, ['payment' => [], 'discount_amount' => 75, 'shipping_charges' => $frete,
+        'additional_expense_key_1' => 'Montagem', 'additional_expense_value_1' => $despesa]);
+    $this->post('/pos', $nova(8, 6));
+    expect((string) data_get(session('status'), 'msg'))->toContain('maior que o valor da venda (R$ 74,00)');
+    $this->post('/pos', $nova(10, 6));
+    expect((float) DB::table('transactions as t')->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')->where('l.product_id', $p->productId)->value('t.final_total'))->toBe(1.0);
+
+    // Venda antiga, salva de novo sem mexer no desconto nem no frete.
+    $v = qavVenda($this, 1, 50);
+    DB::table('transactions')->where('id', $v['id'])->update(['discount_amount' => 60, 'shipping_charges' => 20, 'final_total' => 10]);
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, 'final', null, [], ['discount_amount' => '60,0000', 'shipping_charges' => '20,0000']));
+    qavSalvou();
+    expect((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toBe(10.0);
+});
+
+it('UC-VALC-07 · desconto igual ao total que a tela mostra passa, com medida quebrada somada linha por linha', function () {
+    $recusa = fn (array $itens, float $desconto) => app(\App\Services\Sells\AlcadaDaVenda::class)->recusa($this->user, $this->biz, ['origem_tela' => 'venda-v3', 'status' => 'final', 'discount_type' => 'fixed',
+        'discount_amount' => $desconto, 'products' => array_map(fn (array $i) => ['quantity' => $i[0], 'unit_price' => $i[1], 'unit_price_inc_tax' => $i[1], 'line_discount_amount' => 0], $itens)]);
+    // 1,7301 × 50,15 = 86,764515 e 3 × 1,0605 × 7,10 = 22,58865: na tela, 86,76 + 22,59. Três de 0,3335 × 10,15 = 3,385025, na tela 3,39.
+    $naTela = fn (array $itens) => array_sum(array_map(fn (array $i) => ceil($i[0] * $i[1] * 100) / 100, $itens));
+    foreach ([[[1.7301, 50.15], [3.1815, 7.10]], array_fill(0, 3, [0.3335, 10.15])] as $itens) {
+        expect($recusa($itens, $naTela($itens)))->toBeNull()->and($recusa($itens, $naTela($itens) + 0.10))->toContain('maior que o valor da venda');
+    }
+});
+
+it('UC-VALC-08 · desconto do item maior que o preço dele é recusado, também para quem tem limite', function () {
+    $this->user->forceFill(['max_sales_discount_percent' => 10])->save();
+    $p = qavProduto($this, 10)['p'];
+    $com = function (float $desconto) use ($p): array {
+        $v = qavNovaVenda($this, $p, 20.0, max(0, 60 - $desconto), ['payment' => []]);
+        $v['products'][0] = ['discount' => $desconto, 'line_discount_amount' => $desconto] + $v['products'][0]; // como a tela manda: R$ da linha inteira
+
+        return $v;
+    };
+    $this->post('/pos', $com(61));
+    expect((string) data_get(session('status'), 'msg'))->toContain('maior que o preço dele');
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeFalse();
+
+    // 25,00 numa linha de 60,00 cabe, embora passe do preço de uma peça só.
+    $this->post('/pos', $com(25));
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->exists())->toBeTrue((string) data_get(session('status'), 'msg'));
+});
+
+it('UC-SCAIXA-31 · venda em dinheiro com o caixa fechado vale, e avisa só quem costuma abrir caixa', function () {
+    $p = qavProduto($this, 20)['p'];
+    $vende = function (string $forma) use ($p): array {
+        $this->post('/pos', qavNovaVenda($this, $p, 20.0, 60.0, ['payment' => [['amount' => 60, 'method' => $forma, 'paid_on' => now()->format('d/m/Y H:i')]]]));
+
+        return (array) session('status');
+    };
+    expect($vende('cash'))->toMatchArray(['success' => 1])->not->toHaveKey('aviso'); // nunca abriu caixa: nada muda
+
+    $caixa = \App\CashRegister::create(['business_id' => $this->biz, 'location_id' => $this->loc, 'user_id' => $this->user->id, 'status' => 'close', 'closed_at' => now()]);
+    $s = $vende('cash');
+    expect($s['success'])->toBe(1)->and($s['aviso'] ?? null)->toBeTrue()->and($s['msg'])->toContain('não entrou em nenhum caixa');
+    expect($vende('card'))->not->toHaveKey('aviso');
+
+    $caixa->update(['status' => 'open', 'closed_at' => null]);
+    expect(DB::table('transaction_sell_lines')->where('product_id', $p->productId)->count())->toBe(3);
+
+    // Com caixa por loja e o caixa aberto em outra: o aviso não diz que ele está fechado.
+    app(App\Services\Loja\RegrasDaLoja::class)->definir($this->biz, 'caixa_por_loja', true);
+    $outra = (array) DB::table('business_locations')->where('id', $this->loc)->first();
+    unset($outra['id']);
+    $caixa->update(['location_id' => DB::table('business_locations')->insertGetId(['name' => 'Loja Norte', 'location_id' => 'QAV-N'] + $outra)]);
+    $s = $vende('cash');
+    expect($s['success'])->toBe(1)->and($s['msg'])->toContain('Seu caixa aberto é de outra loja')->not->toContain('fechado');
 });
 
 it('UC-VALC-05 · desconto em % já dado vale para o mesmo tanto de itens; o orçamento que cresce passa pelo limite', function (bool $regraDaLoja) {

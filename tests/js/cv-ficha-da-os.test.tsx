@@ -264,6 +264,22 @@ describe('a ficha inteira', () => {
   });
 });
 
+describe('m² muito acima da OS', () => {
+  it('UC-CVAPT-06 pergunta antes de gravar 300 no lugar de 3, e só grava com o sim', async () => {
+    const pergunta = { status: 422, corpo: { message: 'Você escreveu 300 m², e esta OS pede 3 m². Este número sai do estoque.', confirmar: true } };
+    const g = servidor((_, i) => (JSON.parse(String(i.body)).mesmo_assim ? { corpo: {} } : pergunta));
+    abrir(m(), { os: { ...os, etapa: 'producao' }, podeApontar: true, meuApontamento: { id: 9, os_id: os.id, os_numero: os.numero, maquina: null, iniciado_em: null, m2_falta: 3 } });
+    fireEvent.change(screen.getByLabelText('m² produzidos'), { target: { value: '300' } });
+    fireEvent.submit(screen.getByLabelText('m² produzidos').closest('form')!);
+    const d = await screen.findByRole('alertdialog');
+    expect(d.textContent).toContain('Você escreveu 300 m², e esta OS pede 3 m².');
+    expect(contrato('erro')).toBeNull();
+    expect(g).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(d).getByRole('button', { name: 'Está certo, gravar' }));
+    await waitFor(() => expect(corpo(g, 1)).toMatchObject({ m2_produzido: '300', mesmo_assim: true }));
+  });
+});
+
 describe('produção', () => {
   const base = { os: { ...os, etapa: 'producao' }, podeApontar: true, ocupado: false, agir: (f: () => Promise<unknown>) => void f() };
 

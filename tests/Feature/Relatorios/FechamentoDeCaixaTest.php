@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-FCH-01 a UC-FCH-07 (resources/js/Pages/Relatorios/FechamentoCaixa/Index.casos.md).
+// Cobre UC-FCH-01 a UC-FCH-07 e UC-FCH-10 (resources/js/Pages/Relatorios/FechamentoCaixa/Index.casos.md).
 
 use App\CashRegister;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -185,6 +185,18 @@ it('UC-FCH-05 · com o limite por loja ligado, o caixa de outra loja não abre n
     }
     $this->flushHeaders()->post('/cash-register/close-register', ['cash_register_id' => $outra->id, 'user_id' => $this->pessoa->id, 'closing_amount' => '1,00']);
     expect($outra->fresh()->status)->toBe('open');
+});
+
+it('UC-FCH-10 · o histórico guarda quem fechou o caixa, também quando é o de outra pessoa', function () {
+    $caixa = fchTurno($this);
+    $gerente = $this->usuarioComPermissoes(['view_cash_register', 'close_cash_register', 'access_all_locations'], $this->empresa);
+    CenarioDeLojas::entrar($this, $gerente);
+    $this->flushHeaders()->post('/cash-register/close-register', ['cash_register_id' => $caixa->id, 'user_id' => $this->pessoa->id, 'closing_amount' => '205,00',
+        'total_card_slips' => 0, 'total_cheques' => 0])->assertSessionHas('status.success', 1);
+
+    $marca = DB::table('activity_log')->where('subject_type', CashRegister::class)->where('subject_id', $caixa->id)->where('description', 'updated')->latest('id')->first();
+    expect($marca)->not->toBeNull()->and((int) $marca->causer_id)->toBe((int) $gerente->id)
+        ->and(json_decode((string) $marca->properties, true)['attributes']['status'])->toBe('close')->and($caixa->fresh()->status)->toBe('close');
 });
 
 it('UC-FCH-06 · sem caixa aberto, a página diz isso em vez de dar erro', function () {

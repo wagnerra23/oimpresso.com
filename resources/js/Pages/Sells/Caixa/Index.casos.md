@@ -5,10 +5,11 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a tela garante é o agregado do dia (valor, forma de pagamento, origem, caixa aberto) — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): venda em dinheiro com o caixa fechado avisa na volta da venda (UC-SCAIXA-31, novo). A tela do caixa não mudou neste envio; os casos dela foram reexecutados no servidor e passam. -->
 # Casos de Uso & Aceite — Caixa do dia
 
 > 2026-12-25: a venda de outra loja não entra no turno e aparece ao lado dele (UC-VLOJ-730); dia só com venda a prazo mostra "A receber" (UC-VLOJ-736).
@@ -238,6 +239,12 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Aceite:** Dado `gaveta_completa` e "OS vira venda" ligadas e um sinal de 500,00 recebido em dinheiro · Quando a OS vira venda, no mesmo dia, no dia seguinte ou pela mão de outra pessoa · Então os 500,00 seguem no caixa de quem recebeu e nenhum outro caixa muda; na entrega em partes também. O recebimento desfeito, a devolução e o pagamento apagado na venda saem do caixa, só no valor deles.
 - **Teste:** `Modules/ComunicacaoVisual/Tests/Feature/SinalDaOsNoCaixaContratoTest.php` — `UC-SCAIXA-30`.
 - **Regressão que defende:** o caixa do dia seguinte, ou o do colega, amanhecer com o valor do sinal a menos.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SCAIXA-31 · Venda em dinheiro com o caixa fechado avisa `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado quem abriu algum caixa nos últimos 30 dias e está com ele fechado · Quando vende em dinheiro · Então a venda é gravada do mesmo jeito e a mensagem diz que o dinheiro não entrou em nenhum caixa. Quem nunca abre caixa, e a venda sem dinheiro, não veem nada. Com caixa por loja e o caixa aberto em outra, a mensagem diz isso, e não que ele está fechado.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SCAIXA-31`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 - `[BACKLOG]` Contagem por cédula (denominações) na tela — segue no modal legado `/cash-register/close-register/{id}`.

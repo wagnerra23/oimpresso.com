@@ -36,6 +36,7 @@ import PreencherPorPack from '@/Pages/Purchase/_components/PreencherPorPack';
 import type { Pack } from '@/Pages/Purchase/_components/packs';
 import ReceberDoPedido from '@/Pages/Purchase/_components/ReceberDoPedido';
 import { linhasDoPedido, type PedidoAberto } from '@/Pages/Purchase/_components/pedidoAberto';
+import { erroDosItens } from '@/Pages/Purchase/_components/erroDosItens';
 import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
 import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
 import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
@@ -793,7 +794,7 @@ function PurchaseCreate({
             )}
           </div>
 
-          <FieldError className="mb-2">{erroItens ?? form.errors.purchases}</FieldError>
+          <FieldError className="mb-2">{erroItens ?? form.errors.purchases ?? erroDosItens(form.errors, linhas)}</FieldError>
           {linhas.length === 0 ? (
             <div className="py-10 text-center">
               <ShoppingCart className="h-10 w-10 mx-auto text-muted-foreground/50 mb-2" />
@@ -947,6 +948,7 @@ function PurchaseCreate({
                   value={form.data.discount_amount}
                   onChange={(e) => form.setData('discount_amount', Number(e.target.value))}
                 />
+                <FieldError className="mt-1">{form.errors.discount_amount}</FieldError>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">

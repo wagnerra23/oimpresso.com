@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2027-01-01"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): o que nenhuma venda tem é recusado na tela e no servidor (UC-VALC-06 a 08, novos), a quantidade quebrada aparece inteira e a página atualizada no meio do envio avisa (UC-S22, novo). Os casos do rascunho (UC-VLOJ-801, 803, 804, 821) foram reexecutados e passam; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-30 (G-6, data UTC): o número da venda e o saldo com dois caixas juntos (UC-VNUM-03 e 04, novos), já com as mudanças de #13648 e #13572 na tela. Prova: lanes sells-pest e simultaneas-mariadb-pest do #13662. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): a forma livre 3 sem nome sai da lista (UC-S19, novo); a edição antiga do PDV sem configuração (UC-S20, novo); PIX e Boleto nas janelas de pagamento (UC-S16, texto ampliado). Só o servidor muda; a Create.tsx não mudou. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: o desconto já dado e o limite de quem reabre (UC-VALC-05, novo). A tela só muda na V3; a Create.tsx não mudou. -->
@@ -1105,6 +1106,39 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php`, `tests/Feature/Domain/Loja/LimiteNaTabelaENaIntegracaoTest.php` e `tests/js/sells-v3-valores-gravados.test.tsx` — `UC-VALC-05`.
 - **Regressão que defende:** o servidor só comparava o valor do desconto com o gravado, e o mesmo desconto valia para qualquer quantidade.
 - **Status: 🧪**
+
+## UC-VALC-06 · Quantidade zero ou negativa não vira venda `[V0]` `[E0]` `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado um item com quantidade 0, em branco ou -2 · Quando finalizo a venda, nova ou editada · Então o servidor recusa com o motivo, nada é gravado e o estoque não muda. A tela mostra "A quantidade precisa ser maior que zero." no item e não deixa salvar.
+- **E** preço zero (brinde) e desconto de 100% seguem valendo. Orçamento aceita item com zero, e só vira venda, pelo botão ou pela edição, com a quantidade certa. A venda antiga gravada assim continua editável no resto.
+- **E** produto por m² ou metro mostra a quantidade com as casas que tem: 2,4 aparecia como 2, e a venda cobrava 2,4.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-VALC-06`.
+- **Regressão que defende:** -2 peças virava venda final paga de R$ 0,00 e punha duas peças no estoque.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VALC-07 · Desconto maior que o valor da venda é recusado `[V0]` `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado uma venda de 60,00 · Quando o desconto é 150% ou R$ 61,00 · Então a tela e o servidor recusam, com o valor da venda na mensagem · Com 100% ou R$ 60,00, grava.
+- **E** o valor da venda é tudo o que ela cobra: itens, adicional do PDV, frete, embalagem e despesas. Pizza de 20,00 com borda de 15,00 e desconto de 30,00 grava 5,00; item de 50,00 com frete de 20,00 e desconto de 60,00 grava 10,00, na venda nova e na antiga.
+- **E** desconto igual ao total que a tela mostra passa, mesmo com medida quebrada: a tela arredonda linha por linha. Orçamento antigo com total negativo não vira venda pelo botão.
+- **Teste:** os do UC-VALC-06 — `UC-VALC-07`.
+- **Regressão que defende:** a venda era gravada por R$ 0,00, como paga.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VALC-08 · Desconto do item maior que o preço dele é recusado `[V0]` `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado 3 peças de 20,00 · Quando o desconto da linha é R$ 61,00 · Então é recusado, com ou sem limite de desconto na pessoa · Com R$ 25,00, grava: na venda nova o desconto em R$ é da linha inteira.
+- **Teste:** os do UC-VALC-06 — `UC-VALC-08`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S22 · Página atualizada com a venda sendo salva avisa em vez de voltar calada `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado uma venda com o envio no ar · Quando atualizo a página · Então a tela volta dizendo o valor da venda e que ela pode já estar gravada, com o caminho da lista · E só devolve o que foi digitado se eu disser que ela não está lá.
+- **E** ir olhar a lista não joga nada fora: na volta à venda nova o aviso segue ali, por 24 horas, até eu dizer que a venda está ou não está gravada.
+- **E** venda que respondeu, ou tela só aberta de novo, não mostra o aviso.
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-S22`.
+- **Regressão que defende:** a venda era gravada, a tela voltava vazia, e a pessoa fazia outra igual.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").

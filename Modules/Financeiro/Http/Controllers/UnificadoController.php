@@ -1161,6 +1161,9 @@ class UnificadoController extends Controller
         $msg = $parcial
             ? "{$base} parcial de R$ ".number_format($valor, 2, ',', '.')." — {$paiNum} segue com R$ ".number_format($restante, 2, ',', '.')
             : "{$base} confirmado";
+        if (! $parcial && $informado !== null && $taxas === null && (float) $informado > $valor + 0.005) { // UC-FUNI-24: acima do aberto fica no aberto, e a pessoa fica sabendo
+            $msg .= ' em R$ '.number_format($valor, 2, ',', '.').', o que estava em aberto. Os R$ '.number_format((float) $informado - $valor, 2, ',', '.').' a mais não foram lançados';
+        }
         if ($extra['multa'] + $extra['juros'] > 0) {
             $msg .= '. Multa e juros: R$ '.number_format(($extra['multa'] + $extra['juros']) / 100, 2, ',', '.');
         }

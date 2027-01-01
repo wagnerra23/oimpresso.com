@@ -1090,8 +1090,12 @@ class SellPosController extends Controller
                     $receipt = $this->receiptContent($business_id, $input['location_id'], $transaction->id, null, false, true, $invoice_layout_id);
                 }
 
-                // UC-SEDIT-48. A venda feita sem internet responde como antes.
-                $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => $msg, 'receipt' => $receipt], $offlineUuid ? null : app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
+                // UC-SEDIT-48 e UC-SCAIXA-31. A venda feita sem internet responde como antes.
+                $avisos = $offlineUuid ? [] : array_filter([
+                    app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id),
+                    $is_direct_sale && !$is_credit_sale ? app(\App\Services\Sells\TurnoDoCaixa::class)->avisoSemCaixa($transaction, (int) $user_id) : null,
+                ]);
+                $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => $msg, 'receipt' => $receipt], $avisos === [] ? null : implode(' ', $avisos));
 
                 if (!empty($whatsapp_link)) {
                     $output['whatsapp_link'] = $whatsapp_link;
@@ -3831,6 +3835,11 @@ class SellPosController extends Controller
                 ->where('business_id', $business_id)
                 ->where('status', 'draft')
                 ->findOrFail($id);
+
+            $impossivel = \App\Services\Sells\AlcadaDaVenda::recusaAoConverter($transaction); // UC-VALC-06 e 07
+            if ($impossivel !== null) {
+                return redirect()->back()->with('status', ['success' => 0, 'msg' => $impossivel]);
+            }
 
             $transaction_before = $transaction->replicate();
             $is_direct_sale = $transaction->is_direct_sale;

@@ -5,11 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): a gaveta de baixa avisa quando o valor passa do aberto ou quando faltaram os centavos (UC-FUNI-24, texto ampliado). A máscara e o valor enviado não mudam. -->
 > ℹ️ **2026-12-31 (G-6): link da ficha da Jana.** O título que vence em outro mês, ou está cancelado, abria uma lista vazia ao lado da conversa (UC-FUNI-18/19). O teste nunca tinha passado: esperava o número na linha, e a linha mostra o nome.
 
 <!-- REVALIDAÇÃO 2026-12-31 (G-6, ADR 0511): a mudança na tela é só o recuo do título e dos blocos, para alinhar com o menu por ramo. Nenhum caso muda. -->
@@ -1360,6 +1361,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 
 ## UC-FUNI-24 · Baixa com valor inválido é recusada `[V0]` `[must]`
 - **Aceite:** Dado um título de 100,00 · Quando a baixa chega com zero, negativo ou texto · Então é recusada e nada é gravado. O menor valor aceito é 0,01.
+- **E** acima do aberto, entra só o aberto, e a mensagem diz quanto ficou de fora. Antes de confirmar, a gaveta avisa que passou, e quem digita 45 querendo 45,00 lê que o campo conta centavos (2027-01-01). Com multa e juros da loja, o que passa do devido é recusado (UC-VLOJ-141), e o aviso diz isso.
 - **Teste:** `UnificadoRiscosQaContratoTest.php` — `UC-FUNI-24`.
 - **Status: 🧪** (verde no CT 100 em 2026-12-22; vira ✅ com o veredito no manifesto)
 

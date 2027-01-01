@@ -5,10 +5,11 @@ irmaos: Create.charter.md (lei) · Create.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o contrato da grade (1 célula = 1 variation_id, 1 POST único) e o ownership das variations são duráveis — não mudam quando a tela ganhar campo novo.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 7 UC desta tela tem lane; 3 com defesa de COMPORTAMENTO (PurchaseGradeMatrixTest, que emite request e cujo bloco cross-tenant hoje roda em MySQL real) e 4 ESTRUTURAL (Wave2Create*, presence-gate LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. ⚠ O TEXTO A SEGUIR ESTA SUPERADO e fica como fato datado - os dois numeros dele ja nasciam falsos (a pasta tem 10 arquivos, nao 8; e 4 ja rodavam quando foi escrito): 🔴 A DIVIDA CONTINUA ABERTA — NENHUM teste de tests/Feature/Purchase/ roda em lane alguma (8 arquivos orfaos de CI); o uc-lane-coverage reprova estes UC por isso e esta certo. Ver §Divida de prova. O bump de 2026-09-04 -> 2026-09-05 NAO paga essa divida e nao afirma execucao: ele registra a REVISAO exigida pelo G-6 depois que o .tsx foi tocado. O que foi revisado, e verificavel: o diff contra 153a65b558 (commit que criou este arquivo) e exatamente 5 atributos `data-contract` em <Card>, zero mudanca de logica/props/copy; e nenhum dos 7 UC depende de atributo/DOM/seletor (grep por data-contract|atributo|DOM|seletor|className neste arquivo: rc=1, zero hits) — os 7 sao de backend/tenant/dado. TENTATIVA DE PROVA REAL, e por que ela NAO vale como recibo: rodei tests/Feature/Purchase/ no CT 100 (90 passed, 6 failed, 6 skipped, 214 assertions), mas o checkout do container esta em c1abe9548f (2026-08-26) e NAO contem as ancoras (grep -c data-contract = 0). Run de outra arvore nao prova esta — citar aquele numero aqui seria medir a coisa errada."
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): a recusa da linha e a do desconto aparecem na tela (UC-PURCRE-28, novo). O envio não muda. -->
 <!-- REVALIDAÇÃO 2026-12-25 (G-6): quem tem `supplier.create` cadastra da própria compra o fornecedor que não existe, já escolhido (UC-VLOJ-757). Nenhum UC antigo mudou nem foi reexecutado. -->
 
 > ℹ️ **2026-12-24 (G-6): pack de fábrica.** Com a chave `pack_na_compra` e ao menos um pack cadastrado, a grade ganha "Pack / Caixas / Abrir em peças", que só preenche as quantidades e, se a pessoa disser o preço da caixa, o custo por peça (UC-VLOJ-315 a 318). Desligada, a prop `packs` vem vazia e a tela é a de antes. Nenhum UC desta tela muda de texto nem foi reexecutado.
@@ -858,6 +859,14 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado a compra em dólar com câmbio 5,50, um produto de 49,00 em reais (que entrou como 8,9091) e um frete de 2,00 · Quando dou entrada na nota do fornecedor, que vem em reais · Então o produto volta a 49,00, o frete vira 11,00, nada mais aparece em dólar e a compra vai com câmbio 1. O preço que eu digitei em dólar vira reais pelo câmbio.
 - **Teste:** `tests/js/purchase-nota-do-fornecedor.test.tsx` (UC-PURCRE-27).
 - **Regressão que defende:** a tela voltava para reais e a linha ficava com o número em dólar.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-PURCRE-28 · A compra recusada diz por quê, e desconto não passa do valor `[valor]` `[must]`
+
+- **Aceite:** Dado uma linha com quantidade 0, negativa ou custo negativo · Quando salvo, na compra nova ou na edição · Então o motivo aparece com o nome do item, e o digitado fica.
+- **E** desconto maior que a compra é recusado no campo do desconto, e nada entra no estoque; desconto igual ao valor grava.
+- **Teste:** `tests/Feature/Purchase/EditarCompraSemPerdaTest.php` e `tests/js/purchase-recusa-visivel.test.tsx` (UC-PURCRE-28).
+- **Regressão que defende:** compra de 200,00 com desconto de 500,00 ficava em -300,00 com a mercadoria no estoque, e a recusa da linha não aparecia.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 - 2026-12-28 · [W+C] sai o campo "Imposto global"; a compra nova não usa imposto antigo (ADR ARQ-0008).

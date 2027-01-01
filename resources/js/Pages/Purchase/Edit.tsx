@@ -26,6 +26,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { FieldError } from '@/Components/ui/field-state';
+import { erroDosItens } from '@/Pages/Purchase/_components/erroDosItens';
 import { gravarPorCima } from '@/Lib/mesma-versao';
 import { Plus, Trash2, Search, ShoppingCart, ArrowLeft, Save } from 'lucide-react';
 import {
@@ -420,7 +422,7 @@ function PurchaseEdit({
             </Button>
           </div>
 
-          {erroItens && <p className="text-destructive text-[12px] mb-2">{erroItens}</p>}
+          <FieldError className="mb-2">{erroItens ?? (form.errors as Record<string, string | undefined>).purchases ?? erroDosItens(form.errors, linhas)}</FieldError>
           {linhas.length === 0 ? (
             <div className="py-10 text-center">
               <ShoppingCart className="h-10 w-10 mx-auto text-stone-300 mb-2" />
@@ -526,6 +528,7 @@ function PurchaseEdit({
                   value={noCampo(form.data.discount_amount)}
                   onChange={(e) => form.setData('discount_amount', Number(e.target.value))}
                 />
+                <FieldError className="mt-1">{form.errors.discount_amount}</FieldError>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">

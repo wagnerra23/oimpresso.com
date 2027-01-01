@@ -255,7 +255,7 @@ class CashRegisterController extends Controller
             $user_id = $request->input('user_id');
             $input['closed_at'] = \Carbon::now()->format('Y-m-d H:i:s');
             $input['status'] = 'close';
-            $input['denominations'] = ! empty(request()->input('denominations')) ? json_encode(request()->input('denominations')) : null;
+            $input['denominations'] = ! empty(request()->input('denominations')) ? request()->input('denominations') : null; // o modelo guarda como JSON
 
             // Tier 0 (ADR 0093): CashRegister não tem global scope e $user_id vem do request.
             // Sem o filtro business_id, um tenant fecharia o caixa de outro business
@@ -268,7 +268,8 @@ class CashRegisterController extends Controller
             if ($contado_de > 0 && $turnos->isEmpty()) {
                 return redirect()->back()->with('status', ['success' => 0, 'msg' => 'Este caixa já estava fechado. Nada foi mudado.']);
             }
-            $abertos->update($input);
+            // Um por um, e não num só comando: assim o histórico guarda quem fechou.
+            $abertos->get()->each(fn (CashRegister $caixa) => $caixa->update($input));
             // US-FIN-099: a sobra ou a falta de cada forma fica gravada, na empresa que ligou a função.
             $conferencia = app(\App\Contracts\Financeiro\ConferenciaDoCaixa::class);
             if ($conferencia->ligada((int) $business_id)) {
