@@ -488,6 +488,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/PacoteFiscalRotasContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/PrecoNaReformaTest.php \
             Modules/NfeBrasil/Tests/Feature/ProdutoFiscalToolTest.php \
+            Modules/NfeBrasil/Tests/Feature/PropostaDeImpostosTest.php \
             Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php \
             Modules/NfeBrasil/Tests/Feature/ReceberCertificadoDoDelphiTest.php \
             Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \
@@ -503,7 +504,6 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/SerializacaoIbsCbsTest.php \
             Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php \
             Modules/NfeBrasil/Tests/Feature/SimplesNaReformaTest.php \
-            Modules/NfeBrasil/Tests/Feature/PropostaDeImpostosTest.php \
             Modules/NfeBrasil/Tests/Feature/SugestaoFiscalTest.php \
             Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/TransporteRascunhoTest.php \
