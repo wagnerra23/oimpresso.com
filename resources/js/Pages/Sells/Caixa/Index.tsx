@@ -626,7 +626,7 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
         <thead>
           <tr>
             <th>Forma</th>
-            <th className="vc-num">Vendas</th>
+            <th className="vc-num vc-fim">Vendas</th>
             <th className="vc-num max-md:hidden">Despesas</th>
             <th className="vc-num max-md:hidden">Devoluções</th>
           </tr>
@@ -635,7 +635,7 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
           {turno.porForma.filter(f => f.vendas !== 0 || f.despesas !== 0 || f.devolucoes !== 0).map(f => (
             <tr key={f.key}>
               <td {...saidasNoCelular(f.despesas, f.devolucoes)}>{f.label}</td>
-              <td className="vc-num">{fmtBRL(f.vendas)}</td>
+              <td className="vc-num vc-fim">{fmtBRL(f.vendas)}</td>
               <td className="vc-num max-md:hidden">{fmtBRL(f.despesas)}</td>
               <td className="vc-num max-md:hidden">{fmtBRL(f.devolucoes)}</td>
             </tr>
@@ -644,21 +644,21 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
         <tfoot>
           <tr>
             <td {...saidasNoCelular(turno.totalDespesas, turno.somaDevolucoes ?? turno.totalDevolucoes)}>Total do turno</td>
-            <td className="vc-num strong">{fmtBRL(turno.somaVendas ?? turno.totalVendas)}</td>
+            <td className="vc-num strong vc-fim">{fmtBRL(turno.somaVendas ?? turno.totalVendas)}</td>
             <td className="vc-num strong max-md:hidden">{fmtBRL(turno.totalDespesas)}</td>
             <td className="vc-num strong max-md:hidden">{fmtBRL(turno.somaDevolucoes ?? turno.totalDevolucoes)}</td>
           </tr>
           {(turno.semVenda ?? 0) !== 0 && (
             <tr>
               <td>Fora das vendas: vale-presente, sinal e crédito</td>
-              <td className="vc-num">{fmtBRL(turno.semVenda ?? 0)}</td>
+              <td className="vc-num vc-fim">{fmtBRL(turno.semVenda ?? 0)}</td>
               <td className="max-md:hidden" colSpan={2} />
             </tr>
           )}
           {(turno.doFinanceiro ?? 0) !== 0 && (
             <tr>
               <td>Fora das vendas: recebido no Financeiro</td>
-              <td className="vc-num">{fmtBRL(turno.doFinanceiro ?? 0)}</td>
+              <td className="vc-num vc-fim">{fmtBRL(turno.doFinanceiro ?? 0)}</td>
               <td className="max-md:hidden" colSpan={2} />
             </tr>
           )}
@@ -709,7 +709,7 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
 
 /** No celular, despesa e devolução vão embaixo do nome, e só quando existem: as quatro colunas de dinheiro não cabem. */
 function saidasNoCelular(despesas: number, devolucoes: number): { 'data-saidas'?: string; className?: string } {
-  const saidas = [despesas !== 0 && `Despesas ${fmtBRL(despesas)}`, devolucoes !== 0 && `Devoluções ${fmtBRL(devolucoes)}`].filter((x) => x !== false);
+  const saidas = [despesas !== 0 && `Despesas\u00a0${fmtBRL(despesas)}`, devolucoes !== 0 && `Devoluções\u00a0${fmtBRL(devolucoes)}`].filter((x) => x !== false);
   return saidas.length === 0 ? {} : {
     'data-saidas': saidas.join(' · '),
     className: 'max-md:after:block max-md:after:text-xs max-md:after:font-normal max-md:after:text-muted-foreground max-md:after:content-[attr(data-saidas)]',

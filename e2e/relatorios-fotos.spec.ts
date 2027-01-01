@@ -28,6 +28,7 @@ for (const [tema, largura, altura] of [['claro', 360, 780], ['escuro', 360, 780]
     const nome = `acerto-${largura}-${tema}`;
     await page.evaluate(() => { document.querySelector('.vc-grid')?.scrollIntoView(); }); await page.waitForTimeout(300);
     await page.screenshot({ path: `${PASTA}/${nome}-tela.png` });
+    await page.setViewportSize({ width: largura, height: 3000 }); await page.waitForTimeout(300); // o quadro comprido sai inteiro
     const cartoes = page.locator('.vc-grid > .vc-card');
     for (let i = 0; i < await cartoes.count(); i++) await cartoes.nth(i).screenshot({ path: `${PASTA}/${nome}-quadro-${i + 1}.png` });
     console.log(`TABELA ${nome} ${JSON.stringify(await page.evaluate(() => ({

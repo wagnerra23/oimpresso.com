@@ -1865,7 +1865,7 @@
   .sells-cowork .vc-pay-table th, .sells-cowork .vc-pay-table td { padding:9px 5px; }
   .sells-cowork .vc-pay-table th { font-size:var(--fs-1); letter-spacing:0; }
   .sells-cowork .vc-pay-table tr > :first-child { padding-left:14px; }
-  .sells-cowork .vc-pay-table tr > :last-child { padding-right:14px; white-space:nowrap; }
+  .sells-cowork .vc-pay-table tr > :last-child, .sells-cowork .vc-pay-table .vc-fim { padding-right:14px; white-space:nowrap; }
   .sells-cowork .vc-pay-table .vc-pay-icon { display:none; }
 }
 .sells-cowork .vc-move-amount.pos { color:oklch(0.45 0.14 145); }
