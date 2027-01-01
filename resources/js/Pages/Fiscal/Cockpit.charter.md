@@ -240,6 +240,12 @@ entram na moldura.
   continua aparecendo e se classifica aqui.
 - **Anti-hook:** não "corrigir" a margem para a do protótipo. Mudar isso exige nova decisão do [W].
 
+## Contrato da lista e do topo (2027-01-01 · pedido do [W])
+
+- Cliente da linha = o gravado na nota; sem ele, o da venda, só da empresa (`ClienteDaNota`, `UC-FCKP-34`).
+- "Requerem ação" no topo usa o mesmo conjunto de "Pra resolver hoje", sem janela de data (`UC-FCKP-35`).
+- Tabela mais larga que a tela rola para o lado (`UC-FNFE-160`).
+
 ## Anti-hooks
 
 - 🚫 Não fazer N+1 query nos sparklines — agrupar com `selectRaw('DATE(emitido_em)...')` 1× e iterar em PHP

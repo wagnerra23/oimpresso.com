@@ -203,6 +203,13 @@ last_run: "2027-01-01"
   embaixo da seta de rolar.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx`, `tests/js/abas-repetidas-dos-modulos.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-22`.
 
+## UC-SHELL-43 · O Fiscal por assunto 🧪
+- **Aceite:** Dado o módulo Fiscal · Quando abro qualquer tela dele · Então a barra no alto traz até quatro assuntos (Notas emitidas,
+  Notas recebidas, Fechamento do mês e Configuração), sem "Mais", e a segunda linha traz as telas do assunto aberto · E só aparece a
+  tela que a pessoa já podia abrir · E as abas que Notas recebidas e Certificado desenhavam na própria tela não se repetem · E os
+  endereços não mudam ([W] 2027-01-01).
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` e `tests/js/fiscal-menu-por-assunto.test.tsx` — `UC-SHELL-43`.
+
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
 - **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento, hífen ou plural, ou a sigla ("nfe", "OS") · Então a tela ou a ação aparece com o
   caminho dela, e Enter abre. O nome inteiro vem primeiro, depois a palavra que a tela lista ("comissão", "troca"), depois um pedaço de nome; o relatório vem depois da tela em que se trabalha. Antes de digitar, aparecem as últimas telas que abri e as ações de criar. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
@@ -210,6 +217,13 @@ last_run: "2027-01-01"
 
 > **UC-SHELL-24 retirado em 2026-12-31** ([ADR 0517](../../../memory/decisions/0517-menu-anterior-sai-do-codigo-emenda-0515.md)): devolver a empresa ao
 > menu anterior. O menu anterior saiu do código; o botão e a rota dele também (UC-SHELL-18 prova que a rota não existe).
+
+## UC-SHELL-44 · O que espera a pessoa no Fiscal 🧪
+- **Aceite:** Dado uma nota recusada ou uma nota recebida sem manifestação · Quando abro qualquer tela do Fiscal · Então a aba das notas
+  e a das notas recebidas trazem em vermelho quantas são · E o número é o mesmo da tela dona (recusadas de qualquer data; recebidas em
+  "Aguardando ciência") · E só conta a empresa aberta e o que a pessoa pode abrir · E sem nada esperando não há número · E fora do
+  Fiscal nada é consultado ([W] 2027-01-01).
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasEsperandoNoMenuTest.php` e `tests/js/fiscal-numero-no-menu.test.tsx` — `UC-SHELL-44`.
 
 ## UC-SHELL-25 · Barra fixa no celular 🧪
 - **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome da empresa e a busca, no lugar do

@@ -213,7 +213,7 @@ class ConfigController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Envio de documentos salvo.']);
     }
 
-    /** @return array{lista:list<array{chave:string,texto:string,ligada:bool}>,tributosPct:float,pedidoCampo:string,autorizados:list<string>,simplesAnexo:string,simplesRbt12:float,spedAtividade:string,spedCodReceita:string,spedSaldoCredor:float,difalCompraBase:string,aviso:array{url:string,segredo:string}} */
+    /** @return array{lista:list<array{chave:string,texto:string,ligada:bool}>,tributosPct:float,pedidoCampo:string,autorizados:list<string>,simplesAnexo:string,simplesRbt12:float,spedAtividade:string,spedPerfil:string,spedCodReceita:string,spedSaldoCredor:float,difalCompraBase:string,aviso:array{url:string,segredo:string}} */
     private function funcoesPayload(int $businessId): array
     {
         $ligadas = FuncoesDoFiscal::ligadas($businessId);
@@ -231,6 +231,7 @@ class ConfigController extends Controller
             'simplesAnexo' => (string) $ajustes['simples_anexo'],
             'simplesRbt12' => (float) $ajustes['simples_rbt12'],
             'spedAtividade' => (string) $ajustes['sped_atividade'],
+            'spedPerfil' => (string) $ajustes['sped_perfil'],
             'spedCodReceita' => (string) $ajustes['sped_cod_receita'],
             'spedSaldoCredor' => (float) $ajustes['sped_saldo_credor'],
             'difalCompraBase' => (string) $ajustes['difal_compra_base'],
@@ -253,6 +254,7 @@ class ConfigController extends Controller
             'simples_anexo' => ['nullable', 'string', 'in:I,II'],
             'simples_rbt12' => ['nullable', 'numeric', 'min:0', 'max:4800000'],
             'sped_atividade' => ['nullable', 'string', 'in:revenda,industria'],
+            'sped_perfil' => ['nullable', 'string', 'in:A,B'],
             'sped_cod_receita' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z.\-]*$/'],
             'sped_saldo_credor' => ['nullable', 'numeric', 'min:0'],
             'difal_compra_base' => ['nullable', 'string', 'in:dupla,unica'],
@@ -271,6 +273,7 @@ class ConfigController extends Controller
                 'simples_anexo' => $dados['simples_anexo'] ?? null,
                 'simples_rbt12' => (float) ($dados['simples_rbt12'] ?? 0),
                 'sped_atividade' => $dados['sped_atividade'] ?? null,
+                'sped_perfil' => $dados['sped_perfil'] ?? null,
                 'sped_cod_receita' => (string) ($dados['sped_cod_receita'] ?? ''),
                 'sped_saldo_credor' => (float) ($dados['sped_saldo_credor'] ?? 0),
                 'difal_compra_base' => $dados['difal_compra_base'] ?? null,

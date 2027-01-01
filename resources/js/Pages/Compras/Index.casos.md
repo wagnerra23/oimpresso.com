@@ -9,6 +9,9 @@ last_run: "2027-01-01"
 last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria de Compras (#10580) trocou so o comentario da linha 3 do Index.tsx (fato datado no lugar de Waves 6+); nenhum UC nem teste cita esse comentario, nenhum UC muda. Antes: revalidado em 2026-11-04 sem reexecucao: o #10355 (FORJA-138) trocou so a borda inline #c9d6e8 do chip N / M da paginacao por color-mix(in oklch, var(--accent) 25%, transparent), valor do prototipo (.cmp-pager-cur); nenhum UC nem teste cita essa borda, nenhum UC muda. Antes: revalidado em 2026-10-14 sem reexecucao: o #9321 (tema escuro) trocou so as cores inline #fff/#fbf9f3 da barra e do rodape por var(--cmp-paper)/var(--cmp-bg-2), nenhum UC muda. Antes: revalidado em 2026-10-13 pela lane PHP / Pest (Compras · MySQL) — run 38328490401, 47 passed, 134 assertions, 0 skipped, no commit 0d8350c91 que mudou o endereço do Exportar (UC-CMP-11, 5 assertions). Bump exigido pelo G-6 (a tela mudou). Historico: em 2026-09-05 o run 33941351234 (125 assertions) revalidou as ancoras data-contract; UC-CMP-06/07 reconciliados em 2026-08-11."
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6), segunda do dia: nasce o UC-CMP-21. A linha traz o motivo de a compra não poder ser
+     editada, e o menu apaga as ações de edição. Consulta, filtro e valores não mudam; os UC-CMP-01..20 não mudam. -->
+
 <!-- REVALIDAÇÃO 2027-01-01 (G-6): nasce o UC-CMP-20. As ações da linha seguem o protótipo (três ícones à vista e o
      menu "⋮") e passam a obedecer às permissões que o servidor já mandava. Os UC-CMP-01..19 não mudam. -->
 
@@ -82,6 +85,7 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 | UC-CMP-18 | Os filtros valem na lista inteira e no rodapé | must `[V0]` `[T0]` | `CU-COM-01` item 4 | `ComprasFiltrosDaListaContratoTest` · `compras-filtros-da-lista.test.tsx` | 🧪 veredito na lane |
 | UC-CMP-19 | Excluir a compra pelo painel volta para o painel | must `[V0]` | menu de ações da linha (`AcoesDropdown`) | `ExcluirPelaTelaReactTest` | 🧪 veredito na lane |
 | UC-CMP-20 | As ações da linha: o mais usado à vista, o resto no menu, conforme a permissão | should `[reg]` | `CU-COM-06` itens 2 e 3 | `compras-acoes-botao.test.tsx` | 🧪 veredito na lane |
+| UC-CMP-21 | Compra que não pode ser editada: ações de edição apagadas, com o motivo | should `[reg]` | `CU-COM-06` item 3 · `PurchaseController@edit` | `ComprasEdicaoBloqueadaContratoTest` · `compras-acoes-botao.test.tsx` | 🧪 veredito na lane |
 
 > 🧪 **Nenhum status aqui é afirmação de verde.** Este PR não executou teste algum (CT 100/CI —
 > [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)). "Vermelho
@@ -437,6 +441,13 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 - **Aceite:** Dado uma linha da lista · Quando olho a coluna Ações · Então Ver, Imprimir e Imprimir etiquetas estão à vista, e o "⋮" abre o resto por inteiro, também na última linha · E sem `purchase.update` ou `purchase.delete` o menu não oferece o que eu não posso fazer · E Excluir só apaga depois da confirmação.
 - **Regressão que defende:** a caixa da tabela cortava o menu nas últimas linhas; Editar e Excluir apareciam para quem não tem a permissão.
 - **Teste:** `tests/js/compras-acoes-botao.test.tsx` — `UC-CMP-20`. Não prova a recusa na rota, que é do servidor.
+- **Status: 🧪** — veredito na lane.
+
+## UC-CMP-21 · Compra que não pode ser editada: ações de edição apagadas, com o motivo · `should` `[reg]`
+
+- **Aceite:** Dado uma compra fora do prazo de edição da empresa, com devolução ou consignada · Quando abro o "⋮" · Então Editar, Atualizar status e Elementos pendentes de notificação estão apagados, com o motivo escrito acima deles · E as outras ações seguem iguais · E no último dia do prazo ainda dá para editar.
+- **Regressão que defende:** o menu oferecia as três, e a pessoa só descobria o bloqueio depois de clicar e voltar para a lista.
+- **Teste:** `Modules/Compras/Tests/Feature/ComprasEdicaoBloqueadaContratoTest.php` compara o motivo da lista com a resposta da rota de edição; `tests/js/compras-acoes-botao.test.tsx` cobre o menu. Ambos citam `UC-CMP-21`.
 - **Status: 🧪** — veredito na lane.
 
 ## Por que `CU-COM-06` (item 1) e `CU-COM-09` do SDD ficaram **sem UC**

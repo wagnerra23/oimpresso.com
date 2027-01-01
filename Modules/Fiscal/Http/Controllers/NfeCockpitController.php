@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Services\ClienteDaNota;
 use Modules\Fiscal\Services\GuiaDeOutroEstado;
 use Modules\Fiscal\Services\NotaDetalheService;
 use Modules\Fiscal\Services\SefazCstatService;
@@ -202,6 +203,7 @@ class NfeCockpitController extends Controller
         $rejeitadas  = (clone $base)->whereIn('status', self::STATUS_REQUER_ACAO)->count();
         $processando = (clone $base)->whereIn('status', self::STATUS_PROCESSANDO)->count();
         $canceladas  = (clone $base)->where('status', 'cancelada')->count();
+        $inutilizadas = (clone $base)->where('status', 'inutilizada')->count();
 
         // Cancelaveis = autorizadas dentro do prazo do estado e do modelo. A lista usa a mesma
         // regra (NfeEmissao::scopeNoPrazoDeCancelar), então o número do chip é o tamanho da lista.
@@ -215,6 +217,7 @@ class NfeCockpitController extends Controller
             'rejeitadas'   => $rejeitadas,
             'processando'  => $processando,
             'canceladas'   => $canceladas,
+            'inutilizadas' => $inutilizadas,
             'cancelaveis'  => $cancelaveis,
         ];
     }
@@ -236,6 +239,8 @@ class NfeCockpitController extends Controller
         if ($filters['status'] === 'rejeitadas')   $query->whereIn('status', self::STATUS_REQUER_ACAO);
         if ($filters['status'] === 'processando')  $query->whereIn('status', self::STATUS_PROCESSANDO);
         if ($filters['status'] === 'canceladas')   $query->where('status', 'cancelada');
+        // Substituída por outra nota ou com o número inutilizado: o status gravado é o mesmo (UC-FNFE-159).
+        if ($filters['status'] === 'inutilizadas') $query->where('status', 'inutilizada');
         // Antes de 2026-12-17 este filtro não existia: o chip "Janela 24h" contava, mas a lista vinha inteira.
         if ($filters['status'] === 'cancelaveis')  $query->noPrazoDeCancelar();
 
@@ -335,36 +340,11 @@ class NfeCockpitController extends Controller
             ->select('t.id');
     }
 
-    /**
-     * Cliente da venda de cada nota, numa consulta só: nome (razão social antes, como o emissor),
-     * documento e UF do cadastro. Chave = transaction_id. Só da empresa.
-     *
-     * @param  array<int, int|null>  $transactionIds
-     * @return array<int, object>
-     */
-    protected function clientesDasVendas(int $businessId, array $transactionIds): array
-    {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $transactionIds))));
-        if ($businessId <= 0 || $ids === []) {
-            return [];
-        }
-
-        return DB::table('transactions as t')
-            ->join('contacts as c', function ($j) use ($businessId) {
-                $j->on('c.id', '=', 't.contact_id')->where('c.business_id', '=', $businessId);
-            })
-            ->where('t.business_id', $businessId)
-            ->whereIn('t.id', $ids)
-            ->get(['t.id', 'c.name', 'c.supplier_business_name', 'c.tax_number', 'c.cpf_cnpj', 'c.state'])
-            ->keyBy('id')
-            ->all();
-    }
-
     /** @param  \Illuminate\Support\Collection<int, NfeEmissao>  $notas */
     protected function mapRows($notas): array
     {
         $businessId = (int) session('user.business_id');
-        $clientes = $this->clientesDasVendas($businessId, $notas->pluck('transaction_id')->all());
+        $clientes = ClienteDaNota::dasVendas($businessId, $notas->pluck('transaction_id')->all());
         $naSefaz = $this->inutilizadasNaSefaz($businessId, $notas);
 
         return $notas->map(fn (NfeEmissao $e) => $this->mapRow(
@@ -415,11 +395,7 @@ class NfeCockpitController extends Controller
     {
         $metadata = $e->metadata ?? [];
 
-        // O que a nota trouxer em metadata vale primeiro; sem isso, o cadastro do cliente da venda.
-        // Em 2026-12-17 nenhuma emissão gravava dest_name, e a coluna saía "—" em toda nota.
-        $docCliente = $cliente ? (string) preg_replace('/\D/', '', (string) ($cliente->tax_number ?: $cliente->cpf_cnpj)) : '';
-        $nomeCliente = $cliente ? trim((string) ($cliente->supplier_business_name ?: $cliente->name)) : '';
-        $ufCliente = $cliente ? strtoupper(trim((string) $cliente->state)) : '';
+        $quem = ClienteDaNota::campos((array) $metadata, $cliente);
 
         return [
             'id'             => $e->id,
@@ -434,10 +410,10 @@ class NfeCockpitController extends Controller
             'emittedAtIso'   => $e->emitido_em?->toIso8601String(),
             'when'           => $e->emitido_em?->format('d/m H:i'),
             'transactionId'  => $e->transaction_id,
-            'dest'           => $metadata['dest_name'] ?? ($nomeCliente !== '' ? $nomeCliente : '—'),
-            'cnpj'           => $metadata['dest_cnpj'] ?? (strlen($docCliente) === 14 ? $docCliente : null),
-            'cpf'            => $metadata['dest_cpf'] ?? (strlen($docCliente) === 11 ? $docCliente : null),
-            'uf'             => $metadata['dest_uf'] ?? (preg_match('/^[A-Z]{2}$/', $ufCliente) ? $ufCliente : null),
+            'dest'           => $quem['nome'] ?? '—',
+            'cnpj'           => $quem['cnpj'],
+            'cpf'            => $quem['cpf'],
+            'uf'             => $quem['uf'],
             'items'          => $metadata['items_count'] ?? null,
             'cancelavel'     => $e->isCancelavel(),
             'prazoMinutos'   => NfeEmissao::prazoDeCancelamento((string) $e->modelo, $e->chave_44),

@@ -59,6 +59,8 @@ interface Row {
    * devolvido > 0) — subselect do ComprasService. Zero esconde "Devolver ao fornecedor".
    */
   linhas_com_saldo?: number | null;
+  /** Por que esta compra não pode ser editada (prazo, devolução, consignado); nulo se pode. */
+  edicao_bloqueada?: string | null;
 }
 
 interface RowsPayload {
@@ -600,6 +602,7 @@ function TableCompras({
                     <AcoesDropdown
                       compraId={p.id}
                       visibility={{ canEdit: permissions.update, canDelete: permissions.delete }}
+                      edicaoBloqueada={p.edicao_bloqueada}
                       podeDevolver={permissions.update && p.status === 'received' && (p.linhas_com_saldo ?? 0) > 0}
                       onOpenDrawer={onOpenDrawer}
                     />

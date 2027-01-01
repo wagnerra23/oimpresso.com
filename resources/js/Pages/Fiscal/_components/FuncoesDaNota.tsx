@@ -19,6 +19,7 @@ export interface FuncoesFiscais {
   simplesAnexo: string;
   simplesRbt12: number;
   spedAtividade: string;
+  spedPerfil?: string;
   difalCompraBase?: string;
   spedCodReceita: string;
   spedSaldoCredor: number;
@@ -43,6 +44,7 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
     simples_rbt12: String(funcoes.simplesRbt12 || ''),
     sped_atividade: funcoes.spedAtividade,
     difal_compra_base: funcoes.difalCompraBase ?? 'dupla',
+    sped_perfil: funcoes.spedPerfil ?? 'A',
     sped_cod_receita: funcoes.spedCodReceita,
     sped_saldo_credor: String(funcoes.spedSaldoCredor || ''),
     aviso_url: funcoes.aviso.url,
@@ -170,6 +172,17 @@ export default function FuncoesDaNota({ funcoes }: { funcoes: FuncoesFiscais }) 
               onChange={(e) => form.setData('simples_rbt12', e.target.value)} placeholder="Vazio: soma as vendas do sistema" />
           </div>
         </Stack>
+        <div data-contract="fiscal-config-sped-perfil">
+          <Label htmlFor="sped_perfil" className="text-xs">Perfil do SPED, conforme o contador</Label>
+          <Select value={form.data.sped_perfil} onValueChange={(v) => form.setData('sped_perfil', v)}>
+            <SelectTrigger id="sped_perfil"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="A">Perfil A (o padrão, sem enquadramento do estado)</SelectItem>
+              <SelectItem value="B">Perfil B</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">O estado define o perfil da empresa. Com NF-e e NFC-e, só muda a letra na abertura do arquivo.</p>
+        </div>
         {Object.values(form.errors)[0] && <small role="alert" className="text-destructive">{Object.values(form.errors)[0]}</small>}
         <div>
           <Button type="submit" variant="cowork-primary" disabled={form.processing || !form.isDirty}>Salvar funções</Button>

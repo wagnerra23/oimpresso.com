@@ -188,6 +188,7 @@ jobs:
             Modules/Compras/Tests/Feature/ComprasAbasDoTopoContratoTest.php \
             Modules/Compras/Tests/Feature/ComprasBuscaRodapeContratoTest.php \
             Modules/Compras/Tests/Feature/ComprasContratoFiltrosTest.php \
+            Modules/Compras/Tests/Feature/ComprasEdicaoBloqueadaContratoTest.php \
             Modules/Compras/Tests/Feature/ComprasEscopoLocalDetalheKpisTest.php \
             Modules/Compras/Tests/Feature/ComprasExportarContratoTest.php \
             Modules/Compras/Tests/Feature/ComprasFiltrosDaListaContratoTest.php \

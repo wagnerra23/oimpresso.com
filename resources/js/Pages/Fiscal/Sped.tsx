@@ -714,7 +714,7 @@ export default function Sped({
                     <p className="fx-drawer-hint">
                       Prévia do conteúdo indisponível nesta versão — o conteúdo do arquivo só é
                       conhecido depois de gerado. O que já está definido pelo layout:
-                      EFD-ICMS/IPI CONFAZ v3.1.1, perfil A, registro de abertura 0000 com
+                      EFD-ICMS/IPI CONFAZ v3.1.1, no perfil escolhido em Certificado, registro de abertura 0000 com
                       COD_VER 018 e COD_FIN 0 (original). Para conferir o <b>formato</b> de cada
                       registro, a página tem a prévia do arquivo de referência.
                     </p>

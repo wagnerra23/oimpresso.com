@@ -296,3 +296,35 @@ it('UC-FSPED-25 · compra em caixa de um produto que eu controlo por unidade lev
     $r = sdnArquivo($this->biz);
     expect($r['0220'])->toBe(['UN|12,000000|'])->and($r['0190'])->toHaveCount(2)->and($r['0200'][0])->toStartWith('MEU-21-0|Vinil de Teste|||PC|');
 });
+
+it('UC-FCFG-41 · o perfil escolhido pela empresa vai no 0000, e só ele muda no arquivo de NF-e e NFC-e', function () {
+    sdnNota($this->biz, 1, [['vProd' => 1000, 'vBC' => 1000, 'pICMS' => 17, 'vICMS' => 170]]);
+    sdnNota($this->biz, 2, [['vProd' => 80, 'vBC' => 80, 'pICMS' => 17, 'vICMS' => 13.6]], ['mod' => '65']);
+    sdnCompra($this->biz, 21, [['cfop' => '6101', 'vProd' => 600, 'vBC' => 600, 'pICMS' => 12, 'vICMS' => 72]]);
+    $semEscolha = sdnArquivo($this->biz)['_txt'][0];
+    FuncoesDoFiscal::definir($this->outra, ['sped_das_notas'], ['sped_perfil' => 'B']);
+    expect(sdnArquivo($this->biz)['_txt'][0])->toBe($semEscolha) // a escolha de outra empresa não vale aqui
+        ->and($semEscolha)->toContain('|4218707|||A|1|');
+
+    FuncoesDoFiscal::definir($this->biz, ['sped_das_notas'], ['sped_perfil' => 'B']);
+    $b = sdnArquivo($this->biz);
+    // NT EFD 2026.001, tabela 2.6.1.2: C100, C170 e C190 dos modelos 55 e 65 são pedidos igual nos perfis A e B.
+    expect($b['_txt'][0])->toBe(str_replace('|4218707|||A|1|', '|4218707|||B|1|', $semEscolha))
+        ->and($b['C170'])->toHaveCount(1)->and($b['C190'])->toHaveCount(3);
+});
+
+it('UC-FCFG-41 · a tela grava o perfil só na empresa da sessão, com permissão, e quem não manda o campo não o perde', function () {
+    $sessao = ['business.id' => $this->biz, 'user.business_id' => $this->biz];
+    $dados = ['ligadas' => ['sped_das_notas'], 'sped_perfil' => 'B', 'sped_cod_receita' => '1449', 'business_id' => $this->outra];
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access']))->withSession($sessao)->post('/fiscal/config/funcoes', $dados)->assertForbidden();
+    expect(FuncoesDoFiscal::ajustes($this->biz)['sped_perfil'])->toBe('A');
+
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.config.edit']))->withSession($sessao);
+    $this->post('/fiscal/config/funcoes', $dados)->assertSessionHasNoErrors();
+    expect(FuncoesDoFiscal::ajustes($this->biz)['sped_perfil'])->toBe('B')
+        ->and(FuncoesDoFiscal::ajustes($this->outra)['sped_perfil'])->toBe('A');
+
+    $this->post('/fiscal/config/funcoes', ['sped_perfil' => 'C'] + $dados)->assertSessionHasErrors('sped_perfil');
+    $this->post('/fiscal/config/funcoes', array_diff_key($dados, ['sped_perfil' => 1]))->assertSessionHasNoErrors();
+    expect(FuncoesDoFiscal::ajustes($this->biz)['sped_perfil'])->toBe('B');
+});

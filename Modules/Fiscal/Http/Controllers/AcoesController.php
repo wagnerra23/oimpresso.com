@@ -272,12 +272,17 @@ class AcoesController extends Controller
             // o evento aplicado — mesma forma do consumidor de `Modules/NfeBrasil`
             // (`ManifestacaoController::bulkConfirmar`). Passar `(business_id, id)` aqui rendia
             // `TypeError` engolido pelo catch abaixo: a tela reportava erro e nada manifestava.
-            match ($acao) {
+            $evento = match ($acao) {
                 'cienciar'      => $service->cienciar($dfe),
                 'confirmar'     => $service->confirmar($dfe),
                 'desconhecer'   => $service->desconhecer($dfe, $justificativa),
                 'nao_realizada' => $service->naoRealizada($dfe, $justificativa),
             };
+
+            // A SEFAZ recusar não é exceção: sem olhar o evento, a tela dizia "registrada" (UC-FDFE-25).
+            if ($recusa = $evento->recusaDaSefaz()) {
+                return back()->with('error', $recusa);
+            }
 
             Log::info('Fiscal.acoes.manifestarDfe ok', [
                 'business_id'      => $businessId,
@@ -392,11 +397,17 @@ class AcoesController extends Controller
             }
 
             try {
-                match ($acao) {
+                $evento = match ($acao) {
                     'cienciar'    => $service->cienciar($dfe),
                     'confirmar'   => $service->confirmar($dfe),
                     'desconhecer' => $service->desconhecer($dfe, (string) $justificativa),
                 };
+
+                if ($recusa = $evento->recusaDaSefaz()) {
+                    $falhas[] = $this->linhaLote($dfe, $recusa);
+
+                    continue;
+                }
 
                 $aplicadas[] = $this->linhaLote($dfe, null);
             } catch (\Throwable $e) {

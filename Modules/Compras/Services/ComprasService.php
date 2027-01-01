@@ -4,6 +4,7 @@ namespace Modules\Compras\Services;
 
 use App\BusinessLocation;
 use App\Contact;
+use App\Services\Loja\ConsignadoDoFornecedor;
 use App\Transaction;
 use App\Util\OtelHelper;
 use App\Utils\TransactionUtil;
@@ -134,6 +135,9 @@ class ComprasService
         // UC-CMP-10 é a sentinela que denuncia se isso deixar de ser verdade.
         $query->addSelect('transactions.chave_entrada');
 
+        // Diz se a compra é de consignado, que não se edita (`comMotivoDoBloqueio`).
+        $query->addSelect('transactions.sub_type');
+
         // Onda 5 (roteiro Devolução V3.2): quantas linhas ainda têm o que devolver ao fornecedor
         // (comprado − vendido − ajustado − já devolvido, a regra C1 do OcorrenciaDevolucaoCompra).
         // Zero esconde "Devolver ao fornecedor" no menu da linha. Subselect pelo mesmo motivo do
@@ -147,6 +151,27 @@ class ComprasService
         $sqlCol = self::SORT_MAP[$sortCol] ?? 'transactions.transaction_date';
 
         return $query->orderBy($sqlCol, $sortDir);
+    }
+
+    /**
+     * Põe em cada linha o `edicao_bloqueada`: por que esta compra não pode ser editada, ou nulo (UC-CMP-21).
+     *
+     * São os mesmos três bloqueios, na mesma ordem e pelas mesmas regras, de `PurchaseController@edit`
+     * (consignado, prazo da empresa, devolução). Quem recusa continua sendo a rota; aqui a lista só avisa
+     * antes do clique. Não consulta o banco: usa o que a lista já trouxe.
+     *
+     * @param  iterable<Transaction>  $compras  linhas de `listarCompras`
+     */
+    public function comMotivoDoBloqueio(iterable $compras, int $diasParaEditar): void
+    {
+        foreach ($compras as $compra) {
+            $compra->setAttribute('edicao_bloqueada', match (true) {
+                ($trava = ConsignadoDoFornecedor::trava($compra)) !== null => $trava,
+                ! $this->transactionUtil->canBeEdited($compra, $diasParaEditar) => __('messages.transaction_edit_not_allowed', ['days' => $diasParaEditar]),
+                (int) $compra->getAttribute('return_exists') > 0 => 'Não dá para editar: esta compra já tem devolução ao fornecedor.',
+                default => null,
+            });
+        }
     }
 
     /**

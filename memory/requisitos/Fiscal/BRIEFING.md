@@ -2,7 +2,7 @@
 id: requisitos-fiscal-briefing
 module: Fiscal
 status: parcial
-updated_at: "2026-12-17"
+updated_at: "2027-01-01"
 distilled_at: "2026-11-23"
 distilled_by: "redestilação PARCIAL [C] — 2026-11-23: entraram em Capacidades e na Última mudança os PRs #11331, #11334, #11338, #11363 e #11392 (barra de lote, forma do protótipo no Cockpit, na NF-e e no SPED, testes dos débitos); Estado atual e Gaps seguem o retrato de 2026-11-06. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código (13 contra a linha de base 12). Antes — correção manual [C] — 2026-11-23: só a frase do estado da flag useV2NfeNaturezas na Última mudança, que dizia desligada para todas as empresas (medido por flag-get: ligada para biz=1 e biz=199). Antes — redestilação PARCIAL [C] — 2026-11-16: só entrou a Última mudança do PR #10942 (atalho Naturezas de operação no cockpit); Estado atual e Gaps seguem o retrato de 2026-11-06. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código (12 contra a linha de base 11). Antes — manual [C] — 2026-11-06 (auditoria Fiscal, lote 4): Estado atual, Capacidades e Gaps revistos contra o código do origin/main 0eb214f534 e os lotes 0 e 1 da auditoria (#10397, #10399, #10405, #10404, #10416, #10439, #10462). Antes — redestilação PARCIAL (2026-11-05): eventos no código e nos docs do módulo desde 2026-10-28 = #10117, #10133, #10153, #10160, #10178, #10196, #10201, #10268, #10314 e #10378. Só a Última mudança foi revista, pelos títulos e corpos dos PRs; Estado atual, Capacidades e Gaps seguem o retrato de 2026-10-20. Gatilho: distiller_freshness do sdd-scorecard acusou a porta >7d atrás do código depois do #10378 (main mediu 12 contra a linha de base 11). Redestilação anterior: 2026-10-28, PR #10117."
 ---
@@ -24,6 +24,7 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 - Geração do SPED EFD-ICMS/IPI com os 10 blocos obrigatórios e o COD_VER do ano, atrás da trava; "Gerar TXT" e "Ver prévia" no topo, para a competência selecionada na tabela.
 - Bloco K dos saldos: K200 do fim do mês e K280 do mês já entregue, com a função `sped_saldos` (desligada por empresa, para indústria e atacado obrigados). Sem certeza (arquivo entregue faltando no meio, volta de terceiro sem data, participante sem documento), avisa em vez de corrigir. A produção (K210 a K275) não sai.
 - Prévia da apuração do DAS pelo Anexo (só leitura, flag por empresa `useV2FiscalDas`).
+- Número em vermelho no menu, em toda tela do Fiscal: notas recusadas e notas recebidas sem manifestação, só do que a pessoa pode abrir (UC-SHELL-44).
 - Busca ⌘K de notas e DF-e, cada uma só para quem tem a permissão da tela dona.
 - Alerta diário de certificado A1 a vencer (`fiscal:cert-health-check`).
 - Atalho para as Naturezas de operação da Tributação, só com a flag `useV2NfeNaturezas` e a permissão `nfe.tributacao.manage` (UC-FCKP-17).
@@ -37,6 +38,10 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 - Pré-voo da NFC-e automática (2026-10-26, [W] 2026-10-26): nenhuma empresa foi ligada. A biz=4 e a biz=164 emitiam pelo Delphi (WR Comercial/OfficeImpresso), que está sendo migrado — ligar aqui duplicaria a nota; virou cutover por empresa (US-NFE-074 do NfeBrasil). A biz=1 estava ligada, mas com o certificado A1 vencido em 2026-08-06 e sem credenciamento NFC-e na SEFAZ-SC (rejeição 781).
 
 ## Última mudança
+Em 2027-01-01 (perfil do SPED): cada empresa escolhe o perfil A ou B em Fiscal › Certificado › Funções da nota, e o arquivo sai com ele (UC-FCFG-41). Sem escolha, segue A. Com NF-e e NFC-e os registros são os mesmos nos dois perfis.
+
+Em 2027-01-01 (filtros e tabela da NF-e e das Notas fiscais): o Painel mostra o cliente da venda e a busca acha por nome, CPF ou CNPJ; "requerem ação" bate com "Pra resolver hoje"; na NF-e, Enter aciona o filtro, trocar o filtro limpa a seleção, a visão salva limpa o cliente, a busca acompanha a digitação e há opção para canceladas, substituídas e inutilizadas; em tela estreita a tabela rola (UC-FNFE-155 a 160, UC-FCKP-34 e 35).
+
 Em 2026-12-23 (pacote do contador): nota de teste (homologação) deixou de entrar no pacote mensal de XML ao contador, no ZIP, no e-mail e na contagem. A gaveta "Enviar p/ contabilidade" avisa quantas ficaram fora (UC-FNFE-98).
 
 Em 2026-12-23 (Cobrança, correção): a gaveta de `/fiscal/nfe` deixou de mostrar título importado do sistema antigo. No smoke de produção, 2 das 4 notas com cobrança traziam o título de outro cliente, porque o importado guarda a linha do arquivo no lugar da venda (UC-FNFE-97, US-FIN-092). Vale também para a folha da OS da Oficina e do Reparo, que usa a mesma consulta.
@@ -52,6 +57,8 @@ Em 2026-12-18 (topo da lista): `/fiscal/nfe` ganhou os botões **Eventos** (leva
 Em 2026-12-18 (Jana sugere): na gaveta da nota que a SEFAZ não aceitou, o quadro "Jana sugere" passou a seguir a tabela oficial de códigos da SEFAZ (antes contradizia o selo em 3 de 5 códigos) e só mostra botão que faz algo: abrir o produto do item recusado, retransmitir, abrir o cliente. Na nota denegada diz de quem é a pendência; quando é do cliente, abre o WhatsApp ou o e-mail com o aviso pronto para o operador conferir e enviar (UC-FNFE-95). Desde 2026-12-21 cobre também 709 e 716 (campos que o sistema preenche: só retransmitir) e 781 (empresa sem habilitação para NFC-e), e "Retransmitir" some na nota sem venda ligada.
 
 Em 2026-12-18 (cliente): clicar no nome do cliente numa linha de `/fiscal/nfe` filtra a lista por ele, com o chip "Filtrando por cliente" e o × que limpa, como no protótipo (UC-FNFE-93).
+
+Em 2027-01-01: quando a SEFAZ recusa uma manifestação, `/fiscal/dfe` (linha e lote) e `/nfe-brasil/manifestacao` dizem que recusou, com o código; antes respondiam como se tivesse sido registrada. O caminho inteiro da manifestação ganhou teste (UC-FDFE-25), e o débito saiu do quadro da tela.
 
 Em 2026-12-17 (busca): a lista de `/fiscal/nfe` mostra o cliente da venda ligada à nota (razão social ou nome, CPF/CNPJ e UF do cadastro) e a busca acha por ele, como no protótipo. Antes a coluna saía "—" em toda nota (UC-FNFE-92).
 

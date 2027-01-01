@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { Archive, Eraser, RefreshCw, Search, Truck } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
 import FxShell from './_components/FxShell';
@@ -51,7 +51,7 @@ import '../../../css/fiscal-cockpit.css';
 
 interface Filters {
   search: string;
-  status: 'todas' | 'autorizadas' | 'rejeitadas' | 'processando' | 'canceladas' | 'cancelaveis';
+  status: 'todas' | 'autorizadas' | 'rejeitadas' | 'processando' | 'canceladas' | 'inutilizadas' | 'cancelaveis';
   tab: 'todos' | 'saida_nfe' | 'saida_nfce';
   focus?: string;
   /** Cliente clicado na linha (UC-FNFE-93): só as notas desse cliente, pelo nome que a coluna mostra. */
@@ -67,6 +67,8 @@ interface Counts {
   rejeitadas: number;
   processando: number;
   canceladas: number;
+  /** Substituídas por outra nota ou com o número inutilizado: o status gravado é o mesmo. */
+  inutilizadas?: number;
   cancelaveis: number;
 }
 
@@ -81,6 +83,9 @@ const VISOES: { id: string; label: string; tab: Filters['tab']; status: Filters[
   { id: 'processando', label: 'Aguardando SEFAZ',  tab: 'todos',      status: 'processando', conta: (c) => c.processando },
   { id: 'nfce',        label: 'Só balcão (NFC-e)', tab: 'saida_nfce', status: 'todas',       conta: (c) => c.nfce },
 ];
+
+/** Pausa depois da última letra antes de pedir a lista: uma busca por palavra, não por tecla. */
+const ESPERA_DA_BUSCA_MS = 350;
 
 interface RowsPayload {
   data: NotaRow[];
@@ -139,17 +144,33 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
 
   const dataRows: NotaRow[] = rows?.data ?? [];
 
+  const esperaDaBusca = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(esperaDaBusca.current), []);
+
   // Apply filter changes via partial reload (only:[rows]) — Inertia defer pattern
-  const applyFilters = (next: Partial<Filters>) => {
+  const applyFilters = (next: Partial<Filters>, trocaNoHistorico = false) => {
+    // O que foi digitado já está em `filters`: a busca que esperava não precisa mais sair.
+    clearTimeout(esperaDaBusca.current);
     const merged = { ...filters, ...next };
     setFilters(merged);
     setCursor(0);
+    // Nota marcada que sai da lista não pode continuar no lote (UC-FNFE-156).
+    setSelected(new Set());
     router.visit('/fiscal/nfe', {
       data: merged as unknown as Record<string, string>,
       only: ['rows', 'counts', 'filters'],
       preserveState: true,
       preserveScroll: true,
+      replace: trocaNoHistorico,
     });
+  };
+
+  // A lista acompanha o que se digita, como no Painel (UC-FNFE-158). Apagar o texto traz tudo de volta.
+  // `replace`: o Voltar do navegador não passa por cada pedaço de palavra.
+  const digitarBusca = (search: string) => {
+    setFilters((f) => ({ ...f, search }));
+    clearTimeout(esperaDaBusca.current);
+    esperaDaBusca.current = setTimeout(() => applyFilters({ search }, true), ESPERA_DA_BUSCA_MS);
   };
 
   // Troca de página: só a lista volta do servidor, com os mesmos filtros. A página vai na URL
@@ -174,6 +195,10 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
       // Tecla dentro de gaveta ou modal é da gaveta: sem isto, Enter num botão focado da gaveta
       // "Enviar p/ contabilidade" era engolido pelo preventDefault e abria a nota do cursor.
       if (target instanceof Element && target.closest('[role="dialog"]')) return;
+      // Caixa de filtro, aberta ou com o foco, usa setas e Enter para escolher a opção; em botão ou
+      // link, Enter é o clique dele. Sem isto o Enter num filtro abria a nota do cursor (UC-FNFE-155).
+      if (target instanceof Element && target.closest('[role="combobox"], [role="listbox"], [role="menu"]')) return;
+      if (e.key === 'Enter' && target instanceof Element && target.closest('button, a[href]')) return;
 
       if (e.key === 'j' || e.key === 'ArrowDown') {
         e.preventDefault();
@@ -292,7 +317,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                   placeholder="Buscar nº, cliente, CNPJ, chave…"
                   aria-label="Buscar notas por número, cliente, CPF/CNPJ, chave ou motivo SEFAZ"
                   value={filters.search}
-                  onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
+                  onChange={(e) => digitarBusca(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') applyFilters({ search: filters.search });
                   }}
@@ -323,6 +348,8 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                   <SelectItem value="rejeitadas">Rejeitadas · {counts.rejeitadas}</SelectItem>
                   <SelectItem value="cancelaveis">Dá para cancelar · {counts.cancelaveis}</SelectItem>
                   <SelectItem value="processando">Processando · {counts.processando}</SelectItem>
+                  <SelectItem value="canceladas">Canceladas · {counts.canceladas}</SelectItem>
+                  <SelectItem value="inutilizadas">Substituídas e inutilizadas · {counts.inutilizadas ?? 0}</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -330,7 +357,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
             </Inline>
 
             {/* Visões salvas do protótipo (fiscal-data.jsx FX_SAVED_VIEWS, sem "Só serviço", que é da
-                NFS-e). Cada visão fixa tipo + situação e limpa a busca; a ativa é a que bate com os dois.
+                NFS-e). Cada visão fixa tipo + situação e limpa a busca e o cliente; a ativa é a que bate com os dois.
                 Tipo ou situação escolhidos nas caixas sem visão igual acendem "Filtro manual". */}
             <Inline gap={2} align="center" wrap className="mb-3" role="group" aria-label="Visões salvas" data-contract="visoes-salvas">
               {VISOES.map((v) => {
@@ -341,7 +368,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                     type="button"
                     {...chipProps(ativa, v.tone)}
                     aria-pressed={ativa}
-                    onClick={() => applyFilters({ tab: v.tab, status: v.status, search: '' })}
+                    onClick={() => applyFilters({ tab: v.tab, status: v.status, search: '', cliente: '' })}
                   >{v.label} <span className={chipCount(ativa)}>{v.conta(counts)}</span></Button>
                 );
               })}
