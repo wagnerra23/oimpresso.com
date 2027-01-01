@@ -517,211 +517,21 @@ jobs:
             | /tmp/ssh_exec.sh "cd $RDIR/public && rm -rf .deploy_incoming && mkdir .deploy_incoming && tar -C .deploy_incoming -xzf - && echo UPLOAD_OK"
           /tmp/ssh_exec.sh "cd $RDIR && bash -s -- acrescenta" < _repo/scripts/deploy/bundles-remoto.sh
 
-      - name: Maintenance mode ON
-        id: maint_on
-        # --secret=<token aleatório por deploy>: cria a rota de bypass do maintenance
-        # (https://oimpresso.com/<secret> seta o cookie laravel_maintenance). Usada SÓ pelo
-        # "Boot gate WEB" mais abaixo pra smokar /login no SAPI real ANTES de tirar o site
-        # do ar — usuário comum segue vendo o 503 normal. Secret mascarado nos logs +
-        # exportado pro $GITHUB_ENV (escopo do job). openssl está no ubuntu-latest.
+      - name: Gera o autoload do commit novo com o site aberto
+        # Num diretório ao lado (~/deploy-autoload). Era o maior pedaço da janela em 503: ~52 de
+        # ~115 s. Falhar aqui não para o deploy: a troca gera com o site fechado, como antes.
+        # Com o composer.lock mudado não há o que preparar: o autoload sai do composer install.
+        if: steps.lock_servidor.outputs.hash == needs.build.outputs.composer_lock_hash
         run: |
-          SECRET=$(openssl rand -hex 16)
-          echo "::add-mask::$SECRET"
-          echo "DEPLOY_BYPASS_SECRET=$SECRET" >> "$GITHUB_ENV"
-          # --render='errors::503' (novo): o HTML da manutenção é pré-renderizado AGORA e
-          # guardado em storage/framework/maintenance.php. SEM isso, o stub desiste
-          # (`if (! isset($data['template'])) { return; }`) e o Laravel precisa BOOTAR
-          # inteiro a cada request só pra descobrir que está em manutenção — justamente
-          # durante o composer install/dump-autoload, quando esse boot está instável.
-          # É o que transforma 503 gracioso em 500 (incidentes 2026-06-18 e 06-23).
-          # Página: resources/views/errors/503.blade.php (HTML puro, sem diretiva Blade).
-          #
-          # Fallback explícito sem --render: se a view não renderizar por qualquer motivo
-          # (ex: primeiro deploy após este PR, quando o arquivo ainda não está no servidor
-          # e cai na view do framework), cai no comportamento anterior. Sem esse fallback o
-          # `|| true` final mascararia a falha do `down` e o composer install rodaria com o
-          # site NO AR — pior que a janela que este PR está encurtando.
-          #
-          # --refresh=15 (era 60): a janela tem mediana MEDIDA de 78s (76 janelas em 7 dias,
-          # p90 89s, máx 101s). Com 60 o navegador recarrega aos 60s, ainda em manutenção, e
-          # só tenta de novo aos 120s — o operador esperava ~120s numa queda de 78s. O 15 é
-          # só a rede de segurança pra quem está sem JS; a sonda da própria página tenta a
-          # cada ~4s e recarrega assim que o servidor deixa de responder 503.
-          DOWN="php artisan down --secret='$SECRET' --retry=60 --refresh=15"
-          /tmp/ssh_exec.sh "cd $RDIR && ( $DOWN --render='errors::503' || $DOWN ) || true"
-
-      - name: Git reset no SHA DESTE run — o mesmo commit que buildou os bundles
-        # ⚠️ Aqui havia um reset contra o tip vivo (`origin/main`), e era a causa MEDIDA
-        # de produção servir CÓDIGO NOVO com ASSETS ANTIGOS. O job `build` faz checkout
-        # de ${{ github.sha }} (o commit que disparou a run) e é DESSE commit que saem os
-        # bundles publicados nos passos "Acrescenta os assets novos" e "Troca o índice". Apontar o
-        # fonte pro tip publicava um par descasado — fonte de um commit, bundle de outro.
-        # Como o Inertia resolve a página pelo manifest, o browser recebia o JS antigo
-        # enquanto o PHP novo já mandava as props novas.
-        #
-        # MEDIDO em 2026-09-21 (53 runs no dia; 13 chegaram a publicar):
-        #   • 11 dos 13 terminaram com fonte != commit dos bundles;
-        #   • em 4 deles o intervalo tinha mudança real em resources/js — janelas de
-        #     52min, 38min, 22min e 6min com produção servindo o híbrido;
-        #   • em 13/13 o sha do build AVANÇA na ordem de conclusão dos deploys, logo
-        #     pinar no próprio SHA não faz produção andar pra trás.
-        # O job irmão `sync-light` já pinava no SHA do run, pela razão que o comentário
-        # dele explica. Este passo ficou de fora daquele conserto.
-        #
-        # SEM o "pula se a main andou" que o sync-light tem: lá o skip é inócuo (aquele
-        # job não publica bundle nenhum), aqui ele estrangularia o deploy sempre que o
-        # commit seguinte fosse de docs — esses não criam run (paths-ignore memory/**,
-        # **.md, prototipo-ui/**), então ninguém publicaria o código. Publicar o próprio
-        # SHA converge sozinho: o run enfileirado mais novo traz a main adiante com o
-        # bundle dele.
-        run: |
-          /tmp/ssh_exec.sh "
-            cd $RDIR &&
-            git fetch origin &&
-            git checkout main &&
-            git reset --hard ${{ github.sha }} &&
-            git log --oneline -3
-          "
-
-      - name: Prova de que fonte e bundle são do MESMO commit
-        # Guard determinístico do invariante acima: se alguém reapontar este reset pro
-        # tip vivo, este assert cai. Roda AINDA em maintenance ON — falhar aqui mantém o
-        # 503 gracioso em vez de expor o par descasado ao usuário.
-        #
-        # SSH mudo NÃO vira acusação: HEAD ilegível é ausência de medição, e a mensagem
-        # diz isso em vez de afirmar um descasamento que ninguém mediu.
-        run: |
-          SRV=$(/tmp/ssh_exec.sh "cd $RDIR && git rev-parse HEAD" | tr -d '\r\n')
-          echo "fonte no servidor:  ${SRV:-<nao lido>}"
-          echo "commit dos bundles: ${{ github.sha }}"
-          if [ -z "$SRV" ]; then
-            echo "::error::NÃO consegui ler o HEAD do servidor (SSH). Isto não é evidência de par descasado — é ausência de medição. Falhando fail-closed, ainda em maintenance."
-            exit 1
-          fi
-          if [ "$SRV" != "${{ github.sha }}" ]; then
-            echo "::error::fonte ($SRV) != commit que buildou os bundles (${{ github.sha }}). Produção serviria código de um commit com assets de outro — a janela que o passo anterior existe pra fechar."
-            exit 1
-          fi
-          echo "✅ fonte e bundle do mesmo commit"
-
-      - name: Composer install (produção)
-        # NÃO usar --no-dev: Faker é usado em prod (incidente 2026-04-25, tela branca Inertia "null.component").
-        # --ignore-platform-req=ext-opentelemetry: Hostinger shared NÃO tem ext-opentelemetry (PECL out/2025).
-        #   OTel pacotes vivem em require-dev (ADR 0166) + OtelHelper fail-safe. Hostinger nunca emite spans.
-        # set -o pipefail: sem ele o exit do pipeline `composer | tail` mascara falha do composer (deploy verde com
-        #   classmap stale → 500 no boot, incidente 2026-05-26).
-        #
-        # CONDICIONAL desde 2026-08-12: só roda quando o composer.lock do commit
-        # difere do que está instalado no servidor. Medido nos 27 últimos deploys
-        # bem-sucedidos: composer.lock mudou em ZERO deles — ou seja, esses ~27s
-        # rodavam DENTRO da janela de maintenance sem ter o que instalar, em 100%
-        # dos deploys. É a maior fatia dos ~60s em que o site fica em 503.
-        #
-        # O dump-autoload NÃO é condicional (passo seguinte): ele depende do CÓDIGO
-        # FONTE, não do lock. ATÉ 2026-08-26 isso era Tier-0: com --classmap-authoritative
-        # uma classe nova fora do classmap virava 500 no boot (incidentes 2026-06-18 e
-        # 06-23). A flag SAIU nesta data — agora classe fora do classmap cai no fallback
-        # PSR-4 e resolve, então o dump virou OTIMIZAÇÃO, não pré-requisito de não-quebrar.
-        # Medido no staging do CT 100: com a flag, classe criada após o dump NÃO resolve
-        # (reproduz o incidente sob demanda); sem ela, resolve. Custo do fallback: 18
-        # classes distintas fora do classmap num boot completo x <=3 lookups x 1,697us
-        # = 0,092 ms por request (~0,008% de um TTFB de 1,2s).
-        # Ele continua DENTRO da janela porque o Composer escreve o classmap com
-        # file_put_contents, que não é atômico — tirar daqui exige swap atômico do
-        # vendor/composer/, que é outro PR.
-        #
-        # rm de packages.php/services.php (2026-10-06, remoção do myfatoorah): com --no-scripts
-        # o package:discover só roda no fim do deploy, mas o `php artisan about` (gate de boot,
-        # passos adiante) já boota com o manifesto VELHO — que ainda lista o ServiceProvider de
-        # um pacote que este install acabou de remover → "Class not found" → deploy falha e o
-        # site fica em 503. Medido em prod antes da remoção: os dois arquivos citavam o provider
-        # do myfatoorah. Sem eles o Laravel reconstrói o manifesto a partir de
-        # vendor/composer/installed.json no primeiro boot (PackageManifest::getManifest).
-        if: steps.lock_servidor.outputs.hash != needs.build.outputs.composer_lock_hash
-        run: |
-          /tmp/ssh_exec.sh "
-            set -o pipefail &&
-            cd $RDIR &&
-            composer install --optimize-autoloader --no-interaction --no-scripts --ignore-platform-req=ext-opentelemetry --ignore-platform-req=ext-sodium 2>&1 | tail -20 &&
-            rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
-          "
-
-      - name: Dump-autoload autoritativo (SEMPRE — depende do fonte, não do lock)
-        # Nunca condicional: é o que põe classe nova de app/ e Modules/ no classmap.
-        # Pular isto é exatamente o modo de falha dos incidentes de 500 no boot.
-        run: |
-          /tmp/ssh_exec.sh "
-            set -o pipefail &&
-            cd $RDIR &&
-            composer dump-autoload -o --no-interaction --no-scripts --ignore-platform-req=ext-opentelemetry --ignore-platform-req=ext-sodium 2>&1 | tail -10
-          "
-
-      - name: Verifica classmap autoritativo (re-dump 1× se stale) — emenda ADR 0269 (incidente 2026-06-23)
-        id: classmap
-        # Gate DETERMINÍSTICO logo após o dump-autoload, AINDA em maintenance ON e ANTES
-        # do migrate / de tirar o site do ar. scripts/deploy/verify-classmap.php confere
-        # (léxico via token_get_all + pertencimento ao classmap, SEM bootar o app) que toda
-        # classe App\ referenciada no Handler / HTTP Kernel (middleware web+global) / Console
-        # Kernel / bootstrap está no classmap-authoritative recém-gerado.
-        #
-        # Pega o modo de falha que o boot-smoke console (php artisan about, passo seguinte)
-        # NÃO vê: middleware WEB fora do classmap. O kernel CLI não monta o pipeline HTTP,
-        # então um \App\Http\Middleware\X::class irresolvível passa "verde" pelo about — mas
-        # em toda request web vira BindingResolutionException → 500. Foi o incidente 2026-06-23
-        # (VisregStateMiddleware, grupo web; deploy a9d0593ff CANCELADO no meio → source à
-        # frente do classmap). Também cobre o caso 2026-06-18 (ErrorReporter no Handler).
-        #
-        # Se faltar classe, re-roda dump-autoload UMA vez (cobre "source pegou arquivo em
-        # fluxo" — deploy-recovery-patterns §10) e re-verifica; se ainda faltar, FALHA o
-        # deploy AQUI. Como ainda estamos em maintenance ON, o site permanece em 503 gracioso
-        # e NUNCA expõe o 500. set -o pipefail: senão o exit do `| tail` do composer mascara
-        # a falha do re-dump.
-        run: |
-          /tmp/ssh_exec.sh "
-            set -o pipefail &&
-            cd $RDIR &&
-            if php scripts/deploy/verify-classmap.php; then exit 0; fi;
-            echo '=== classmap stale — re-dump 1x e re-verifica ===' &&
-            composer dump-autoload -o --no-interaction --no-scripts --ignore-platform-req=ext-opentelemetry --ignore-platform-req=ext-sodium 2>&1 | tail -10;
-            php scripts/deploy/verify-classmap.php
-          "
-
-      - name: Boot smoke CONSOLE — falha o deploy AGORA se o artisan não bootar (ADR 0216 + incidente 2026-06-17)
-        # Gate DURO logo após o composer/dump-autoload, AINDA em maintenance ON e ANTES do migrate.
-        # Pega o modo de falha que o smoke web /login NÃO vê: um ServiceProvider que registra
-        # commands() dentro de runningInConsole() (ex. TeamMcpServiceProvider → handoff:stale-alert,
-        # PR #2906) referencia uma classe nova; se ela ficou fora do classmap-authoritative, TODO
-        # `php artisan` crasha com BindingResolutionException — incl. o `schedule:run` que o cron do
-        # Hostinger dispara a cada minuto — enquanto a WEB segue 200 (boot() só registra o comando
-        # quando runningInConsole). Resultado: deploy "verde" sobre um scheduler 100% quebrado, downtime
-        # silencioso no console até o próximo deploy bem-sucedido (mesmo padrão da ADR 0216, que checava
-        # só a web via curl /). `php artisan about` constrói o console Application → dispara
-        # resolveCommands() → instancia cada comando registrado → reproduz o crash AQUI, no ato, falhando
-        # o deploy antes de expor o cron quebrado. set -o pipefail: senão o exit do `about` é mascarado
-        # pelo `| tail` e o gate fica decorativo.
-        run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan about 2>&1 | tail -40"
-
-      - name: Artisan migrate (se necessário)
-        id: migrate
-        if: ${{ inputs.skip_migrate != 'true' }}
-        # set -o pipefail: senão migrate --force que falha tem exit mascarado pelo | tail → deploy verde com schema drift.
-        run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan migrate --force 2>&1 | tail -20"
-
-      - name: Artisan extra (input customizado)
-        if: ${{ inputs.extra_artisan != '' }}
-        run: /tmp/ssh_exec.sh "set -o pipefail && cd $RDIR && php artisan ${{ inputs.extra_artisan }} 2>&1 | tail -30"
-
-      - name: Troca o índice dos bundles e o css (os assets já estão lá)
-        # Os assets chegaram antes do maintenance ("Acrescenta os assets novos"). Aqui só mudam os
-        # arquivos sem hash no nome. As páginas são chunks lazy, então os assets antigos continuam
-        # na pasta: quem estava com o sistema aberto ainda os pede depois do deploy. Trocar o
-        # diretório inteiro quebrava essas sessões ("Failed to fetch dynamically imported module").
-        run: /tmp/ssh_exec.sh "cd $RDIR && bash -s -- troca" < _repo/scripts/deploy/bundles-remoto.sh
+          /tmp/ssh_exec.sh "cd $RDIR && git fetch -q origin && bash -s -- ${{ github.sha }}" < _repo/scripts/deploy/autoload-prepara-remoto.sh \
+            || echo "::warning::não preparei o autoload; a troca vai gerá-lo com o site fechado (~50 s a mais de 503)"
 
       - name: Garante token de OPcache reset no servidor (self-heal — fora do git/webroot)
         # Endpoint _ops_opcache_reset.php lê o token deste arquivo (ADR 0269) porque script
         # PHP cru NÃO lê o .env da app via getenv() no LSPHP. storage/app é gitignored e
         # sobrevive a `git reset --hard`. Idempotente.
+        #
+        # Com o site aberto: não depende do código novo, e o reset lá de dentro da troca já o lê.
         #
         # Self-heal (incidente 2026-06-23): o arquivo NUNCA pode ficar vazio. Antes, secret
         # ausente fazia early-exit SEM escrever → o reset HTTP (obrigatório, ADR 0269) caía
@@ -746,132 +556,27 @@ jobs:
             echo \"opcache token file ok (\$(wc -c < storage/app/opcache_reset_token) bytes)\"
           "
 
-      - name: Clear caches + re-cache (sem route:cache — ver hotfix 2026-05-27)
-        # route:cache removido: em prod o bootstrap/cache/routes-v7.php some logo após
-        # gerado (cron/cleanup do shared host) → 500 em toda request autenticada.
+      - name: Troca com o site fechado — fecha, publica, confere e abre
+        # Uma conexão SSH só. As etapas, e o incidente que cada uma evita, estão em
+        # scripts/deploy/janela-remota.sh, testadas por scripts/governance/deploy-janela.test.mjs:
+        #   artisan down · git reset no SHA deste run (o dos bundles) e prova do commit · autoload ·
+        #   verify-classmap · artisan about · migrate · índice dos bundles e css · caches ·
+        #   permissões · touch e reset de OPcache · /login no PHP web pelo bypass · artisan up.
+        # Falhar em qualquer etapa deixa o site em maintenance, e a volta automática decide.
+        # O resumo do run diz quantos segundos o site ficou fechado.
+        id: janela
+        env:
+          SSH_EXEC: /tmp/ssh_exec.sh
+          SITE: https://oimpresso.com
+          SHA: ${{ github.sha }}
+          MIGRA: ${{ inputs.skip_migrate != 'true' && 'sim' || 'nao' }}
+          INSTALA: ${{ steps.lock_servidor.outputs.hash != needs.build.outputs.composer_lock_hash && 'sim' || 'nao' }}
+          EXTRA: ${{ inputs.extra_artisan }}
         run: |
-          /tmp/ssh_exec.sh "
-            cd $RDIR &&
-            php artisan config:clear &&
-            php artisan route:clear &&
-            php artisan view:clear &&
-            php artisan cache:clear &&
-            php artisan config:cache
-          "
-
-      - name: Package discover
-        run: /tmp/ssh_exec.sh "cd $RDIR && php artisan package:discover --ansi 2>&1 | tail -10"
-
-      - name: Permissions storage + bootstrap/cache
-        run: /tmp/ssh_exec.sh "cd $RDIR && chmod -R 775 storage bootstrap/cache 2>&1 | tail -3 || true"
-
-      - name: Chaves do Passport sem leitura para outros (660)
-        # O chmod -R 775 acima deixava storage/oauth-private.key legível por qualquer usuário do
-        # servidor; o league/oauth2-server recomenda 600 ou 660. 660 mantém a leitura do grupo
-        # caso o PHP web não rode como o dono do arquivo. A leitura é conferida pela web no step
-        # "Chaves do Passport legíveis", depois do smoke, que volta para 775 se quebrar.
-        run: /tmp/ssh_exec.sh "cd $RDIR && for f in storage/oauth-private.key storage/oauth-public.key; do [ -f \$f ] && chmod 660 \$f; done; ls -l storage/oauth-*.key 2>&1 || true"
-
-      - name: Force OPcache invalidate (touch mtime — best-effort)
-        # LSPHP/LiteSpeed segura bytecode entre deploys. `find -exec touch` bump o mtime
-        # dos PHPs → LSPHP re-stata (validate_timestamps). `public` incluído pra recompilar
-        # o próprio _ops_opcache_reset.php antes do reset HTTP (senão o endpoint que vai
-        # resetar o OPcache poderia ser servido como bytecode velho — paradoxo de bootstrap).
-        # `-name '*.php'` mantém barato (ignora bundles .js/.css).
-        #
-        # NÃO roda `composer dump-autoload` aqui: o step "Composer install" já faz o
-        # dump-autoload canônico (-o; o --classmap-authoritative saiu em 2026-08-26). Rodar de novo era redundante
-        # E flaky — em 2026-06-10 o `dump-autoload --optimize` standalone abortou com help/exit 1
-        # (platform-req), derrubando o deploy DEPOIS do publish. Best-effort (`|| true`): o
-        # reset real e confirmado é o step HTTP seguinte; o failsafe protege o site.
-        run: |
-          /tmp/ssh_exec.sh "cd $RDIR && find app bootstrap config routes public -name '*.php' -exec touch {} + 2>&1 | tail -3" || echo "::warning::touch best-effort falhou — seguindo (reset confirmado é via HTTP)"
-
-      - name: Reset OPcache (pré-gate, atrás de maintenance) — best-effort
-        # Garante que o "Boot gate WEB" abaixo bata em bytecode FRESCO. LSPHP segura
-        # bytecode entre deploys e validate_timestamps pode estar off → o touch de mtime
-        # acima é best-effort. O endpoint é arquivo PHP cru em public/ → servido direto
-        # pelo webserver mesmo com Laravel em maintenance (o rewrite só manda pro index.php
-        # quando o arquivo NÃO existe). Token lido do arquivo do servidor (mesma fonte do
-        # endpoint). Best-effort: se não confirmar, o gate web degrada (não bloqueia) e o
-        # reset pós-up (ADR 0269) continua sendo o reset obrigatório/confirmado.
-        if: steps.maint_on.outcome == 'success'
-        run: |
-          TOKEN=$(/tmp/ssh_exec.sh "cat $RDIR/storage/app/opcache_reset_token 2>/dev/null" | tr -d '\r\n' || true)
-          if [ -n "$TOKEN" ]; then echo "::add-mask::$TOKEN"; fi
-          if [ -z "$TOKEN" ]; then echo "::warning::sem token pra reset pré-gate — gate web vai degradar"; exit 0; fi
-          RESP=$(curl -fsS --max-time 30 "https://oimpresso.com/_ops_opcache_reset.php?token=$TOKEN" || echo "FAIL")
-          echo "OPcache pré-gate: $RESP"
-
-      - name: Reset OPcache PRÉ-GATE (degradante) — bytecode fresco ANTES do boot gate
-        # 2026-07-06 [W] "os workflows quebraram, confira": 2 deploys (16:26/16:50) falharam
-        # no Boot gate WEB com 5xx e AUTO-CURARAM no deploy seguinte, sem mudança de código.
-        # CAUSA-RAIZ (ordem de steps): o Boot gate roda ANTES do "Reset OPcache via HTTP" —
-        # os workers web ainda servem bytecode ANTIGO por cima dos arquivos NOVOS do git
-        # reset (classmap misto → 500 fantasma no SAPI real), e o gate mata o deploy que o
-        # passo seguinte teria curado. Este reset PRÉ-gate garante que o gate smoka o código
-        # REAL do deploy. DEGRADANTE (só warning se falhar): o reset OBRIGATÓRIO/enforced
-        # continua sendo o pós-up (ADR 0269) — este não cria ponto novo de falha.
-        if: steps.maint_on.outcome == 'success'
-        run: |
-          TOKEN=$(/tmp/ssh_exec.sh "cat $RDIR/storage/app/opcache_reset_token 2>/dev/null" | tr -d '\r\n' || true)
-          if [ -n "$TOKEN" ]; then echo "::add-mask::$TOKEN"; fi
-          if [ -z "$TOKEN" ]; then
-            echo "::warning::token OPcache ausente — pré-gate reset pulado (o obrigatório pós-up valida)"
-            exit 0
-          fi
-          RESP=$(curl -fsS --max-time 30 "https://oimpresso.com/_ops_opcache_reset.php?token=$TOKEN" || echo "FAIL_CURL")
-          echo "OPcache pré-gate reset: $RESP"
-          echo "$RESP" | grep -qE "OPCACHE_RESET_OK|OPCACHE_UNAVAILABLE" \
-            || echo "::warning::pré-gate reset não confirmado — o Boot gate pode ver bytecode velho (o reset pós-up ADR 0269 segue validando)"
-
-      - name: Boot gate WEB — smoke /login atrás do maintenance bypass (ANTES de tirar o site do ar)
-        id: webgate
-        # Pega resolução de middleware/Handler WEB quebrada que o boot-smoke console
-        # (php artisan about) NÃO enxerga — o kernel CLI não monta o pipeline HTTP. Foi o
-        # incidente 2026-06-23 (VisregStateMiddleware no grupo web → 500 em /login, mas o
-        # `about` bootava). Smoka /login no SAPI REAL usando o cookie de bypass do
-        # maintenance (rota /<secret> do passo "Maintenance mode ON") — usuário comum segue
-        # vendo 503. Como o site AINDA está em maintenance, um 5xx aqui NÃO foi exposto.
-        #
-        # FAIL-SAFE-DEGRADANTE: só BLOQUEIA (exit 1 → mantém 503 + deploy vermelho) com
-        # evidência POSITIVA de 5xx no SAPI real. Resultado ambíguo (503 = bypass não
-        # engatou; curl falhou; etc.) NÃO bloqueia — degrada pro smoke pós-up + failsafe,
-        # pra não tornar o deploy MAIS frágil. O classmap-verify (determinístico, mais
-        # acima) é a malha primária; este é defesa-em-profundidade no SAPI real.
-        if: steps.maint_on.outcome == 'success'
-        run: |
-          set -uo pipefail
-          SECRET="${DEPLOY_BYPASS_SECRET:-}"
-          if [ -z "$SECRET" ]; then
-            echo "::warning::sem bypass secret — pulando boot gate web (degrada pro smoke pós-up + failsafe)"
-            exit 0
-          fi
-          # 1) hit em /<secret> → 302 + Set-Cookie laravel_maintenance (cookie de bypass)
-          curl -fsS -c /tmp/byp.txt -o /dev/null --max-time 30 "https://oimpresso.com/$SECRET" || true
-          # 2) /login com o cookie → resposta REAL atravessando o grupo web inteiro
-          CODE=$(curl -sL -b /tmp/byp.txt -o /tmp/webgate.html -w '%{http_code}' --max-time 30 "https://oimpresso.com/login" || echo 000)
-          echo "Boot gate WEB: /login (bypass) => HTTP $CODE"
-          case "$CODE" in
-            5*)
-              echo "::error::Boot gate WEB: /login = $CODE atrás do bypass — middleware/Handler WEB não resolve no SAPI real (classmap stale?). Mantendo 503 e falhando o deploy."
-              /tmp/ssh_exec.sh "cd $RDIR && tail -40 storage/logs/laravel.log 2>&1 || true"
-              exit 1
-              ;;
-            200|301|302)
-              echo "✅ Boot gate WEB OK ($CODE)"
-              ;;
-            503)
-              echo "::warning::Boot gate WEB inconclusivo ($CODE — bypass não engatou). Degradando pro smoke pós-up + failsafe."
-              ;;
-            *)
-              echo "::warning::Boot gate WEB inconclusivo (HTTP $CODE). Degradando pro smoke pós-up + failsafe."
-              ;;
-          esac
-
-      - name: Maintenance mode OFF
-        id: maint_off
-        run: /tmp/ssh_exec.sh "cd $RDIR && php artisan up"
+          SEGREDO=$(openssl rand -hex 16)
+          echo "::add-mask::$SEGREDO"
+          export SEGREDO
+          bash _repo/scripts/deploy/janela.sh
 
       - name: Reset OPcache via HTTP (LSPHP/LiteSpeed) — OBRIGATÓRIO
         # ADR 0269: promovido de warning pra FALHA. opcache_reset() roda na MESMA SAPI
@@ -961,7 +666,7 @@ jobs:
           fi
 
       - name: Volta automática — código anterior no ar quando a publicação falha
-        # Qualquer falha depois do "Maintenance mode ON" cai aqui, inclusive o smoke (que só marca
+        # Qualquer falha depois de fechar o site cai aqui, inclusive o smoke (que só marca
         # smoke_failed). A decisão e os limites moram em scripts/deploy/volta.sh, testados por
         # scripts/governance/deploy-volta.test.mjs. Resumo:
         #   - falha passageira com o site no ar e respondendo → não volta;
@@ -969,15 +674,15 @@ jobs:
         #   - senão, volta código, vendor, bundles e caches, e confere por HTTP.
         # O job segue vermelho. Desligar: variável do repo DEPLOY_VOLTA_AUTOMATICA=nao.
         id: volta
-        if: always() && steps.maint_on.outcome == 'success' && (failure() || cancelled() || steps.smoke.outputs.smoke_failed == 'true')
+        if: always() && (steps.janela.outputs.entrou == 'sim' || steps.janela.outcome == 'cancelled') && (failure() || cancelled() || steps.smoke.outputs.smoke_failed == 'true')
         env:
           SSH_EXEC: /tmp/ssh_exec.sh
           SITE: https://oimpresso.com
           ANTERIOR: ${{ steps.ponto.outputs.sha }}
           NOVO: ${{ github.sha }}
           SADIO_ANTES: ${{ steps.antes.outputs.sadio }}
-          MIGROU: ${{ (steps.migrate.outcome == 'success' || steps.migrate.outcome == 'failure' || steps.migrate.outcome == 'cancelled') && 'sim' || 'nao' }}
-          SUBIU: ${{ steps.maint_off.outcome == 'success' && 'sim' || 'nao' }}
+          MIGROU: ${{ steps.janela.outputs.migrou == 'nao' && 'nao' || 'sim' }}
+          SUBIU: ${{ steps.janela.outputs.subiu == 'sim' && 'sim' || 'nao' }}
           MANIFEST_NOVO: artifact/build-inertia/manifest.json
           ROTAS_ANTES: /tmp/rotas_antes.txt
           LIGADA: ${{ vars.DEPLOY_VOLTA_AUTOMATICA }}
@@ -993,7 +698,7 @@ jobs:
         # maintenance A MENOS que o código não boote — nesse caso 503 gracioso > 500, e o deploy
         # falha (vermelho) + alerta pra investigar. `php artisan about` reproduz o boot do app
         # (constrói o Handler + resolve binds) = mesmo gate do boot-smoke console.
-        # Lição #9 (2026-06-20 · deploy-recovery-patterns.md): gateado em `maint_on`. Se o
+        # Lição #9 (2026-06-20 · deploy-recovery-patterns.md): só roda se o site foi fechado. Se o
         # Pré-deploy check flakou (rota SSH 65002 down), maintenance NUNCA ligou → o site já
         # está up → não faz sentido SSHar aqui (route down faria pendurar ~30min). Quando o
         # deploy entrou em maintenance de verdade, este step roda normal (invariante mantido).
@@ -1001,9 +706,10 @@ jobs:
         # classmap (kernel CLI não monta pipeline HTTP) → bootaria e exporia o 500. Se o
         # gate de classmap OU o boot gate WEB falhou, NÃO dar `up` — manter 503.
         # Depois da volta automática feita, o site já está no ar com o código anterior.
-        if: always() && steps.maint_on.outcome == 'success' && steps.volta.outputs.volta != 'feita'
+        if: always() && (steps.janela.outputs.entrou == 'sim' || steps.janela.outcome == 'cancelled') && steps.volta.outputs.volta != 'feita'
         run: |
-          if [ "${{ steps.classmap.outcome }}" = "failure" ] || [ "${{ steps.webgate.outcome }}" = "failure" ]; then
+          PAROU="${{ steps.janela.outputs.parou }}"
+          if [ "$PAROU" = classmap ] || [ "$PAROU" = web ]; then
             # --render aqui também (#6309 consertou só o `down` inicial — esta era 1 de 3).
             # Sem ele este re-`down` SOBRESCREVE storage/framework/maintenance.php com uma
             # versão SEM template, desfazendo a página pré-renderizada que o down inicial
@@ -1029,9 +735,9 @@ jobs:
           fi
 
       - name: Tail laravel.log (sempre que houve deploy real — diagnose + post-mortem)
-        # Lição #9: gateado em maint_on (igual ao Failsafe) — sem deploy real (pré-check
+        # Lição #9: só se o site chegou a ser fechado (igual ao Failsafe) — sem deploy real (pré-check
         # flakou) não há o que tailar e a rota down penduraria o SSH.
-        if: always() && steps.maint_on.outcome == 'success'
+        if: always() && (steps.janela.outputs.entrou == 'sim' || steps.janela.outcome == 'cancelled')
         run: |
           echo "=== Last 80 lines storage/logs/laravel.log ==="
           /tmp/ssh_exec.sh "cd $RDIR && tail -80 storage/logs/laravel.log 2>&1 || echo '(log vazio ou ausente)'"

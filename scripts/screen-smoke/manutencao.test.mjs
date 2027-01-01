@@ -24,9 +24,10 @@ assert.equal(ehManutencao(503, { refresh: '15' }), false);
 assert.equal(ehManutencao(200, deploy), false);
 assert.equal(ehManutencao(503, undefined), false);
 // O sinal só existe enquanto TODO `artisan down` do deploy passar os dois parâmetros.
-const downs = fs.readFileSync(path.join(HERE, '../../.github/workflows/deploy.yml'), 'utf8')
+const downs = ['.github/workflows/deploy.yml', 'scripts/deploy/janela-remota.sh']
+  .map((f) => fs.readFileSync(path.join(HERE, '../..', f), 'utf8')).join('\n')
   .split('\n').filter((l) => !l.trim().startsWith('#')).flatMap((l) => l.match(/php artisan down [^|")]*/g) || []);
-assert.ok(downs.length >= 3, `esperava os artisan down do deploy.yml, achei ${downs.length}`);
+assert.ok(downs.length >= 6, `esperava os artisan down do deploy.yml e da troca, achei ${downs.length}`);
 for (const d of downs) assert.ok(/--retry=\d+/.test(d) && /--refresh=\d+/.test(d), `artisan down sem --retry/--refresh: ${d}`);
 
 // ── Veredito: a manutenção não esconde outro erro.
