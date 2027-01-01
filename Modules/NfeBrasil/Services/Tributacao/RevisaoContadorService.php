@@ -6,8 +6,10 @@ namespace Modules\NfeBrasil\Services\Tributacao;
 
 use App\User;
 use Closure;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Modules\NfeBrasil\Jobs\AvisarAjusteDoContadorJob;
 use Modules\NfeBrasil\Models\NfeContadorLink;
 use Modules\NfeBrasil\Models\NfeFiscalRule;
 use Modules\NfeBrasil\Models\NfeRevisaoContador;
@@ -88,6 +90,38 @@ class RevisaoContadorService
     }
 
     /**
+     * A natureza do produto (mercadoria ou serviço, código e fonte) também passa pelo contador: a empresa decide com a
+     * nossa proposta, e ele aprova ou pede ajuste na mesma lista. Falta de aceite não trava a nota (UC-NFTR-21).
+     *
+     * @param array<string,mixed>|null $antes
+     * @param array<string,mixed> $depois
+     */
+    public static function registrarNatureza(int $businessId, int $productId, ?array $antes, array $depois): void
+    {
+        if (! Schema::hasTable('nfe_revisoes_contador') || ! Schema::hasColumn('nfe_revisoes_contador', 'product_id')) {
+            return;
+        }
+        $diff = [];
+        foreach (['natureza', 'codigo_servico', 'fonte'] as $c) {
+            $de = self::normalizar($antes[$c] ?? null);
+            $para = self::normalizar($depois[$c] ?? null);
+            if ($de !== $para) {
+                $diff[$c] = [$de, $para];
+            }
+        }
+        if ($diff === []) {
+            return;
+        }
+        // O nome vai junto: a página do contador não consulta produto, venda nem cliente (UC-NFTR-23).
+        $diff = ['produto' => [null, (string) DB::table('products')->where('business_id', $businessId)->where('id', $productId)->value('name')]] + $diff;
+        // O que ainda esperava o contador sobre este produto ficou velho: sai da lista dele e entra o atual.
+        NfeRevisaoContador::query()->withoutGlobalScopes()->where('business_id', $businessId)->where('product_id', $productId)->where('status', '!=', 'aceita')->update(['status' => 'substituida']); // SUPERADMIN: escopo no where explícito
+        NfeRevisaoContador::query()->create([
+            'business_id' => $businessId, 'product_id' => $productId, 'origem' => 'manual', 'autor_id' => auth()->id(), 'diff' => $diff, 'status' => 'pendente',
+        ]);
+    }
+
+    /**
      * Pode aceitar? Checa a permissão DIRETO no Spatie (`hasPermissionTo`), não por `can()`.
      *
      * POR QUÊ: o `Gate::before` do `AuthServiceProvider` devolve `true` para qualquer ability
@@ -136,6 +170,7 @@ class RevisaoContadorService
         activity('nfe.tributacao')->causedBy($user)->performedOn($r)
             ->withProperties(['business_id' => $r->business_id, 'regra_id' => $r->regra_id])
             ->log('aceite.ajuste_pedido');
+        AvisarAjusteDoContadorJob::dispatch((int) $r->business_id, (int) $r->id, trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')), $comentario, (int) $user->id);
 
         return $r;
     }
@@ -173,6 +208,7 @@ class RevisaoContadorService
         activity('nfe.tributacao')->performedOn($r)
             ->withProperties(['business_id' => $r->business_id, 'regra_id' => $r->regra_id, 'link_id' => $link->id])
             ->log('aceite.ajuste_pedido');
+        AvisarAjusteDoContadorJob::dispatch((int) $r->business_id, (int) $r->id, $link->nome, $comentario, $link->criado_por);
 
         return $r;
     }

@@ -18,6 +18,7 @@ module: _Geral
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
+- [AcaoDaRecusa.tsx](../../../resources/js/Components/NfeBrasil/AcaoDaRecusa.tsx)
 - [FiscalStatusBadge.tsx](../../../resources/js/Components/NfeBrasil/FiscalStatusBadge.tsx)
 - [NfceStatusBadge.tsx](../../../resources/js/Components/NfeBrasil/NfceStatusBadge.tsx)
 - [fiscalStatus.ts](../../../resources/js/Components/NfeBrasil/fiscalStatus.ts)

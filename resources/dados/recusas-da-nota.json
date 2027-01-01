@@ -1,0 +1,1075 @@
+{
+ "_leia": "Fonte única do que a pessoa lê quando a nota não sai. Lida pelo servidor (Modules/NfeBrasil/Support) e pelas telas (jana-sugere.ts). Código e sentido: tabela oficial da SEFAZ, em vendor/nfephp-org/sped-nfe/storage/cstat.json.",
+ "destinos": {
+  "nfse": {
+   "label": "Abrir a configuração da NFS-e",
+   "url": "/fiscal/config?tab=ambiente#nfse"
+  },
+  "certificado": {
+   "label": "Enviar o certificado",
+   "url": "/fiscal/config?tab=cert"
+  },
+  "empresa": {
+   "label": "Completar os dados da empresa",
+   "url": "/fiscal/config?tab=ambiente#dados-da-empresa"
+  },
+  "lojas": {
+   "label": "Abrir as lojas que emitem",
+   "url": "/fiscal/config?tab=ambiente#lojas"
+  },
+  "tributacao": {
+   "label": "Abrir a Tributação",
+   "url": "/nfe-brasil/tributacao"
+  },
+  "naturezaDosProdutos": {
+   "label": "Dizer se é mercadoria ou serviço",
+   "url": "/nfe-brasil/tributacao?aba=produtos"
+  },
+  "notas": {
+   "label": "Ver as notas",
+   "url": "/fiscal/nfe"
+  },
+  "chamados": {
+   "label": "Ver meus chamados",
+   "url": "/voz-do-cliente/meus"
+  }
+ },
+ "sefaz": {
+  "denegada-empresa": {
+   "titulo": "A SEFAZ negou a nota por pendência no cadastro fiscal da sua empresa",
+   "passos": [
+    "A irregularidade é da empresa que emite (CNPJ ou inscrição estadual), não do cliente.",
+    "Fale com o contador para regularizar a situação na SEFAZ.",
+    "A nota denegada fica registrada na SEFAZ e o número fica usado: não dá para cancelar nem reaproveitar. Depois de resolver, emita uma nota nova para a venda."
+   ],
+   "acoes": []
+  },
+  "denegada-cliente": {
+   "titulo": "A SEFAZ negou a nota por pendência no cadastro fiscal do cliente",
+   "passos": [
+    "A irregularidade é do cliente (CNPJ ou inscrição estadual) perante a SEFAZ.",
+    "Avise o cliente: ele precisa regularizar com o contador dele.",
+    "Não retransmita para este cliente antes de ele regularizar: a SEFAZ nega de novo.",
+    "A nota denegada fica registrada na SEFAZ e o número fica usado: não dá para cancelar nem reaproveitar. Depois de resolver, emita uma nota nova para a venda."
+   ],
+   "acoes": [
+    "avisar-cliente",
+    "abrir-cliente"
+   ]
+  },
+  "303": {
+   "titulo": "A SEFAZ negou a nota: o cliente não está habilitado a operar na UF",
+   "passos": [
+    "A irregularidade é do cliente (CNPJ ou inscrição estadual) perante a SEFAZ.",
+    "Avise o cliente: ele precisa regularizar com o contador dele.",
+    "Não retransmita para este cliente antes de ele regularizar: a SEFAZ nega de novo.",
+    "A nota denegada fica registrada na SEFAZ e o número fica usado: não dá para cancelar nem reaproveitar. Depois de resolver, emita uma nota nova para a venda."
+   ],
+   "acoes": [
+    "avisar-cliente",
+    "abrir-cliente"
+   ]
+  },
+  "denegada": {
+   "titulo": "A SEFAZ negou o uso da nota",
+   "passos": [
+    "A SEFAZ não disse se a pendência é da sua empresa ou do cliente.",
+    "Peça ao contador para conferir a situação da empresa e consulte a do cliente pelo CNPJ.",
+    "A nota denegada fica registrada na SEFAZ e o número fica usado: não dá para cancelar nem reaproveitar. Depois de resolver, emita uma nota nova para a venda."
+   ],
+   "acoes": [
+    "abrir-cliente"
+   ]
+  },
+  "208": {
+   "titulo": "O CNPJ do cliente está errado no cadastro",
+   "passos": [
+    "Abra o cadastro do cliente e confira o CNPJ, número por número."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "237": {
+   "titulo": "O CPF do cliente está errado no cadastro",
+   "passos": [
+    "Abra o cadastro do cliente e confira o CPF, número por número."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "210": {
+   "titulo": "A inscrição estadual do cliente não confere com a da SEFAZ",
+   "passos": [
+    "A inscrição está errada no cadastro, foi baixada ou é de outro CNPJ.",
+    "Peça ao cliente a inscrição atual e corrija no cadastro dele.",
+    "Cliente que não tem inscrição: marque como não contribuinte."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "233": {
+   "titulo": "A inscrição estadual do cliente não confere com a da SEFAZ",
+   "passos": [
+    "A inscrição está errada no cadastro, foi baixada ou é de outro CNPJ.",
+    "Peça ao cliente a inscrição atual e corrija no cadastro dele.",
+    "Cliente que não tem inscrição: marque como não contribuinte."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "234": {
+   "titulo": "A inscrição estadual do cliente não confere com a da SEFAZ",
+   "passos": [
+    "A inscrição está errada no cadastro, foi baixada ou é de outro CNPJ.",
+    "Peça ao cliente a inscrição atual e corrija no cadastro dele.",
+    "Cliente que não tem inscrição: marque como não contribuinte."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "232": {
+   "titulo": "Falta a inscrição estadual do cliente",
+   "passos": [
+    "Para a SEFAZ este cliente é contribuinte do ICMS, e o cadastro dele está sem a inscrição.",
+    "Peça a inscrição ao cliente e preencha no cadastro dele."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "728": {
+   "titulo": "Falta a inscrição estadual do cliente",
+   "passos": [
+    "Para a SEFAZ este cliente é contribuinte do ICMS, e o cadastro dele está sem a inscrição.",
+    "Peça a inscrição ao cliente e preencha no cadastro dele."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "805": {
+   "titulo": "O estado do cliente não aceita \"isento de inscrição\"",
+   "passos": [
+    "No cadastro do cliente, troque de isento para contribuinte, com a inscrição, ou para não contribuinte, se ele não tem."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "791": {
+   "titulo": "O cliente está como isento, mas tem inscrição estadual preenchida",
+   "passos": [
+    "No cadastro do cliente, deixe só um dos dois: contribuinte com a inscrição, ou isento sem ela."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "274": {
+   "titulo": "A cidade do cliente não é do estado que está no cadastro",
+   "passos": [
+    "Abra o cadastro do cliente e confira o CEP, a cidade e o estado."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "275": {
+   "titulo": "A cidade do cliente não é do estado que está no cadastro",
+   "passos": [
+    "Abra o cadastro do cliente e confira o CEP, a cidade e o estado."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "retransmitir"
+   ]
+  },
+  "719": {
+   "titulo": "A venda está sem os dados do cliente",
+   "passos": [
+    "A NF-e precisa do nome, do CPF ou CNPJ e do endereço de quem compra.",
+    "Coloque o cliente na venda, ou complete o cadastro dele."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-venda",
+    "retransmitir"
+   ]
+  },
+  "750": {
+   "titulo": "A venda é alta demais para um cupom sem CPF",
+   "passos": [
+    "Acima do limite do estado, a NFC-e precisa do CPF ou do CNPJ de quem compra.",
+    "Abra a venda e coloque o cliente com o documento."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-venda",
+    "retransmitir"
+   ]
+  },
+  "207": {
+   "titulo": "O CNPJ da sua empresa não confere na SEFAZ",
+   "passos": [
+    "Abra os dados da empresa e confira o CNPJ, número por número."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-empresa",
+    "retransmitir"
+   ]
+  },
+  "245": {
+   "titulo": "O CNPJ da sua empresa não confere na SEFAZ",
+   "passos": [
+    "Abra os dados da empresa e confira o CNPJ, número por número."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-empresa",
+    "retransmitir"
+   ]
+  },
+  "209": {
+   "titulo": "A inscrição estadual da sua empresa não confere na SEFAZ",
+   "passos": [
+    "Confira a inscrição estadual nos dados da empresa: tem que ser a do CNPJ que emite.",
+    "Se está igual à do cartão da inscrição, a SEFAZ ainda não liberou a empresa para emitir. O pedido de credenciamento é feito no site da SEFAZ do estado."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-empresa",
+    "retransmitir"
+   ]
+  },
+  "230": {
+   "titulo": "A inscrição estadual da sua empresa não confere na SEFAZ",
+   "passos": [
+    "Confira a inscrição estadual nos dados da empresa: tem que ser a do CNPJ que emite.",
+    "Se está igual à do cartão da inscrição, a SEFAZ ainda não liberou a empresa para emitir. O pedido de credenciamento é feito no site da SEFAZ do estado."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-empresa",
+    "retransmitir"
+   ]
+  },
+  "231": {
+   "titulo": "A inscrição estadual da sua empresa não confere na SEFAZ",
+   "passos": [
+    "Confira a inscrição estadual nos dados da empresa: tem que ser a do CNPJ que emite.",
+    "Se está igual à do cartão da inscrição, a SEFAZ ainda não liberou a empresa para emitir. O pedido de credenciamento é feito no site da SEFAZ do estado."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-empresa",
+    "retransmitir"
+   ]
+  },
+  "226": {
+   "titulo": "A cidade ou o estado da sua empresa não confere",
+   "passos": [
+    "Abra os dados da empresa e confira o CEP, a cidade e o estado."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-empresa",
+    "retransmitir"
+   ]
+  },
+  "272": {
+   "titulo": "A cidade ou o estado da sua empresa não confere",
+   "passos": [
+    "Abra os dados da empresa e confira o CEP, a cidade e o estado."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-empresa",
+    "retransmitir"
+   ]
+  },
+  "273": {
+   "titulo": "A cidade ou o estado da sua empresa não confere",
+   "passos": [
+    "Abra os dados da empresa e confira o CEP, a cidade e o estado."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-empresa",
+    "retransmitir"
+   ]
+  },
+  "213": {
+   "titulo": "O certificado digital é de outro CNPJ",
+   "passos": [
+    "A nota precisa ser assinada com o certificado do mesmo CNPJ que emite.",
+    "Envie o certificado A1 desta empresa."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-certificado",
+    "retransmitir"
+   ]
+  },
+  "280": {
+   "titulo": "A SEFAZ não aceitou o certificado digital",
+   "passos": [
+    "Envie de novo o arquivo do certificado A1 da empresa (.pfx), com a senha.",
+    "Se o arquivo é o certo e a recusa volta, peça à certificadora um arquivo novo."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-certificado",
+    "retransmitir"
+   ]
+  },
+  "282": {
+   "titulo": "A SEFAZ não aceitou o certificado digital",
+   "passos": [
+    "Envie de novo o arquivo do certificado A1 da empresa (.pfx), com a senha.",
+    "Se o arquivo é o certo e a recusa volta, peça à certificadora um arquivo novo."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-certificado",
+    "retransmitir"
+   ]
+  },
+  "283": {
+   "titulo": "A SEFAZ não aceitou o certificado digital",
+   "passos": [
+    "Envie de novo o arquivo do certificado A1 da empresa (.pfx), com a senha.",
+    "Se o arquivo é o certo e a recusa volta, peça à certificadora um arquivo novo."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-certificado",
+    "retransmitir"
+   ]
+  },
+  "285": {
+   "titulo": "A SEFAZ não aceitou o certificado digital",
+   "passos": [
+    "Envie de novo o arquivo do certificado A1 da empresa (.pfx), com a senha.",
+    "Se o arquivo é o certo e a recusa volta, peça à certificadora um arquivo novo."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-certificado",
+    "retransmitir"
+   ]
+  },
+  "290": {
+   "titulo": "A SEFAZ não aceitou o certificado digital",
+   "passos": [
+    "Envie de novo o arquivo do certificado A1 da empresa (.pfx), com a senha.",
+    "Se o arquivo é o certo e a recusa volta, peça à certificadora um arquivo novo."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-certificado",
+    "retransmitir"
+   ]
+  },
+  "281": {
+   "titulo": "O certificado digital venceu",
+   "passos": [
+    "Renove o certificado A1 com a sua certificadora e envie o arquivo novo."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-certificado",
+    "retransmitir"
+   ]
+  },
+  "778": {
+   "titulo": "O NCM de um produto não existe na tabela da Receita",
+   "passos": [
+    "A tabela de NCM muda de tempos em tempos, e um código que valia pode ter saído.",
+    "Abra o produto e corrija o NCM no cadastro (8 dígitos da tabela vigente)."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo com o NCM corrigido."
+   ],
+   "acoes": [
+    "abrir-produto",
+    "retransmitir"
+   ]
+  },
+  "806": {
+   "titulo": "Falta o CEST de um produto",
+   "passos": [
+    "Produto com substituição tributária precisa do CEST, um código de 7 números que acompanha o NCM.",
+    "Abra o produto e preencha o CEST."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-produto",
+    "retransmitir"
+   ]
+  },
+  "611": {
+   "titulo": "O código de barras de um produto é inválido",
+   "passos": [
+    "O código precisa ser um GTIN de verdade, com o último número certo. Código inventado pela loja não serve.",
+    "Abra o produto e corrija o código de barras, ou deixe vazio se ele não tem."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-produto",
+    "retransmitir"
+   ]
+  },
+  "612": {
+   "titulo": "O código de barras de um produto é inválido",
+   "passos": [
+    "O código precisa ser um GTIN de verdade, com o último número certo. Código inventado pela loja não serve.",
+    "Abra o produto e corrija o código de barras, ou deixe vazio se ele não tem."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-produto",
+    "retransmitir"
+   ]
+  },
+  "386": {
+   "titulo": "A regra de imposto não combina com o regime da empresa ou com o cliente",
+   "passos": [
+    "O código da situação do ICMS (CST ou CSOSN) da regra não serve para esta venda.",
+    "Abra a Tributação e confira a regra usada neste produto. Se mudou de regime, confira também o regime nos dados da empresa."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "590": {
+   "titulo": "A regra de imposto não combina com o regime da empresa ou com o cliente",
+   "passos": [
+    "O código da situação do ICMS (CST ou CSOSN) da regra não serve para esta venda.",
+    "Abra a Tributação e confira a regra usada neste produto. Se mudou de regime, confira também o regime nos dados da empresa."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "591": {
+   "titulo": "A regra de imposto não combina com o regime da empresa ou com o cliente",
+   "passos": [
+    "O código da situação do ICMS (CST ou CSOSN) da regra não serve para esta venda.",
+    "Abra a Tributação e confira a regra usada neste produto. Se mudou de regime, confira também o regime nos dados da empresa."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "600": {
+   "titulo": "A regra de imposto não combina com o regime da empresa ou com o cliente",
+   "passos": [
+    "O código da situação do ICMS (CST ou CSOSN) da regra não serve para esta venda.",
+    "Abra a Tributação e confira a regra usada neste produto. Se mudou de regime, confira também o regime nos dados da empresa."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "693": {
+   "titulo": "A alíquota do ICMS para o outro estado está errada",
+   "passos": [
+    "Em venda para outro estado a alíquota é 4%, 7% ou 12%, conforme a origem do produto e os dois estados.",
+    "Abra a Tributação e corrija a alíquota da regra."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "697": {
+   "titulo": "A alíquota do ICMS para o outro estado está errada",
+   "passos": [
+    "Em venda para outro estado a alíquota é 4%, 7% ou 12%, conforme a origem do produto e os dois estados.",
+    "Abra a Tributação e corrija a alíquota da regra."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "518": {
+   "titulo": "O CFOP não combina com o estado do cliente",
+   "passos": [
+    "CFOP que começa com 5 é para dentro do estado; com 6, para outro estado.",
+    "Confira o estado no cadastro do cliente. Se está certo, corrija o CFOP da regra em Tributação."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "521": {
+   "titulo": "O CFOP não combina com o estado do cliente",
+   "passos": [
+    "CFOP que começa com 5 é para dentro do estado; com 6, para outro estado.",
+    "Confira o estado no cadastro do cliente. Se está certo, corrija o CFOP da regra em Tributação."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "523": {
+   "titulo": "O CFOP não combina com o estado do cliente",
+   "passos": [
+    "CFOP que começa com 5 é para dentro do estado; com 6, para outro estado.",
+    "Confira o estado no cadastro do cliente. Se está certo, corrija o CFOP da regra em Tributação."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "725": {
+   "titulo": "O CFOP não combina com o estado do cliente",
+   "passos": [
+    "CFOP que começa com 5 é para dentro do estado; com 6, para outro estado.",
+    "Confira o estado no cadastro do cliente. Se está certo, corrija o CFOP da regra em Tributação."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "732": {
+   "titulo": "O CFOP não combina com o estado do cliente",
+   "passos": [
+    "CFOP que começa com 5 é para dentro do estado; com 6, para outro estado.",
+    "Confira o estado no cadastro do cliente. Se está certo, corrija o CFOP da regra em Tributação."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "733": {
+   "titulo": "O CFOP não combina com o estado do cliente",
+   "passos": [
+    "CFOP que começa com 5 é para dentro do estado; com 6, para outro estado.",
+    "Confira o estado no cadastro do cliente. Se está certo, corrija o CFOP da regra em Tributação."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "772": {
+   "titulo": "O CFOP não combina com o estado do cliente",
+   "passos": [
+    "CFOP que começa com 5 é para dentro do estado; com 6, para outro estado.",
+    "Confira o estado no cadastro do cliente. Se está certo, corrija o CFOP da regra em Tributação."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "773": {
+   "titulo": "O CFOP não combina com o estado do cliente",
+   "passos": [
+    "CFOP que começa com 5 é para dentro do estado; com 6, para outro estado.",
+    "Confira o estado no cadastro do cliente. Se está certo, corrija o CFOP da regra em Tributação."
+   ],
+   "passosComVenda": [
+    "Volte aqui e retransmita: a nota sai de novo, com número novo."
+   ],
+   "acoes": [
+    "abrir-cliente",
+    "abrir-tributacao",
+    "retransmitir"
+   ]
+  },
+  "204": {
+   "titulo": "Esta nota já foi autorizada antes",
+   "passos": [
+    "A SEFAZ já tem esta nota. Em geral é um envio anterior que deu certo e a resposta não chegou.",
+    "Confira na lista se a venda já tem nota autorizada. Se tem, use essa e não emita outra."
+   ],
+   "acoes": []
+  },
+  "539": {
+   "titulo": "Já existe nota autorizada com este número e série",
+   "passos": [
+    "A SEFAZ já tem uma nota com o mesmo número e série, com outra chave. Em geral é um envio anterior que deu certo.",
+    "Confira na lista se esta venda já tem outra nota autorizada antes de emitir de novo."
+   ],
+   "passosComVenda": [
+    "Se não tiver, retransmita: a nota sai com um número novo."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "206": {
+   "titulo": "Este número de nota já foi inutilizado",
+   "passos": [
+    "O número foi dado como não usado na SEFAZ e não pode voltar."
+   ],
+   "passosComVenda": [
+    "Retransmita: a nota sai com um número novo."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "635": {
+   "titulo": "A SEFAZ ainda está processando esta nota",
+   "passos": [
+    "A nota já chegou lá e a resposta ainda não saiu. Espere alguns minutos e abra a nota de novo."
+   ],
+   "acoes": []
+  },
+  "228": {
+   "titulo": "A nota demorou demais para chegar à SEFAZ",
+   "passos": [
+    "A nota foi feita com uma hora e enviada muito depois. Não há nada para corrigir na venda."
+   ],
+   "passosComVenda": [
+    "Retransmita: a nota sai de novo com a hora de agora."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "704": {
+   "titulo": "A nota demorou demais para chegar à SEFAZ",
+   "passos": [
+    "A nota foi feita com uma hora e enviada muito depois. Não há nada para corrigir na venda."
+   ],
+   "passosComVenda": [
+    "Retransmita: a nota sai de novo com a hora de agora."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "703": {
+   "titulo": "A hora da nota está adiantada",
+   "passos": [
+    "O relógio do sistema estava à frente do relógio da SEFAZ. Não há nada para corrigir na venda."
+   ],
+   "passosComVenda": [
+    "Espere um minuto e retransmita: a nota sai de novo com a hora de agora."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "108": {
+   "titulo": "A SEFAZ está fora do ar",
+   "passos": [
+    "Não há nada errado com a venda. Espere a SEFAZ voltar."
+   ],
+   "passosComVenda": [
+    "Depois retransmita. Se tiver pressa, veja a contingência em Fiscal, Configuração."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "109": {
+   "titulo": "A SEFAZ está fora do ar",
+   "passos": [
+    "Não há nada errado com a venda. Espere a SEFAZ voltar."
+   ],
+   "passosComVenda": [
+    "Depois retransmita. Se tiver pressa, veja a contingência em Fiscal, Configuração."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "656": {
+   "titulo": "A SEFAZ segurou os envios da empresa por excesso de consultas",
+   "passos": [
+    "Não há nada errado com a venda. A SEFAZ libera sozinha, em geral em uma hora."
+   ],
+   "passosComVenda": [
+    "Espere uma hora e retransmita uma vez só."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "781": {
+   "titulo": "Sua empresa não está habilitada na SEFAZ para emitir NFC-e",
+   "passos": [
+    "A pendência é da empresa que emite, não da venda nem do cliente.",
+    "Peça ao contador a habilitação (credenciamento) para NFC-e na SEFAZ do seu estado."
+   ],
+   "passosComVenda": [
+    "Retransmita só depois de habilitada: antes disso a SEFAZ recusa de novo.",
+    "Se precisar da nota já e o cliente tiver CPF ou CNPJ na venda, abra a venda e emita uma NF-e no lugar."
+   ],
+   "acoes": [
+    "abrir-venda",
+    "retransmitir"
+   ]
+  },
+  "781-55": {
+   "titulo": "A SEFAZ respondeu com um código de NFC-e, mas esta nota é NF-e",
+   "passos": [
+    "A NF-e (modelo 55) não depende da habilitação para NFC-e."
+   ],
+   "passosComVenda": [
+    "Retransmita uma vez: a nota sai de novo, com número novo.",
+    "Se voltar o mesmo código, fale com o suporte: toque em Avisar a equipe."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "709": {
+   "titulo": "A NFC-e foi enviada com o formato de impressão errado",
+   "passos": [
+    "Quem preenche esse campo é o sistema: não há nada para corrigir na venda."
+   ],
+   "passosComVenda": [
+    "Retransmita: a nota sai de novo, com número novo e o formato de cupom.",
+    "Se voltar o mesmo código, fale com o suporte: toque em Avisar a equipe."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "716": {
+   "titulo": "A NFC-e foi enviada sem a marca de consumidor final",
+   "passos": [
+    "Toda NFC-e é venda a consumidor final. Quem preenche esse campo é o sistema: não há nada para corrigir na venda."
+   ],
+   "passosComVenda": [
+    "Retransmita: a nota sai de novo, com número novo e a marca certa.",
+    "Se voltar o mesmo código, fale com o suporte: toque em Avisar a equipe."
+   ],
+   "acoes": [
+    "retransmitir"
+   ]
+  },
+  "691": {
+   "titulo": "A chave da nota não bate com a registrada em contingência (EPEC)",
+   "passos": [
+    "A nota foi emitida em contingência, e a chave registrada no EPEC é diferente da chave do XML transmitido.",
+    "A nota transmitida tem que ser a mesma registrada no EPEC: não altere os dados dela.",
+    "Fale com o suporte antes de retransmitir: toque em Avisar a equipe, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "215": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "225": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "402": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "462": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "463": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "464": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "528": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "531": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "532": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "564": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "610": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "629": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "630": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "767": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "796": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "252": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  },
+  "598": {
+   "titulo": "O sistema montou esta nota com um campo errado",
+   "passos": [
+    "O erro é nosso, não da venda: não há nada para corrigir nos seus cadastros.",
+    "Toque em Avisar a equipe. O aviso já leva a nota e a recusa, e a resposta chega em Meus chamados."
+   ],
+   "acoes": [
+    "avisar-equipe"
+   ]
+  }
+ }
+}

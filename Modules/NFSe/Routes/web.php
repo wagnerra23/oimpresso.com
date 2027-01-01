@@ -47,6 +47,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('/configuracao/classificacao', [NfseConfiguracaoController::class, 'classificacao'])
             ->name('configuracao.classificacao');
 
+        // Serviços da lista nacional, pelo nome (UC-FCFG-38). Antes de /{nfse}, que pegaria o caminho.
+        Route::get('/servicos', [NfseConfiguracaoController::class, 'servicos'])->middleware('throttle:120,1')->name('servicos');
+
         // US-NFSE-006: detalhe + cancelar + PDF
         Route::get('/{nfse}', [NfseController::class, 'show'])->name('show');
         Route::post('/{nfse}/cancelar', [NfseController::class, 'cancelar'])->name('cancelar');

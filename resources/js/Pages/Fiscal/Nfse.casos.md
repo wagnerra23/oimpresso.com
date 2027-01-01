@@ -221,11 +221,11 @@ Sem a separação, a NF-e da mesma venda segue recusada por ter serviço (R-NFE-
 **Dado** a mesma venda
 **Quando** a NFS-e é pedida com `separada`
 **Então** o valor dos serviços é **139,50** e o código LC 116 é o que o contador gravou na natureza do
-produto (`24.01`); o valor mandado no corpo é ignorado. Sem `separada`, a NFS-e segue com o `final_total`.
-Serviços com códigos diferentes recusam (uma NFS-e leva um código só); NFS-e já em curso para a venda recusa (409).
+produto (`24.01`); o valor mandado no corpo é ignorado. Sem `separada` sai igual, porque mercadoria não entra em NFS-e (UC-NFSEM-20);
+a venda só de serviço leva o `final_total`. Serviços com códigos diferentes saem em uma nota por código (UC-NFSEM-17); NFS-e já em curso para a venda recusa (409).
 
 - **Teste:** `it('UC-FNFSE-11 · a NFS-e da venda separada leva o total da parte serviço e o código do contador, ignorando o valor do corpo')`
-  e `it('UC-FNFSE-11 · sem a separação a NFS-e segue com o final_total da venda (controle)')`.
+  e `it('UC-FNFSE-11 · sem a separação, a venda mista leva só o serviço e a venda só de serviço leva o final_total')`.
 - **Status:** 🧪 veredito pendente da lane.
 
 ## UC-FNFSE-12 — Natureza pendente bloqueia; a prévia exige permissão e respeita o tenant `[must]` `[T0]`

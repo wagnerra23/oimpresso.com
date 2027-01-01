@@ -564,3 +564,8 @@ expect(texto(screen.getByTestId('raj-anormal'))).toBe('R$ 20,00');
 expect(texto(screen.getByTestId('rat-rodape-desconto'))).toBe('R$ 8,00');
 fireEvent.change(screen.getByLabelText('R$ 0,10'), { target: { value: '3' } });
 fireEvent.change(screen.getByLabelText('R$ 100,00'), { target: { value: '11' } });
+->and($d['municipal']['Alíquota Aplicada'])->toBe('5,00%')->and($d['municipal']['ISSQN Apurado'])->toBe('R$ 10,00')->and($d['municipal']['Desconto Incondicionado'])->toBe('-')
+->and($d['ibscbs'])->toBeNull()->and($d['totais']['Valor Líquido da NFS-e'])->toBe('R$ 200,00')->and($d['totais']['Total do IBS/CBS'])->toBe('-')
+expect($com['ibscbs']['CST / cClassTrib'])->toBe('000 / 000001')->and($com['ibscbs']['Valor Total Apurado - CBS'])->toBe('R$ 1,71')->and($com['totais']['Total do IBS/CBS'])->toBe('R$ 1,90')
+->and($com['totais']['Valor Líquido da NFS-e + IBS/CBS'])->toBe('R$ 201,90')->and($com['nota']['Finalidade'])->toBe('NFS-e regular');
+await waitFor(() => expect(quadro.textContent!.replace(/\s/g, ' ')).toContain('Para Cliente de Teste, total de R$ 100,00'));

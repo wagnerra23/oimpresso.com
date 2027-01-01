@@ -48,6 +48,8 @@ class NfseServiceProvider extends ServiceProvider
 
         // US-SELL-072 — o núcleo pergunta "a venda tem NFS-e válida?" pela tag (trava de edição).
         $this->app->tag([\Modules\NFSe\Services\NotaDaVendaNfse::class], \App\Contracts\Fiscal\NotaDaVenda::TAG);
+        // UC-SH-35 — a lista "Pronto para faturar" da gaveta diz o mesmo que o botão Emitir NFS-e.
+        $this->app->tag([\Modules\NFSe\Services\RecusasDoEmitirNfse::class], \App\Contracts\Fiscal\RecusasDoEmitir::TAG);
         // Venda com NFS-e emitida não cancela: a NFS-e é cancelada antes.
         $this->app->tag([\Modules\NFSe\Services\CancelamentoFiscalNfse::class], \App\Contracts\Fiscal\CancelamentoFiscalDaVenda::TAG);
     }

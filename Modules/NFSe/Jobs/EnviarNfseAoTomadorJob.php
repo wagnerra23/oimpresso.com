@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Modules\NFSe\Mail\NfseAutorizadaMail;
 use Modules\NFSe\Models\NfseEmissao;
+use Modules\NFSe\Services\Danfse;
 use Modules\PaymentGateway\Services\BoletosDaVendaParaAnexo;
 use Modules\RecurringBilling\Models\Invoice;
 use Throwable;
@@ -171,12 +172,12 @@ class EnviarNfseAoTomadorJob implements ShouldQueue
         return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
     }
 
-    /** PDF que o provedor entregou (`pdf_url` https); indisponível ⇒ null e a nota vai pelo XML. */
+    /** PDF que o provedor entregou (`pdf_url` https) ou o montado do XML (Sistema Nacional); sem nenhum ⇒ null e a nota vai pelo XML. */
     private function pdfDaNota(NfseEmissao $emissao): ?string
     {
         $url = trim((string) $emissao->pdf_url);
         if (! str_starts_with($url, 'https://')) {
-            return null;
+            return $this->pdfDoXml($emissao);
         }
 
         try {
@@ -186,6 +187,19 @@ class EnviarNfseAoTomadorJob implements ShouldQueue
             return str_starts_with($corpo, '%PDF') ? $corpo : null;
         } catch (Throwable $e) {
             Log::warning('EnviarNfseAoTomadorJob: PDF da NFS-e não baixou — vai o XML', [
+                'business_id' => $this->businessId, 'emissao_id' => $emissao->id, 'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    private function pdfDoXml(NfseEmissao $emissao): ?string
+    {
+        try {
+            return Danfse::disponivel($emissao) ? app(Danfse::class)->pdf($emissao) : null;
+        } catch (Throwable $e) {
+            Log::warning('EnviarNfseAoTomadorJob: PDF da NFS-e não foi montado — vai o XML', [
                 'business_id' => $this->businessId, 'emissao_id' => $emissao->id, 'error' => $e->getMessage(),
             ]);
 

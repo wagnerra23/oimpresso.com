@@ -13,6 +13,8 @@ use Modules\NfeBrasil\Http\Controllers\NfeStatusController;
 use Modules\NfeBrasil\Http\Controllers\RevisaoContadorController;
 use Modules\NfeBrasil\Http\Controllers\RevisaoContadorLinkController;
 use Modules\NfeBrasil\Http\Controllers\SugestaoFiscalController;
+use Modules\NfeBrasil\Http\Controllers\LojaEmissoraController;
+use Modules\NfeBrasil\Http\Controllers\NaturezaDosProdutosController;
 use Modules\NfeBrasil\Http\Controllers\NaturezaOperacaoController;
 use Modules\NfeBrasil\Http\Controllers\TributacaoController;
 use Modules\Fiscal\Http\Middleware\FiscalLiberado;
@@ -68,6 +70,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->name('nfe-brasil.certificado.testar');
         Route::post('certificado/ambiente', [CertificadoController::class, 'updateAmbiente'])
             ->name('nfe-brasil.certificado.ambiente');
+        // A loja que emite com o próprio CNPJ, pela tela (UC-FCFG-39). O gate é o mesmo do certificado e do ambiente.
+        Route::post('lojas/{loja}', [LojaEmissoraController::class, 'gravar'])->whereNumber('loja')->name('nfe-brasil.lojas.gravar');
+        Route::post('lojas/{loja}/certificado', [LojaEmissoraController::class, 'certificado'])->whereNumber('loja')->name('nfe-brasil.lojas.certificado');
     });
 
 // US-NFE-006 / ADR TECH-0002 — contingência SEFAZ (EPEC / off-line NFC-e).
@@ -126,6 +131,11 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('id')->name('revisoes.ajuste');
         // Link de revisão para o contador sem conta (thread 15b) — quem envia é a empresa (manage).
         Route::post('revisoes/link', [RevisaoContadorLinkController::class, 'enviar'])->name('revisoes.link');
+        Route::get('revisoes/envios', [RevisaoContadorLinkController::class, 'envios'])->name('revisoes.envios');
+
+        // Mercadoria ou serviço, produto por produto (UC-NFTR-110): sem isso não se sabe se sai NF-e ou NFS-e.
+        Route::get('naturezas-dos-produtos', [NaturezaDosProdutosController::class, 'index'])->name('naturezas-produtos.index');
+        Route::post('naturezas-dos-produtos', [NaturezaDosProdutosController::class, 'gravar'])->middleware('throttle:60,1')->name('naturezas-produtos.gravar');
 
         // Templates tributários L1 (US-NFE-TPL-001)
         Route::post('templates/{slug}/aplicar', [TributacaoController::class, 'aplicarTemplate'])

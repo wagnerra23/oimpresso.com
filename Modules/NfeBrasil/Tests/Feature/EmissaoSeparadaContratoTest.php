@@ -124,8 +124,12 @@ beforeEach(function () {
 
     /** @param list<array{0:?string,1:float,2:float,3:?string}> $linhas [natureza, qtd, preço, código] */
     $this->venda = function (int $biz, array $linhas, float $final, float $frete): int {
+        // A NF-e pede o CPF ou CNPJ do cliente (UC-FNFE-145).
+        DB::table('contacts')->updateOrInsert(['business_id' => $biz, 'tax_number' => '529.982.247-25'], // pii-allowlist (documento fictício)
+            ['created_by' => EstoqueFixture::userId($biz), 'type' => 'customer', 'name' => 'Cliente de Teste', 'created_at' => now(), 'updated_at' => now()]);
         $tx = (int) DB::table('transactions')->insertGetId([
             'business_id' => $biz, 'location_id' => EstoqueFixture::locationId($biz), 'type' => 'sell',
+            'contact_id' => DB::table('contacts')->where('business_id', $biz)->where('tax_number', '529.982.247-25')->value('id'), // pii-allowlist (documento fictício)
             'status' => 'final', 'payment_status' => 'due', 'transaction_date' => now(), 'invoice_no' => 'SEP2-' . uniqid(),
             'total_before_tax' => $final, 'final_total' => $final, 'shipping_charges' => $frete,
             'created_by' => EstoqueFixture::userId($biz), 'essentials_duration' => 0,
@@ -198,14 +202,18 @@ it('UC-FNFSE-11 · a NFS-e da venda separada leva o total da parte serviço e o 
         ->and($cap['payload']->transactionId)->toBe($tx);
 });
 
-it('UC-FNFSE-11 · sem a separação a NFS-e segue com o final_total da venda (controle)', function () {
+it('UC-FNFSE-11 · sem a separação, a venda mista leva só o serviço e a venda só de serviço leva o final_total', function () {
     $tx = ($this->mista)($this->biz);
+    $so = ($this->venda)($this->biz, [['servico', 1, 150.00, null]], 140.00, 0.0);
     $cap = new ArrayObject();
     $this->actingAs($this->usuarioComPermissoes(['nfse.emit']));
 
     (new NfseController(sep2NfseEspiao($cap)))->emitirParaTransaction(sep2Request($this->biz), $tx);
 
-    expect($cap['payload']->valorServicos)->toBe(252.49);
+    expect($cap['payload']->valorServicos)->toBe(139.50);
+
+    (new NfseController(sep2NfseEspiao($cap)))->emitirParaTransaction(sep2Request($this->biz), $so);
+    expect($cap['payload']->valorServicos)->toBe(140.0);
 });
 
 it('UC-FNFSE-12 · natureza pendente bloqueia as duas notas da venda separada', function () {

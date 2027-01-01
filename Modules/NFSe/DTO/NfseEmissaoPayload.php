@@ -63,7 +63,23 @@ final class NfseEmissaoPayload
         public readonly ?array  $obra = null,
         /** @var array<string,mixed>|null o que quem emitiu marcou, para a nota que substituir esta */
         public readonly ?array  $declarado = null,
+        // Simples acima do sublimite (CRT 2): o ISS sai do DAS e é pago por fora (LC 123/2006, art. 20, § 1º).
+        public readonly bool    $issForaDoSimples = false,
+        // A venda sai em mais de uma NFS-e, uma por código: só então o código entra na chave.
+        public readonly bool    $umaPorCodigo = false,
     ) {}
+
+    /**
+     * O job que estava na fila antes de o campo existir volta sem ele, e ler um campo sem valor derruba o envio.
+     *
+     * @param array<string,mixed> $data
+     */
+    public function __unserialize(array $data): void
+    {
+        foreach ($data + ['issForaDoSimples' => false, 'umaPorCodigo' => false] as $campo => $valor) {
+            $this->{$campo} = $valor;
+        }
+    }
 
     public function substituindo(int $id, string $chave, string $codigo, string $motivo): self
     {
@@ -156,6 +172,8 @@ final class NfseEmissaoPayload
             ...($this->declarado !== null ? ['decl-' . json_encode($this->declarado)] : []),
             // A que substitui é outro documento, mesmo com os dados iguais aos da antiga.
             ...($this->substituiChave !== null ? ["subst-{$this->substituiChave}"] : []),
+            // Dois serviços iguais no nome, na quantidade e no valor são duas notas quando o código é outro.
+            ...($this->umaPorCodigo ? ["lc116-{$this->lc116Codigo}"] : []),
             ...$extra,
         ]));
     }

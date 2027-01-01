@@ -424,9 +424,10 @@ export default function SaleSheet({
             {/* Cabeçalho — gabarito do protótipo (`vendas-page.jsx` VendaDetailDrawer, .os-drawer-head):
                 à esquerda nº · cliente · observação · data e local; à direita total · situação · Editar.
                 O nome acessível da gaveta segue "Venda <número>" (UC-SIDX-11) pelo trecho sr-only. */}
-            <SheetHeader className="px-6 pt-5 pb-4 border-b border-border space-y-0">
-              <div className="flex items-start gap-3 pr-8">
-                <div className="min-w-0 flex-1 space-y-1">
+            {/* No celular o total e o Editar descem para a linha de baixo: ao lado, espremiam o nome e a data. */}
+            <SheetHeader className="px-6 pt-5 pb-4 border-b border-border space-y-0 max-sm:px-4 max-sm:pt-4 max-sm:pb-2">
+              <div className="flex items-start gap-3 pr-8 max-sm:flex-col max-sm:items-stretch max-sm:gap-1 max-sm:pr-0">
+                <div className="min-w-0 flex-1 space-y-1 max-sm:pr-10">
                   <span className="font-mono text-[11px] text-muted-foreground">#{data.invoice_no}</span>
                   <SheetTitle className="text-[17px] font-semibold tracking-tight text-foreground leading-snug">
                     <span className="sr-only">Venda {data.invoice_no} — </span>
@@ -477,7 +478,7 @@ export default function SaleSheet({
                     </Inline>
                   )}
                 </div>
-                <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2.5">
+                <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2.5 max-sm:justify-start">
                   <span className="font-mono text-lg font-bold tracking-tight tabular-nums text-foreground">
                     {formatBRL(data.final_total)}
                   </span>
@@ -494,7 +495,7 @@ export default function SaleSheet({
                       Frete: {data.shipping_status}
                     </span>
                   )}
-                  <Button size="sm" variant="ghost" asChild className="h-7 px-2 text-xs" title="Editar venda">
+                  <Button size="sm" variant="ghost" asChild className="h-7 px-2 text-xs max-sm:ml-auto max-sm:h-11 max-sm:px-3" title="Editar venda">
                     <Link href={data.urls.edit}>
                       <Pencil size={11} className="mr-1" aria-hidden="true" />
                       {data.status === 'draft' ? 'Continuar venda' : 'Editar'}
@@ -688,7 +689,7 @@ export default function SaleSheet({
                   <>
                     {/* O que falta para a nota (US-SELL-084, UC-SH-10..14), antes das emissões: quem abre
                         a aba para emitir vê primeiro se já pode. Some sem a flag da venda V3. */}
-                    <FaturarReceber transactionId={data.id} parte="faturar" />
+                    {data.fiscal_liberado !== false && <FaturarReceber transactionId={data.id} parte="faturar" />}
                     {/* Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
                         sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3). */}
                     {data.fiscal_liberado !== false ? (
@@ -980,7 +981,8 @@ export default function SaleSheet({
             </div>
 
             {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
-            <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap">
+            {/* No celular, botão com altura de dedo; sem os ícones eles cabem em duas linhas, e não em três. */}
+            <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
               {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
               {data.cobranca && !(data.cobranca.kind === 'none' && data.payment_status === 'paid') && (

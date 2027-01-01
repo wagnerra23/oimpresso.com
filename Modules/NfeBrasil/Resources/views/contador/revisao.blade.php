@@ -65,20 +65,34 @@
             </section>
         @endif
 
+        @php
+            $rotulos = ['ncm' => 'NCM', 'uf_origem' => 'Estado de origem', 'uf_destino' => 'Estado de destino', 'operacao_id' => 'Operação', 'cfop' => 'CFOP', 'csosn' => 'CSOSN', 'cst' => 'CST do ICMS',
+                'aliquota_icms' => 'ICMS', 'aliquota_pis' => 'PIS', 'aliquota_cofins' => 'Cofins', 'aliquota_ipi' => 'IPI', 'mva' => 'MVA', 'fcp' => 'Fundo de pobreza', 'c_class_trib' => 'Classificação do IBS e da CBS',
+                'cst_ibs' => 'CST do IBS', 'cst_cbs' => 'CST da CBS', 'aliquota_ibs' => 'IBS', 'aliquota_cbs' => 'CBS', 'valida_de' => 'Vale a partir de', 'natureza' => 'É', 'codigo_servico' => 'Item da LC 116', 'fonte' => 'Por quê'];
+            // Alíquota é gravada em fração (0,17); o contador lê em porcentagem.
+            $mostrar = fn (string $campo, $v) => match (true) {
+                $v === null || $v === '' => '—',
+                (str_starts_with($campo, 'aliquota_') || in_array($campo, ['mva', 'fcp'], true)) && is_numeric($v) => rtrim(rtrim(number_format((float) $v * 100, 4, ',', '.'), '0'), ',') . '%',
+                $campo === 'natureza' => ['mercadoria' => 'mercadoria (ICMS, NF-e)', 'servico' => 'serviço (ISS, NFS-e)', 'pendente' => 'a decidir'][$v] ?? $v,
+                $campo === 'valida_de' => \Illuminate\Support\Carbon::parse($v)->format('d/m/Y'),
+                default => $v,
+            };
+        @endphp
         @forelse ($revisoes as $v)
             <div class="card">
-                <strong>NCM {{ $v->ncm }}</strong> · {{ $v->uf_origem }} → {{ $v->uf_destino ?: 'todas as UFs' }}
+                @if ($v->ncm === null)<strong>{{ $v->diff['produto'][1] ?? 'Produto' }}</strong>@else<strong>NCM {{ $v->ncm }}</strong> · {{ $v->uf_origem }} → {{ $v->uf_destino ?: 'todas as UFs' }}@endif
                 <div class="sub">{{ $v->autor }} · {{ \Illuminate\Support\Carbon::parse($v->created_at)->format('d/m/Y H:i') }} · origem: {{ $v->origem }}</div>
                 <table>
                     <thead><tr><th>Campo</th><th>De</th><th>Para</th></tr></thead>
                     <tbody>
-                    @foreach ($v->diff as $campo => $par)
-                        <tr><td>{{ $campo }}</td><td>{{ $par[0] ?? '—' }}</td><td>{{ $par[1] ?? '—' }}</td></tr>
+                    @foreach (collect($v->diff)->except('produto') as $campo => $par)
+                        <tr><td>{{ $rotulos[$campo] ?? $campo }}</td><td>{{ $mostrar($campo, $par[0] ?? null) }}</td><td>{{ $mostrar($campo, $par[1] ?? null) }}</td></tr>
                     @endforeach
                     </tbody>
                 </table>
                 @if ($v->status === 'ajuste_pedido')
                     <p>Ajuste pedido: {{ $v->comentario }}</p>
+                    <p class="sub">Recebido. A equipe do sistema corrige, e a empresa manda a lista de novo.</p>
                 @else
                     <div class="acoes">
                         <form method="post" action="{{ route('nfe-brasil.contador.aceitar', ['link' => $link->id, 'id' => $v->id]) }}">

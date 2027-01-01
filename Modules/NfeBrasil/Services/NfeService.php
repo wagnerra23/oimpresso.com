@@ -41,6 +41,7 @@ use Modules\NfeBrasil\Services\Venda\ComplementosDaNota;
 use Modules\NfeBrasil\Services\Venda\DadosDaVendaNaNota;
 use Modules\NfeBrasil\Services\Venda\KitNaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
+use Modules\NfeBrasil\Support\ClienteDaNfe;
 use Modules\NfeBrasil\Support\LojaEmissora;
 use Modules\NfeBrasil\Support\NotaDeTeste;
 use Modules\RecurringBilling\Models\Invoice;
@@ -351,7 +352,13 @@ class NfeService
         ?string $cfop = null,
         ?int $operacaoId = null,
     ): NfeEmissao {
-        return $this->emitir((int) $tx->business_id, $this->dadosDaTransaction($tx, $modelo, $separada, $destinatarioExterno, $cfop, $operacaoId));
+        $dados = $this->dadosDaTransaction($tx, $modelo, $separada, $destinatarioExterno, $cfop, $operacaoId);
+        // O destinatário externo já foi conferido em destinatarioDaEmissao(); o cliente da venda, aqui, antes de reservar o número.
+        if ($destinatarioExterno === null) {
+            ClienteDaNfe::exigir($tx, $modelo);
+        }
+
+        return $this->emitir((int) $tx->business_id, $dados);
     }
 
     /**
@@ -362,6 +369,23 @@ class NfeService
     public function previaDaTransaction(Transaction $tx, string $modelo = '55', ?int $operacaoId = null): string
     {
         return $this->previaXml((int) $tx->business_id, $this->dadosDaTransaction($tx, $modelo, operacaoId: $operacaoId));
+    }
+
+    /**
+     * O certificado que assinaria a nota desta venda, o da loja emissora ou o da empresa (UC-VSHOW-46). A prévia não assina, então
+     * sozinha não vê que ele falta. Só lê: nada é enviado.
+     *
+     * @throws RuntimeException pelo mesmo motivo da emissão, ou com a data em que venceu
+     */
+    public function exigirCertificadoDaVenda(Transaction $tx, string $modelo = '55'): void
+    {
+        $businessId = (int) $tx->business_id;
+        $business = DB::table('business')->where('id', $businessId)->first();
+        $loja = $business === null ? null : $this->resolverEmitente($business, $tx->location_id ? (int) $tx->location_id : null, $modelo)['location_id'];
+        $ate = $this->certificadoService->carregarParaSefaz($businessId, $loja === null ? null : (int) $loja)['valido_ate'];
+        if ($ate->format('Y-m-d') < now()->toDateString()) {
+            throw new RuntimeException('Certificado expirado em ' . $ate->format('d/m/Y') . '.');
+        }
     }
 
     /**
@@ -2176,6 +2200,9 @@ class NfeService
         if ($emissao->status === 'erro_envio' && $this->confirmarEnvio($emissao) === 'registrada') {
             return $emissao->refresh();
         }
+        // Também antes de soltar a antiga: sem o documento do cliente a nova não sai, e a venda ficaria sem nota nenhuma.
+        // Depois da consulta acima, porque a nota que a SEFAZ já tem não depende do cadastro de hoje.
+        ClienteDaNfe::exigir($tx, $modelo);
 
         $statusOriginal = $emissao->status;
         $cstatOriginal = $emissao->cstat;

@@ -152,7 +152,7 @@ describe('UC-VSHOW-35 · a aba Fiscal da gaveta segue o que a venda tem', () => 
   it('com mercadoria, a aba fica como era', async () => {
     abrir({ soServico: false });
     expect(await screen.findByRole('button', { name: /Emitir NFC-e/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Emitir NFe/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Emitir NF-e' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /NFS-e/ })).toBeNull();
   });
 
@@ -163,7 +163,64 @@ describe('UC-VSHOW-35 · a aba Fiscal da gaveta segue o que a venda tem', () => 
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('sheet-data') ? venda : {}))));
     render(<SaleSheet saleId={7} open onOpenChange={() => {}} initialAba="fiscal" />);
     expect(await screen.findByRole('button', { name: 'Emitir NFS-e' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Emitir NFC-e|Emitir NFe/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Emitir NFC-e|Emitir NF-e/ })).toBeNull();
+  });
+});
+
+describe('UC-VSHOW-46 · na gaveta, a nota só sai depois da prévia', () => {
+  const resumo = { teste: true, cliente: 'Cliente de Teste', total: 100, troco: 0, pagamentos: [{ nome: 'Pix', valor: 30 }, { nome: 'A prazo', valor: 70 }], duplicatas: [{ vencimento: '2027-01-20', valor: 70 }] };
+  const abrir = (previa: object, status = 200) => {
+    const chamadas: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, o?: RequestInit) => {
+      if (String(url).includes('/previa')) { chamadas.push(`previa ${String(url).split('?')[1]}`); return new Response(JSON.stringify(previa), { status }); }
+      if (o?.method === 'POST') { chamadas.push(`emitir ${o.body}`); return new Response(JSON.stringify({ emissao: { status: 'pendente' } })); }
+      return new Response(JSON.stringify({ data: [], emissoes: [] }));
+    }));
+    render(<FiscalSection saleId={7} total={100} />);
+    return chamadas;
+  };
+
+  it.each([['Emitir NF-e', '55', 'NF-e'], ['Emitir NFC-e', '65', 'NFC-e']])('%s: mostra cliente, total e como foi paga; só o segundo toque emite', async (botao, modelo, nome) => {
+    const chamadas = abrir({ xml: '<x/>', avisos: ['Confira se não é repetida.'], resumo });
+    fireEvent.click(await screen.findByRole('button', { name: botao }));
+    const quadro = await screen.findByRole('group', { name: `Conferir a ${nome}` });
+    await waitFor(() => expect(quadro.textContent!.replace(/\s/g, ' ')).toContain('Para Cliente de Teste, total de R$ 100,00'));
+    expect(quadro.textContent!.replace(/\s/g, ' ')).toMatch(/Nota de teste, sem valor fiscal.*PixR\$ 30,00.*A prazoR\$ 70,00.*Vence em 20\/01\/2027R\$ 70,00.*Confira se não é repetida/);
+    expect(chamadas).toEqual([`previa modelo=${modelo}`]);
+    fireEvent.click(within(quadro).getByRole('button', { name: 'Confirmar e emitir' }));
+    await waitFor(() => expect(chamadas).toEqual([`previa modelo=${modelo}`, `emitir {"modelo":"${modelo}"}`]));
+    await waitFor(() => expect(screen.queryByRole('group', { name: `Conferir a ${nome}` })).toBeNull());
+  });
+
+  it('com a prévia aberta some a dica de clicar em Emitir, e ela volta ao cancelar', async () => {
+    abrir({ xml: '<x/>', avisos: [], resumo });
+    expect((await screen.findByText(/Nenhuma emissão fiscal nessa venda/)).textContent).toBe('Nenhuma emissão fiscal nessa venda. Clique em Emitir NFC-e ou Emitir NF-e acima.');
+    fireEvent.click(screen.getByRole('button', { name: 'Emitir NF-e' }));
+    await screen.findByRole('group', { name: 'Conferir a NF-e' });
+    expect(screen.queryByText(/Clique em/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByText(/Clique em/)).toBeTruthy();
+  });
+
+  it('nota montada, mas sem certificado: mostra a prévia e o botão que resolve, e não deixa emitir', async () => {
+    const chamadas = abrir({ xml: '<x/>', avisos: [], resumo, message: 'Envie o certificado A1.', acao: { label: 'Enviar o certificado', url: '/fiscal/config?tab=cert' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Emitir NF-e' }));
+    expect(await screen.findByRole('link', { name: 'Enviar o certificado' })).toBeTruthy();
+    expect(texto()).toContain('Cliente de Teste');
+    expect((screen.getByRole('button', { name: 'Confirmar e emitir' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(chamadas).toEqual(['previa modelo=55']);
+  });
+
+  it('prévia recusada: diz o motivo com o botão que resolve, não deixa emitir, e Cancelar fecha sem enviar', async () => {
+    const chamadas = abrir({ xml: null, avisos: [], message: 'Empresa sem NCM padrão.', acao: { label: 'Escolher NCM padrão', url: '/nfe-brasil/tributacao/config#ncm_default' } }, 422);
+    fireEvent.click(await screen.findByRole('button', { name: 'Emitir NF-e' }));
+    const recusa = await screen.findByRole('alert');
+    expect(recusa.textContent).toBe('Empresa sem NCM padrão. Escolher NCM padrão');
+    expect(within(recusa).getByRole('link', { name: 'Escolher NCM padrão' }).getAttribute('href')).toBe('/nfe-brasil/tributacao/config#ncm_default');
+    expect((screen.getByRole('button', { name: 'Confirmar e emitir' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(chamadas).toEqual(['previa modelo=55']);
   });
 });
 

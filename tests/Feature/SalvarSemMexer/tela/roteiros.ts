@@ -45,9 +45,9 @@ export const roteiros: Record<string, Roteiro> = {
     await clicar(t, await screen.findByRole('button', { name: /Editar campos/, hidden: true }));
     await clicar(t, janela().getByRole('button', { name: 'Salvar alterações', hidden: true }));
   },
-  // Lista com "Editar <nome>" na linha, que abre uma gaveta com um botão de salvar.
+  // Lista com "Editar <nome>" (ou "Horário e setor de <nome>") na linha, que abre uma gaveta com um botão de salvar.
   'editar na lista': async (t) => {
-    await clicar(t, await screen.findByRole('button', { name: new RegExp(`^Editar( a conta)? ${String(t.dados.nome)}$`), hidden: true }));
+    await clicar(t, await screen.findByRole('button', { name: new RegExp(`^(Editar( a conta)?|Horário e setor de) ${String(t.dados.nome)}$`), hidden: true }));
     const j = await waitFor(janela);
     await clicar(t, j.getByRole('button', { name: /^(Salvar|Atualizar)/, hidden: true }));
   },

@@ -5,7 +5,7 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
 > **Revalidação `last_run` 2026-12-25: código da cidade na nota (UC-FNFE-141 a 143):** muda só o servidor; a prévia ganha um aviso.
@@ -227,6 +227,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-97 | a gaveta mostra a cobrança da venda no Financeiro (título, vencimento, situação e valor), só da empresa; sem contas a receber, só que ela existe | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-drawer-detalhe.test.tsx` (4) | 🧪 |
 | UC-FNFE-98 | nota de teste (homologação) não entra no pacote do contador; a gaveta diz quantas ficaram fora | `[must]` `[T0]` | nota de homologação não tem valor fiscal (GLOSSARY do NfeBrasil) · US-NFE-073 | `EnviarXmlContadorTest` (3) · `ContabilidadeEnvioTest` (1) · `fiscal-nfe-contabil.test.tsx` (1) | 🧪 |
 | UC-FNFE-123 | A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-149 | O que o cliente pagou no Financeiro sai na nota com o meio certo, à vista e sem duplicata; só o que falta sai a prazo | `[must]` `[fiscal]` `[V0]` `[T0]` | leiaute 4.00 grupos Y e YA · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-99 | A soma dos pagamentos fecha sempre com o total da nota | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-100 | A NFC-e leva o CPF da venda ou do cadastro, só quando ele confere | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-101 | A NF-e leva o frete, a transportadora, o veículo e os volumes da venda | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
@@ -262,7 +263,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-143 | O comando conta as cidades erradas por empresa e só grava com o sim | `[must]` `[T0]` | ADR 0093 | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
-| UC-FNFE-145 | A prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente e avisa do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
@@ -277,6 +278,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-133 | A gaveta mostra a guia só com a função ligada, e só da própria empresa | `[must]` `[T0]` | função `gnre` · ADR 0093 | `GuiaEPedidoTest` | 🧪 |
 | UC-FNFE-134 | Outro sistema lista, consulta e baixa o XML só das notas da empresa do token | `[must]` `[T0]` | função `api_notas` · ADR 0093 | `OutroSistemaTest` | 🧪 |
 | UC-FNFE-135 | Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma | `[must]` `[T0]` | função `api_notas` | `OutroSistemaTest` | 🧪 |
+| UC-FNFE-148 | A recusa da SEFAZ vem com o que aconteceu, o que fazer e o botão que resolve | `[must]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `RecusaDaNotaTest` · `fiscal-recusa-explicada` | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
 > provados por teste desde 2026-07-27 — nenhum deles declarava, porém, **qual CU do SDD §6 atende**.
@@ -869,8 +871,9 @@ Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
 ## UC-FNFE-145 · Avisos do cadastro do cliente na prévia · `should`
 
-Cliente sem CPF nem CNPJ: a prévia avisa que a NF-e não sai. Estado por extenso ("Paraná"): avisa qual sigla pôr,
-porque a nota só lê a sigla. O cliente genérico do balcão não recebe o aviso do documento. Só avisa, não bloqueia.
+Cliente sem CPF nem CNPJ, ou com CEP incompleto: a prévia da NF-e diz o que falta e não deixa confirmar, antes de gastar o
+número, porque a assinatura recusaria. Venda no nome do consumidor: pede para escolher o cliente ou usar a NFC-e, que sai sem ele.
+Estado por extenso ("Paraná"): avisa qual sigla pôr, porque a nota só lê a sigla; esse só avisa, não bloqueia.
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
@@ -1381,6 +1384,20 @@ botão "Eventos" leva à timeline e mostra o total que ela abre (eventos e faixa
 dias, da empresa). A mesma gaveta serve ao Cockpit, cujo selo de procedência de `contabil` passa a "leitura
 real".
 
+## UC-FNFE-149 · O recebido no Financeiro sai na nota · `must`
+
+**Dado** uma venda de 100,00 a receber, sem pagamento na própria venda **Quando** ela é recebida inteira no Financeiro em dinheiro, Pix, cartão,
+boleto, transferência ou cheque **Então** a NF-e e a NFC-e saem com 100,00 naquele meio, à vista, e sem fatura nem duplicata.
+**E** recebidos 30,00 no Pix, a nota diz 30,00 no Pix e 70,00 a prazo, e a duplicata é de 70,00. Parcelada em três com a primeira paga, a primeira sai
+à vista e as outras duas são as duplicatas, cada uma com o seu vencimento.
+**E** recebimento desfeito volta a sair a prazo; multa e juros não entram; o desconto dado na baixa e o abatido por devolução saem com esse nome, sem
+virar dinheiro nem dívida; a perda segue a prazo.
+**E** a venda agrupada leva a sua parte do que entrou na parcela do grupo; o desconto dado nela sai como desconto, e o acréscimo de um acordo não entra. O pagamento que está na venda e no Financeiro conta uma vez.
+**E** a cobrança paga pelo banco sai como boleto, Pix (17) ou cartão, e não como transferência.
+**E** a soma dos pagamentos é sempre o total da nota, e a baixa de outra empresa não entra. Nota já autorizada não muda.
+
+Status: 🧪 (`VendaNaNotaTest` — os `UC-FNFE-149 · …`, com a baixa de verdade do Financeiro e a nota conferida no esquema oficial)
+
 ## UC-FNFE-123 · A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo · `must`
 
 Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-123 · …`, venda gravada, emissão real até o XML e esquema oficial)
@@ -1645,6 +1662,15 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fisca
 - **Contrato:** função `api_notas`
 - **Teste:** `OutroSistemaTest` — `UC-FNFE-135 · …`.
 - **Status:** 🧪
+
+## UC-FNFE-148 · A recusa da SEFAZ vem com o que aconteceu, o que fazer e o botão `[must]` `[fiscal]`
+
+- **Dado** uma nota recusada pela SEFAZ
+- **Quando** abro a nota em qualquer aba do Fiscal ou na venda
+- **Então** leio o que aconteceu e o primeiro passo em português, com o botão que resolve. A lista é uma só para o servidor e para as telas. Todo código dela existe na tabela oficial. Código fora da lista mostra o motivo da SEFAZ e avisa a equipe com um toque
+- **Por quê:** [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `RecusaDaNotaTest` · `tests/js/fiscal-recusa-explicada.test.tsx`
+- **Status:** 🧪 local, 2026-12-31
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 

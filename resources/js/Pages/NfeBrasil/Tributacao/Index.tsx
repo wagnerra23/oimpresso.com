@@ -16,6 +16,8 @@ import { Switch } from '@/Components/ui/switch';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import ConfigurarPeloCertificado from './_components/ConfigurarPeloCertificado';
+import EnvioAoContador from '@/Pages/Fiscal/_components/EnvioAoContador';
+import NaturezaDosProdutos from './_components/NaturezaDosProdutos';
 import SimuladorNota from './_components/SimuladorNota';
 import NaturezasSecao from './_components/Naturezas/NaturezasSecao';
 import type { ProductSearchResult } from '@/Pages/Sells/_components/ProductSearchAutocomplete';
@@ -190,6 +192,14 @@ function Index({ regras, config, templates, localPadrao, produtoInicial, saude, 
         <Deferred data="saude" fallback={<Skeleton className="h-24 w-full" />}>
           {saude ? <SaudeFiscal saude={saude} /> : <></>}
         </Deferred>
+
+        {/* O contador da empresa confere e aprova, sem conta aqui (UC-NFTR-106 a 109). */}
+        <Card id="contador">
+          <CardHeader className="pb-3"><CardTitle className="text-base">Aprovação do contador</CardTitle></CardHeader>
+          <CardContent><EnvioAoContador /></CardContent>
+        </Card>
+
+        <NaturezaDosProdutos />
 
         {/* Templates L1 — atalho de configuração rápida (US-NFE-TPL-001) */}
         <Deferred data="templates" fallback={<Skeleton className="h-40 w-full" />}>

@@ -2,6 +2,7 @@
 // Lê GET /sells/{id}/faturar-receber: o checklist do que falta para a nota (cada linha diz onde arrumar)
 // e o a receber da venda lido dos títulos do Financeiro. "Receber" chama a baixa que já existe no
 // Financeiro (POST /financeiro/unificado/{id}/baixar), com a permissão de lá; nada de baixa aqui.
+// O que "falta" é o que o Emitir da mesma aba recusaria; o resto é aviso e não conta (UC-SH-35).
 // A nota continua manual: nenhum botão deste bloco emite nota. Sem a flag da venda V3 (`ligado`), não aparece.
 // `parte` escolhe o que mostrar, para a gaveta pôr cada metade na aba dela (2026-12-18, [L]): o checklist da
 // nota vai na aba Fiscal (`faturar`) e o a receber, com o "Receber", na aba Pagamento (`receber`).
@@ -15,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Info, Receipt, XCircle } from 'lucide-react';
 
 import { Grid, Inline } from '@/Components/layout';
+import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
@@ -29,6 +31,8 @@ interface ItemProntidao {
   texto: string;
   onde: string | null;
   link: string | null;
+  /** O botão que a recusa do Emitir traz, quando a linha veio dela. */
+  acao?: Acao | null;
 }
 
 interface Recebivel {
@@ -50,7 +54,7 @@ interface Recebivel {
 interface Dados {
   ligado: boolean;
   venda: { id: number; numero: string; valor: number; status: string };
-  prontidao: { pronto: boolean; faltam: number; itens: ItemProntidao[] } | null;
+  prontidao: { pronto: boolean; faltam: number; resumo: string; itens: ItemProntidao[] } | null;
   recebivel: Recebivel | null;
   pode: { receber: boolean };
 }
@@ -116,7 +120,7 @@ export function FaturarReceber({
   const chave = useRef(novaChaveDeEnvio());
 
   const carregar = useCallback(async (): Promise<Dados | null> => {
-    const res = await fetch(`/sells/${transactionId}/faturar-receber`, {
+    const res = await fetch(`/sells/${transactionId}/faturar-receber?parte=${parte}`, {
       credentials: 'same-origin',
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     });
@@ -129,7 +133,7 @@ export function FaturarReceber({
     chave.current = novaChaveDeEnvio();
     setValor(aReceberAgora(corpo.data.recebivel));
     return corpo.data;
-  }, [transactionId]);
+  }, [transactionId, parte]);
 
   useEffect(() => {
     setCarregando(true);
@@ -347,17 +351,11 @@ export function FaturarReceber({
 
       {prontidao && (
         <div className="space-y-2">
-          <p className="text-xs font-medium">
-            {prontidao.pronto
-              ? 'Tudo certo para emitir a nota.'
-              : prontidao.faltam > 1
-                ? `Faltam ${prontidao.faltam} itens para emitir a nota.`
-                : 'Falta 1 item para emitir a nota.'}
-          </p>
+          <p className="text-xs font-medium">{prontidao.resumo}</p>
           <ul className="space-y-1.5" data-contract="sale-faturar-checklist">
             {prontidao.itens.map((i) => (
               <Inline asChild key={i.chave} align="stretch" className="text-xs">
-                <li data-chave={i.chave} data-ok={i.ok ? '1' : '0'}>
+                <li data-chave={i.chave} data-ok={i.ok ? '1' : '0'} data-falta={!i.ok && !i.informativo ? '1' : '0'}>
                   {i.informativo ? (
                     <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="aviso" />
                   ) : i.ok ? (
@@ -367,7 +365,8 @@ export function FaturarReceber({
                   )}
                   <span>
                     {i.texto}
-                    {!i.ok && i.onde && (
+                    {!i.ok && i.acao && <> <AcaoDaRecusa acao={i.acao} className="text-primary underline-offset-4 hover:underline" /></>}
+                    {!i.ok && !i.acao && i.onde && (
                       <span className="block text-muted-foreground">
                         {i.onde}
                         {i.link && (

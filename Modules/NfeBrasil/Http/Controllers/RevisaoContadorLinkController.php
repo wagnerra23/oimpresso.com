@@ -14,11 +14,12 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Modules\NfeBrasil\Mail\RevisaoContadorMail;
 use Modules\NfeBrasil\Models\NfeContadorLink;
 use Modules\NfeBrasil\Models\NfeRevisaoContador;
+use Modules\NfeBrasil\Services\Tributacao\ContadorService;
+use Modules\NfeBrasil\Services\Tributacao\EnvioAoContador;
 use Modules\NfeBrasil\Services\Tributacao\FechamentoContadorService;
 use Modules\NfeBrasil\Services\Tributacao\ImportRegrasCsvService;
 use Modules\NfeBrasil\Services\Tributacao\RevisaoContadorService;
@@ -41,7 +42,7 @@ class RevisaoContadorLinkController extends Controller
 {
     private const SESSAO = 'nfe_contador_link';
 
-    public function __construct(private readonly RevisaoContadorService $service) {}
+    public function __construct(private readonly RevisaoContadorService $service, private readonly EnvioAoContador $envio) {}
 
     /** POST /nfe-brasil/tributacao/revisoes/link — a empresa envia o link ao contador. */
     public function enviar(Request $request): JsonResponse
@@ -53,25 +54,28 @@ class RevisaoContadorLinkController extends Controller
             'crc'   => ['nullable', 'string', 'max:40'],
         ]);
         $biz = (int) $request->session()->get('business.id');
+        $link = $this->envio->enviar($biz, $dados, $request->user());
 
-        $link = NfeContadorLink::query()->create($dados + [
-            'business_id' => $biz,
-            'expira_em'   => now()->addDays(14),
-            'criado_por'  => $request->user()->id,
-        ]);
+        return response()->json(['id' => $link->id, 'expira_em' => $link->expira_em->toIso8601String(), 'envios' => $this->envio->situacao($biz)]);
+    }
 
-        $url = URL::temporarySignedRoute('nfe-brasil.contador.revisao', $link->expira_em, [
-            'business' => $biz, 'link' => $link->id,
-        ]);
-        Mail::to($link->email)->send(new RevisaoContadorMail($this->empresa($biz), url: $url));
+    /** GET /nfe-brasil/tributacao/revisoes/envios — o cadastro do contador e a situação de cada envio. */
+    public function envios(Request $request): JsonResponse
+    {
+        abort_unless((bool) $request->user()?->can('nfe.tributacao.manage'), 403);
+        $biz = (int) $request->session()->get('business.id');
+        $c = app(ContadorService::class)->doBusiness($biz);
 
-        return response()->json(['id' => $link->id, 'expira_em' => $link->expira_em->toIso8601String()]);
+        return response()->json(['contador' => $c === null ? null : ['nome' => $c->nome, 'email' => $c->email, 'crc' => $c->crc], 'envios' => $this->envio->situacao($biz)]);
     }
 
     /** GET (signed) — tela do código ou, com o código já validado nesta sessão, a lista. */
     public function show(Request $request, int $business, int $link): Response
     {
         $l = $this->doUrl($business, $link);
+        if ($l->aberto_em === null) {
+            $l->forceFill(['aberto_em' => now()])->save();
+        }
 
         if ($this->liberado($request, $l)) {
             return response()->view('nfebrasil::contador.revisao', [
@@ -214,11 +218,8 @@ class RevisaoContadorLinkController extends Controller
     /** Só regras fiscais: o de → para, a regra (NCM/UF), quem mudou, quando e de onde veio. */
     private function revisoes(NfeContadorLink $l): \Illuminate\Support\Collection
     {
-        return DB::table('nfe_revisoes_contador as v')
-            ->join('nfe_fiscal_rules as r', 'r.id', '=', 'v.regra_id')
+        return EnvioAoContador::aConferir((int) $l->business_id)
             ->leftJoin('users as u', 'u.id', '=', 'v.autor_id')
-            ->where('v.business_id', $l->business_id)
-            ->whereIn('v.status', ['pendente', 'ajuste_pedido'])
             ->orderByDesc('v.id')
             ->get(['v.id', 'v.origem', 'v.diff', 'v.status', 'v.comentario', 'v.created_at',
                 'r.ncm', 'r.uf_origem', 'r.uf_destino', 'u.first_name', 'u.last_name'])

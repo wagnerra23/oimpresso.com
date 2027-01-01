@@ -24,9 +24,11 @@
     "Whatsapp>Arquivos"
   ],
   "allowlist": [
-    "Crm>Officeimpresso"
+    "Crm>Officeimpresso",
+    "NfeBrasil>VozDoCliente"
   ],
   "allowlist_razoes": {
-    "Crm>Officeimpresso": "PR #13429, 2026-12-25: a fila de migracao usa a permissao de operador (AcessoOperador) e a saude do cliente usa a palavra em_dia/em_atraso (SituacaoPagamento), dois servicos publicos do Officeimpresso; copiar a regra no Crm criaria duas versoes dela. Para sair daqui: contrato em App/Contracts."
+    "Crm>Officeimpresso": "PR #13429, 2026-12-25: a fila de migracao usa a permissao de operador (AcessoOperador) e a saude do cliente usa a palavra em_dia/em_atraso (SituacaoPagamento), dois servicos publicos do Officeimpresso; copiar a regra no Crm criaria duas versoes dela. Para sair daqui: contrato em App/Contracts.",
+    "NfeBrasil>VozDoCliente": "PR #13830, 2026-12-31: o ajuste que o contador pede vira chamado (AvisarAjusteDoContadorJob chama AbrirChamado, a porta de entrada do dono do chamado). Sem ler nem gravar nas tabelas dele. Para sair daqui: contrato em App/Contracts."
   }
 }

@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
 last_run: "2026-12-31"
-last_run_ci: "2026-12-28: confirmação da alíquota do Simples no card NFS-e (UC-FCFG-36); anexo e receita de 12 meses do Simples ficam sempre à vista (UC-FCFG-37); os outros casos não mudam. 2026-12-25: quadro Dados da empresa na nota (UC-FCFG-30 a 35); os outros casos não mudam. 2026-12-24: card Funções da nota (UC-FCFG-24) e Notas de teste na SEFAZ (UC-FCFG-25 a 28). Anterior: revalidado em 2026-12-21: a tela ganhou a alíquota do Simples da NFS-e (UC-FCFG-22, #12848), a série RPS que abre com 1 e o aviso de erro no topo do card (UC-FCFG-23, #12870); os outros UC não mudaram. UC-FCFG-01 a 20, 22 e 23 passaram no Pest do #12870 (runs 50825455359 e 50825455834); UC-FCFG-21 e a parte de vitest do 23, em vitest local. Anterior: revalidado em 2026-12-06 (UX Fiscal): upload do certificado ganhou aria-invalid/aria-describedby e role=alert no erro; texto da ajuda da senha em português; nenhum UC cita esses atributos. Anterior: 2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
+last_run_ci: "2026-12-31: serviço e ISS pelo nome (UC-FCFG-38) e lojas que emitem pela tela (UC-FCFG-39) e o ISS de cada serviço (UC-FCFG-40); os outros casos não mudam. Anterior: 2026-12-28: confirmação da alíquota do Simples no card NFS-e (UC-FCFG-36); anexo e receita de 12 meses do Simples ficam sempre à vista (UC-FCFG-37); os outros casos não mudam. 2026-12-25: quadro Dados da empresa na nota (UC-FCFG-30 a 35); os outros casos não mudam. 2026-12-24: card Funções da nota (UC-FCFG-24) e Notas de teste na SEFAZ (UC-FCFG-25 a 28). Anterior: revalidado em 2026-12-21: a tela ganhou a alíquota do Simples da NFS-e (UC-FCFG-22, #12848), a série RPS que abre com 1 e o aviso de erro no topo do card (UC-FCFG-23, #12870); os outros UC não mudaram. UC-FCFG-01 a 20, 22 e 23 passaram no Pest do #12870 (runs 50825455359 e 50825455834); UC-FCFG-21 e a parte de vitest do 23, em vitest local. Anterior: revalidado em 2026-12-06 (UX Fiscal): upload do certificado ganhou aria-invalid/aria-describedby e role=alert no erro; texto da ajuda da senha em português; nenhum UC cita esses atributos. Anterior: 2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
 related_us: [US-FISCAL-009]
 ---
 
@@ -101,7 +101,10 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 | UC-FCFG-27 | nota de teste não aparece em lista, total, SPED nem numeração | `[must]` | US-NFE-054 | `NotasDeTesteTest` | 🧪 |
 | UC-FCFG-28 | o card só existe com a função ligada e a permissão do ambiente; o passo mostra a resposta da SEFAZ | `[must]` `[T0]` | US-NFE-054 | `NotasDeTesteTest` · `fiscal-notas-de-teste.test.tsx` | 🧪 |
 | UC-FCFG-29 | Outro sistema é avisado quando a nota muda, sem nome nem valor, e uma vez só | `[must]` `[T0]` | função `aviso_nota` · LGPD, art. 6º | `OutroSistemaTest` | 🧪 |
-| UC-FCFG-36 | a alíquota provisória do Simples não vai para produção; só a confirmada com o contador | `[must]` `[T0]` | decisão [W] 2026-12-28 | `NfseConfiguracaoContratoTest` · `fiscal-aliquota-do-simples` | 🧪 |
+| UC-FCFG-36 | a alíquota provisória do Simples não vai para produção; só a conferida no extrato do DAS | `[must]` `[T0]` | decisão [W] 2026-12-28 | `NfseConfiguracaoContratoTest` · `fiscal-aliquota-do-simples` | 🧪 |
+| UC-FCFG-38 | o serviço e o ISS da NFS-e se escolhem pelo nome | `[must]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `NfseSemAjudaTest` | 🧪 |
+| UC-FCFG-39 | a loja que emite com o próprio CNPJ se cadastra na tela, nasce em teste e recebe o certificado dela | `[must]` `[T0]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `NfeCertificadoDaLojaTest` · `fiscal-lojas-que-emitem` | 🧪 |
+| UC-FCFG-40 | a tela pede o ISS de cada serviço que a empresa vende além do padrão | `[must]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `NfseSemAjudaTest` · `nfse-so-o-servico` | 🧪 |
 
 ---
 
@@ -630,9 +633,9 @@ primeira vez com "Simples", não rebaixa quem já está no regime normal: isso s
 
 ## UC-FCFG-36 — A alíquota provisória do Simples não vai para produção `[must]` `[T0]`
 
-**Dado** uma empresa ME/EPP do Simples com a alíquota efetiva gravada sem a confirmação do contador
+**Dado** uma empresa ME/EPP do Simples com a alíquota efetiva gravada sem a confirmação de quem conferiu o extrato do DAS
 **Quando** alguém troca a NFS-e para produção, ou muda o número com a empresa já em produção
-**Então** o servidor recusa, diz que a alíquota é provisória e nada grava. Com "Confirmada pelo contador" marcada, grava com a data, e quem confirmou fica no registro de atividades. Mudar o número desmarca a confirmação. Homologação aceita a provisória.
+**Então** o servidor recusa, diz que a alíquota é provisória e nada grava. Com "Conferi no extrato do DAS" marcada, grava com a data, e quem confirmou fica no registro de atividades. Mudar o número desmarca a confirmação. Homologação aceita a provisória.
 
 - **Por que existe:** a alíquota de teste gravada em homologação seguiria para a nota real na troca de ambiente. [W] 2026-12-28: "Fazer a trava". O que já estava gravado nasce sem confirmação.
 - **Última trava:** a emissão em produção também recusa a provisória antes de chamar a Sefin (empresa que entrou no Simples depois de já estar em produção). MEI e não optante não usam o campo e não são afetados.
@@ -647,3 +650,30 @@ primeira vez com "Simples", não rebaixa quem já está no regime normal: isso s
 - **Por quê:** o DAS do Financeiro usa esses dados (UC-IMP-12), e ligar a função muda a nota emitida.
 - **Teste:** `tests/js/fiscal-config-simples.test.tsx`
 - **Status:** 🧪
+
+## UC-FCFG-38 · O serviço e o ISS da NFS-e se escolhem pelo nome `[must]` `[fiscal]`
+
+- **Dado** a configuração da NFS-e
+- **Quando** escrevo o que a empresa faz ("banner") e o ISS da cidade
+- **Então** escolho o serviço numa lista com o código já certo, a cidade pelo nome, e a nota sai com eles. O CNPJ da empresa vem sugerido
+- **Por quê:** [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `NfseSemAjudaTest`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-FCFG-39 · A loja que emite com o próprio CNPJ se cadastra na tela `[must]` `[T0]` `[fiscal]`
+
+- **Dado** uma empresa com mais de uma loja
+- **Quando** cadastro série, regime e endereço de uma loja e envio o certificado dela
+- **Então** a loja nasce em teste, com série sugerida que ninguém usa; ir para produção pede PRODUÇÃO escrito e o motivo. A série da empresa, a loja de outra empresa e o certificado de outro CNPJ são recusados, e nada fica gravado. A tela diz o que falta em cada loja. Quem tem uma loja só não vê o quadro
+- **Por quê:** antes, só por comando no servidor (`nfe:loja-emissora`), que agora usa a mesma gravação. [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `NfeCertificadoDaLojaTest` · `tests/js/fiscal-lojas-que-emitem.test.tsx`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-FCFG-40 · A tela pede o ISS de cada serviço que a empresa vende `[must]` `[fiscal]`
+
+- **Dado** uma empresa em que o ISS segue a tabela da cidade e que tem produto com outro código de serviço
+- **Quando** abro a configuração da NFS-e
+- **Então** vejo um campo de ISS por serviço, com o nome dele; acima de 5% não grava. Quem é do Simples ou do MEI não vê o quadro, e o que está gravado não se perde
+- **Por quê:** [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `NfseSemAjudaTest` · `tests/js/nfse-so-o-servico.test.tsx`
+- **Status:** 🧪 local, 2026-12-31

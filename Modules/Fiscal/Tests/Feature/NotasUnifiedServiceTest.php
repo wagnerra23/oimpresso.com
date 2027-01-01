@@ -64,15 +64,15 @@ it('UC-FCKP-07 · CU-FISC-16 · os contadores derivam da MESMA lista — chip e 
     // Era daqui que saía o "Todas 18" contra 10 linhas renderizadas: os dois vinham de
     // mocks diferentes. Derivando da lista, `todas` é a contagem da lista, por construção.
     $notas = [
-        ['kind' => 'nfe',  'statusKind' => 'sefaz', 'status' => 100, 'modelo' => 55, 'prazoCancel' => ['label' => '2d', 'urgency' => 'ok']],
-        ['kind' => 'nfe',  'statusKind' => 'sefaz', 'status' => 110, 'modelo' => 65, 'prazoCancel' => null],
+        ['kind' => 'nfe',  'statusKind' => 'sefaz', 'status' => 100, 'situacao' => 'autorizada', 'modelo' => 55, 'prazoCancel' => ['label' => '2d', 'urgency' => 'ok']],
+        ['kind' => 'nfe',  'statusKind' => 'sefaz', 'status' => 110, 'situacao' => 'denegada', 'modelo' => 65, 'prazoCancel' => null],
         ['kind' => 'nfse', 'statusKind' => 'nfse',  'status' => 'processando', 'modelo' => null, 'prazoCancel' => null],
     ];
 
     $c = $this->service->contadores($notas);
 
     expect($c['todas'])->toBe(count($notas));   // a régua: chip == tabela
-    expect($c['resolver'])->toBe(1);            // só o cstat 110
+    expect($c['resolver'])->toBe(1);            // só a recusada, seja qual for o código dela
     expect($c['janela24'])->toBe(1);            // só quem tem prazoCancel
     expect($c['processando'])->toBe(1);         // a NFS-e
     expect($c['nfse'])->toBe(1);

@@ -159,7 +159,7 @@ it('FiscalSection tem botões NFC-e + NFe (manual emission)', function () {
     expect($source)->toContain("emitir('65')");
     expect($source)->toContain("emitir('55')");
     expect($source)->toContain('Emitir NFC-e');
-    expect($source)->toContain('Emitir NFe');
+    expect($source)->toContain('Emitir NF-e');
 });
 
 it('FiscalSection tem ações DANFE PDF + Reenviar email + Detalhes', function () {
