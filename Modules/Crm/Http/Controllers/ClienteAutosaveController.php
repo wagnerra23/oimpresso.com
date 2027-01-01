@@ -8,6 +8,7 @@ use App\Contact;
 use App\Http\Controllers\Controller;
 use App\Services\Loja\RegrasDaLoja;
 use App\Support\BR\EnderecoDoContato;
+use App\Support\BR\Uf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -394,7 +395,11 @@ class ClienteAutosaveController extends Controller
             return $contact;
         }
 
-        $validator = Validator::make($request->all(), [
+        $entrada = $request->all();
+        if (is_string($entrada['state'] ?? null)) {
+            $entrada['state'] = Uf::doCadastro($entrada['state']) ?? $entrada['state'];
+        }
+        $validator = Validator::make($entrada, [
             'zip_code' => ['nullable', 'string', 'max:10'],
             'address_line_1' => ['nullable', 'string', 'max:255'],
             'address_line_2' => ['nullable', 'string', 'max:255'],
@@ -405,7 +410,7 @@ class ClienteAutosaveController extends Controller
             // mantemos nome canonico do request.
             'neighborhood' => ['nullable', 'string', 'max:120'],
             'city' => ['nullable', 'string', 'max:120'],
-            'state' => ['nullable', 'string', 'in:' . implode(',', self::UFS)],
+            'state' => ['nullable', 'string', 'in:EX,' . implode(',', self::UFS)],
             // city_code IBGE (7 digitos numericos) -- Wagner 2026-05-22.
             'city_code' => ['nullable', 'string', 'max:7'],
             // Endereco de entrega (shipping_address) -- texto livre opcional.

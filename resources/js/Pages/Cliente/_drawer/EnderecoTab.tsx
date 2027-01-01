@@ -31,13 +31,7 @@ import EnderecosEntregaList from './EnderecosEntregaList';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Grid, Inline } from '@/Components/layout';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/Components/ui/select';
+import { EstadoSelect } from '../_form/EstadoSelect';
 import { maskCEP, onlyDigits } from '@/Lib/br-mask';
 import { validateCEP } from '@/Lib/br-validate';
 
@@ -92,13 +86,6 @@ const ehDaRua = (field: string): field is CampoDaRua => (CAMPOS_DA_RUA as readon
 type CepLookupState = 'idle' | 'loading' | 'ok' | 'error';
 
 const DEBOUNCE_MS = 800;
-
-// 27 UFs BR oficiais (IBGE)
-const UF_OPTIONS = [
-  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO',
-  'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR',
-  'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
-];
 
 function getCsrfToken(): string {
   return (
@@ -611,18 +598,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
           <Label variant="shadcn" htmlFor="ed-uf" className={rotulo}>
             UF
           </Label>
-          <Select value={stateUf} onValueChange={handleUfChange} disabled={disabled}>
-            <SelectTrigger id="ed-uf" variant="cowork" className="w-full">
-              <SelectValue placeholder="UF" />
-            </SelectTrigger>
-            <SelectContent>
-              {UF_OPTIONS.map((u) => (
-                <SelectItem key={u} value={u}>
-                  {u}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <EstadoSelect id="ed-uf" className="w-full" valor={stateUf} aoEscolher={handleUfChange} disabled={disabled} />
           <FieldStatus
             saving={savingField === 'state'}
             saved={savedField === 'state'}

@@ -17,6 +17,7 @@ import DadosFiscaisBRSection, {
   type BrasilApiCnpjData,
 } from "./DadosFiscaisBRSection"
 import { estaEscondido } from "@/Lib/campo-escondido"
+import { EstadoSelect } from "./EstadoSelect"
 import { Field } from "./Field"
 import { ClienteRail } from "./ClienteRail"
 import type { ClienteFormShared, CustomerGroup } from "./cliente-form-types"
@@ -207,12 +208,7 @@ export function ClienteForm<T extends ClienteFormShared>({
               <Input variant="cowork" value={data.city} onChange={(e) => set("city", e.target.value)} />
             </Field>
             <Field label="UF" error={err.state}>
-              <Input
-                variant="cowork"
-                value={data.state}
-                onChange={(e) => set("state", e.target.value)}
-                maxLength={2}
-              />
+              <EstadoSelect valor={data.state} aoEscolher={(uf) => set("state", uf)} podeFicarSem />
             </Field>
             <Field label="CEP" error={err.zip_code}>
               <Input

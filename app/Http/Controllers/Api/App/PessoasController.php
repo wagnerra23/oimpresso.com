@@ -8,6 +8,7 @@ use App\Events\ContactCreatedOrModified;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\ConfereLeitura;
 use App\Rules\BR\CpfCnpj;
+use App\Support\BR\Uf;
 use App\Services\Pessoas\LojasDaPessoa;
 use App\Services\Pessoas\PessoaEscopo;
 use App\Services\Pessoas\PessoaVendas;
@@ -271,7 +272,7 @@ class PessoasController extends Controller
             'complemento' => $d['complemento'] ?? null,
             'neighborhood' => $d['bairro'] ?? null,
             'city' => $d['cidade'] ?? null,
-            'state' => $d['uf'] ?? null,
+            'state' => isset($d['uf']) ? Uf::doCadastro($d['uf']) : null,
             'city_code' => $d['codigo_ibge'] ?? null,
             'pay_term_number' => $d['prazo_padrao_dias'] ?? null,
             'pay_term_type' => isset($d['prazo_padrao_dias']) ? 'days' : null,
@@ -328,7 +329,7 @@ class PessoasController extends Controller
         $bizId = (int) $user->business_id;
 
         $contato = $this->base($user, '')->where('contacts.id', $id)
-            ->first(['contacts.id', 'contacts.is_customer', 'contacts.is_supplier', 'contacts.tipo']);
+            ->first(['contacts.id', 'contacts.is_customer', 'contacts.is_supplier', 'contacts.tipo', 'contacts.state', 'contacts.country']);
         if (! $contato) {
             return response()->json(['erro' => 'nao_encontrado', 'mensagem' => 'Pessoa não encontrada.'], 404);
         }
@@ -338,7 +339,7 @@ class PessoasController extends Controller
 
         $v = Validator::make($request->all(), [
             'nome' => ['sometimes', 'required', 'string', 'max:255'],
-        ] + $this->regrasCadastro(), $this->mensagensCadastro());
+        ] + $this->regrasCadastro((string) $contato->country, (string) $contato->state), $this->mensagensCadastro());
         if ($v->fails()) {
             return response()->json([
                 'erro' => 'validacao',
@@ -358,6 +359,9 @@ class PessoasController extends Controller
             if (array_key_exists($campo, $d)) {
                 $alterar[$coluna] = $d[$campo];
             }
+        }
+        if (isset($alterar['state'])) {
+            $alterar['state'] = Uf::doCadastro($alterar['state'], (string) $contato->country, (string) $contato->state);
         }
         if (array_key_exists('mobile', $alterar) && $alterar['mobile'] === null) {
             $alterar['mobile'] = ''; // contacts.mobile é NOT NULL (ver store()).
@@ -414,7 +418,7 @@ class PessoasController extends Controller
     }
 
     /** Regras dos campos de cadastro, compartilhadas por POST e PATCH (todos opcionais). */
-    private function regrasCadastro(): array
+    private function regrasCadastro(string $pais = '', string $gravado = ''): array
     {
         return [
             'nome_fantasia' => ['nullable', 'string', 'max:150'],
@@ -429,7 +433,11 @@ class PessoasController extends Controller
             'complemento' => ['nullable', 'string', 'max:255'],
             'bairro' => ['nullable', 'string', 'max:255'],
             'cidade' => ['nullable', 'string', 'max:255'],
-            'uf' => ['nullable', 'string', 'max:255'],
+            'uf' => ['nullable', 'string', 'max:255', function (string $campo, mixed $valor, \Closure $recusar) use ($pais, $gravado) {
+                if (Uf::doCadastro((string) $valor, $pais, $gravado) === null) {
+                    $recusar(Uf::RECUSA);
+                }
+            }],
             'codigo_ibge' => ['nullable', 'string', 'max:10'],
             'prazo_padrao_dias' => ['nullable', 'integer', 'min:0', 'max:365'],
             'consentimento' => ['nullable', 'array'],

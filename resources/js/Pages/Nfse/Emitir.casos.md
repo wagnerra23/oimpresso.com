@@ -5,7 +5,7 @@ irmaos: Emitir.charter.md (lei) · Emitir.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-009, US-NFSE-006, US-NFSE-025]
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 last_run_ci: "2026-12-31: serviço sem código, uma nota por código e o ISS acima do sublimite (UC-NFSEM-16 a 18), o ISS de cada serviço e só o serviço na venda mista (UC-NFSEM-19 e 20). Anterior: 2026-12-31: o IBS e a CBS da nota do Simples passam para a competência de março (UC-NFSEM-11), NfseCidadeERetencaoTest; os outros casos não mudam. Anterior: 2026-12-28: UC-NFSEM-15 (sem alíquota da empresa o sistema não presume 5%), NfseSemAliquotaTest, veredito pendente da lane nfse-pest. Anterior: 2026-12-24: cidade do serviço na tela (UC-NFSEM-09) e alíquota do ISS retido do Simples (UC-NFSEM-10). Anterior: 2026-12-21 (T26 da régua de usabilidade): UC-NFSEM-08 nasce com NfseEmitirParteServicoTest, veredito pendente da lane nfse-pest; sem `separada` nada muda. Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
 ---
 
@@ -217,6 +217,15 @@ Nunca biz=4.
 - **Por quê:** até 31/12/2026 a tela dizia "enviada", e a recusa só aparecia depois, no Fiscal
 - **Teste:** `NfseSemAjudaTest`
 - **Status:** 🧪 local, 2026-12-31
+
+## UC-NFSEM-22 · No celular o formulário usa a largura toda `must`
+
+- **Dado** o formulário aberto pela venda, num celular
+- **Quando** a tela carrega
+- **Então** o resumo da venda fica em cima e o formulário embaixo, os dois na largura toda, sem texto por cima de texto. No computador seguem lado a lado
+- **Por quê:** o quadro da venda ocupava 288 px ao lado do formulário, que ficava com uma tira
+- **Teste:** `tests/js/fiscal-nfse-recusada-em-aberto.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
 
 ## Fora do contrato por enquanto
 

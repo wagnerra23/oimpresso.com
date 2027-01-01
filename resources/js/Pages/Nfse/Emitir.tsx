@@ -224,10 +224,10 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
         )}
 
         {/* Layout de 2 colunas: formulário + painel venda vinculada */}
-        <div className="flex gap-5 items-start">
+        <div className="flex flex-col-reverse gap-5 lg:flex-row lg:items-start" data-contract="nfse-emitir-colunas">
 
           {/* Formulário principal */}
-          <form onSubmit={handleSubmit} className="flex-1 min-w-0 space-y-5">
+          <form onSubmit={handleSubmit} className="min-w-0 space-y-5 lg:flex-1">
 
             {errosVisiveis.length > 0 && (
               <div
@@ -513,7 +513,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
 
                 {/* Resumo financeiro */}
                 {valorNum > 0 && (
-                  <div className="rounded-lg bg-[color:var(--bg-2)] border border-[color:var(--border)] p-4 grid grid-cols-3 gap-3 text-sm mt-2">
+                  <div className="rounded-lg bg-[color:var(--bg-2)] border border-[color:var(--border)] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm mt-2">
                     <div>
                       <p className="text-xs text-[color:var(--text-mute)]">Valor serviços</p>
                       <p className="font-semibold tabular-nums">{brl(valorNum)}</p>
@@ -559,7 +559,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
 
           {/* Painel "Venda Vinculada" — só renderiza se veio venda */}
           {venda && (
-            <aside className="w-72 shrink-0 space-y-3">
+            <aside className="space-y-3 lg:w-72 lg:shrink-0">
               <div className="rounded-lg border border-[color:var(--border)] bg-[color:var(--panel)] overflow-hidden">
                 <div className="flex items-center gap-2 px-4 py-3 border-b border-[color:var(--border)] bg-[color:var(--panel-2)]">
                   <ShoppingCart size={14} className="text-[color:var(--accent)]" />

@@ -18,7 +18,9 @@ import NaturezaLancamentoSelect from './NaturezaLancamentoSelect';
 import { NATUREZA_PADRAO, operacaoIdDaEscolha, useNaturezasLancamento } from './naturezaLancamento';
 import { X, AlertCircle, CheckCircle2, FileText, Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/Components/ui/button';
 import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
+import { pedirPrevia, type PreviaDoServidor } from '@/Components/NfeBrasil/pedirPrevia';
 import {
   validaNcm,
   validaCfop,
@@ -75,8 +77,6 @@ interface ValidatedItem extends NfeEmitItem {
   cstValidation: ValidationResult;
 }
 
-interface Previa { xml: string | null; avisos: string[]; message?: string; acao?: Acao | null }
-
 export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [status, setStatus] = useState<EmitStatus>('idle');
@@ -89,7 +89,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
   const [semResposta, setSemResposta] = useState<'pendente' | 'falha'>('falha');
   const naturezas = useNaturezasLancamento(open);
   const [natureza, setNatureza] = useState(NATUREZA_PADRAO);
-  const [previa, setPrevia] = useState<Previa | null>(null);
+  const [previa, setPrevia] = useState<PreviaDoServidor | null>(null);
 
   if (!open || !venda) return null;
 
@@ -112,16 +112,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
     setPrevia(null);
     setStep(2);
     const op = operacaoIdDaEscolha(natureza);
-    try {
-      const res = await fetch(`/nfe-brasil/api/transactions/${venda.id}/previa${op !== null ? `?operacao_id=${op}` : ''}`, {
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      });
-      const json = await res.json();
-      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message, acao: json.acao ?? null });
-    } catch {
-      setPrevia({ xml: null, avisos: [], message: 'Não foi possível montar a prévia.' });
-    }
+    setPrevia(await pedirPrevia(`/nfe-brasil/api/transactions/${venda.id}/previa${op !== null ? `?operacao_id=${op}` : ''}`));
   };
 
   const handleTransmit = async () => {
@@ -296,6 +287,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
               {previa?.message && (
                 <div className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {previa.message} <AcaoDaRecusa acao={previa.acao} /></div>
               )}
+              {previa?.deNovo && <Button type="button" variant="outline" size="sm" onClick={() => void verPrevia()}>Tentar de novo</Button>}
               {previa?.xml && <pre className="vd-emit-xml">{previa.xml.replace(/></g, '>\n<')}</pre>}
             </div>
           )}

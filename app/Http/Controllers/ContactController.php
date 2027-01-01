@@ -28,6 +28,7 @@ use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
 use App\Support\BR\EnderecoDoContato;
+use App\Support\BR\Uf;
 use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
@@ -3440,7 +3441,13 @@ class ContactController extends Controller
                     $contact_array['city'] = $value[16];
 
                     //State
-                    $contact_array['state'] = $value[17];
+                    $estado = Uf::doCadastro((string) $value[17], (string) $value[18]);
+                    if ($estado === null) {
+                        $is_valid = false;
+                        $error_msg = "Linha $row_no: não reconheci o estado. Use a sigla, como SC.";
+                        break;
+                    }
+                    $contact_array['state'] = $estado;
 
                     //Country
                     $contact_array['country'] = $value[18];

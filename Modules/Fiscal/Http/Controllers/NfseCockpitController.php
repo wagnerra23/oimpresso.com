@@ -69,8 +69,29 @@ class NfseCockpitController extends Controller
         return Inertia::render('Fiscal/Nfse', [
             'filters' => $filters,
             'counts'  => $this->computeCounts($filters),
+            'recusadasAntes' => $this->recusadasAntes($filters['mes']),
             'rows'    => Inertia::defer(fn () => $this->buildRowsPayload($filters)),
         ]);
+    }
+
+    /**
+     * Recusadas de meses anteriores ao da tela que ainda pedem alguém: na virada do mês a tela abre vazia, e elas sumiam (UC-FNFSE-23).
+     *
+     * @return list<array{mes:string,total:int}> do mês mais novo para o mais antigo
+     */
+    protected function recusadasAntes(string $mes): array
+    {
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $mes) !== 1) {
+            return [];
+        }
+
+        return NfseEmissao::query()->recusadaEmAberto()
+            ->where('nfse_emissoes.created_at', '<', "{$mes}-01 00:00:00")
+            ->orderByDesc('nfse_emissoes.created_at')
+            ->pluck('nfse_emissoes.created_at')
+            ->countBy(fn ($quando) => \Carbon\Carbon::parse($quando)->format('Y-m'))
+            ->map(fn (int $total, string $m) => ['mes' => $m, 'total' => $total])
+            ->values()->all();
     }
 
     protected function computeCounts(array $filters): array

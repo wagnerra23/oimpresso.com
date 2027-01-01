@@ -458,6 +458,15 @@ Até 2026-12-24 a gaveta mostrava 5 eventos inventados, com o selo "demonstraç�
 - **Teste:** `FiltroRepetidoTest` — `UC-FCKP-31 · …`.
 - **Status:** 🧪
 
+## UC-FCKP-32 — A nota de serviço recusada conta em "Pra resolver hoje" e em "requerem ação" `[must]` `[T0]`
+
+**Dado** uma NFS-e recusada nos últimos 90 dias **Quando** abro o Fiscal **Então** ela entra na conta do topo e na visão "Pra resolver hoje", com o rótulo "Recusada". **E** sai quando outra nota do mesmo serviço da mesma venda saiu ou está saindo; na venda com dois códigos de serviço, a que saiu não encerra a outra. **E** não conta a de outra empresa.
+
+- **Por quê:** com três recusadas na tela, o contador dizia zero.
+- **Contrato:** `NfseEmissao::scopeRecusadaEmAberto`
+- **Teste:** `NfseRecusadaEmAbertoTest` e `tests/js/fiscal-nfse-recusada-em-aberto.test.tsx` — `UC-FCKP-32 · …`.
+- **Status:** 🧪 local, 2027-01-01
+
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 
 - **[ATENDIDO em 2026-09-04 → `UC-FCKP-13`] As 4 superfícies de demonstração que SOBRARAM** — o item nasceu sem id porque faltava contrato dizendo qual das três saídas era a certa (fonte real × esconder atrás de flag × declarar Non-Goal). [W] decidiu pela primeira — marcar a procedência na tela — e o caso virou `UC-FCKP-13` acima, com teste que o cita. _As quatro seguem servindo dado inventado: o que mudou é que a tela passou a dizer isso._

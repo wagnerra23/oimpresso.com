@@ -88,6 +88,8 @@ interface NotaRow {
   rejMsg: string | null;
   /** Só na NFS-e recusada: o texto e os botões que resolvem. */
   recusa?: RecusaDaNfse | null;
+  /** Só na NFS-e: recusada e ainda sem outra no lugar. É o que "Pra resolver hoje" conta. */
+  emAberto?: boolean;
   modelo: number | null;
   /** Só NF-e e NFC-e: a situação gravada e a venda da nota. */
   situacao?: string | null;
@@ -143,6 +145,8 @@ interface SefazStatus {
 
 interface CockpitProps {
   kpis: Kpis;
+  /** Notas de serviço recusadas que ainda pedem alguém; os `kpis` só contam NF-e e NFC-e. */
+  nfseEmAberto?: number;
   sparklines: Sparklines;
   alerts: AlertaFiscal[];
   notas: NotaRow[];
@@ -163,14 +167,14 @@ type StatusFilter = 'todos' | 'autorizadas' | 'rejeitadas' | 'processando' | 'ca
 
 function isRejected(n: NotaRow): boolean {
   if (n.statusKind === 'sefaz') return ['rejeitada', 'denegada', 'erro_envio'].includes(n.situacao ?? '');
-  return n.status === 'rejeitada';
+  return n.emAberto ?? n.status === 'rejeitada';
 }
 function isProcessing(n: NotaRow): boolean {
   return n.statusKind === 'sefaz' ? ['pendente', 'enviando', 'contingencia'].includes(n.situacao ?? '') : n.status === 'processando';
 }
 function isAuthorized(n: NotaRow): boolean {
   if (n.statusKind === 'sefaz') return n.status === 100;
-  return n.status === 'autorizada';
+  return n.status === 'autorizada' || n.status === 'emitida';
 }
 
 const SAVED_VIEWS: Array<{ id: Exclude<ViewId, 'custom'>; label: string; tipo: TipoFilter; status: StatusFilter; tone?: 'ok' | 'warn' | 'bad' }> = [
@@ -240,7 +244,7 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
 }
 
 export default function Cockpit({
-  kpis, sparklines, alerts, notas, savedViewCounts, sefazStatus,
+  kpis, nfseEmAberto = 0, sparklines, alerts, notas, savedViewCounts, sefazStatus,
   eventosSemana = [],
   procedencia,
   naturezasUrl = null,
@@ -366,7 +370,7 @@ export default function Cockpit({
   // O popmenu "+ Emitir" saiu em 2026-12-03: a emissão de NF-e, NFC-e e NFS-e é feita só pelas
   // vendas (decisão do dono). Os três itens levavam às listas, não a uma emissão.
 
-  const totalRej = kpis.rejeitadas + (alerts.filter((a) => a.level === 'crit').length);
+  const totalRej = kpis.rejeitadas + nfseEmAberto + (alerts.filter((a) => a.level === 'crit').length);
   // O mês que o servidor contou (CockpitController). Uma constante só, para o título e o rodapé
   // dos números não discordarem entre si.
   const [anoDoMes, mesDoAno] = (kpis.mes ?? '').split('-').map(Number);
@@ -703,9 +707,9 @@ export default function Cockpit({
                             </>
                           ) : (
                             <>
-                              <span className={`fx-sefaz ${isAuthorized(n) ? 'ok' : rejected ? 'bad' : 'warn'}`}>
+                              <span className={`fx-sefaz ${isAuthorized(n) ? 'ok' : rejected || n.status === 'erro' ? 'bad' : 'warn'}`}>
                                 <span className="lbl">
-                                  {String(n.status).charAt(0).toUpperCase() + String(n.status).slice(1)}
+                                  {n.status === 'erro' ? 'Recusada' : String(n.status).charAt(0).toUpperCase() + String(n.status).slice(1)}
                                 </span>
                               </span>
                               {n.rejMsg && <div className="fx-rej">↳ {n.rejMsg}</div>}

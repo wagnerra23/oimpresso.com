@@ -21,6 +21,7 @@ import { FiscalStatusBadge } from '@/Components/NfeBrasil/FiscalStatusBadge';
 import { useEmissoesPorTransaction, type Emissao } from '@/Hooks/useEmissoesPorTransaction';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
+import { pedirPrevia, type PreviaDoServidor } from '@/Components/NfeBrasil/pedirPrevia';
 import { emitirNfe, emitirNfse } from './notaDaVenda';
 import NaturezaLancamentoSelect from './NaturezaLancamentoSelect';
 import { NATUREZA_PADRAO, operacaoIdDaEscolha, useNaturezasLancamento } from './naturezaLancamento';
@@ -54,20 +55,14 @@ interface Separacao {
 }
 
 // UC-VSHOW-46: a mesma prévia da ficha da venda, dita em palavras pelo servidor (`ResumoDaPrevia`). Nada é calculado aqui.
-interface Previa {
-  xml: string | null;
-  avisos: string[];
-  message?: string;
-  acao?: Acao | null;
-  resumo?: {
-    teste?: boolean;
-    cliente: string;
-    total: number;
-    troco: number;
-    pagamentos: { nome: string; valor: number }[];
-    duplicatas: { vencimento: string; valor: number }[];
-  } | null;
-}
+type Previa = PreviaDoServidor<{
+  teste?: boolean;
+  cliente: string;
+  total: number;
+  troco: number;
+  pagamentos: { nome: string; valor: number }[];
+  duplicatas: { vencimento: string; valor: number }[];
+}>;
 const NOME: Record<'55' | '65', string> = { '55': 'NF-e', '65': 'NFC-e' };
 /** No celular o botão tem altura de dedo (44 px); no computador segue como era. */
 const TOQUE = 'max-sm:min-h-11';
@@ -122,16 +117,7 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
     setPrevia(null);
     setConferir(modelo);
     const op = modelo === '55' ? operacaoIdDaEscolha(natureza) : null;
-    try {
-      const res = await fetch(`/nfe-brasil/api/transactions/${saleId}/previa?modelo=${modelo}${op !== null ? `&operacao_id=${op}` : ''}`, {
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        credentials: 'same-origin',
-      });
-      const json = await res.json();
-      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message, acao: json.acao ?? null, resumo: json.resumo ?? null });
-    } catch {
-      setPrevia({ xml: null, avisos: [], message: 'Não foi possível montar a prévia. Nada foi enviado.' });
-    }
+    setPrevia(await pedirPrevia(`/nfe-brasil/api/transactions/${saleId}/previa?modelo=${modelo}${op !== null ? `&operacao_id=${op}` : ''}`));
   }
 
   async function emitir(modelo: '55' | '65') {
@@ -351,6 +337,9 @@ export default function FiscalSection({ saleId, enabled = true, soServico = fals
               {emitting === conferir && <Loader2 size={13} className="mr-1.5 animate-spin" />}
               Confirmar e emitir
             </Button>
+            {previa?.deNovo && (
+              <Button variant="outline" size="sm" className={TOQUE} onClick={() => void abrirPrevia(conferir)}>Tentar de novo</Button>
+            )}
             <Button variant="ghost" size="sm" className={TOQUE} onClick={() => setConferir(null)} disabled={emitting !== null}>
               Cancelar
             </Button>
