@@ -15,6 +15,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { useAbasQueFaltam } from '@/Components/cockpit/menu-por-ramo/menu';
 import { PageHeader } from '@/Components/PageHeader';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
@@ -52,6 +53,7 @@ async function enviar(url: string, metodo: 'POST' | 'PUT' | 'DELETE', corpo?: Re
 }
 
 export default function TaxonomiasIndex({ tipo, titulo, subtitulo, rotulo, com_codigo, rotulo_codigo, abas, itens }: Props) {
+  const faltam = useAbasQueFaltam(abas.map((a) => ({ ...a, href: `/taxonomies?type=${a.tipo}` }))); // as do menu não se repetem
   const [novo, setNovo] = useState({ nome: '', codigo: '' });
   const [edit, setEdit] = useState<{ id: number; nome: string; codigo: string } | null>(null);
   const [aviso, setAviso] = useState<{ texto: string; ok: boolean } | null>(null);
@@ -97,12 +99,12 @@ export default function TaxonomiasIndex({ tipo, titulo, subtitulo, rotulo, com_c
     <Stack gap={4}>
       <PageHeader title={titulo} subtitle={subtitulo || undefined} />
 
-      {abas.length > 1 ? (
+      {abas.length > 1 && faltam.length > 0 ? (
         <Inline asChild wrap gap={2}>
         <nav aria-label="Listas do módulo">
-          {abas.map((a) => (
+          {faltam.map((a) => (
             <Button key={a.tipo} asChild size="sm" variant={a.tipo === tipo ? 'secondary' : 'outline'}>
-              <a href={`/taxonomies?type=${a.tipo}`} aria-current={a.tipo === tipo ? 'page' : undefined}>{a.titulo}</a>
+              <a href={a.href} aria-current={a.tipo === tipo ? 'page' : undefined}>{a.titulo}</a>
             </Button>
           ))}
         </nav>

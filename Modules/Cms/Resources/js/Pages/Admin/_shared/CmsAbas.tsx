@@ -6,10 +6,13 @@
 // (prototipo-ui/cowork/Wagner/cowork-inbox/cms/CMS-F1-2026-08-19.md, tabela de componentes) e
 // deixa a cascata só com o item (prototipo-ui/cowork/Wagner/data.jsx, SUPERADMIN_MENU).
 //
+// Com o menu por ramo, as que já estão na barra do lugar não se repetem aqui (UC-SHELL-22).
+//
 // Leads e Módulo, que o protótipo também lista, ficam de fora: Leads não tem tela (decisão
 // pendente de [W] sobre `cms_leads`) e Módulo é a instalação, fora do painel de conteúdo.
 
 import { Link } from '@inertiajs/react';
+import { useAbasQueFaltam } from '@/Components/cockpit/menu-por-ramo/menu';
 
 export type CmsTipo = 'page' | 'blog' | 'testimonial';
 export type CmsAba = CmsTipo | 'detalhes';
@@ -24,10 +27,12 @@ const ABAS: { chave: CmsAba; rotulo: string; href: string }[] = [
 ];
 
 export default function CmsAbas({ ativa, contagens }: { ativa: CmsAba; contagens?: Partial<Record<CmsTipo, number>> }) {
+  const faltam = useAbasQueFaltam(ABAS.map((a) => ({ ...a, badge: a.chave !== 'detalhes' ? contagens?.[a.chave] : undefined })));
+  if (faltam.length === 0) return null;
   return (
     <nav className="flex gap-1" aria-label="Seções do site" data-contract="cms.content.abas">
-      {ABAS.map((a) => {
-        const contagem = a.chave !== 'detalhes' ? contagens?.[a.chave] : undefined;
+      {faltam.map((a) => {
+        const contagem = a.badge;
         return (
           <Link
             key={a.chave}

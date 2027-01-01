@@ -159,7 +159,7 @@ Status: 🧪
 
 Status: 🧪
 
-- **[BACKLOG] Navegação entre as telas do Cms** — as abas *Páginas · Blog · Depoimentos · Detalhes do site* (`Admin/_shared/CmsAbas.tsx`) são o único caminho até `/cms/site-details`: o item CMS mora na cascata Superadmin do rodapé, que não mostra sub-telas. É comportamento do cliente (link Inertia), sem teste que o cite — vira UC quando um E2E abrir a aba.
+- **[BACKLOG] Navegação entre as telas do Cms** — as abas *Páginas · Blog · Depoimentos · Detalhes do site* (`Admin/_shared/CmsAbas.tsx`) também estão no menu; quando a barra do lugar já as mostra, a tela não as repete (`UC-SHELL-22`, `tests/js/abas-repetidas-dos-modulos.test.tsx`). Falta um E2E que abra a aba.
 
 ---
 

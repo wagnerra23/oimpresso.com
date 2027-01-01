@@ -224,6 +224,8 @@ return [
             ['Marketplace B2B', '/crm/b2b-marketplace', 'mais' => true],
             ['Pedido de ordem', '/crm/order-request', 'mais' => true],
             ['Fontes e estágios', '/taxonomies?type=source', 'mais' => true],
+            ['Estágios de vida', '/taxonomies?type=life_stage', 'junto' => '/taxonomies?type=source', 'pede' => ['crm.access_life_stage'], 'mais' => true],
+            ['Categorias de acompanhamento', '/taxonomies?type=followup_category', 'junto' => '/taxonomies?type=source', 'pede' => ['crm.access_life_stage'], 'mais' => true],
             ['Comissões de contatos', '/crm/commissions', 'junto' => '/crm/all-contacts-login', 'pede' => ['crm.access_contact_login'], 'mais' => true],
             ['Configurações', '/crm/settings', 'mais' => true],
         ], 'acoes' => [
