@@ -105,10 +105,13 @@ const qual = (srv) => (indice(srv)['p1199.tsx'].file.includes('-A') ? 'A' : 'B')
 }
 
 // 7. a ordem no workflow
-const ordem = (txt) => { const p = (x) => txt.indexOf(x); const l = [p('bash -s -- acrescenta'), p('name: Maintenance mode ON'), p('bash -s -- troca'), p('name: Maintenance mode OFF'), p('bash -s -- poda')]; return l.every((x, i) => x > 0 && (i === 0 || x > l[i - 1])); };
-check('RELEASE: deploy.yml acrescenta com o site aberto, troca com ele fechado e poda depois de abrir', ordem(deploy));
+// A fase `troca` roda no servidor, dentro do janela-remota.sh, que o passo "Troca com o site fechado" chama.
+const remoto = readFileSync(resolve('scripts/deploy/janela-remota.sh'), 'utf8');
+const naJanela = (() => { const l = ['\n  etapa fecha\n', 'bundles-remoto.sh troca', '\n  etapa abre\n'].map((x) => remoto.indexOf(x)); return l[0] > 0 && l[1] > l[0] && l[2] > l[1]; })();
+const ordem = (txt) => { const p = (x) => txt.indexOf(x); const l = [p('bash -s -- acrescenta'), p('name: Troca com o site fechado'), p('scripts/deploy/janela.sh\n'), p('bash -s -- poda')]; return l.every((x, i) => x > 0 && (i === 0 || x > l[i - 1])); };
+check('RELEASE: deploy.yml acrescenta com o site aberto, troca com ele fechado e poda depois de abrir', naJanela && ordem(deploy));
 const passo = deploy.match(/ {6}- name: Acrescenta os assets novos[\s\S]*?(?=\n {6}- name: )/)[0];
-check('BITE: copiar com o site fechado é detectado', !ordem(deploy.replace(passo, '').replace('      - name: Troca o índice', `${passo}\n      - name: Troca o índice`)));
+check('BITE: copiar com o site fechado é detectado', !ordem(deploy.replace(passo, '').replace('      - name: Reset OPcache via HTTP', `${passo}\n      - name: Reset OPcache via HTTP`)));
 
 { // 8. a cópia de segurança sem os assets: roda o tar do próprio deploy.yml
   const s = servidor(); const casa = mkdtempSync(join(tmpdir(), 'casa-')); mkdirSync(join(s, 'app')); writeFileSync(join(s, 'app/X.php'), 'x');

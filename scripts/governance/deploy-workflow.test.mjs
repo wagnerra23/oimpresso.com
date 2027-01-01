@@ -5,8 +5,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const workflow = readFileSync(resolve('.github/workflows/deploy.yml'), 'utf8');
+// O que roda com o site fechado mora aqui desde 2026-12-31; o comportamento é do deploy-janela.test.mjs.
+const janela = readFileSync(resolve('scripts/deploy/janela-remota.sh'), 'utf8');
 
-export function lacunas(texto) {
+export function lacunas(texto, remoto = janela) {
   const checks = [
     ['push em main', /push:\s*[\s\S]{0,120}?branches:\s*\[main\]/],
     ['execução manual explícita', /workflow_dispatch:/],
@@ -14,15 +16,23 @@ export function lacunas(texto) {
     ['build produz artefato e falha quando ele falta', /uses:\s*actions\/upload-artifact@v4[\s\S]{0,800}?name:\s*vite-build[\s\S]{0,800}?if-no-files-found:\s*error/],
     ['deploy depende do build', /\n  deploy:\s*[\s\S]{0,180}?needs:\s*build/],
     ['deploy baixa exatamente o artefato do build', /uses:\s*actions\/download-artifact@v4[\s\S]{0,160}?name:\s*vite-build/],
-    ['artefato incompleto para antes de tocar no servidor', /name:\s*Artefato inteiro, ou para aqui[^\n]*[\s\S]{0,240}?build-inertia\/manifest\.json[\s\S]{0,60}?css\/tailwind\.css[\s\S]{0,240}?exit 1[\s\S]*?name:\s*Setup SSH[\s\S]*?name:\s*Maintenance mode ON/],
-    ['publicação fixa o SHA do run', /git reset --hard \$\{\{ github\.sha \}\}/],
-    ['maintenance tem saída normal', /name:\s*Maintenance mode OFF[\s\S]{0,180}?php artisan up/],
+    ['artefato incompleto para antes de tocar no servidor', /name:\s*Artefato inteiro, ou para aqui[^\n]*[\s\S]{0,240}?build-inertia\/manifest\.json[\s\S]{0,60}?css\/tailwind\.css[\s\S]{0,240}?exit 1[\s\S]*?name:\s*Setup SSH[\s\S]*?name:\s*Troca com o site fechado/],
+    ['publicação fixa o SHA do run', /id:\s*janela\n[\s\S]{0,200}?\n          SHA: \$\{\{ github\.sha \}\}\n[\s\S]{0,900}?bash _repo\/scripts\/deploy\/janela\.sh/],
+    ['autoload gerado antes de fechar o site', /\n        run: \|\n[^\n]*autoload-prepara-remoto\.sh[\s\S]*?name:\s*Troca com o site fechado/],
+    ['volta e Failsafe agem se o site foi fechado ou se a troca foi cancelada no meio', /id:\s*volta\n\s*if:[^\n]*outputs\.entrou == 'sim' \|\| steps\.janela\.outcome == 'cancelled'[\s\S]*?name:\s*Failsafe[\s\S]{0,2200}?outputs\.entrou == 'sim' \|\| steps\.janela\.outcome == 'cancelled'/],
+    ['na dúvida, a volta supõe que o migrate começou', /MIGROU: \$\{\{ steps\.janela\.outputs\.migrou == 'nao' && 'nao' \|\| 'sim' \}\}/],
+    ['Failsafe não abre o site se o classmap ou o /login reprovou', /name:\s*Failsafe[\s\S]{0,2800}?"\$PAROU" = classmap \] \|\| \[ "\$PAROU" = web \]/],
     ['failsafe executa mesmo após falha', /name:\s*Failsafe[^\n]*[\s\S]{0,2200}?if:\s*always\(\)/],
     ['sync leve leva o servidor ao SHA do run pelo script testado', /bash -s -- \$\{\{ github\.sha \}\}"\s*<\s*scripts\/deploy\/sync-leve-remoto\.sh/],
     ['smoke consulta produção por HTTP', /name:\s*Smoke test[^\n]*[\s\S]{0,500}?https:\/\/oimpresso\.com\/login/],
     ['smoke vermelho encerra com falha', /name:\s*Falha smoke[^\n]*[\s\S]{0,300}?exit 1/],
   ];
-  return checks.filter(([, rx]) => !rx.test(texto)).map(([nome]) => nome);
+  const noServidor = [
+    ['o servidor publica o SHA recebido, e confere', /git reset -q --hard "\$SHA"\n\s*\[ "\$\(git rev-parse HEAD\)" = "\$SHA" \]/],
+    ['maintenance tem saída normal', /\n  etapa abre\n\s*php artisan up\n/],
+    ['as conferências rodam antes de abrir', /verify-classmap\.php \|\|[\s\S]*php artisan about[\s\S]*\n  gate_web\n[\s\S]*\n  etapa abre\n/],
+  ];
+  return [...checks.filter(([, rx]) => !rx.test(texto)), ...noServidor.filter(([, rx]) => !rx.test(remoto))].map(([nome]) => nome);
 }
 
 let fails = 0;
@@ -46,8 +56,12 @@ check('BITE: smoke que registra erro mas retorna verde é detectado', lacunas(sm
 const artefatoSemTrava = workflow.replace(/(name:\s*Artefato inteiro, ou para aqui[^\n]*[\s\S]{0,400}?)exit 1/, '$1true');
 check('BITE: seguir com o artefato incompleto é detectado (deploy #7338)', lacunas(artefatoSemTrava).includes('artefato incompleto para antes de tocar no servidor'));
 
-const shaMovel = workflow.replaceAll('git reset --hard ${{ github.sha }}', 'git reset --hard origin/main');
+const shaMovel = workflow.replace('          SHA: ${{ github.sha }}\n          MIGRA', '          SHA: main\n          MIGRA');
 check('BITE: publicar tip móvel em vez do SHA medido é detectado', lacunas(shaMovel).includes('publicação fixa o SHA do run'));
+const resetMovel = janela.replace('--hard "$SHA"', '--hard main');
+check('BITE: publicar a ponta do main dentro da troca é detectado', lacunas(workflow, resetMovel).includes('o servidor publica o SHA recebido, e confere'));
+const semGate = janela.replace('\n  gate_web\n', '\n');
+check('BITE: abrir o site sem o /login pelo bypass é detectado', lacunas(workflow, semGate).includes('as conferências rodam antes de abrir'));
 
 const syncSemScript = workflow.replace('< scripts/deploy/sync-leve-remoto.sh', '');
 check('BITE: sync leve sem o script testado é detectado', lacunas(syncSemScript).includes('sync leve leva o servidor ao SHA do run pelo script testado'));
@@ -90,5 +104,5 @@ check('BITE: sem a exceção, um merge só de casos.md volta a não publicar', !
 const ordemTrocada = ['**', '**.casos.md', ...(padroes || []).filter(p => p !== '**' && p !== '**.casos.md')];
 check('BITE: com a exceção antes do !**.md, ela não vale', !publica(ordemTrocada, 'resources/js/Pages/Fiscal/Nfse.casos.md'));
 
-console.log(fails ? `\n${fails} falha(s)` : '\nOK — contrato do deploy tem RELEASE e oito mutações que mordem.');
+console.log(fails ? `\n${fails} falha(s)` : '\nOK — contrato do deploy tem RELEASE e dez mutações que mordem.');
 process.exit(fails ? 1 : 0);
