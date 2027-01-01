@@ -46,6 +46,7 @@ import {
 import { toast } from 'sonner';
 import MultaEJuros from '@/Components/shared/MultaEJuros';
 import ExcluirPagamento from './ExcluirPagamento';
+import { useCockpit } from '@/Hooks/useCockpit';
 import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
@@ -269,6 +270,7 @@ export default function SaleSheet({
   initialAba = 'itens',
   cancelarAoAbrir = false,
 }: Props) {
+  const cockpit = useCockpit();
   const [data, setData] = useState<SaleDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -400,7 +402,8 @@ export default function SaleSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-[560px] flex flex-col p-0 overflow-hidden"
+        container={cockpit} /* fora do .cockpit a letra e o tema escuro do app não chegam */
+        className="w-full sm:max-w-[560px] flex flex-col gap-0 p-0 overflow-hidden"
       >
         {/* UC-SIDX-11 — enquanto carrega (ou se a carga falha) a gaveta também precisa de título:
             sem ele o Radix acusa "DialogContent requires a DialogTitle" no console e o leitor de
