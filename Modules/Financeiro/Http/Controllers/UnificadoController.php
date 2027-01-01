@@ -2028,15 +2028,16 @@ class UnificadoController extends Controller
         // recebimento/pagamento válido (pareia com a lista, que esconde cancelado).
         // 2026-12-18: a perda quita sem dinheiro — fora (a compensação segue como antes).
         $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed, $businessId, $mudaram) {
-            $q->whereHas('titulo', fn ($t) => app(ContasDaLoja::class)->limitar($t, $businessId, auth()->user())); // US-FIN-102
+            // As situações vão por extenso, e não "diferente de cancelado": é o que deixa o banco usar o índice de
+            // empresa, situação e vencimento. A US-FIN-102 limita às contas que a pessoa alcança.
+            $conta = fn ($t) => app(ContasDaLoja::class)->limitar($t, $businessId, auth()->user())
+                ->where('tipo', $tipo)->whereIn('status', ['aberto', 'parcial', 'quitado']);
             TituloBaixa::semEstornadas($q); // UC-FUNI-25: recebimento desfeito não é recebido
             SoDinheiro::recebidas($q, $businessId); // US-FIN-104: com a função ligada, a compensação também sai
             if ($campo === 'pagamento') {
-                $q->whereBetween('data_baixa', [$sd, $ed])
-                  ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
+                $q->whereBetween('data_baixa', [$sd, $ed])->whereHas('titulo', $conta);
             } else {
-                $q->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));
-                MesDoRecebido::filtrar($q, $mudaram, $sd, $ed, fn ($t) => $this->aplicarFiltroData($t, $campo, $sd, $ed));
+                MesDoRecebido::filtrar($q, $mudaram, $sd, $ed, fn ($t) => $this->aplicarFiltroData($t, $campo, $sd, $ed), $conta);
             }
 
             return $q;
