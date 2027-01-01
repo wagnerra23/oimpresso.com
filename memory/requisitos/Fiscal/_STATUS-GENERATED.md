@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 10 |
 | Telas com `casos.md` | 12 |
-| UC declarados | 357 |
-| UC com teste que os cita | 351 |
+| UC declarados | 385 |
+| UC com teste que os cita | 379 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -61,6 +61,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-01 | apuracao-das (blade) | 🧪 aguarda veredito da lane |
 | UC-06 | Dfe | 🧪 aguarda veredito da lane |
 | UC-10 | Dfe | 🧪 aguarda veredito da lane |
+| UC-CIDX-57 | Nfe | 🧪 aguarda veredito da lane |
 | UC-DAS-01 | apuracao-das (blade) | 🧪 aguarda veredito da lane |
 | UC-DAS-02 | apuracao-das (blade) | 🧪 aguarda veredito da lane |
 | UC-DAS-03 | apuracao-das (blade) | 🧪 aguarda veredito da lane |
@@ -111,6 +112,11 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FCFG-34 | Config | 🧪 aguarda veredito da lane |
 | UC-FCFG-35 | Config | 🧪 aguarda veredito da lane |
 | UC-FCFG-36 | Config | 🧪 aguarda veredito da lane |
+| UC-FCFG-37 | Config | 🧪 aguarda veredito da lane |
+| UC-FCFG-38 | Config | 🧪 aguarda veredito da lane |
+| UC-FCFG-39 | Config | 🧪 aguarda veredito da lane |
+| UC-FCFG-40 | Config | 🧪 aguarda veredito da lane |
+| UC-FCFG-41 | Config | 🧪 aguarda veredito da lane |
 | UC-FCKP-01 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-02 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-03 | Cockpit | 🧪 aguarda veredito da lane |
@@ -142,6 +148,8 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FCKP-29 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-30 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-31 | Cockpit | 🧪 aguarda veredito da lane |
+| UC-FCKP-32 | Cockpit | 🧪 aguarda veredito da lane |
+| UC-FCKP-33 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FDAS-01 | Das | 🧪 aguarda veredito da lane |
 | UC-FDAS-02 | Das | 🧪 aguarda veredito da lane |
 | UC-FDAS-03 | Das | 🧪 aguarda veredito da lane |
@@ -237,6 +245,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FNFE-136 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-137 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-138 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-139 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-14 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-140 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-141 | Nfe | 🧪 aguarda veredito da lane |
@@ -245,7 +254,14 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FNFE-144 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-145 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-146 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-147 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-148 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-149 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-15 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-151 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-152 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-153 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-154 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-16 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-17 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-18 | Nfe | 🧪 aguarda veredito da lane |
@@ -336,13 +352,17 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FNFSE-19 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-20 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-21 | Nfse | 🧪 aguarda veredito da lane |
+| UC-FNFSE-22 | Nfse | 🧪 aguarda veredito da lane |
+| UC-FNFSE-23 | Nfse | 🧪 aguarda veredito da lane |
+| UC-FNFSE-24 | Nfse | 🧪 aguarda veredito da lane |
+| UC-FNFSE-25 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FRASC-01 | Rascunhos | 🧪 aguarda veredito da lane |
 | UC-FRASC-02 | Rascunhos | 🧪 aguarda veredito da lane |
 | UC-FSF1-01 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-02 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-03 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-04 | Sped | 🧪 aguarda veredito da lane |
-| UC-FSF1-05 | Config | 🧪 aguarda veredito da lane |
+| UC-FSF1-05 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-06 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-07 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSPED-01 | Sped | 🧪 aguarda veredito da lane |
@@ -406,7 +426,14 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FTX-30 | Transporte | 🧪 aguarda veredito da lane |
 | UC-FTX-31 | Transporte | 🧪 aguarda veredito da lane |
 | UC-FTX-32 | Transporte | 🧪 aguarda veredito da lane |
+| UC-FTX-33 | Transporte | 🧪 aguarda veredito da lane |
+| UC-IMP-12 | Config | 🧪 aguarda veredito da lane |
 | UC-MOTOR-377 | Dfe | 🧪 aguarda veredito da lane |
+| UC-NFSEM-17 | Nfse | 🧪 aguarda veredito da lane |
+| UC-NFSEM-20 | Nfse | 🧪 aguarda veredito da lane |
+| UC-PEDIT-44 | Config | 🧪 aguarda veredito da lane |
+| UC-SIDX-13 | Nfe | 🧪 aguarda veredito da lane |
+| UC-SIDX-14 | Nfe | 🧪 aguarda veredito da lane |
 | UC-TRB-05 | Nfe | 📝 sem_teste |
 | UC-TRB-13 | Nfe | 📝 sem_teste |
 | UC-TRB-16 | Nfe | 📝 sem_teste |
@@ -415,6 +442,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-TRB-33 | Nfe | 📝 sem_teste |
 | UC-VLOJ-650 | Rascunhos | 🧪 aguarda veredito da lane |
 | UC-VLOJ-660 | Rascunhos | 🧪 aguarda veredito da lane |
+| UC-VSHOW-45 | Nfe | 🧪 aguarda veredito da lane |
 
 ---
 

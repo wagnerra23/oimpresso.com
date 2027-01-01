@@ -56,8 +56,8 @@ it('UC-FSPED-11 · COD_VER do 0000 segue a tabela 3.1.1 do leiaute pelo ano do p
 });
 
 it('UC-FCFG-41 · o arquivo simples também leva o perfil da empresa, e sem escolha sai A', function () {
-    expect(camposSped(spedSemBanco()->gerar(98, 2026, 1))[0][14])->toBe('A')
-        ->and(camposSped(spedSemBanco([], 'B')->gerar(98, 2026, 1))[0][14])->toBe('B');
+    expect(camposSped(spedSemBanco()->gerar(98, 2026, 1))[0][13])->toBe('A')
+        ->and(camposSped(spedSemBanco([], 'B')->gerar(98, 2026, 1))[0][13])->toBe('B');
 });
 
 it('UC-FSPED-11 · ano sem leiaute mapeado é recusado, não gerado com a versão de outro ano', function () {
