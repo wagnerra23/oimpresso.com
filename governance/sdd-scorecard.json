@@ -23,20 +23,20 @@
       "detail": {
         "coverage_pct": 94.3,
         "specs_total": 74,
-        "us_total": 1791,
+        "us_total": 1794,
         "anchor_coverage_pct": 94.3,
         "by_state": {
           "sem_campo": 80,
           "placeholder": 21,
-          "pendente": 587,
+          "pendente": 586,
           "parcial": 170,
-          "anchored_ok": 932,
+          "anchored_ok": 936,
           "anchored_dead": 1,
           "anchored_zombie": 0
         },
-        "fields_total": 1718,
+        "fields_total": 1721,
         "fields_placeholder": 21,
-        "fields_grammar_ok": 1057,
+        "fields_grammar_ok": 1056,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -141,8 +141,8 @@
           "B": 0,
           "C": 0
         },
-        "with_manual_ddl": 350,
-        "effectively_guarded": 350
+        "with_manual_ddl": 353,
+        "effectively_guarded": 353
       },
       "stream": "FV"
     },

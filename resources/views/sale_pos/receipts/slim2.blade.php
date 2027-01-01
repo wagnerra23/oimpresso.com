@@ -631,6 +631,12 @@
 						</p>
 					</div>
 				@endif
+				@foreach($receipt_details->fecho_da_devolucao ?? [] as $rotulo => $valor)
+				<div class="flex-box">
+					<p class="width-50 text-left">{{$rotulo}}</p>
+					<p class="width-50 text-right">{{$valor}}</p>
+				</div>
+				@endforeach
 
 				@if(!empty($receipt_details->all_due))
 					<div class="flex-box">

@@ -15,7 +15,8 @@ uses(Tests\TestCase::class);
  * mock ({6, 3, 2}). Wagner percebeu que o "2" do Atendimento não mudava
  * com unread real. Este PR (US-WA-083) wire counts reais via 3 queries:
  *
- *   - atendimento: SUM(conversations.unread_count) WHERE business_id=X
+ *   - atendimento: SUM(conversations.unread_count) WHERE business_id=X, só dos canais
+ *                  liberados para a pessoa (UC-CXU-102)
  *   - tarefas:     COUNT(mcp_tasks) WHERE owner=actor.slug AND status IN
  *                  ('todo','doing','blocked'); slug vem do
  *                  mcp_actors.user_id → users.id mapping
@@ -37,7 +38,7 @@ beforeEach(function () {
         test()->markTestSkipped('era-sqlite: schema sintético manual incompatível com MySQL persistente — quarentena Onda 2 SDD floor; burn-down converte depois.');
     }
 
-    foreach (['conversations', 'channels', 'messages', 'mcp_tasks', 'mcp_actors', 'mcp_inbox_notifications'] as $t) {
+    foreach (['conversations', 'channel_user_access', 'channels', 'messages', 'mcp_tasks', 'mcp_actors', 'mcp_inbox_notifications'] as $t) {
         Schema::dropIfExists($t);
     }
 
@@ -45,9 +46,21 @@ beforeEach(function () {
     Schema::create('conversations', function ($table) {
         $table->bigIncrements('id');
         $table->unsignedInteger('business_id');
+        $table->unsignedBigInteger('channel_id')->default(1);
+        $table->string('customer_external_id')->default('c');
+        $table->string('phone_e164')->nullable();
         $table->unsignedInteger('unread_count')->default(0);
         $table->timestamps();
     });
+
+    Schema::create('channel_user_access', function ($table) {
+        $table->bigIncrements('id');
+        $table->unsignedInteger('business_id');
+        $table->unsignedInteger('user_id');
+        $table->unsignedBigInteger('channel_id');
+        $table->timestamp('revoked_at')->nullable();
+    });
+    DB::table('channel_user_access')->insert(['business_id' => 1, 'user_id' => 42, 'channel_id' => 1]);
 
     Schema::create('mcp_actors', function ($table) {
         $table->bigIncrements('id');

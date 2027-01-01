@@ -4,7 +4,7 @@ component: Modules/NfeBrasil/Resources/views/contador/revisao.blade.php
 related_prototype: n/a (página pública em Blade, sem shell do app; não segue Padrão de Tela)
 owner: wagner
 status: draft
-last_validated: "2026-11-11"
+last_validated: "2027-01-01"
 parent_module: NfeBrasil
 related_adrs: [93]
 related_us: [US-NFE-009]
@@ -26,6 +26,8 @@ pedir ajuste em cada uma, por um link que a empresa manda por e-mail.
 
 ## O contrato hoje (lido no código de `origin/main`, 2026-11-11)
 
+- **Proposta da IA (2027-01-01, UC-NFTR-111 a 114):** item com a faixa "Ainda não vale"; aceitar é o que grava a regra. Mostra a venda por
+  tipo de cliente e as outras notas. Item que é pergunta não tem Aceitar, só Responder.
 - **Quem manda o link:** só usuário com `nfe.tributacao.manage`
   (`POST /nfe-brasil/tributacao/revisoes/link`). O link é assinado, vale **14 dias** e fica preso a **um**
   business: trocar o business ou o link na URL invalida a assinatura.

@@ -101,6 +101,17 @@ final class PrecoPagoDaLinha
     }
 
     /**
+     * Para o papel e a gaveta da venda (UC-V465): por quanto multiplicar o preço gravado de cada linha para chegar ao
+     * total dela, só com o desconto da própria linha. Vazio = o gravado já é o líquido, ou nenhuma leitura fecha.
+     *
+     * @return array<int, float> por linha
+     */
+    public function daPropriaLinha(Transaction $venda): array
+    {
+        return $this->fatores($venda);
+    }
+
+    /**
      * @param  Collection<int, TransactionSellLine>|null  $linhas
      * @return array<int, float> por linha; vazio quando o preço gravado já é o pago ou nenhuma leitura fecha
      */

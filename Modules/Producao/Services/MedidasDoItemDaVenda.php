@@ -42,15 +42,17 @@ class MedidasDoItemDaVenda
         $linhas = DB::table(self::TABELA)->where('business_id', $businessId)->whereIn('transaction_sell_line_id', $linhaIds)
             ->orderBy('id')->get(['transaction_sell_line_id', 'pecas', 'altura', 'largura', 'area', 'tipo_impressao', 'local_aplicacao', 'funcionario_id',
                 ...($comComposicao ? ['composicao'] : []), ...($comInstrucoes ? self::INSTRUCOES : [])]);
+        $vendidas = DB::table('transaction_sell_lines')->whereIn('id', $linhas->pluck('transaction_sell_line_id')->all())->pluck('quantity', 'id')->all();
         // Funcionário de outra empresa não vai para a OS (Tier 0), mesmo que o item aponte para ele.
         $daEmpresa = DB::table('users')->where('business_id', $businessId)
             ->whereIn('id', $linhas->pluck('funcionario_id')->filter()->all())->pluck('id')->map(fn ($id) => (int) $id)->all();
         foreach ($linhas as $m) {
+            $vale = $this->medidaVale($m, $vendidas[(int) $m->transaction_sell_line_id] ?? null);
             $medidas[(int) $m->transaction_sell_line_id] = [
-                'pecas' => $m->pecas !== null ? (int) $m->pecas : null,
-                'altura' => $m->altura !== null ? (string) $m->altura : null,
-                'largura' => $m->largura !== null ? (string) $m->largura : null,
-                'area' => $m->area !== null ? (string) $m->area : null,
+                'pecas' => $vale && $m->pecas !== null ? (int) $m->pecas : null,
+                'altura' => $vale && $m->altura !== null ? (string) $m->altura : null,
+                'largura' => $vale && $m->largura !== null ? (string) $m->largura : null,
+                'area' => $vale && $m->area !== null ? (string) $m->area : null,
                 'tipo_impressao' => $this->texto($m->tipo_impressao, 80),
                 'local_aplicacao' => $this->texto($m->local_aplicacao, 160),
                 'funcionario_id' => in_array((int) $m->funcionario_id, $daEmpresa, true) ? (int) $m->funcionario_id : null,
@@ -58,6 +60,18 @@ class MedidasDoItemDaVenda
         }
 
         return $comInstrucoes ? $this->comInstrucoes($businessId, $linhas, $medidas) : $medidas;
+    }
+
+    /**
+     * A quantidade vendida ainda é a que saiu das medidas? A edição de sempre troca a quantidade sem conhecer as medidas, e a
+     * OS mandaria fazer a peça antiga (UC-PCROT-18). Aí vai só a quantidade, como no papel e na gaveta
+     * (`MedidasDaLinhaV3::queValem`, a mesma folga de um centésimo). As instruções continuam indo.
+     */
+    private function medidaVale(object $m, mixed $vendida): bool
+    {
+        $daMedida = json_decode((string) ($m->composicao ?? ''), true)['quantidade'] ?? $m->area;
+
+        return $daMedida === null || $vendida === null || abs((float) $vendida - (float) $daMedida) <= 0.0100001;
     }
 
     /**

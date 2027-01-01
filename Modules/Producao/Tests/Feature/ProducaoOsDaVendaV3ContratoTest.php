@@ -307,6 +307,7 @@ it('UC-PCROT-09 · o leitor de medidas lê sell_line_producao só da empresa; se
     }
 
     $outro = $this->usuarioComPermissoes([], $this->B99);
+    DB::table('transaction_sell_lines')->where('id', $this->linhaLona)->update(['quantity' => 9]); // 3 × 1,5 × 2 m: a quantidade que a V3 grava
     DB::table(MedidasDoItemDaVenda::TABELA)->insert([
         ['business_id' => $this->b98, 'transaction_id' => $tx->id, 'transaction_sell_line_id' => $this->linhaLona, 'pecas' => 3, 'altura' => 1.5, 'largura' => 2, 'area' => 9,
             'tipo_impressao' => 'Digital solvente', 'local_aplicacao' => '  ', 'funcionario_id' => $outro->id],
@@ -405,4 +406,22 @@ it('UC-PCROT-17 · desativar o roteiro: deixa de gerar OS e sai do prazo, tira a
     $semAcesso = $this->usuarioComPermissoes(['sell.view'], $this->B98);
     v3osComo($this, $semAcesso)->put($url, ['ativo' => false])->assertForbidden();
     expect(DB::table('pcp_roteiros')->where('id', $this->roteiroLona)->value('ativo'))->toBeTruthy();
+});
+
+it('UC-PCROT-18 [V0] · a quantidade mudou por fora das medidas: a OS leva a quantidade vendida e as instruções, não a peça antiga', function () {
+    if (! Schema::hasTable(MedidasDoItemDaVenda::TABELA)) {
+        $this->markTestSkipped('Sem a tabela de medidas da V3.');
+    }
+    $tx = v3osVenda($this, null);
+    DB::table(MedidasDoItemDaVenda::TABELA)->insert(['business_id' => $this->b98, 'transaction_id' => $tx->id, 'transaction_sell_line_id' => $this->linhaLona,
+        'pecas' => 3, 'altura' => 1.5, 'largura' => 2, 'area' => 9, 'tipo_impressao' => 'Digital solvente', 'local_aplicacao' => 'Fachada']);
+    $ler = fn (float $vendida) => DB::table('transaction_sell_lines')->where('id', $this->linhaLona)->update(['quantity' => $vendida])
+        ? (new MedidasDoItemDaVenda())->daVenda($this->b98, [$this->linhaLona])[$this->linhaLona] : [];
+
+    $certa = $ler(9);
+    expect([$certa['pecas'], (float) $certa['altura'], (float) $certa['largura'], (float) $certa['area']])->toBe([3, 1.5, 2.0, 9.0]);
+    expect($ler(9.01)['pecas'])->toBe(3); // a casa decimal da empresa
+    $velha = $ler(6);
+    expect([$velha['pecas'], $velha['altura'], $velha['largura'], $velha['area']])->toBe([null, null, null, null]);
+    expect([$velha['tipo_impressao'], $velha['local_aplicacao']])->toBe(['Digital solvente', 'Fachada']);
 });

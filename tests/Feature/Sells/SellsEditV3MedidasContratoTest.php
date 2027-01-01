@@ -280,11 +280,11 @@ it('UC-V419 · reaberto na V3, o orçamento volta com as medidas e a produção 
     $itens = collect($props['cena']['itens'])->keyBy('sellLineId');
     expect($itens)->toHaveCount(2);
     $a = $itens[$o['linhaA']];
-    expect($a['qtd'])->toBe('12');
+    expect($a['qtd'])->toBe('12,00'); // como ao lançar: a área tem ao menos 2 casas (UC-V478)
     expect($a['preco'])->toBe('10,00');
     // toEqual: o número pode chegar como 3 ou 3.0 conforme a serialização da prop.
     expect($a['dimensoes'])->toEqual(['pecas' => 2, 'altura' => 3.0, 'largura' => 2.0, 'area' => 12.0]);
-    expect($a['medidas'])->toBe('2× 3,00×2,00m');
+    expect($a['medidas'])->toBe('2 peças de 3,00 × 2,00 m');
     expect($a['impressao'])->toBe('Digital — UV');
     expect($a['local'])->toBe('Fachada');
     expect($a['executanteId'])->toBe((string) $this->user->id);
@@ -316,7 +316,7 @@ it('UC-V419 · orçamento de outra empresa responde 404, sem direct_sell.update 
 
     $o = v3medOrcamento($this);
     DB::table('transactions')->where('id', $o['id'])->update(['status' => 'final', 'is_quotation' => 0, 'sub_status' => null]);
-    $this->get("/sells/{$o['id']}/edit-v3")->assertRedirect(action([\App\Http\Controllers\SellController::class, 'edit'], [$o['id']]));
+    $this->get("/sells/{$o['id']}/edit-v3")->assertRedirect(action([\App\Http\Controllers\SellController::class, 'edit'], [$o['id'], 'editor' => 'atual']));
 
     // Sem a alçada de edição do editor atual (direct_sell.update / so.update), 403. Usuário novo, sem
     // o papel Admin# (que passa em tudo pelo Gate::before), só com criar venda e os locais.

@@ -149,6 +149,14 @@ final class ReservaDeInsumoDaOs implements ReservaDeInsumo
             ->update(['status' => StockReservation::STATUS_RELEASED]) : 0;
     }
 
+    /** O item mudou antes de a OS começar (UC-V467): a reserva passa a ser a da quantidade nova. OS sem reserva segue sem. */
+    public function refazer(int $businessId, Ordem $ordem): void
+    {
+        if ($this->pronta() && $this->ativas($businessId)->where('pcp_ordem_id', $ordem->id)->delete() > 0) {
+            $this->reservar($businessId, $ordem);
+        }
+    }
+
     /** Venda cancelada: libera as reservas de insumo de todas as OS dela. */
     public function liberarDaVenda(int $businessId, int $transactionId): int
     {

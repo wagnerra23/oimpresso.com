@@ -169,7 +169,7 @@ describe('UC-V412 · consultar produto em tabela', () => {
     render(<SellsCreateV3 businessId={98} cena={cena} gravacao={gravacao} />);
     expect(screen.queryByRole('button', { name: /Procurar na lista/ })).toBeNull();
     fireEvent.change(screen.getByPlaceholderText(/Buscar produto por nome/), { target: { value: 'ban' } });
-    fireEvent.click(await screen.findByRole('button', { name: /Banner lona/ }, { timeout: 2000 }));
+    fireEvent.click(await screen.findByRole('option', { name: /Banner lona/ }, { timeout: 2000 }));
     const peloClique = lancamento();
     cleanup();
 

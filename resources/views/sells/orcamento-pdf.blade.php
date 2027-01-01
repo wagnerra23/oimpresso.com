@@ -13,7 +13,7 @@
         'm2' => ': '.$tres($a['base']).' m²',
         default => '',
     };
-    $linhas = array_filter(['Subtotal' => $subtotal, 'Desconto' => -$desconto, 'Frete' => $frete, 'Outros valores' => $outros], fn ($v) => (float) $v !== 0.0);
+    $linhas = array_filter([['Subtotal', $subtotal], ['Desconto', -$desconto], ['Frete', $frete], ...array_map(fn (array $v) => [$v['nome'], $v['valor']], $aParte), ['Outros valores', $outros]], fn (array $l) => (float) $l[1] !== 0.0);
 @endphp
 <!doctype html>
 <html lang="pt-BR">
@@ -93,7 +93,7 @@
     </table>
 
     <table class="totais">
-        @foreach ($linhas as $rotulo => $valor)
+        @foreach ($linhas as [$rotulo, $valor])
             <tr><td>{{ $rotulo }}</td><td class="num">{{ $brl($valor) }}</td></tr>
         @endforeach
         <tr class="total"><td>Total</td><td class="num">{{ $brl($total) }}</td></tr>

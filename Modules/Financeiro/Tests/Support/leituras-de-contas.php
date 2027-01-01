@@ -208,6 +208,7 @@ return [
     'app/Services/Loja/ReembolsoNaComissao.php' => 3,
     'app/Services/MigracaoDeEmpresa/Conferencia.php' => 2,
     'app/Services/MigracaoDeEmpresa/Migrador.php' => 5,
+    'app/Services/Sells/CobrancaDaVenda.php' => 2, // só as devoluções da venda que a pessoa já abriu (UC-VSHOW-49)
     'app/Services/Sells/ComissaoPorCliente.php' => 2,
     'app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php' => 36,
     'app/Services/Sells/PreviaFinanceiraDevolucao.php' => 1,

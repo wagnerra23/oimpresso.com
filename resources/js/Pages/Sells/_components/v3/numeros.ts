@@ -33,6 +33,16 @@ export const parseBR = (s: string | number): number => {
 export const submitSafe = (n: number): number =>
   Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
+/**
+ * Arredonda meio para cima na casa pedida, olhando o número como ele se escreve e não o float:
+ * `1.005 * 100` dá 100,49999999999999, e o `Math.round` cru baixaria um centavo que a nota sobe.
+ * As 15 casas significativas são as que o `round` do PHP usa, então tela e servidor caem no mesmo lado (UC-V465).
+ */
+export const meioParaCima = (n: number, casas: number): number => {
+  const f = 10 ** casas;
+  return (Math.sign(n) * Math.round(Number((Math.abs(n) * f).toPrecision(15)))) / f || 0;
+};
+
 /* ── FORMATAÇÃO: delega ao canon, não recria ───────────────────────────────
    A primeira versão daqui reimplementava `toLocaleString('pt-BR', …)`, e o
    `reuse:duplicates` acusou com razão: `formatDecimalPtBR` já é o formatador

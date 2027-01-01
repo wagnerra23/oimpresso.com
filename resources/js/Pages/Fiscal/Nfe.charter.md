@@ -97,6 +97,15 @@ global de `window`) e o teste não os distingue — ele prova o que o operador o
 implementa a travessia por Tab, então "Tab alcança todas" é medido como focabilidade real de cada
 linha. Anel pintado e leitor de tela seguem sendo olho humano no smoke (R1).
 
+> **2027-01-01:** o atalho da lista não age dentro de caixa de filtro, e Enter em botão ou link é o clique dele (`UC-FNFE-155`).
+
+## Contrato dos filtros e da tabela (2027-01-01 · pedido do [W])
+
+- Trocar qualquer filtro limpa a seleção; visão salva limpa busca e cliente (`UC-FNFE-156` e `157`).
+- A busca vale enquanto se digita, e apagar traz a lista de volta (`UC-FNFE-158`).
+- Toda situação que a lista mostra tem opção na caixa (`UC-FNFE-159`).
+- Tabela mais larga que a tela rola para o lado; nunca corta coluna (`UC-FNFE-160`).
+
 ## Automation hooks (futuros — não-bloqueantes PR #1)
 
 - `Modules/Jana` consome `sefazCodes` + receitas SEFAZ_ACTIONS pra responder dúvidas em chat ("o que significa rejeição 539?").

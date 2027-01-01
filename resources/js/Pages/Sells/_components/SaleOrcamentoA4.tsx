@@ -159,6 +159,7 @@ export default function SaleOrcamentoA4({ headline, detail, empresa, onClose }: 
                 <td className="vd-orc-tbl-n">{String(i + 1).padStart(2, '0')}</td>
                 <td>
                   <b>{l.nome}</b>
+                  {l.medida && <small className="vd-orc-tbl-sku">{l.medida}</small>}
                   {l.codigo && <small className="vd-orc-tbl-sku">Código {l.codigo}</small>}
                 </td>
                 <td style={{ textAlign: 'right' }}>

@@ -350,7 +350,7 @@ it('UC-SEGU-41 quem não tem tela de venda não lê rascunho, orçamento, papel 
         lelEntrar($this, $quem);
 
         return collect(['/sells/draft-dt?is_quotation=0', '/sells/draft-dt?is_quotation=1', "/sells/{$venda}/print", "/sells/invoice-url/{$venda}", "/sells/{$rascunho}/orcamento.pdf",
-            "/sells/{$venda}/transcript.pdf", "/sell-return/print/{$venda}", "/download-quotation/{$rascunho}/pdf", "/download-packing-list/{$venda}/pdf", "/get-contact-due/{$cliente}"])
+            "/sells/{$venda}/transcript.pdf", "/sells/{$venda}/ordem-de-entrega.pdf", "/sell-return/print/{$venda}", "/download-quotation/{$rascunho}/pdf", "/download-packing-list/{$venda}/pdf", "/get-contact-due/{$cliente}"])
             ->mapWithKeys(fn (string $onde) => [preg_replace('/\d{2,}/', 'N', $onde) => $this->get($onde, ['X-Requested-With' => 'XMLHttpRequest'])->getStatusCode() === 403])->all();
     };
 

@@ -461,6 +461,7 @@ module: Jana
 - [DetectarSupersedeAgent.php](../../../Modules/Jana/Ai/Agents/DetectarSupersedeAgent.php)
 - [ExtrairFatosAgent.php](../../../Modules/Jana/Ai/Agents/ExtrairFatosAgent.php)
 - [HealthNarratorAgent.php](../../../Modules/Jana/Ai/Agents/HealthNarratorAgent.php)
+- [ImpostosPorNcmAgent.php](../../../Modules/Jana/Ai/Agents/ImpostosPorNcmAgent.php)
 - [KbAnswerAgent.php](../../../Modules/Jana/Ai/Agents/KbAnswerAgent.php)
 - [LeitorDaRuaAgent.php](../../../Modules/Jana/Ai/Agents/LeitorDaRuaAgent.php)
 - [LeitorDeNotaAgent.php](../../../Modules/Jana/Ai/Agents/LeitorDeNotaAgent.php)

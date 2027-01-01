@@ -33,7 +33,7 @@ import RibbonSpark from './_components/RibbonSpark';
 import SavedViewsChips from './_components/SavedViewsChips';
 import { SeloProcedencia } from './_components/SeloProcedencia';
 import SendToContabilDrawer from './_components/SendToContabilDrawer';
-import { brl, percentual, truncKey } from './_lib/fiscal-helpers';
+import { brl, juntarInfo, percentual, truncKey } from './_lib/fiscal-helpers';
 import { useDensidadeFiscal } from './_lib/densidade-fiscal';
 import { type MapaProcedencia } from './_lib/procedencia';
 import { Inline } from '@/Components/layout';
@@ -147,8 +147,8 @@ interface CockpitProps {
   kpis: Kpis;
   /** Notas de serviço recusadas que ainda pedem alguém; os `kpis` só contam NF-e e NFC-e. */
   nfseEmAberto?: number;
-  /** NF-e e NFC-e recusadas nos últimos 7 dias, mas no mês passado: fora de `kpis.rejeitadas`. */
-  rejeitadasDeAntes?: number;
+  /** NF-e e NFC-e que pedem ação, de qualquer data: o mesmo conjunto de "Pra resolver hoje" em /fiscal/nfe. */
+  nfeEmAberto?: number;
   sparklines: Sparklines;
   alerts: AlertaFiscal[];
   notas: NotaRow[];
@@ -246,7 +246,7 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
 }
 
 export default function Cockpit({
-  kpis, nfseEmAberto = 0, rejeitadasDeAntes = 0, sparklines, alerts, notas, savedViewCounts, sefazStatus,
+  kpis, nfseEmAberto = 0, nfeEmAberto = 0, sparklines, alerts, notas, savedViewCounts, sefazStatus,
   eventosSemana = [],
   procedencia,
   naturezasUrl = null,
@@ -331,7 +331,7 @@ export default function Cockpit({
       r = r.filter((n) =>
         n.num.includes(s) ||
         n.cliente.toLowerCase().includes(s) ||
-        (sNum.length >= 3 && n.keyOrCode.includes(sNum))
+        (sNum.length >= 3 && ((n.keyOrCode ?? '').includes(sNum) || (n.doc ?? '').replace(/\D/g, '').includes(sNum)))
       );
     }
     return r;
@@ -372,8 +372,9 @@ export default function Cockpit({
   // O popmenu "+ Emitir" saiu em 2026-12-03: a emissão de NF-e, NFC-e e NFS-e é feita só pelas
   // vendas (decisão do dono). Os três itens levavam às listas, não a uma emissão.
 
-  // Cada nota uma vez: o alerta da NF-e recusada não soma, porque ela já está nos contadores (UC-FCKP-33).
-  const totalRej = kpis.rejeitadas + rejeitadasDeAntes + nfseEmAberto + alerts.filter((a) => a.level === 'crit' && !a.contada).length;
+  // Cada nota uma vez, de qualquer data, como o chip "Pra resolver hoje" (UC-FCKP-33 e 35): o alerta da
+  // NF-e recusada não soma, e `kpis.rejeitadas` é só o número do mês na faixa.
+  const totalRej = nfeEmAberto + nfseEmAberto + alerts.filter((a) => a.level === 'crit' && !a.contada).length;
   // O mês que o servidor contou (CockpitController). Uma constante só, para o título e o rodapé
   // dos números não discordarem entre si.
   const [anoDoMes, mesDoAno] = (kpis.mes ?? '').split('-').map(Number);
@@ -687,7 +688,7 @@ export default function Cockpit({
                             <b>{n.cliente}</b>
                           </button>
                           <div>
-                            {n.doc} · {n.uf}
+                            {juntarInfo(n.doc, n.uf)}
                             {n.venda && <> · <span className="fx-link">{n.venda}</span></>}
                             {n.ref && !n.venda && <> · <span className="fx-link">{n.ref}</span></>}
                           </div>

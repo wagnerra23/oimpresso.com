@@ -664,6 +664,12 @@ class SellPosController extends Controller
                 $input['products'] = $promocaoNoCaixa->marcar((int) $business_id, $input['products'],
                     $promocaoNoCaixa->naVenda((int) $business_id, $input), fn ($v) => (float) $this->productUtil->num_uf($v ?? 0));
 
+                // UC-V471 — número digitado na V3: com permissão e sem repetir.
+                $recusaDoNumero = app(\App\Services\Sells\NumeroDaVendaV3::class)->recusa(auth()->user(), (int) $business_id, $input);
+                if ($recusaDoNumero !== null) {
+                    return back()->withErrors(['venda' => $recusaDoNumero])->with('status', ['success' => 0, 'msg' => $recusaDoNumero]);
+                }
+
                 // UC-VALC-01..04 — total, teto de desconto e preço conferidos no servidor. A venda feita sem internet
                 // já aconteceu no balcão: entra como foi.
                 $recusa = app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(auth()->user(), (int) $business_id, $daLoja['paraAlcada'] ?? $input);
@@ -1031,6 +1037,8 @@ class SellPosController extends Controller
                     // UC-V436: parcelas A RECEBER → um título por parcela. Não fecha no total = a venda volta.
                     app(\App\Services\Sells\PlanoDeParcelasDaVenda::class)->gravar($transaction, $request->input('parcelas_plano'));
                     app(\App\Services\Sells\IniciarPipelineVendaV3::class)->iniciar($transaction, (int) $user_id);
+                    // UC-V466: a venda que já nasce fechada é aprovada aqui, e as OS abrem depois do commit.
+                    app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class)->aprovarSeNasceuFechada($transaction, auth()->user());
                 } else {
                     // Crediário no balcão (chave `crediario`): parcelas e quem retirou. Desligada, não faz nada.
                     app(\App\Services\Loja\Crediario::class)->gravarDaVenda($transaction, $request->input('parcelas_plano'), $request->input('retirado_por'));
@@ -1187,6 +1195,15 @@ class SellPosController extends Controller
 
                     return redirect($redirect_url)
                         ->with('status', $output);
+                }
+
+                // UC-V463: no balcão, a próxima venda começa ali mesmo, com o papel da que saiu à mão.
+                if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM && auth()->user()->can('sell.create')) {
+                    return redirect()
+                        ->action([\App\Http\Controllers\SellsV3Controller::class, 'create'])
+                        // A faixa da tela já diz que gravou, com o número; o aviso solto só vem quando traz outra coisa.
+                        ->with('status', $output['msg'] === trans('sale.pos_sale_added') ? ['success' => 1] : $output)
+                        ->with('venda_salva', (int) $transaction->id);
                 }
 
                 return redirect()
@@ -1898,8 +1915,9 @@ class SellPosController extends Controller
                     }
                 }
 
-                // UC-VALC-01..04 — mesma conferência da criação.
-                $recusa = app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(
+                // UC-V471 — número digitado na V3. UC-VALC-01..04 — mesma conferência da criação.
+                $recusa = app(\App\Services\Sells\NumeroDaVendaV3::class)->recusa(auth()->user(), $empresaDaVenda, $input, $transaction_before)
+                    ?? app(\App\Services\Sells\AlcadaDaVenda::class)->recusa(
                     auth()->user(), (int) $request->session()->get('user.business_id'),
                     // Total calculado no servidor (acima) não se confere contra a tela.
                     $request->boolean('calcular_total_no_servidor') ? \Illuminate\Support\Arr::except($input, 'final_total') : $input,
@@ -1913,7 +1931,7 @@ class SellPosController extends Controller
 
                 // UC-VLOJ-597: venda com carnê não muda de total sem refazer as parcelas.
                 $refazer = app(\App\Services\Sells\RefazerParcelasDaVenda::class);
-                $plano_antes = $refazer->vigente($transaction_before);
+                $plano_antes = $refazer->vigente($transaction_before, $refazer::daV3($input));
                 $recusaDoCarne = $refazer->recusa($transaction_before, (float) $this->transactionUtil->num_uf($input['final_total'] ?? $transaction_before->final_total), $input);
                 if ($recusaDoCarne !== null) {
                     $output = ['success' => 0, 'msg' => $recusaDoCarne];
@@ -2178,12 +2196,16 @@ class SellPosController extends Controller
 
                 //Update Sell lines
                 $itensAntes = app(\App\Services\Suprimentos\SeriesDaVenda::class)->itens((int) $transaction->id);
+                $edicaoV3 = $request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM;
+                $ordensDaVenda = app(\App\Contracts\Producao\OrdensDaVendaEditada::class); // UC-V467
+                $osAntes = $edicaoV3 ? $ordensDaVenda->retrato((int) $business_id, (int) $transaction->id) : [];
                 $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before, manter_ausentes: $manterAusentes);
 
                 // Venda V3 reaberta (US-SELL-081 · UC-V419/V420): medidas e produção de cada linha, na
                 // mesma transação. Sem a marca (Edit, Blade, PDV) nada muda.
-                if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
+                if ($edicaoV3) {
                     app(\App\Services\Sells\MedidasDaLinhaV3::class)->gravar($transaction, $input['products'], $request->input('producao_linhas'));
+                    $ordensDaVenda->acompanhar((int) $business_id, (int) $transaction->id, $osAntes, (int) $user_id);
                 }
 
                 // US-SELL-078: a edição mantém o ST de antes quando a tela não manda outro; se as
@@ -2361,7 +2383,7 @@ class SellPosController extends Controller
             \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());
             $output = ['success' => 0,
                 // UC-DRAFT-05: a recusa por margem diz ao vendedor o que fazer.
-                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException || $e instanceof \App\Exceptions\VendaMudou)
+                'msg' => ($e instanceof \App\Exceptions\AdvanceBalanceNotAvailable || $e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \App\Exceptions\MargemAbaixoDoMinimo || $e instanceof \App\Services\Loja\LojaException || $e instanceof \App\Services\Sells\PlanoDeParcelasInvalido || $e instanceof \App\Services\Sells\IcmsStDivergenteException || $e instanceof \App\Services\Sells\PrecoDaGraficaMudouException || $e instanceof \App\Exceptions\VendaMudou || $e instanceof \App\Exceptions\ProducaoJaComecou)
                     ? $e->getMessage() : (\App\Support\GravacaoSimultanea::mensagemDe($e) ?? __('messages.something_went_wrong')),
             ];
         }
@@ -3007,7 +3029,8 @@ class SellPosController extends Controller
             $receipt = $this->receiptContent($transaction->business_id, $transaction->location_id, $transaction->id, 'browser', false, false, $invoice_layout_id);
             $pos_settings = empty($transaction->business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($transaction->business->pos_settings, true);
             $payment_link = '';
-            if (!empty($pos_settings['enable_payment_link']) && $transaction->payment_status != 'paid') {
+            // UC-VSHOW-49: a bonificação não cobra, então não oferece "Pagar".
+            if (!empty($pos_settings['enable_payment_link']) && $transaction->payment_status != 'paid' && ! \App\Services\Sells\CobrancaDaVenda::semCobranca($transaction)) {
                 $payment_link = $this->transactionUtil->getInvoicePaymentLink($transaction->id, $transaction->business_id);
             }
 
@@ -3033,7 +3056,7 @@ class SellPosController extends Controller
         $business_details = $this->businessUtil->getDetails($business->id);
         $pos_settings = empty($business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business->pos_settings, true);
 
-        if ($transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
+        if ($transaction->status == 'final' && !empty($pos_settings['enable_payment_link']) && ! \App\Services\Sells\CobrancaDaVenda::semCobranca($transaction)) {
             $title = $transaction->business->name . ' | ' . $transaction->invoice_no;
             $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
             $paid_amount = $financeiro->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, (float) $this->transactionUtil->getTotalPaid($transaction->id), (float) $transaction->final_total);

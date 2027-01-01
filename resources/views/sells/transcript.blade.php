@@ -30,7 +30,8 @@
         'partial' => 'PARCIAL',
         'due' => 'PENDENTE',
     ];
-    $status = $statusLabel[$venda['payment_status'] ?? 'due'] ?? strtoupper((string) ($venda['payment_status'] ?? ''));
+    $semCobranca = ! empty($venda['sem_cobranca']); // bonificação: entrega sem cobrança
+    $status = $semCobranca ? 'BONIFICAÇÃO' : $statusLabel[$venda['payment_status'] ?? 'due'] ?? strtoupper((string) ($venda['payment_status'] ?? ''));
     $itemsTotal = array_sum(array_map(fn ($l) => (float) ($l['subtotal'] ?? 0), $venda['lines'] ?? []));
 @endphp
 <!DOCTYPE html>
@@ -227,8 +228,17 @@
         </div>
         <div>
             <small>PAGAMENTO</small>
-            <b>{{ $venda['forma_pagamento'] ?? '—' }}</b>
-            <span>{{ $fmt($venda['total_paid'] ?? 0) }} pago</span>
+            <b>{{ $semCobranca ? 'Sem cobrança' : ($venda['forma_pagamento'] ?? '—') }}</b>
+            @if (! $semCobranca)
+                <span>{{ $fmt($venda['total_paid'] ?? 0) }} pago</span>
+            @endif
+            @if (($venda['falta'] ?? 0) > 0)
+                <span>{{ $fmt($venda['falta']) }} a pagar</span>
+            @endif
+            @if (($venda['a_descontar'] ?? 0) > 0)
+                <span>{{ $fmt($venda['a_descontar']) }} de devolução a descontar</span>
+                <span>Fica a pagar {{ $fmt(max(0, round($venda['falta'] - $venda['a_descontar'], 2))) }}</span>
+            @endif
         </div>
         <div>
             <small>TOTAL</small>
@@ -251,6 +261,9 @@
                 <tr>
                     <td>
                         <div>{{ $line['product_name'] ?? '—' }}</div>
+                        @if (! empty($line['medida']))
+                            <small>{{ $line['medida'] }}</small>
+                        @endif
                         @if (! empty($line['product_sku']))
                             <small>{{ $line['product_sku'] }}</small>
                         @endif

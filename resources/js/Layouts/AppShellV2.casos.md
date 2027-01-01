@@ -203,6 +203,13 @@ last_run: "2027-01-01"
   embaixo da seta de rolar.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx`, `tests/js/abas-repetidas-dos-modulos.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-22`.
 
+## UC-SHELL-43 · O Fiscal por assunto 🧪
+- **Aceite:** Dado o módulo Fiscal · Quando abro qualquer tela dele · Então a barra no alto traz até quatro assuntos (Notas emitidas,
+  Notas recebidas, Fechamento do mês e Configuração), sem "Mais", e a segunda linha traz as telas do assunto aberto · E só aparece a
+  tela que a pessoa já podia abrir · E as abas que Notas recebidas e Certificado desenhavam na própria tela não se repetem · E os
+  endereços não mudam ([W] 2027-01-01).
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` e `tests/js/fiscal-menu-por-assunto.test.tsx` — `UC-SHELL-43`.
+
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
 - **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento, hífen ou plural, ou a sigla ("nfe", "OS") · Então a tela ou a ação aparece com o
   caminho dela, e Enter abre. O nome inteiro vem primeiro, depois a palavra que a tela lista ("comissão", "troca"), depois um pedaço de nome; o relatório vem depois da tela em que se trabalha. Antes de digitar, aparecem as últimas telas que abri e as ações de criar. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
@@ -246,6 +253,12 @@ last_run: "2027-01-01"
 - **Então** o servidor lê as pastas dos módulos uma vez por pedido e acha cada permissão pelo nome, e o menu tem os mesmos itens de antes. Permissão dada, tirada ou apagada vale na pergunta seguinte, e a de uma pessoa não passa para outra.
 - **Teste:** `tests/Feature/Menu/ListaDoMenuRapidaTest.php` — `UC-SHELL-41`.
 - **Regressão que defende:** ganhar tempo guardando a resposta de "esta pessoa pode". Só o catálogo fica guardado, nunca a resposta.
+
+## UC-SHELL-42 · O aviso aparece também quando a página abre pelo endereço 🧪
+- **Quando** abro uma página pelo endereço, com F5 ou depois de um redirecionamento de página inteira, e o servidor deixou um aviso,
+- **Então** o aviso aparece no alto, uma vez, como na troca de tela dentro do sistema.
+- **Teste:** `tests/js/aviso-da-abertura.test.tsx` — `UC-SHELL-42`.
+- **Regressão que defende:** o aviso era dado antes de o componente que o desenha estar montado e se perdia. A venda fora do prazo de edição voltava para a lista sem dizer o motivo (visto em produção em 2027-01-01).
 
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)
 

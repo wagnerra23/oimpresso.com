@@ -23,6 +23,7 @@ contains:
   - "RevisaoContadorLinkController — link de revisão do contador com código por e-mail (playbook Fiscal thread 15b, #9015)"
   - "LojaEmissoraController — cadastro da loja que emite com CNPJ próprio, e o certificado dela, pela tela (UC-FCFG-39)"
   - "NaturezaDosProdutosController — mercadoria ou serviço por produto, em lote, na Tributação (UC-NFTR-110)"
+  - "PropostaDeImpostosController — proposta de impostos da IA por NCM, na Tributação; só vira regra no aceite do contador (UC-NFTR-111 a 116)"
   - "Middleware PermissaoNfe — permissão por rota nas ações fiscais que só exigiam login (lote 3.2 da auditoria, #10728)"
   - "Comandos nfe:* — health, retentar-contingencia, enviar-xml-contador, importar-regras-csv, migrate-cert-business, mover-arquivos-fiscais (#10692), puxar DF-e"
   - "Jobs EmitirNfceJob (ShouldBeUnique, #10725), CancelarNfeJob (cancelamento pela venda, #10697), BuscarDfesRecebidosJob, RetentarContingenciaJob, EmitirNFSeJob, CancelarNfseJob"

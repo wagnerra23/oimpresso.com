@@ -160,7 +160,7 @@ export function Sec({
           // cartão — o efeito é idêntico e o primitivo não cabe.
           'inline-flex w-full items-center gap-3 px-4 py-3 text-left',
           dobra && !aberta ? 'border-b-0' : 'border-b border-border',
-          dobra && 'cursor-pointer',
+          dobra ? 'cursor-pointer' : 'max-sm:flex-wrap max-sm:gap-y-2', // no celular os botões descem, sem espremer o título
         )}
       >
         <div className="min-w-0">

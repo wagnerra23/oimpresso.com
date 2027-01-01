@@ -358,6 +358,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/NfePaginacaoTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitControllerTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitMultiTenantTest.php \
+            Modules/Fiscal/Tests/Feature/NfseRecusadaEmAbertoTest.php \
             Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php \
             Modules/Fiscal/Tests/Feature/NotasDeTesteTest.php \
             Modules/Fiscal/Tests/Feature/NotasEsperandoNoMenuTest.php \
@@ -503,6 +504,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/SerializacaoIbsCbsTest.php \
             Modules/NfeBrasil/Tests/Feature/SimplesEReformaNaRegraTest.php \
             Modules/NfeBrasil/Tests/Feature/SimplesNaReformaTest.php \
+            Modules/NfeBrasil/Tests/Feature/PropostaDeImpostosTest.php \
             Modules/NfeBrasil/Tests/Feature/SugestaoFiscalTest.php \
             Modules/NfeBrasil/Tests/Feature/TransporteEmissaoTest.php \
             Modules/NfeBrasil/Tests/Feature/TransporteRascunhoTest.php \

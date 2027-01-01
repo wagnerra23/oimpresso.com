@@ -778,6 +778,13 @@ last_run: "2027-01-01"
 - **Regressão que defende:** o servidor parava em 500 e o botão continuava lá sem fazer nada (medido em produção 2027-01-01: 500 de 781).
 - **Status: 🧪** — vitest local 2027-01-01; o Pest roda no CI do PR.
 
+## UC-CXU-102 · O número do menu é o que a pessoa acha na Caixa
+- **Persona:** quem vê "Atendimento 4" no menu e vai procurar as 4.
+- **Aceite:** Dado mensagens não lidas em conversa de cliente, no celular do dono (avisos do motor), em canal sem acesso e em outra empresa · Quando o menu conta · Então só entra o que a pessoa enxerga na Caixa, e o número é igual ao da opção "Não lidas", no menu novo e no das telas antigas.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os 2 casos `UC-CXU-102 · …`; `SidebarCountsTest.php` — `R-WA-083-001`.
+- **Regressão que defende:** o menu somava todas as conversas da empresa. Medido em produção 2027-01-01: menu com 4, Caixa com 0; as 4 eram do celular do dono.
+- **Status: 🧪** — escrito em 2027-01-01; roda no CI do PR.
+
 ---
 
 ## Backlog (prosa honesta — sem UC até ganhar teste que o cite)

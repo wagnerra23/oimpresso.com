@@ -59,6 +59,23 @@ final class ValoresGravadosV3
         ];
     }
 
+    /**
+     * O acréscimo que a tela pode mudar: o primeiro valor à parte. Null quando ele é da OS (mão de obra, serviço de
+     * terceiro, peça sem cadastro), porque a nota separa esse valor pelo nome, ou quando está negativo.
+     *
+     * @return array{valor: string, motivo: string}|null
+     */
+    public static function acrescimoEditavel(Transaction $venda): ?array
+    {
+        $valor = (float) $venda->getRawOriginal('additional_expense_value_1');
+        $motivo = trim((string) $venda->getAttribute('additional_expense_key_1'));
+        if ($valor < 0 || str_ends_with($motivo, ' da OS')) {
+            return null;
+        }
+
+        return ['valor' => number_format($valor, 2, ',', '.'), 'motivo' => $valor > 0 ? $motivo : ''];
+    }
+
     /** @return array{unitarioComImposto: float, garantiaId: int|null, atendenteId: int|null, quantidadeSecundaria: float} */
     public static function daLinha(TransactionSellLine $linha): array
     {

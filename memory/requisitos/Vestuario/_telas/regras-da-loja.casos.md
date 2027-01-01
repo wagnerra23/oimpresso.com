@@ -4162,6 +4162,13 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** a mesma tela dizendo "Item vai para Perdas" e "volta ao estoque"
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane vitest)
 
+## UC-VLOJ-822 · Fechamento do dia conta a venda recebida em Lançamentos
+- **Persona:** gerente
+- **Aceite:** Dado a venda de 352,95 recebida inteira em Lançamentos · Quando abre o Fechamento do dia · Então vendido 352,95, recebido 352,95 e nada sem receber; desfeita a baixa depois da assinatura, aparece como mudança e volta a faltar 352,95. Dada a de 80,00 com 30,00 em Lançamentos · Então faltam 50,00. A venda que tem pagamento e baixa conta uma vez
+- **Teste:** `tests/Feature/Domain/Loja/FechamentoDaRedeTest.php`
+- **Regressão que defende:** Caixa do dia e Fechamento com dois "recebidos", e venda paga na lista das que faltam receber
+- **Status: 🧪** (NASCE SEM RUN: sem veredito no manifesto ainda)
+
 ## UC-VLOJ-820 · O anúncio de kit recebe quantos kits o componente mais escasso permite
 - **Persona:** quem cuida do marketplace
 - **Aceite:** Dado o kit de 2 P + 1 B anunciado, com P = 5 e B = 4 · Quando o saldo é enviado · Então vão 2; vendido o componente, o anúncio do kit é agendado de novo; a margem de segurança sai de cada componente; kit sem composição vai com 0; com a chave desligada nada sai

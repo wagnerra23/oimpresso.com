@@ -53,6 +53,7 @@ test('UC-VSHOW-42 · o Resumo aberto pela gaveta sai no papel', async ({ page })
   const id = await abrirPelaLista(page);
   await page.goto(`/sells?open=${id}`);
   await page.waitForLoadState('networkidle');
-  await page.getByRole('dialog').getByRole('button', { name: 'Resumo', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Mais ações da venda' }).click();
+  await page.getByRole('menuitem', { name: 'Resumo em A4' }).click();
   await confereNoPapel(page, 'resumo', ['Resumo da venda', /comprovante operacional/]);
 });

@@ -615,6 +615,14 @@
         "arquivo": "Modules/NfeBrasil/Tests/Feature/EnvioAoContadorTest.php",
         "teste": "it UC-NFTR-110 · a empresa diz o que é serviço e o que é mercadoria, em lote, com a fonte pronta"
     },
+    "POST nfe-brasil/tributacao/proposta-ia": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/PropostaDeImpostosTest.php",
+        "teste": "it UC-NFTR-111 · a proposta não muda regra nem nota até o contador aceitar"
+    },
+    "POST nfe-brasil/tributacao/proposta-ia/{id}/tirar": {
+        "arquivo": "Modules/NfeBrasil/Tests/Feature/PropostaDeImpostosTest.php",
+        "teste": "it UC-NFTR-116 · a empresa tira uma linha, e a vizinha não alcança a proposta"
+    },
     "POST nfe-brasil/tributacao/regras": {
         "arquivo": "Modules/NfeBrasil/Tests/Feature/TributacaoAuditLogContratoTest.php",
         "teste": "it UC-NFRF-13 · criar, editar e apagar regra gravam activity com autor e business_id"

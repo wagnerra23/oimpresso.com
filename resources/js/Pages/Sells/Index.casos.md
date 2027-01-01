@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-31 (G-6): na gaveta, a bonificação deixa de aparecer como "A receber" e a devolução por acertar aparece junto do saldo (UC-VSHOW-49, em `Show.casos.md`). Lista, filtros e totais não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: vencer hoje deixa de contar como vencida (UC-SIDX-24, novo). Na gaveta, a venda só de serviço oferece só NFS-e (UC-VSHOW-35, em `Show.casos.md`). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): na gaveta, o "Receber" da venda em parcelas propõe o valor da parcela que vai receber, com ou sem a chave `crediario`, diz qual parcela é (UC-SH-30) e trava com aviso o valor acima dela (UC-SH-31).
@@ -1067,6 +1069,27 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado três vendas marcadas · Quando mando emitir · Então cada uma passa pela mesma emissão da nota única, uma por vez, e a lista mostra o número da nota autorizada ou o motivo de cada recusa · Quando mando parar · Então as que faltam não são emitidas · Dado uma nota sem resposta · Então ela não conta como autorizada.
 - **Regressão que defende:** até 2026-12-24 a janela sorteava o resultado e inventava o protocolo; nenhuma nota saía.
 - **Teste:** `tests/js/sells-emitir-nota-lote.test.tsx` — os `UC-SIDX-41 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-43 · Cancelar a venda pelo menu da linha `[must]`
+- **Persona:** quem atende o balcão e precisa cancelar sem procurar o botão na gaveta.
+- **Aceite:** Dado uma venda que segue as etapas · Quando clico em "Cancelar venda…" no menu da linha · Então a gaveta abre já perguntando, com a mesma ação, permissão e motivo do painel Etapa, e só cancela em "Cancelar a venda" (o outro botão é "Voltar") · E a pergunta diz em português o que acontece com o estoque e a conta a receber · Dado dinheiro recebido ou nota que não se cancela · Então nada muda e o motivo aparece · E sem permissão, ou numa etapa sem cancelamento, a tela avisa · E rascunho, venda cancelada e venda fora das etapas não mostram o item.
+- **Teste:** `tests/js/sells-cancelar-pela-lista.test.tsx` — os `UC-SIDX-43 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-47 · A gaveta abre com os itens da venda à vista `[must]`
+- **Persona:** quem atende o telefone e precisa dizer o que tem na venda sem rolar a tela.
+- **Aceite:** Dado uma venda com ordens de serviço, num monitor de 720 px de altura · Quando abro a gaveta · Então a produção vem numa linha ("Produção (2 OS) · 0 de 2 prontas", e "Entregue" travado quando está), um clique abre as OS, e o primeiro item aparece sem rolar · E se o cliente pediu ajuste na arte, ou o link venceu, ela já abre sozinha · E no rodapé ficam cobrança, Imprimir, Ver tela e Devolução; Resumo em A4 e Apresentar em tela cheia ficam em "Mais ações" · E o botão da etapa não repete o destino: "Ir para Faturado", e não "Ir para Faturado → Faturado" · E a gaveta usa a letra e o tema (claro ou escuro) do resto do sistema · E Esc com um menu aberto fecha só o menu · E no celular o nome do item ocupa a linha inteira, com quantidade e valores embaixo.
+- **Vale para todas as empresas** que abrem a gaveta da venda; a linha da produção, só para quem usa a Produção.
+- **Teste:** `tests/js/sells-gaveta-itens-a-vista.test.tsx` — os `UC-SIDX-47 …` (Vitest do `Frontend / Vite build`); a altura, na foto de 1280 × 720.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-34 · A gaveta mostra o total de cada linha como o cliente pagou `[V0]` `[must]`
+- **Persona:** quem confere a venda com o cliente ao telefone.
+- **Aceite:** Dado uma linha de 259,50 com 10% e outra de 4 × 80,00 com 5,00 a menos por peça · Quando abro a gaveta · Então leio 233,55 e 300,00, e a soma é o total da venda.
+- **Regressão que defende:** a gaveta tirava o número do desconto como se fosse sempre reais da linha inteira (249,50 no lugar de 233,55).
+- **Âncora de contrato:** `PrecoPagoDaLinha::daPropriaLinha()`, a mesma conta do orçamento em PDF e da ordem de entrega (UC-V465). Só leitura.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-SH-34 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SIDX-44 · Os cartões do dia não mudam com o filtro da lista `[V0]` `[must]`

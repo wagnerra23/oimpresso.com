@@ -437,6 +437,12 @@
 				</td>
 			</tr>
 			@endif
+			@foreach($receipt_details->fecho_da_devolucao ?? [] as $rotulo => $valor)
+			<tr>
+				<th>{{$rotulo}}</th>
+				<td class="text-right">{{$valor}}</td>
+			</tr>
+			@endforeach
 
 			@if(!empty($receipt_details->all_due))
 			<tr>

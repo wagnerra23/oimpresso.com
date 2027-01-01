@@ -586,14 +586,17 @@ class HandleInertiaRequests extends Middleware
      */
     public function numerosDoMenu(Request $request, int $businessId): array
     {
-        return ['jana' => $this->decisoesEsperando($request), 'atendimento' => $this->conversasNaoLidas($businessId)];
+        return ['jana' => $this->decisoesEsperando($request), 'atendimento' => $this->conversasNaoLidas($businessId, (int) auth()->id())];
     }
 
-    /** Mensagens não lidas do Atendimento, só desta empresa; 0 sem o módulo Whatsapp (schema da ADR 0135). */
-    protected function conversasNaoLidas(int $businessId): int
+    /** Mensagens não lidas que a pessoa enxerga na Caixa desta empresa; 0 sem o módulo Whatsapp (UC-CXU-102). */
+    protected function conversasNaoLidas(int $businessId, int $userId): int
     {
         try {
-            return (int) \DB::table('conversations')->where('business_id', $businessId)->sum('unread_count');
+            return app()->bound(\App\Contracts\Atendimento\NaoLidasDoAtendimento::class)
+                ? app(\App\Contracts\Atendimento\NaoLidasDoAtendimento::class)
+                    ->daPessoa($businessId, $userId, (bool) (auth()->user()?->can('whatsapp.view-all-phones') ?? false))
+                : 0;
         } catch (\Throwable $e) {
             return 0;
         }
@@ -603,8 +606,8 @@ class HandleInertiaRequests extends Middleware
      * Counts reais pros atalhos da Sidebar (US-WA-083).
      *
      * Retorna 3 inteiros pra UI render badge no `SidebarShortcuts`:
-     *  - `atendimento`: soma de `unread_count` de Conversations omnichannel
-     *    do business atual (todos channels: Baileys/Meta/Z-API)
+     *  - `atendimento`: soma de `unread_count` das conversas que a pessoa
+     *    enxerga na Caixa (canais liberados, sem o celular do dono)
      *  - `tarefas`: tasks `mcp_tasks` do user atual em status ativo
      *    (todo/doing/blocked). Resolvido via `mcp_actors.slug` (user_id FK)
      *  - `chat`: notificações `mcp_inbox_notifications` não lidas
@@ -618,7 +621,7 @@ class HandleInertiaRequests extends Middleware
      */
     protected function sidebarCounts(int $businessId, int $userId): array
     {
-        $counts = ['atendimento' => $this->conversasNaoLidas($businessId), 'tarefas' => 0, 'chat' => 0];
+        $counts = ['atendimento' => $this->conversasNaoLidas($businessId, $userId), 'tarefas' => 0, 'chat' => 0];
 
         try {
             // Tarefas: mapping user_id → actor.slug → tasks.owner.
