@@ -572,3 +572,5 @@ await waitFor(() => expect(quadro.textContent!.replace(/\s/g, ' ')).toContain('P
 return [$nova('instalacao:1', "Confirmar a instalação: era para 24/12, atrasada {$ha}, R$ 500,00"), $nova('instalacao:2', "Confirmar outra: atrasada {$ha}, R$ ".(500 + $dias).',00')];
 expect($um('instalacao:1')->titulo)->toBe('Confirmar a instalação: era para 24/12, atrasada há 4 dias, R$ 500,00')
 ->and($um('instalacao:2')->titulo)->toBe('Confirmar outra: atrasada há 1 dia, R$ 501,00')
+const forma = { key: 'bank_transfer', label: 'Transferência', icon: 'transfer', clearing: 'D+0', count: 1, total: 13293 };
+expect(miudos.slice(0, 3)).toEqual([['D+0'], ['Despesas R$ 48,50 · Devoluções R$ 34,90', 'Despesas R$ 48,50'], ['Dinheiro']]);
