@@ -1,0 +1,12 @@
+pc b1-novo-cliente-pelo-cnpj: /contacts/create?type=customer; notas antes e depois 2/1 2/1; sobra 0
+   em foco: radix-_r_1i_; bairro: 
+   texto: 
+pc b2-editar-cliente: /contacts/18/edit; notas antes e depois 2/1 2/1; sobra 0
+   em foco: ; bairro: Centro
+   texto: 
+FALHOU pc b3-botao-abre-no-bairro: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#ed-bairro').first() to be visible[22m | 
+FALHOU pc b4-botao-abre-na-rua: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#ed-endereco').first() to be visible[22m | 
+FALHOU pc b5-escuro-botao-abre-no-bairro: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#ed-bairro').first() to be visible[22m | 
+pc b6-planilha: /contacts/import; notas antes e depois 2/1 2/1; sobra 0
+   em foco: ; bairro: -
+FALHOU pc b7-pronto-para-faturar: locator.scrollIntoViewIfNeeded: Test timeout of 900000ms exceeded. | Call log: | [2m  - waiting for locator('text=Pronto para faturar').first()[22m | 
