@@ -125,7 +125,12 @@ class PreviaMenuSeeder extends VisregEspacoAssociacaoSeeder
         }
         $compra = \App\Transaction::create(['business_id' => $biz, 'location_id' => $biz, 'type' => 'purchase', 'status' => 'received', 'payment_status' => 'due', 'contact_id' => $pessoas[4], 'ref_no' => 'CP-0001', 'transaction_date' => now()->startOfDay()->toDateTimeString(), 'total_before_tax' => 900, 'tax_amount' => 0, 'final_total' => 900, 'exchange_rate' => 1, 'created_by' => 3033]);
         DB::table('purchase_lines')->insert(['transaction_id' => $compra->id, 'product_id' => $pecas[0][0], 'variation_id' => $pecas[0][1], 'quantity' => 10, 'pp_without_discount' => 90, 'purchase_price' => 90, 'purchase_price_inc_tax' => 90, 'item_tax' => 0] + $agora);
-        DB::table('cash_registers')->insert(['business_id' => $biz, 'location_id' => $biz, 'user_id' => 3032, 'status' => 'open'] + $agora);
+        $caixa = DB::table('cash_registers')->insertGetId(['business_id' => $biz, 'location_id' => $biz, 'user_id' => 3032, 'status' => 'open'] + $agora);
+        $deHoje = DB::table('transactions')->where('business_id', $biz)->where('type', 'sell')->whereIn('invoice_no', ['1001', '1002', '1004', '1005'])->orderBy('invoice_no')->pluck('id')->all();
+        foreach ([['cash', 'credit', 'initial', 200, null], ['cash', 'credit', 'sell', 189.9, 0], ['bank_transfer', 'credit', 'sell', 13293, 1], ['card', 'credit', 'sell', 159.9, 2], ['cheque', 'credit', 'sell', 119.9, 3],
+            ['cash', 'debit', 'refund', 34.9, 0], ['cash', 'debit', 'expense', 48.5, null], ['bank_transfer', 'debit', 'refund', 1189.9, 1], ['cash', 'credit', 'sell', 50, null]] as [$forma, $sentido, $tipo, $valor, $qual]) {
+            DB::table('cash_register_transactions')->insert(['cash_register_id' => $caixa, 'amount' => $valor, 'pay_method' => $forma, 'type' => $sentido, 'transaction_type' => $tipo, 'transaction_id' => $qual === null ? null : $deHoje[$qual]] + $agora);
+        }
         app(\Modules\Crm\Services\Vendas\RecursosDeVendas::class)->definir($biz, 'negocio_completo', true, 303);
         DB::table('crm_deals')->insert(['id' => 3001, 'business_id' => $biz, 'contact_id' => $pessoas[1], 'titulo' => 'Uniforme da equipe', 'stage' => 'proposta', 'valor_estimado' => 1200, 'owner_user_id' => 3031] + $agora);
     }

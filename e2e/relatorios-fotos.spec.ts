@@ -18,21 +18,22 @@ async function abrir(page: Page, rota: string, quem = 1) {
   await page.waitForLoadState('networkidle').catch(() => undefined);
   await page.waitForTimeout(700);
 }
-for (const tema of ['claro', 'escuro'] as const) for (const largura of [360, 390]) {
+const VENDEDORA = 3032; // a dona do turno aberto
+for (const [tema, largura, altura] of [['claro', 360, 780], ['escuro', 360, 780], ['claro', 1440, 900]] as const) {
   test(`caixa do dia ${tema} ${largura}`, async ({ page }) => {
     if (tema === 'escuro') await page.addInitScript(() => localStorage.setItem('oi.theme', 'dark'));
-    await page.setViewportSize({ width: largura, height: 780 });
-    await abrir(page, '/vendas/caixa', GERENTE);
-    await page.locator('.vc-pay-table tbody tr').first().waitFor();
-    const nome = `caixa-do-dia-${largura}-${tema}`;
+    await page.setViewportSize({ width: largura, height: altura });
+    await abrir(page, '/vendas/caixa', VENDEDORA);
+    await page.getByRole('table', { name: 'Totais do turno por forma de pagamento' }).waitFor();
+    const nome = `acerto-${largura}-${tema}`;
     await page.evaluate(() => { document.querySelector('.vc-grid')?.scrollIntoView(); }); await page.waitForTimeout(300);
-    await page.screenshot({ path: `${PASTA}/${nome}.png` });
-    await page.locator('.vc-card', { has: page.locator('.vc-pay-table') }).first().screenshot({ path: `${PASTA}/${nome}-tabela.png` });
-    console.log(`TABELA ${nome} ${JSON.stringify(await page.evaluate(() => {
-      const t = document.querySelector('.vc-pay-table')!; const caixa = t.closest('.vc-card')!.getBoundingClientRect();
-      const texto = (c: Element) => { const r = document.createRange(); r.selectNodeContents(c); const b = r.getBoundingClientRect(); return [c.textContent?.trim(), Math.round(b.left * 10) / 10, Math.round(b.right * 10) / 10, Math.round(b.height)]; };
-      return { letra: getComputedStyle(t.querySelector('th')!).fontSize, tabela: [t.scrollWidth, t.parentElement!.clientWidth], cartao: [caixa.left, caixa.right], sobra: document.documentElement.scrollWidth - window.innerWidth,
-        linhas: [...t.querySelectorAll('tr')].map((l) => [Math.round(l.getBoundingClientRect().height), ...[...l.children].map(texto)]) };
-    }))}`);
+    await page.screenshot({ path: `${PASTA}/${nome}-tela.png` });
+    const cartoes = page.locator('.vc-grid > .vc-card');
+    for (let i = 0; i < await cartoes.count(); i++) await cartoes.nth(i).screenshot({ path: `${PASTA}/${nome}-quadro-${i + 1}.png` });
+    console.log(`TABELA ${nome} ${JSON.stringify(await page.evaluate(() => ({
+      sobra: document.documentElement.scrollWidth - window.innerWidth,
+      cartoes: [...document.querySelectorAll('.vc-card')].map((c) => [c.querySelector('h3')?.textContent, c.scrollWidth, c.clientWidth]),
+      tabelas: [...document.querySelectorAll('.vc-pay-table')].map((t) => [t.getAttribute('aria-label') ?? t.querySelector('th')?.textContent, t.scrollWidth, t.parentElement!.clientWidth]),
+    })))}`);
   });
 }

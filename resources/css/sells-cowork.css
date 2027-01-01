@@ -1834,7 +1834,7 @@
 }
 .sells-cowork .vc-card {
   background:var(--surface); border:1px solid var(--border-2); border-radius:8px;
-  overflow:hidden;
+  overflow:auto hidden; /* tabela mais larga que o cartão rola de lado, não some */
 }
 .sells-cowork .vc-card-h {
   display:flex; align-items:baseline; justify-content:space-between;
