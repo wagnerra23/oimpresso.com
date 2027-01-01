@@ -40,6 +40,7 @@ export function ClienteForm<T extends ClienteFormShared>({
   customerGroups,
   isJuridica,
   onCnpjLookup,
+  numeroDaCasa = null,
   processing,
   submitLabel,
   cancelHref,
@@ -52,6 +53,8 @@ export function ClienteForm<T extends ClienteFormShared>({
   customerGroups: CustomerGroup[]
   isJuridica: boolean
   onCnpjLookup: (api: BrasilApiCnpjData) => void
+  /** Número guardado à parte da rua (cadastro do Delphi e ficha do cliente): aqui só aparece. */
+  numeroDaCasa?: string | null
   processing: boolean
   submitLabel: string
   cancelHref: string
@@ -184,11 +187,20 @@ export function ClienteForm<T extends ClienteFormShared>({
         {/* ── Endereço ── */}
         <FormSection title="Endereço" icon={<MapPin />}>
           <FormGrid>
-            <Field label="Endereço" error={err.address_line_1} fullRow>
+            <Field label={numeroDaCasa ? `Endereço (número ${numeroDaCasa}, que muda na ficha do cliente)` : "Endereço"} error={err.address_line_1} fullRow>
               <Input
                 variant="cowork"
                 value={data.address_line_1}
                 onChange={(e) => set("address_line_1", e.target.value)}
+              />
+            </Field>
+            <Field label="Bairro" error={err.neighborhood}>
+              <Input
+                variant="cowork"
+                aria-label="Bairro"
+                value={data.neighborhood}
+                onChange={(e) => set("neighborhood", e.target.value)}
+                maxLength={120}
               />
             </Field>
             <Field label="Cidade" error={err.city}>

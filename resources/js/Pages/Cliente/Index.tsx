@@ -81,7 +81,7 @@ import {
 // Wave C-FE — 5 tabs cadastrais com autosave on blur (ADR 0179).
 import IdentificacaoTab from './_drawer/IdentificacaoTab';
 import ContatoTab from './_drawer/ContatoTab';
-import EnderecoTab from './_drawer/EnderecoTab';
+import EnderecoTab, { CAMPOS_DO_ENDERECO, type CampoDoEndereco } from './_drawer/EnderecoTab';
 import ComercialTab, { type PriceGroupOption } from './_drawer/ComercialTab';
 import ClassificacaoTab from './_drawer/ClassificacaoTab';
 // Wave D/E/F — OSs wrapper, IA 4 cards, Auditoria timeline LGPD (ADR 0179).
@@ -2079,6 +2079,12 @@ function abaDoLink(): DrawerTab {
   return ABAS_DO_LINK.find((a) => a === pedida) ?? 'identificacao';
 }
 
+/** O campo do endereço pedido em `?campo=`, só para o cliente do link. */
+function campoDoLink(id: number): CampoDoEndereco | null {
+  const pedido = new URLSearchParams(window.location.search);
+  return pedido.get('contact_id') === String(id) ? CAMPOS_DO_ENDERECO.find((c) => c === pedido.get('campo')) ?? null : null;
+}
+
 type DrawerTab =
   | 'identificacao'
   | 'contato'
@@ -2260,7 +2266,8 @@ function ClienteSheet({
         // 760 + AppShellV2 sidebar 240 + main padding ~= 1024px (cabe sem
         // scroll horizontal). Pest Wave B asserta `w-[760px]` no HTML.
         // cw-sheet (ADR UI-0015): bg --cw-bg sutil — destaca seções brancas dentro
-        className="cw-sheet w-[760px] sm:max-w-[760px] p-0 flex flex-col gap-0"
+        // No celular, a tela inteira: sem o limite, a metade esquerda ficava fora da vista (UC-CIDX-57).
+        className="cw-sheet w-[760px] max-[760px]:w-full sm:max-w-[760px] p-0 flex flex-col gap-0"
         // Tema escuro 2026-12-02: o `.cw-sheet` pinta `--cw-bg-2` (L 0,19) no escuro; o protótipo usa
         // `--bg` (L 0,26) nos dois temas. Em `style` porque o bundle vence utilitário.
         // 2026-12-01: véu e sombra do protótipo (`.os-drawer-back` preto a 18% · `.cd-drawer`).
@@ -2524,6 +2531,7 @@ function ClienteSheet({
                   contact={contact}
                   onContactUpdated={onContactUpdated}
                   onSaved={onGravado}
+                  focar={campoDoLink(contact.id)}
                 />
               </div>
               <div hidden={activeTab !== 'comercial'}>

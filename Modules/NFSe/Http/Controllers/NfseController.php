@@ -17,6 +17,7 @@ use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NFSe\Services\Danfse;
 use Modules\NFSe\Services\NfseEmissaoService;
+use Modules\NFSe\Services\SaidaDaNfseRecusada;
 use Modules\NFSe\Services\SubstituicaoNfse;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\CertificadoService;
@@ -24,6 +25,7 @@ use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
 use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
 use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
+use Modules\NfeBrasil\Support\AlcanceDaNota;
 use Modules\NfeBrasil\Support\OndeResolver;
 
 /**
@@ -153,6 +155,7 @@ class NfseController extends Controller
             $tx = Transaction::with('contact')
                 ->where('business_id', $businessId)
                 ->where('type', 'sell')
+                ->tap(AlcanceDaNota::venda($request->user()))
                 ->find((int) $request->transaction_id);
 
             if ($tx) {
@@ -179,6 +182,9 @@ class NfseController extends Controller
                         // Um formulário é uma nota: com mais de um código de serviço, vem o primeiro que falta e quantos ficam.
                         : $servico[0] + ['restam' => count($servico) - 1, 'aliquota_iss' => $config?->aliquotaDoServico((string) $servico[0]['lc116'])];
                 }
+            } elseif (Transaction::where('business_id', $businessId)->whereKey((int) $request->transaction_id)->exists()) {
+                // Da empresa, mas fora do alcance dela. Em branco, a pessoa digitaria a nota à mão, solta da venda, e a venda poderia sair em duas notas.
+                abort(404, 'Venda não encontrada entre as que você vê. Peça a quem vê todas as vendas para emitir.');
             }
         }
 
@@ -216,6 +222,10 @@ class NfseController extends Controller
             $data['uma_por_codigo'] = $this->temVariosCodigos($businessId, (int) $data['transaction_id']);
         }
 
+        if (($recusa = app(SaidaDaNfseRecusada::class)->doCertificado($businessId)) !== null) {
+            return back()->withInput()->with('status', ['success' => false, 'msg' => $recusa['message'], 'acao' => $recusa['acao']]);
+        }
+
         // Service monta DTO (cert + RPS) + despacha job — Controller fica thin (apenas HTTP/auth/validate)
         $payload = $this->service->montarPayload($data, $businessId);
         $this->service->despacharEmissaoAsync($payload);
@@ -233,7 +243,7 @@ class NfseController extends Controller
      */
     private function recusarNotaAMais(int $businessId, int $transactionId, float $valor): void
     {
-        $venda = Transaction::where('business_id', $businessId)->findOrFail($transactionId);
+        $venda = Transaction::where('business_id', $businessId)->tap(AlcanceDaNota::venda(auth()->user()))->findOrFail($transactionId);
         try {
             VendaNaoFechadaException::exigirFechada($venda);
         } catch (VendaNaoFechadaException $e) {
@@ -271,6 +281,7 @@ class NfseController extends Controller
 
         $transaction = Transaction::where('business_id', $businessId)
             ->where('type', 'sell')
+            ->tap(AlcanceDaNota::venda($request->user()))
             ->find($tx);
         if (! $transaction) {
             return response()->json(['error' => 'transaction_not_found'], 404);
@@ -279,6 +290,10 @@ class NfseController extends Controller
         $payloads = $this->notasDaVenda($request, $businessId, $transaction);
         if ($payloads instanceof \Illuminate\Http\JsonResponse) {
             return $payloads;
+        }
+        // Antes da fila: sem certificado a tela dizia "enviada" e a recusa só aparecia depois, no Fiscal (UC-NFSEM-21).
+        if (($recusa = app(SaidaDaNfseRecusada::class)->doCertificado($businessId)) !== null) {
+            return response()->json($recusa, 422);
         }
         foreach ($payloads as $payload) {
             $this->service->despacharEmissaoAsync($payload);
@@ -582,6 +597,9 @@ class NfseController extends Controller
             'valor_servicos' => ['required', 'numeric', 'min:0.01'],
             'motivo' => ['required', 'string', 'min:15', 'max:255'],
         ]);
+        if (($recusa = app(SaidaDaNfseRecusada::class)->doCertificado((int) $nfse->business_id)) !== null) {
+            return back()->with('status', ['success' => false, 'msg' => $recusa['message']]);
+        }
         try {
             $this->service->despacharEmissaoAsync($substituicao->preparar($nfse, $d['descricao'], (float) $d['valor_servicos'], $d['motivo']));
         } catch (NfseException $e) {

@@ -15,6 +15,7 @@ use Modules\NfeBrasil\Listeners\EnviarDanfeNFCePorEmail;
 use Modules\NfeBrasil\Listeners\EnviarDanfePorEmail;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\DanfeService;
+use Modules\NfeBrasil\Support\AlcanceDaNota;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -175,6 +176,7 @@ class NfeLoteController extends Controller
         $ids = array_values(array_unique(array_map('intval', $dados['ids'])));
         $emissoes = NfeEmissao::where('business_id', $businessId)
             ->whereIn('id', $ids)
+            ->tap(AlcanceDaNota::notas($businessId, $request->user()))
             ->where('status', 'autorizada')
             ->orderBy('id')
             ->get();

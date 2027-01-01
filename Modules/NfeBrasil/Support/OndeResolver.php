@@ -74,16 +74,20 @@ final class OndeResolver
         return ['label' => 'Abrir o produto', 'url' => "/products/{$id}/edit"];
     }
 
-    /** @return array{label:string,url:string} */
-    public static function cliente(int $id): array
+    /**
+     * @param string|null $campo campo da aba Endereço que falta (endereco, bairro, cidade, uf ou cep): abre nela, com ele em foco
+     *
+     * @return array{label:string,url:string}
+     */
+    public static function cliente(int $id, ?string $campo = null): array
     {
-        return ['label' => 'Abrir o cadastro do cliente', 'url' => "/contacts/{$id}"];
+        return ['label' => 'Abrir o cadastro do cliente', 'url' => "/contacts/{$id}".($campo === null ? '' : "?tab=endereco&campo={$campo}")];
     }
 
-    /** @return array{label:string,url:string} */
+    /** @return array{label:string,url:string} a venda na aba Fiscal da gaveta, onde ficam os botões de emitir; /sells/ID não tem nenhum (UC-VSHOW-47) */
     public static function venda(int $id): array
     {
-        return ['label' => 'Abrir a venda', 'url' => "/sells/{$id}"];
+        return ['label' => 'Abrir a venda', 'url' => "/sells?open={$id}&aba=fiscal"];
     }
 
     /** @return array{label:string,url:string} a nota na lista, com o passo a passo da recusa */

@@ -5,8 +5,8 @@ irmaos: Edit.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — abrir/salvar edição e o isolamento por tenant não mudam no refactor.
 owner: wagner
-last_run: "2026-12-25"
-last_run_nota: "2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão da tela. Antes, 2026-10-06 revalidado na thread Crm/09: o Edit.tsx ganhou o modo lead (só com `destino`); o caminho do cliente que estes UC descrevem não mudou. Lane cliente-pest no head do #8755 (run 37451275901): ClienteEditInertiaTest PASS, 267 passed · 1362 assertions. Status seguem 🧪 (manifesto não regravado)."
+last_run: "2027-01-01"
+last_run_nota: "2027-01-01: +UC-CEDI-09, o bairro na edição. 2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão da tela. Antes, 2026-10-06 revalidado na thread Crm/09: o Edit.tsx ganhou o modo lead (só com `destino`); o caminho do cliente que estes UC descrevem não mudou. Lane cliente-pest no head do #8755 (run 37451275901): ClienteEditInertiaTest PASS, 267 passed · 1362 assertions. Status seguem 🧪 (manifesto não regravado)."
 ---
 
 # Casos de Uso & Aceite — Edição de cliente
@@ -78,6 +78,15 @@ last_run_nota: "2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão d
 - **Aceite:** Dado que Maiara salvou o telefone novo depois que Larissa abriu a ficha · Quando Larissa salva · Então vê que outra pessoa mudou e decide se grava por cima, sem perder o que digitou · E saldo e pontos, que o sistema refaz, não contam como mudança.
 - **Status: 🧪** `tests/Feature/Users/PlataformaDeOperacaoTest.php`
 
+## UC-CEDI-09 · O bairro aparece e se corrige na edição
+- **Persona:** quem corrige o cadastro porque a NF-e pediu o bairro.
+- **Aceite:** Dado um cliente com o bairro gravado, na coluna nova ou na antiga (`bairro`) · Quando abro a edição · Então ele aparece no campo Bairro · E o que escrevo vale · E salvar sem mexer não copia de uma coluna para a outra · E apagar apaga das duas.
+- **Teste:** `tests/Feature/Cliente/BairroDoClienteTest.php` — `UC-CEDI-09`.
+- **Cadastro do Delphi:** rua, bairro e CEP das colunas da carga também aparecem, com o número no título do campo; salvar sem mexer não os copia.
+- **O que se apaga não volta (também na ficha):** Dado o cadastro do Delphi · Quando apago ou troco rua, número, bairro ou CEP e salvo · Então o valor antigo do mesmo dado deixa de valer, na tela e na nota · E apagada a rua, o número dela sai junto · E trocada a rua, o número, o bairro e o CEP da rua antiga ficam em branco, com aviso em "Editar cliente" · E o que escrevo para a rua nova vale, mesmo igual ao antigo · E o cliente que não veio do Delphi não perde nada.
+- **Regressão que defende:** a edição não mostrava nem gravava o bairro.
+- **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.
+
 ---
 
 ## UC-CEDI-08 · Só altera o cadastro quem pode alterar, e só o que ele pode ver · `[T0]`
@@ -105,6 +114,7 @@ last_run_nota: "2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão d
 | UC-CEDI-05 | CU-CLI-02 | — |
 | UC-CEDI-06 | CU-CLI-02 | — |
 | UC-CEDI-08 | CU-CLI-02 | — |
+| UC-CEDI-09 | CU-CLI-02 | — |
 
 > Coluna US **vazia de propósito**: nenhuma das 22 US do SPEC declara estes dois testes no seu `**Testado em:**` (a US-CRM-073, a mais próxima, aponta pra `tests/br-inputs.test.tsx`). Declarar vínculo por semelhança de tema tiraria a US do backlog sem prova — é a gamificação que o `citadoComoAncora` foi endurecido pra impedir.
 
@@ -115,6 +125,7 @@ last_run_nota: "2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão d
 4. **Vitest (UC-CEDI-05):** `npx vitest run tests/js/cliente-form-grupo-nenhum.test.tsx` — roda no job `Frontend / Vite build`.
 
 ## Trilha do tempo
+- 2027-01-01 · [W+C] **UC-CEDI-09**: campo Bairro na edição. `last_run` 2026-12-25 → 2027-01-01 (G-6).
 - 2026-12-25 · [CC] +UC-CEDI-06: exportação, tipo de pessoa, consumidor final e contribuinte ficam como estavam ao salvar sem mexer. `last_run` 2026-10-06 → 2026-12-25 (G-6).
 - 2026-11-21 · [F+C] UC-CEDI-05: a página ficava em branco porque o "Nenhum" do grupo chegava com id vazio ao `<SelectItem>` do Radix. O `_form/ClienteForm` passa a usar só os grupos de verdade (o "Nenhum" é a sentinela dele). Teste Vitest que desenha o formulário; os testes de servidor não pegavam.
 - 2026-10-27 · [CC] cutover F5: tela só React, fallback Blade apagado (sessão mig-nucleo-contatos-geral).

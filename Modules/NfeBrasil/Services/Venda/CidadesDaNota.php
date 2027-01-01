@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services\Venda;
 
 use App\Support\BR\CodigoDaCidade;
+use Modules\NfeBrasil\Support\ClienteDaNfe;
 use RuntimeException;
 
 /**
@@ -55,8 +56,7 @@ final class CidadesDaNota
     /** Aviso da prévia quando a nota vai sair com a cidade da empresa no lugar da do cliente. */
     public static function aviso(object $cliente, string $ufDaEmpresa): ?string
     {
-        $uf = strtoupper(trim((string) ($cliente->state ?? '')));
-        $uf = preg_match('/^[A-Z]{2}$/', $uf) ? $uf : $ufDaEmpresa;
+        $uf = ClienteDaNfe::uf($cliente->state ?? null) ?? $ufDaEmpresa;
         $cidade = trim((string) ($cliente->city ?? ''));
         if (CodigoDaCidade::doEstado($cliente->city_code ?? null, $uf) || CodigoDaCidade::achar($uf, $cidade) !== null) {
             return null;

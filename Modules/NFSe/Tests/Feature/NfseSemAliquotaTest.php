@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Modules\NFSe\Jobs\EmitirNfseJob;
+use Tests\Support\CertificadoDeTeste;
 use Tests\Support\EstoqueFixture;
 
 /** Sem alíquota do ISS na empresa, nada presume 5%. Tenant fictício 98 (ADR 0358). O envio fica no Bus::fake: nada chega à prefeitura. */
@@ -19,6 +20,7 @@ beforeEach(function () {
         $this->markTestSkipped('MySQL-only: vendas e configuração da NFS-e vêm do schema real.');
     }
     Bus::fake([EmitirNfseJob::class]);
+    CertificadoDeTeste::usar();
     $this->biz = (int) $this->seededTenant()->id;
     DB::table('nfse_provider_configs')->where('business_id', $this->biz)->delete();
 });

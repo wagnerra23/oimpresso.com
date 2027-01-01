@@ -9,6 +9,7 @@ use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NFSe\Http\Controllers\NfseController;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Services\Danfse;
+use Modules\NFSe\Services\SaidaDaNfseRecusada;
 
 /**
  * Lista unificada de notas (NF-e/NFC-e + NFS-e) do cockpit Fiscal — DADO REAL.
@@ -221,11 +222,12 @@ class NotasUnifiedService
                 'ref'         => null,
                 'keyOrCode'   => $n->lc116_codigo,
                 'codServ'     => $n->lc116_codigo,
-                'iss'         => ((string) $n->aliquota_iss) === '' ? null : (float) $n->aliquota_iss,
+                'iss'         => ((string) $n->aliquota_iss) === '' ? null : round((float) $n->aliquota_iss * 100, 2), // fração no banco, percentual na tela
                 'competencia' => $n->competencia?->format('m/Y'),
                 'status'      => $n->status ?? 'processando',
                 'statusKind'  => 'nfse',
                 'rejMsg'      => $n->erro_mensagem,
+                'recusa'      => app(SaidaDaNfseRecusada::class)->daNota($n),
                 'modelo'      => null,
                 'value'       => (float) $n->valor_servicos,
                 'prazoCancel' => null,

@@ -72,7 +72,8 @@ final class RecusaDaNota
             $tem('não tem parte mercadoria') => $r('sem_mercadoria', 'Esta venda só tem serviço: emita a NFS-e.', OndeResolver::venda((int) $venda->id)),
             $tem('como serviço \(ISS\)') => $r('tem_servico', 'Esta venda tem serviço, e serviço não entra na NF-e nem na NFC-e. Abra a venda e use Emitir NF-e + NFS-e, ou só a NFS-e se tudo for serviço.', OndeResolver::venda((int) $venda->id)),
             $tem('sem cliente identificado para a NF-e') => $r('venda_sem_cliente', 'A NF-e pede o CPF ou CNPJ do cliente, e esta venda não diz quem é. Escolha o cliente na venda ou use a NFC-e.', OndeResolver::venda((int) $venda->id)),
-            $cliente > 0 && $tem('com CEP incompleto') => $r('cliente_incompleto', 'O CEP do cliente está incompleto no cadastro. Corrija e emita de novo.', OndeResolver::cliente($cliente)),
+            $cliente > 0 && str_starts_with($m, ClienteDaNfe::SEM_ENDERECO) => $r('cliente_incompleto', 'Falta ' . ($falta = rtrim(substr($m, strlen(ClienteDaNfe::SEM_ENDERECO)), '.')) . ' no cadastro do cliente. Preencha na aba Endereço e emita de novo.' . self::bairroNoComplemento($biz, $cliente, $falta), OndeResolver::cliente($cliente, ClienteDaNfe::campo($falta))),
+            $cliente > 0 && $tem('com CEP incompleto') => $r('cliente_incompleto', 'O CEP do cliente está incompleto no cadastro. Corrija e emita de novo.', OndeResolver::cliente($cliente, 'cep')),
             $cliente > 0 && $tem('sem CPF/CNPJ v[aá]lido') => $r('cliente_sem_documento', 'O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo.', OndeResolver::cliente($cliente)),
             $tem('certificado de outro CNPJ|o da empresa é de outro CNPJ') => $r('loja_sem_certificado', $m, OndeResolver::lojas()),
             $tem('certificado|\.pfx|cert institucional|cert ativo|certificate') => $r('certificado_indisponivel', $tem('expirad|vencid')
@@ -86,8 +87,8 @@ final class RecusaDaNota
             $tem('foi cancelada via SEFAZ') => $r('nota_cancelada', self::numeroDaNota($m) . ' desta venda foi cancelada na SEFAZ, e o número dela continua usado. Abra a venda e emita outra nota por lá.', OndeResolver::venda((int) $venda->id)),
             $tem('Não dá para confirmar') => $r('inutilizar_numero', $m, OndeResolver::notas()),
             $tem('confirmar na SEFAZ') => $r('confirmar_de_novo', 'A SEFAZ não disse ainda se ' . lcfirst(self::numeroDaNota($m)) . ' foi autorizada, e nada novo foi enviado. Emita de novo em instantes: se ela já saiu, o sistema mostra a mesma nota.', OndeResolver::notas()),
-            $cliente > 0 && ($falta = self::faltaNoCliente($m)) !== [] => $r('cliente_incompleto', 'Falta ' . Arr::join($falta, ', ', ' e ') . ' no cadastro do cliente. Preencha e emita de novo.', OndeResolver::cliente($cliente)),
-            $cliente > 0 && $tem('cidade.*cliente|cliente.*cidade') => $r('cidade_do_cliente', $m, OndeResolver::cliente($cliente)),
+            $cliente > 0 && ($falta = self::faltaNoCliente($m)) !== [] => $r('cliente_incompleto', 'Falta ' . Arr::join($falta, ', ', ' e ') . ' no cadastro do cliente. Preencha e emita de novo.', OndeResolver::cliente($cliente, ClienteDaNfe::campo($falta[0]))),
+            $cliente > 0 && $tem('cidade.*cliente|cliente.*cidade') => $r('cidade_do_cliente', $m, OndeResolver::cliente($cliente, 'cidade')),
             $tem('cidade.*empresa|empresa.*cidade') => $r('cidade_da_empresa', $m, OndeResolver::empresa()),
             $tem('cURL|timed? ?out|SOAP|Could not (resolve|connect)|Falha ao consultar SEFAZ') => $r('sefaz_sem_resposta', 'A SEFAZ não respondeu. Confira na lista se a nota saiu antes de emitir de novo.', OndeResolver::notas()),
             default => $r('emissao_falhou', 'O sistema não conseguiu montar a nota desta venda. O erro é nosso: toque em Avisar a equipe, que a resposta chega em Meus chamados.', OndeResolver::equipe("A nota da venda {$numero} não saiu. O sistema disse: {$m}")),
@@ -139,6 +140,14 @@ final class RecusaDaNota
         preg_match_all('/Preenchimento Obrigat[óo]rio! \[(\w+)\] (\w+)/u', $m, $x, PREG_SET_ORDER);
 
         return array_values(array_unique(array_filter(array_map(fn (array $c): ?string => in_array($c[2], ['E01', 'E05'], true) ? self::CAMPOS_DO_CLIENTE[$c[1]] ?? null : null, $x))));
+    }
+
+    /** O complemento pode ser "Sala 2": não se adivinha o bairro dele, só se diz onde escrever. */
+    private static function bairroNoComplemento(int $biz, int $cliente, string $falta): string
+    {
+        $escrito = str_contains($falta, 'o bairro') ? trim((string) DB::table('contacts')->where('business_id', $biz)->where('id', $cliente)->value('address_line_2')) : '';
+
+        return $escrito === '' ? '' : " O complemento diz \"{$escrito}\": se for o bairro, escreva no campo Bairro.";
     }
 
     private static function numeroDaNota(string $m): string

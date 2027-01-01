@@ -5,8 +5,8 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — a validação fiscal do cadastro não muda no refactor.
 owner: wagner
-last_run: "2026-10-06"
-last_run_nota: "2026-10-05 revalidado por leitura na thread Crm/06: o Create.tsx ganhou o modo lead (só com `destino`); o caminho do cliente que estes UC descrevem não mudou. O teste deles (StoreContactRequestTest) está na quarentena da lane cliente-pest desde antes — os Status seguem 🧪. 2026-10-06 (thread Crm/09): a seção do lead saiu para `_form/DadosLeadSection.tsx`, sem mudar comportamento; o caminho do cliente segue igual (Wave1CreateInertiaTest PASS no head do #8755, run 37451275901)."
+last_run: "2027-01-01"
+last_run_nota: "2027-01-01: +UC-CCRE-06, o campo Bairro. 2026-10-05 revalidado por leitura na thread Crm/06: o Create.tsx ganhou o modo lead (só com `destino`); o caminho do cliente que estes UC descrevem não mudou. O teste deles (StoreContactRequestTest) está na quarentena da lane cliente-pest desde antes — os Status seguem 🧪. 2026-10-06 (thread Crm/09): a seção do lead saiu para `_form/DadosLeadSection.tsx`, sem mudar comportamento; o caminho do cliente segue igual (Wave1CreateInertiaTest PASS no head do #8755, run 37451275901)."
 ---
 
 # Casos de Uso & Aceite — Cadastro de novo cliente
@@ -65,6 +65,13 @@ last_run_nota: "2026-10-05 revalidado por leitura na thread Crm/06: o Create.tsx
 - **Regressão que defende:** tela em branco em produção para qualquer empresa (medido em 2026-11-21): o Radix recusa `<SelectItem value="">` e o erro derrubava a página inteira. O `Wave1CreateInertiaTest` só confere o nome do componente Inertia e seguia verde.
 - **Status: ⬜** — teste novo; vira 🧪 com o run verde da lane `Frontend / Vite build`.
 
+## UC-CCRE-06 · O bairro tem campo próprio
+- **Persona:** quem cadastra o cliente e depois emite a NF-e, que exige o bairro (UC-FNFE-154).
+- **Aceite:** Dado o cadastro novo ou a edição em página inteira · Quando consulto o CNPJ · Então o bairro vai para o campo Bairro, e a rua fica só com a rua e o número · E salvo com ou sem o bairro, que não é obrigatório.
+- **Teste:** `tests/Feature/Cliente/BairroDoClienteTest.php` + `tests/js/cliente-bairro-e-campo-que-falta.test.tsx` — `UC-CCRE-06`. O formulário de lead é o mesmo: `CrmLeadsContratoTest` confere que ele grava.
+- **Regressão que defende:** não havia onde escrever o bairro, e a consulta do CNPJ o colava no fim da rua.
+- **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -84,6 +91,7 @@ last_run_nota: "2026-10-05 revalidado por leitura na thread Crm/06: o Create.tsx
 | UC-CCRE-03 | CU-CLI-01 | US-CRM-076 |
 | UC-CCRE-04 | CU-CLI-01 | — |
 | UC-CCRE-05 | CU-CLI-01 | — |
+| UC-CCRE-06 | CU-CLI-01 | — |
 
 > A US é declarada porque o `StoreContactRequestTest` **é** o `**Testado em:**` da US-CRM-076 no SPEC e carrega `// @covers-us US-CRM-076` — não por semelhança de tema. Onde o vínculo não é verificável assim, a coluna fica vazia (US sem UC segue aparecendo como lacuna no `requisitos-status.mjs`, que é o certo).
 
@@ -94,6 +102,7 @@ last_run_nota: "2026-10-05 revalidado por leitura na thread Crm/06: o Create.tsx
 4. **Vitest (UC-CCRE-05):** `npx vitest run tests/js/cliente-form-grupo-nenhum.test.tsx` — roda no job `Frontend / Vite build`.
 
 ## Trilha do tempo
+- 2027-01-01 · [W+C] **UC-CCRE-06**: campo Bairro no cadastro e na edição, preenchido pela consulta do CNPJ. `last_run` 2026-10-06 → 2027-01-01 (G-6).
 - 2026-11-21 · [F+C] UC-CCRE-05: a página ficava em branco porque o "Nenhum" do grupo chegava com id vazio ao `<SelectItem>` do Radix. O `_form/ClienteForm` passa a usar só os grupos de verdade (o "Nenhum" é a sentinela dele). Teste Vitest que desenha o formulário; os testes de servidor não pegavam.
 - 2026-10-27 · [CC] cutover F5: tela só React, fallback Blade apagado (sessão mig-nucleo-contatos-geral).
 - 2026-07-27 · [CC] chip S-Cliente do passo 5 (agent `sdd-from-source`). **Nenhum UC reescrito.** Correção factual: "lane ativa" era falso (0 entradas de Cliente em `ci-sqlite-pest.list`) — lane criada no mesmo PR, **advisory**, força declarada; + ponteiro pro SDD §6.1. Refs: [SDD Cliente](../../../../memory/requisitos/Cliente/SDD-cadastro-cliente-v1.0.md) · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md).

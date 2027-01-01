@@ -6,6 +6,7 @@ namespace Modules\NfeBrasil\Services\Transporte;
 
 use App\Support\BR\CodigoDaCidade;
 use Closure;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Models\NfeCte;
@@ -233,6 +234,9 @@ class CteEmissao extends DocumentoDeTransporte
     {
         $c = DB::table('contacts')->where('business_id', $businessId)->where('id', $id)->whereNull('deleted_at')->first() ?? throw new RuntimeException("O {$papel} não foi encontrado nesta empresa.");
         $d = $this->nfe->destinatarioDoContato($c, $ufEmit) ?? throw new RuntimeException("{$c->name} está sem CPF ou CNPJ. Complete o cadastro.");
+        if (($d['falta_no_endereco'] ?? null) !== null) {
+            throw new RuntimeException("{$c->name}: falta " . Arr::join($d['falta_no_endereco'], ', ', ' e ') . ' no cadastro.');
+        }
         $ind = (int) $d['ind_ie_dest'];
         $cod = CodigoDaCidade::doEstado($d['cod_municipio'], $d['uf']) ? $d['cod_municipio'] : $this->municipio($d['uf'], $d['municipio']);
 

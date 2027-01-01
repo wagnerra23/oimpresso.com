@@ -15,6 +15,7 @@ use Modules\NFSe\Services\DadosDaObra;
 use Modules\NFSe\Services\NfseEmissaoService;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\RetencoesNfseService;
+use Tests\Support\CertificadoDeTeste;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -82,6 +83,7 @@ it('UC-NFSEM-13 · a nota leva o INSS, o imposto de renda, a obra e o material f
 
 it('UC-NFSEM-13 · a tela pede a obra só no serviço de obra, e o material só em 7.02 e 7.05', function () {
     nioEmpresa($this);
+    CertificadoDeTeste::usar();
     $manda = fn (array $m) => $this->from('/nfse/emitir')->post('/nfse/emitir', nioForm($m));
 
     $manda([])->assertSessionHasErrors('obra.cno');

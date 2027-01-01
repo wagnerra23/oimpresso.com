@@ -11,6 +11,7 @@ use Modules\NfeBrasil\Exceptions\ReenvioRecusadoException;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\SefazConsultaCadastroService;
+use Modules\NfeBrasil\Support\ClienteDaNfe;
 use Modules\NfeBrasil\Support\RecusaDaNota;
 use RuntimeException;
 use Throwable;
@@ -35,7 +36,7 @@ final class CorrecaoDaRecusa
     {
         [, $cliente] = $this->notaECliente($businessId, $emissaoId);
         $doc = Cnpj::documentoFiscal((string) ($cliente->tax_number ?: $cliente->cpf_cnpj));
-        $uf = strtoupper(trim((string) $cliente->state));
+        $uf = (string) ClienteDaNfe::uf($cliente->state);
         if (strlen($doc) !== 14 || preg_match('/^[A-Z]{2}$/', $uf) !== 1) {
             throw new RuntimeException('Confira o CNPJ e o estado no cadastro do cliente: sem eles a SEFAZ não localiza a inscrição.');
         }

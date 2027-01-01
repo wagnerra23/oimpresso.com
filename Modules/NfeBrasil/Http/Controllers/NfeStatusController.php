@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Support\AlcanceDaNota;
 
 /**
  * US-NFE-002 fase 2C · Endpoint JSON pra polling de status NFC-e pós-venda.
@@ -70,6 +71,7 @@ class NfeStatusController extends Controller
         // Cross-tenant guard: emissao deve pertencer ao business do usuário logado.
         $emissao = NfeEmissao::where('business_id', $businessId)
             ->where('transaction_id', $tx)
+            ->tap(AlcanceDaNota::notas($businessId, $request->user()))
             ->where('modelo', '65') // texto: a coluna é enum, e o número 65 vira posição na lista e não acha a nota
             ->orderByDesc('id') // se houver múltiplas (retentativas), pega a mais recente
             ->first();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services\Operacoes;
 
 use App\Domain\Produto\CodigoDeBarras;
+use App\Support\BR\EnderecoDoContato;
 use DOMDocument;
 use DOMElement;
 use Illuminate\Support\Facades\Cache;
@@ -398,7 +399,7 @@ final class NotaDeOperacao
         }
 
         return ['id_estrangeiro' => mb_substr((string) preg_replace('/[^0-9A-Za-z]/', '', (string) ($c->tax_number ?? '')), 0, 20), 'nome' => mb_substr((string) (($c->supplier_business_name ?? '') ?: $c->name), 0, 60),
-            'ind_ie_dest' => '9', 'logradouro' => mb_substr((string) (($c->address_line_1 ?? '') ?: 'NAO INFORMADO'), 0, 60), 'numero' => mb_substr((string) (($c->numero ?? '') ?: 'SN'), 0, 60),
+            'ind_ie_dest' => '9', 'logradouro' => mb_substr(EnderecoDoContato::rua($c) ?: throw new RuntimeException('Falta a rua no cadastro de quem está no exterior. Preencha e emita de novo.'), 0, 60), 'numero' => mb_substr(EnderecoDoContato::numero($c) ?: 'SN', 0, 60),
             'bairro' => mb_substr(OperacaoEspecial::obrigatorio($extra, 'cidade', 'a cidade no exterior'), 0, 60), 'municipio' => 'EXTERIOR', 'cod_municipio' => '9999999', 'uf' => 'EX',
             'pais' => ['codigo' => $pais, 'nome' => mb_strtoupper(mb_substr(OperacaoEspecial::obrigatorio($extra, 'pais_nome', 'o país'), 0, 60))]];
     }

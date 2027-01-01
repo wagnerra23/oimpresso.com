@@ -209,6 +209,15 @@ Nunca biz=4.
 - **Teste:** `NfseSemAjudaTest` · `tests/js/nfse-so-o-servico.test.tsx`
 - **Status:** 🧪 local, 2026-12-31
 
+## UC-NFSEM-21 · Sem certificado, a NFS-e para no toque `must` `[fiscal]`
+
+- **Dado** uma empresa sem certificado A1, ou com ele vencido
+- **Quando** toco em "Emitir NFS-e" na ficha, mando em lote, mando o formulário ou troco a nota por outra
+- **Então** nada vai para a fila, leio o motivo na hora e o botão "Enviar o certificado" abre a tela certa. O formulário volta com o que foi digitado
+- **Por quê:** até 31/12/2026 a tela dizia "enviada", e a recusa só aparecia depois, no Fiscal
+- **Teste:** `NfseSemAjudaTest`
+- **Status:** 🧪 local, 2026-12-31
+
 ## Fora do contrato por enquanto
 
 - Moldura do Fiscal (2026-12-21): com o Fiscal liberado, esta tela entra no FxShell (abas do Fiscal, aba NFS-e

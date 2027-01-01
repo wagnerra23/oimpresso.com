@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->loc = EstoqueFixture::locationId($this->biz);
     DB::table('business')->where('id', $this->biz)->update(['common_settings' => json_encode(['outra_chave' => 'fica'])]);
     $this->cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer',
-        'name' => 'Cliente de Teste', 'is_default' => 0, 'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
+        'name' => 'Cliente de Teste', 'address_line_1' => 'Rua A', 'neighborhood' => 'Centro', 'is_default' => 0, 'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
         'created_at' => now(), 'updated_at' => now()]);
     $user = User::where('business_id', $this->biz)->orderBy('id')->firstOrFail();
     $this->actingAs($user);
@@ -98,14 +98,14 @@ it('UC-FNFE-144 · com outra coluna escolhida grava nela, e com a função desli
         ->and(PedidoDoCliente::paraGravar($this->biz, ['pedido_do_cliente' => ['x']]))->toBe([]);
 });
 
-it('UC-FNFE-145 · a prévia diz que falta o CPF ou CNPJ do cliente, e avisa do estado escrito por extenso', function () {
+it('UC-FNFE-145 · a prévia diz que falta o CPF ou CNPJ do cliente, e o estado por extenso não pede troca', function () {
     [$id] = vndVenda($this);
     $avisos = fn () => implode(' ', AvisosAntesDeEmitir::de(Transaction::findOrFail($id)));
     $mudar = fn (array $c) => DB::table('contacts')->where('id', $this->cliente)->update($c);
     expect($avisos())->not->toContain('CPF')->not->toContain('sigla');
 
     $mudar(['state' => 'Paraná']);
-    expect($avisos())->toContain('escrito como Paraná')->toContain('troque por PR no cadastro');
+    expect($avisos())->not->toContain('troque por')->toContain('em PR'); // a nota lê PR: a cidade de SC é que não bate
     $mudar(['state' => 'SC', 'tax_number' => null, 'cpf_cnpj' => null]);
     // Sem documento a NF-e não sai: é recusa, e não aviso. No cliente genérico do balcão a saída é escolher o cliente.
     $recusa = function (string $modelo) use ($id): ?string {

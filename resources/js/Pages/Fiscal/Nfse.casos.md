@@ -298,6 +298,22 @@ processando, e "canceladas" a cancelada; sem chip vêm as cinco, da mais nova pa
 
 ---
 
+## UC-FNFSE-22 — A nota recusada diz o que fazer e onde emitir de novo `[must]`
+
+**Dado** uma NFS-e recusada **Quando** abro a linha, na aba NFS-e ou em Notas fiscais **Então** a gaveta diz o motivo em português, traz o botão que resolve (certificado, configuração da NFS-e, lojas ou cadastro do cliente) e, se a nota veio de uma venda, "Emitir de novo pela venda", que abre a venda na aba Fiscal. Erro que ninguém previu vira chamado com um toque. Vale também para as notas recusadas antes deste conserto.
+
+- **Por que existe:** em 31/12/2026 a gaveta mandava ir a "Configurações → NFSe", que não existe, e não tinha botão nenhum; em Notas fiscais, a recusada aparecia como "Autorizada" na gaveta.
+- **Teste:** `NfseSemAjudaTest` e `tests/js/fiscal-nfse-drawer.test.tsx` e `tests/js/fiscal-notas-nfse-recusada.test.tsx` — `UC-FNFSE-22 · …`.
+- **Status:** 🧪 local, 2026-12-31.
+
+## UC-FNFSE-23 — O ISS aparece em percentual `[must]`
+
+**Dado** uma NFS-e com ISS de 3% **Quando** olho a lista, a gaveta ou Notas fiscais **Então** leio "3%", e 2,79% com vírgula. O valor do ISS em reais não muda.
+
+- **Por que existe:** o banco guarda 0,03 e a tela escrevia "0.03%".
+- **Teste:** `NfseSemAjudaTest` e `tests/js/fiscal-nfse-drawer.test.tsx` — `UC-FNFSE-23 · …`.
+- **Status:** 🧪 local, 2026-12-31.
+
 ## UC-FNFSE-20 — NFS-e autorizada vai ao tomador com PDF, XML e boletos anexados `[must]` `[T0]`
 
 [W] 2026-12-11 (US-FIN-091): *"sempre que envia a nota e for boleto vai junto"* · anexo · nada que expire · o e-mail

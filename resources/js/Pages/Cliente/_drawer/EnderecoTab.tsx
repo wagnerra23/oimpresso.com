@@ -76,7 +76,18 @@ export interface EnderecoTabProps {
    */
   onContactUpdated?: (patched: Record<string, unknown>) => void;
   disabled?: boolean;
+  /** Campo que falta para a nota sair (vem do botão da recusa): abre o cartão já editando, com ele em foco (UC-CIDX-57). */
+  focar?: CampoDoEndereco | null;
 }
+
+/** Os valores de `?campo=` e o fim do id de cada campo (`ed-bairro`). O servidor manda os mesmos (`ClienteDaNfe::campo`). */
+export const CAMPOS_DO_ENDERECO = ['endereco', 'numero', 'bairro', 'cidade', 'uf', 'cep'] as const;
+export type CampoDoEndereco = (typeof CAMPOS_DO_ENDERECO)[number];
+
+// Os campos que são da rua: trocada a rua, o que não foi escrito de novo deixa de valer (`EnderecoDoContato::gravar`).
+const CAMPOS_DA_RUA = ['numero', 'neighborhood', 'zip_code'] as const;
+type CampoDaRua = (typeof CAMPOS_DA_RUA)[number];
+const ehDaRua = (field: string): field is CampoDaRua => (CAMPOS_DA_RUA as readonly string[]).includes(field);
 
 type CepLookupState = 'idle' | 'loading' | 'ok' | 'error';
 
@@ -95,7 +106,7 @@ function getCsrfToken(): string {
   );
 }
 
-export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabled = false }: EnderecoTabProps) {
+export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabled = false, focar = null }: EnderecoTabProps) {
   // Inicialização — preferir canon UPOS, fallback PT-BR legado pra graceful com
   // a listagem (Index.tsx ainda emite cidade/uf PT-BR no payload da tabela).
   const [zipCode, setZipCode] = useState<string>(maskCEP(contact.zip_code ?? contact.cep ?? ''));
@@ -112,11 +123,13 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
   const [cepLookup, setCepLookup] = useState<CepLookupState>('idle');
   const [cepLookupMsg, setCepLookupMsg] = useState<string | null>(null);
   const [editandoPrincipal, setEditandoPrincipal] = useState<boolean>(
-    !(contact.address_line_1 ?? contact.endereco ?? contact.city ?? contact.cidade ?? contact.zip_code ?? contact.cep),
+    focar !== null || !(contact.address_line_1 ?? contact.endereco ?? contact.city ?? contact.cidade ?? contact.zip_code ?? contact.cep),
   );
 
   const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const previousValuesRef = useRef<Record<string, unknown>>({});
+  // Número, bairro e CEP que a pessoa escreveu (ou o Buscar CEP trouxe) nesta ficha: vão junto quando a rua muda.
+  const escritosRef = useRef<Partial<Record<CampoDaRua, string>>>({});
 
   useEffect(() => {
     // Fix Wagner 2026-05-27 — deps reduzidas pra `[contact.id]` APENAS
@@ -141,8 +154,20 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
     setSavedField(null);
     setCepLookup('idle');
     setCepLookupMsg(null);
+    escritosRef.current = {};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contact.id]);
+
+  // Depois do foco que a própria gaveta põe ao abrir, senão ela o toma de volta.
+  useEffect(() => {
+    if (!focar) return;
+    const t = setTimeout(() => {
+      const campo = document.getElementById(`ed-${focar}`);
+      campo?.scrollIntoView?.({ block: 'center' });
+      campo?.focus();
+    }, 150);
+    return () => clearTimeout(t);
+  }, [focar, contact.id]);
 
   const cepError = useMemo<string | null>(() => {
     const v = validateCEP(zipCode);
@@ -168,6 +193,8 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
       if (disabled) return;
       setSavingField(field);
       setErrorField(null);
+      const { zip_code: cepEscrito, ...escritos } = escritosRef.current;
+      const junto = field !== 'address_line_1' ? {} : { ...escritos, ...(cepEscrito !== undefined && validateCEP(cepEscrito) !== false ? { zip_code: cepEscrito } : {}) };
       try {
         const r = await fetch(`/cliente/${contact.id}/endereco`, {
           method: 'PATCH',
@@ -177,7 +204,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
             'X-CSRF-TOKEN': getCsrfToken(),
             'X-Requested-With': 'XMLHttpRequest',
           },
-          body: JSON.stringify({ [field]: value }),
+          body: JSON.stringify({ [field]: value, ...junto }),
         });
         if (!r.ok) {
           rollbackField(field, prev);
@@ -192,6 +219,17 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
           console.error(`[EnderecoTab] autosave ${field} falhou`, { status: r.status });
           return;
         }
+        if (field === 'address_line_1') {
+          // O que era da rua antiga sai da tela como saiu da nota, para a pessoa ver o que falta preencher.
+          const salvo = ((await r.json().catch(() => null)) as { contact?: Record<string, unknown> } | null)?.contact;
+          const mudou: Record<string, unknown> = {};
+          for (const c of CAMPOS_DA_RUA) {
+            if (!salvo || !(c in salvo) || c in escritosRef.current) continue;
+            mudou[c] = salvo[c] ?? '';
+            rollbackField(c, c === 'zip_code' ? maskCEP(String(mudou[c])) : mudou[c]);
+          }
+          if (Object.keys(mudou).length > 0) onContactUpdated?.({ address_line_1: value, ...mudou });
+        }
         setSavedField(field);
         setTimeout(() => setSavedField((c) => (c === field ? null : c)), 1800);
         onSaved?.(field, value);
@@ -204,13 +242,16 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
         setSavingField((c) => (c === field ? null : c));
       }
     },
-    [contact.id, disabled, onSaved, rollbackField]
+    [contact.id, disabled, onSaved, onContactUpdated, rollbackField]
   );
 
   const scheduleAutosave = useCallback(
     (field: string, value: unknown, prev: unknown) => {
       if (debounceTimersRef.current[field]) clearTimeout(debounceTimersRef.current[field]);
       previousValuesRef.current[field] = prev;
+      if (ehDaRua(field)) escritosRef.current[field] = String(value ?? '');
+      // Rua vazia no meio da digitação ainda não é rua apagada: só grava ao sair do campo.
+      if (field === 'address_line_1' && String(value ?? '').trim() === '') return;
       debounceTimersRef.current[field] = setTimeout(() => {
         performSave(field, value, previousValuesRef.current[field]);
       }, DEBOUNCE_MS);
@@ -267,6 +308,8 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
       // ao final ao parent (ClienteSheet) atualizar draftContact/rows direto
       // sem depender de router.reload (que nao pega Inertia::defer cache).
       const contactPatch: Record<string, unknown> = {};
+      escritosRef.current.zip_code = zipCode;
+      if (novoBairro) escritosRef.current.neighborhood = novoBairro;
 
       if (novoLogr) {
         setAddressLine1(novoLogr);

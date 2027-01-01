@@ -73,7 +73,7 @@ function sfrCliente(int $bizId, int $userId, array $sobrescreve = []): int
 {
     return (int) DB::table('contacts')->insertGetId(array_merge([
         'business_id' => $bizId, 'type' => 'customer', 'name' => 'Cliente SFR '.uniqid(), 'contact_id' => 'SFR-'.uniqid(),
-        'mobile' => '', 'tax_number' => sfrDocumento(11), 'address_line_1' => 'Rua de Teste', 'city' => 'Cidade Teste',
+        'mobile' => '', 'tax_number' => sfrDocumento(11), 'address_line_1' => 'Rua de Teste', 'neighborhood' => 'Centro', 'city' => 'Cidade Teste',
         'state' => 'SC', 'zip_code' => '88000000', 'is_default' => 0, 'created_by' => $userId,
         'created_at' => now(), 'updated_at' => now(),
     ], $sobrescreve));
@@ -251,12 +251,15 @@ it('UC-SH-11 · a linha da produção só aparece com OS do PCP e fica pronta co
 });
 
 it('UC-SH-12 · dados fiscais do cliente: o que falta aparece por nome, com o cadastro para arrumar', function () {
-    $semDados = sfrCliente($this->biz, $this->dono, ['tax_number' => null, 'zip_code' => '880', 'state' => 'Santa Catarina']);
+    $semDados = sfrCliente($this->biz, $this->dono, ['tax_number' => null, 'zip_code' => '880', 'state' => 'Santa Cat.']);
     DB::table('transactions')->where('id', $this->venda)->update(['contact_id' => $semDados]);
     $i = sfrItens($this->prontidao->daVenda($this->biz, $this->venda));
     expect($i['cliente_fiscal']['ok'])->toBeFalse()
         ->and($i['cliente_fiscal']['texto'])->toBe('Faltam dados fiscais do cliente: CPF/CNPJ, UF, CEP.')
         ->and($i['cliente_fiscal']['link'])->toBe("/contacts/{$semDados}/edit");
+    // O estado por extenso serve: a nota leva a sigla (UC-FNFE-154).
+    DB::table('contacts')->where('id', $semDados)->update(['state' => 'Santa Catarina']);
+    expect(sfrItens($this->prontidao->daVenda($this->biz, $this->venda))['cliente_fiscal']['texto'])->toBe('Faltam dados fiscais do cliente: CPF/CNPJ, CEP.');
 
     // Contribuinte (ind_ie_dest = 1) sem inscrição estadual.
     $contribuinte = sfrCliente($this->biz, $this->dono, ['tax_number' => sfrDocumento(14), 'ind_ie_dest' => 1, 'inscricao_estadual' => null, 'ie' => null]);
