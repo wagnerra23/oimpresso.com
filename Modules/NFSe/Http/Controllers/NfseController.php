@@ -17,6 +17,7 @@ use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NFSe\Services\Danfse;
 use Modules\NFSe\Services\NfseEmissaoService;
+use Modules\NFSe\Services\SaidaDaNfseRecusada;
 use Modules\NFSe\Services\SubstituicaoNfse;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\CertificadoService;
@@ -216,6 +217,10 @@ class NfseController extends Controller
             $data['uma_por_codigo'] = $this->temVariosCodigos($businessId, (int) $data['transaction_id']);
         }
 
+        if (($recusa = app(SaidaDaNfseRecusada::class)->doCertificado($businessId)) !== null) {
+            return back()->withInput()->with('status', ['success' => false, 'msg' => $recusa['message'], 'acao' => $recusa['acao']]);
+        }
+
         // Service monta DTO (cert + RPS) + despacha job — Controller fica thin (apenas HTTP/auth/validate)
         $payload = $this->service->montarPayload($data, $businessId);
         $this->service->despacharEmissaoAsync($payload);
@@ -279,6 +284,10 @@ class NfseController extends Controller
         $payloads = $this->notasDaVenda($request, $businessId, $transaction);
         if ($payloads instanceof \Illuminate\Http\JsonResponse) {
             return $payloads;
+        }
+        // Antes da fila: sem certificado a tela dizia "enviada" e a recusa só aparecia depois, no Fiscal (UC-NFSEM-21).
+        if (($recusa = app(SaidaDaNfseRecusada::class)->doCertificado($businessId)) !== null) {
+            return response()->json($recusa, 422);
         }
         foreach ($payloads as $payload) {
             $this->service->despacharEmissaoAsync($payload);
@@ -582,6 +591,9 @@ class NfseController extends Controller
             'valor_servicos' => ['required', 'numeric', 'min:0.01'],
             'motivo' => ['required', 'string', 'min:15', 'max:255'],
         ]);
+        if (($recusa = app(SaidaDaNfseRecusada::class)->doCertificado((int) $nfse->business_id)) !== null) {
+            return back()->with('status', ['success' => false, 'msg' => $recusa['message']]);
+        }
         try {
             $this->service->despacharEmissaoAsync($substituicao->preparar($nfse, $d['descricao'], (float) $d['valor_servicos'], $d['motivo']));
         } catch (NfseException $e) {

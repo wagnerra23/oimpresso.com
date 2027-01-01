@@ -12,6 +12,7 @@ use Modules\NFSe\Jobs\EmitirNfseJob;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Tests\Support\CertificadoDeTeste;
 use Tests\Support\EstoqueFixture;
 
 /** Tenant fictício 98 (ADR 0358). O envio fica no Bus::fake: nada chega à prefeitura. */
@@ -22,6 +23,7 @@ beforeEach(function () {
         $this->markTestSkipped('MySQL-only: vendas e configuração da NFS-e vêm do schema real.');
     }
     Bus::fake([EmitirNfseJob::class]);
+    CertificadoDeTeste::usar();
     $this->biz = (int) $this->seededTenant()->id;
     foreach (['nfse_provider_configs', 'nfe_naturezas_produto', 'nfe_business_configs'] as $t) {
         DB::table($t)->where('business_id', $this->biz)->delete();
@@ -267,7 +269,7 @@ it('UC-NFSEM-18 · acima do sublimite do Simples a nota diz que o ISS é por for
     DB::table('nfe_business_configs')->insert(['business_id' => $this->biz, 'regime' => 'simples', 'tributacao_default' => '{}', 'created_at' => now(), 'updated_at' => now()]);
     $regTrib = function (int $crt): array {
         DB::table('business')->where('id', $this->biz)->update(['regime' => $crt]);
-        $p = app(Modules\NFSe\Services\NfseEmissaoService::class)->montarPayload(['competencia' => '2027-02', 'tomador_nome' => 'T', 'descricao' => 'Placa', 'lc116_codigo' => '24.01',
+        $p = app(Modules\NFSe\Services\NfseEmissaoService::class)->montarPayload(['competencia' => '2027-02', 'tomador_nome' => 'T', 'descricao' => 'Placa', 'lc116_codigo' => '24.01', 'ctrib_nac' => '240102',
             'valor_servicos' => 1000, 'aliquota_iss' => 0.05, 'iss_retido' => true], $this->biz);
         $dps = (new Modules\NFSe\Adapters\SnNfseAdapter())->buildDps(new Modules\NFSe\DTO\NfseEmissaoPayload(...array_merge(get_object_vars($p), ['prestadorCnpj' => '11222333000181', 'rpsNumero' => '9'])))['infDPS']; // pii-allowlist (CNPJ sintético)
 
@@ -321,4 +323,67 @@ it('UC-FCFG-40 · a tela pede o ISS dos outros serviços da empresa, grava o de 
     DB::table('nfe_business_configs')->where('business_id', $this->biz)->update(['regime' => 'simples']);
     DB::table('business')->where('id', $this->biz)->update(['regime' => 1]);
     expect($daTela())->toBe([]);
+});
+
+it('UC-NFSEM-21 · sem certificado que assine, a NFS-e para no toque com o botão que resolve, e nada vai para a fila', function (?string $quando, string $frase) {
+    nsjConfig($this->biz);
+    CertificadoDeTeste::usar($quando);
+    $venda = nsjVenda($this->biz, [['Placa', 100, '']], 100);
+
+    $r = nsjEmitir($this, $venda)->assertStatus(422)->assertJsonPath('error', 'certificado_indisponivel');
+    expect($r->json('message'))->toContain($frase)->and($r->json('acao'))->toBe(['label' => 'Enviar o certificado', 'url' => '/fiscal/config?tab=cert']);
+
+    // O formulário "Emitir NFS-e" diz o mesmo, com o que foi digitado de volta na tela.
+    $this->from('/nfse/emitir')->post('/nfse/emitir', ['competencia' => now()->format('Y-m'), 'tomador_nome' => 'Cliente', 'descricao' => 'Placa', 'lc116_codigo' => '24.01', 'ctrib_nac' => '240102',
+        'valor_servicos' => 100, 'aliquota_iss' => 0.05, 'transaction_id' => $venda->id])->assertRedirect('/nfse/emitir')->assertSessionHasInput('descricao', 'Placa');
+    expect(session('status'))->toBe(['success' => false, 'msg' => $r->json('message'), 'acao' => $r->json('acao')]);
+
+    Bus::assertNotDispatched(EmitirNfseJob::class);
+    expect(NfseEmissao::where('transaction_id', $venda->id)->count())->toBe(0);
+})->with(['nenhum certificado' => [null, 'sem certificado digital'], 'certificado vencido' => ['-2 days', 'venceu']]);
+
+it('UC-FNFSE-22 · a NFS-e recusada diz na lista o que fazer, com o botão que resolve e onde emitir de novo', function (string $gravado, string $texto, ?string $botao) {
+    $venda = nsjVenda($this->biz, [['Placa', 100, '']], 100);
+    $nota = new NfseEmissao();
+    $nota->forceFill(['business_id' => $this->biz, 'transaction_id' => $venda->id, 'rps_numero' => '9', 'status' => 'erro', 'erro_mensagem' => $gravado]);
+    $saida = app(Modules\NFSe\Services\SaidaDaNfseRecusada::class)->daNota($nota);
+
+    expect($saida['texto'])->toContain($texto)->not->toContain('Configurações')->not->toContain('A1 inválido')
+        ->and($saida['acao']['url'] ?? null)->toBe($botao)
+        ->and($saida['deNovo'])->toBe(['label' => 'Emitir de novo pela venda', 'url' => "/sells?open={$venda->id}&aba=fiscal"]);
+    $nota->transaction_id = null;
+    expect(app(Modules\NFSe\Services\SaidaDaNfseRecusada::class)->daNota($nota)['deNovo'])->toBeNull();
+    $nota->status = 'emitida';
+    expect(app(Modules\NFSe\Services\SaidaDaNfseRecusada::class)->daNota($nota))->toBeNull();
+})->with([
+    // As três primeiras já estão gravadas assim em notas antigas; a quarta é a frase de hoje.
+    'certificado, frase antiga' => ['Certificado A1 inválido ou expirado. Faça upload de um novo certificado em Configurações → NFSe.', 'sem certificado digital', '/fiscal/config?tab=cert'],
+    'código do serviço, frase antiga' => ["Código de serviço LC 116 '24.01' não habilitado para este município. Verifique em Configurações → NFSe.", 'não aceita este código', '/fiscal/config?tab=ambiente#nfse'],
+    'ISS, frase antiga' => ['Valor do ISS inválido (código E501). Verifique a alíquota configurada em Configurações → NFSe.', 'ISS não confere', '/fiscal/config?tab=ambiente#nfse'],
+    'certificado, frase de hoje' => [(new Modules\NFSe\Exceptions\CertificadoInvalidoException())->getMessage(), 'sem certificado digital', '/fiscal/config?tab=cert'],
+    'loja de outro CNPJ' => ['Esta venda é de uma loja com outro CNPJ, e a nota de serviço sai só pelo CNPJ da empresa. Emita pelo Emissor Nacional com o certificado da loja.', 'loja com outro CNPJ', '/fiscal/config?tab=ambiente#lojas'],
+    'sem configuração' => ['A NFS-e desta empresa ainda não foi configurada. Preencha em Fiscal › Configuração › NFS-e e envie a nota de novo.', 'não foi configurada', '/fiscal/config?tab=ambiente#nfse'],
+    'empresa não liberada na prefeitura' => ['CNPJ não autorizado para emissão de NFSe neste município (código L1). Regularize o cadastro na prefeitura.', 'Peça a liberação na prefeitura', null],
+]);
+
+it('UC-FNFSE-22 · erro que ninguém previu vira chamado, com o que o sistema disse', function () {
+    $nota = new NfseEmissao();
+    $nota->forceFill(['business_id' => $this->biz, 'rps_numero' => '9', 'status' => 'erro', 'erro_mensagem' => 'Falha no esquema XML do DF-e.']);
+    $saida = app(Modules\NFSe\Services\SaidaDaNfseRecusada::class)->daNota($nota);
+    expect($saida['texto'])->toBe('Falha no esquema XML do DF-e.')->and($saida['acao']['label'])->toBe('Avisar a equipe')->and($saida['acao']['avisar'])->toContain('Falha no esquema');
+});
+
+it('UC-FNFSE-23 · a lista e as Notas fiscais mostram o ISS em percentual: 0,03 no banco é 3', function () {
+    $venda = nsjVenda($this->biz, [['Placa', 100, '']], 100);
+    foreach ([[0.03, 3.0], [0.0279, 2.79]] as $i => [$fracao, $percentual]) {
+        DB::table('nfse_emissoes')->insert(['business_id' => $this->biz, 'transaction_id' => $venda->id, 'rps_numero' => "R{$i}", 'numero' => "N{$i}", 'idempotency_key' => uniqid(), 'serie' => '1', 'competencia' => now()->startOfMonth()->toDateString(),
+            'tomador_nome' => 'Cliente', 'lc116_codigo' => '24.01', 'descricao' => 'Placa', 'valor_servicos' => 100, 'aliquota_iss' => $fracao, 'valor_iss' => 100 * $fracao, 'status' => 'emitida', 'created_at' => now(), 'updated_at' => now()]);
+        $nota = NfseEmissao::where('business_id', $this->biz)->where('rps_numero', "R{$i}")->firstOrFail();
+        $linha = (new ReflectionMethod(Modules\Fiscal\Http\Controllers\NfseCockpitController::class, 'mapRow'))->invoke(app(Modules\Fiscal\Http\Controllers\NfseCockpitController::class), $nota);
+        expect($linha['aliquotaIss'])->toBe($percentual)->and($linha['valueIss'])->toBe(round(100 * $fracao, 2));
+    }
+    session(['business.id' => $this->biz, 'user.business_id' => $this->biz]);
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'nfse.view']));
+    $unificadas = collect(app(Modules\Fiscal\Services\NotasUnifiedService::class)->listar())->where('kind', 'nfse')->pluck('iss', 'num');
+    expect($unificadas['N0'])->toBe(3.0)->and($unificadas['N1'])->toBe(2.79);
 });

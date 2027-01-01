@@ -48,11 +48,11 @@ it('UC-VSHOW-45 · cada recusa do sistema diz o que falta, sem número de empres
     'cliente sem documento' => [fn () => new RuntimeException('Destinatário informado sem CPF/CNPJ válido — a NF-e não sai sem documento do destinatário.'), 'cliente_sem_documento', 'sem CPF ou CNPJ', '/contacts/5'],
     'cidade do cliente' => [fn () => new RuntimeException('Falta a cidade do cliente, que é de SP. Preencha no cadastro dele antes de emitir.'), 'cidade_do_cliente', 'Falta a cidade do cliente', '/contacts/5'],
     'cidade da empresa' => [fn () => new RuntimeException('A cidade da empresa, X, não foi encontrada no estado ES. Confira a cidade e o estado da empresa antes de emitir.'), 'cidade_da_empresa', 'A cidade da empresa', '/fiscal/config?tab=ambiente#dados-da-empresa'],
-    'só serviço' => [fn () => new RuntimeException('Produto(s) 1, 2 decidido(s) pelo contador como serviço (ISS): emita NFS-e para eles. A NF-e/NFC-e não sai com item de serviço.'), 'tem_servico', 'Emitir NF-e + NFS-e', '/sells/71'],
-    'total zerado' => [fn () => new RuntimeException('Transaction 71 sem valor positivo (final_total=0) — não emite NFC-e.'), 'venda_sem_valor', 'total zerado', '/sells/71'],
+    'só serviço' => [fn () => new RuntimeException('Produto(s) 1, 2 decidido(s) pelo contador como serviço (ISS): emita NFS-e para eles. A NF-e/NFC-e não sai com item de serviço.'), 'tem_servico', 'Emitir NF-e + NFS-e', '/sells?open=71&aba=fiscal'],
+    'total zerado' => [fn () => new RuntimeException('Transaction 71 sem valor positivo (final_total=0) — não emite NFC-e.'), 'venda_sem_valor', 'total zerado', '/sells?open=71&aba=fiscal'],
     'em andamento' => [fn () => new RuntimeException('Emissão da venda 71 já está em andamento. Aguarde o resultado antes de tentar de novo.'), 'em_andamento', 'já está sendo emitida', '/fiscal/nfe'],
     'rede' => [fn () => new RuntimeException('cURL error 28: Operation timed out'), 'sefaz_sem_resposta', 'A SEFAZ não respondeu', '/fiscal/nfe'],
-    'nota cancelada' => [fn () => new RuntimeException('NFe 512 foi cancelada via SEFAZ — número permanece usado oficialmente. Pra emitir outra nesta venda use o botão de emitir nota da venda ou execute action FSM `emitir_nova_apos_cancelamento`.'), 'nota_cancelada', 'A nota 512 desta venda foi cancelada', '/sells/71'],
+    'nota cancelada' => [fn () => new RuntimeException('NFe 512 foi cancelada via SEFAZ — número permanece usado oficialmente. Pra emitir outra nesta venda use o botão de emitir nota da venda ou execute action FSM `emitir_nova_apos_cancelamento`.'), 'nota_cancelada', 'A nota 512 desta venda foi cancelada', '/sells?open=71&aba=fiscal'],
     'número a inutilizar' => [fn () => new RuntimeException('Não dá para confirmar se a NF-e 513 (série 1) foi autorizada: o arquivo dela foi substituído. Inutilize esse número na tela Fiscal; se a SEFAZ aceitar, ele não foi usado e a nota pode ser emitida de novo.'), 'inutilizar_numero', 'Inutilize esse número', '/fiscal/nfe'],
     'SEFAZ não confirmou agora' => [fn () => new RuntimeException('Não foi possível confirmar na SEFAZ se a nota 514 foi autorizada. Tente de novo em instantes.'), 'confirmar_de_novo', 'se a nota 514 foi autorizada, e nada novo foi enviado. Emita de novo em instantes', '/fiscal/nfe'],
     'cliente sem rua' => [fn () => new RuntimeException('Erro ao montar NF-e: Preenchimento Obrigatório! [xLgr] E05 enderDest -Logradouro do Endereço do Destinatário'), 'cliente_incompleto', 'Falta a rua no cadastro do cliente.', '/contacts/5'],
@@ -126,4 +126,8 @@ it('UC-FNFE-148 · todo código da lista de recusas existe na tabela oficial da 
 
     expect(count($oficiais))->toBeGreaterThan(500)->and(count($codigos))->toBeGreaterThan(60)
         ->and(array_values(array_diff($codigos, $oficiais)))->toBe([]);
+});
+
+it('UC-VSHOW-47 · "Abrir a venda" abre a gaveta na aba Fiscal, e não a ficha sem botão de emitir', function () {
+    expect(OndeResolver::venda(71))->toBe(['label' => 'Abrir a venda', 'url' => '/sells?open=71&aba=fiscal']);
 });

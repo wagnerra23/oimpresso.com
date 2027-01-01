@@ -884,6 +884,17 @@ registra a entrega, então não diz que entregou. Os quadros de arquivo de exemp
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
+## UC-FNFE-154 · O sistema não inventa endereço de cliente · `must`
+
+**Dado** um cliente sem rua, bairro, cidade ou sigla do estado no cadastro **Quando** peço a NF-e, pela venda, em lote, pelo Retransmitir, pela
+fatura recorrente, pelo rascunho da loja, pelo CT-e ou pelo pedido do marketplace **Então** ela é recusada antes de gastar o número, a frase diz tudo o que falta de uma vez e o
+botão abre o cadastro dele. **Dado** o endereço completo **Então** a nota leva o que está no cadastro; sem o número da casa, vai SN. A NFC-e não
+leva endereço e sai como antes. Nota já autorizada não muda.
+
+Por quê: até 31/12/2026 a nota saía com a rua "NAO INFORMADO" e o bairro "CENTRO", e sem o estado usava o da empresa.
+
+Status: 🧪 (`EnderecoDoClienteTest`)
+
 ## UC-FNFE-49 · O ICMS-ST vai na nota e soma no valor total · `must`
 
 **Dado** um item de 1.000,00 de SC para contribuinte no RJ, regra CST 10, ICMS 12%, MVA 40% e interna do RJ 18%

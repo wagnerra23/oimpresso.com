@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->biz = (int) $this->seededTenant()->id;
     $user = EstoqueFixture::userId($this->biz);
     $this->cliente = DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'type' => 'customer', 'name' => 'Cliente de Teste', 'tax_number' => '11222333000181', // pii-allowlist (documento fictício)
-        'state' => 'SC', 'mobile' => '0', 'ind_ie_dest' => '9', 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
+        'address_line_1' => 'Rua A', 'neighborhood' => 'Centro', 'city' => 'Tubarao', 'state' => 'SC', 'mobile' => '0', 'ind_ie_dest' => '9', 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
     $venda = DB::table('transactions')->insertGetId(['business_id' => $this->biz, 'location_id' => DB::table('business_locations')->where('business_id', $this->biz)->value('id'), 'contact_id' => $this->cliente,
         'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'transaction_date' => now(), 'final_total' => 10, 'created_by' => $user, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
     $this->nota = NfeEmissao::create(['business_id' => $this->biz, 'transaction_id' => $venda, 'modelo' => '55', 'serie' => '77', 'numero' => 5, 'status' => 'rejeitada', 'cstat' => '232', 'valor_total' => 10]);

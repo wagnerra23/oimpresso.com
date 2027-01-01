@@ -26,14 +26,14 @@ import EventosDrawer, { type EventoFiscal } from './_components/EventosDrawer';
 import FxShell from './_components/FxShell';
 import LoteSaidaModal, { type TipoSaidaLote } from './_components/LoteSaidaModal';
 import { enviarLote } from './_lib/lote-saida';
-import NFSeDrawer, { type NFSeDrawerData } from './_components/NFSeDrawer';
+import NFSeDrawer, { type NFSeDrawerData, type RecusaDaNfse } from './_components/NFSeDrawer';
 import { sefazLabel } from './_lib/sefaz-codes';
 import NotaDrawerV2, { type NotaDrawerData } from './_components/NotaDrawerV2';
 import RibbonSpark from './_components/RibbonSpark';
 import SavedViewsChips from './_components/SavedViewsChips';
 import { SeloProcedencia } from './_components/SeloProcedencia';
 import SendToContabilDrawer from './_components/SendToContabilDrawer';
-import { brl, truncKey } from './_lib/fiscal-helpers';
+import { brl, percentual, truncKey } from './_lib/fiscal-helpers';
 import { useDensidadeFiscal } from './_lib/densidade-fiscal';
 import { type MapaProcedencia } from './_lib/procedencia';
 import { Inline } from '@/Components/layout';
@@ -84,6 +84,8 @@ interface NotaRow {
   status: number | string;
   statusKind: StatusKind;
   rejMsg: string | null;
+  /** Só na NFS-e recusada: o texto e os botões que resolvem. */
+  recusa?: RecusaDaNfse | null;
   modelo: number | null;
   /** Só NF-e e NFC-e: a situação gravada e a venda da nota. */
   situacao?: string | null;
@@ -209,10 +211,11 @@ function mapToNotaDrawerData(n: NotaRow): NotaDrawerData {
 }
 
 function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
-  const statusRaw = typeof n.status === 'string' ? n.status : 'autorizada';
-  const status = (['autorizada', 'processando', 'rejeitada', 'cancelada'].includes(statusRaw)
-    ? statusRaw
-    : 'autorizada') as 'autorizada' | 'processando' | 'rejeitada' | 'cancelada';
+  // `nfse_emissoes.status`: a recusada é `erro`. Até 31/12/2026 ela caía no padrão e a gaveta dizia "Autorizada".
+  const DO_BANCO: Record<string, NFSeDrawerData['status']> = {
+    autorizada: 'autorizada', emitida: 'autorizada', rejeitada: 'rejeitada', erro: 'rejeitada', cancelada: 'cancelada',
+  };
+  const status = DO_BANCO[String(n.status)] ?? 'processando';
   return {
     id: n.id,
     num: n.num,
@@ -220,13 +223,14 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
     tomador: n.cliente,
     cnpj: n.cnpj ?? null,
     cpf: n.cpf ?? null,
-    municipio: `${n.uf}`, // simplificado; backend real virá com cidade/UF
+    municipio: n.uf ? String(n.uf) : '',
     iss: n.iss ?? 0,
     codServ: n.codServ ?? n.keyOrCode,
     ref: n.ref,
     when: n.when,
     status,
     rejMsg: n.rejMsg,
+    recusa: n.recusa,
     value: n.value,
     xmlUrl: n.acoes?.xmlUrl ?? null,
     pdfUrl: n.acoes?.pdfUrl ?? null,
@@ -679,7 +683,7 @@ export default function Cockpit({
                           {n.keyOrCode && (
                             <code className="fx-key" title={n.keyOrCode}>
                               {n.kind === 'nfe' ? truncKey(n.keyOrCode) : `cód. ${n.keyOrCode}`}
-                              {n.kind === 'nfse' && n.iss && ` · ${n.iss}% ISS`}
+                              {n.kind === 'nfse' && n.iss && ` · ${percentual(n.iss)} ISS`}
                             </code>
                           )}
                         </td>

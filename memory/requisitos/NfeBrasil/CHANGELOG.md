@@ -22,6 +22,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 - Migração `2026_12_31_100000_envio_ao_contador`: duas colunas em `nfe_contador_links`; em `nfe_revisoes_contador`, `product_id`, `regra_id`
   opcional e `status` texto. Nada gravado muda.
 
+### O que a prova na tela achou — 2026-12-31
+
+- **Endereço do cliente.** Sem rua, bairro, cidade ou sigla do estado a NF-e é recusada antes do número, com o botão do cadastro; o sistema não
+  preenche mais "NAO INFORMADO" e "CENTRO" (UC-FNFE-154). Vale também para a fatura recorrente, a operação de fora e o pedido do marketplace.
+- **NFS-e sem certificado** para no toque (UC-NFSEM-21); a recusada diz o que fazer e onde emitir de novo (UC-FNFSE-22).
+- **"Abrir a venda"** abre a venda na aba Fiscal da gaveta (UC-VSHOW-47). O ISS aparece em percentual (UC-FNFSE-23).
+
 ### Certificado por loja (US-NFE-078, parte) — 2026-12-31
 
 - A loja emissora com CNPJ de outra raiz assina, cancela, corrige, inutiliza, busca as notas recebidas e responde ao fornecedor com o

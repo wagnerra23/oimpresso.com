@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->loc = EstoqueFixture::locationId($this->biz);
     DB::table('business')->where('id', $this->biz)->update(['common_settings' => json_encode(['outra_chave' => 'fica'])]);
     $this->cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer',
-        'name' => 'Cliente de Teste', 'is_default' => 0, 'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
+        'name' => 'Cliente de Teste', 'address_line_1' => 'Rua A', 'neighborhood' => 'Centro', 'is_default' => 0, 'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
         'created_at' => now(), 'updated_at' => now()]);
     $user = User::where('business_id', $this->biz)->orderBy('id')->firstOrFail();
     $this->actingAs($user);

@@ -18,10 +18,10 @@ import { FileText, Search } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
-import NFSeDrawer, { type NFSeDrawerData } from './_components/NFSeDrawer';
+import NFSeDrawer, { type NFSeDrawerData, type RecusaDaNfse } from './_components/NFSeDrawer';
 import FxShell from './_components/FxShell';
 import { chipCount, chipProps } from './_lib/chip-filtro';
-import { brl, formatDoc } from './_lib/fiscal-helpers';
+import { brl, formatDoc, percentual } from './_lib/fiscal-helpers';
 import { useDensidadeFiscal } from './_lib/densidade-fiscal';
 
 import '../../../css/fiscal-cockpit.css';
@@ -54,6 +54,8 @@ interface NfseRow {
   valueIss: number;
   status: string;
   errorMsg: string | null;
+  /** Só na recusada: o texto e os botões que resolvem (UC-FNFSE-22). */
+  recusa?: RecusaDaNfse | null;
   emittedAtIso: string | null;
   when: string | null;
   /** Download do XML da nota; null quando não há XML da nota ou sem `nfse.view`. */
@@ -103,6 +105,7 @@ function paraDrawer(n: NfseRow): NFSeDrawerData {
     when: n.when ?? '—',
     status: DRAWER_STATUS[n.status] ?? 'processando',
     rejMsg: n.errorMsg,
+    recusa: n.recusa,
     value: n.valueServico,
     xmlUrl: n.xmlUrl,
     pdfUrl: n.pdfUrl,
@@ -254,7 +257,7 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
                     return (
                       <tr
                         key={n.id}
-                        title={n.errorMsg ?? undefined}
+                        title={n.recusa?.texto ?? n.errorMsg ?? undefined}
                         className={aberta?.id === n.id ? 'sel' : undefined}
                         tabIndex={0}
                         aria-label={`Abrir NFS-e ${n.num} · ${n.tomador || '—'}`}
@@ -281,7 +284,7 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
                           </span>
                           {n.aliquotaIss > 0 && (
                             <small style={{ display: 'block', color: 'var(--fx-text-mute)', marginTop: 2 }}>
-                              ISS {n.aliquotaIss}%
+                              ISS {percentual(n.aliquotaIss)}
                             </small>
                           )}
                         </td>

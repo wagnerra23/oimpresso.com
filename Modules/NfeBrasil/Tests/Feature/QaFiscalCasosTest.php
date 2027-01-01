@@ -806,8 +806,8 @@ it('venda que não está fechada não emite nota pelo botão', function (string 
 it('com a nota cancelada, o botão emite outra na mesma venda e a cancelada fica guardada', function () {
     qafConfigurarVenda($this);
     $tx = qafVenda($this, 60, now()->toDateTimeString());
-    // A NF-e pede o CPF ou CNPJ do cliente (UC-FNFE-145).
-    DB::table('contacts')->where('id', DB::table('transactions')->where('id', $tx)->value('contact_id'))->update(['tax_number' => '529.982.247-25']); // pii-allowlist (documento fictício)
+    // A NF-e pede o CPF ou CNPJ e o endereço do cliente (UC-FNFE-145 e 154).
+    DB::table('contacts')->where('id', DB::table('transactions')->where('id', $tx)->value('contact_id'))->update(['tax_number' => '529.982.247-25', 'address_line_1' => 'Rua D', 'neighborhood' => 'Centro', 'city' => 'Tubarao', 'state' => 'SC']); // pii-allowlist (documento fictício)
     $cancelada = qafNfe($this->biz, ['transaction_id' => $tx, 'status' => 'cancelada']);
     $tools = Mockery::mock(Tools::class);
     $tools->shouldReceive('signNFe')->andReturnUsing(fn (string $xml) => $xml);

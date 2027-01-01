@@ -72,6 +72,7 @@ final class RecusaDaNota
             $tem('não tem parte mercadoria') => $r('sem_mercadoria', 'Esta venda só tem serviço: emita a NFS-e.', OndeResolver::venda((int) $venda->id)),
             $tem('como serviço \(ISS\)') => $r('tem_servico', 'Esta venda tem serviço, e serviço não entra na NF-e nem na NFC-e. Abra a venda e use Emitir NF-e + NFS-e, ou só a NFS-e se tudo for serviço.', OndeResolver::venda((int) $venda->id)),
             $tem('sem cliente identificado para a NF-e') => $r('venda_sem_cliente', 'A NF-e pede o CPF ou CNPJ do cliente, e esta venda não diz quem é. Escolha o cliente na venda ou use a NFC-e.', OndeResolver::venda((int) $venda->id)),
+            $cliente > 0 && str_starts_with($m, ClienteDaNfe::SEM_ENDERECO) => $r('cliente_incompleto', 'Falta ' . rtrim(substr($m, strlen(ClienteDaNfe::SEM_ENDERECO)), '.') . ' no cadastro do cliente. Preencha e emita de novo.', OndeResolver::cliente($cliente)),
             $cliente > 0 && $tem('com CEP incompleto') => $r('cliente_incompleto', 'O CEP do cliente está incompleto no cadastro. Corrija e emita de novo.', OndeResolver::cliente($cliente)),
             $cliente > 0 && $tem('sem CPF/CNPJ v[aá]lido') => $r('cliente_sem_documento', 'O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo.', OndeResolver::cliente($cliente)),
             $tem('certificado de outro CNPJ|o da empresa é de outro CNPJ') => $r('loja_sem_certificado', $m, OndeResolver::lojas()),

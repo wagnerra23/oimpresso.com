@@ -9,6 +9,7 @@ use Inertia\Response;
 use Modules\NFSe\Http\Controllers\NfseController;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Services\Danfse;
+use Modules\NFSe\Services\SaidaDaNfseRecusada;
 
 /**
  * Cockpit NFS-e (sub-página 3 do design KB-9.75).
@@ -155,11 +156,12 @@ class NfseCockpitController extends Controller
             'documentoTomador'   => $e->tomador_cnpj ?? $e->tomador_cpf ?? null,
             'municipio'          => null, // schema velho não tem municipio_prestacao
             'codServico'         => $e->lc116_codigo ?? null,
-            'aliquotaIss'        => (float) ($e->aliquota_iss ?? 0),
+            'aliquotaIss'        => round((float) ($e->aliquota_iss ?? 0) * 100, 2), // a coluna guarda a fração (0,03); a tela mostra 3%
             'valueServico'       => (float) ($e->valor_servicos ?? 0),
             'valueIss'           => (float) ($e->valor_iss ?? 0),
             'status'             => $this->mapStatusToFront($e->status),
             'errorMsg'           => $e->erro_mensagem ?? null,
+            'recusa'             => app(SaidaDaNfseRecusada::class)->daNota($e), // o que fazer com a recusada (UC-FNFSE-22)
             'emittedAtIso'       => $e->created_at?->toIso8601String(),
             'when'               => $e->created_at?->format('d/m H:i'),
         ];
