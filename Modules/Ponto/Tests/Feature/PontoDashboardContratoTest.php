@@ -17,7 +17,7 @@ uses(PontoTestCase::class);
  * Contrato do PAINEL do Ponto (`/ponto` — `Ponto/Dashboard/Index`).
  *
  * Cada teste cita o UC no TÍTULO do `it()` (G-2 do casos-gate, ADR 0264):
- *   resources/js/Pages/Ponto/Dashboard/Index.casos.md -> UC-PAINEL-01..06
+ *   resources/js/Pages/Ponto/Dashboard/Index.casos.md -> UC-PAINEL-01..09
  *
  * ── De onde os UC derivam (ordem de fonte, how-trabalhar.md) ────────────────
  * Não há SDD do Painel (o SDD do módulo cobre espelho e jornada). A âncora de
@@ -48,6 +48,8 @@ uses(PontoTestCase::class);
  * proibicoes.md). Os casos aqui provam ISOLAMENTO do agregado (o número do meu
  * empregador não se mexe quando nasce dado alheio), NUNCA o valor apurado —
  * assert sobre o número exigiria dupla confirmação + antes->depois + [W].
+ * Exceção: o UC-PAINEL-09 afirma a JANELA da soma (quais dias entram), com dois
+ * caminhos independentes — não a apuração de cada dia.
  *
  * ── Limite MEDIDO desta suíte (não é omissão; é fixture impossível) ─────────
  * `presentes_agora` e `atividade_recente` saem de `ponto_marcacoes`, que tem
@@ -643,4 +645,71 @@ it('UC-PAINEL-08 · a faixa de presença espera a mesma tolerância que o KPI "A
         "Passou de {$tolerancia} min do horário previsto e a faixa não acusou — a tolerância "
         . 'virou tolerância infinita.'
     );
+});
+
+it('UC-PAINEL-09 · HE do mês e divergências contam só o mês corrente deste ano, não o mesmo mês de outros anos', function () {
+    $this->actAsAdmin();
+    painelPrecisaDe(['ponto_colaborador_config', 'ponto_apuracao_dia']);
+    $alheio = $this->garantirBizAlheio();
+
+    // Último dia do mês às 22:30 no fuso da aplicação: em UTC já é o mês seguinte.
+    // Se a janela fosse calculada em UTC, os dias do mês corrente sumiriam da soma.
+    $agora = \Carbon\Carbon::now()->endOfMonth()->setTime(22, 30);
+    \Carbon\Carbon::setTestNow($agora);
+
+    $inicio = $agora->copy()->startOfMonth();
+    $fim    = $agora->copy()->endOfMonth();
+
+    $kpis = function (): array {
+        $r = painelInertiaPartial(['kpis']);
+        $r->assertStatus(200);
+
+        return [
+            'he'  => $r->json('props.kpis.he_mes_minutos'),
+            'div' => $r->json('props.kpis.divergencias_mes'),
+        ];
+    };
+
+    $antes = $kpis();
+    expect($antes['he'])->toBeInt();
+    expect($antes['div'])->toBeInt();
+
+    $meu = painelCriarColaborador($this->business->id, $this->business->id);
+    $dia = fn (\Carbon\Carbon $data, int $diurna, int $noturna, string $estado) => painelCriarApuracao(
+        $this->business->id,
+        $meu->id,
+        ['data' => $data->toDateString(), 'he_diurna_minutos' => $diurna, 'he_noturna_minutos' => $noturna, 'estado' => $estado]
+    );
+
+    // ENTRAM: as duas bordas do mês e um dia do meio sem divergência.
+    $dia($inicio, 120, 30, ApuracaoDia::ESTADO_DIVERGENCIA);
+    $dia($inicio->copy()->addDays(9), 7, 0, ApuracaoDia::ESTADO_CALCULADO);
+    $dia($fim, 60, 0, ApuracaoDia::ESTADO_DIVERGENCIA);
+
+    $soOsCertos = $kpis();
+    expect($soOsCertos['he'] - $antes['he'])->toBe(217); // 120+30 + 7 + 60
+    expect($soOsCertos['div'] - $antes['div'])->toBe(2);
+
+    // NÃO ENTRAM: mesmo mês de outros anos (o defeito) e os dias colados nas bordas.
+    $dia($inicio->copy()->subYear()->addDays(9), 1000, 0, ApuracaoDia::ESTADO_DIVERGENCIA);
+    $dia($inicio->copy()->subYears(2)->addDays(9), 2000, 0, ApuracaoDia::ESTADO_DIVERGENCIA);
+    $dia($inicio->copy()->subDay(), 4000, 0, ApuracaoDia::ESTADO_DIVERGENCIA);
+    $dia($inicio->copy()->addMonth(), 8000, 0, ApuracaoDia::ESTADO_DIVERGENCIA);
+
+    // NÃO ENTRA: outra empresa, no mês corrente e no mesmo mês do ano passado.
+    $outro = painelCriarColaborador($alheio, $this->business->id);
+    foreach ([$inicio->copy()->addDays(9), $inicio->copy()->subYear()->addDays(9)] as $data) {
+        painelCriarApuracao($alheio, $outro->id, ['data' => $data->toDateString(), 'he_diurna_minutos' => 16000]);
+    }
+
+    $depois = $kpis();
+    expect($depois)->toBe($soOsCertos);
+
+    // Segundo caminho, independente do controller: YEAR() + MONTH() em SQL direto.
+    $sql = DB::selectOne(
+        'SELECT COALESCE(SUM(he_diurna_minutos + he_noturna_minutos), 0) AS he, COALESCE(SUM(estado = ?), 0) AS divs
+           FROM ponto_apuracao_dia WHERE business_id = ? AND YEAR(data) = ? AND MONTH(data) = ?',
+        [ApuracaoDia::ESTADO_DIVERGENCIA, $this->business->id, $agora->year, $agora->month]
+    );
+    expect($depois)->toBe(['he' => (int) $sql->he, 'div' => (int) $sql->divs]);
 });
