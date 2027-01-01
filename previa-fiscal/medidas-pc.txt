@@ -1,29 +1,49 @@
-pc b1-novo-cliente-pelo-cnpj: /contacts/create?type=customer; notas antes e depois 2/1 2/1; sobra 0
-   em foco: ; bairro: VILA NOVA
-   texto: 
-pc b2-editar-cliente: /contacts/18/edit; notas antes e depois 2/1 2/1; sobra 0
-   em foco: ; bairro: Centro
-   texto: 
-pc b3-botao-abre-no-bairro: /cliente?campo=bairro&contact_id=21&tab=endereco; notas antes e depois 2/1 2/1; sobra 0
-   em foco: ed-bairro; bairro: -
-   texto: 
-pc b4-botao-abre-na-rua: /cliente?campo=endereco&contact_id=20&tab=endereco; notas antes e depois 2/1 2/1; sobra 0
-   em foco: ed-endereco; bairro: -
-   texto: 
-pc b5-escuro-botao-abre-no-bairro: /cliente?campo=bairro&contact_id=21&tab=endereco; notas antes e depois 2/1 2/1; sobra 0
-   em foco: ed-bairro; bairro: -
-   texto: 
-pc b6-planilha: /contacts/import; notas antes e depois 2/1 2/1; sobra 0
+pc c1-editar-lista-de-estados: /contacts/21/edit; notas antes e depois 2/3 2/3; sobra 0
+   em foco: ; bairro: 
+   texto: Sem estado AC · Acre AL · Alagoas AM · Amazonas AP · Amapá BA · Bahia CE · Ceará DF · Distrito Federal ES · Espírito Santo GO · Goiás MA · Maranhão MG · Minas Gerais MS · Mato Grosso do Sul MT · Mato Grosso PA · Pará PB · Paraíba PE · Pernambuco PI · Piauí PR · Paraná RJ · Rio de Janeiro RN · Rio Grande do Norte RO · Rondônia RR · Roraima RS · Rio Grande do Sul SC · Santa Catarina SE · Sergipe SP · São Paulo TO · Tocantins EX · Fora do Brasil
+pc c2-editar-estado-cortado: /contacts/23/edit; notas antes e depois 2/3 2/3; sobra 0
+   em foco: ; bairro: 
+   texto: "Sa" não é um estado
+pc c3-ficha-lista-de-estados: /cliente?campo=uf&contact_id=21&tab=endereco; notas antes e depois 2/3 2/3; sobra 0
    em foco: ; bairro: -
-pc b7-delphi-editar: /contacts/22/edit; notas antes e depois 2/1 2/1; sobra 0
-   em foco: ; bairro: Oficinas
-   texto: 
-pc b8-delphi-ficha: /cliente?contact_id=22&tab=endereco; notas antes e depois 2/1 2/1; sobra 0
+   texto: AC · Acre AL · Alagoas AM · Amazonas AP · Amapá BA · Bahia CE · Ceará DF · Distrito Federal ES · Espírito Santo GO · Goiás MA · Maranhão MG · Minas Gerais MS · Mato Grosso do Sul MT · Mato Grosso PA · Pará PB · Paraíba PE · Pernambuco PI · Piauí PR · Paraná RJ · Rio de Janeiro RN · Rio Grande do Norte RO · Rondônia RR · Roraima RS · Rio Grande do Sul SC · Santa Catarina SE · Sergipe SP · São Paulo TO · Tocantins EX · Fora do Brasil
+pc c4-pra-resolver-hoje: /fiscal; notas antes e depois 2/3 2/3; sobra 0
    em foco: ; bairro: -
-   texto: Endereço do cadastro Principal Nota fiscal Rua do Cadastro Antigo, 77 Oficinas · Tubarao/SC · CEP 88701-000
-   botão:  24 x 24 -> null
-pc b9-delphi-previa: /sells?aba=fiscal&open=16; notas antes e depois 2/1 2/1; sobra 0
+   texto:  TIPO NÚMERO CLIENTE / CHAVE STATUS PRAZO VALOR NF-e 501 série 1 — — · · V-11 NCM inexistente ↳ Rejeição: Informado NCM inexistente ação ↻ R$ 180,00 NF-e 502 série 1 — — · · V-13 NCM inexistente ↳ Rejeição: Informado NCM inexistente ação ↻ R$ 90,00 NFS-e 701 série 1 Padaria Fictícia 52998224725 · · OS #18 cód. 24.01 · 3% ISS Recusada ↳ A empresa estava sem certificado digital válido quando a nota foi enviada. Envie o certificado A1 e emita de novo. ação R$ 250,00 NFS-e 702 série 1 Cliente Fictíc
+   botão:  16 x 16 -> null
+   botão:  16 x 16 -> null
+   botão: — 11 x 20 -> null
+   botão: ↻ 24 x 24 -> null
+   botão:  16 x 16 -> null
+   botão: — 11 x 20 -> null
+   botão: ↻ 24 x 24 -> null
+   botão:  16 x 16 -> null
+   botão: Padaria Fictícia 102 x 20 -> null
+   botão:  16 x 16 -> null
+   botão: Cliente Fictício Dois 128 x 20 -> null
+   botão:  16 x 16 -> null
+   botão: Cliente Fictício Três 127 x 20 -> null
+pc c5-nfse-na-virada-do-mes: /fiscal/nfse; notas antes e depois 2/3 2/3; sobra 0
+   em foco: ; bairro: -
+   texto: 3 notas de serviço recusadas antes deste mês ainda não saíram. Ver as de dezembro de 2026
+   botão: Ver as de dezembro de 2026 206 x 32 -> null
+pc c6-nfse-ver-as-do-mes: /fiscal/nfse?mes=2026-12&search=&status=rejeitadas; notas antes e depois 2/3 2/3; sobra 0
+   em foco: ; bairro: -
+   texto: NÚMERO TOMADOR MUNICÍPIO CÓD. SERVIÇO STATUS VALOR EMISSÃO — Padaria Fictícia 52998224725 — 24.01 Rejeitada ISS 3% R$ 250,00 ISS R$ 7,50 31/12 15:00 — Cliente Fictício Dois 52998224725 — 24.01 Rejeitada ISS 3% R$ 250,00 ISS R$ 7,50 31/12 15:00 — Cliente Fictício Três 52998224725 — 24.01 Rejeitada ISS 3% R$ 250,00 ISS R$ 7,50 31/12 15:00
+pc c7-escuro-nfse-na-virada: /fiscal/nfse; notas antes e depois 2/3 2/3; sobra 0
+   em foco: ; bairro: -
+   texto: 3 notas de serviço recusadas antes deste mês ainda não saíram. Ver as de dezembro de 2026
+   botão: Ver as de dezembro de 2026 206 x 32 -> null
+pc c8-formulario-da-nfse: /nfse/emitir?transaction_id=17; notas antes e depois 2/3 2/3; sobra 0
+   em foco: ; bairro: -
+   texto: Competência Tomador do serviço Nome / Razão Social * CNPJ CPF E-mail Serviço prestado Descrição * 33/2000 Código LC 116/2003 * Ex.: 1.05 licenciamento software · 1.07 suporte técnico Desdobro nacional do serviço * Escolha qual destes serviços foi prestado 240101 · Serviços de chaveiros, confecção de carimbos e congêneres. 240102 · Serviços de placas, sinalização visual, banners, adesivos e congêneres. Este item da LC 116 tem 2 códigos na lista de serviços nacional. Valores e tributação Valor dos
+   botão: Escolha qual destes serviços foi prestado 774 x 30 -> null
+   botão:  32 x 18 -> null
+   botão:  32 x 18 -> null
+   botão: Cancelar 91 x 36 -> null
+   botão: Emitir NFSe 129 x 36 -> null
+pc c9-previa-tentar-de-novo: /sells?aba=fiscal&open=11; notas antes e depois 2/3 2/3; sobra 0
    em foco: radix-_r_6_; bairro: -
-   texto: Confira a NF-e antes de enviar Para Cliente Fictício do Delphi, total de R$ 140,00 Nota de teste, sem valor fiscal. A prazo R$ 140,00 Vence em 01/01/2027 R$ 140,00 Confirmar e emitir Cancelar
+   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 Confirmar e emitir Cancelar
    botão: Confirmar e emitir 152 x 32 -> null
    botão: Cancelar 86 x 32 -> null
