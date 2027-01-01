@@ -135,6 +135,7 @@ afterEach(function () {
 // UC-NFTR-08 · O simulador devolve o mesmo cálculo da emissão e não grava nada  [fiscal]
 // ---------------------------------------------------------------------------------------
 it('UC-NFTR-08 · simulador = emissão e zero escrita', function () {
+    $this->travelTo('2026-12-15'); // alíquotas do ano de teste; as de 2027 vêm da config por ano
     $uf    = simUfOrigem();
     $outra = $uf === 'RJ' ? 'MG' : 'RJ';
     $pid   = simProduto(simBiz(), 'SIM08-A', '77080001', $this->usuario->id);

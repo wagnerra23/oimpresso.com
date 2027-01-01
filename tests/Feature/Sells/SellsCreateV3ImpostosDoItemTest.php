@@ -121,6 +121,7 @@ afterEach(function () {
 });
 
 it('UC-V407 · a aba Tributação mostra a prévia da emissão, igual ao simulador do Fiscal, e não grava', function () {
+    $this->travelTo('2026-12-15'); // alíquotas do ano de teste; as de 2027 vêm da config por ano
     $uf = v3impUfOrigem();
     v3impRegra(v3impBiz(), $uf);
     $pid = v3impProduto(v3impBiz(), 'V3IMP-A', '77090001', $this->vendedor->id);
