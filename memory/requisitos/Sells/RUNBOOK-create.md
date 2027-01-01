@@ -3,7 +3,9 @@ slug: sells-runbook-create
 title: "Sells — Runbook da tela Adicionar venda (migração MWART)"
 type: runbook
 module: Sells
-status: active
+status: ativo
+owner: W
+last_validated: "2026-05-08"
 date: 2026-05-08
 ---
 
