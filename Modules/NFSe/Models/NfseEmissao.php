@@ -3,6 +3,7 @@
 namespace Modules\NFSe\Models;
 
 use App\Scopes\NotasDaLoja;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\NFSe\Models\Concerns\NfseBusinessScope;
@@ -66,6 +67,33 @@ class NfseEmissao extends Model
     public function isCancelada(): bool { return $this->status === 'cancelada'; }
     public function isErro(): bool      { return $this->status === 'erro'; }
     public function isPendente(): bool  { return in_array($this->status, ['rascunho', 'processando']); }
+
+    /**
+     * Recusada que ainda pede alguém: dos últimos 90 dias, e sem outra nota do mesmo serviço da venda que tenha saído ou esteja saindo
+     * depois dela. É o mesmo serviço quando o código da LC 116, a descrição, o valor e o mês são iguais, ou quando a recusada já não
+     * cabe na venda, porque o que saiu cobre o total (quem reenviou corrigiu o código, o texto ou o valor). Dois serviços da mesma
+     * venda com valor igual são duas notas: a que saiu não esconde a outra. Na dúvida a recusada continua à vista.
+     *
+     * @param  Builder<NfseEmissao>  $query
+     */
+    public function scopeRecusadaEmAberto(Builder $query): void
+    {
+        $query->where('nfse_emissoes.status', 'erro')
+            ->where('nfse_emissoes.created_at', '>=', now()->subDays(90))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('nfse_emissoes as depois')
+                ->whereColumn('depois.business_id', 'nfse_emissoes.business_id')
+                ->whereColumn('depois.transaction_id', 'nfse_emissoes.transaction_id')
+                ->whereColumn('depois.id', '>', 'nfse_emissoes.id')
+                ->whereIn('depois.status', ['emitida', 'processando'])
+                ->whereNull('depois.deleted_at')
+                ->where(fn ($s) => $s->where(fn ($m) => $m->whereRaw("trim(leading '0' from depois.lc116_codigo) = trim(leading '0' from nfse_emissoes.lc116_codigo)") // 07.10 e 7.10
+                    ->whereColumn('depois.descricao', 'nfse_emissoes.descricao')
+                    ->whereColumn('depois.valor_servicos', 'nfse_emissoes.valor_servicos')->whereColumn('depois.competencia', 'nfse_emissoes.competencia'))
+                    ->orWhereRaw("nfse_emissoes.valor_servicos + (select sum(v.valor_servicos) from nfse_emissoes v
+                        where v.business_id = nfse_emissoes.business_id and v.transaction_id = nfse_emissoes.transaction_id
+                            and v.status in ('emitida', 'processando') and v.deleted_at is null)
+                        > (select t.final_total from transactions t where t.id = nfse_emissoes.transaction_id and t.business_id = nfse_emissoes.business_id) + 0.004")));
+    }
 
     public function statusLabel(): string
     {

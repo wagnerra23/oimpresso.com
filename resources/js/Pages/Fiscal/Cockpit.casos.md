@@ -458,6 +458,24 @@ Até 2026-12-24 a gaveta mostrava 5 eventos inventados, com o selo "demonstraç�
 - **Teste:** `FiltroRepetidoTest` — `UC-FCKP-31 · …`.
 - **Status:** 🧪
 
+## UC-FCKP-32 — A nota de serviço recusada conta em "Pra resolver hoje" e em "requerem ação" `[must]` `[T0]`
+
+**Dado** uma NFS-e recusada nos últimos 90 dias **Quando** abro o Fiscal **Então** ela entra na conta do topo e na visão "Pra resolver hoje", com o rótulo "Recusada". **E** sai quando outra nota do mesmo serviço da mesma venda saiu ou está saindo: mesmo código da LC 116, descrição, valor e mês, ou a venda já toda em nota, também com o código corrigido. **E** na venda com dois serviços, a que saiu não encerra a outra, nem com o mesmo valor, nem com o mesmo código. **E** não conta a de outra empresa.
+
+- **Por quê:** com três recusadas na tela, o contador dizia zero.
+- **Contrato:** `NfseEmissao::scopeRecusadaEmAberto`
+- **Teste:** `NfseRecusadaEmAbertoTest` e `tests/js/fiscal-nfse-recusada-em-aberto.test.tsx` — `UC-FCKP-32 · …`.
+- **Status:** 🧪 local, 2027-01-01
+
+## UC-FCKP-33 — "Requerem ação" conta cada nota uma vez `[must]`
+
+**Dado** uma NF-e recusada nos últimos 7 dias **Quando** abro o Fiscal **Então** o topo a conta uma vez, e o alerta dela não soma de novo. **E** a recusada no mês passado, mas nos últimos 7 dias, também conta, mesmo quando os alertas só mostram duas.
+
+- **Por quê:** a mesma nota entrava no número do mês e no alerta, e o topo dizia o dobro.
+- **Contrato:** `CockpitController` (`rejeitadasDeAntes` e `contada`) e `Cockpit.tsx` (`totalRej`)
+- **Teste:** `NfseRecusadaEmAbertoTest` e `tests/js/fiscal-nfse-recusada-em-aberto.test.tsx` — `UC-FCKP-33 · …`.
+- **Status:** 🧪 local, 2027-01-01
+
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 
 - **[ATENDIDO em 2026-09-04 → `UC-FCKP-13`] As 4 superfícies de demonstração que SOBRARAM** — o item nasceu sem id porque faltava contrato dizendo qual das três saídas era a certa (fonte real × esconder atrás de flag × declarar Non-Goal). [W] decidiu pela primeira — marcar a procedência na tela — e o caso virou `UC-FCKP-13` acima, com teste que o cita. _As quatro seguem servindo dado inventado: o que mudou é que a tela passou a dizer isso._

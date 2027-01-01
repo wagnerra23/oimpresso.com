@@ -31,13 +31,8 @@ import EnderecosEntregaList from './EnderecosEntregaList';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Grid, Inline } from '@/Components/layout';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/Components/ui/select';
+import { EstadoSelect } from '../_form/EstadoSelect';
+import { foraDoBrasil } from '../_form/estados';
 import { maskCEP, onlyDigits } from '@/Lib/br-mask';
 import { validateCEP } from '@/Lib/br-validate';
 
@@ -51,6 +46,7 @@ export interface ContactInfo {
   neighborhood?: string | null;
   city?: string | null;
   state?: string | null;
+  country?: string | null;
   // Endereço de entrega (shipping_address) — opcional, texto livre.
   shipping_address?: string | null;
   // Aliases PT-BR (legado — listagem em /cliente emite assim hoje).
@@ -92,13 +88,6 @@ const ehDaRua = (field: string): field is CampoDaRua => (CAMPOS_DA_RUA as readon
 type CepLookupState = 'idle' | 'loading' | 'ok' | 'error';
 
 const DEBOUNCE_MS = 800;
-
-// 27 UFs BR oficiais (IBGE)
-const UF_OPTIONS = [
-  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO',
-  'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR',
-  'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
-];
 
 function getCsrfToken(): string {
   return (
@@ -609,20 +598,24 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
 
         <div>
           <Label variant="shadcn" htmlFor="ed-uf" className={rotulo}>
-            UF
+            {foraDoBrasil(contact.country) ? `Estado (${contact.country?.trim()})` : 'UF'}
           </Label>
-          <Select value={stateUf} onValueChange={handleUfChange} disabled={disabled}>
-            <SelectTrigger id="ed-uf" variant="cowork" className="w-full">
-              <SelectValue placeholder="UF" />
-            </SelectTrigger>
-            <SelectContent>
-              {UF_OPTIONS.map((u) => (
-                <SelectItem key={u} value={u}>
-                  {u}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {foraDoBrasil(contact.country) ? (
+            <Input
+              variant="cowork"
+              id="ed-uf"
+              value={stateUf}
+              disabled={disabled}
+              onChange={(e) => {
+                const prev = stateUf;
+                setStateUf(e.target.value);
+                scheduleAutosave('state', e.target.value, prev);
+              }}
+              onBlur={(e) => handleBlur('state', e.target.value)}
+            />
+          ) : (
+            <EstadoSelect id="ed-uf" className="w-full" valor={stateUf} aoEscolher={handleUfChange} disabled={disabled} />
+          )}
           <FieldStatus
             saving={savingField === 'state'}
             saved={savedField === 'state'}

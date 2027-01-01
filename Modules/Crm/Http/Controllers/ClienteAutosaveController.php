@@ -8,6 +8,7 @@ use App\Contact;
 use App\Http\Controllers\Controller;
 use App\Services\Loja\RegrasDaLoja;
 use App\Support\BR\EnderecoDoContato;
+use App\Support\BR\Uf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -394,7 +395,12 @@ class ClienteAutosaveController extends Controller
             return $contact;
         }
 
-        $validator = Validator::make($request->all(), [
+        $entrada = $request->all();
+        $estado = is_string($entrada['state'] ?? null) ? Uf::doCadastro($entrada['state'], (string) $contact->country, (string) $contact->state) : null;
+        if ($estado !== null) {
+            $entrada['state'] = $estado;
+        }
+        $validator = Validator::make($entrada, [
             'zip_code' => ['nullable', 'string', 'max:10'],
             'address_line_1' => ['nullable', 'string', 'max:255'],
             'address_line_2' => ['nullable', 'string', 'max:255'],
@@ -405,7 +411,8 @@ class ClienteAutosaveController extends Controller
             // mantemos nome canonico do request.
             'neighborhood' => ['nullable', 'string', 'max:120'],
             'city' => ['nullable', 'string', 'max:120'],
-            'state' => ['nullable', 'string', 'in:' . implode(',', self::UFS)],
+            // Estado lido por Uf::doCadastro passa, também o de cliente de fora do Brasil; o que ele recusou cai na lista.
+            'state' => ['nullable', 'string', $estado !== null ? 'max:191' : 'in:EX,' . implode(',', self::UFS)],
             // city_code IBGE (7 digitos numericos) -- Wagner 2026-05-22.
             'city_code' => ['nullable', 'string', 'max:7'],
             // Endereco de entrega (shipping_address) -- texto livre opcional.

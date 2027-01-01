@@ -39,6 +39,8 @@ export interface AlertaFiscal {
   action: string;
   goto: string;
   focus?: string;
+  /** A nota deste alerta já entrou num contador: o topo não soma de novo. */
+  contada?: boolean;
 }
 
 /**

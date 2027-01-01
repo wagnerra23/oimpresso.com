@@ -18,6 +18,35 @@ final class Uf
         'sergipe' => 'SE', 'tocantins' => 'TO',
     ];
 
+    public const RECUSA = 'Não reconheci o estado. Use a sigla, como SC, ou EX para cliente de fora do Brasil.';
+
+    /**
+     * O estado como vai para o cadastro: nome por extenso vira sigla e o resto é recusado (null), nunca cortado. Passam como vieram o que
+     * já estava gravado, para quem só muda o telefone poder salvar, e o estado de quem tem outro país no cadastro.
+     */
+    public static function doCadastro(string $texto, string $pais = '', string $gravado = ''): ?string
+    {
+        $texto = trim($texto);
+        if ($texto === '' || $texto === trim($gravado)) {
+            return $texto;
+        }
+        if (strtoupper($texto) === 'EX') {
+            return 'EX';
+        }
+        $pais = Str::of($pais)->ascii()->lower()->squish()->toString();
+
+        return in_array($pais, ['', 'brasil', 'brazil', 'br', 'bra'], true) ? self::sigla($texto) : $texto;
+    }
+
+    /** @return array<string, string> a lista para escolher: as siglas em ordem e EX no fim */
+    public static function opcoes(): array
+    {
+        $siglas = array_values(self::NOMES);
+        sort($siglas);
+
+        return array_combine($siglas, $siglas) + ['EX' => 'EX (fora do Brasil)'];
+    }
+
     /** null = não dá para saber qual é o estado. */
     public static function sigla(string $texto): ?string
     {

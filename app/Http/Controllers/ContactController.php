@@ -28,6 +28,7 @@ use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
 use App\Support\BR\EnderecoDoContato;
+use App\Support\BR\Uf;
 use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
@@ -898,6 +899,7 @@ class ContactController extends Controller
             'contacts.email',
             'contacts.city',
             'contacts.state',
+            'contacts.country',
             'contacts.balance',
             'contacts.credit_limit',
             'contacts.pay_term_number',
@@ -1305,6 +1307,7 @@ class ContactController extends Controller
                 'numero' => EnderecoDoContato::numero($contact) ?: null,
                 'city' => $contact->city,
                 'state' => $contact->state,
+                'country' => $contact->country,
                 'shipping_address' => $contact->shipping_address,
             ];
             if (! $veValores) {
@@ -2710,6 +2713,7 @@ class ContactController extends Controller
                 'numero' => EnderecoDoContato::numero($contact) ?: null, // só para dizer: muda na aba Endereço da ficha
                 'city' => $contact->city ?? null,
                 'state' => $contact->state ?? null,
+                'country' => $contact->country ?? null, // de fora do Brasil, o estado é digitado
                 'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
                 'shipping_address' => $contact->shipping_address ?? null,
                 'customer_group_id' => $contact->customer_group_id ?? null,
@@ -3254,7 +3258,8 @@ class ContactController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         // Cutover F5 (2026-10-27): só React (chave cliente_import ligada para todas as empresas desde 2026-08-26).
-        $notification = null;
+        // O motivo da planilha recusada vem do envio, guardado na sessão por postImportContacts.
+        $notification = session('notification');
         if ($zip_loaded === false) {
             $notification = [
                 'success' => 0,
@@ -3280,6 +3285,7 @@ class ContactController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $nivel = DB::transactionLevel(); // recusa antes de abrir a transação não desfaz nada de fora
         try {
             $notAllowed = $this->commonUtil->notAllowedInDemo();
             if (! empty($notAllowed)) {
@@ -3291,9 +3297,18 @@ class ContactController extends Controller
 
             if ($request->hasFile('contacts_csv')) {
                 $file = $request->file('contacts_csv');
-                $parsed_array = Excel::toArray([], $file);
+                try {
+                    $parsed_array = Excel::toArray([], $file);
+                } catch (\Throwable $e) {
+                    \Log::warning('Planilha de clientes que não abriu: '.$e->getMessage());
+                    throw new \DomainException('Não consegui abrir o arquivo. Salve de novo em .xlsx ou .csv e envie outra vez.');
+                }
                 //Remove header row
-                $imported_data = array_splice($parsed_array[0], 1);
+                $linhas = $parsed_array[0] ?? [];
+                $imported_data = array_splice($linhas, 1);
+                if ($imported_data === []) {
+                    throw new \DomainException('A planilha não tem nenhum cliente. Preencha a partir da segunda linha do modelo e envie outra vez.');
+                }
 
                 $business_id = $request->session()->get('user.business_id');
                 $user_id = $request->session()->get('user.id');
@@ -3305,7 +3320,19 @@ class ContactController extends Controller
                 $is_valid = true;
                 $error_msg = '';
 
+                // Todos os estados errados de uma vez: com um por tentativa, a pessoa sobe a planilha uma vez para cada linha.
+                $estadosErrados = [];
+                foreach ($imported_data as $key => $value) {
+                    if (count($value) >= 27 && Uf::doCadastro((string) $value[17], (string) $value[18]) === null) {
+                        $estadosErrados[trim((string) $value[17])][] = $key + 1;
+                    }
+                }
+
                 DB::beginTransaction();
+                if ($estadosErrados !== []) {
+                    $lista = array_map(fn ($texto, array $linhas): string => '"'.$texto.'" '.(count($linhas) === 1 ? 'na linha ' : 'nas linhas ').implode(', ', $linhas), array_keys($estadosErrados), $estadosErrados);
+                    throw new \DomainException('Nada foi importado. Não reconheci o estado: '.implode('; ', $lista).'. Use a sigla, como SC.');
+                }
                 foreach ($imported_data as $key => $value) {
                     // 28 colunas desde 2027-01-01, com o bairro na última; a planilha antiga, de 27, continua entrando.
                     if (! in_array(count($value), [27, 28], true)) {
@@ -3440,7 +3467,7 @@ class ContactController extends Controller
                     $contact_array['city'] = $value[16];
 
                     //State
-                    $contact_array['state'] = $value[17];
+                    $contact_array['state'] = Uf::doCadastro((string) $value[17], (string) $value[18]);
 
                     //Country
                     $contact_array['country'] = $value[18];
@@ -3471,7 +3498,7 @@ class ContactController extends Controller
                     $formated_data[] = $contact_array;
                 }
                 if (! $is_valid) {
-                    throw new \Exception($error_msg);
+                    throw new \DomainException($error_msg);
                 }
 
                 if (! empty($formated_data)) {
@@ -3515,14 +3542,22 @@ class ContactController extends Controller
                 ];
 
                 DB::commit();
+            } else {
+                throw new \DomainException('O arquivo não chegou. Escolha a planilha de novo, com até 10 MB.');
             }
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
+            if (DB::transactionLevel() > $nivel) {
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            // Erro do banco nunca vai para a tela: traz o comando SQL e os dados da linha.
+            // Só a frase escrita aqui (DomainException) vai para a tela; a do programa ou do banco traz pasta do servidor, SQL e dados da linha.
             $output = ['success' => 0,
-                'msg' => $e instanceof \PDOException ? 'Não foi possível gravar a planilha, e nada foi importado. Confira se há documento ou código repetido no arquivo.' : $e->getMessage(),
+                'msg' => match (true) {
+                    get_class($e) === \DomainException::class => $e->getMessage(),
+                    $e instanceof \PDOException => 'Não foi possível gravar a planilha, e nada foi importado. Confira se há documento ou código repetido no arquivo.',
+                    default => 'Não consegui importar a planilha, e nada foi importado. Confira se ela segue o modelo e envie outra vez. Se continuar, fale com o suporte.',
+                },
             ];
 
             return redirect()->route('contacts.import')->with('notification', $output);

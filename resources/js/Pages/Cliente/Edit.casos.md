@@ -89,6 +89,16 @@ last_run_nota: "2027-01-01: +UC-CEDI-09, o bairro na edição. 2026-12-25: +UC-C
 
 ---
 
+## UC-CEDI-10 · O estado do cliente é sempre um estado
+- **Persona:** quem corrige o cadastro porque a NF-e pediu o estado.
+- **Aceite:** Dado a edição em página inteira, a ficha, o endereço de entrega, o lead, a planilha ou o aplicativo · Quando escolho ou mando "Santa Catarina", "santa catarina" ou "sc" · Então grava SC · E o que não é estado é recusado com o motivo, nunca cortado · E EX vale para cliente de fora do Brasil, e no cadastro com outro país o estado é digitado e fica como veio · E quem salva sem mexer no estado antigo, mesmo errado, consegue salvar, e a tela diz que ele não é um estado.
+- **Sem tela para corrigir:** a API de outros sistemas e o pedido do WooCommerce gravam a sigla quando reconhecem e guardam inteiro o que não reconhecem.
+- **Teste:** `tests/Feature/Cliente/EstadoDoClienteTest.php`, `tests/Feature/Roles/AppPessoaNovaApiContratoTest.php`, `Modules/Crm/Tests/Feature/Vendas/RevisaoDeVendasTest.php` e `tests/js/cliente-estado.test.tsx` — `UC-CEDI-10`.
+- **Regressão que defende:** o campo aceitava 2 letras, e "Santa Catarina" era gravado como "Sa".
+- **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.
+
+---
+
 ## UC-CEDI-08 · Só altera o cadastro quem pode alterar, e só o que ele pode ver · `[T0]`
 - **Persona:** vendedor que só vê os próprios clientes.
 - **Aceite:** Dado um cliente de outro vendedor · Quando abro `/contacts/{id}/edit` ou salvo pelo número · Então recebo **403** e nada muda · E quem só tem "ver os próprios", sem "alterar", recebe 403 até no próprio cadastro · E quem altera só fornecedor não altera cliente · E quem tem a permissão altera o próprio, o compartilhado com ele e, se vê todos, o de qualquer um · E cadastro de outra empresa dá 404.
