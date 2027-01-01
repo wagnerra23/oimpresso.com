@@ -5,9 +5,7 @@ namespace Modules\Crm\Providers;
 use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\View;
 use App\Utils\ModuleUtil;
-use App\Utils\Util;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Routing\Router;
 use Modules\Crm\Entities\Campaign;
@@ -45,15 +43,6 @@ class CrmServiceProvider extends ServiceProvider
         $this->registerPolicies();
 
         $this->registerMiddleware($this->app['router']);
-
-        View::composer(
-            ['crm::layouts.nav'],
-            function ($view) {
-                $commonUtil = new Util();
-                $is_admin = $commonUtil->is_admin(auth()->user(), auth()->user()->business_id);
-                $view->with('__is_admin', $is_admin);
-            }
-        );
     }
 
     /**

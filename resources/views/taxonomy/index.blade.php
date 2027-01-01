@@ -1,14 +1,10 @@
 @extends('layouts.app')
 @php
     $heading = !empty($module_category_data['heading']) ? $module_category_data['heading'] : __('category.categories');
-    $navbar = !empty($module_category_data['navbar']) ? $module_category_data['navbar'] : null;
 @endphp
 @section('title', $heading)
 
 @section('content')
-    @if (!empty($navbar))
-        @include($navbar)
-    @endif
     <!-- Content Header (Page header) -->
     <section class="content-header">
         <h1 class="tw-text-xl md:tw-text-3xl tw-font-bold tw-text-black" >{{ $heading }}

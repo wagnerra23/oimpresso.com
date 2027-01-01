@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', __('assetmanagement::lang.assets'))
 @section('content')
-	@includeIf('assetmanagement::layouts.nav')
 	<!-- Main content -->
 	<section class="content no-print">
 		<div class="row">

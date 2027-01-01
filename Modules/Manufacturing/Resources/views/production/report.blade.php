@@ -2,7 +2,6 @@
 @section('title', __( 'manufacturing::lang.manufacturing_report' ))
 
 @section('content')
-@include('manufacturing::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header">
     <h1>@lang( 'manufacturing::lang.manufacturing_report' )

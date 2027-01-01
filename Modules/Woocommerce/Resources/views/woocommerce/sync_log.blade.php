@@ -2,7 +2,6 @@
 @section('title', __('woocommerce::lang.sync_log'))
 
 @section('content')
-@include('woocommerce::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header">
     <h1>@lang( 'woocommerce::lang.sync_log' )

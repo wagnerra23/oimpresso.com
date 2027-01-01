@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', __('messages.settings'))
 @section('content')
-@include('repair::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header">
     <h1>

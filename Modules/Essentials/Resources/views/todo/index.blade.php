@@ -3,7 +3,6 @@
 @section('title', __('essentials::lang.todo'))
 
 @section('content')
-@include('essentials::layouts.nav_essentials')
 <section class="content">
 	@component('components.filters', ['title' => __('report.filters'), 'class' => 'box-solid'])
 		@can('essentials.assign_todos')

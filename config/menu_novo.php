@@ -224,6 +224,8 @@ return [
             ['Marketplace B2B', '/crm/b2b-marketplace', 'mais' => true],
             ['Pedido de ordem', '/crm/order-request', 'mais' => true],
             ['Fontes e estágios', '/taxonomies?type=source', 'mais' => true],
+            ['Estágios de vida', '/taxonomies?type=life_stage', 'junto' => '/taxonomies?type=source', 'pede' => ['crm.access_life_stage'], 'mais' => true],
+            ['Categorias de acompanhamento', '/taxonomies?type=followup_category', 'junto' => '/taxonomies?type=source', 'pede' => ['crm.access_life_stage'], 'mais' => true],
             ['Comissões de contatos', '/crm/commissions', 'junto' => '/crm/all-contacts-login', 'pede' => ['crm.access_contact_login'], 'mais' => true],
             ['Configurações', '/crm/settings', 'mais' => true],
         ], 'acoes' => [
@@ -248,6 +250,8 @@ return [
             ['Pedidos dos marketplaces', '/marketplaces/pedidos', 'mais' => true],
             ['Catálogo QR', '/product-catalogue/catalogue-qr', 'mais' => true],
             ['WooCommerce', '/woocommerce', 'mais' => true],
+            ['Log do WooCommerce', '/woocommerce/view-sync-log', 'junto' => '/woocommerce', 'mais' => true],
+            ['Configuração do WooCommerce', '/woocommerce/api-settings', 'junto' => '/woocommerce', 'pede' => ['woocommerce.access_woocommerce_api_settings'], 'mais' => true],
             ['Importar vendas', '/import-sales', 'mais' => true],
         ], 'acoes' => [
             ['Nova venda', '/sells/create', 'busca' => ['vender', 'lançar venda']],
@@ -304,6 +308,8 @@ return [
             ['Repasses', '/loja/repasses'],
             ['Catálogo QR', '/product-catalogue/catalogue-qr'],
             ['WooCommerce', '/woocommerce'],
+            ['Log do WooCommerce', '/woocommerce/view-sync-log', 'junto' => '/woocommerce', 'mais' => true],
+            ['Configuração do WooCommerce', '/woocommerce/api-settings', 'junto' => '/woocommerce', 'pede' => ['woocommerce.access_woocommerce_api_settings'], 'mais' => true],
         ]],
         'rede_de_lojas' => ['nome' => 'Rede de lojas', 'icone' => 'network', 'telas' => [
             ['Comparar lojas', '/loja/comparar'],
@@ -526,6 +532,7 @@ return [
             ['Alocações', '/asset/allocation'],
             ['Manutenções', '/asset/asset-maintenance', 'pede' => ['asset.view_all_maintenance|asset.view_own_maintenance']],
             ['Vida do bem', '/asset/vida'],
+            ['Categorias', '/taxonomies?type=asset', 'junto' => '/asset/assets', 'pede' => ['only_admin'], 'mais' => true],
             ['Configurações', '/asset/settings', 'pede' => ['administrador'], 'mais' => true],
             ['Auditoria', '/auditoria?subject_type=Modules%5CAssetManagement%5CEntities%5CAsset', 'mais' => true],
         ]],

@@ -2,7 +2,6 @@
 @section('title', __('messages.settings'))
 
 @section('content')
-@include('manufacturing::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header">
     <h1>@lang('messages.settings')</h1>

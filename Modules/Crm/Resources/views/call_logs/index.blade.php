@@ -3,7 +3,6 @@
 @section('title', __('crm::lang.call_log'))
 
 @section('content')
-@include('crm::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header no-print">
    <h1>@lang('crm::lang.call_log')</h1>

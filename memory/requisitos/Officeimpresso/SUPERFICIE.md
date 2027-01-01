@@ -101,7 +101,6 @@ module: Officeimpresso
 ## Views (Blade)
 
 - [index.blade.php](../../../Modules/Officeimpresso/Resources/views/clients/index.blade.php)
-- [nav.blade.php](../../../Modules/Officeimpresso/Resources/views/layouts/nav.blade.php)
 - [design-system.blade.php](../../../Modules/Officeimpresso/Resources/views/layouts/partials/design-system.blade.php)
 
 ## Telas (Inertia/React)

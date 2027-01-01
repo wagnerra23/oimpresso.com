@@ -157,7 +157,7 @@ class TaxonomyController extends Controller
 
         $meu = $declarados[$tipo];
         $abas = collect($declarados)
-            ->filter(fn ($v) => ($v['navbar'] ?? null) === ($meu['navbar'] ?? null))
+            ->filter(fn ($v) => ($v['grupo'] ?? null) === ($meu['grupo'] ?? null))
             ->map(fn ($v, $k) => ['tipo' => (string) $k, 'titulo' => (string) ($v['heading'] ?? $k)])
             ->values()->all();
 

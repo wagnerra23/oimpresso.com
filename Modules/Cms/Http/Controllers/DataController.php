@@ -58,7 +58,7 @@ class DataController extends Controller
                 // ADR 0180 Fase 4 Wave E — Cms é ghost virtual de Plataforma no
                 // grupo canon `sistema` v3. Sem `shortcut` (acoplado em Governança);
                 // `primary` = "Nova página" (a lista com o drawer de criação aberto);
-                // `ghosts` = Pages + Site Details (2 sub-views resource).
+                // `ghosts` = as 4 sub-telas do painel do site.
                 $menu->url(
                     action([\Modules\Cms\Http\Controllers\CmsPageController::class, 'index'], ['type' => 'page']),
                     __('cms::lang.cms'),
@@ -72,8 +72,11 @@ class DataController extends Controller
                             'shortcut' => 'N',
                         ],
                         'ghosts'  => [
-                            ['key' => 'cms-page',     'label' => 'Páginas',      'href' => '/cms/cms-page'],
-                            ['key' => 'site-details', 'label' => 'Configurações do site', 'href' => '/cms/site-details'],
+                            // Mesmos endereços e nomes de CmsAbas.tsx: com todas no menu, a tela não repete a faixa.
+                            ['key' => 'cms-page',     'label' => 'Páginas',          'href' => '/cms/cms-page?type=page'],
+                            ['key' => 'blog',         'label' => 'Blog',             'href' => '/cms/cms-page?type=blog'],
+                            ['key' => 'testimonial',  'label' => 'Depoimentos',      'href' => '/cms/cms-page?type=testimonial'],
+                            ['key' => 'site-details', 'label' => 'Detalhes do site', 'href' => '/cms/site-details'],
                         ],
                     ]
                 )->order(5);

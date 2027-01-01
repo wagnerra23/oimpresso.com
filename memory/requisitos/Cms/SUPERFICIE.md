@@ -107,7 +107,6 @@ module: Cms
 - [industries.blade.php](../../../Modules/Cms/Resources/views/frontend/pages/partials/industries.blade.php)
 - [statistics.blade.php](../../../Modules/Cms/Resources/views/frontend/pages/partials/statistics.blade.php)
 - [testimonial.blade.php](../../../Modules/Cms/Resources/views/frontend/pages/partials/testimonial.blade.php)
-- [nav.blade.php](../../../Modules/Cms/Resources/views/layouts/nav.blade.php)
 - [index.blade.php](../../../Modules/Cms/Resources/views/settings/index.blade.php)
 - [application.blade.php](../../../Modules/Cms/Resources/views/settings/partials/application.blade.php)
 - [buttons.blade.php](../../../Modules/Cms/Resources/views/settings/partials/buttons.blade.php)
