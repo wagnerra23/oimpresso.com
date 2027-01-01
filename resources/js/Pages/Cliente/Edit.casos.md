@@ -83,6 +83,7 @@ last_run_nota: "2027-01-01: +UC-CEDI-08, o bairro na edição. 2026-12-25: +UC-C
 - **Aceite:** Dado um cliente com o bairro gravado, na coluna nova ou na antiga (`bairro`) · Quando abro a edição · Então ele aparece no campo Bairro · E o que escrevo vale · E salvar sem mexer não copia de uma coluna para a outra · E apagar apaga das duas.
 - **Teste:** `tests/Feature/Cliente/BairroDoClienteTest.php` — `UC-CEDI-08`.
 - **Cadastro do Delphi:** rua, bairro e CEP das colunas da carga também aparecem, com o número no título do campo; salvar sem mexer não os copia.
+- **O que se apaga não volta (também na ficha):** Dado o cadastro do Delphi · Quando apago ou troco rua, número, bairro ou CEP e salvo · Então o valor antigo do mesmo dado deixa de valer, na tela e na nota · E apagada a rua, o número dela sai junto · E trocada a rua, o número, o bairro e o CEP da rua antiga ficam em branco, com aviso em "Editar cliente" · E o que escrevo para a rua nova vale, mesmo igual ao antigo · E o cliente que não veio do Delphi não perde nada.
 - **Regressão que defende:** a edição não mostrava nem gravava o bairro.
 - **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.
 

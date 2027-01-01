@@ -3,6 +3,7 @@
 namespace App\Utils;
 
 use App\Contact;
+use App\Support\BR\EnderecoDoContato;
 use App\Transaction;
 use DB;
 
@@ -202,16 +203,10 @@ class ContactUtil extends Util
             }
 
             $contact = Contact::where('business_id', $business_id)->findOrFail($id);
-            // A tela mostra o endereço da carga do Delphi nos campos de hoje: salvar sem mexer não o copia de uma coluna para a outra.
-            foreach (\App\Support\BR\EnderecoDoContato::ANTIGA as $campo => $antiga) {
-                if (! empty($input[$campo]) && trim((string) $contact->getAttribute($campo)) === '' && trim((string) $input[$campo]) === trim((string) $contact->getAttribute($antiga))) {
-                    unset($input[$campo]);
-                }
-            }
-            // Só a tela que mostra o bairro manda `neighborhood`: apagado nela, sai também da coluna antiga.
-            if (array_key_exists('neighborhood', $input) && trim((string) $input['neighborhood']) === '' && trim((string) $contact->getAttribute('bairro')) !== '') {
-                $input['bairro'] = null;
-            }
+            // Salvar sem mexer não grava o endereço; o que a pessoa apagou ou trocou apaga também o valor da carga do Delphi.
+            $endereco = fn (): array => array_filter(['o bairro' => EnderecoDoContato::bairro($contact), 'o CEP' => EnderecoDoContato::cep($contact), 'o número' => EnderecoDoContato::numero($contact)]);
+            $antes = $endereco();
+            $input = EnderecoDoContato::gravar($contact, $input, false);
             foreach ($input as $key => $value) {
                 $contact->$key = $value;
             }
@@ -242,7 +237,7 @@ class ContactUtil extends Util
             }
 
             $output = ['success' => true,
-                'msg' => __('contact.updated_success'),
+                'msg' => __('contact.updated_success').$this->avisoDaRuaTrocada(array_keys(array_diff_key($antes, $endereco()))),
                 'data' => $contact,
             ];
         } else {
@@ -250,6 +245,12 @@ class ContactUtil extends Util
         }
 
         return $output;
+    }
+
+    /** @param list<string> $saiu o que era da rua antiga e não vale para a nova */
+    private function avisoDaRuaTrocada(array $saiu): string
+    {
+        return $saiu === [] ? '' : ' Confira o endereço na ficha: '.\Illuminate\Support\Arr::join($saiu, ', ', ' e ').(count($saiu) === 1 ? ' ficou em branco.' : ' ficaram em branco.');
     }
 
     public function getContactQuery($business_id, $type, $contact_ids = [])

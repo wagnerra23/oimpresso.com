@@ -669,7 +669,7 @@ last_run: "2027-01-01"
 
 ## UC-CIDX-57 · O botão da nota recusada abre no campo que falta `[must]`
 - **Persona:** quem pediu a NF-e e leu "Falta o bairro no cadastro do cliente".
-- **Aceite:** Dado a recusa por rua, bairro, cidade, estado ou CEP · Quando toco em "Abrir o cadastro do cliente" · Então a gaveta abre na aba Endereço, já editando, com o campo que falta em foco · E faltando mais de um, o foco vai ao primeiro · E sem o campo no link, a aba abre como antes · E no celular a gaveta ocupa a tela, sem passar dela (antes, com 760px fixos, a metade esquerda de toda ficha ficava fora da vista).
+- **Aceite:** Dado a recusa por rua, número, bairro, cidade, estado ou CEP · Quando toco em "Abrir o cadastro do cliente" · Então a gaveta abre na aba Endereço, já editando, com o campo que falta em foco · E faltando mais de um, o foco vai ao primeiro · E sem o campo no link, a aba abre como antes · E no celular a gaveta ocupa a tela, sem passar dela (antes, com 760px fixos, a metade esquerda de toda ficha ficava fora da vista).
 - **Teste:** `tests/Feature/Cliente/BairroDoClienteTest.php`, `tests/js/cliente-bairro-e-campo-que-falta.test.tsx` — `UC-CIDX-57` — e `EnderecoDoClienteTest` (o endereço do botão).
 - **Regressão que defende:** o botão abria na Identificação, onde não há endereço.
 - **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.

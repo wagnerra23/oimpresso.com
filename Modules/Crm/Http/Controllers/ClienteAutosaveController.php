@@ -7,6 +7,7 @@ namespace Modules\Crm\Http\Controllers;
 use App\Contact;
 use App\Http\Controllers\Controller;
 use App\Services\Loja\RegrasDaLoja;
+use App\Support\BR\EnderecoDoContato;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -438,7 +439,8 @@ class ClienteAutosaveController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        return $this->updateAndRespond($contact, $validator->validated());
+        // Salvar sem mexer não grava; o que a pessoa apagou ou trocou apaga também o valor da carga do Delphi.
+        return $this->updateAndRespond($contact, EnderecoDoContato::gravar($contact, $validator->validated(), true));
     }
 
     /**
@@ -812,11 +814,12 @@ class ClienteAutosaveController extends Controller
             'canal_preferido' => $contact->canal_preferido ?? null,
             'canal_cobranca' => $contact->canal_cobranca ?? null,
             'recebe' => $contact->oQueRecebe(),
-            'zip_code' => $contact->zip_code ?? null,
-            'address_line_1' => $contact->address_line_1 ?? null,
+            // O endereço que vale, o mesmo da nota (EnderecoDoContato).
+            'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
+            'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
             'address_line_2' => $contact->address_line_2 ?? null,
-            'numero' => $contact->numero ?? null,
-            'neighborhood' => $contact->neighborhood ?? null,
+            'numero' => EnderecoDoContato::numero($contact) ?: null,
+            'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
             'city' => $contact->city ?? null,
             'state' => $contact->state ?? null,
             // Endereço de entrega (shipping_address) — devolvido na response do

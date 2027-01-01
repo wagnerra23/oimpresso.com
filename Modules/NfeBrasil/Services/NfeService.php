@@ -826,7 +826,7 @@ class NfeService
             // Sem preencher por conta própria (UC-FNFE-154): quem emite recusa antes do número; quem só calcula imposto não usa.
             'falta_no_endereco' => ClienteDaNfe::faltaNoEndereco($c) ?: null,
             'logradouro'    => mb_substr(EnderecoDoContato::rua($c), 0, 60),
-            'numero'        => substr((string) (($c->numero ?? '') ?: 'SN'), 0, 60),
+            'numero'        => substr(EnderecoDoContato::numero($c) ?: 'SN', 0, 60),
             'bairro'        => mb_substr(EnderecoDoContato::bairro($c), 0, 60),
             'municipio'     => mb_substr(trim((string) ($c->city ?? '')), 0, 60),
             // 9999999 = o buildXml procura o código pela UF + nome da cidade, como já fazia.

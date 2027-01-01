@@ -896,7 +896,12 @@ sigla e o cadastro não muda; o que não é estado ("XX", "Santa Cat.") recusa. 
 para escrever no campo Bairro: o complemento pode ser "Sala 2", e o sistema não adivinha.
 
 **Dado** um cliente que veio do Delphi, com rua, bairro e CEP nas colunas da carga (`rua`, `bairro`, `cep`) **Então** a nota, a prévia, a devolução, a
-fatura, o rascunho da loja e o "Pronto para faturar" leem de lá, campo a campo, quando a coluna de hoje está vazia. Nada é copiado no cadastro.
+fatura, o rascunho da loja e o "Pronto para faturar" leem de lá. Nada é copiado no cadastro.
+
+Vale um endereço inteiro, nunca a mistura dos dois formatos. **Dado** a rua de hoje vazia **Então** vale a carga. **Dado** a rua de hoje
+preenchida **Então** vale o de hoje, e a carga só completa bairro, CEP e número se for a mesma rua, sem olhar acento, caixa e pontuação.
+**Dado** ruas diferentes ("Av. Nova, 500", em Criciúma, e "Rua Velha, 77, Oficinas", em Tubarão) **Então** a nota recusa e pede o que falta. O
+número é uma coluna só nos dois formatos: com ruas diferentes ela pede "o número (ou S/N)", porque não dá para saber de qual rua ele é.
 
 Por quê: até 31/12/2026 a nota saía com a rua "NAO INFORMADO" e o bairro "CENTRO", e sem o estado usava o da empresa.
 

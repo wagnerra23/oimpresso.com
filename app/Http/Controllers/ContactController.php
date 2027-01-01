@@ -932,7 +932,7 @@ class ContactController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', 'numero')) {
             $selectCols[] = 'contacts.numero';
         }
-        // As colunas da carga do Delphi, lidas quando as de cima estão vazias (EnderecoDoContato).
+        // As colunas da carga do Delphi: quando valem, quem diz é o EnderecoDoContato.
         foreach (EnderecoDoContato::ANTIGA as $antiga) {
             if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', $antiga)) {
                 $selectCols[] = "contacts.{$antiga}";
@@ -1302,7 +1302,7 @@ class ContactController extends Controller
                 'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
                 'address_line_2' => $contact->address_line_2,
                 'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
-                'numero' => $contact->numero ?? null,
+                'numero' => EnderecoDoContato::numero($contact) ?: null,
                 'city' => $contact->city,
                 'state' => $contact->state,
                 'shipping_address' => $contact->shipping_address,
@@ -2447,7 +2447,7 @@ class ContactController extends Controller
             // `campo`: o que falta para a nota sair; a aba Endereço abre com ele em foco (UC-CIDX-57).
             $campo = request()->query('campo');
 
-            return redirect()->to("/cliente?contact_id={$contact->id}&tab={$tab}".(in_array($campo, ['endereco', 'bairro', 'cidade', 'uf', 'cep'], true) ? "&campo={$campo}" : ''));
+            return redirect()->to("/cliente?contact_id={$contact->id}&tab={$tab}".(in_array($campo, ['endereco', 'numero', 'bairro', 'cidade', 'uf', 'cep'], true) ? "&campo={$campo}" : ''));
         }
 
         // W1-B3 MWART branch — Inertia render quando flag cliente_show liga.
@@ -2706,7 +2706,7 @@ class ContactController extends Controller
                 // Cadastro que veio do Delphi tem rua, bairro e CEP em outras colunas; a nota também lê de lá.
                 'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
                 'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
-                'numero' => $contact->numero ?? null, // só para dizer: muda na aba Endereço da ficha
+                'numero' => EnderecoDoContato::numero($contact) ?: null, // só para dizer: muda na aba Endereço da ficha
                 'city' => $contact->city ?? null,
                 'state' => $contact->state ?? null,
                 'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,

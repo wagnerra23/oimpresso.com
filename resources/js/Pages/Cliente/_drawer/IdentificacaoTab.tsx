@@ -525,6 +525,8 @@ export default function IdentificacaoTab({
       if (cityCode) enderecoCandidato.city_code = cityCode;
 
       let enderecoPreenchido = false;
+      // O número que continua valendo: se a Receita trocou a rua, o da rua antiga sai (EnderecoDoContato::gravar).
+      let numeroSalvo: unknown;
       if (Object.keys(enderecoCandidato).length > 0 && idRef.current > 0) {
         try {
           const re = await fetch(`/cliente/${idRef.current}/endereco`, {
@@ -533,6 +535,7 @@ export default function IdentificacaoTab({
             body: JSON.stringify(enderecoCandidato),
           });
           enderecoPreenchido = re.ok;
+          if (re.ok) numeroSalvo = ((await re.json().catch(() => null)) as { contact?: { numero?: unknown } } | null)?.contact?.numero;
           if (!re.ok) console.warn('[IdentificacaoTab] PATCH endereco pos-CNPJ falhou', re.status);
         } catch (err) {
           console.warn('[IdentificacaoTab] PATCH endereco network', err);
@@ -607,6 +610,7 @@ export default function IdentificacaoTab({
         if (zip) contactPatch.zip_code = zip;
         if (addr1) contactPatch.address_line_1 = addr1;
         if (neigh) contactPatch.neighborhood = neigh;
+        if (numeroSalvo !== undefined) contactPatch.numero = numeroSalvo;
         if (cityVal) contactPatch.city = cityVal;
         if (stateVal) contactPatch.state = stateVal;
         if (cityCode) contactPatch.city_code = cityCode;

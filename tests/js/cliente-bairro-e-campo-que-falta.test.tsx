@@ -33,6 +33,7 @@ vi.mock('@/Pages/Cliente/_form/DadosFiscaisBRSection', () => ({
 import ClienteCreate from '@/Pages/Cliente/Create';
 import ClienteEdit from '@/Pages/Cliente/Edit';
 import ClienteIndex from '@/Pages/Cliente/Index';
+import EnderecoTab from '@/Pages/Cliente/_drawer/EnderecoTab';
 
 const campo = (nome: string) => screen.getByLabelText(nome) as HTMLInputElement;
 
@@ -94,6 +95,33 @@ describe('O botão da nota recusada', () => {
     render(tela(77));
     await waitFor(() => expect(document.querySelector('[data-contract="drawer-de-detalhe"]')).toBeTruthy());
     expect(document.querySelector('[data-contract="drawer-de-detalhe"]')!.classList.contains('max-[760px]:w-full')).toBe(true);
+  });
+
+  // O servidor diz o que continua valendo (EnderecoDoContato::gravar); a ficha mostra o mesmo.
+  const respondeOServidor = (contact: Record<string, unknown>) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, contact }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  const corpos = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith('/endereco')).map(([, i]) => JSON.parse(String(i?.body)));
+  const ficha = () => render(<EnderecoTab focar="endereco" contact={{ id: 77, address_line_1: 'Rua Velha', numero: '77', neighborhood: 'Oficinas', city: 'Tubarao', state: 'SC', zip_code: '88701000' }} />);
+
+  it('UC-CEDI-08 · trocada a rua na ficha, número, bairro e CEP da rua antiga saem da tela', async () => {
+    respondeOServidor({ address_line_1: 'Av. Nova, 500', numero: null, neighborhood: null, zip_code: null });
+    ficha();
+    fireEvent.change(campo('Logradouro'), { target: { value: 'Av. Nova, 500' } });
+    fireEvent.blur(campo('Logradouro'));
+    await waitFor(() => expect(campo('Bairro').value).toBe(''));
+    expect([campo('Logradouro').value, campo('Número').value, campo('CEP').value, campo('Cidade').value]).toEqual(['Av. Nova, 500', '', '', 'Tubarao']);
+    expect(corpos()).toEqual([{ address_line_1: 'Av. Nova, 500' }]);
+  });
+
+  it('UC-CEDI-08 · o que a pessoa já escreveu para a rua nova vai junto com ela e fica na tela', async () => {
+    respondeOServidor({ address_line_1: 'Av. Nova', numero: '500', neighborhood: null, zip_code: null });
+    ficha();
+    fireEvent.change(campo('Número'), { target: { value: '500' } });
+    fireEvent.change(campo('Logradouro'), { target: { value: '' } }); // no meio da digitação não grava rua vazia
+    fireEvent.change(campo('Logradouro'), { target: { value: 'Av. Nova' } });
+    fireEvent.blur(campo('Logradouro'));
+    await waitFor(() => expect(campo('Bairro').value).toBe(''));
+    expect(campo('Número').value).toBe('500');
+    expect(corpos()).toContainEqual({ address_line_1: 'Av. Nova', numero: '500' });
   });
 
   it('UC-CIDX-57 · sem o campo no link, o endereço abre fechado, como antes', async () => {
