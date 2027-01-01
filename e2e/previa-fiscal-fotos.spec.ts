@@ -34,8 +34,7 @@ const CASOS: Caso[] = [
     fazer: async (p) => { await p.getByText('Padaria Fictícia').first().click({ timeout: 30_000 }); } },
   { nome: 'n7-emitir-de-novo-pela-venda', situacao: 'sem-certificado', url: () => '/fiscal/nfse', alvo: '[data-contract="fiscal-nota-de-servico"]',
     fazer: async (p) => { await p.getByText('Padaria Fictícia').first().click({ timeout: 30_000 }); await p.getByRole('link', { name: 'Emitir de novo pela venda' }).click(); } },
-  { nome: 'n8-formulario-sem-certificado', situacao: 'sem-certificado', url: () => `/nfse/emitir?transaction_id=${venda('F-107')}`, alvo: 'main', fazer: async (p) => {
-      await p.getByRole('button', { name: /^Emitir/ }).last().click({ timeout: 30_000 }); await p.waitForTimeout(2500); } },
+  { nome: 'n8-formulario-sem-certificado', situacao: 'sem-certificado', url: () => `/nfse/emitir?transaction_id=${venda('F-107')}`, alvo: '#emitir-bloqueio', fazer: async () => undefined },
 ];
 
 for (const [onde, width, height] of [['pc', 1440, 900], ['cel', 390, 844]] as const) {
