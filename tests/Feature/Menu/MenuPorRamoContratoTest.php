@@ -183,6 +183,7 @@ it('UC-SHELL-18 · tirar telas do menu não deixa aba, lugar nem grupo vazio, e 
 it('UC-SHELL-22 · a tela antiga do módulo abre sem a barra que repetia o menu, e os links dela estão no menu', function () {
     ramoEntrar($this);
     $menu = ramoEnderecosDoNovo(ramoShell()['menu_novo']);
+    $this->flushHeaders(); // o pedido do shell é Inertia e ajax; aqui é a página inteira
     foreach (['/taxonomies?type=asset', '/manufacturing/production/create', '/crm/commissions'] as $href) {
         $html = (string) $this->get($href)->assertOk()->getContent();
         expect(str_contains($html, 'id="menu-por-ramo"'))->toBeTrue($href)
