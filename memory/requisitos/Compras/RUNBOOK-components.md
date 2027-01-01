@@ -23,7 +23,7 @@ este arquivo. É o mesmo caso de [Jana/RUNBOOK-components.md](../Jana/RUNBOOK-co
 
 | Arquivo | Quem usa (import real, 2026-12-29) | Cuidado ao mexer |
 |---|---|---|
-| `AcoesDropdown.tsx` | `Compras/Index.tsx`, uma vez por linha | exclui compra e leva à devolução; Editar usa `router.visit` (charter, Anti-hooks) |
+| `AcoesDropdown.tsx` | `Compras/Index.tsx`, uma vez por linha | exclui compra e leva à devolução; Editar usa `router.visit` (charter, Anti-hooks); `visibility` vem das permissões do servidor e é obrigatória |
 | `Drawer.tsx` | `Compras/Index.tsx` e `tests/js/producao-passagem-material.test.tsx` | o tipo `CompraDetalhe` sai daqui |
 | `VisibilidadeColunas.tsx` | `Compras/Index.tsx` | a escolha fica guardada na chave `compras-cols-v1` |
 
@@ -40,10 +40,12 @@ este arquivo. É o mesmo caso de [Jana/RUNBOOK-components.md](../Jana/RUNBOOK-co
 |---|---|
 | Teste do botão | `npx vitest run tests/js/compras-acoes-botao.test.tsx` |
 | Checagens do PR | `node scripts/governance/pr-preflight.mjs` |
-| Tela | abrir `/compras` nos temas claro e escuro, com o menu Ações aberto |
+| Tela | abrir `/compras` nos temas claro e escuro, com o menu "⋮" aberto na última linha |
 
 ## Armadilhas
 
+- **A caixa da tabela corta o que passa da borda** (`.tbl` tem `overflow:hidden`). Menu de linha abre por portal no
+  `.cockpit`, como faz o `DropdownMenu` do DS; posicionado dentro da célula, ele some nas últimas linhas.
 - **Classe de cor que não existe some sem erro.** O tema define `--color-primary`, sem a escala numerada.
   O botão "Ações" usava um tom numerado do `primary`: ficou sem fundo e, no tema claro, com texto branco
   sobre branco. Use os componentes de `@/Components/ui` ou `bg-primary text-primary-foreground`.

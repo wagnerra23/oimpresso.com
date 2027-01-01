@@ -349,7 +349,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
                   selectedId={selected_id}
                   onSelect={openDrawerFromRow}
                   onOpenDrawer={openDrawer}
-                  podeDevolver={permissions.update}
+                  permissions={permissions}
                   sortCol={filters.sort}
                   sortDir={filters.dir}
                   onSort={handleSort}
@@ -478,7 +478,7 @@ function TableCompras({
   selectedId,
   onSelect,
   onOpenDrawer,
-  podeDevolver,
+  permissions,
   sortCol,
   sortDir,
   onSort,
@@ -488,8 +488,8 @@ function TableCompras({
   selectedId: number | null;
   onSelect: (r: Row) => void;
   onOpenDrawer: (compraId: number, tab?: 'resumo' | 'pagamentos') => void;
-  /** `purchase.update` — a mesma permissão da devolução (PurchaseReturnController::add/store). */
-  podeDevolver: boolean;
+  /** `update` também vale para a devolução (PurchaseReturnController::add/store). */
+  permissions: PermissionsC1;
   sortCol: string;
   sortDir: 'asc' | 'desc';
   onSort: (col: string) => void;
@@ -510,7 +510,7 @@ function TableCompras({
       <table className="purchases" data-contract="compras-tabela">
         <thead>
           <tr>
-            {v.acao && <th style={{ width: '90px' }}>Ação</th>}
+            {v.acao && <th style={{ width: '124px' }}>Ações</th>}
             {v.compra && (
               <SortHeader
                 col="ref_no"
@@ -599,9 +599,8 @@ function TableCompras({
                   <td onClick={(e) => e.stopPropagation()} style={{ cursor: 'default' }}>
                     <AcoesDropdown
                       compraId={p.id}
-                      status={stageId}
-                      paymentStatus={p.payment_status}
-                      podeDevolver={podeDevolver && p.status === 'received' && (p.linhas_com_saldo ?? 0) > 0}
+                      visibility={{ canEdit: permissions.update, canDelete: permissions.delete }}
+                      podeDevolver={permissions.update && p.status === 'received' && (p.linhas_com_saldo ?? 0) > 0}
                       onOpenDrawer={onOpenDrawer}
                     />
                   </td>

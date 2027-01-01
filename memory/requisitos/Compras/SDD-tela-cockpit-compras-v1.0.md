@@ -250,7 +250,7 @@ GET /compras/{id}/detalhe
 
 **F3 · Agir sobre a compra (menu Ações)** <!-- derivado: re-rodável do fonte -->
 
-`AcoesDropdown.tsx` oferece 9 itens, em 3 regimes de transporte:
+`AcoesDropdown.tsx` oferece 9 ações, em 3 regimes de transporte. Desde 2027-01-01, Ver, Impressão e Rótulos ("Imprimir etiquetas") ficam à vista na linha e as outras 6 no menu "⋮":
 
 | Ação | Transporte | Destino |
 |---|---|---|
@@ -501,7 +501,7 @@ fluxo. Nada aqui foi decidido pelo agente.
 
 1. `[reg]` **paridade contada contra a Blade** (`addColumn('action')`): Ver · Imprimir · Editar · Excluir · Rótulos · **Baixar documento** · **Ver documento (imagem)** · **Adicionar pagamento** · Ver pagamentos · Devolução ao fornecedor · Atualizar status · Notificação por estágio (`new_order`/`items_received`/`items_pending`). O cockpit entrega **9**; **"Baixar documento", "Ver documento" e "Adicionar pagamento" não existem** — e "Notificação" virou âncora `#notify-pending` no Edit, não o modal de template.
 2. `[must]` "Excluir" confirma antes e recarrega `only:['rows','kpis']`.
-3. `[must]` cada item respeita a permission correspondente. **Hoje o `AcoesDropdown` recebe `visibility` com default `{canEdit:true, canDelete:true, canRefund:true}` e o `Index.tsx` não o passa** — as permissões do back (`permissions.update`/`delete`) **não chegam** ao menu. `[BACKLOG]` (§9).
+3. `[must]` cada item respeita a permission correspondente. ✅ 2027-01-01 (UC-CMP-20): o `Index.tsx` passa `permissions.update`/`delete`, e `visibility` deixou de ter padrão. Até essa data as permissões não chegavam ao menu.
 
 #### CU-COM-07 — Delegar criação e edição ao trilho `/purchases` (C1) `[must]` 🟡
 <!-- derivado: re-rodável do fonte (F4 · Index.tsx :280-289 · AcoesDropdown · ADR compras-purchase-convergencia-c1) -->
@@ -654,7 +654,7 @@ fluxo. Nada aqui foi decidido pelo agente.
 | D1 | Cockpit ignora `permitted_locations` | **CU-COM-05** (UC-CMP-08) |
 | D2 | `stage`/`sort` da UI fora da whitelist do módulo | **CU-COM-04** (UC-CMP-06/07) |
 | D3 | Cockpit ignora `view_own_purchase` | `[BACKLOG]` — a premissa (usuário com `compras.view` **e** `view_own_purchase` **sem** `purchase.view`) não está estabelecida em documento nenhum. Precisa de [W] antes de virar UC |
-| D4 | `permissions.update`/`delete` não chegam ao `AcoesDropdown` (defaults `true`) | `[BACKLOG]` |
+| D4 | `permissions.update`/`delete` não chegam ao `AcoesDropdown` (defaults `true`) | ✅ 2027-01-01 — UC-CMP-20 |
 | D5 | 3 ações da Blade sem equivalente (baixar documento · ver documento · adicionar pagamento) | `[BACKLOG]` — CU-COM-06 item 1 |
 | D6 | Filtro de aba client-side sobre a página corrente; dois totais divergentes na mesma tela | ✅ 2026-12-29 — UC-CMP-18; a linha de baixo diz que soma a página |
 | D7 | `conferido`/`pago` inalcançáveis (FSM não-persistida) | `[BACKLOG]` → **US-COM-014** |

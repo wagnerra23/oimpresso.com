@@ -5,7 +5,7 @@ title: "BRIEFING — Modules/Compras"
 type: briefing
 module: Compras
 status: em-construcao
-updated_at: "2026-12-30"
+updated_at: "2027-01-01"
 version: 0.4
 owner: W
 ---
@@ -28,6 +28,7 @@ owner: W
 | Cockpit `/compras`: lista + 4 KPIs + filtros query-string | ✅ live no código | `ComprasController::index` + `ComprasService` (Inertia::defer 4 props) · `Index.tsx` |
 | Busca do cockpit por referência, fornecedor, chave ou número da NF-e; o rodapé soma as compras que a busca lista | ✅ até 2026-12-29 o rodapé zerava na busca por fornecedor | `ComprasService::aplicarFiltros` (UC-CMP-17) |
 | Filtros da lista: filial, fornecedor, etapa, pagamento (com vencido), De e Até, com chips; valem na lista inteira e no rodapé | ✅ até 2026-12-29 eram abas que filtravam só a página aberta | `ComprasService::aplicarFiltros` + `FiltrosDaLista.tsx` (UC-CMP-18) |
+| Ações da linha: Ver, Imprimir e Imprimir etiquetas à vista; o resto no menu "⋮", conforme a permissão | ✅ até 2026-12-31 o menu era cortado nas últimas linhas e mostrava Editar/Excluir a quem não podia | `AcoesDropdown.tsx` (UC-CMP-20) |
 | Drawer detalhe 5 tabs (Resumo/Itens/Documentos/Pagamentos/Histórico) + timeline | ✅ | `Drawer.tsx` (608 LOC) |
 | Multi-tenant Tier 0 REAL (Pest cross-tenant biz=1/99 + guard SQL + auth-based `business_id`) | ✅ | `MultiTenantTest.php` + `MultiTenantSqlGuardTest.php` (hotfix R1 `contacts.business_id`) |
 | Throttle 60/1 + FormRequest `ListarComprasRequest` + OTel spans | ✅ (throttle sem Pest do 429) | `Routes/web.php` + `Http/Requests/` + `ComprasService` |
