@@ -31,12 +31,18 @@ beforeEach(function () {
     } catch (\Throwable $e) {
         $this->markTestSkipped('Tenant de teste ausente: ' . $e->getMessage());
     }
-    $this->user = DB::table('users')->where('business_id', $this->biz)->first();
-    $this->local = (int) DB::table('business_locations')->where('business_id', $this->biz)->value('id');
-    $this->localVizinha = (int) DB::table('business_locations')->where('business_id', $this->vizinha)->value('id');
-    if (! $this->user || ! $this->local || ! $this->localVizinha) {
-        $this->markTestSkipped('Empresa de teste sem usuário ou local no seed.');
-    }
+    $this->user = DB::table('users')->where('business_id', $this->biz)->first() ?? $this->usuarioComPermissoes([]);
+    // O seed do CI não dá local à vizinha; pular aqui deixava o arquivo inteiro sem rodar.
+    $local = fn (int $biz): int => (int) (DB::table('business_locations')->where('business_id', $biz)->value('id')
+        ?? DB::table('business_locations')->insertGetId([
+            'business_id' => $biz, 'name' => 'Loja de teste', 'country' => 'Brasil', 'state' => 'SC',
+            'city' => 'Cidade', 'zip_code' => '8800000', 'is_active' => 1,
+            'invoice_scheme_id' => DB::table('invoice_schemes')->insertGetId(['business_id' => $biz, 'name' => 'Esq ' . uniqid(), 'scheme_type' => 'blank']),
+            'invoice_layout_id' => DB::table('invoice_layouts')->insertGetId(['business_id' => $biz, 'name' => 'Lay ' . uniqid()]),
+            'created_at' => now(), 'updated_at' => now(),
+        ]));
+    $this->local = $local($this->biz);
+    $this->localVizinha = $local($this->vizinha);
 
     // Venda com cliente; devolve o id da venda.
     $this->venda = function (int $biz, int $local, array $cliente): int {
