@@ -203,6 +203,7 @@ class ComprasController extends Controller
             ->listarCompras($businessId, $filters)
             ->paginate($perPage);
         app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->completarPago($businessId, collect($paginator->items()), 'amount_paid');
+        $this->comprasService->comMotivoDoBloqueio($paginator->items(), (int) session('business.transaction_edit_days'));
 
         return [
             'data' => $paginator->items(),

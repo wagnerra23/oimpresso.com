@@ -365,3 +365,5 @@ tests/js/shell-adiantar.test.tsx
 # Comportamento React — Fiscal, perfil do SPED e alíquotas da DAS (UC-FCFG-37, 41 e 42)
 tests/js/fiscal-config-simples.test.tsx
 tests/js/fiscal-aliquota-das.test.tsx
+# Comportamento React — Fiscal por assunto no menu: marca, título, busca e abas repetidas (UC-SHELL-43)
+tests/js/fiscal-menu-por-assunto.test.tsx

@@ -1,4 +1,4 @@
-// Ações da linha em /compras (UC-CMP-20): três botões de ícone à vista e o resto no menu "⋮".
+// Ações da linha em /compras (UC-CMP-20 e UC-CMP-21): três botões de ícone à vista e o resto no menu "⋮".
 // Defende: 1. o menu oferecia Editar e Excluir a quem não tem a permissão (o Index não repassava o que o back manda);
 //          2. o menu abria dentro da caixa da tabela, que corta o que passa da borda: nas últimas linhas ele sumia;
 //          3. excluir sem confirmar.
@@ -72,6 +72,32 @@ describe('Compras · ações da linha', () => {
     montar({ visibility: NADA });
     expect(itens()).toEqual(['Ver pagamentos']);
     expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  const MOTIVO = 'Não dá mais para editar: passou do prazo de 150 dias.';
+
+  it('UC-CMP-21 · compra que não pode ser editada: as três ações de edição apagadas, com o motivo escrito', () => {
+    montar({ edicaoBloqueada: MOTIVO, podeDevolver: true });
+    const menu = within(abrirMenu());
+    const apagadas = menu.getAllByRole('menuitem').filter((i) => i.getAttribute('aria-disabled') === 'true');
+
+    expect(apagadas.map((i) => i.textContent)).toEqual(['Editar', 'Atualizar status', 'Elementos pendentes de notificação']);
+    expect(menu.getByText(MOTIVO)).toBeTruthy();
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Editar' }));
+    expect(router.visit).not.toHaveBeenCalled();
+  });
+
+  it('UC-CMP-21 · compra que pode ser editada: nada apagado, e Editar abre a edição', () => {
+    montar({ edicaoBloqueada: null });
+    const menu = within(abrirMenu());
+    expect(menu.getAllByRole('menuitem').some((i) => i.hasAttribute('data-disabled'))).toBe(false);
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Editar' }));
+    expect(router.visit).toHaveBeenCalledWith('/purchases/98/edit');
+  });
+
+  it('UC-CMP-21 · quem não edita não vê o motivo', () => {
+    montar({ visibility: NADA, edicaoBloqueada: MOTIVO });
+    expect(within(abrirMenu()).queryByText(MOTIVO)).toBeNull();
   });
 
   it('UC-CMP-20 · o menu abre fora da caixa da tabela, que cortaria as últimas linhas', () => {

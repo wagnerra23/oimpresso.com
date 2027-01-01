@@ -13,7 +13,7 @@
 // escondia o menu das últimas linhas.
 
 import { router } from '@inertiajs/react';
-import { Fragment, useLayoutEffect, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import {
   Barcode,
   Eye,
@@ -32,6 +32,7 @@ import { Button } from '@/Components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -54,6 +55,11 @@ interface AcoesDropdownProps {
    */
   podeDevolver?: boolean;
   visibility: AcaoVisibility;
+  /**
+   * Motivo, vindo do servidor, de a compra não poder ser editada (UC-CMP-21). Apaga as ações que abrem a
+   * edição e aparece escrito no menu. Nulo: pode editar.
+   */
+  edicaoBloqueada?: string | null;
   onOpenDrawer: (compraId: number, tab?: 'resumo' | 'pagamentos') => void;
 }
 
@@ -64,6 +70,8 @@ interface Acao {
   onSelect: () => void;
   perigo?: boolean;
   hidden?: boolean;
+  /** Abre a tela de edição: fica apagada quando a compra não pode ser editada. */
+  edita?: boolean;
 }
 
 const novaAba = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
@@ -72,9 +80,11 @@ export default function AcoesDropdown({
   compraId,
   podeDevolver = false,
   visibility,
+  edicaoBloqueada = null,
   onOpenDrawer,
 }: AcoesDropdownProps) {
   const { pedir, dialogo } = useConfirmarAcao();
+  const idMotivo = useId();
   const [cockpit, setCockpit] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setCockpit(document.querySelector<HTMLElement>('.cockpit')), []);
 
@@ -108,6 +118,7 @@ export default function AcoesDropdown({
         id: 'editar',
         label: 'Editar',
         icone: Pencil,
+        edita: true,
         hidden: !visibility.canEdit,
         onSelect: () => router.visit(`/purchases/${compraId}/edit`),
       },
@@ -115,6 +126,7 @@ export default function AcoesDropdown({
         id: 'status',
         label: 'Atualizar status',
         icone: RefreshCw,
+        edita: true,
         hidden: !visibility.canEdit,
         onSelect: () => router.visit(`/purchases/${compraId}/edit#status`),
       },
@@ -122,6 +134,7 @@ export default function AcoesDropdown({
         id: 'notify',
         label: 'Elementos pendentes de notificação',
         icone: Mail,
+        edita: true,
         hidden: !visibility.canEdit,
         onSelect: () => router.visit(`/purchases/${compraId}/edit#notify-pending`),
       },
@@ -186,17 +199,30 @@ export default function AcoesDropdown({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-60" container={cockpit}>
-          {grupos.map((grupo, i) => (
-            <Fragment key={i}>
-              {i > 0 && <DropdownMenuSeparator />}
-              {grupo.map(({ id, label, icone: Icone, perigo, onSelect }) => (
-                <DropdownMenuItem key={id} variant={perigo ? 'destructive' : 'default'} onSelect={onSelect}>
-                  <Icone aria-hidden="true" />
-                  {label}
-                </DropdownMenuItem>
-              ))}
-            </Fragment>
-          ))}
+          {grupos.map((grupo, i) => {
+            const motivo = grupo.some((a) => a.edita) ? edicaoBloqueada : null;
+            return (
+              <DropdownMenuGroup key={i} aria-describedby={motivo ? idMotivo : undefined}>
+                {i > 0 && <DropdownMenuSeparator />}
+                {motivo && (
+                  <p id={idMotivo} className="max-w-64 px-2 py-1.5 text-xs text-muted-foreground">
+                    {motivo}
+                  </p>
+                )}
+                {grupo.map(({ id, label, icone: Icone, perigo, edita, onSelect }) => (
+                  <DropdownMenuItem
+                    key={id}
+                    variant={perigo ? 'destructive' : 'default'}
+                    disabled={Boolean(edita && motivo)}
+                    onSelect={onSelect}
+                  >
+                    <Icone aria-hidden="true" />
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            );
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
 

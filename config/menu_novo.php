@@ -470,17 +470,29 @@ return [
             ['Nova assinatura', '/recurring-billing?new=1'],
         ]],
         'fiscal' => ['nome' => 'Fiscal', 'icone' => 'file-text', 'telas' => [
-            ['Notas fiscais', '/fiscal'],
-            ['NF-e e NFC-e', '/fiscal/nfe', 'busca' => ['emitir nota', 'nota fiscal', 'cancelar nota', 'carta de correção', 'cupom']],
-            ['NFS-e', '/fiscal/nfse', 'busca' => ['nota de serviço', 'emitir nota'], 'tambem' => ['/nfse']],
-            ['MDF-e e CT-e', '/fiscal/transporte'],
-            ['A transmitir', '/fiscal/rascunhos'],
-            ['Notas recebidas', '/fiscal/dfe', 'busca' => ['xml', 'manifestação']],
-            ['Tributação', '/nfe-brasil/tributacao', 'busca' => ['ncm', 'cfop', 'cst', 'icms', 'alíquota']],
-            ['Eventos', '/fiscal/eventos', 'mais' => true],
-            ['Certificado', '/fiscal/config', 'busca' => ['certificado digital', 'a1'], 'mais' => true],
-            ['SPED e livros', '/fiscal/sped', 'mais' => true],
-            ['Apuração do DAS', '/fiscal/das', 'mais' => true],
+            // Quatro assuntos, e as telas de cada um na segunda linha ([W] 2027-01-01). `busca` no assunto vale quando só uma tela dele está ligada.
+            ['Notas emitidas', '/fiscal', 'propria' => 'Todas', 'busca' => ['notas fiscais', 'painel fiscal'], 'dentro' => [
+                ['NF-e e NFC-e', '/fiscal/nfe', 'busca' => ['emitir nota', 'nota fiscal', 'cancelar nota', 'carta de correção', 'cupom']],
+                ['NFS-e', '/fiscal/nfse', 'busca' => ['nota de serviço', 'emitir nota'], 'tambem' => ['/nfse']],
+                ['MDF-e e CT-e', '/fiscal/transporte'],
+                ['A transmitir', '/fiscal/rascunhos'],
+                ['Eventos', '/fiscal/eventos'],
+            ]],
+            // A tela tem as duas abas pelo endereço (`?tab=`); sem a consulta ela abre na primeira.
+            ['Notas recebidas', '/fiscal/dfe', 'propria' => 'Aguardando ciência', 'busca' => ['xml', 'manifestação'], 'dentro' => [
+                ['Histórico', '/fiscal/dfe?tab=historico', 'caminho' => true],
+            ]],
+            ['Fechamento do mês', null, 'busca' => ['sped', 'livros'], 'dentro' => [
+                ['SPED e livros', '/fiscal/sped'],
+                ['Apuração do DAS', '/fiscal/das'],
+            ]],
+            ['Configuração', null, 'busca' => ['tributação', 'certificado'], 'dentro' => [
+                ['Tributação', '/nfe-brasil/tributacao', 'busca' => ['ncm', 'cfop', 'cst', 'icms', 'alíquota']],
+                ['Certificado e regime', '/fiscal/config', 'busca' => ['certificado digital', 'a1']],
+                ['Séries', '/fiscal/config?tab=series', 'caminho' => true],
+                ['Ambiente', '/fiscal/config?tab=ambiente', 'caminho' => true, 'busca' => ['homologação', 'produção']],
+                ['Opções do SPED', '/fiscal/config?tab=sped', 'caminho' => true],
+            ]],
         ], 'acoes' => [
             ['Emitir NFS-e', '/nfse/emitir', 'junto' => '/fiscal/nfse', 'pede' => ['nfse.emit'], 'busca' => ['emitir nota']],
         ]],

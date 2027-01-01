@@ -47,7 +47,8 @@ Servir como **cockpit operacional de Compras** entregando 4 KPIs (a pagar / em t
   rodapé contam as mesmas compras (UC-CMP-18). Até 2026-12-29 eram 4 abas que filtravam só a página aberta <!-- reconciliação factual 2026-12-29 -->
 - Ações da linha, no desenho do protótipo (`AcoesLinha`): Ver, Imprimir e Imprimir etiquetas em ícones à vista; o resto no
   menu "⋮", com Excluir por último e confirmação no diálogo do sistema. Editar, Atualizar status e Notificação pedem
-  `purchase.update`; Excluir pede `purchase.delete` (UC-CMP-20) <!-- reconciliação factual 2027-01-01 -->
+  `purchase.update`; Excluir pede `purchase.delete` (UC-CMP-20). Compra fora do prazo,
+  com devolução ou consignada mostra as três de edição apagadas, com o motivo que o servidor manda (UC-CMP-21) <!-- reconciliação factual 2027-01-01 -->
 - Search input header (placeholder Wave 5+ — sem ação MVP)
 - Drawer simples ao clicar linha — mostra ref, fornecedor, data, status, total, due (sem 5 tabs detalhadas — Wave 6+)
 - Botão "+ Nova compra" aparece quando o usuário tem `purchase.create` → `router.visit('/purchases/create')` (C1 · delega ao trilho Purchase Inertia, conforme Non-Goal abaixo) <!-- reconciliação factual 2026-07-31 — ver §Reconciliação -->
