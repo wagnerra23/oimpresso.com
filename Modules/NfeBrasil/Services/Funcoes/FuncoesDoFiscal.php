@@ -33,6 +33,7 @@ final class FuncoesDoFiscal
         'nfse_obra' => 'NFS-e de obra: o número ou o endereço dela, e o material fora da base do ISS',
         'simples_2027' => 'Simples: a nota mostra a parte do IBS e da CBS que vai dentro do DAS, a partir de 01/03/2027',
         'simples_por_fora' => 'Simples que optou por pagar o IBS e a CBS por fora: a nota sai com o imposto destacado, como a do regime normal',
+        'nfse_por_fora' => 'Simples que optou por pagar o IBS e a CBS por fora: a nota de serviço já leva a classificação dos dois em janeiro de 2027, sem esperar março',
         'sped_das_notas' => 'O SPED sai das notas autorizadas, item por item, com as compras recebidas e a lista do que falta o contador decidir',
         'sped_saldos' => 'O SPED leva o saldo de estoque do fim do mês e corrige o mês já entregue (Bloco K, K200 e K280), para indústria e atacado obrigados',
         'sped_contribuicoes' => 'Lucro Presumido: o SPED Contribuições sai das notas de produto e de serviço, com o PIS e a Cofins do mês',

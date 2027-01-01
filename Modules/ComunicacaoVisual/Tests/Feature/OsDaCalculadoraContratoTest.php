@@ -140,7 +140,7 @@ it('UC-CVACEP-13 · UC-CVACEP-14 [V0] o link diz o sinal e as parcelas antes, e 
     expect($pdf)->toContain('Sinal de 40% para começar')->toContain('360,00')->toContain('30, 60 dias depois da entrega');
 
     $this->semLogin();
-    $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => 'Bia Souza'])->assertSessionHasNoErrors();
+    $this->post("/orcamento-cv/{$token}/aceitar", ['quem' => 'Bia Souza', 'versao' => $ver($token)['versao']])->assertSessionHasNoErrors();
     expect($ver($token)['proximos'])->toBe(['arte' => true, 'sinal' => ['pct' => 40.0, 'valor' => 360.0]]);
     $os = (int) DB::table('comvis_os')->where('orcamento_id', $o->id)->value('id');
     $this->api('POST', "os/{$os}/arte-aprovada", ['quem' => 'Bia', 'fora' => 'Aprovou pelo WhatsApp'])->assertOk();
@@ -768,8 +768,9 @@ it('UC-CVFEC-08 [V0] quem nunca escolheu recebe tudo ligado: a OS entregue tira 
     $produtos()->update(['sku' => DB::raw("CONCAT('ANTES-', id)")]); // a empresa nunca ligou a venda da OS na tela: não tem os dois produtos
     $lona = ($this->comEstoque)($this->lona, [[50, 20]]);
     $saldo = fn () => EstoqueFixture::currentStock($lona, 0, $this->local);
-    // O que a publicação e a primeira abertura do módulo fazem na empresa sem escolha gravada: as 60 funções.
-    expect(app(RecursosDaGrafica::class)->ligarPorPadrao($this->biz->id))->toBe(count(RecursosDaGrafica::CATALOGO))->and($produtos()->count())->toBe(0);
+    // O que a publicação e a primeira abertura do módulo fazem na empresa sem escolha gravada: todas ligadas. A que nasce desligada (UC-CVMUD-30) fica fora.
+    expect(app(RecursosDaGrafica::class)->ligarPorPadrao($this->biz->id))->toBe(count(RecursosDaGrafica::CATALOGO) - count(RecursosDaGrafica::NASCEM_DESLIGADAS))->and($produtos()->count())->toBe(0)
+        ->and(array_filter(RecursosDaGrafica::NASCEM_DESLIGADAS, fn (string $f) => app(RecursosDaGrafica::class)->ligado($this->biz->id, $f)))->toBe([]);
 
     $os = ($this->os)();
     expect([$os->parada_motivo, (float) $os->valor_total, $saldo()])->toBe(['arte', 900.0, 50.0]); // nasce esperando a arte; guardar o material não mexe no saldo

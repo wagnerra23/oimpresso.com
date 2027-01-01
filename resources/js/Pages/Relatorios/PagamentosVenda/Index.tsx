@@ -11,6 +11,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { AvisoSoAsProprias } from '../_shared/AvisoSoAsProprias';
 import { CampoFiltro } from '../_shared/CampoFiltro';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
@@ -41,6 +42,7 @@ type Props = {
   locais: Opcao[];
   grupos: Opcao[];
   formas: Opcao[];
+  so_as_proprias?: boolean;
   moeda: { simbolo: string; casas: number };
 };
 
@@ -52,7 +54,7 @@ function dataHora(v: string) {
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : v;
 }
 
-function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, filtros, clientes, locais, grupos, formas, moeda }: Props) {
+function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, filtros, clientes, locais, grupos, formas, moeda, so_as_proprias }: Props) {
   const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 
@@ -68,7 +70,7 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <CampoFiltro rotulo={rotulo} largura="w-52">
+    <CampoFiltro rotulo={rotulo} largura={filtros[campo] ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -86,9 +88,10 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
+        <AvisoSoAsProprias ligado={so_as_proprias} />
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {filtro('Cliente', 'Todos os clientes', clientes, 'supplier_id')}
-          {filtro('Local', 'Todos os locais', locais, 'location_id')}
+          {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
           {filtro('Forma de pagamento', 'Todas as formas', formas, 'payment_types')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />

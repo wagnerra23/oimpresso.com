@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: requisição de outro negócio ou de local vetado, ou prazo diferente do da Blade, leva o comprador a repor errado.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-31"
 ---
 
 > ℹ️ **`last_run` 2026-12-07 → 2026-12-14 (onda E parte 3):** a tela ganhou o cartão do gerente do estoque mínimo e o botão "Comprar" em cada linha da necessidade (UC-REQC-09 e UC-REQC-10). Os UCs novos têm teste; os antigos não mudaram de comportamento.

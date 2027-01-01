@@ -20,6 +20,8 @@ use Inertia\Inertia;
 
 class StockAdjustmentController extends Controller
 {
+    use Concerns\RespondeExclusao;
+
     /**
      * All Utils instance.
      */
@@ -519,9 +521,18 @@ class StockAdjustmentController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|\Illuminate\Http\RedirectResponse
      */
     public function destroy($id)
+    {
+        return $this->respostaDaExclusao($this->excluir($id), 'stock-adjustments', (int) $id);
+    }
+
+    /**
+     * @param  int|string  $id
+     * @return array<string, mixed>
+     */
+    private function excluir($id)
     {
         if (! auth()->user()->can('purchase.delete')) {
             abort(403, 'Unauthorized action.');
@@ -536,12 +547,12 @@ class StockAdjustmentController extends Controller
         }
         $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusa((int) $business_id, 'excluir ajuste', Transaction::whereKey($id)->value('location_id'));
         if ($lojaAlheia !== null) {
-            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            return ['success' => 0, 'msg' => $lojaAlheia];
         }
 
         $lojaAlheia = app(\App\Services\Loja\LojaDoUsuario::class)->recusaDaConta((int) request()->session()->get('user.business_id'), 'excluir ajuste', $id); // UC-VLOJ-776
         if ($lojaAlheia !== null) {
-            return ['success' => 0, 'msg' => $lojaAlheia]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            return ['success' => 0, 'msg' => $lojaAlheia];
         }
 
         // Consignação (onda 8): o ajuste da remessa só sai cancelando a remessa.
@@ -549,7 +560,7 @@ class StockAdjustmentController extends Controller
         $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->doAjuste((int) $business_id, (int) $id)
             ?? app(\App\Services\Suprimentos\AjusteDaAssistencia::class)->trava((int) $business_id, (int) $id);
         if ($trava !== null) {
-            return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            return ['success' => 0, 'msg' => $trava];
         }
 
         try {

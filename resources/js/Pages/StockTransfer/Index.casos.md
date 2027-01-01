@@ -4,7 +4,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista mostra o que saiu de uma filial e entrou em outra; empresa misturada ou filtro quebrado escondem mercadoria em trânsito.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Estoque · MySQL)"
 ---
 
@@ -52,9 +52,16 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 
 ## UC-TRIDX-05 · Filtro ligado tem saída visível; "/" leva à busca `[should]`
 - **Persona:** quem acompanha transferências pendentes e alterna entre filtros de status e filial.
-- **Aceite:** Dado um filtro ligado (filial, status, datas ou busca) · Quando a lista aparece · Então há "Limpar filtros", que zera os quatro filtros do servidor num só pedido e limpa a busca; os dois filtros de lista têm nome acessível ("Filtrar por local", "Filtrar por status"); "/" fora de um campo foca a busca.
-- **Fonte:** padrão PT-01 Lista + rótulos do protótipo de Estoque (`estoque-page.jsx`, `aria-label="Filtrar por local"`).
+- **Aceite:** Dado um filtro ligado (filial, status, datas ou busca) · Quando a lista aparece · Então há "Limpar filtros", que zera os quatro filtros do servidor num só pedido e limpa a busca; os dois filtros de lista têm nome acessível ("Filtrar por loja", "Filtrar por status"); "/" fora de um campo foca a busca.
+- **Fonte:** padrão PT-01 Lista + rótulos do protótipo de Estoque (`estoque-page.jsx`, `aria-label="Filtrar por loja"`).
 - **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-TRIDX-05 · …')`.
+- **Status: 🧪**
+
+## UC-TRIDX-06 · Excluir a transferência volta para a lista com o aviso, e as duas lojas voltam uma vez `[V0]` `[must]`
+- **Persona:** quem transferiu a peça errada e desfaz.
+- **Aceite:** Dado 10 peças na origem e uma transferência de 4 (6 na origem, 4 no destino) · Quando excluo pela lista · Então volto para a mesma lista com o aviso, com 10 na origem e 0 no destino · E pedir a exclusão de novo responde 404 e nada muda · E, se o destino já usou uma peça, a transferência fica, com o motivo · E a tela antiga segue recebendo o JSON, com os mesmos números.
+- **Teste:** `tests/Feature/Estoque/ExcluirPelaTelaReactTest.php` — `UC-TRIDX-06`.
+- **Regressão que defende:** a resposta era o JSON da tela antiga: a transferência sumia, abria a janela de erro do sistema e a linha continuava na lista.
 - **Status: 🧪**
 
 ## Backlog

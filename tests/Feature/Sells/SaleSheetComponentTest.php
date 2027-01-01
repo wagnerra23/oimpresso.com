@@ -90,9 +90,9 @@ it('SaleSheet badges de situação seguem com os tons canon (emerald/amber)', fu
 });
 
 it('SaleSheet calcula saldoDevedor (final_total - total_paid)', function () {
-    $source = readSheet();
-    expect($source)->toContain('saldoDevedor');
-    expect($source)->toMatch('/final_total\\s*-\\s*data\\.total_paid/');
+    // UC-VSHOW-49: a conta é uma só para a gaveta, a página e os papéis; a bonificação não cobra.
+    expect(readSheet())->toMatch('/saldoDevedor\\s*=\\s*data \\? faltaDaVenda\\(data\\)/');
+    expect((string) file_get_contents(resource_path('js/Pages/Sells/_components/papel-da-venda.ts')))->toMatch('/v\\.final_total\\s*-\\s*v\\.total_paid/');
 });
 
 it('SaleSheet pinta o saldo de aviso quando saldoDevedor > 0 (Cockpit canon §Cores)', function () {

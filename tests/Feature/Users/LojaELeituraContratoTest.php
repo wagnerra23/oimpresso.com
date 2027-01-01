@@ -338,3 +338,85 @@ it('UC-SEGU-34 os totais do início e os pagamentos do cliente somam só a loja 
     lelEntrar($this, $quem);
     expect((float) $this->getJson("/home/get-totals?start={$hoje}&end={$hoje}&user_id={$quem->id}", ['X-Requested-With' => 'XMLHttpRequest'])->json('total_sell'))->toBe(0.0);
 });
+
+it('UC-SEGU-41 quem não tem tela de venda não lê rascunho, orçamento, papel da venda nem saldo do cliente pelo endereço', function () {
+    $suporte = lelPessoa(['customer.view']);
+    $dono = lelPessoa(['sell.view']);
+    $cliente = lelContato($dono);
+    $venda = lelLancamento($this->minha, $cliente, $dono);
+    $rascunho = lelLancamento($this->minha, $cliente, $dono, valor: 777);
+    DB::table('transactions')->where('id', $rascunho)->update(['status' => 'draft']);
+    $abrir = function (User $quem) use ($cliente, $venda, $rascunho): array {
+        lelEntrar($this, $quem);
+
+        return collect(['/sells/draft-dt?is_quotation=0', '/sells/draft-dt?is_quotation=1', "/sells/{$venda}/print", "/sells/invoice-url/{$venda}", "/sells/{$rascunho}/orcamento.pdf",
+            "/sells/{$venda}/transcript.pdf", "/sells/{$venda}/ordem-de-entrega.pdf", "/sell-return/print/{$venda}", "/download-quotation/{$rascunho}/pdf", "/download-packing-list/{$venda}/pdf", "/get-contact-due/{$cliente}"])
+            ->mapWithKeys(fn (string $onde) => [preg_replace('/\d{2,}/', 'N', $onde) => $this->get($onde, ['X-Requested-With' => 'XMLHttpRequest'])->getStatusCode() === 403])->all();
+    };
+
+    // Desligada, nada muda: só o PDF que a configuração do servidor não liga segue recusado.
+    expect(array_keys(array_filter($abrir($suporte))))->each->toStartWith('/download-');
+
+    $this->regras->salvar(98, ['conferir_leituras' => true]);
+    expect(array_filter($abrir($suporte), fn (bool $recusou) => ! $recusou))->toBe([]);
+
+    // Cada lista pede a permissão da sua tela, e quem vende segue imprimindo.
+    $deRascunho = $abrir(lelPessoa(['draft.view_own']));
+    expect($deRascunho['/sells/draft-dt?is_quotation=0'])->toBeFalse()->and($deRascunho['/sells/draft-dt?is_quotation=1'])->toBeTrue();
+    $vende = $abrir(lelPessoa(['sell.create', 'quotation.view_own']));
+    expect($vende['/sells/draft-dt?is_quotation=1'])->toBeFalse()->and($vende['/sells/draft-dt?is_quotation=0'])->toBeTrue()
+        ->and($vende['/sells/N/print'])->toBeFalse()->and($vende['/sells/invoice-url/N'])->toBeFalse()->and($vende['/get-contact-due/N'])->toBeFalse();
+});
+
+it('UC-SEGU-41 a ficha do cliente e a conversa abrem para o atendimento sem saldo, venda nem pagamento', function () {
+    $suporte = lelPessoa(['customer.view']);
+    $dono = lelPessoa(['sell.view']);
+    $cliente = lelContato($dono);
+    lelLancamento($this->minha, $cliente, $dono, valor: 7654.32);
+    $lista = function (User $quem) use ($cliente): array {
+        lelEntrar($this, $quem);
+        $topo = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())];
+        $props = $this->get("/cliente?contact_id={$cliente}&sort=valor_aberto", $topo + ['X-Inertia-Partial-Component' => 'Cliente/Index', 'X-Inertia-Partial-Data' => 'kpis,contatoDoLink,permissions'])->assertOk()->json('props');
+
+        return ['linha' => array_intersect_key($props['contatoDoLink'], array_flip(['valor_aberto', 'valor_total', 'credito_a_favor', 'saldo_devedor'])),
+            'total' => $props['kpis']['valor_total_aberto'], 'ver' => $props['permissions']['ver_valores'], 'nome' => $props['contatoDoLink']['name']];
+    };
+    $abas = ["/cliente/{$cliente}/sales-json", "/cliente/{$cliente}/payments-json", "/cliente/{$cliente}/rewards-json", "/cliente/{$cliente}/subscriptions-json",
+        "/cliente/{$cliente}/mensalidades-json", "/cliente/{$cliente}/ia/score-risco", "/contacts/ledger?contact_id={$cliente}"];
+    $painel = fn (): array => (fn () => $this->buildCustomerContextPayload(98, $cliente))->call(app(\Modules\Whatsapp\Http\Controllers\Admin\CaixaUnificadaController::class));
+
+    $antes = $lista($suporte);
+    expect((float) $antes['linha']['valor_total'])->toBe(7654.32)->and($antes['ver'])->toBeTrue()->and($painel()['ltv'])->toBe(7654.32);
+
+    $this->regras->salvar(98, ['conferir_leituras' => true]);
+    $depois = $lista($suporte);
+    expect(array_filter($depois['linha'], fn ($v) => $v !== null))->toBe([])->and($depois['total'])->toBeNull()->and($depois['ver'])->toBeFalse()->and($depois['nome'])->toBe($antes['nome']);
+    foreach ($abas as $aba) {
+        $this->getJson($aba)->assertForbidden();
+    }
+    expect($painel())->toBe(['linked' => true, 'sells_count' => 1, 'ltv' => null, 'saldo_aberto' => null]);
+
+    // Quem vende vê a mesma ficha de antes.
+    $vende = $lista(lelPessoa(['customer.view', 'sell.view']));
+    expect($vende['linha'])->toBe($antes['linha'])->and($vende['ver'])->toBeTrue()->and($painel()['ltv'])->toBe(7654.32);
+    $this->getJson($abas[0])->assertOk();
+});
+
+it('UC-SEGU-41 no aplicativo e na API o atendimento recebe a ficha do cliente sem os valores', function () {
+    $suporte = lelPessoa(['customer.view']);
+    $cliente = lelContato($suporte);
+    lelLancamento($this->minha, $cliente, $suporte, valor: 7654.32);
+    DB::table('contacts')->where('id', $cliente)->update(['balance' => 7654.32]);
+    $token = TokenPassport::emitir($suporte);
+    $valores = function () use ($token, $cliente): array {
+        $api = TokenPassport::json($this, $token, 'GET', "/connector/api/contactapi/{$cliente}")->assertOk()->json('data.0');
+        $app = TokenPassport::json($this, $token, 'GET', "/api/app/pessoas/{$cliente}")->assertOk()->json();
+        expect((int) $api['id'])->toBe($cliente)->and($app['id'])->toBe($cliente);
+
+        return [(float) $api['total_invoice'], (float) $api['sell_due'], (float) $api['balance'], (float) $app['kpis']['saldo_aberto'], (float) $app['kpis']['ticket_medio'], (float) count($app['pedidos_recentes'])];
+    };
+    expect($valores())->toBe([7654.32, 7644.32, 7654.32, 7644.32, 7654.32, 1.0]);
+
+    $this->regras->salvar(98, ['conferir_leituras' => true]);
+    expect($valores())->toBe([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+});

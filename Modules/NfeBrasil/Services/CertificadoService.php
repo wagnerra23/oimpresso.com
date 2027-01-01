@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\NfeBrasil\Models\NfeCertificado;
+use Modules\NfeBrasil\Models\NfeCertificadoDaLoja;
+use Modules\NfeBrasil\Support\LojaEmissora;
 use RuntimeException;
 
 /**
@@ -120,14 +122,19 @@ class CertificadoService
      * @param array{cnpj_titular?: string} $businessContext  Opcional: força CNPJ esperado
      *                                                       pra batalhar contra cert pertencendo
      *                                                       a outra empresa.
+     * @param int|null $locationId  R-NFE-053: a loja emissora dona do certificado; null = o da empresa.
      */
     public function salvar(
         int $businessId,
         string $pfxBase64,
         string $senha,
         array $businessContext = [],
+        ?int $locationId = null,
     ): NfeCertificado {
         $meta = $this->validarComBinario($pfxBase64, $senha);
+        if ($locationId !== null) {
+            $this->conferirTitularDaLoja($businessId, $locationId, $meta['cnpj_titular']);
+        }
 
         if (
             isset($businessContext['cnpj_titular'])
@@ -142,6 +149,15 @@ class CertificadoService
         $diskPath = sprintf('%d/cert/%s.pfx.enc', $businessId, $uuid);
 
         Storage::disk('nfe_certs')->put($diskPath, Crypt::encrypt($meta['pfx_binario']));
+
+        if ($locationId !== null) {
+            NfeCertificadoDaLoja::where('business_id', $businessId)->where('location_id', $locationId)->where('ativo', true)->update(['ativo' => false]);
+
+            return NfeCertificadoDaLoja::create([
+                'business_id' => $businessId, 'location_id' => $locationId, 'uuid' => $uuid, 'cnpj_titular' => $meta['cnpj_titular'],
+                'valido_ate' => $meta['valido_ate']->format('Y-m-d'), 'encrypted_password' => Crypt::encryptString($senha), 'ativo' => true,
+            ]);
+        }
 
         // Desativa anterior — só 1 cert ativo por business
         NfeCertificado::where('business_id', $businessId)
@@ -159,16 +175,49 @@ class CertificadoService
     }
 
     /**
+     * Guarda o certificado que a pessoa enviou pela tela. A senha chega sem corte (TrimStrings::$except). Se a exata não
+     * abrir o .pfx e ela tinha espaço ou quebra nas pontas, o caso comum de senha COLADA do e-mail da certificadora, tenta
+     * a versão sem as pontas.
+     *
+     * @param array{cnpj_titular?: string} $contexto
+     */
+    public function salvarDoUpload(int $businessId, string $pfxBase64, string $senha, array $contexto = [], ?int $locationId = null): NfeCertificado
+    {
+        try {
+            return $this->salvar($businessId, $pfxBase64, $senha, $contexto, $locationId);
+        } catch (InvalidArgumentException $e) {
+            $semPontas = trim($senha);
+            if ($e->getMessage() !== self::MSG_SENHA_ERRADA || $semPontas === $senha || $semPontas === '') {
+                throw $e;
+            }
+
+            return $this->salvar($businessId, $pfxBase64, $semPontas, $contexto, $locationId);
+        }
+    }
+
+    /**
      * Carrega cert + senha em memória pra usar com lib SEFAZ.
      *
      * IMPORTANTE: retorno NUNCA persiste em disco em texto. Caller usa o conteúdo
      * direto no construtor da lib (sped-nfe), que mantém em memória.
      *
      * @return array{pfx_binary: string, senha: string, valido_ate: \DateTimeInterface}
-     * @throws RuntimeException Quando business sem cert ativo
+     * @param int|null $locationId  R-NFE-053: a loja emissora da nota. Assina com o certificado dela; sem ele, com o da
+     *                              empresa só se o CNPJ for da mesma raiz. null = a empresa.
+     * @throws RuntimeException Quando business sem cert ativo, ou a loja de outro CNPJ sem o dela
      */
-    public function carregarParaSefaz(int $businessId): array
+    public function carregarParaSefaz(int $businessId, ?int $locationId = null): array
     {
+        if ($locationId !== null) {
+            $daLoja = NfeCertificadoDaLoja::daLoja($businessId, $locationId);
+            if ($daLoja !== null) {
+                return $this->carregarCertificado($daLoja);
+            }
+            if (LojaEmissora::outroTitular($businessId, $locationId)) {
+                $nome = (string) DB::table('business_locations')->where('business_id', $businessId)->where('id', $locationId)->value('name');
+                throw new RuntimeException("A loja {$nome} não tem certificado A1, e o da empresa é de outro CNPJ. Envie o certificado dela antes de emitir.");
+            }
+        }
         $cert = $this->certificadoAtivo($businessId);
 
         if ($cert) {
@@ -388,6 +437,22 @@ class CertificadoService
     }
 
     // ---------- internos ----------
+
+    /** O A1 vale para a matriz e as filiais: confere a raiz do CNPJ. */
+    private function conferirTitularDaLoja(int $businessId, int $locationId, string $titular): void
+    {
+        $loja = DB::table('business_locations')->where('business_id', $businessId)->where('id', $locationId)->first(['name', 'cnpj']);
+        if ($loja === null) {
+            throw new InvalidArgumentException('Loja não encontrada nesta empresa.');
+        }
+        $cnpj = $this->normalizeCnpj((string) $loja->cnpj);
+        if (strlen($cnpj) !== 14 || trim($cnpj, '0') === '') {
+            throw new InvalidArgumentException("A loja {$loja->name} está sem CNPJ. Preencha antes de enviar o certificado.");
+        }
+        if (substr($cnpj, 0, 8) !== substr($titular, 0, 8)) {
+            throw new InvalidArgumentException("O certificado é de outro CNPJ, não da loja {$loja->name}. Nada foi gravado.");
+        }
+    }
 
     /**
      * Lê o .pfx. Devolve [info do openssl_pkcs12_read, binário a gravar].

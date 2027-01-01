@@ -89,7 +89,7 @@ function ccsUsuario(array $permissoes): User
 }
 
 /** Fixture de sessão. Insert cru de propósito: é cenário, não o caminho sob teste. */
-function ccsSessao(int $userId, int $businessId, array $extra = []): string
+function ccsSessao(int $userId, ?int $businessId, array $extra = []): string
 {
     $uuid = (string) Str::uuid();
 
@@ -111,14 +111,14 @@ function ccsSessao(int $userId, int $businessId, array $extra = []): string
 }
 
 /** N mensagens na sessão, em lote (é montagem de cenário). */
-function ccsMensagens(string $sessionUuid, int $userId, int $businessId, int $quantas): void
+function ccsMensagens(string $sessionUuid, int $userId, ?int $businessId, int $quantas, array $extra = []): void
 {
     $sessionId = (int) DB::table('mcp_cc_sessions')->where('session_uuid', $sessionUuid)->value('id');
     $base = now()->subHour();
 
     $linhas = [];
     for ($i = 0; $i < $quantas; $i++) {
-        $linhas[] = [
+        $linhas[] = array_merge([
             'session_id'   => $sessionId,
             'msg_uuid'     => (string) Str::uuid(),
             'user_id'      => $userId,
@@ -128,7 +128,7 @@ function ccsMensagens(string $sessionUuid, int $userId, int $businessId, int $qu
             'ts'           => $base->copy()->addSeconds($i),
             'created_at'   => now(),
             'updated_at'   => now(),
-        ];
+        ], $extra);
     }
 
     foreach (array_chunk($linhas, 200) as $lote) {
@@ -349,4 +349,109 @@ it('UC-CCS-07 · o feed chega paginado em 25 e na ordem do mais recente', functi
     expect($posNova)->toBeInt('a sessão recente não veio no feed');
     expect($posAntiga)->toBeInt('a sessão antiga não veio no feed');
     expect($posNova)->toBeLessThan($posAntiga);
+});
+
+// ---------------------------------------------------------------------------
+// UC-CCS-09 [T0] — busca por conteúdo e "Top tools" só leem a empresa do contexto
+// ---------------------------------------------------------------------------
+
+/**
+ * As quatro sessões do caso, com `$quantas[chave]` mensagens cada: da 98, da 99, da 98
+ * apagada (soft delete) e sem empresa (`business_id` nulo). Donos = os do seed, nunca o
+ * usuário que consulta: assim o filtro por usuário não esconde a falta do filtro por empresa.
+ *
+ * @param  array{da98:int, da99:int, apagada:int, semEmpresa:int}  $quantas
+ * @return array<string, string> chave => session_uuid
+ */
+function ccsQuatroSessoes(array $quantas, array $extraMsg): array
+{
+    $b98 = test()->seededTenant();
+    $b99 = test()->seededSupportClientTenant();
+    expect((int) $b98->id)->toBe(98)->and((int) $b99->id)->toBe(99);
+
+    $uuids = [];
+    foreach ([
+        'da98'       => [(int) $b98->owner_id, 98, []],
+        'da99'       => [(int) $b99->owner_id, 99, []],
+        'apagada'    => [(int) $b98->owner_id, 98, ['deleted_at' => now()]],
+        'semEmpresa' => [(int) $b98->owner_id, null, []],
+    ] as $chave => [$dono, $empresa, $extra]) {
+        $uuids[$chave] = ccsSessao($dono, $empresa, $extra);
+        ccsMensagens($uuids[$chave], $dono, $empresa, $quantas[$chave], $extraMsg);
+    }
+
+    return $uuids;
+}
+
+it('UC-CCS-09 · a busca por conteúdo não devolve mensagem de outra empresa, nem com read.all', function () {
+    ccsExigeSchemaMysql();
+
+    // O FULLTEXT do InnoDB só indexa no commit: dentro da transação do teste a busca voltaria
+    // vazia e o caso passaria sem provar nada. As sessões são gravadas fora dela e apagadas no
+    // `finally` (as mensagens caem por cascade); usuários e permissões seguem na transação.
+    DB::rollBack();
+
+    try {
+        $uuids = ccsQuatroSessoes(
+            ['da98' => 1, 'da99' => 1, 'apagada' => 1, 'semEmpresa' => 1],
+            ['content_text' => 'zarabatanaccs conteudo da fixture', 'ts' => now()->subHour()]
+        );
+        DB::beginTransaction();
+
+        $buscar = function (array $permissoes): array {
+            $r = $this->actingAs(ccsUsuario($permissoes))
+                ->getJson('/team-mcp/cc-sessions/search?q=zarabatanaccs')
+                ->assertStatus(200);
+
+            return array_column($r->json('hits'), 'session_uuid');
+        };
+
+        // `da98` é o controle positivo: a busca acha, quem corta o resto é o filtro.
+        expect($buscar([CCS_READ_TEAM, CCS_READ_ALL]))->toBe([$uuids['da98']]);
+
+        // Superadmin soma as sessões sem empresa (regra do ScopeByBusiness), nunca a 99.
+        expect($buscar([CCS_READ_TEAM, CCS_READ_ALL, 'jana.superadmin']))
+            ->toEqualCanonicalizing([$uuids['da98'], $uuids['semEmpresa']]);
+
+        // Sem read.all segue valendo só o que é do próprio usuário.
+        expect($buscar([CCS_READ_TEAM]))->toBe([]);
+    } finally {
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        DB::table('mcp_cc_sessions')->where('project_path', 'D:\\fixture-ccs')->delete();
+        DB::beginTransaction(); // devolve ao DatabaseTransactions o nível que ele espera desfazer
+    }
+});
+
+it('UC-CCS-09 · o KPI "Top tools" conta só as ferramentas da empresa do contexto', function () {
+    ccsExigeSchemaMysql();
+    // Meio-dia: o fuso da empresa (middleware) não joga a mensagem para outro dia.
+    $this->travelTo(now()->setTime(12, 0));
+
+    // Contagens distintas: a soma errada diz qual sessão entrou.
+    ccsQuatroSessoes(
+        ['da98' => 3, 'da99' => 10, 'apagada' => 100, 'semEmpresa' => 20],
+        ['tool_name' => 'CcsFixtureTool', 'ts' => now()]
+    );
+
+    $contar = function (array $permissoes): ?int {
+        $r = $this->actingAs(ccsUsuario($permissoes))->withHeaders([
+            'X-Inertia'                   => 'true',
+            'X-Requested-With'            => 'XMLHttpRequest',
+            'X-Inertia-Version'           => app(HandleInertiaRequests::class)->version(request()),
+            'X-Inertia-Partial-Component' => 'team-mcp/CcSessions/Index',
+            'X-Inertia-Partial-Data'      => 'kpis',
+        ])->get('/team-mcp/cc-sessions');
+        $r->assertStatus(200);
+
+        $tools = json_decode($r->getContent(), true)['props']['kpis']['tools_top'] ?? null;
+        expect($tools)->toBeArray('o partial reload não entregou `kpis.tools_top`');
+
+        return array_column($tools, 'count', 'tool')['CcsFixtureTool'] ?? null;
+    };
+
+    expect($contar([CCS_READ_TEAM, CCS_READ_ALL]))->toBe(3);
+    expect($contar([CCS_READ_TEAM, CCS_READ_ALL, 'jana.superadmin']))->toBe(23);
+    expect($contar([CCS_READ_TEAM]))->toBeNull('sem read.all só contam as sessões do próprio usuário');
 });

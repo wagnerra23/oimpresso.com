@@ -476,7 +476,7 @@ it('UC-MOTOR-168 · próximo passo em cada cartão e quem precisa do dono, deriv
     expect($estado->estadoDaProposta($p, $pronta, true)['proximo'])->toBe('Aprovar ou editar o texto. Aprovada, a mensagem sai na próxima rodada, em horário comercial.')
         ->and($estado->estadoDaProposta($p, $pronta, false)['proximo'])->toContain('nada vai para o cliente')
         ->and($estado->estadoDaProposta($p, ['status' => 'erro'], true)['proximo'])->toStartWith('Conferir: a mensagem não ficou pronta.')
-        ->and($estado->estadoDaProposta($p, null, true)['proximo'])->toStartWith('Aprovar, parquear ou recusar com motivo.')
+        ->and($estado->estadoDaProposta($p, null, true)['proximo'])->toStartWith('Aprovar, deixar para depois ou recusar com motivo.')
         ->and($estado->estadoDaProposta($p, $pronta, true)['precisa_de_voce'])->toBeTrue()
         ->and($estado->estadoDaProposta($p, $pronta, true)['chave'])->toBe('para_decidir');
 

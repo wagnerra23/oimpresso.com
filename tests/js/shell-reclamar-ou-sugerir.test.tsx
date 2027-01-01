@@ -71,12 +71,13 @@ describe('UC-SHELL-05 · o botão', () => {
   });
 
   it('fica fixo na barra lateral, sem flutuar sobre a tela (ROTA LIVRE: cobria as opções da venda)', () => {
-    const { rerender } = render(<ReclamarOuSugerir />);
+    render(<ReclamarOuSugerir />);
     const btn = screen.getByRole('button', { name: 'Reclamar ou sugerir' });
-    expect(btn.className).toContain('sb-item');
+    expect(btn.dataset.variante).toBe('sidebar');
     expect(btn.style.position).not.toBe('fixed');
-    rerender(<ReclamarOuSugerir compacto />);
-    expect(screen.getByRole('button', { name: 'Reclamar ou sugerir' }).textContent).toBe('');
+    // Só o megafone: o nome fica na dica e para o leitor de tela.
+    expect(btn.textContent).toBe('');
+    expect(btn.title).toBe('Reclamar ou sugerir');
   });
 
   it('com a barra lateral escondida, vira ícone no canto inferior ESQUERDO, longe das ações à direita', () => {
@@ -131,6 +132,19 @@ describe('UC-SHELL-06 · relatar', () => {
     expect(moduloDaTela(props.shell.menu, '/fisio/pacientes/12')).toBe('Fisioterapia');
     expect(moduloDaTela(props.shell.menu, '/sells/create')).toBe('Vendas');
     expect(moduloDaTela(props.shell.menu, '/sells-return')).toBeNull();
+  });
+
+  it('na tela de Clientes o módulo é Clientes, e não o atalho Fornecedores de Compras', () => {
+    const compras = { label: 'Compras', href: '/purchases', ghosts: [{ href: '/cliente?type=supplier' }] };
+    const clientes = { label: 'Clientes', href: '/contacts?type=all' };
+    for (const menu of [[compras, clientes], [clientes, compras]]) {
+      expect(moduloDaTela(menu, '/cliente')).toBe('Clientes');
+      expect(moduloDaTela(menu, '/cliente', '?type=customer')).toBe('Clientes');
+      expect(moduloDaTela(menu, '/cliente/12')).toBe('Clientes');
+    }
+    expect(moduloDaTela([compras, clientes], '/cliente', '?type=supplier')).toBe('Compras');
+    // Quem não tem Clientes no menu continua com o único dono do endereço.
+    expect(moduloDaTela([compras], '/cliente')).toBe('Compras');
   });
 });
 
@@ -290,5 +304,19 @@ describe('UC-SHELL-17 · a conversa', () => {
     fireEvent.click(d.getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByText('O chamado 7 voltou para a equipe.')).toBeTruthy();
     expect(envios()[0]!.url).toBe('/voz-do-cliente/7/voltou');
+  });
+
+  it('UC-VOZ-45: o chamado que saiu nas Novidades leva até elas; o outro não', async () => {
+    lista = [respondido(7, { nova: false, na_novidade: true }), respondido(6, { nova: false })];
+    const pediu = vi.fn();
+    window.addEventListener('oi:relatar', pediu);
+    const d = abrir();
+    fireEvent.click(d.getByRole('tab', { name: /Meus chamados/ }));
+    const links = await screen.findAllByRole('button', { name: 'Ver nas Novidades' });
+    expect(links).toHaveLength(1);
+    pediu.mockClear();
+    fireEvent.click(links[0]!);
+    expect((pediu.mock.calls[0]![0] as CustomEvent).detail).toBe('novidades');
+    window.removeEventListener('oi:relatar', pediu);
   });
 });

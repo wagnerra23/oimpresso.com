@@ -18,7 +18,8 @@ não 'S'/'N'). Pra clientes v1474+ que tenham PRINCIPAL='S', usar --filter-princ
 Lookup: PRODUTO_ESTOQUE.CODPRODUTO → products.officeimpresso_codigo → product_id.
 
 Agregação: se múltiplos rows pra mesmo CODPRODUTO (armazéns diferentes),
-SOMA ESTOQUE → qty_available total único (UltimatePOS multi-location ficará pra refactor depois).
+SOMA ESTOQUE → qty_available total único em --location-default. Com `--lojas 1:10,2:11` soma por
+empresa do Delphi: o mesmo produto fica com um saldo em cada loja (lib/lojas.py).
 
 Multi-tenant Tier 0 (ADR 0093): impõe `business_id` no SELECT/UPDATE.
 
@@ -68,6 +69,7 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.lojas import AJUDA_LOJAS, LojaRecusada, lojas_da_carga, mapa_de_lojas  # noqa: E402
 
 try:
     import pymysql
@@ -145,7 +147,8 @@ def main() -> int:
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--batch-size", type=int, default=500)
-    parser.add_argument("--location-default", type=int, default=1, help="location_id alvo")
+    parser.add_argument("--location-default", type=int, default=1, help="location_id alvo (não vale com --lojas)")
+    parser.add_argument("--lojas", type=mapa_de_lojas, help=AJUDA_LOJAS)
     parser.add_argument("--filter-principal-s", action="store_true",
                         help="Aplica filtro PRINCIPAL='S' (opt-in pra clientes v1474+ onde PRINCIPAL é VARCHAR 'S'/'N'). "
                              "Default OFF: Martinho v1404 tem PRINCIPAL NUMERIC, soma todos rows por CODPRODUTO.")
@@ -181,6 +184,11 @@ def main() -> int:
     print(f"  Filtro PRINCIPAL='S' : {'SIM (opt-in v1474+)' if args.filter_principal_s else 'NÃO (default — soma todos rows por CODPRODUTO)'}")
     if args.limit:
         print(f"  Limit rows           : {args.limit}")
+    try:
+        lojas = lojas_da_carga(args, pymysql)
+    except LojaRecusada as e:
+        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+        return 2
 
     stats = {
         "lidos": 0,
@@ -279,6 +287,8 @@ def main() -> int:
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
         lido_ate = sc.hora_do_delphi(fb_con) if args.delta_since_last_sync else None
         cols_existentes = get_existing_cols(fb_con, "PRODUTO_ESTOQUE")
+        if lojas.falta_coluna(cols_existentes, "PRODUTO_ESTOQUE"):
+            return 2
         cols_ausentes = [c for c in PRODUTO_ESTOQUE_COLS if c not in cols_existentes]
         print(f"[Adapter] PRODUTO_ESTOQUE cols presentes: {len(cols_existentes)} · ausentes: {len(cols_ausentes)}")
         if cols_ausentes:
@@ -319,11 +329,11 @@ def main() -> int:
         cur.execute(sql, tuple(params))
         col_names = [d[0] for d in cur.description]
 
-        # Agrega estoque por CODPRODUTO (caso --all-warehouses, soma)
-        estoque_agregado: dict[str, float] = {}
-        rows_originais: dict[str, list[dict]] = {}
+        # Agrega estoque por CODPRODUTO (caso --all-warehouses, soma), em cada loja. Sem --lojas a loja é uma só.
+        estoque_agregado: dict[tuple[str, int], float] = {}
+        rows_originais: dict[tuple[str, int], list[dict]] = {}
 
-        for row in cur:
+        for row in lojas.linhas(cur, col_names, "PRODUTO_ESTOQUE"):
             stats["lidos"] += 1
             estoque_row = dict(zip(col_names, row))
 
@@ -339,17 +349,23 @@ def main() -> int:
                     continue
 
             qty = normalize_decimal(estoque_row.get("ESTOQUE"))
-            estoque_agregado[cod_produto] = estoque_agregado.get(cod_produto, 0.0) + qty
-            rows_originais.setdefault(cod_produto, []).append(estoque_row)
+            chave = (cod_produto, lojas.loja(estoque_row.get("CODEMPRESA")) or args.location_default)
+            estoque_agregado[chave] = estoque_agregado.get(chave, 0.0) + qty
+            rows_originais.setdefault(chave, []).append(estoque_row)
 
             if stats["lidos"] % 1000 == 0:
                 print(f"  ... lidos {stats['lidos']}")
 
         cur.close()
-        if args.limit and stats["lidos"] >= args.limit and estoque_agregado:
+        if args.limit and stats["lidos"] + len(lojas.fora) >= args.limit and estoque_agregado:
             # O corte pode cair no meio de um produto: o último sai, em vez de entrar com parte do saldo.
-            estoque_agregado.pop(cod_produto, None)
-        print(f"[Agregação] {len(estoque_agregado)} CODPRODUTO únicos com estoque")
+            estoque_agregado = {k: v for k, v in estoque_agregado.items() if k[0] != cod_produto}
+        unicos = {cod for cod, _ in estoque_agregado}
+        print(f"[Agregação] {len(unicos)} CODPRODUTO únicos com estoque")
+        # Loja do mapa em que o Delphi não tem linha do produto: saldo que uma carga sem o mapa somou lá vira
+        # zero. Onde não há saldo gravado, nada é criado.
+        sem_linha = {(cod, loja) for cod in unicos for loja in lojas.mapa.values()} - set(estoque_agregado)
+        estoque_agregado |= dict.fromkeys(sem_linha, 0.0)
 
         # MySQL writer pra UPDATE
         con = None
@@ -363,7 +379,7 @@ def main() -> int:
 
         try:
             batch_count = 0
-            for cod_produto, qty_total in sorted(estoque_agregado.items()):
+            for (cod_produto, loja), qty_total in sorted(estoque_agregado.items()):
                 stats["soma_estoque_total"] += qty_total
 
                 # Lookup product_id via officeimpresso_codigo
@@ -388,12 +404,12 @@ def main() -> int:
                         f"SET vld.qty_available = {sql_value(qty_total)}, vld.updated_at = NOW() "
                         f"WHERE p.business_id = {args.target_business} "
                         f"AND p.officeimpresso_codigo = {sql_value(cod_produto)} "
-                        f"AND vld.location_id = {args.location_default};"
+                        f"AND vld.location_id = {loja};"
                     )
                     if len(sample_updates) < 5:
                         sample_updates.append(sql_str)
                     dry_run_lines.append(
-                        f"-- CODPRODUTO={cod_produto} · qty={qty_total} · rows_origem={len(rows_originais.get(cod_produto, []))}"
+                        f"-- CODPRODUTO={cod_produto} · qty={qty_total} · rows_origem={len(rows_originais.get((cod_produto, loja), []))}"
                     )
                     dry_run_lines.append(sql_str)
                     dry_run_lines.append("")
@@ -403,7 +419,7 @@ def main() -> int:
                         audit_records.append({
                             "cod_produto": cod_produto,
                             "qty_total": qty_total,
-                            "rows_origem": len(rows_originais.get(cod_produto, [])),
+                            "rows_origem": len(rows_originais.get((cod_produto, loja), [])),
                             "status": "dry-run",
                         })
                 else:
@@ -423,7 +439,7 @@ def main() -> int:
                             "WHERE p.business_id = %s "
                             "AND vld.product_id=%s AND vld.variation_id=%s AND vld.location_id=%s "
                             "LIMIT 1",
-                            (args.target_business, product_id, variation_id, args.location_default),
+                            (args.target_business, product_id, variation_id, loja),
                         )
                         existing_vld = wcur.fetchone()
                         if existing_vld:
@@ -448,13 +464,15 @@ def main() -> int:
                                     })
                                 continue
                             stats["updates"] += 1
+                        elif (cod_produto, loja) in sem_linha:
+                            continue
                         else:
                             # Defensive — VLD não existe, cria (não deveria acontecer se import-produtos rodou)
                             wcur.execute(
                                 "INSERT INTO variation_location_details "
                                 "(product_id, product_variation_id, variation_id, location_id, qty_available, created_at, updated_at) "
                                 "VALUES (%s, %s, %s, %s, %s, NOW(), NOW())",
-                                (product_id, product_variation_id, variation_id, args.location_default, qty_total),
+                                (product_id, product_variation_id, variation_id, loja, qty_total),
                             )
                             stats["updates"] += 1
                             stats["skipped_vld_nao_existe"] += 1  # tracked como defensive insert
@@ -467,7 +485,7 @@ def main() -> int:
                             "qty_total": qty_total,
                             "product_id": product_id,
                             "variation_id": variation_id,
-                            "rows_origem": len(rows_originais.get(cod_produto, [])),
+                            "rows_origem": len(rows_originais.get((cod_produto, loja), [])),
                             "status": "updated",
                         })
 
@@ -488,7 +506,7 @@ def main() -> int:
                         args.sync_type,
                         rows_processed=stats["produtos_atualizados"],
                         lido_ate=lido_ate,
-                        completa=not args.limit and not stats["skipped_produto_nao_encontrado"],
+                        completa=not args.limit and not stats["skipped_produto_nao_encontrado"] and not lojas.fora,
                     )
                     con.commit()
                 except Exception as e:
@@ -510,6 +528,7 @@ def main() -> int:
             if con:
                 con.close()
 
+    lojas.relatar(stats, args.output_dir, "estoque", args.target_business)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -545,7 +564,7 @@ def main() -> int:
     print("\n== Relatório ==")
     print(f"  PRODUTO_ESTOQUE lidos       : {stats['lidos']}")
     print(f"  Skipped PRINCIPAL!='S'      : {stats['skipped_principal_n']}")
-    print(f"  Produtos únicos agregados   : {len(estoque_agregado) if 'estoque_agregado' in dir() else 0}")
+    print(f"  Produtos únicos agregados   : {len(unicos)}")
     print(f"  Produtos atualizados        : {stats['produtos_atualizados']}")
     print(f"  Skipped produto não encontr.: {stats['skipped_produto_nao_encontrado']}")
     print(f"  Updates VLD                 : {stats['updates']}")

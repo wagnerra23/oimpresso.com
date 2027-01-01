@@ -1757,6 +1757,10 @@ class TransactionUtil extends Util
         $output['invoice_no_prefix'] = $il->invoice_no_prefix;
         $output['shipping_address'] = ! empty($transaction->shipping_address()) ? $transaction->shipping_address() : $transaction->shipping_address;
 
+        // Quanto a venda ainda cobra (UC-VSHOW-49): a bonificação não cobra, e a devolução por acertar aparece. Nulo fora da venda fechada.
+        $cobranca = $transaction_type == 'sell' && $transaction->status == 'final' ? app(\App\Services\Sells\CobrancaDaVenda::class)->de($transaction) : null;
+        $sem_divida = $cobranca !== null && $cobranca['falta'] <= 0;
+
         //Heading & invoice label, when quotation use the quotation heading.
         if ($transaction_type == 'sell_return') {
             $output['invoice_heading'] = $il->cn_heading;
@@ -1777,7 +1781,7 @@ class TransactionUtil extends Util
             $output['invoice_heading'] = $il->invoice_heading;
             if ($transaction->payment_status == 'paid' && ! empty($il->invoice_heading_paid)) {
                 $output['invoice_heading'] .= ' '.$il->invoice_heading_paid;
-            } elseif (in_array($transaction->payment_status, ['due', 'partial']) && ! empty($il->invoice_heading_not_paid)) {
+            } elseif (in_array($transaction->payment_status, ['due', 'partial']) && ! $sem_divida && ! empty($il->invoice_heading_not_paid)) {
                 $output['invoice_heading'] .= ' '.$il->invoice_heading_not_paid;
             }
         }
@@ -1798,7 +1802,7 @@ class TransactionUtil extends Util
 
         $output['hide_price'] = ! empty($il->common_settings['hide_price']) ? true : false;
 
-        if (! empty($il->common_settings['show_due_date']) && $transaction->payment_status != 'paid') {
+        if (! empty($il->common_settings['show_due_date']) && $transaction->payment_status != 'paid' && ! $sem_divida) {
             $output['due_date_label'] = ! empty($il->common_settings['due_date_label']) ? $il->common_settings['due_date_label'] : '';
             $due_date = $transaction->due_date;
             if (! empty($due_date)) {
@@ -2022,12 +2026,22 @@ class TransactionUtil extends Util
             $noNucleo = (float) $this->getTotalPaid($transaction->id);
             $paid_amount = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)
                 ->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, $noNucleo, (float) $transaction->final_total);
+            // Pago a mais (troco não lançado) segue como sempre foi; o que falta é o que a venda ainda cobra.
             $due = round($transaction->final_total - $paid_amount, 4);
+            $due = $due > 0 ? min($due, $cobranca['falta']) : $due;
 
             $output['total_paid'] = ($paid_amount == 0) ? 0 : $this->num_f($paid_amount, $show_currency, $business_details);
             $output['total_paid_label'] = $il->paid_label;
             $output['total_due'] = ($due == 0) ? 0 : $this->num_f($due, $show_currency, $business_details);
             $output['total_due_label'] = $il->total_due_label;
+            // UC-VSHOW-49: abaixo do que falta, a devolução por acertar e o que fica a pagar. A dívida não muda.
+            $output['fecho_da_devolucao'] = [];
+            if ($cobranca['a_descontar'] > 0 && $due > 0 && ! empty($il->total_due_label)) {
+                $output['fecho_da_devolucao'] = [
+                    'Devolução a descontar' => $this->num_f($cobranca['a_descontar'], $show_currency, $business_details),
+                    'Fica a pagar' => $this->num_f(max(0, round($due - $cobranca['a_descontar'], 2)), $show_currency, $business_details),
+                ];
+            }
 
             if ($il->show_previous_bal == 1) {
                 $all_due = $this->getContactDue($transaction->contact_id);
@@ -2095,6 +2109,9 @@ class TransactionUtil extends Util
                             }
                         }
                     }
+                }
+                if ($cobranca['a_descontar'] > 0 && $output['fecho_da_devolucao'] === []) { // a empresa não imprime a falta: sai entre os pagamentos
+                    $output['payments'][] = ['method' => 'Devolução a descontar', 'amount' => $this->num_f($cobranca['a_descontar'], $show_currency, $business_details), 'date' => '-'];
                 }
                 if (round($paid_amount - $noNucleo, 2) > 0) {
                     $dia = app(\App\Services\Sells\RecebidoPeloFinanceiro::class)->ultimoDia((int) $transaction->business_id, (int) $transaction->id);
@@ -2523,6 +2540,8 @@ class TransactionUtil extends Util
         $product_custom_fields_settings = ! empty($il->product_custom_fields) ? $il->product_custom_fields : [];
 
         $is_warranty_enabled = ! empty($business_details->common_settings['enable_product_warranty']) ? true : false;
+        $primeira = collect($lines)->first();
+        $medidas = $primeira === null ? [] : \App\Services\Sells\MedidasDaLinhaV3::textosDaVenda((int) $business_details->id, (int) $primeira->transaction_id);
 
         foreach ($lines as $line) {
             $product = $line->product;
@@ -2651,6 +2670,10 @@ class TransactionUtil extends Util
             }
             if ($il->show_sale_description == 1) {
                 $line_array['sell_line_note'] = ! empty($line->sell_line_note) ? nl2br(e($line->sell_line_note)) : '';
+            }
+            // Item vendido por medida diz "3 peças de 0,730 × 2,370 m" (UC-VSHOW-50), mesmo que a empresa não imprima a observação.
+            if (isset($medidas[(int) $line->id])) {
+                $line_array['sell_line_note'] = implode('<br>', array_filter([e($medidas[(int) $line->id]), $line_array['sell_line_note'] ?? '']));
             }
             if ($is_lot_number_enabled == 1 && $il->show_lot == 1) {
                 $line_array['lot_number'] = ! empty($line->lot_details->lot_number) ? $line->lot_details->lot_number : null;
@@ -3133,7 +3156,7 @@ class TransactionUtil extends Util
      * @param  int  $transaction_id
      * @return array
      */
-    public function getSellTotals($business_id, $start_date = null, $end_date = null, $location_id = null, $created_by = null, $permitted_locations = null)
+    public function getSellTotals($business_id, $start_date = null, $end_date = null, $location_id = null, $created_by = null, $permitted_locations = null, ?callable $limite = null)
     {
         $query = Transaction::where('transactions.business_id', $business_id)
                     ->where('transactions.type', 'sell')
@@ -3173,6 +3196,9 @@ class TransactionUtil extends Util
 
         if (! empty($created_by)) {
             $query->where('transactions.created_by', $created_by);
+        }
+        if ($limite !== null) {
+            $limite($query);
         }
 
         $sell_details = $query->first();
@@ -3504,7 +3530,9 @@ class TransactionUtil extends Util
                             ->where('transactions.business_id', $business_id)
                             ->where('transactions.type', 'sell')
                             ->where('transactions.status', 'final')
-                            ->whereBetween('transactions.transaction_date', [$start, $end]);
+                            // Até antes do dia seguinte: `$end` vem sem hora, e num BETWEEN o último dia parava em 00:00.
+                            ->where('transactions.transaction_date', '>=', $start)
+                            ->where('transactions.transaction_date', '<', \Carbon::parse($end)->addDay()->toDateString());
 
         //Check for permitted locations of a user
         $permitted_locations = auth()->user()->permitted_locations();
@@ -3563,6 +3591,10 @@ class TransactionUtil extends Util
 
         if (! empty($filters['expense_for'])) {
             $query->where('transactions.expense_for', $filters['expense_for']);
+        }
+
+        if (isset($filters['expense_for_pessoas'])) {
+            $query->whereIn('transactions.expense_for', $filters['expense_for_pessoas']);
         }
 
         if (! empty($filters['category'])) {
@@ -5253,9 +5285,13 @@ class TransactionUtil extends Util
         $end_date = null,
         $location_id = null,
         $created_by = null,
-        $permitted_locations = null
+        $permitted_locations = null,
+        ?callable $limite = null
         ) {
         $query = Transaction::where('transactions.business_id', $business_id);
+        if ($limite !== null) {
+            $limite($query);
+        }
 
         //Check for permitted locations of a user
         if(!empty($permitted_locations)) {

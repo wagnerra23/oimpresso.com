@@ -9,6 +9,8 @@
 export interface ConversaResumo {
   id: string;
   titulo: string;
+  /** A pessoa já perguntou algo nesta conversa. Falso = conversa vazia (UC-JUNICA-95). */
+  tem_pergunta?: boolean;
   unread?: number;
   origem?: string | null;
   /** 'ativa' | 'arquivada' — filtro Todas|Arquivadas do Chat da Jana. */
@@ -26,6 +28,8 @@ export interface ConversaResumo {
    * e o card mostraria hora errada. Quem formata e o browser, que sabe o fuso.
    */
   ultima_em?: string | null;
+  /** ISO-8601 de quando a conversa nasceu: o dia dela na lista enquanto não há mensagem. */
+  iniciada_em?: string | null;
 }
 
 export interface Rotina {
@@ -183,7 +187,6 @@ export const LS = {
   TW_VIBE: 'oimpresso.cockpit.tweaks.vibe',
   TW_DENSITY: 'oimpresso.cockpit.tweaks.density',
   TW_OPEN: 'oimpresso.cockpit.tweaks.open',
-  SUPER_EXPANDED: 'oimpresso.cockpit.superadmin.expanded',
   SB_MODE: 'oimpresso.sb.mode',
 } as const;
 
@@ -264,8 +267,6 @@ export const SIDEBAR_GROUP_HUE: Record<string, number> = {
   // enquanto o design declara `hue: null` pra ele ("PLATAFORMA é neutro (sem
   // hue)", GROUP_META em prototipo-ui/cowork/Wagner/data.jsx). Ausência aqui é o que
   // deixa `hue === undefined` e o grupo neutro, mesmo caminho do `mais`.
-  // Pego pelo render em `tests/js/sidebar-plataforma-forja.test.tsx`, não por
-  // leitura: o ícone saía com `color: oklch(0.65 0.15 200)`.
 };
 
 // ── helpers ─────────────────────────────────────────────────────────────
@@ -305,102 +306,4 @@ export function rotuloQuando(iso?: string | null, agora: Date = new Date()): str
   const dd = String(d.getDate()).padStart(2, '0');
   const mes = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
   return `${dd}/${mes}`;
-}
-
-// Wagner 2026-05-22 REVIVED: cascata "Superadmin" do user dropdown footer
-// RESTAURADA. Admin de plataforma (Módulos/Backup/CMS/Conector/Office Impresso/
-// Personalizar) sai do menu principal e vai pra cascade no rodapé esquerdo
-// (avatar user). Mantém menu principal limpo + agrupa admin onde faz sentido.
-//
-// Histórico:
-// - 2026-04-27: SUPERADMIN_LABELS criado pra filtrar items pro user dropdown
-// - 2026-05-10: Wagner removeu (admin de plataforma virou grupo PLATAFORMA)
-// - 2026-05-22: Wagner reviveu (sidebar v3 — admin volta pra cascade rodapé)
-//
-// - 2026-12-22: com o item "Super Admin" no menu, entram no grupo PLATAFORMA
-//   (ver `abrirSuperadmin`); a cascade segue só pra quem não tem esse item.
-//
-// SidebarMenu.principais exclui esses labels do menu principal, menos os que
-// `abrirSuperadmin` pôs em PLATAFORMA. SidebarUserMenu renderiza cascade lateral.
-export const SUPERADMIN_LABELS = new Set<string>([
-  'Módulos', 'Modulos', 'Manage Modules',
-  'Backup',
-  'CMS', 'Cms',
-  'Conector', 'Connector',
-  'Office Impresso', 'Officeimpresso',
-  'Personalizar',
-]);
-
-export function isSuperadminMenu(label: string): boolean {
-  return SUPERADMIN_LABELS.has(label.trim());
-}
-
-/** Item de admin que o menu mostra com outro nome. */
-const ROTULO_NA_PLATAFORMA: Record<string, string> = { CMS: 'Site', Cms: 'Site' };
-
-const caminhoDe = (href?: string) => (href ? new URL(href, 'http://x').pathname.replace(/\/+$/, '') : '');
-
-/** Endereços de um item: o próprio, os filhos e as sub-telas, sem os vazios. */
-const enderecosDe = (i: ShellMenuItem): string[] =>
-  [i.href, ...(i.children ?? []).map((c) => c.href), ...(i.ghosts ?? []).map((g) => g.href)]
-    .filter((h): h is string => !!h && !/^\/?#$/.test(h));
-
-/** Linha única do sidebar para um conjunto de telas: leva à primeira e fica marcada em todas. */
-const linhaUnica = (label: string, rotas: string[]): ShellMenuItem => ({ label, href: rotas[0], group: 'plataforma', rotas });
-
-/** Equipe também é uma linha só (ADR 0507): as seções são abas na tela. As duas telas sem aba a mantêm marcada. */
-const semSubmenu = (i: ShellMenuItem): ShellMenuItem =>
-  i.group === 'plataforma' && i.label === 'Equipe'
-    ? { ...i, ghosts: undefined, rotas: [...(i.ghosts ?? []).map((g) => g.href), '/forja/triagem', '/forja/aprovacoes'] }
-    : i;
-
-/**
- * [W] 2026-12-22: PLATAFORMA com 8 itens e sem submenu. O item "Super Admin" some e as telas dele
- * viram um item por ÁREA (`ghosts[].area`, declarada no DataController do Superadmin): Visão geral,
- * Clientes, Associações e clínicas, Manutenção. Dentro da tela, as irmãs de área são abas
- * (`SuperadminTabs`, que lê o `shell.menu` cru). Office Impresso e CMS ("Site") seguem com item
- * próprio; o item de admin que já é tela de uma área (Módulos, Backup, Conector) não se repete.
- *
- * Só vale quando o item "Super Admin" existe no menu (o backend publica com o gate
- * `can('superadmin')`). Sem ele, os itens de admin seguem pra cascata do avatar —
- * nada some para quem não tem o item.
- */
-export function abrirSuperadmin(menu: ShellMenuItem[]): {
-  menu: ShellMenuItem[];
-  avulsos: ShellMenuItem[];
-} {
-  menu = menu.map(semSubmenu);
-  const pai = menu.find((i) => /^super\s?admin$/i.test(i.label.trim()));
-  const admin = menu.filter((i) => isSuperadminMenu(i.label));
-  if (!pai) return { menu, avulsos: admin };
-
-  const areas = new Map<string, string[]>();
-  for (const t of pai.ghosts?.length ? pai.ghosts : [{ label: 'Visão geral', href: pai.href ?? '/superadmin' }]) {
-    const area = ('area' in t && t.area) || t.label;
-    areas.set(area, [...(areas.get(area) ?? []), t.href]);
-  }
-  const naArea = new Set([...areas.values()].flat().map(caminhoDe));
-  const extras = admin
-    .map((i) => linhaUnica(ROTULO_NA_PLATAFORMA[i.label.trim()] ?? i.label, enderecosDe(i)))
-    .filter((l) => l.href && !naArea.has(caminhoDe(l.href)));
-  const linhas = [...[...areas].map(([area, rotas]) => linhaUnica(area, rotas)), ...extras];
-
-  return {
-    // No lugar do pai; a ordem final é a `ordem` do grupo em SIDEBAR_GROUPS.
-    menu: menu.filter((i) => !isSuperadminMenu(i.label)).flatMap((i) => (i === pai ? linhas : [i])),
-    avulsos: [],
-  };
-}
-
-// Items que vão pro user dropdown footer (botão de avatar/usuário no rodapé)
-// em vez de aparecerem no menu principal — Wagner 2026-05-05.
-// Mantém shell.menu canônico (LegacyMenuAdapter); o SidebarMenu filtra
-// e o SidebarUserMenu renderiza dentro do dropdown.
-// [W] 2026-11-04: Configurações e Gerenciamento de usuários saíram daqui e foram
-// pro grupo SISTEMA da sidebar ("ficou muito escondido" no menu do avatar). Ver
-// SIDEBAR_GROUPS.sistema. A lista fica vazia, e o mecanismo, pronto pra reuso.
-export const USER_MENU_LABELS = new Set<string>([]);
-
-export function isUserMenuItem(label: string): boolean {
-  return USER_MENU_LABELS.has(label.trim());
 }

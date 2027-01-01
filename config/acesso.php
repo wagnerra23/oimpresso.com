@@ -15,6 +15,9 @@ return [
     // A Jana responde só com o que quem pergunta vê nas telas.
     'conferir_jana' => (bool) env('ACESSO_CONFERIR_JANA', false),
 
+    // Quem só vê as próprias vendas também só vê as próprias em Vendas por produto, Pagamentos de venda e Comissão por vendedor.
+    'relatorios_so_as_proprias' => (bool) env('ACESSO_RELATORIOS_SO_AS_PROPRIAS', false),
+
     // Função mais ampla que a da própria pessoa só é dada, criada ou alterada em outra por um administrador.
     'conferir_funcao_de_terceiros' => (bool) env('ACESSO_CONFERIR_FUNCAO_DE_TERCEIROS', false),
 

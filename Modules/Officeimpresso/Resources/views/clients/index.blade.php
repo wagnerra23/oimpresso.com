@@ -6,7 +6,6 @@
 @endsection
 
 @section('content')
-@include('officeimpresso::layouts.nav')
 
 <div class="oi-page">
     <div class="oi-page-header">

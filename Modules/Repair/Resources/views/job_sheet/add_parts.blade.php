@@ -2,7 +2,6 @@
 @section('title', __('repair::lang.add_jobsheet_parts'))
 
 @section('content')
-@include('repair::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header">
     <h1>@lang('repair::lang.add_jobsheet_parts')</h1>

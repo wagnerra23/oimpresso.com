@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', __('crm::lang.proposal_template'))
 @section('content')
-	@include('crm::layouts.nav')
 	<!-- Content Header (Page header) -->
 	<section class="content-header no-print">
 	   <h1>

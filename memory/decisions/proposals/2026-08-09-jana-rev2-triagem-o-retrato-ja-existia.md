@@ -69,7 +69,7 @@ A rev2 diz que o parser *"só conhece `--write`/`--check`/`--all` → `alvos` va
 
 ### `P-1` — *"protótipo cita serviços inexistentes, nunca aplicado ao build"* ❌ **refutado**
 
-Os serviços **são** fictícios (zero em PHP — varrido). Mas as únicas menções no repo são **comentários que já documentam isso**: [`JanaDrillDrawer.tsx:6`](../../../resources/js/Pages/Jana/_components/JanaDrillDrawer.tsx) — *"o protótipo lista fontes FICTÍCIAS … Medido em 2026-08-07: nenhuma dessas classes"* — e `Index.charter.md:84`. **A correção foi aplicada em 2026-08-07**, ao código e ao charter.
+Os serviços **são** fictícios (zero em PHP — varrido). Mas as únicas menções no repo são **comentários que já documentam isso**: `JanaDrillDrawer.tsx:6` — *"o protótipo lista fontes FICTÍCIAS … Medido em 2026-08-07: nenhuma dessas classes"* — e `Index.charter.md:84`. **A correção foi aplicada em 2026-08-07**, ao código e ao charter.
 
 E o arquivo citado como "build F1 de referência", `prototipo-ui/cowork/Wagner/jana-merge.jsx`, **não existe em nenhum dos dois donos** do inventário de design: nem no git, nem no projeto `DesignSync` (listei os dois).
 

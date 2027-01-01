@@ -199,7 +199,7 @@ export default function SellsCaixaIndex() {
   }, [caixaAberto, cashRegisterId]);
 
   const onImprimirZ = useCallback(() => {
-    // Placeholder Onda 6+2 — por ora reaproveita endpoint register-details legacy.
+    // A folha do caixa aberto, para imprimir (Relatorios/FechamentoCaixa).
     window.open('/cash-register/register-details', '_blank');
   }, []);
 
@@ -307,7 +307,7 @@ export default function SellsCaixaIndex() {
                 <thead>
                   <tr>
                     <th>Forma</th>
-                    <th>Compensação</th>
+                    <th className="max-md:hidden">Compensação</th>
                     <th className="vc-num">Vendas</th>
                     <th className="vc-num">Total</th>
                   </tr>
@@ -317,8 +317,10 @@ export default function SellsCaixaIndex() {
                     <tr key={x.key}>
                       <td>
                         <span className="vc-pay-icon">{paymentIcon(x.icon)}</span> {x.label}
+                        {/* No celular a compensação vai embaixo do nome: com a coluna, o Total saía cortado em 360 px. */}
+                        <small className="vc-muted block md:hidden">{x.clearing}</small>
                       </td>
-                      <td className="vc-muted">{x.clearing}</td>
+                      <td className="vc-muted max-md:hidden">{x.clearing}</td>
                       <td className="vc-num">{x.count}</td>
                       <td className="vc-num strong">{fmtBRL(x.total)}</td>
                     </tr>
@@ -328,12 +330,14 @@ export default function SellsCaixaIndex() {
                   {/* As formas somam o que entrou; a diferença para o faturado é a venda a prazo. */}
                   {aReceberDoDia > 0 && (
                     <tr>
-                      <td colSpan={3}>A receber (venda a prazo)</td>
+                      <td colSpan={2}>A receber (venda a prazo)</td>
+                      <td className="max-md:hidden" />
                       <td className="vc-num strong">{fmtBRL(aReceberDoDia)}</td>
                     </tr>
                   )}
                   <tr>
-                    <td colSpan={3}>Faturado no dia</td>
+                    <td colSpan={2}>Faturado no dia</td>
+                    <td className="max-md:hidden" />
                     <td className="vc-num strong">{fmtBRL(totalDia)}</td>
                   </tr>
                 </tfoot>
@@ -622,40 +626,40 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
         <thead>
           <tr>
             <th>Forma</th>
-            <th className="vc-num">Vendas</th>
-            <th className="vc-num">Despesas</th>
-            <th className="vc-num">Devoluções</th>
+            <th className="vc-num vc-fim">Vendas</th>
+            <th className="vc-num max-md:hidden">Despesas</th>
+            <th className="vc-num max-md:hidden">Devoluções</th>
           </tr>
         </thead>
         <tbody>
           {turno.porForma.filter(f => f.vendas !== 0 || f.despesas !== 0 || f.devolucoes !== 0).map(f => (
             <tr key={f.key}>
-              <td>{f.label}</td>
-              <td className="vc-num">{fmtBRL(f.vendas)}</td>
-              <td className="vc-num">{fmtBRL(f.despesas)}</td>
-              <td className="vc-num">{fmtBRL(f.devolucoes)}</td>
+              <td {...saidasNoCelular(f.despesas, f.devolucoes)}>{f.label}</td>
+              <td className="vc-num vc-fim">{fmtBRL(f.vendas)}</td>
+              <td className="vc-num max-md:hidden">{fmtBRL(f.despesas)}</td>
+              <td className="vc-num max-md:hidden">{fmtBRL(f.devolucoes)}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <td>Total do turno</td>
-            <td className="vc-num strong">{fmtBRL(turno.somaVendas ?? turno.totalVendas)}</td>
-            <td className="vc-num strong">{fmtBRL(turno.totalDespesas)}</td>
-            <td className="vc-num strong">{fmtBRL(turno.somaDevolucoes ?? turno.totalDevolucoes)}</td>
+            <td {...saidasNoCelular(turno.totalDespesas, turno.somaDevolucoes ?? turno.totalDevolucoes)}>Total do turno</td>
+            <td className="vc-num strong vc-fim">{fmtBRL(turno.somaVendas ?? turno.totalVendas)}</td>
+            <td className="vc-num strong max-md:hidden">{fmtBRL(turno.totalDespesas)}</td>
+            <td className="vc-num strong max-md:hidden">{fmtBRL(turno.somaDevolucoes ?? turno.totalDevolucoes)}</td>
           </tr>
           {(turno.semVenda ?? 0) !== 0 && (
             <tr>
               <td>Fora das vendas: vale-presente, sinal e crédito</td>
-              <td className="vc-num">{fmtBRL(turno.semVenda ?? 0)}</td>
-              <td colSpan={2} />
+              <td className="vc-num vc-fim">{fmtBRL(turno.semVenda ?? 0)}</td>
+              <td className="max-md:hidden" colSpan={2} />
             </tr>
           )}
           {(turno.doFinanceiro ?? 0) !== 0 && (
             <tr>
               <td>Fora das vendas: recebido no Financeiro</td>
-              <td className="vc-num">{fmtBRL(turno.doFinanceiro ?? 0)}</td>
-              <td colSpan={2} />
+              <td className="vc-num vc-fim">{fmtBRL(turno.doFinanceiro ?? 0)}</td>
+              <td className="max-md:hidden" colSpan={2} />
             </tr>
           )}
         </tfoot>
@@ -675,7 +679,7 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
             <tr>
               <th>Hora</th>
               <th>Tipo</th>
-              <th>Forma</th>
+              <th className="max-md:hidden">Forma</th>
               <th>Venda</th>
               <th className="vc-num">Valor</th>
             </tr>
@@ -684,8 +688,11 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
             {turno.movimentos.map(m => (
               <tr key={m.id}>
                 <td className="vc-muted">{m.hora}</td>
-                <td>{m.tipoLabel}</td>
-                <td>{m.formaLabel}</td>
+                <td>
+                  {m.tipoLabel}
+                  <small className="vc-muted block md:hidden">{m.formaLabel}</small>
+                </td>
+                <td className="max-md:hidden">{m.formaLabel}</td>
                 <td>{m.vendaId ? <a href={`/sells?open=${m.vendaId}`}>{m.invoiceNo}</a> : '—'}</td>
                 <td className="vc-num">
                   {m.sentido === 'debit' ? '− ' : ''}
@@ -698,6 +705,15 @@ function TurnoMovimentos({ turno, locais, podeAbrir }: { turno: Turno | null; lo
       )}
     </>
   );
+}
+
+/** No celular, despesa e devolução vão embaixo do nome, e só quando existem: as quatro colunas de dinheiro não cabem. */
+function saidasNoCelular(despesas: number, devolucoes: number): { 'data-saidas'?: string; className?: string } {
+  const saidas = [despesas !== 0 && `Despesas\u00a0${fmtBRL(despesas)}`, devolucoes !== 0 && `Devoluções\u00a0${fmtBRL(devolucoes)}`].filter((x) => x !== false);
+  return saidas.length === 0 ? {} : {
+    'data-saidas': saidas.join(' · '),
+    className: 'max-md:after:block max-md:after:text-xs max-md:after:font-normal max-md:after:text-muted-foreground max-md:after:content-[attr(data-saidas)]',
+  };
 }
 
 // Mapeia keyword → ícone lucide (AP6 · paridade Cowork ícones leves).

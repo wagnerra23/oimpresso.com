@@ -36,7 +36,7 @@ const base = {
 };
 const nfe = (id: string, num: string, cliente: string, status: number) => ({
   ...base, id, num, cliente, tipo: 'NF-e' as const, kind: 'nfe' as const, modelo: 55,
-  keyOrCode: '3526' + num.padStart(40, '0'), status, statusKind: 'sefaz' as const,
+  keyOrCode: '3526' + num.padStart(40, '0'), status, statusKind: 'sefaz' as const, situacao: status === 100 ? 'autorizada' : 'rejeitada',
 });
 const notas = [
   nfe('nfe-1', '101', 'Cliente Autorizado', 100),

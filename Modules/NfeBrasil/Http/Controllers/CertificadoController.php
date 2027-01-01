@@ -69,18 +69,7 @@ class CertificadoController extends Controller
 
         $contexto = array_filter(['cnpj_titular' => $cnpjBusiness ?: null]);
         try {
-            try {
-                $cert = $this->service->salvar($businessId, $pfxBase64, $senha, $contexto);
-            } catch (InvalidArgumentException $e) {
-                // A senha chega sem corte (TrimStrings::$except). Se a exata não abrir
-                // o .pfx e ela tinha espaço/quebra nas pontas — o caso comum de senha
-                // COLADA do e-mail da certificadora —, tenta a versão sem as pontas.
-                $semPontas = trim($senha);
-                if ($e->getMessage() !== CertificadoService::MSG_SENHA_ERRADA || $semPontas === $senha || $semPontas === '') {
-                    throw $e;
-                }
-                $cert = $this->service->salvar($businessId, $pfxBase64, $semPontas, $contexto);
-            }
+            $cert = $this->service->salvarDoUpload($businessId, $pfxBase64, $senha, $contexto);
         } catch (InvalidArgumentException $e) {
             return back()
                 ->withErrors(['certificado' => $e->getMessage()])
@@ -238,7 +227,7 @@ class CertificadoController extends Controller
         // Case- e acento-insensível DE PROPÓSITO: a fricção que importa é ter de
         // escrever a palavra (contra a troca por reflexo), não acertar o cedilha.
         // Exigir o acento puniria teclado, não desatenção.
-        if ($this->normalizarConfirmacao($cerimonia['confirmacao']) !== $this->normalizarConfirmacao($label)) {
+        if (self::normalizarConfirmacao($cerimonia['confirmacao']) !== self::normalizarConfirmacao($label)) {
             return back()
                 ->withInput()
                 ->withErrors([
@@ -295,7 +284,7 @@ class CertificadoController extends Controller
      * Cobre o que as duas palavras usam (Ç, Ã em PRODUÇÃO e HOMOLOGAÇÃO) mais os
      * acentos vizinhos, pra quem digitar variação não ser recusado por engano.
      */
-    private function normalizarConfirmacao(string $valor): string
+    public static function normalizarConfirmacao(string $valor): string
     {
         $semAcento = strtr(trim($valor), [
             'Á' => 'A', 'á' => 'a', 'À' => 'A', 'à' => 'a', 'Â' => 'A', 'â' => 'a',

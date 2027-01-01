@@ -34,20 +34,18 @@ vem do protótipo `prototipo-ui/cowork/Wagner/sidebar.jsx`, soberano no eixo FOR
 | Região | Âncora | O que carrega |
 |---|---|---|
 | Modos | `sb-modos` (no `aside.sb`, AppShellV2) | `expanded` · `rail` · `hidden` |
-| Topo | `sb-topo` | seletor de empresa + atalhos de topo (Jana, Visão geral, Atendimento) |
-| Corpo | `sb-corpo` | grupos → itens single-link → sub-telas (ghosts) do item ativo |
+| Topo | `sb-topo` | seletor de empresa |
+| Corpo | `sb-corpo` | o menu por ramo (`menu-por-ramo/MenuLateral.tsx`): grupos → um lugar por linha; as telas do lugar são abas no alto |
 | Alças | `sb-alcas` | recolher/expandir + "Mostrar sidebar" no modo oculto |
-| Rodapé | `sb-rodape` | plano da Jana, uso e limite de IA da empresa com o anel, também recolhido (UC-SB-24) · menu da conta (perfil, presença, aparência, modo de trabalho, Buscar tela, atalhos, sair) |
+| Rodapé | `sb-rodape` | uma linha: nome, megafone de "Reclamar ou sugerir" (UC-SHELL-05) e anel de uso da IA, também recolhido (UC-SB-24) · menu da conta (perfil, presença, aparência, modo de trabalho, Buscar tela, atalhos, sair) |
 
 ## Regras de forma e dado
 
 - **Preta (dark-fixo) nos dois temas** ([UI-0023](../../../../memory/requisitos/_DesignSystem/adr/ui/0023-sidebar-dark-fixo-preto-definitivo-supersede-0019.md)). Só tokens `--sb-*`, sem cor crua.
-- **Item é single-link** ([ADR 0180](../../../../memory/decisions/0180-sidebar-v3-5-grupos-ghosts-header.md)): sem `Menu::dropdown` com sub-itens. As sub-telas aparecem como ghosts **só sob o item ativo**, com teto `GHOST_TETO = 5`.
-- **Agrupamento é do frontend** (`SIDEBAR_GROUPS`). O backend publica `group` por item no contrato v2 (`app/Sidebar/*`); grupo cross-módulo no `AdminSidebarMenu.php` é proibido.
+- **Agrupamento é do servidor:** o módulo publica `group` e as telas; `config/menu_novo.php` diz o lugar e a ordem (`MenuPorRamo`).
 - **Contadores e presença vêm do servidor** (`shell.sidebar_counts`, `auth.user.ui_presence`). Nada de mock no vivo.
 - **Seletor de empresa troca a associação do profissional** ([ADR 0472](../../../../memory/decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)): a lista e o `trocaUrl` de cada empresa vêm do servidor (`shell.cockpit.businesses`); o React só faz o POST. Item sem `trocaUrl` (superadmin) segue com o aviso da Fase 4 (UC-SB-21).
-- **Com o menu por ramo ligado na empresa** ([ADR 0511](../../../../memory/decisions/0511-menu-por-ramo-atras-de-chave-por-empresa.md)), o corpo é o
-  `menu-por-ramo/MenuLateral.tsx`; topo, alças e rodapé seguem os deste componente.
+- **Um menu só** ([ADR 0517](../../../../memory/decisions/0517-menu-anterior-sai-do-codigo-emenda-0515.md)): este componente cuida do topo, das alças e do rodapé.
 - **Estado de UI persistido só por escolha do usuário:** modo manual (`oimpresso.sb.mode`), grupos abertos. O que a tela deriva (grupo aberto por conter a rota atual) **não** é gravado.
 
 ## Non-Goals

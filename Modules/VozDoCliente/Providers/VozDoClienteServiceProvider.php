@@ -28,6 +28,7 @@ class VozDoClienteServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 HabilitarVozDoClienteCommand::class,
+                \Modules\VozDoCliente\Console\Commands\ConcluirPublicadosCommand::class,
             ]);
         }
     }

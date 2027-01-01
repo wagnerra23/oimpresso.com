@@ -82,9 +82,9 @@ $screens = [
     // são Inertia::defer — sem <Deferred> na Page o first render crashava
     // (kpis undefined → TypeError). Este smoke renderiza de verdade o first render
     // (antes do auto-fetch das deferred) — pega a classe inteira do bug via
-    // assertNoConsoleLogs. Âncora = sufixo eager do H1 (renderiza sem depender
-    // de prop deferida). Middleware ponto.access: admin passa via Gate::before.
-    'Ponto/Dashboard'      => ['/ponto',                       'ponto.access',                'Ponto eletrônico'],
+    // assertNoConsoleLogs. Âncora = ação eager do cabeçalho (o subtítulo
+    // vira a competência quando a prop deferida chega, no menu por ramo). Middleware ponto.access: admin passa via Gate::before.
+    'Ponto/Dashboard'      => ['/ponto',                       'ponto.access',                'Nova intercorrência'],
 ];
 
 foreach ($screens as $nome => [$rota, $permissao, $ancora]) {

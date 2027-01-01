@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 99 |
+| US no SPEC | 106 |
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 421 |
-| UC com teste que os cita | 419 |
+| UC declarados | 444 |
+| UC com teste que os cita | 442 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -50,6 +50,7 @@ authority: generated
 | `US-FIN-070` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Custeio RKW e ponto de equilíbrio no fechamento do mês (UC-F |
 | `US-FIN-074` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Extrato automático via Pluggy (Open Finance) entra na concil |
 | `US-FIN-080` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Conciliação automática por regras — **P1** |
+| `US-FIN-092` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Título de venda importado do sistema antigo aponta para a ve |
 | `US-FIN-095` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Recorrência uma vez por ciclo, conta da própria empresa e mê |
 | `US-FIN-096` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Receber e pagar uma vez só, na origem ou no Financeiro — **P |
 | `US-FIN-097` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Cobrança paga baixa a conta certa pelo valor certo, e a mens |
@@ -62,6 +63,8 @@ authority: generated
 | `US-FIN-107` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a quinta avaliação reprovou — **P0** |
 | `US-FIN-106` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O que a avaliação de 24/12/2026 reprovou — **P0** |
 | `US-FIN-105` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Resultado do mês para quem decide, desligado por empresa — * |
+| `US-FIN-117` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — O dinheiro recebido ou pago no Financeiro passa pelo caixa a |
+| `US-FIN-116` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Cobrança que o cliente já pagou não é cancelada — **P0** |
 | `US-FIN-110` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — ICMS-ST cobrado na venda não é receita na DRE, em todas as e |
 
 ### Backlog — NÃO é lacuna
@@ -125,7 +128,6 @@ authority: generated
 | US-FIN-069 | `todo` | Baseline de pixel do DRE (#7767) não reproduz o render do CI — visual-regression |
 | US-FIN-090 | `desconhecido` | Cobrança emitida vencida há mais de 5 dias conta como vencida na tela — **P1** |
 | US-FIN-091 | `desconhecido` | Ao emitir a nota, o boleto vai junto (DANFE + XML + boleto anexados) — **P1** |
-| US-FIN-092 | `todo` | Título de venda importado do sistema antigo aponta para a venda errada — **P1** |
 | US-FIN-111 | `desconhecido` | O que falta lançar para analisar a DRE do ramo da empresa — **P1** |
 | US-FIN-109 | `desconhecido` | Conferir se cada venda, compra e despesa chegou à DRE — **P1** |
 
@@ -192,6 +194,21 @@ authority: generated
 | UC-COB-23 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-24 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COB-25 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-26 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-27 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-28 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-29 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-30 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-31 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-32 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-33 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-34 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-35 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-36 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-37 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-38 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-39 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COB-40 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-01 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-02 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-03 | Cobranca/Index | 🧪 aguarda veredito da lane |
@@ -463,6 +480,12 @@ authority: generated
 | UC-FROT-16 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FROT-17 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FROT-18 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-19 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-20 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-21 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-22 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-23 | Rotinas/Index | 🧪 aguarda veredito da lane |
+| UC-FROT-24 | Rotinas/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-01 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-02 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FSELO-03 | Unificado/Index | 🧪 aguarda veredito da lane |
@@ -513,6 +536,8 @@ authority: generated
 | UC-FUNI-45 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-46 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-47 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-48 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-49 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-01 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-02 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-03 | Impostos/Index | 🧪 aguarda veredito da lane |

@@ -4,6 +4,7 @@
 // (OrcamentoCalculator, a mesma conta do orçamento da Comunicação Visual). Este módulo só monta o
 // pedido e traduz a resposta para o que a venda já sabe gravar: quantidade × valor unitário.
 
+import { medidaCurta } from './calculo-item';
 import { fmtQtd, fmtUnit, num, parseBR } from './numeros';
 
 export type AcabamentoDoCatalogo = { id: number; nome: string; tipo: string; preco: number };
@@ -78,7 +79,7 @@ export function pedidoDaConta(p: PedidoDaConta): PedidoDaConta | null {
 
 /** Quantidade e unitário da linha em texto pt-BR, sem perder casa. */
 export function valoresDaConta(c: ContaDaLinha): { qtd: string; preco: string } {
-  return { qtd: num(c.quantidade, 3), preco: fmtUnit(Number(c.unitario), 10) };
+  return { qtd: medidaCurta(c.quantidade), preco: fmtUnit(Number(c.unitario), 10) };
 }
 
 /** `composicao` que vai em `producao_linhas[]`: o servidor refaz a conta com isto e confere o total. */

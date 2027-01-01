@@ -24,6 +24,9 @@ use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use App\Scopes\ScopeByBusiness;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
+use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
+use Modules\NfeBrasil\Services\Tributacao\RegimesQueEmitem;
+use Modules\NfeBrasil\Support\LojaEmissora;
 
 class NfseEmissaoService
 {
@@ -47,6 +50,7 @@ class NfseEmissaoService
      */
     public function montarPayload(array $data, int $businessId): NfseEmissaoPayload
     {
+        $this->recusarLojaDeOutroCnpj($businessId, ! empty($data['transaction_id']) ? (int) $data['transaction_id'] : null);
         $rpsNumero = now()->format('YmdHis') . str_pad(
             (string) ++self::$rpsCounter,
             4,
@@ -97,7 +101,13 @@ class NfseEmissaoService
         );
 
         // A nota é do serviço padrão da empresa? Só então valem os códigos padrão do leiaute RTC.
-        $padrao = $config !== null && (string) $config->lc116_codigo_default === (string) $data['lc116_codigo'];
+        $padrao = $config !== null && SeparacaoNotasDaVenda::codigo((string) $config->lc116_codigo_default) === SeparacaoNotasDaVenda::codigo((string) $data['lc116_codigo']);
+        // Regime do PRÓPRIO tenant (ADR 0093) → regTrib/opSimpNac na DPS. Lido pelo Model do dono da tabela
+        // (NfeBrasil), não por DB::table — a catraca de acoplamento proíbe query crua em tabela de outro módulo.
+        // SUPERADMIN: business_id explícito do parâmetro (montarPayload roda também fora de request).
+        $regime = Schema::hasTable('nfe_business_configs')
+            ? NfeBusinessConfig::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->value('regime')
+            : null;
 
         return new NfseEmissaoPayload(
             businessId: $businessId,
@@ -130,15 +140,9 @@ class NfseEmissaoService
             retCsllCentavos: $ret['csll'],
             // R-NFSE-005: série da DPS é numérica (TSSerieDPS); o legado 'RPS' vira '1'.
             serieDps: ctype_digit((string) $config?->serie_default) ? (string) $config->serie_default : '1',
-            // Regime do PRÓPRIO tenant (ADR 0093) → regTrib/opSimpNac na DPS. Lido pelo Model do
-            // dono da tabela (NfeBrasil), não por DB::table — a catraca de acoplamento proíbe
-            // query crua em tabela de outro módulo.
-            // SUPERADMIN: business_id explícito do parâmetro (montarPayload roda também fora de
-            // request); o escopo de sessão não acrescenta nada além do where abaixo.
-            regimePrestador: Schema::hasTable('nfe_business_configs')
-                ? NfeBusinessConfig::withoutGlobalScope(ScopeByBusiness::class)
-                    ->where('business_id', $businessId)->value('regime')
-                : null,
+            regimePrestador: $regime,
+            issForaDoSimples: $regime === 'simples' && RegimesQueEmitem::crt($businessId, $regime) === 2,
+            umaPorCodigo: (bool) ($data['uma_por_codigo'] ?? false),
             cTribNac: $this->resolverCTribNac(
                 (string) $data['lc116_codigo'],
                 $data['ctrib_nac'] ?? ($padrao ? $config?->ctrib_nac_default : null),
@@ -215,7 +219,7 @@ class NfseEmissaoService
         if ($payload->ambiente === 'producao' && $payload->regimePrestador === 'simples'
             && $config->aliquota_simples_confirmada_em === null) {
             throw new NfseException(
-                'A alíquota do Simples ainda é provisória. Confirme o valor com o contador em Fiscal › Configuração › NFS-e e envie a nota de novo.',
+                'A alíquota do Simples ainda é provisória. Confira o valor no extrato do último DAS, marque a confirmação em Fiscal › Configuração › NFS-e e envie a nota de novo.',
                 'ALIQUOTA_SN_PROVISORIA',
             );
         }
@@ -362,6 +366,13 @@ class NfseEmissaoService
     public function valorJaEmitido(int $businessId, int $transactionId): float
     {
         return (float) $this->notasVivas($businessId, $transactionId)->sum('valor_servicos');
+    }
+
+    /** @return list<string> códigos da LC 116 das NFS-e vivas da venda, na forma de {@see SeparacaoNotasDaVenda::codigo()} */
+    public function codigosJaEmitidos(int $businessId, int $transactionId): array
+    {
+        return array_values(array_unique($this->notasVivas($businessId, $transactionId)->pluck('lc116_codigo')
+            ->map(fn ($c): string => SeparacaoNotasDaVenda::codigo((string) $c))->all()));
     }
 
     public function vendaTemNota(int $businessId, int $transactionId): bool
@@ -598,6 +609,15 @@ class NfseEmissaoService
         return $payload->comCertificado(base64_encode($cert['pfx_binary']), (string) $cert['senha']);
     }
 
+    /** A configuração da NFS-e é uma por empresa: a venda da loja emissora de outro CNPJ sairia no nome errado (R-NFE-053). */
+    private function recusarLojaDeOutroCnpj(int $businessId, ?int $transactionId): void
+    {
+        $loja = $transactionId === null ? null : \Illuminate\Support\Facades\DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)->value('location_id');
+        if ($loja !== null && isset(LojaEmissora::todas($businessId)[(int) $loja]) && LojaEmissora::outroTitular($businessId, (int) $loja)) {
+            throw new NfseException('Esta venda é de uma loja com outro CNPJ, e a nota de serviço sai só pelo CNPJ da empresa. Emita pelo Emissor Nacional com o certificado da loja.', 'LOJA_DE_OUTRO_CNPJ');
+        }
+    }
+
     private function getConfig(int $businessId): NfseProviderConfig
     {
         // SUPERADMIN: service chamado por job sem session — business_id explícito como param
@@ -610,7 +630,7 @@ class NfseEmissaoService
 
         if (! $config) {
             throw new NfseException(
-                'Configuração NFSe não encontrada. Acesse Configurações → NFSe.',
+                'A NFS-e desta empresa ainda não foi configurada. Preencha em Fiscal › Configuração › NFS-e e envie a nota de novo.',
                 'CONFIG_AUSENTE',
             );
         }

@@ -121,7 +121,7 @@ class ConsultasController extends Controller
         return response()->streamDownload(function () use ($linhas, $verCusto, $numero, $texto): void {
             $saida = fopen('php://output', 'w');
             fwrite($saida, "\xEF\xBB\xBF");
-            fputcsv($saida, array_merge(['Código', 'Descrição', 'NCM', 'Unidade', 'Filial', 'Quantidade'], $verCusto ? ['Valor unitário', 'Valor total'] : []), ';', '"', '');
+            fputcsv($saida, array_merge(['Código', 'Descrição', 'NCM', 'Unidade', 'Loja', 'Quantidade'], $verCusto ? ['Valor unitário', 'Valor total'] : []), ';', '"', '');
             foreach ($linhas as $l) {
                 fputcsv($saida, array_merge([$texto($l->sku), $texto($l->produto), $texto($l->ncm), $texto($l->unidade), $texto($l->local), $numero($l->saldo, 4)],
                     $verCusto ? [$numero($l->custo, 4), $numero($l->valor, 2)] : []), ';', '"', '');

@@ -34,8 +34,8 @@ Extrato financeiro detalhado do cliente com filtros de data/formato/local + tabe
 
 - Header: nome + doc + back-link pra Show
 - 3 KPI cards: total débitos, total créditos, saldo atual (vermelho se positivo = a receber)
-- Filtros: data inicial, data final, formato (padrão/resumido/detalhado), local
-- Tabela linhas: data, documento, descrição, local, débito (rose), crédito (emerald), saldo (preto)
+- Filtros: data inicial, data final, formato (padrão/resumido/detalhado), loja
+- Tabela linhas: data, documento, descrição, loja, débito (rose), crédito (emerald), saldo (preto)
 - Action buttons: PDF (abre nova aba), Excel (planilha das linhas da tela), Enviar por e-mail
 - Multi-tenant: `business_id` global scope
 

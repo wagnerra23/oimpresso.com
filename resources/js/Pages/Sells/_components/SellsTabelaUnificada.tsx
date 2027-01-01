@@ -204,7 +204,7 @@ interface SellsTabelaUnificadaProps {
    * intercepta pra abrir o drawer da OS direto.
    */
   onPickOs?: (osRef: string) => void;
-  /** "Cancelar venda…" no menu da linha (UC-SIDX-42). */
+  /** "Cancelar venda…" no menu da linha (UC-SIDX-43). */
   onCancelarVenda?: (id: number, indice: number) => void;
 }
 
@@ -562,7 +562,7 @@ export function AcoesDaVenda({
   row: SaleRow;
   onView: () => void;
   onChange: () => void;
-  /** Abre a gaveta já na confirmação de cancelar (UC-SIDX-42). Sem ele, o item não aparece. */
+  /** Abre a gaveta já na confirmação de cancelar (UC-SIDX-43). Sem ele, o item não aparece. */
   onCancelar?: () => void;
 }) {
   const isPaid = row.payment_status === 'paid';

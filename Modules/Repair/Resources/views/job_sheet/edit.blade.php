@@ -3,7 +3,6 @@
 @section('title', __('repair::lang.edit_job_sheet'))
 
 @section('content')
-@include('repair::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header no-print">
     <h1>

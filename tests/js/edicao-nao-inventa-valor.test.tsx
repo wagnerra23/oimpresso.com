@@ -52,7 +52,7 @@ const venda = (status: string) => ({
       transaction_sell_lines_id: 501, product_id: 9, variation_id: 19, product_name: 'Banner', quantity_ordered: '2.0000',
       unit_price_before_discount: '50.0000', sell_price_inc_tax: '50.0000', line_discount_amount: '0', line_discount_type: 'fixed', item_tax: '0',
     }],
-    taxes: {}, commissionAgents: [], customerGroups: {}, posSettings: {}, invoiceSchemes: [], defaultInvoiceScheme: null, redeemDetails: [],
+    taxes: {}, commissionAgents: [], customerGroups: {}, invoiceSchemes: [], defaultInvoiceScheme: null, redeemDetails: [],
     permissions: { editDiscount: true, editPrice: true }, shippingStatuses: {}, warranties: [],
     statuses: { final: 'Final', draft: 'Rascunho', quotation: 'Orçamento' }, salesOrders: [], paymentTypes: {}, accounts: [], paymentLines: [],
     isOrderRequestEnabled: false, customerDue: '0', users: [], customer: null,

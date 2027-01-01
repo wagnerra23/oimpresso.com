@@ -164,7 +164,7 @@ it('UC-V457 · orçamento com imposto que a venda nova não sabe refazer abre no
     }
     $id = vgvOrcamento($this, $colunas, $doItem);
 
-    $this->flushHeaders()->get("/sells/{$id}/edit-v3")->assertRedirect(action([\App\Http\Controllers\SellController::class, 'edit'], [$id]));
+    $this->flushHeaders()->get("/sells/{$id}/edit-v3")->assertRedirect(action([\App\Http\Controllers\SellController::class, 'edit'], [$id, 'editor' => 'atual']));
 })->with([
     'imposto por item' => [[], ['item_tax' => 2, 'unit_price_inc_tax' => 22]],
     'taxa do pedido que saiu do cadastro' => [['tax_id' => 1, 'tax_amount' => 6], []],

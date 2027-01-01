@@ -18,7 +18,7 @@ export default function RegrasDoDono({ regras }: { regras: RegraCliente[] }) {
       <CardContent className="space-y-2 text-sm">
         {regras.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            Nenhuma regra. Crie no cartão do cliente, em "Regras para", ou diga na conversa: "não cobra mais o João".
+            Nenhuma regra. Crie no cartão do cliente, em "Ver detalhes", ou diga na conversa: "não cobra mais o João".
           </p>
         ) : (
           <ul className="divide-y divide-border">

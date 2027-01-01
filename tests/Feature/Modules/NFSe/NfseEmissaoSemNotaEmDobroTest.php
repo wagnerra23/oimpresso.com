@@ -250,7 +250,7 @@ it('sem config a nota fica gravada em erro com o motivo e o job falha', function
     $linhas = nfsdobroLinhas($p);
     expect($linhas)->toHaveCount(1);
     expect($linhas[0]->status)->toBe('erro');
-    expect((string) $linhas[0]->erro_mensagem)->toContain('Configuração NFSe não encontrada');
+    expect((string) $linhas[0]->erro_mensagem)->toContain('ainda não foi configurada');
     expect($provider->envios)->toBe([]);
 });
 

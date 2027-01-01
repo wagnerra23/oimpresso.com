@@ -103,7 +103,7 @@ final class AprovacaoArteService
             }
             $aprovacao = Programacao::query()->where('business_id', $businessId)->where('os_tipo', Ordem::OS_TIPO)
                 ->where('os_id', $ordem->id)->findOrFail($ultimo->programacao_id);
-            $nova = $aprovacao->replicate(['status', 'created_at', 'updated_at']);
+            $nova = $aprovacao->replicate(['status', 'programada_em', 'created_at', 'updated_at']);
             $nova->fill(['status' => 'pendente', 'nome' => $aprovacao->nome.' (nova versão)', 'inicio_previsto' => now(),
                 'fim_previsto' => now()->addSeconds($aprovacao->inicio_previsto->diffInSeconds($aprovacao->fim_previsto)), 'created_by' => $user->id])->save();
 
@@ -205,7 +205,7 @@ final class AprovacaoArteService
             // abre o link (logado noutra empresa, o escopo da sessão escondia a etapa e a recusa dava 404).
             $arte = Programacao::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $pedido->business_id)
                 ->where('os_tipo', Ordem::OS_TIPO)->where('os_id', $pedido->ordem_id)->findOrFail($pedido->arte_programacao_id);
-            $nova = $arte->replicate(['status', 'created_at', 'updated_at']);
+            $nova = $arte->replicate(['status', 'programada_em', 'created_at', 'updated_at']);
             $nova->fill(['status' => 'pendente', 'nome' => $arte->nome.' (alteração)', 'inicio_previsto' => now(),
                 'fim_previsto' => now()->addSeconds($arte->inicio_previsto->diffInSeconds($arte->fim_previsto))])->save();
             $pedido->forceFill(['decisao' => AprovacaoArte::RECUSADA, 'comentario' => $comentario, 'decidido_em' => now()])->save();

@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · Edit.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: os três gates de escrita (tenant, janela temporal, devolução existente) são duráveis — não mudam quando o formulário ganhar campo novo.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 7 UC desta tela tem lane; 1 com defesa de COMPORTAMENTO (UpdateCrossTenantIdorTest - o IDOR de escrita cross-tenant em dinheiro; nao esta em quarantine.list nenhuma, e o markTestSkipped que sobrou so protege sqlite) e 6 ESTRUTURAL (Wave2Edit*, presence-gate LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. ⚠ O TEXTO A SEGUIR ESTA SUPERADO e fica como fato datado - os dois numeros dele ja nasciam falsos: 🔴 NENHUM teste de tests/Feature/Purchase/ roda em lane alguma — 8 arquivos órfãos de CI; o do IDOR soma quarentena por cima. Ver §Dívida de prova."
 ---
 
@@ -322,6 +322,13 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
   câmbio, pedido ou data trocados, sem nome nem dinheiro, e não altera nada. Compra editada sem sinal não aparece.
 - **Teste:** [`EditarCompraSemPerdaTest`](../../../../tests/Feature/Purchase/EditarCompraSemPerdaTest.php)
 - **Status: 🧪 comportamento · na lane**
+
+## UC-PUREDT-22 · Editar a compra da nota não perde o custo do cadastro · `must` `[V0]`
+- **Fluxo:** Compras › Editar, na empresa com "Editar produto direto na compra" e sem a regra de custo do recebimento.
+- **Aceite:** Dado uma compra que nasceu da nota do fornecedor, com um item com IPI e um de bonificação · Quando abro em Editar e salvo como recebida, sem mexer · Então o cadastro fica com o custo do item com o IPI e o ST, e o da bonificação não muda, igual a receber pela Situação. Preço trocado na edição vai ao cadastro. Compra digitada à mão segue como era, mesmo com a nota ligada depois.
+- **Contrato:** US-COM-003 e US-COM-037.
+- **Teste:** `tests/Feature/Estoque/EditarCompraDaNotaCustoTest.php`.
+- **Status: 🧪**
 
 ## UC-PUREDT-20 · Outra pessoa mudou a compra enquanto a tela estava aberta · `must` `[V0]`
 

@@ -3,7 +3,7 @@
 // Port do fiscal-page.jsx §NotaDrawer. Determinístico, sem IA.
 // Substitui NotaDrawer.tsx anterior (que era stub). V2 traz:
 //  - Status SEFAZ + prazoCancel + prazoCCe pills
-//  - SefazActionCard (receita guiada por cstat — dicionário sefaz-actions)
+//  - "Jana sugere" e a correção da inscrição: as mesmas da gaveta da aba NF-e · NFC-e (UC-FNFE-148)
 //  - Seções: Operação · Eventos vinculados · Itens · Boleto · Arquivos · E-mails · Auditoria
 //  - Atalhos R (reconsultar) / X (cancelar) / C (CC-e) com flash feedback
 //  - Header is-scrolled (compactify ao rolar)
@@ -18,10 +18,12 @@ import { RefreshCw } from 'lucide-react';
 
 import { brl, formatDoc, prazoCancel, prazoCCe, type Urgency } from '../_lib/fiscal-helpers';
 import { sefazHint, sefazLabel, sefazTone } from '../_lib/sefaz-codes';
-import { getRecipe, type SefazActionRecipe } from '../_lib/sefaz-actions';
+import { useNotaDetalhe } from '../_lib/nota-detalhe';
 
 import DrawerBase from './_shared/DrawerBase';
 import { useAcoesNota } from './AcoesNota';
+import CorrigirRecusa from './CorrigirRecusa';
+import JanaSugere from './JanaSugere';
 
 export interface NotaDrawerItem {
   nome: string;
@@ -84,6 +86,9 @@ export interface NotaDrawerData {
   emittedAtIso?: string | null;
   prazoMinutos?: number | null;
   value: number;
+  /** Situação gravada (`nfe_emissoes.status`): é ela, e não o código, que diz se a nota foi recusada. */
+  situacao?: string | null;
+  transactionId?: number | null;
   itens?: NotaDrawerItem[];
   boleto?: NotaDrawerBoleto | null;
   arquivos?: NotaDrawerArquivo[];
@@ -101,40 +106,6 @@ interface NotaDrawerProps {
    * arquivo existe e a pessoa passa no gate da rota. Ausente = botão desabilitado.
    */
   downloads?: { baixarXml?: () => void; danfeUrl?: string | null };
-}
-
-const REJECTED_CODES = [110, 204, 217, 220, 301, 539, 691, 778];
-
-function SefazActionCard({ recipe, status }: { recipe: SefazActionRecipe; status: number }) {
-  return (
-    <section className="fx-action-card" role="region" aria-label={`Como corrigir SEFAZ ${status}`}>
-      <div className="fx-action-h">
-        <span className="fx-action-spark" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M12 2v6m0 8v6M2 12h6m8 0h6" />
-          </svg>
-        </span>
-        <div>
-          <b>Como corrigir · SEFAZ {status}</b>
-          <small>{recipe.headline}</small>
-        </div>
-      </div>
-      <ol className="fx-action-steps">
-        {recipe.steps.map((s, i) => (
-          <li key={i}>
-            <span className="fx-action-n">{i + 1}</span>
-            <span>{s}</span>
-          </li>
-        ))}
-      </ol>
-      {/* Sem botões aqui: no protótipo o "O que fazer" (`fx-recipe`) só lista os passos, e a ação
-          (Retransmitir) fica no rodapé da gaveta. Os botões desabilitados ("Em breve") repetiam o
-          Retransmitir do rodapé, que agora funciona. */}
-      <small className="fx-action-foot">
-        Receita determinística (dicionário canônico). Revisar com contador antes de aplicar.
-      </small>
-    </section>
-  );
 }
 
 function TimePill({
@@ -169,6 +140,8 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente, down
     onClose,
   );
   const temAcoes = Number.isInteger(idEmissao) && idEmissao > 0;
+  const recusada = ['rejeitada', 'denegada', 'erro_envio'].includes(nota?.situacao ?? '');
+  const detalhe = useNotaDetalhe(recusada && temAcoes ? idEmissao : null);
 
   // Atalhos R (reconsultar) / X (cancelar) / C (CC-e) com flash feedback.
   // ESC fica com DrawerBase (closeOnEsc=true default).
@@ -238,12 +211,10 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente, down
     modelo: nota.modelo,
     status: fakeStatus,
   });
-  const rejected = REJECTED_CODES.includes(nota.status);
-  const recipe = rejected ? getRecipe(nota.status) : null;
   // cStat fora do mapa não vira pílula sem cor: segue a mesma régua da lista e do protótipo
   // (`fxTone`) — rejeitada em vermelho, o resto em âmbar até a SEFAZ responder.
   const toneMapa = sefazTone(nota.status);
-  const tone = toneMapa === 'neutral' ? (rejected ? 'bad' : 'warn') : toneMapa;
+  const tone = toneMapa === 'neutral' ? (recusada ? 'bad' : 'warn') : toneMapa;
 
   const itens = nota.itens ?? [];
   const arquivos = nota.arquivos ?? [];
@@ -316,7 +287,7 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente, down
               Cancelar nota
             </Button>
           )}
-          {temAcoes && rejected && (
+          {temAcoes && recusada && nota.transactionId && (
             <Button
               type="button"
               {...btnProps('primary')}
@@ -344,8 +315,21 @@ export default function NotaDrawerV2({ nota, onClose, onQuickFilterCliente, down
         {nota.rejMsg && <div className="fx-drawer-rej">↳ {nota.rejMsg}</div>}
       </section>
 
-      {/* Receita guiada (só se cstat tem receita mapeada) */}
-      {recipe && <SefazActionCard recipe={recipe} status={nota.status} />}
+      {recusada && temAcoes && (
+        <>
+          <JanaSugere
+            cstat={nota.status}
+            motivo={nota.rejMsg ?? null}
+            modelo={nota.modelo}
+            transactionId={nota.transactionId ?? null}
+            detalhe={detalhe}
+            onRetransmitir={acoes.abrirRetransmitir}
+            ocupado={acoes.busy}
+            numero={`${nota.num}, série ${nota.serie}`}
+          />
+          <CorrigirRecusa key={idEmissao} emissaoId={idEmissao} cstat={nota.status} />
+        </>
+      )}
 
       {/* Operação */}
       <section className="fx-drawer-sec">

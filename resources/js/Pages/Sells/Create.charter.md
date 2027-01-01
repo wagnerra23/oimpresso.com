@@ -38,7 +38,7 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - Pills com ícones lucide (FileText / Package / CreditCard / Receipt / Settings2) + counter Produtos quando > 0
 - Click pill faz `scrollToSection(id)` smooth scroll + scroll-spy via IntersectionObserver marca pill ativa
 - 4 KPIs gigantes (Itens / Total venda / Pago / Status pgto) com tone semântico rose/emerald/amber
-- 8 campos sempre visíveis: Cliente / Data / Status / Local + Produtos + Pagamentos + Desconto + Notas
+- 8 campos sempre visíveis: Cliente / Data / Status / Loja + Produtos + Pagamentos + Desconto + Notas
 - Cliente novo cadastrado sem sair da venda (painel lateral; botão ou Enter) e já escolhido; a opção some para quem não pode cadastrar, quando o servidor informa (`permissions.criarCliente`) (UC-SCLI-01/02)
 - Cliente que chega pelo link traz crédito, prazo e tabela de preço, como o escolhido na busca (UC-SADI-02)
 - Leve N pague M, cupom por código e vale-presente, cada um só com a chave da empresa ligada (`leve_pague`, `cupom`, `vale_presente`). A conta é do servidor; a tela mostra e manda o que mostrou (UC-SDLJ-01 a 05, UC-VALEP-04/05)
@@ -84,6 +84,7 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - ❌ KPIs custom inline (canon = pattern V2 grandes 4-col)
 - ❌ Cor crua `bg-(gray|red|...)-N`
 - ❌ `font-bold` em h1
+- ❌ Mandar `pos_settings` inteiro nas props: guarda as chaves secretas de cartão (UC-S21). Precisou de um ajuste, mande só ele
 - ❌ `sessionStorage` em vez de localStorage prefixed
 - ❌ `Object.entries` direto em props UltimatePOS forDropdowns (use helper `dropdownEntries()` — auto-mem GOTCHAS)
 

@@ -1,6 +1,6 @@
 // Menu por ramo (ADR 0511): o que o servidor manda em `shell.menu_novo` e as contas que o shell faz com ele.
 // Casos: resources/js/Layouts/AppShellV2.casos.md (UC-SHELL-18 a UC-SHELL-25).
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { alinharTela, recuoDa } from './alinhar';
 
 export interface TelaDoMenu {
@@ -9,6 +9,8 @@ export interface TelaDoMenu {
   inertia: boolean;
   /** Onde a tela para depois do redirecionamento do servidor. */
   abre?: string;
+  /** Outros começos de endereço desta aba: a ficha que a tela abre e que mora em outro caminho (`/crm/negocios/12` é do Funil). */
+  tambem?: string[];
   /** Fica no botão Mais, a não ser que seja a tela aberta. */
   mais?: boolean;
   /** Não é aba nem vai em Mais: a porta é dentro da própria tela do lugar. A busca acha. */
@@ -89,11 +91,12 @@ export function ondeEstou(menu: MenuNovo, endereco: string): OndeEstou | null {
       melhor = onde;
     }
   };
+  const quanto = (t: TelaDoMenu) => Math.max(...[t.href, ...(t.abre ? [t.abre] : []), ...(t.tambem ?? [])].map((h) => casa(h, url)));
   const varrer = (lugar: LugarDoMenu, grupo?: GrupoDoMenu) => {
     for (const aba of lugar.telas) {
       // A filha é testada antes: no empate (a mãe abre a primeira filha), a marca vai para as duas linhas.
-      for (const filha of aba.dentro ?? []) testar(casa(filha.href, url), { lugar, grupo, aba, filha });
-      testar(Math.max(casa(aba.href, url), aba.abre ? casa(aba.abre, url) : 0), { lugar, grupo, aba });
+      for (const filha of aba.dentro ?? []) testar(quanto(filha), { lugar, grupo, aba, filha });
+      testar(quanto(aba), { lugar, grupo, aba });
     }
     // Botão de ação abre o lugar sem marcar aba; endereço extra do módulo vale menos que uma tela de verdade.
     for (const acao of lugar.acoes) testar(casa(acao.href, url), { lugar, grupo });
@@ -108,6 +111,9 @@ export interface TituloDaTela {
   title: string;
   suffix?: string;
 }
+
+/** No celular, o nome comprido quebraria em duas linhas: fica só a tela, porque o lugar está na faixa de abas logo acima. */
+export const CABE_NO_CELULAR = 30;
 
 /**
  * Título pelo menu: "Banco · Contas bancárias". Um nome que já diz o outro fica sozinho ("Caixa do turno", "Clientes").
@@ -262,47 +268,10 @@ export function procurar(menu: MenuNovo, texto: string, teto = 8): Achado[] {
     .map((x) => x.achado);
 }
 
-// ── escolha da pessoa: menu novo ou o anterior ─────────────────────────
-
-const CHAVE = 'oimpresso.menu';
-const ANTERIOR = 'anterior';
-const ouvintes = new Set<() => void>();
-let naMemoria: string | null = null;
-
-const lerEscolha = (): string | null => {
-  try {
-    return window.localStorage.getItem(CHAVE);
-  } catch {
-    return naMemoria; // sem storage, vale até fechar a página
-  }
-};
-
-export function usarMenuAnterior(anterior: boolean): void {
-  naMemoria = anterior ? ANTERIOR : null;
-  try {
-    if (anterior) window.localStorage.setItem(CHAVE, ANTERIOR);
-    else window.localStorage.removeItem(CHAVE);
-  } catch {
-    /* naMemoria cobre */
-  }
-  ouvintes.forEach((avisar) => avisar());
-}
-
-export function useMenuAnterior(): boolean {
-  return useSyncExternalStore(
-    (avisar) => {
-      ouvintes.add(avisar);
-      return () => ouvintes.delete(avisar);
-    },
-    () => lerEscolha() === ANTERIOR,
-    () => false,
-  );
-}
-
 // ── para as barras de abas que as telas já tinham ──────────────────────
 
 export interface AbasNoShell {
-  /** Endereços que o menu do lado ou a barra do lugar já mostra. Vazio = menu anterior, e as telas ficam como sempre. */
+  /** Endereços que o menu do lado ou a barra do lugar já mostra. Vazio = tela sem menu em volta (aberta ao lado), e ela mostra as abas dela. */
   enderecos: ReadonlySet<string>;
   /** Endereço da página aberta. */
   tela: string;
@@ -329,7 +298,7 @@ export function enderecosDoMenu(menu: MenuNovo): Set<string> {
 /** O menu por ramo está em uso: a barra do lugar é quem mostra as abas do módulo. */
 export const useAbasNoShell = (): boolean => useContext(AbasDoShell).enderecos.size > 0;
 
-/** Nome da tela pelo menu, quando a página é a própria aba; nulo no menu anterior e na tela de dentro. */
+/** Nome da tela pelo menu, quando a página é a própria aba; nulo sem menu em volta e na tela de dentro. */
 export const useNomeNoMenu = (): TituloDaTela | undefined => useContext(AbasDoShell).titulo;
 
 /** Título da tela: com o menu por ramo, os nomes em que a pessoa clicou; sem ele, o de sempre. */
@@ -337,7 +306,7 @@ export const useTituloDaTela = (title: string, suffix?: string): TituloDaTela =>
 
 /**
  * O título começa no mesmo ponto em toda tela, e só o cabeçalho do alto da tela ganha o recuo (e o nome do menu). A margem da
- * tela em volta quem acerta é o `alinharTela`; o cabeçalho mede onde ficou e completa só o que falta. No menu anterior, ou
+ * tela em volta quem acerta é o `alinharTela`; o cabeçalho mede onde ficou e completa só o que falta. Sem menu em volta, ou
  * dentro de um painel ao lado, segue o recuo de sempre.
  */
 export function useRecuoDoTitulo<T extends HTMLElement>(): { cabecalho: RefObject<T | null>; recuo: CSSProperties | undefined } {

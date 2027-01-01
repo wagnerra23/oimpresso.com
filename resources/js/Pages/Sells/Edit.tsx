@@ -108,7 +108,6 @@ interface EditFormPayload {
   taxes: Record<number, string>;
   commissionAgents: Record<number, string> | [];
   customerGroups: Record<number, string>;
-  posSettings: Record<string, unknown>;
   invoiceSchemes: Record<number, string> | [];
   defaultInvoiceScheme: { id: number; name: string } | null;
   redeemDetails: Record<string, unknown> | [];

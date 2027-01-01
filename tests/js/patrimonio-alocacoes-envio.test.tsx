@@ -114,7 +114,7 @@ const devolver = {
 
 describe('UC-ALOC-08 · drawer de devolver + Excluir devolução', () => {
   it('lista cada devolução (grão 1:N) e o Excluir chama DELETE na devolução, só depois de confirmar', () => {
-    render(<DevolverDrawer formulario={devolver} formatoData="d/m/Y" hora12={false} onClose={() => {}} />);
+    render(<DevolverDrawer podeExcluir formulario={devolver} formatoData="d/m/Y" hora12={false} onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Devolver ALO-42' })).toBeTruthy();
     expect(screen.getByTestId('saldo-devolucao').textContent).toContain('3 a devolver');
 
@@ -127,8 +127,15 @@ describe('UC-ALOC-08 · drawer de devolver + Excluir devolução', () => {
     confirmar.mockRestore();
   });
 
+  it('UC-ALOC-10 · sem permissão de excluir, a devolução aparece e o botão Excluir não', () => {
+    render(<DevolverDrawer podeExcluir={false} formulario={devolver} formatoData="d/m/Y" hora12={false} onClose={() => {}} />);
+    expect(screen.getByText(/REV-50/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Excluir devolução/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Registrar devolução' })).toBeTruthy();
+  });
+
   it('devolução começa com o restante e posta parent_id da alocação', () => {
-    render(<DevolverDrawer formulario={devolver} formatoData="d/m/Y" hora12={false} onClose={() => {}} />);
+    render(<DevolverDrawer podeExcluir formulario={devolver} formatoData="d/m/Y" hora12={false} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Registrar devolução' }));
     expect(post).toHaveBeenCalledTimes(1);
     const [url, corpo] = post.mock.calls[0];
@@ -137,7 +144,7 @@ describe('UC-ALOC-08 · drawer de devolver + Excluir devolução', () => {
   });
 
   it('alocação toda devolvida: sem formulário, só a lista e Fechar', () => {
-    render(<DevolverDrawer formulario={{ ...devolver, alocacao: { ...devolver.alocacao, devolvido: 4, restante: 0 } }}
+    render(<DevolverDrawer podeExcluir formulario={{ ...devolver, alocacao: { ...devolver.alocacao, devolvido: 4, restante: 0 } }}
       formatoData="d/m/Y" hora12={false} onClose={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Registrar devolução' })).toBeNull();
     // Dois "Fechar": o × do canto do Sheet (nome acessível em português desde 2026-11-25, era

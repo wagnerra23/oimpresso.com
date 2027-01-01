@@ -5,7 +5,7 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
 
 > **Revalidação `last_run` 2026-12-25: código da cidade na nota (UC-FNFE-141 a 143):** muda só o servidor; a prévia ganha um aviso.
@@ -227,6 +227,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-97 | a gaveta mostra a cobrança da venda no Financeiro (título, vencimento, situação e valor), só da empresa; sem contas a receber, só que ela existe | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-drawer-detalhe.test.tsx` (4) | 🧪 |
 | UC-FNFE-98 | nota de teste (homologação) não entra no pacote do contador; a gaveta diz quantas ficaram fora | `[must]` `[T0]` | nota de homologação não tem valor fiscal (GLOSSARY do NfeBrasil) · US-NFE-073 | `EnviarXmlContadorTest` (3) · `ContabilidadeEnvioTest` (1) · `fiscal-nfe-contabil.test.tsx` (1) | 🧪 |
 | UC-FNFE-123 | A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
+| UC-FNFE-149 | O que o cliente pagou no Financeiro sai na nota com o meio certo, à vista e sem duplicata; só o que falta sai a prazo | `[must]` `[fiscal]` `[V0]` `[T0]` | leiaute 4.00 grupos Y e YA · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-99 | A soma dos pagamentos fecha sempre com o total da nota | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-100 | A NFC-e leva o CPF da venda ou do cadastro, só quando ele confere | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
 | UC-FNFE-101 | A NF-e leva o frete, a transportadora, o veículo e os volumes da venda | `[must]` `[fiscal]` | leiaute 4.00 grupos E, X, YA e YB · US-NFE-002 | `VendaNaNotaTest` | 🧪 |
@@ -256,13 +257,19 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-136 | Empresa do Simples e do MEI vende para pessoa física de outro estado, com o CFOP de fora e sem DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-137 | O DIFAL continua no regime normal e no estado que cobra do Simples | `[must]` `[fiscal]` | R-NFE-037 · R-NFE-048 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-138 | Item isento ou não tributado para pessoa física de outro estado sai sem o grupo do DIFAL | `[must]` `[fiscal]` | NT 2025.002 NA01-20, exceção 10 · R-NFE-049 | `NfeSimplesOutroEstadoTest` | 🧪 |
+| UC-FNFE-139 | Acima do sublimite a nota leva CST, base e imposto; só com CSOSN sai como antes | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NfeSimplesOutroEstadoTest` · `NfeAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-140 | A nota da cobrança recorrente para outro estado segue a conta da venda | `[must]` `[fiscal]` | R-NFE-050 | `NfeSimplesOutroEstadoTest` | 🧪 |
 | UC-FNFE-141 | O código da cidade na nota é sempre do estado, mesmo com linha errada na tabela | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-143 | O comando conta as cidades erradas por empresa e só grava com o sim | `[must]` `[T0]` | ADR 0093 | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
-| UC-FNFE-145 | A prévia avisa do cliente sem CPF ou CNPJ e do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente; o estado por extenso não pede troca | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
+| UC-FNFE-150 | Acima do sublimite, a devolução do cliente de venda antiga com CSOSN sai com CST, sem imposto que a venda não teve | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NfeAcimaDoSublimiteTest` | 🧪 |
+| UC-FNFE-151 | Quem só vê as próprias vendas só alcança a nota delas, da prévia à DANFE | `[must]` | UC-SIDX-13 e UC-SIDX-14 (a regra de abrir e imprimir a venda) | `AlcanceDaNotaTest` | 🧪 |
+| UC-FNFE-152 | A nota recusada só sai da venda quando a nova pode sair | `[must]` | US-FISCAL-014 | `RetransmitirSemPerderANotaTest` | 🧪 |
+| UC-FNFE-153 | Retransmitir recusado diz o motivo e leva a quem resolve, como a gaveta da venda | `[must]` | US-FISCAL-014 · UC-VSHOW-45 | `RetransmitirSemPerderANotaTest` · `fiscal-retransmitir-recusado.test.tsx` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -275,6 +282,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-133 | A gaveta mostra a guia só com a função ligada, e só da própria empresa | `[must]` `[T0]` | função `gnre` · ADR 0093 | `GuiaEPedidoTest` | 🧪 |
 | UC-FNFE-134 | Outro sistema lista, consulta e baixa o XML só das notas da empresa do token | `[must]` `[T0]` | função `api_notas` · ADR 0093 | `OutroSistemaTest` | 🧪 |
 | UC-FNFE-135 | Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma | `[must]` `[T0]` | função `api_notas` | `OutroSistemaTest` | 🧪 |
+| UC-FNFE-148 | A recusa da SEFAZ vem com o que aconteceu, o que fazer e o botão que resolve | `[must]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `RecusaDaNotaTest` · `fiscal-recusa-explicada` | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
 > provados por teste desde 2026-07-27 — nenhum deles declarava, porém, **qual CU do SDD §6 atende**.
@@ -811,6 +819,33 @@ Status: 🧪 (`NfeSimplesOutroEstadoTest`)
 
 Status: 🧪 (`NfeSimplesOutroEstadoTest`)
 
+## UC-FNFE-139 · Empresa acima do sublimite do Simples · `must`
+
+**Dado** uma empresa com CRT 2 **Quando** sai a nota **Então** o ICMS vai com o CST e a alíquota da tributação cadastrada, e o
+DIFAL é o do regime normal (1.000,00 de SC para o PR: ICMS 120,00 e DIFAL 75,00). A base do ICMS é 1.000,00. Se ela só tem CSOSN, a nota sai como antes, e a conferência da Tributação avisa que falta o CST (rejeição 591 onde o estado a aplica).
+**E** a devolução ao fornecedor repete o CST e o ICMS da nota dele, a remessa sem venda leva o CST da operação, e a natureza com base reduzida calcula sobre a base reduzida.
+
+Status: 🧪 (`NfeSimplesOutroEstadoTest` · `NfeAcimaDoSublimiteTest`)
+
+## UC-FNFE-150 · O cliente devolve venda de antes do sublimite · `must`
+
+**Dado** uma venda autorizada com CSOSN e a empresa hoje com CRT 2 **Quando** sai a NF-e de devolução **Então** o ICMS vai com
+CST: 101, 102, 201, 202 e 900 viram 90; 103 vira 40; 203 vira 30; 300 e 400 viram 41; 500 vira 60. Os valores continuam os da
+venda, pela fração: sem ICMS na venda, sem ICMS na devolução; 13,61 de ST voltam em 6,81 e 6,80. O texto da nota diz que a
+venda saiu com CSOSN e quanto do crédito do Simples voltou. No Simples comum sai como antes, e no regime normal segue recusada.
+
+A conferir com o contador: o CST 90 sem destaque é leitura nossa; não achamos consulta do estado sobre este caso.
+
+Status: 🧪 (`NfeAcimaDoSublimiteTest`), NASCE SEM RUN: sem veredito no manifesto ainda
+
+## UC-FNFE-147 · Acima do sublimite, toda nota segue o que a tela mostra · `must`
+
+**Dado** uma empresa com CRT 2 **Quando** sai a remessa, a consignação, a importação ou a nota da cobrança recorrente **Então** o ICMS vai com
+o CST da natureza, da regra ou da Configuração padrão, o mesmo que a tela mostra.
+**E** a natureza que ninguém conferiu com o CST para a nota, com o motivo.
+
+Status: 🧪 (`NaturezaAcimaDoSublimiteTest` · `NfeSimplesOutroEstadoTest`)
+
 ## UC-FNFE-140 · A nota da cobrança recorrente para outro estado · `must`
 
 **Dado** uma fatura recorrente paga de 1.000,00, de cliente de outro estado, com CFOP 5102 na Configuração padrão **Quando** sai a
@@ -851,10 +886,39 @@ Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
 ## UC-FNFE-145 · Avisos do cadastro do cliente na prévia · `should`
 
-Cliente sem CPF nem CNPJ: a prévia avisa que a NF-e não sai. Estado por extenso ("Paraná"): avisa qual sigla pôr,
-porque a nota só lê a sigla. O cliente genérico do balcão não recebe o aviso do documento. Só avisa, não bloqueia.
+Cliente sem CPF nem CNPJ, ou com CEP incompleto: a prévia da NF-e diz o que falta e não deixa confirmar, antes de gastar o
+número, porque a assinatura recusaria. Venda no nome do consumidor: pede para escolher o cliente ou usar a NFC-e, que sai sem ele.
+Estado por extenso ("Paraná") não é aviso nem recusa: a nota leva a sigla (UC-FNFE-154).
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-151 · A nota segue a regra da venda · `must`
+
+Dado quem só vê as próprias vendas, quando pede a prévia, a separação, a lista, a situação, a DANFE, o XML, o e-mail ou a
+emissão (NF-e, NFC-e ou NFS-e), então só alcança as vendas que a lista mostra a ela, mais a que ela mesma lançou no caixa e o
+reparo que ela vê. A de outra pessoa responde como venda que não existe. Quem vê as notas da empresa no painel Fiscal segue
+lendo a nota emitida, mas não monta nem emite a de venda alheia. Quem não é limitado nas vendas não muda.
+
+Status: 🧪 (`AlcanceDaNotaTest`)
+
+## UC-FNFE-152 · A venda não fica sem nota quando a nova é recusada · `must`
+
+Dada uma venda com nota rejeitada, denegada ou sem resposta, quando a pessoa retransmite ou emite de novo e a nova não pode
+sair, então a recusa vem antes e a antiga continua na venda, sem gastar número. Vale para venda não fechada ou zerada, falta do
+NCM padrão, item de serviço, cliente sem documento ou com CEP incompleto, cidade que não é do estado, certificado que falta ou
+venceu, dados da empresa que faltam e outra emissão da mesma venda em andamento. A pergunta à SEFAZ vem primeiro: a nota que
+ela já autorizou é reconhecida, qualquer que seja o cadastro de hoje. Quando nada impede, a antiga sai e a nova entra.
+
+Status: 🧪 (`RetransmitirSemPerderANotaTest`)
+
+## UC-FNFE-153 · A recusa do Retransmitir diz o motivo e o que fazer · `must`
+
+Dada uma nota recusada, quando a pessoa confirma o Retransmitir e o sistema não deixa a nota sair, então a janela troca a
+pergunta pelo mesmo motivo e pelo mesmo botão que o Emitir mostra na gaveta da venda, e a nota continua aberta. Vale nas duas
+gavetas da nota, no ↻ da linha do Painel e no "Corrigir o cliente e enviar". Quando ninguém previu o erro, o botão avisa a
+equipe. A frase sem motivo fica só para a nota sem venda.
+
+Status: 🧪 (`RetransmitirSemPerderANotaTest`, `fiscal-retransmitir-recusado.test.tsx`)
 
 ## UC-FNFE-146 · O mês certo no painel e no SPED · `should`
 
@@ -862,6 +926,29 @@ O painel mostra o mês que o servidor contou. No SPED, os meses anteriores apare
 registra a entrega, então não diz que entregou. Os quadros de arquivo de exemplo e de validação são só da equipe do sistema.
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-154 · O sistema não inventa endereço de cliente · `must`
+
+**Dado** um cliente sem rua, bairro, cidade ou sigla do estado no cadastro **Quando** peço a NF-e, pela venda, em lote, pelo Retransmitir, pela
+fatura recorrente, pelo rascunho da loja, pelo CT-e ou pelo pedido do marketplace **Então** ela é recusada antes de gastar o número, a frase diz tudo o que falta de uma vez e o
+botão abre o cadastro dele. **Dado** o endereço completo **Então** a nota leva o que está no cadastro; sem o número da casa, vai SN. A NFC-e não
+leva endereço e sai como antes. Nota já autorizada não muda.
+
+O botão abre na aba Endereço, com o campo que falta em foco (UC-CIDX-57). **Dado** o estado por extenso ("Santa Catarina") **Então** a nota leva a
+sigla e o cadastro não muda; o que não é estado ("XX", "Santa Cat.") recusa. **Dado** o bairro escrito no complemento **Então** a nota recusa e diz
+para escrever no campo Bairro: o complemento pode ser "Sala 2", e o sistema não adivinha.
+
+**Dado** um cliente que veio do Delphi, com rua, bairro e CEP nas colunas da carga (`rua`, `bairro`, `cep`) **Então** a nota, a prévia, a devolução, a
+fatura, o rascunho da loja e o "Pronto para faturar" leem de lá. Nada é copiado no cadastro.
+
+Vale um endereço inteiro, nunca a mistura dos dois formatos. **Dado** a rua de hoje vazia **Então** vale a carga. **Dado** a rua de hoje
+preenchida **Então** vale o de hoje, e a carga só completa bairro, CEP e número se for a mesma rua, sem olhar acento, caixa e pontuação.
+**Dado** ruas diferentes ("Av. Nova, 500", em Criciúma, e "Rua Velha, 77, Oficinas", em Tubarão) **Então** a nota recusa e pede o que falta. O
+número é uma coluna só nos dois formatos: com ruas diferentes ela pede "o número (ou S/N)", porque não dá para saber de qual rua ele é.
+
+Por quê: até 31/12/2026 a nota saía com a rua "NAO INFORMADO" e o bairro "CENTRO", e sem o estado usava o da empresa.
+
+Status: 🧪 (`EnderecoDoClienteTest`)
 
 ## UC-FNFE-49 · O ICMS-ST vai na nota e soma no valor total · `must`
 
@@ -1363,6 +1450,20 @@ botão "Eventos" leva à timeline e mostra o total que ela abre (eventos e faixa
 dias, da empresa). A mesma gaveta serve ao Cockpit, cujo selo de procedência de `contabil` passa a "leitura
 real".
 
+## UC-FNFE-149 · O recebido no Financeiro sai na nota · `must`
+
+**Dado** uma venda de 100,00 a receber, sem pagamento na própria venda **Quando** ela é recebida inteira no Financeiro em dinheiro, Pix, cartão,
+boleto, transferência ou cheque **Então** a NF-e e a NFC-e saem com 100,00 naquele meio, à vista, e sem fatura nem duplicata.
+**E** recebidos 30,00 no Pix, a nota diz 30,00 no Pix e 70,00 a prazo, e a duplicata é de 70,00. Parcelada em três com a primeira paga, a primeira sai
+à vista e as outras duas são as duplicatas, cada uma com o seu vencimento.
+**E** recebimento desfeito volta a sair a prazo; multa e juros não entram; o desconto dado na baixa e o abatido por devolução saem com esse nome, sem
+virar dinheiro nem dívida; a perda segue a prazo.
+**E** a venda agrupada leva a sua parte do que entrou na parcela do grupo; o desconto dado nela sai como desconto, e o acréscimo de um acordo não entra. O pagamento que está na venda e no Financeiro conta uma vez.
+**E** a cobrança paga pelo banco sai como boleto, Pix (17) ou cartão, e não como transferência.
+**E** a soma dos pagamentos é sempre o total da nota, e a baixa de outra empresa não entra. Nota já autorizada não muda.
+
+Status: 🧪 (`VendaNaNotaTest` — os `UC-FNFE-149 · …`, com a baixa de verdade do Financeiro e a nota conferida no esquema oficial)
+
 ## UC-FNFE-123 · A nota diz como a venda foi paga: dinheiro com troco, cartão, Pix, boleto e o que ficou a prazo · `must`
 
 Status: 🧪 (`VendaNaNotaTest` — `UC-FNFE-123 · …`, venda gravada, emissão real até o XML e esquema oficial)
@@ -1627,6 +1728,15 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fisca
 - **Contrato:** função `api_notas`
 - **Teste:** `OutroSistemaTest` — `UC-FNFE-135 · …`.
 - **Status:** 🧪
+
+## UC-FNFE-148 · A recusa da SEFAZ vem com o que aconteceu, o que fazer e o botão `[must]` `[fiscal]`
+
+- **Dado** uma nota recusada pela SEFAZ
+- **Quando** abro a nota em qualquer aba do Fiscal ou na venda
+- **Então** leio o que aconteceu e o primeiro passo em português, com o botão que resolve. A lista é uma só para o servidor e para as telas. Todo código dela existe na tabela oficial. Código fora da lista mostra o motivo da SEFAZ e avisa a equipe com um toque
+- **Por quê:** [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `RecusaDaNotaTest` · `tests/js/fiscal-recusa-explicada.test.tsx`
+- **Status:** 🧪 local, 2026-12-31
 
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 

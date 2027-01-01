@@ -294,7 +294,7 @@ final class SituacaoDaOrdem
 
         return DB::transaction(function () use ($businessId, $ordem, $origem, $motivo, $motivoId, $user) {
             $this->fsm->execute($ordem, 'reprovar', $user, ['origem_programacao_id' => $origem->id, 'motivo_id' => $motivoId]);
-            $nova = $origem->replicate(['status', 'created_at', 'updated_at']);
+            $nova = $origem->replicate(['status', 'programada_em', 'created_at', 'updated_at']);
             $nova->fill(['status' => 'pendente', 'nome' => $origem->nome.' (retrabalho)', 'inicio_previsto' => now(),
                 'fim_previsto' => now()->addSeconds($origem->inicio_previsto->diffInSeconds($origem->fim_previsto)), 'created_by' => $user->id])->save();
             Evento::create(['business_id' => $businessId, 'tipo' => self::EV_RETRABALHO, 'os_tipo' => Ordem::OS_TIPO, 'os_id' => $ordem->id,

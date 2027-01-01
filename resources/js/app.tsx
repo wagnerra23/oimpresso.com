@@ -210,6 +210,7 @@ if (typeof window !== 'undefined') {
 
     router.on('before', (evento) => {
         const visita = evento.detail.visit;
+        if (visita.prefetch) return; // o mouse parou no menu: a pessoa ainda não foi a lugar nenhum
         ultimoDestino = {
             url: String(visita.url),
             ehGet: String(visita.method).toLowerCase() === 'get',

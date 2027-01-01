@@ -160,6 +160,9 @@ jobs:
       - name: Junit-lanes bite-test (morde junit+artifact e bloco literal, solta comentario e junit sem artifact)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/junit-lanes.mjs --selftest
+      - name: 'Backlog gerado bite-test (situacao depois de "Implementado em" conta · nao invade a US seguinte)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/tasks-index-generate.mjs --selftest
       # aguardar-deploy: espera o 1º deploy concluído que contenha um commit, buscando por SHA em
       # TODOS os commits do main posteriores ao merge. Nasceu de um vigia improvisado que olhava so
       # o sha do merge e o topo do main e nao viu o deploy que passou (commit intermediario,
@@ -173,6 +176,11 @@ jobs:
       - name: 'smoke diff misto bite-test (tela com rota é aberta · tela sem rota segue reprovando)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/screen-smoke/select-routes.test.mjs && node scripts/screen-smoke/smoke-diff-misto.test.mjs
+      # manutencao: deploy que derruba o site com o smoke em andamento (run 52834099837). Mesmo
+      # navegador falso; zero deps, sem rede.
+      - name: 'smoke em manutenção bite-test (espera e reabre · no teto não mede e reprova · outro 503 morde)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/manutencao.test.mjs
       # smoke-bundle: o gate de bundle do deploy.yml compara o /login com o manifest DESTE build.
       # Nasceu de 2026-09-30: o predicado antigo ("arquivo de front mudou e hash não mudou")
       # reprovava build idêntico (#8297, só comentário) e travava todo deploy seguinte. O
@@ -206,6 +214,10 @@ jobs:
       - name: 'rota-do-disparo bite-test (rota vazia abre todas · caractere fora da lista é recusado)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/screen-smoke/rota-do-disparo.test.mjs
+      # acrescentar-revisao: roda o passo real do YAML em bash, num repositório temporário. Zero deps.
+      - name: 'acrescentar-revisao bite-test (revisão que já está no main não some · só entra o round deste run)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/screen-smoke/acrescentar-revisao.test.mjs
       # Fixtures do falso-positivo REAL de 2026-08-04: main parado a noite toda + rajada de
       # 2 commits -> a formula antiga (head - served) devolvia 14.4h e alarmava com o servidor
       # 3min atras. A fixture "a formula ANTIGA teria alarmado" impede a regressao voltar.
@@ -334,6 +346,9 @@ jobs:
       - name: Deploy — volta automática (servidor em git real + site HTTP; volta quando deve, recusa quando não deve)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/deploy-volta.test.mjs
+      - name: Deploy — troca com o site fechado (composer fora da janela, cada conferência segura o site · mutantes)
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/deploy-janela.test.mjs
       - name: Deploy — bundles copiados com o site aberto (gente navegando, cópia morta no meio · RELEASE + BITE)
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/deploy-bundles.test.mjs
@@ -523,6 +538,9 @@ jobs:
       - name: Copia externa do backup (so copia conferida entra · copia boa nunca sai por uma ruim · chave so le backup)
         if: always()
         run: bash scripts/infra/backup-externo.test.sh
+      - name: Copia das sessoes do WhatsApp (sai cifrada · so sai a que restaura · a chave do CT 100 so guarda)
+        if: always()
+        run: bash scripts/infra/whatsmeow-copia.test.sh
       - name: Block-test-fora-ct100 PORTE .mjs (logica + E2E · roda em Linux · card #2 cross-platform)
         if: always() && steps.setup.outcome == 'success'
         run: node .claude/hooks/block-test-fora-ct100.test.mjs

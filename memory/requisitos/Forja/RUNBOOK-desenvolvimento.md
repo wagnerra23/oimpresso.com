@@ -48,7 +48,12 @@ Mudança que não foi escrita para esperar aparece para todas quando o código s
 | A tarefa não termina | conferência, subtarefas ou segunda aprovação; a recusa diz qual |
 | O código juntado parou em "Em conferência" | "Outra pessoa confere antes de terminar" está ligado: é o esperado |
 | Nenhuma versão nova apareceu | o servidor não tem `.git` legível; planeje e publique à mão |
+| Segunda-feira sem rascunho das novidades | "Novidades" ligada? a tarefa está pronta, com a linha `entrega.novidade` e o PR em `entrega.link` no ar? o chamado dela já concluiu? há outro rascunho da semana aberto? |
 | O cliente não vê a novidade | publicada? a chave dele está ligada? a parte do sistema está no menu dele? |
+
+## As novidades da semana
+
+`desenvolvimento:cuidar` monta o rascunho na segunda-feira, a partir das 7h: junta a linha `novidade` da entrega de cada tarefa pronta cujo PR está no ar, em "Novo" e "Corrigido", e avisa o dono. Ele acerta o texto e publica no canal Chamados da Jana, ou escolhe "Não publicar". Um rascunho por vez, e a mesma tarefa não é contada duas vezes (`forja_dev_novidade_tarefas`). O rascunho de uma versão segue valendo e deixa de fora o que a semana já contou.
 
 ## O que é daqui e o que é do atendimento
 

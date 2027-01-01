@@ -23,6 +23,25 @@ final class Alcance
         return array_values(array_unique([(int) $userId, ...self::de((int) $userId, 'equipe')]));
     }
 
+    /** O recorte da lista de vendas (`SellController@inertiaList`): sem `direct_sell.view`, só as vendas da pessoa e da equipe. Usar com `->tap()`. */
+    public static function vendas(): \Closure
+    {
+        return static function ($consulta): void {
+            $pessoa = auth()->user();
+            if (! $pessoa instanceof User || $pessoa->can('direct_sell.view')) {
+                return;
+            }
+            $consulta->where(static function ($q) use ($pessoa): void {
+                if ($pessoa->hasAnyPermission(['view_own_sell_only', 'access_own_shipping'])) {
+                    $q->whereIn('transactions.created_by', self::equipe($pessoa->id));
+                }
+                if ($pessoa->hasAnyPermission(['view_commission_agent_sell', 'access_commission_agent_shipping'])) {
+                    $q->orWhereIn('transactions.commission_agent', self::equipe($pessoa->id));
+                }
+            });
+        };
+    }
+
     /** @return list<int> vazio = vê todos os centros */
     public static function centros(User $pessoa): array
     {

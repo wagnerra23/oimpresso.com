@@ -71,7 +71,7 @@ export function validarCadastroBem(f: FormCadastroBem): Record<string, string> {
   const e: Record<string, string> = {};
   if (!f.nome.trim()) e.nome = 'O nome do recurso é obrigatório.';
   if (!f.categoriaId) e.categoriaId = 'Escolha a categoria.';
-  if (!f.localId) e.localId = 'Escolha o local.';
+  if (!f.localId) e.localId = 'Escolha a loja.';
   if (!f.compraEm) e.compraEm = 'Informe a data da compra.';
   if (!(f.valorUnitario > 0)) e.valorUnitario = 'Valor unitário precisa ser maior que zero.';
   if (!(f.quantidade >= 1)) e.quantidade = 'Quantidade mínima é 1.';

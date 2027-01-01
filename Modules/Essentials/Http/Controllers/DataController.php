@@ -467,7 +467,7 @@ class DataController extends Controller
                 'taxonomy_code_label' => __('essentials::lang.department_id'),
                 'taxonomy_code_help_text' => __('essentials::lang.department_code_help'),
                 'enable_sub_taxonomy' => false,
-                'navbar' => 'essentials::layouts.nav_hrm',
+                'grupo' => 'rh',
             ],
 
             'hrm_designation' => [
@@ -477,7 +477,7 @@ class DataController extends Controller
                 'enable_taxonomy_code' => false,
                 'taxonomy_code_help_text' => __('essentials::lang.designation_code_help'),
                 'enable_sub_taxonomy' => false,
-                'navbar' => 'essentials::layouts.nav_hrm',
+                'grupo' => 'rh',
             ],
         ];
     }
@@ -673,7 +673,7 @@ class DataController extends Controller
                     'title' => $todo->task,
                     'start' => $todo->date,
                     'end' => $todo->end_date,
-                    'url' => action([\Modules\Essentials\Http\Controllers\ToDoController::class, 'index']),
+                    'url' => action([\Modules\Essentials\Http\Controllers\ToDoController::class, 'show'], [$todo->id]),
                     'backgroundColor' => '#33006F',
                     'borderColor' => '#33006F',
                     'event_type' => 'todo',

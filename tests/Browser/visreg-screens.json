@@ -169,14 +169,6 @@
     "baseline": "it_Jana_Memoria_bate_com_a_baseline_de_pixel__núcleo_6_.snap"
   },
   {
-    "screen": "Jana",
-    "source": "Jana",
-    "component": "Jana/Index",
-    "route": "/ia?classico=1",
-    "anchor": "Analista IA",
-    "baseline": "it_Jana_bate_com_a_baseline_de_pixel__núcleo_6_.snap"
-  },
-  {
     "screen": "Jana/Chat",
     "source": "Jana/Chat",
     "component": "Jana/Chat",

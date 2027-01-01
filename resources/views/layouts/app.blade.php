@@ -53,12 +53,10 @@
         @if (!$pos_layout)
             @php
                 $menuPorRamo = app(\App\Services\ShellMenuBuilder::class)->porRamo(request());
-                // Build sem o arquivo do menu (publicação pela metade): a tela segue com o menu de sempre, em vez de cair.
+                // Build sem o arquivo do menu (publicação pela metade): a tela abre com a lista simples de links, em vez de cair.
                 $arquivoDoMenu = $menuPorRamo === null ? null : rescue(fn () => app(\Illuminate\Foundation\Vite::class)(['resources/js/menu-na-tela-antiga.tsx'], 'build-inertia'), null, false);
-                $menuPorRamo = $arquivoDoMenu === null ? null : $menuPorRamo;
             @endphp
             @includeWhen($menuPorRamo !== null, 'layouts.partials.menu_por_ramo')
-            @include('layouts.partials.sidebar')
         @endif
 
         {{-- Lê o SUPERGLOBAL, não o Request: fora de uma requisição HTTP real
@@ -192,11 +190,6 @@
 }
 </style>
 <style>
-    .small-view-side-active {
-        display: grid !important;
-        z-index: 1000;
-        position: absolute;
-    }
     .overlay {
         width: 100vw;
         height: 100vh;

@@ -4,7 +4,7 @@ irmaos: Transporte.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-24"
+last_run: "2026-12-31"
 related_us: [US-FISCAL-029]
 ---
 
@@ -129,6 +129,13 @@ related_us: [US-FISCAL-029]
 ## UC-FTX-31 · O frete vem junto com as notas recebidas
 - **Aceite:** só na empresa que ligou `cte_do_frete`; a falha dele não repete nem derruba a busca das notas.
 - **Status: 🧪**
+
+## UC-FTX-33 · Frete de empresa acima do sublimite
+
+**Dado** uma empresa com CRT 2 **Quando** falta a situação do ICMS do frete **Então** o CT-e não é enviado e diz o que falta. **Quando** ela é
+"tributado" a 12% **Então** 1.000,00 sai com ICMS 120,00.
+
+Status: 🧪 (`TransporteEmissaoTest`)
 
 ## UC-FTX-32 · Nada vai à SEFAZ sem confirmação
 - **Aceite:** o botão segue a situação do documento, a confirmação diz se é teste, e cancelar pede o motivo antes.

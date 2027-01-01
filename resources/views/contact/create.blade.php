@@ -310,6 +310,12 @@
                 <div class="clearfix"></div>
               <div class="col-md-3">
                 <div class="form-group">
+                    {!! Form::label('neighborhood', 'Bairro:') !!}
+                    {!! Form::text('neighborhood', null, ['class' => 'form-control', 'placeholder' => 'Bairro', 'maxlength' => 120]); !!}
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="form-group">
                     {!! Form::label('city', __('business.city') . ':') !!}
                     <div class="input-group">
                         <span class="input-group-addon">
@@ -326,7 +332,7 @@
                     <span class="input-group-addon">
                         <i class="fa fa-map-marker"></i>
                     </span>
-                    {!! Form::text('state', null, ['class' => 'form-control', 'placeholder' => __('business.state')]); !!}
+                    {!! Form::select('state', \App\Support\BR\Uf::opcoes(), null, ['class' => 'form-control', 'placeholder' => __('business.state')]); !!}
                 </div>
             </div>
           </div>

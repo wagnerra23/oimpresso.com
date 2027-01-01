@@ -11,8 +11,11 @@ declare(strict_types=1);
 // Sessão = 98 (fictício canônico, ADR 0358). Adversário = 99.
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\NFSe\Jobs\EmitirNfseJob;
+use Tests\Support\CertificadoDeTeste;
 use Tests\Support\EstoqueFixture;
 
 // `Tests\TestCase` vem do tests/Pest.php — repetir aqui derruba a lane.
@@ -22,6 +25,7 @@ beforeEach(function () {
     if (DB::getDriverName() !== 'mysql' || ! Schema::hasTable('nfse_emissoes') || ! Schema::hasTable('nfe_naturezas_produto')) {
         $this->markTestSkipped('Requer MySQL com nfse_emissoes e nfe_naturezas_produto (lane nfse-pest).');
     }
+    CertificadoDeTeste::usar();
     $b98 = $this->seededTenant();
     $this->b98 = (int) $b98->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
@@ -52,7 +56,7 @@ beforeEach(function () {
     $this->abrir = fn (string $query) => $this->actingAs($this->emissor)->withSession($this->sessao)->get('/nfse/emitir?'.$query)->assertOk();
 });
 
-it('UC-NFSEM-08 · com separada=1 a tela traz só a parte serviço; sem, segue a venda inteira', function () {
+it('UC-NFSEM-08 · em venda com mercadoria a tela traz só a parte serviço, com ou sem separada=1', function () {
     $tx = ($this->venda)($this->b98, [['mercadoria', 650.0], ['servico', 350.0]]);
     $notas = DB::table('nfse_emissoes')->count();
 
@@ -67,8 +71,39 @@ it('UC-NFSEM-08 · com separada=1 a tela traz só a parte serviço; sem, segue a
     expect($doBanco)->toBe(350.0);
 
     $inteira = ($this->abrir)("transaction_id={$tx}")->viewData('page')['props']['venda'];
-    expect((float) $inteira['final_total'])->toBe(1000.0)->and($inteira)->not->toHaveKey('servico');
+    expect((float) $inteira['final_total'])->toBe(1000.0)->and((float) $inteira['servico']['total'])->toBe(350.0);
     expect(DB::table('nfse_emissoes')->count())->toBe($notas);
+
+    // Quem nunca disse o que é serviço segue com o total: o sistema não tem como saber.
+    DB::table('nfe_naturezas_produto')->where('business_id', $this->b98)->delete();
+    expect(($this->abrir)("transaction_id={$tx}")->viewData('page')['props']['venda'])->not->toHaveKey('servico');
+});
+
+it('UC-NFSEM-08 · [valor] códigos diferentes: uma nota por vez, cada uma com a chave dela, até somar o serviço', function () {
+    Bus::fake([EmitirNfseJob::class]);
+    DB::table('nfse_provider_configs')->where('business_id', $this->b98)->delete();
+    DB::table('nfse_provider_configs')->insert(['business_id' => $this->b98, 'ambiente' => 'homologacao', 'municipio_codigo_ibge' => '3205309', 'serie_default' => '1', 'lc116_codigo_default' => '24.01',
+        'ctrib_nac_default' => '240102', 'aliquota_iss' => 0.05, 'aliquotas_por_servico' => '{"13.05":"0.0300"}', 'created_at' => now(), 'updated_at' => now()]);
+    $tx = ($this->venda)($this->b98, [['servico', 300.0], ['servico', 300.0], ['mercadoria', 400.0]]);
+    $ids = DB::table('transaction_sell_lines')->where('transaction_id', $tx)->orderBy('id')->pluck('product_id');
+    DB::table('products')->whereIn('id', $ids)->update(['name' => 'Acabamento']);
+    DB::table('nfe_naturezas_produto')->where('product_id', $ids[1])->update(['codigo_servico' => '13.05']);
+
+    $vistas = [];
+    foreach ([1, 0] as $restam) {
+        $s = ($this->abrir)("transaction_id={$tx}")->viewData('page')['props']['venda']['servico'];
+        expect($s['restam'])->toBe($restam);
+        $this->post('/nfse/emitir', ['competencia' => now()->format('Y-m'), 'tomador_nome' => 'Cliente', 'descricao' => $s['descricao'], 'lc116_codigo' => $s['lc116'], 'valor_servicos' => $s['total'],
+            'aliquota_iss' => $s['aliquota_iss'], 'ctrib_nac' => ['24.01' => '240102', '13.05' => '130501'][$s['lc116']], 'transaction_id' => $tx])->assertSessionHasNoErrors();
+        $p = Bus::dispatched(EmitirNfseJob::class)->last()->payload;
+        $vistas[$p->idempotencyKey()] = [$p->lc116Codigo, $p->valorServicos, $p->aliquotaIss];
+        DB::table('nfse_emissoes')->insert(['business_id' => $this->b98, 'transaction_id' => $tx, 'competencia' => now()->toDateString(), 'tomador_nome' => 'C', 'descricao' => $s['descricao'],
+            'lc116_codigo' => $s['lc116'], 'valor_servicos' => $s['total'], 'status' => 'processando', 'idempotency_key' => $p->idempotencyKey(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+    expect(array_values($vistas))->toBe([['24.01', 300.0, 0.05], ['13.05', 300.0, 0.03]]);
+
+    // As duas saíram: a tela trava e diz por quê.
+    expect(($this->abrir)("transaction_id={$tx}")->viewData('page')['props']['venda']['servico'])->toHaveKey('recusa')->not->toHaveKey('total');
 });
 
 it('UC-NFSEM-08 · venda sem serviço traz a recusa e nenhum valor', function () {

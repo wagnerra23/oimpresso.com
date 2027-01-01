@@ -42,7 +42,7 @@ final class RequisicoesParaAprovar extends Assunto
 
     public function colunas(): array
     {
-        return ['numero' => ['Requisição', 'texto'], 'pedida' => ['Pedida em', 'data'], 'quem' => ['Quem pediu', 'texto'], 'filial' => ['Filial', 'texto'],
+        return ['numero' => ['Requisição', 'texto'], 'pedida' => ['Pedida em', 'data'], 'quem' => ['Quem pediu', 'texto'], 'filial' => ['Loja', 'texto'],
             'itens' => ['O que pediu', 'texto'], 'situacao' => ['Situação', 'selo']];
     }
 

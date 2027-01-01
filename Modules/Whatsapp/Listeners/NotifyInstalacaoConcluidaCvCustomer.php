@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\ComunicacaoVisual\Events\InstalacaoConcluida;
 use Modules\ComunicacaoVisual\Services\NumeroDaOs;
+use Modules\ComunicacaoVisual\Services\RecursosDaGrafica;
 use Modules\Whatsapp\Services\Notify\NotificadorClienteWhatsapp;
 
 /**
@@ -30,6 +31,9 @@ class NotifyInstalacaoConcluidaCvCustomer
     public function handle(InstalacaoConcluida $event): void
     {
         $biz = $event->businessId;
+        if (! app(RecursosDaGrafica::class)->ligado($biz, 'aviso_instalacao')) {
+            return; // a empresa desligou o aviso (US-COMVIS-090)
+        }
         $ctx = ['business_id' => $biz, 'instalacao_id' => $event->instalacaoId];
 
         $inst = DB::table('cv_instalacoes as i')

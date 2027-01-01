@@ -51,13 +51,13 @@ final class Desmontagens extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['produto' => ['rotulo' => 'Produto pronto', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001],
+        return ['produto' => ['rotulo' => 'Produto pronto', 'tipo' => 'produto'], 'local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'quantidade' => ['rotulo' => 'Quantidade', 'tipo' => 'numero', 'minimo' => 0.0001],
             'aproveita' => ['rotulo' => 'Quanto se aproveita (%)', 'tipo' => 'numero', 'minimo' => 1, 'inicial' => 100]];
     }
 
     public function colunas(): array
     {
-        return ['quando' => ['Quando', 'data'], 'produto' => ['Produto', 'texto'], 'filial' => ['Filial', 'texto'], 'quantidade' => ['Quantidade', 'qtd'], 'custou' => ['Custava', 'custo'], 'voltou' => ['Voltou em insumo', 'custo'], 'perda' => ['Perda', 'custo']];
+        return ['quando' => ['Quando', 'data'], 'produto' => ['Produto', 'texto'], 'filial' => ['Loja', 'texto'], 'quantidade' => ['Quantidade', 'qtd'], 'custou' => ['Custava', 'custo'], 'voltou' => ['Voltou em insumo', 'custo'], 'perda' => ['Perda', 'custo']];
     }
 
     public function linhas(Contexto $c): iterable

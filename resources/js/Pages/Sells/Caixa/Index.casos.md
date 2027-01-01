@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o que a tela garante é o agregado do dia (valor, forma de pagamento, origem, caixa aberto) — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -247,6 +247,7 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
 - 2026-11-24 · [CL] revalidação G-6: a tela ganhou a barra de abas do módulo Vendas (`Pages/Sells/_components/AbasVendas.tsx`, slot `below` do `PageHeader`). Nenhum UC desta tela descreve o cabeçalho nem a navegação entre telas, então nenhum muda. Prova da barra: `tests/js/sells-abas-modulo.test.tsx`.
 - 2026-12-10 · [L+C] revalidação G-6: a barra de abas do módulo ganhou a linha de cima e o recuo de 24px da Fabricação (`AbasVendas`), fecha com a linha de baixo (`linhaInferior`), e os KPIs ganharam 14px de respiro abaixo dela (`.os-kpis`). Só espaçamento; nenhum UC desta tela descreve o cabeçalho nem a barra, então nenhum muda. PR #12201.
+- 2026-12-31 · [CC] no celular a compensação vai embaixo do nome da forma e a coluna some: com ela, o Total saía cortado em 360 px. Nas tabelas do turno, o mesmo com despesa e devolução (só quando existem) e com a forma do lançamento. Só forma: os números de UC-SCAIXA-05 não mudam. Prova: `tests/js/sells-caixa-grid.test.tsx`.
 - 2026-12-11 · [L+C] revalidação G-6: o grid ficou no padrão das listas de Vendas — títulos em caixa alta (10,5px/600, `--text-dim` sobre `--bg-2`), valores à direita (o `text-align:left` da célula ganhava do `.vc-num`) e um título "Lançamentos do turno" separando os lançamentos dos totais por forma (antes as duas tabelas coladas pareciam uma só). Só forma: os números de UC-SCAIXA-05/10 não mudam. Prova: `tests/js/sells-caixa-grid.test.tsx`.
 
 - 2026-12-25 · [W+C] defeitos do percurso da loja de roupa, casos UC-VLOJ em `memory/requisitos/Vestuario/_telas/regras-da-loja.casos.md`. **UC-VLOJ-716**: vale-presente, sinal e crédito saem do "Total do turno" e aparecem numa linha própria, só quando existem.

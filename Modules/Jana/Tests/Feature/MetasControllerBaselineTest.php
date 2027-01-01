@@ -441,7 +441,7 @@ it('§9.4 PR-2b · criar meta vem do Painel e volta pro Painel, e o botao nao ap
 
     // E o botão do Painel deixou de mandar pra Blade. Sem esta metade, alguém devolve o
     // `<a href="/ia/metas/create">` e o usuário volta a sair da tela — de novo.
-    $painel = file_get_contents(base_path('resources/js/Pages/Jana/Index.tsx'));
+    $painel = file_get_contents(base_path('resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx'));
     expect($painel)
         ->not->toContain('<a href="/ia/metas/create">')
         ->toContain('<JanaMetaNovaDrawer');

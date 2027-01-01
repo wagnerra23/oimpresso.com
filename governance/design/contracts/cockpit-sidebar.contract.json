@@ -59,16 +59,13 @@
     {
       "id": "sb-corpo",
       "copy": [
-        "Navegação principal",
-        "tela(s) de",
-        "mostrar menos"
+        "Navegação principal"
       ],
       "estados": [
         "grupo-aberto",
         "grupo-fechado",
         "item-ativo",
-        "ghosts-ate-o-teto",
-        "ghosts-mais-n"
+        "barra-recolhida"
       ]
     },
     {
@@ -87,7 +84,6 @@
       "estados": [
         "menu-fechado",
         "menu-aberto",
-        "cascata-superadmin-aberta",
         "rail"
       ]
     },

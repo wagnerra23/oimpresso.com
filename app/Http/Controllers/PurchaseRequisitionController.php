@@ -676,7 +676,7 @@ class PurchaseRequisitionController extends Controller
         $permitidos = auth()->user()->permitted_locations($business_id);
         $localValido = BusinessLocation::where('business_id', $business_id)->whereKey($location_id)->exists()
             && ($permitidos === 'all' || in_array($location_id, (array) $permitidos));
-        abort_unless($localValido, 422, 'Local inválido para este negócio.');
+        abort_unless($localValido, 422, 'Loja inválida para este negócio.');
 
         $linhas = collect($request->input('purchases', []))
             ->filter(fn ($l) => ! empty($l['variation_id']) || ! empty($l['product_id']));

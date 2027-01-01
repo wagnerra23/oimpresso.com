@@ -16,7 +16,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
   Archive,
   Ban,
@@ -160,6 +160,13 @@ interface TotalsSummary {
   sum_final_total: number;
   sum_total_paid: number;
   sum_due: number;
+  /** UC-SIDX-45 e 46: abas, prazos e notas do filtro inteiro. */
+  cartoes?: {
+    abas: { todas: number; paga: number; pendente: number; faturada: number; cancelada: number };
+    prazos: { em_dia: number; atrasando: number; estourado: number };
+    por_atraso: { ate_30: number; ate_60: number; mais_de_60: number };
+    notas: { autorizadas: number; processando: number; rejeitadas: number };
+  };
 }
 
 // US-SELL-COWORK-R5-POLISH — agregados deferred (sparkline real 30d + deltas + top vendedor).
@@ -171,6 +178,8 @@ interface CoworkAggregates {
   // PR #1666 — 5º KPI PIX hoje (paridade prototipo Cowork).
   pixHojeTotal?: number;
   faturadoHojeTotal?: number;
+  /** Vendas do dia no recorte da pessoa, fora do filtro e da página da lista (UC-SIDX-44). */
+  hoje?: { vendas: number; pagas: number; pagasTotal: number; porOrigem: { balcao: number; oficina: number; online: number } };
 }
 
 export interface SellsIndexPageProps {
@@ -523,8 +532,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState<ListMeta | null>(null);
   const [totals, setTotals] = useState<TotalsSummary | null>(null);
+  // Totais das vendas finalizadas, para os cartões: em "Rascunhos" os `totals` são os dos rascunhos.
+  const [totaisDasVendas, setTotaisDasVendas] = useState<TotalsSummary | null>(null);
   const [openSaleId, setOpenSaleId] = useState<number | null>(null);
-  /** A venda que a gaveta abre já perguntando se cancela (UC-SIDX-42). */
+  /** A venda que a gaveta abre já perguntando se cancela (UC-SIDX-43). */
   const [cancelarId, setCancelarId] = useState<number | null>(null);
   // Venda e aba que vieram no link (`?open=ID&aba=fiscal`). Vale só para essa venda e até ela fechar.
   const [doLink, setDoLink] = useState<{ id: number; aba?: AbaVenda } | null>(null);
@@ -669,6 +680,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
 
   // Refetch trigger (independente de filtros) — disparado por onSaleChanged do drawer.
   const [refetchToken, setRefetchToken] = useState(0);
+  // Pagou ou mudou uma venda: os números do dia vêm do servidor e são pedidos de novo, junto da lista.
+  useEffect(() => {
+    if (refetchToken > 0) router.reload({ only: ['coworkAggregates'] });
+  }, [refetchToken]);
 
   // US-SELL-042 / Onda Unificação PR5 — Larissa @ ROTA LIVRE biz=4 (ADR 0105)
   // pediu 2026-05-21 "adicionar pagamentos como antigamente" (botão direto na
@@ -728,7 +743,6 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   // (bug-fix smoke real 2026-05-26 — PR #1644 entregou componente mas wire-up
   // incompleto deixou 3 botões decorativos sem handler).
   const [openBulk, setOpenBulk] = useState(false);
-  const [bulkKind, setBulkKind] = useState<'nfe' | 'nfse'>('nfe');
 
   // Fetch /sells-list-json sempre que filtros mudam.
   useEffect(() => {
@@ -765,7 +779,9 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
       })
         .then((r) => r.json())
         .then((json) => {
-          if (!cancelled && Array.isArray(json.data)) setRows(json.data);
+          if (cancelled || !Array.isArray(json.data)) return;
+          setRows(json.data);
+          setTotaisDasVendas(json.totals ?? null);
         })
         .catch(() => undefined);
     }
@@ -780,7 +796,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         if (cancelled) return;
         const data = Array.isArray(json.data) ? json.data : [];
         if (modoRascunho) setDraftRows(data);
-        else setRows(data);
+        else {
+          setRows(data);
+          setTotaisDasVendas(json.totals ?? null);
+        }
         setDraftsCount(typeof json.drafts_count === 'number' ? json.drafts_count : null);
         setMeta(json.meta ?? null);
         setTotals(json.totals ?? null);
@@ -788,7 +807,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
       .catch(() => {
         if (cancelled) return;
         if (modoRascunho) setDraftRows([]);
-        else setRows([]);
+        else {
+          setRows([]);
+          setTotaisDasVendas(null);
+        }
         setMeta(null);
         setTotals(null);
       })
@@ -847,18 +869,23 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
     return acc;
   }, [rows]);
 
-  // Counts per pill (sobre rows server-loaded).
+  // Quantas vendas cada aba mostra ao ser aberta, no filtro inteiro (UC-SIDX-46); sem a resposta do servidor, conta as linhas.
+  const abas = totaisDasVendas?.cartoes?.abas;
   const countByPill = useCallback(
     (p: PillKey) => {
-      if (p === 'todas') return rows.length;
       if (p === 'rascunho') return draftsCount ?? 0;
+      if (abas) return abas[p];
+      if (p === 'todas') return rows.length;
       return rows.filter((r) => classifyPill(r) === p).length;
     },
-    [rows, draftsCount]
+    [rows, draftsCount, abas]
   );
 
   // SLA breakdown (counts) — alimenta o KPI A receber.
+  // Prazos, "A receber" e notas dizem o filtro inteiro, que vem do servidor; sem a resposta dele, vale a conta das linhas.
+  const doFiltro = totaisDasVendas?.cartoes;
   const slaCounts = useMemo(() => {
+    if (doFiltro) return { fresh: doFiltro.prazos.em_dia, warning: doFiltro.prazos.atrasando, overdue: doFiltro.prazos.estourado };
     return rows.reduce(
       (acc, r) => {
         if (r.sla_kind === 'fresh') acc.fresh++;
@@ -868,35 +895,50 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
       },
       { fresh: 0, warning: 0, overdue: 0 }
     );
-  }, [rows]);
+  }, [rows, doFiltro]);
 
   // Ageing breakdown (0-30d / 31-60d / +60d) — alimenta a barra horizontal do KPI A receber.
   const ageingBreakdown = useMemo(() => {
+    if (doFiltro) {
+      const { ate_30, ate_60, mais_de_60 } = doFiltro.por_atraso;
+      return { ok: ate_30, w: ate_60, b: mais_de_60, total: Math.max(1, ate_30 + ate_60 + mais_de_60) };
+    }
     let ok = 0, w = 0, b = 0;
     rows.forEach((r) => {
       if (r.payment_status === 'paid' || r.days_to_due == null) return;
       const overdueDays = Math.max(0, -(r.days_to_due ?? 0));
-      if (overdueDays === 0) ok += r.final_total;
-      else if (overdueDays <= 30) w += r.final_total;
+      if (overdueDays <= 30) ok += r.final_total;
+      else if (overdueDays <= 60) w += r.final_total;
       else b += r.final_total;
     });
     return { ok, w, b, total: Math.max(1, ok + w + b) };
-  }, [rows]);
+  }, [rows, doFiltro]);
 
   // KPI hero — Faturado hoje (deriva de transaction_date === hoje + paid).
+  // Vem do servidor, no mesmo recorte da comparação com ontem: a lista na tela tem filtro e página, e zerava o dia em "Pendente".
+  // Enquanto o servidor não responde, vale a conta das linhas.
   const todayIso = useMemo(() => hojeLocal(), []);
+  const doDia = props.coworkAggregates?.hoje;
+  const totalDoDia = props.coworkAggregates?.faturadoHojeTotal ?? 0;
   const kpiToday = useMemo(() => {
+    if (doDia) return { total: totalDoDia, count: doDia.vendas, ticket: doDia.vendas ? totalDoDia / doDia.vendas : 0 };
     const today = rows.filter((r) => r.transaction_date?.slice(0, 10) === todayIso);
     const total = today.reduce((s, r) => s + r.final_total, 0);
     const ticket = today.length ? total / today.length : 0;
     return { total, count: today.length, ticket };
-  }, [rows, todayIso]);
+  }, [rows, todayIso, doDia, totalDoDia]);
+  const pagosHoje = useMemo(() => {
+    if (doDia) return { total: doDia.pagasTotal, count: doDia.pagas };
+    const pagas = rows.filter((r) => r.payment_status === 'paid' && r.transaction_date?.slice(0, 10) === todayIso);
+    return { total: pagas.reduce((s, r) => s + r.total_paid, 0), count: pagas.length };
+  }, [rows, todayIso, doDia]);
 
   // Onda 4 (ADR 0192) — breakdown por source do KPI hero "Faturado hoje".
   // Soma final_total dos rows do dia agrupado por source. Renderiza apenas
   // quando foco='faturamento' E há pelo menos 1 row de oficina OU online
   // (paridade Cowork: condicional pra não poluir tela em biz só-balcão).
   const kpiTodayBySource = useMemo(() => {
+    if (doDia) return doDia.porOrigem;
     const acc = { balcao: 0, oficina: 0, online: 0 };
     rows.forEach((r) => {
       if (r.transaction_date?.slice(0, 10) !== todayIso) return;
@@ -904,16 +946,20 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
       if (k === 'oficina' || k === 'online' || k === 'balcao') acc[k] += r.final_total;
     });
     return acc;
-  }, [rows, todayIso]);
+  }, [rows, todayIso, doDia]);
 
-  // A receber — soma de final_total - total_paid sobre rows não-pagas.
+  // A receber — o mesmo "a receber" do rodapé da lista; sem o servidor, a soma das linhas não pagas.
   const kpiAReceber = useMemo(
-    () => rows.reduce((s, r) => s + (r.payment_status !== 'paid' ? r.final_total - r.total_paid : 0), 0),
-    [rows]
+    () => totaisDasVendas?.sum_due ?? rows.reduce((s, r) => s + (r.payment_status !== 'paid' ? r.final_total - r.total_paid : 0), 0),
+    [rows, totaisDasVendas]
   );
 
   // Notas fiscais — contagem por status fiscal.
   const fiscalCount = useMemo(() => {
+    if (doFiltro) {
+      const { autorizadas, processando, rejeitadas } = doFiltro.notas;
+      return { ok: autorizadas, wait: processando, bad: rejeitadas, total: autorizadas + processando + rejeitadas };
+    }
     let ok = 0, wait = 0, bad = 0;
     rows.forEach((r) => {
       if (r.fiscal_status === 'autorizada') ok++;
@@ -921,7 +967,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
       else if (r.fiscal_status === 'rejeitada' || r.fiscal_status === 'denegada') bad++;
     });
     return { ok, wait, bad, total: ok + wait + bad };
-  }, [rows]);
+  }, [rows, doFiltro]);
 
   // US-SELL-COWORK-R5-POLISH — Sparkline real (30d) via Inertia::defer.
   // Fallback: enquanto coworkAggregates não chega, usa base ascendente + faturado hoje.
@@ -973,9 +1019,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         id: r.id,
         invoice_no: r.invoice_no,
         customer_name: r.customer_name,
-        kind: bulkKind,
       }));
-  }, [rows, selectedIds, bulkKind]);
+  }, [rows, selectedIds]);
 
   // Favorites helpers (persist localStorage).
   const toggleFav = useCallback((id: number) => {
@@ -1332,15 +1377,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
             <div className="os-kpi">
               <span className="os-kpi-label">Pagos hoje</span>
               <span className="os-kpi-value">
-                {valorDoDia(
-                  rows
-                    .filter((r) => r.payment_status === 'paid' && r.transaction_date?.slice(0, 10) === todayIso)
-                    .reduce((s, r) => s + r.total_paid, 0)
-                )}
+                {valorDoDia(pagosHoje.total)}
               </span>
               <span className="os-kpi-sub">
-                {rows.filter((r) => r.payment_status === 'paid' && r.transaction_date?.slice(0, 10) === todayIso).length}{' '}
-                pago{rows.filter((r) => r.payment_status === 'paid' && r.transaction_date?.slice(0, 10) === todayIso).length === 1 ? '' : 's'} hoje
+                {pagosHoje.count} pago{pagosHoje.count === 1 ? '' : 's'} hoje
               </span>
             </div>
           )}
@@ -1349,7 +1389,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               <span className="os-kpi-label">Notas fiscais</span>
               <span className="os-kpi-value">
                 {fiscalCount.ok}
-                <small>/{fiscalCount.total || rows.length}</small>
+                <small>/{fiscalCount.total || (totaisDasVendas?.count ?? rows.length)}</small>
               </span>
               <span className="os-kpi-sub">
                 autorizadas · {fiscalCount.wait} processando · {fiscalCount.bad} rejeitadas
@@ -1743,12 +1783,11 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
               className="vd-bulk-btn primary"
               type="button"
               onClick={() => {
-                setBulkKind('nfe');
                 setOpenBulk(true);
               }}
             >
               <Folder size={11} />
-              Emitir NF-e em lote
+              Emitir notas em lote
             </button>
             <button
               className="vd-bulk-btn"

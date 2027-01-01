@@ -129,6 +129,7 @@ function Meu({ x, voltou, responder, token }: { x: MeuChamado; token?: string; v
         </div>
       )}
       {x.prazo && <p className="text-sm">Previsto para {x.prazo.slice(0, 10).split('-').reverse().join('/')}.</p>}
+      {x.na_novidade && <Button type="button" size="sm" variant="link" className="h-auto p-0" onClick={() => abrirRelatar('novidades')}>Ver nas Novidades</Button>}
       {x.avaliar && <DarNota tarefa={x.avaliar} nota={x.nota ?? null} token={token} />}
       {x.pode_voltar && (insistindo
         ? <Escrever id={`ainda-${x.id}`} rotulo="O que ainda acontece?" falta="Conte o que ainda acontece." minimo={5} botao="Enviar" enviar={voltou} cancelar={() => setInsistindo(false)} />
@@ -235,7 +236,7 @@ export default function RelatarChamado() {
       // Só o caminho: a busca de uma lista carrega nome e documento de cliente.
       url_vista: window.location.pathname.slice(0, 500),
       tela: onde,
-      modulo: moduloDaTela(props.shell?.menu ?? [], window.location.pathname),
+      modulo: moduloDaTela(props.shell?.menu ?? [], window.location.pathname, window.location.search),
     };
     for (const [k, v] of Object.entries(dados)) if (v) corpo.append(k, v);
     f.fotos.forEach((x) => corpo.append('fotos[]', x.arquivo));

@@ -45,13 +45,13 @@ final class OQueFazerHoje extends Assunto
 
     public function campos(Contexto $c): array
     {
-        return ['local' => ['rotulo' => 'Filial', 'tipo' => 'local'], 'o_que' => ['rotulo' => 'Gerar', 'tipo' => 'escolha', 'opcoes' => ['tudo' => 'Requisições e ordens', 'comprar' => 'Só as requisições de compra', 'fabricar' => 'Só as ordens de fabricação'], 'inicial' => 'tudo',
+        return ['local' => ['rotulo' => 'Loja', 'tipo' => 'local'], 'o_que' => ['rotulo' => 'Gerar', 'tipo' => 'escolha', 'opcoes' => ['tudo' => 'Requisições e ordens', 'comprar' => 'Só as requisições de compra', 'fabricar' => 'Só as ordens de fabricação'], 'inicial' => 'tudo',
             'ajuda' => 'As ordens nascem em rascunho e as requisições, abertas. Nada sai do estoque.']];
     }
 
     public function colunas(): array
     {
-        return ['produto' => ['Produto', 'texto'], 'filial' => ['Filial', 'texto'], 'o_que' => ['O que fazer', 'selo'], 'falta' => ['Quanto', 'qtd'], 'saldo' => ['Saldo', 'qtd'], 'chega' => ['A chegar', 'qtd'], 'prometido' => ['Prometido', 'qtd'],
+        return ['produto' => ['Produto', 'texto'], 'filial' => ['Loja', 'texto'], 'o_que' => ['O que fazer', 'selo'], 'falta' => ['Quanto', 'qtd'], 'saldo' => ['Saldo', 'qtd'], 'chega' => ['A chegar', 'qtd'], 'prometido' => ['Prometido', 'qtd'],
             'guardar' => ['Repor até', 'qtd'], 'motivo' => ['Por quê', 'texto']];
     }
 
@@ -78,7 +78,7 @@ final class OQueFazerHoje extends Assunto
         $comprar = $d['o_que'] === 'fabricar' ? collect() : $faltas->where('fabricar', false);
         $fabricar = $d['o_que'] === 'comprar' ? collect() : $faltas->where('fabricar', true);
         if ($comprar->isEmpty() && $fabricar->isEmpty()) {
-            $this->recusar('Nada falta nesta filial.');
+            $this->recusar('Nada falta nesta loja.');
         }
         foreach ($fabricar as $x) {
             $this->ordem($c, $d['local'], $x->variation_id, $x->falta);
@@ -93,8 +93,8 @@ final class OQueFazerHoje extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         [$filial, $variacao] = array_pad(array_map('intval', explode('-', $id)), 2, 0);
-        $c->podeFilial($filial) || $this->recusar('Você não cuida desta filial.');
-        app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($c->empresa, $filial) === null || $this->recusar('Este local não vende e não é reposto.'); // US-ESTOQUE-020
+        $c->podeFilial($filial) || $this->recusar('Você não cuida desta loja.');
+        app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($c->empresa, $filial) === null || $this->recusar('Esta loja não vende e não é reposta.'); // US-ESTOQUE-020
 
         return $acao === 'fabricar' ? 'Ordem '.$this->ordem($c, $filial, $variacao, $d['quantidade']).' criada em rascunho.'
             : 'Requisição '.$this->requisitar($c, $filial, [['variation_id' => $variacao, 'quantidade' => $d['quantidade']]]).' aberta.';

@@ -13,7 +13,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: Rea
 vi.mock('@/Components/PageHeader', () => ({ PageHeader: () => null }))
 vi.mock('@/Components/ui/select', () => ({
   Select: ({ value, onValueChange, children }: { value: string; onValueChange: (v: string) => void; children: ReactNode }) => (
-    <select aria-label="Local comercial" value={value} onChange={(e) => onValueChange(e.target.value)}>
+    <select aria-label="Loja" value={value} onChange={(e) => onValueChange(e.target.value)}>
       <option value="">Selecione</option>
       {children}
     </select>
@@ -38,7 +38,7 @@ const props = {
 type Janela = { QRCode?: unknown }
 
 function escolherLocal() {
-  fireEvent.change(screen.getByLabelText('Local comercial'), { target: { value: '7' } })
+  fireEvent.change(screen.getByLabelText('Loja'), { target: { value: '7' } })
 }
 
 async function clicarGerar() {

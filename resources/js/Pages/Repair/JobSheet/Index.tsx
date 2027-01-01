@@ -153,7 +153,7 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
           below={<ModuleTabs modulo="Assistência técnica" />}
           leading={<Icon name="clipboard-list" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
           title="Ordens de serviço"
-          subtitle="Gestão de OS de reparo por status, cliente, equipe e local."
+          subtitle="Gestão de OS de reparo por status, cliente, equipe e loja."
           actions={
             <Button asChild>
               <Link href="/repair/job-sheet/create">Nova OS</Link>
@@ -186,7 +186,7 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
           aria-keyshortcuts="/"
           className="h-9 w-64"
         />
-        <FilterSelect label="Local" value={loc} onChange={setLoc} options={locOpts} allLabel="Todos os locais" />
+        <FilterSelect label="Loja" value={loc} onChange={setLoc} options={locOpts} allLabel="Todas as lojas" />
         <FilterSelect label="Status" value={status} onChange={setStatus} options={statusOpts} allLabel="Todos os status" />
         <FilterSelect label="Cliente" value={customer} onChange={setCustomer} options={customerOpts} allLabel="Todos os clientes" />
         {hasFilters && (
@@ -249,7 +249,7 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
                 <th className="px-4 py-3">Aparelho</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Técnico</th>
-                <th className="px-4 py-3">Local</th>
+                <th className="px-4 py-3">Loja</th>
               </tr>
             </thead>
             <tbody>

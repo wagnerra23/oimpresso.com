@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace App\Services\Sells;
 
 use App\Contracts\Grafica\FuncoesDaGrafica;
+use App\Services\Loja\CarneImpresso;
 use App\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as Documento;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Ordem de entrega da venda em PDF (US-SELL-081 · UC-V462): as peças com medida, o que entrou no caixa e as
  * parcelas que faltam, no mesmo papel, com o lugar da assinatura de quem recebe.
  *
  * Só lê o que está GRAVADO: itens e totais são os do orçamento em PDF, o recebido é o mesmo da gaveta da
- * venda e as parcelas são o plano da venda. Não mostra custo, perda, preço por m² nem a nota interna.
+ * venda e as parcelas são as do plano que ainda estão abertas. Bonificação não cobra nada. Não mostra custo, perda, preço por m² nem a nota interna.
  *
  * Nasce desligada: só a empresa com a função `ordem_de_entrega` tem o papel. Tier 0 (ADR 0093): a venda chega
  * filtrada pela empresa, e toda consulta daqui leva `business_id`.
@@ -31,6 +31,8 @@ final class OrdemDeEntregaDaVendaEmPdf
     public function __construct(
         private readonly FormaDePagamento $formas,
         private readonly PagamentoDaVendaPeloFinanceiro $financeiro,
+        private readonly CobrancaDaVenda $cobranca,
+        private readonly CarneImpresso $carne,
     ) {}
 
     public static function ligada(int $businessId): bool
@@ -50,7 +52,7 @@ final class OrdemDeEntregaDaVendaEmPdf
         $biz = (int) $venda->business_id;
         $dados = OrcamentoDaVendaEmPdf::montar($venda);
         $recebido = $this->recebido($biz, (int) $venda->id);
-        $falta = $this->financeiro->divida($biz, (int) $venda->id, $venda->getRawOriginal('final_total')) / 100;
+        $cobranca = $this->cobranca->de($venda);
 
         return $dados + [
             'loja' => EmpresaNoPapel::de($biz, $venda->location_id ? (int) $venda->location_id : null),
@@ -58,8 +60,11 @@ final class OrdemDeEntregaDaVendaEmPdf
             'entrega' => trim((string) $venda->getRawOriginal('shipping_address')),
             'vendedor' => (string) (\App\User::where('business_id', $biz)->find((int) $venda->getRawOriginal('created_by'))?->nome_exibicao ?? ''),
             'recebido' => $recebido,
-            'parcelas' => $this->parcelas($venda, $dados['total'], $falta),
-            'falta' => $falta,
+            'parcelas' => $this->parcelas($venda, $cobranca['falta']),
+            'falta' => $cobranca['falta'],
+            'devolvido' => $cobranca['devolvido'],
+            'aDescontar' => $cobranca['a_descontar'],
+            'semCobranca' => $cobranca['sem_cobranca'],
         ];
     }
 
@@ -97,25 +102,37 @@ final class OrdemDeEntregaDaVendaEmPdf
     }
 
     /**
-     * O plano gravado na venda. Se o total mudou depois, ele deixou de valer (UC-V436); sem plano, a falta sai
-     * numa linha só, no vencimento do prazo da venda.
+     * O que ainda falta de cada parcela do plano, como no carnê: a paga sai, a paga em parte mostra só o resto. Se o total
+     * mudou depois, o plano deixou de valer (UC-V436). Quando as parcelas não explicam a falta (conta trocada por um acordo),
+     * ou sem plano, a falta sai numa linha só.
      *
      * @return list<array{numero: string, vencimento: string, forma: string, valor: float}>
      */
-    private function parcelas(Transaction $venda, float $total, float $falta): array
+    private function parcelas(Transaction $venda, float $falta): array
     {
         if ($falta <= 0) {
             return [];
         }
-        $plano = Schema::hasTable(PlanoDeParcelasDaVenda::TABELA)
-            ? DB::table(PlanoDeParcelasDaVenda::TABELA)->where('business_id', (int) $venda->business_id)->where('transaction_id', $venda->id)
-                ->where('total_da_venda', number_format($total, 2, '.', ''))->orderBy('numero')->get()
-            : collect();
-        if ($plano->isNotEmpty()) {
-            return $plano->map(fn ($p): array => [
-                'numero' => $p->numero.'/'.$plano->count(), 'vencimento' => self::dia((string) $p->vencimento),
-                'forma' => FormaDePagamento::nomeDoMeio((string) $p->forma_pagamento), 'valor' => (float) $p->valor,
-            ])->values()->all();
+        $biz = (int) $venda->business_id;
+        $plano = PlanoDeParcelasDaVenda::daVenda($biz, (int) $venda->id);
+        if ($plano !== [] && $plano[0]['total'] === PlanoDeParcelasDaVenda::centavos($venda->getRawOriginal('final_total'))) {
+            $situacoes = $this->carne->situacoes($biz, (int) $venda->id);
+            $abertas = [];
+            foreach ($plano as $p) {
+                $resta = min($p['centavos'], $situacoes[$p['numero']]['falta'] ?? $p['centavos']);
+                if ($resta > 0) {
+                    $abertas[] = [
+                        'numero' => $p['numero'].'/'.count($plano), 'vencimento' => self::dia($p['vencimento']),
+                        'forma' => FormaDePagamento::nomeDoMeio($p['forma']).($resta < $p['centavos'] ? ' (resto)' : ''), 'valor' => $resta / 100,
+                    ];
+                }
+            }
+            if ((int) round(array_sum(array_column($abertas, 'valor')) * 100) === (int) round($falta * 100)) {
+                return $abertas;
+            }
+        }
+        if ($this->financeiro->ondeReceber($biz, (int) $venda->id) !== null) {
+            return [['numero' => '', 'vencimento' => 'conforme o acordo no Financeiro', 'forma' => '', 'valor' => $falta]];
         }
         $prazo = (int) $venda->getRawOriginal('pay_term_number');
         $dia = Carbon::parse($venda->getRawOriginal('transaction_date'));

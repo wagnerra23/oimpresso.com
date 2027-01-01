@@ -347,6 +347,18 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // Menu mais rápido: pastas dos módulos lidas uma vez e permissão achada pelo nome. O pacote dos módulos cria um
+        // objeto novo a cada `app('modules')`; aqui é sempre o mesmo. `extend` vale mesmo que o pacote registre depois.
+        $modulos = null;
+        $this->app->extend(\Nwidart\Modules\Contracts\RepositoryInterface::class, function ($de, $app) use (&$modulos) {
+            return $modulos ??= new \App\Support\Rapidez\ModulosUmaVez($app, $app['config']->get('modules.paths.modules'));
+        });
+        \Illuminate\Support\Facades\Facade::clearResolvedInstance('modules');
+        $this->app->extend(\Spatie\Permission\PermissionRegistrar::class, fn ($de, $app) => new \App\Support\Rapidez\PermissoesPorNome($app->make('cache')));
+
+        // O mapa de rotas que vai em toda página (`@routes`) fica guardado pronto até a próxima publicação.
+        $this->app->bind(\Tighten\Ziggy\BladeRouteGenerator::class, \App\Support\Rapidez\MapaDeRotasPronto::class);
+
         // Um por pedido: quem substitui quem é lido uma vez só.
         $this->app->scoped(\App\Services\Acesso\Substituicao::class);
 
@@ -365,6 +377,8 @@ class AppServiceProvider extends ServiceProvider
         // implementação real no próprio ServiceProvider. `bindIf` deixa a vazia como padrão
         // sem sobrescrever a do módulo, qualquer que seja a ordem dos providers.
         $this->app->bindIf(\App\Contracts\Tarefas\TarefasEssentials::class, \App\Contracts\Tarefas\Nulo\SemTarefasEssentials::class);
+        // US-PCP-037: a aba Tarefas da Produção lê e grava as tarefas do Essentials só por aqui.
+        $this->app->bindIf(\App\Contracts\Tarefas\TarefasDaProducao::class, \App\Contracts\Tarefas\Nulo\SemTarefasDaProducao::class);
         $this->app->bindIf(\App\Contracts\Tarefas\JustificativasPonto::class, \App\Contracts\Tarefas\Nulo\SemJustificativasPonto::class);
         $this->app->bindIf(\App\Contracts\Tarefas\PedidosDoCliente::class, \App\Contracts\Tarefas\Nulo\SemPedidosDoCliente::class);
         $this->app->bindIf(\App\Contracts\Tarefas\AvisoDoSistema::class, \App\Contracts\Tarefas\Nulo\SemAvisoDoSistema::class);
@@ -380,6 +394,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Ponto\FilaGestorPonto::class, \App\Contracts\Ponto\Nulo\SemFilaGestorPonto::class);
         $this->app->bindIf(\App\Contracts\Ponto\PessoasNoPonto::class, \App\Contracts\Ponto\Nulo\NinguemNoPonto::class);
         $this->app->bindIf(\App\Contracts\Rh\LicencasDaEquipe::class, \App\Contracts\Rh\Nulo\SemLicencas::class);
+        // Tarefa ligada à OS (US-ESS-024): a Produção registra a implementação real; sem ela, a tarefa segue avulsa.
+        $this->app->bindIf(\App\Contracts\Producao\OrdemDaTarefa::class, \App\Contracts\Producao\Nulo\SemOrdemDaTarefa::class);
         $this->app->bindIf(\App\Contracts\Chat\ChatAssistente::class, \App\Contracts\Chat\Nulo\SemChatAssistente::class);
         // Cobrança pelo app (tela 15): o PaymentGateway registra a implementação real; sem ele,
         // gerar/consultar/cancelar respondem 503 sem_configuracao.
@@ -422,6 +438,7 @@ class AppServiceProvider extends ServiceProvider
         // Atendimento (US-WA-335): artigos vêm do módulo KB e chamados do VozDoCliente; sem eles, a caixa segue sem.
         $this->app->bindIf(\App\Contracts\Artigos\ArtigosDaBase::class, \App\Contracts\Artigos\Nulo\SemArtigos::class);
         $this->app->bindIf(\App\Contracts\Chamados\ChamadoDoAtendimento::class, \App\Contracts\Chamados\Nulo\SemChamados::class);
+        $this->app->bindIf(\App\Contracts\Chamados\ConversaDoChamado::class, \App\Contracts\Chamados\Nulo\SemConversa::class);
         $this->app->bindIf(\App\Contracts\Chamados\PrazoDoChamado::class, \App\Contracts\Chamados\Nulo\SemPrazo::class);
         // Limite de IA da empresa (UC-IALIM-01): a Jana registra a implementação real; sem ela, a IA paga não roda.
         $this->app->bindIf(\App\Contracts\Ia\LimiteDeIa::class, \App\Contracts\Ia\Nulo\SemLimiteDeIa::class);

@@ -516,10 +516,10 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
             </Stack>
             <Stack gap={3}>
               <Stack gap={1}>
-                <Label>Sai do local</Label>
+                <Label>Sai da loja</Label>
                 <Select value={local} onValueChange={(v) => { setLocal(v); setItens([]); }}>
-                  <SelectTrigger aria-label="Local de onde a mercadoria sai">
-                    <SelectValue placeholder="Escolha o local" />
+                  <SelectTrigger aria-label="Loja de onde a mercadoria sai">
+                    <SelectValue placeholder="Escolha a loja" />
                   </SelectTrigger>
                   <SelectContent>
                     {locais.map((l) => (
@@ -581,7 +581,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
                   void lerCodigo();
                 }
               }} />
-            <div className="max-h-40 overflow-y-auto rounded-md border border-[var(--border)]" role="listbox" aria-label="Produtos do local">
+            <div className="max-h-40 overflow-y-auto rounded-md border border-[var(--border)]" role="listbox" aria-label="Produtos da loja">
               {produtos.map((p) => (
                 <Inline asChild key={p.variation_id} justify="between" className="w-full px-3 py-1.5 text-left text-sm hover:bg-primary/5">
                 <button type="button" role="option" aria-selected={false} onClick={() => incluir(p)}>
@@ -614,7 +614,7 @@ function NovaRemessa({ aberta, locais, onFechar, tipo, vendedoras = [], prazoPad
                       <tr key={i.variation_id} className="border-t border-[var(--border-2)]">
                         <td className="py-1.5">
                           {i.nome}
-                          {falta && <span className="block text-xs text-[var(--neg)]">Estoque no local: {fmtQtdC(i.estoque ?? 0)}</span>}
+                          {falta && <span className="block text-xs text-[var(--neg)]">Estoque na loja: {fmtQtdC(i.estoque ?? 0)}</span>}
                         </td>
                         <td className="py-1.5 text-right">
                           <Input className="ml-auto h-8 w-24 text-right font-mono" inputMode="decimal" aria-label={`Quantidade de ${i.nome}`} aria-invalid={falta || undefined} value={i.quantidade}

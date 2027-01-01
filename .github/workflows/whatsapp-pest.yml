@@ -188,6 +188,7 @@ jobs:
             Modules/Whatsapp/Tests/Feature/ReguaRelacionamentoContratoTest.php \
             Modules/Whatsapp/Tests/Feature/RespostaDoEnvioWhatsmeowTest.php \
             Modules/Whatsapp/Tests/Feature/SaidaPadraoPorCanalContratoTest.php \
+            Modules/Whatsapp/Tests/Feature/SegredoDoWebhookContratoTest.php \
             Modules/Whatsapp/Tests/Feature/TempoRealDoLayoutTest.php \
             Modules/Whatsapp/Tests/Feature/TempoRealPorCanalContratoTest.php \
             Modules/Whatsapp/Tests/Feature/TokenWhatsmeowDoCanalContratoTest.php \

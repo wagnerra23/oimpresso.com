@@ -3,6 +3,7 @@
  *
  * Pedido [W] 2026-12-17 (opção A): o 144 fica no atalho da Jana; o rodapé troca o cargo pelo
  * plano e mostra um anel que enche com as respostas da IA contra a franquia do Pro.
+ * Compacto desde [W] 2026-12-31: uma linha com o nome, o megafone e o anel; plano e número no cartão.
  * Contrato: `Components/cockpit/Sidebar.casos.md`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -29,11 +30,12 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-const montar = (jana?: object, recolhido = false) => {
+const montar = (jana?: object,) => {
   pagina.props = jana ? { jana } : {};
-  render(<SidebarFooter nome="Wagner Rocha" email="w@x" cargo="Admin" iniciais="WR" superadminItems={[]} recolhido={recolhido} />);
+  render(<SidebarFooter nome="Wagner Rocha" email="w@x" cargo="Admin" iniciais="WR" acoes={<button type="button" className="sb-megafone" />} />);
 };
-const linha = () => document.querySelector('.sb-user-btn .who :is(small, .sb-plano)')?.textContent;
+/** Tudo o que o rodapé escreve ao lado do avatar. */
+const linha = () => document.querySelector('.sb-user-btn .who')?.textContent;
 const anel = () => document.querySelector<HTMLAnchorElement>('.sb-anel');
 const cheio = () => {
   const uso = anel()!.querySelector('.sb-anel-uso')!.getAttribute('stroke-dasharray')!.split(' ').map(Number);
@@ -41,11 +43,12 @@ const cheio = () => {
 };
 
 describe('UC-SB-24 · plano e anel de uso no rodapé', () => {
-  it('UC-SB-24: com o Pro mostra "Jana Pro" no lugar do cargo e o anel com o uso do mês', () => {
+  it('UC-SB-24: com a Jana, o rodapé é só o nome, o megafone e o anel; plano e número ficam no cartão', () => {
     montar({ pro: true, uso: { respostas: 7, franquia: 1000 } });
-    // O limite fica à vista, sem passar o mouse ([W] 2026-12-24: "Limite da ia deve ir junto no rodapé do sidebar").
-    expect(linha()).toBe('Jana Pro');
-    expect(document.querySelector('.sb-ia')?.textContent).toBe('IA: 7 de 1.000');
+    // [W] 2026-12-31: "pode Tirar Jana Pro e 6 de 1.000, e colocar um megafone ao lado do circulo".
+    expect(linha()).toBe('Wagner Rocha');
+    expect(document.querySelector('.sb-user')!.textContent).toBe('WRWagner Rocha');
+    expect(anel()!.previousElementSibling?.className).toBe('sb-megafone');
     expect(anel()?.getAttribute('aria-label')).toBe('Respostas da IA: 7 de 1.000 neste mês');
     // O title saiu: passar o mouse abre o cartão de uso, como no protótipo ([W] 2026-12-18).
     expect(anel()?.getAttribute('title')).toBeNull();
@@ -101,34 +104,26 @@ describe('UC-SB-24 · plano e anel de uso no rodapé', () => {
 
   it('UC-SB-24: empresa sem o Pro com limite definido também vê o uso', () => {
     montar({ pro: false, uso: { respostas: 12, franquia: 100, parada: false } });
-    expect(linha()).toBe('Jana');
-    expect(document.querySelector('.sb-ia')?.textContent).toBe('IA: 12 de 100');
+    expect(linha()).toBe('Wagner Rocha');
     fireEvent.focus(anel()!);
+    expect(document.getElementById('sb-uso')!.textContent).toContain('12 de 100');
     expect(document.getElementById('sb-uso')!.textContent).toContain('Uso da IA');
     expect(document.getElementById('sb-uso')!.textContent).not.toContain('Pro');
   });
 
-  it('UC-SB-24: no menu recolhido o anel continua, em cima do avatar', () => {
-    montar({ pro: true, uso: { respostas: 7, franquia: 1000 } }, true);
-    expect(anel()).not.toBeNull();
-    expect(anel()!.className).not.toContain('sb--rail_&]:hidden');
-    // O botão não reserva o espaço do anel, que aqui fica fora da linha.
-    expect(document.querySelector<HTMLElement>('.sb-user-btn')!.style.paddingRight).toBe('');
-  });
-
-  it('UC-SB-24: sem o Pro só o nome do plano, sem anel; sem a Jana, o cargo de antes', () => {
+  it('UC-SB-24: sem limite definido não há anel; sem a Jana, o cargo segue ao lado do nome', () => {
     montar({ pro: false, uso: null });
-    expect(linha()).toBe('Jana');
+    expect(linha()).toBe('Wagner Rocha');
     expect(anel()).toBeNull();
     cleanup();
     montar();
-    expect(linha()).toBe('Admin');
+    expect(linha()).toBe('Wagner RochaAdmin');
     expect(anel()).toBeNull();
     cleanup();
     // Fora do Inertia (como as specs do rodapé montam) o rodapé não quebra.
     pagina.fora = true;
     montar();
-    expect(linha()).toBe('Admin');
+    expect(linha()).toBe('Wagner RochaAdmin');
   });
 
   it('UC-SB-24: o link do anel abre Ajustes da Jana, também numa tela estreita', () => {

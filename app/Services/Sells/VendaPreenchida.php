@@ -47,7 +47,7 @@ final class VendaPreenchida
 
     public const AVISO_CLIENTE = 'O cliente indicado no link não foi encontrado. Escolha o cliente.';
 
-    public const AVISO_PRODUTO = 'O produto indicado no link não foi encontrado ou não está disponível neste local. Adicione o produto.';
+    public const AVISO_PRODUTO = 'O produto indicado no link não foi encontrado ou não está disponível nesta loja. Adicione o produto.';
 
     public const AVISO_PEDIDO = 'O pedido indicado não foi encontrado, ou não tem nada a entregar.';
 

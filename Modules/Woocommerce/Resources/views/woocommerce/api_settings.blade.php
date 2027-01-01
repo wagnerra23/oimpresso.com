@@ -2,7 +2,6 @@
 @section('title', __('woocommerce::lang.api_settings'))
 
 @section('content')
-@include('woocommerce::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header">
     <h1>@lang('woocommerce::lang.api_settings')</h1>

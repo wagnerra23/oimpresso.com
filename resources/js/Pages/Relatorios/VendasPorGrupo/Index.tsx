@@ -90,7 +90,7 @@ function VendasPorGrupoIndex({ por, linhas, rodape, paginacao, filtros, moeda, .
           </table>
         </div>
         <p data-contract="nota-do-estoque" className="text-xs text-muted-foreground">
-          O estoque atual soma o saldo de hoje dos produtos de cada {por} que tiveram venda no período. As quantidades juntam unidades de medida diferentes.
+          O estoque atual soma só os produtos de cada {por} vendidos com os filtros acima, não todos os que ela tem. As quantidades juntam unidades de medida diferentes.
         </p>
 
         <Paginacao info={paginacao} irPara={p => navegar({ page: p })} />

@@ -4,8 +4,10 @@ casos: Forja · lista única de trabalho · /forja/trabalho
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2026-12-31"
 ---
+
+> **`last_run` 2026-12-25 → 2026-12-31.** A tela abre só com as abertas, o clique no cartão procura em todas e o Quadro não perde a bloqueada (UC-TRAB-23 a 25).
 
 > **`last_run` 2026-12-23 → 2026-12-24.** Com a função ligada, a lista ganhou nova tarefa, gaveta, mudar várias, fila por resultado e planilha (UC-DEV-20 a UC-DEV-40 e UC-DEV-132, em [`Desenvolvimento/Index.casos.md`](../Desenvolvimento/Index.casos.md)). Desligada, a tela é a de antes, e um teste segura isso.
 
@@ -178,10 +180,10 @@ O caso fecha o último elo da cadeia: `protótipo → backend → declaração �
 
 ## Números do topo e a lista contam a mesma coisa
 
-## UC-TRAB-20 — Com mais de 500 tarefas, os números continuam certos e a tela avisa do corte
-Status: 🧪 (testes em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php), com 499, 500 e 501 tarefas, e em [`forja-equipe-casos.test.tsx`](../../../../../../../tests/js/forja-equipe-casos.test.tsx).)
-A lista carrega até 500, e os números eram contados só sobre essas 500, sem aviso.
-**Pronto quando:** com 501 tarefas o total é 501, a P0 que ficou fora do corte entra no número, e a tela diz que mostra 500; com 500 não há aviso. Clicar num cartão ainda recorta só as carregadas.
+## UC-TRAB-20 — Com a lista cortada, os números continuam certos e a tela avisa do corte
+Status: 🧪 (testes em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php), com uma tarefa a menos, exatamente e uma a mais que o teto, e em [`forja-equipe-casos.test.tsx`](../../../../../../../tests/js/forja-equipe-casos.test.tsx).)
+A lista carrega até 1000 (era 500 até 2026-12-31), e os números já foram contados só sobre as carregadas, sem aviso.
+**Pronto quando:** com uma tarefa acima do teto o total conta todas, a P0 que ficou fora do corte entra no número, e a tela diz quantas mostra; no teto exato não há aviso.
 
 ## UC-TRAB-21 — Tarefa que vence hoje não está atrasada
 Status: 🧪 (1 teste em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php).)
@@ -192,3 +194,18 @@ O prazo é gravado à meia-noite, então a tarefa virava atrasada na manhã do p
 Status: 🧪 (1 teste em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php).)
 "Bloqueadas" contava só a situação, e a lista incluía também quem depende de outra tarefa. Tarefa que esperava por algo já concluído seguia com cadeado. Dependência desconhecida continua bloqueando.
 **Pronto quando:** número e recorte batem em "Bloqueadas" e em "P0"; dependência fechada some do campo `blocked_by` da lista; tarefa encerrada não conta como bloqueada.
+
+## UC-TRAB-23 — O clique no cartão acha todas as que ele conta
+Status: 🧪 (testes em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php) e em [`forja-equipe-casos.test.tsx`](../../../../../../../tests/js/forja-equipe-casos.test.tsx).)
+Em produção "Paradas" dizia 53 e o clique trazia 24: o recorte era feito depois do corte da lista.
+**Pronto quando:** a tarefa que ficou depois do corte aparece ao clicar no cartão dela, e o aviso de corte compara com o que o cartão achou, não com o total.
+
+## UC-TRAB-24 — A bloqueada não some do Quadro
+Status: 🧪 (1 teste em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php).)
+O Quadro dizia "Bloqueada 0" com 11 bloqueadas, porque elas vêm no fim da ordem e caíam no corte.
+**Pronto quando:** com a fila maior que o teto, quem sai do corte é a fila; o que está em curso ou bloqueado fica.
+
+## UC-TRAB-25 — A tela abre só com o que está aberto
+Status: 🧪 (testes em [`EquipeCasosDeTesteTest.php`](../../../../../Tests/Feature/EquipeCasosDeTesteTest.php) e em [`forja-equipe-casos.test.tsx`](../../../../../../../tests/js/forja-equipe-casos.test.tsx).)
+O total somava as concluídas (1.018 de 1.753 em 2026-12-31) e não respondia "o que tem para fazer".
+**Pronto quando:** sem filtro não vêm concluídas nem canceladas; "ver as concluídas" e a busca acham as concluídas; `status=all` traz tudo.

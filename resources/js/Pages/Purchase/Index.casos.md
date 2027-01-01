@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o dual-path Blade×React e o escopo por tenant são duráveis — não mudam quando a lista ganhar coluna ou filtro novo.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 last_run_ci: "✅ 2026-09-05, três frentes do mesmo dia. (a) A lane purchase-pest.yml nasceu e os 2 UC [T0] (02/03) têm contrato de COMPORTAMENTO em PurchaseIndexTenantContratoTest — 4 passed, 11 assertions, verde no CI, mordida verificada por mutação. (b) Os UC 04/05 têm E2E de COMPORTAMENTO em IndexEtiquetaTest (Pest 4 Browser) na lane visual-regression, ENFORCING desde 2026-09-05 (flip [W]) apos 3 verdes que EXECUTARAM, 3 passed / 7 assertions cada. (c) Os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841) — medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. ⚠️ A frase anterior \"restam 🔴 sem lane os UC 01 e 06\" ficou FALSA com (c): o IndexPageTest que eles citam esta na allowlist. Eles passam a 🧪 estrutural · na lane — presence-gate segue sendo presence-gate; ganhar lane muda \"ninguem o acorda\" para \"alguem o acorda\", nao a natureza da prova. Nenhum ✅ nos 04/05: o visual-regression não emite JUnit, então nada dele chega ao manifesto do G-7. Não restatear estes numeros a mao: rode node scripts/qa/uc-lane-coverage.mjs. Ver §Dívida de prova."
 ---
 
@@ -148,6 +148,7 @@ daí — o caminho é converter, um UC por vez, não ligar tudo de uma vez.
 | UC-PURIDX-08 | Excluir compra pede confirmação no diálogo do DS | must | charter Anti-hooks | `estoque-compras-usabilidade.test.tsx` | 🧪 comportamento · vitest |
 | UC-PURIDX-10 | Cada data do período vale sozinha | must | charter Goals (intervalo de datas) | `PurchaseIndexTenantContratoTest` · `estoque-compras-usabilidade.test.tsx` | 🧪 veredito na lane |
 | UC-PURIDX-11 | A lista cheia diz quantas compras existem | must | charter Non-Goals (limite de 200) | `PurchaseIndexTenantContratoTest` · `estoque-compras-usabilidade.test.tsx` | 🧪 veredito na lane |
+| UC-PURIDX-12 | Excluir a compra volta para a lista com o aviso, e o estoque sai uma vez | must `[V0]` | charter Anti-hooks (`router.delete`) | `ExcluirPelaTelaReactTest` | 🧪 veredito na lane |
 
 ---
 
@@ -347,6 +348,13 @@ daí — o caminho é converter, um UC por vez, não ligar tudo de uma vez.
 - **Aceite:** Dado 203 compras que atendem aos filtros · Quando abro a lista · Então vejo as 200 mais recentes, "200 de 203 compras" no título e o aviso de que há mais, de como chegar nelas e de que a busca só olha as mostradas; com 200 ou menos não há aviso. O total respeita os filtros, a filial permitida e a empresa.
 - **O que não muda:** o limite de 200 e a falta de páginas seguem como estão (charter, Non-Goals), à espera de [W].
 - **Teste:** `tests/Feature/Purchase/PurchaseIndexTenantContratoTest.php` (servidor) · `tests/js/estoque-compras-usabilidade.test.tsx` (tela).
+- **Status: 🧪** — veredito na lane.
+
+## UC-PURIDX-12 · Excluir a compra volta para a lista com o aviso, e o estoque sai uma vez · `must` `[V0]`
+
+- **Aceite:** Dado duas compras recebidas, de 20 e de 10 peças · Quando excluo a de 10 pela lista com filtro · Então volto para a mesma lista, filtrada, com "excluída com sucesso", e o saldo vai de 30 para 20 · E pedir a exclusão de novo responde 404 e o saldo continua 20 · E a compra que não pode ser excluída fica, com o motivo · E a tela antiga segue recebendo o JSON, com os mesmos números.
+- **Regressão que defende:** a resposta era o JSON da tela antiga. A compra sumia, abria a janela de erro do sistema e a linha continuava na lista.
+- **Teste:** `tests/Feature/Estoque/ExcluirPelaTelaReactTest.php` — `UC-PURIDX-12`.
 - **Status: 🧪** — veredito na lane.
 
 ## `[BACKLOG]` — achados sem teste que os defenda (não viram UC agora)

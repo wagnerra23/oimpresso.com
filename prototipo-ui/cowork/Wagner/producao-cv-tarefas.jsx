@@ -11,23 +11,58 @@ const DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
 const P = () => window.PCVD;
 const B = (p) => (window.PcvBadge ? <window.PcvBadge par={p} /> : null);
 
-// Tarefas por OS. `prazo` em ISO; `feita` guarda quem concluiu e quando.
+// Tarefas por OS. `prazo` em ISO; `feita` guarda quem concluiu e quando. O resto é o que o sistema já guarda na tarefa:
+// `anda` = situação (sem valor = a fazer), `prio` = prioridade (sem valor = média), `outros` = mais gente na mesma tarefa,
+// `desc` = descrição e `notas` = comentários. Nenhum campo é novo.
 const TAREFAS = {
   "OS-2614": [
-    { id: "T-41", titulo: "Separar as 3 chapas de ACM no estoque", resp: "Marcos", prazo: "2026-10-16", feita: null },
-    { id: "T-42", titulo: "Fechar o arquivo de corte das placas", resp: "Ana", prazo: "2026-10-14", feita: null },
+    { id: "T-41", titulo: "Separar as 3 chapas de ACM no estoque", resp: "Marcos", outros: ["Felipe"], prazo: "2026-10-16", anda: "fazendo", feita: null, desc: "3 chapas de 1,22 × 2,44 m, prata escovado. Deixar ao lado da router.", notas: [{ quem: "Marcos", quando: "hoje 09:10", texto: "Achei duas. A terceira está atrás das lonas." }] },
+    { id: "T-42", titulo: "Fechar o arquivo de corte das placas", resp: "Ana", prazo: "2026-10-14", prio: "urgente", feita: null },
   ],
   "OS-2608": [
     { id: "T-37", titulo: "Confirmar com o cliente o horário da instalação", resp: "Larissa", prazo: "2026-10-15", feita: { quem: "Larissa", quando: "15/10 08:30" } },
   ],
   "OS-2617": [
-    { id: "T-44", titulo: "Conferir o ponto elétrico na academia", resp: "Rafa", prazo: "2026-10-20", feita: null },
+    { id: "T-44", titulo: "Conferir o ponto elétrico na academia", resp: "Rafa", prazo: "2026-10-20", anda: "parada", feita: null, notas: [{ quem: "Rafa", quando: "ontem 16:40", texto: "Parou: a academia só libera a entrada na sexta." }] },
+  ],
+  "OS-2611": [
+    { id: "T-45", titulo: "Montar o gabarito de furação", resp: "Marcos", prazo: "2026-10-19", feita: null },
   ],
 };
 // Data da produção (quando a fábrica termina). A data combinada com o cliente é o `prazo` da OS.
 const PRAZO_PRODUCAO = { "OS-2614": "2026-10-19", "OS-2608": "2026-10-15", "OS-2617": "2026-10-22", "OS-2611": "2026-10-16" };
 
-let seq = 45;
+// Tarefas sem OS ("tarefa avulsa"): mesma lista, mesma tela ([W] 2026-12-31).
+const AVULSAS = [
+  { id: "T-39", titulo: "Limpar o filtro da cabine de pintura", resp: "Marcos", prazo: "2026-10-16", feita: null },
+  { id: "T-40", titulo: "Pedir orçamento da revisão da Fiorino", resp: "Larissa", prazo: "2026-10-15", feita: null },
+  { id: "T-43", titulo: "Organizar os retalhos da prateleira B2", resp: null, prazo: "2026-10-19", feita: null },
+];
+let seq = 46;
+const todas = () => [...Object.keys(TAREFAS).flatMap((os) => TAREFAS[os].map((t) => { t.os = os; return t; })), ...AVULSAS];
+const avisar = (ev) => P().registrar({ tipo: "pcp", ...ev });
+const criarTarefa = ({ os, titulo, resp, prazo }) => {
+  const t = { id: "T-" + seq++, titulo, resp, prazo, feita: null };
+  (os ? (TAREFAS[os] = TAREFAS[os] || []) : AVULSAS).push(t);
+  avisar({ os, texto: "Criou a tarefa \"" + titulo + "\"" + (resp ? " para " + resp : ", sem responsável") + ", prazo " + P().d2(prazo) + "." + (resp ? " " + resp + " foi avisado no app." : "") });
+};
+const concluirTarefa = (t) => { t.feita = { quem: "Você", quando: "agora" }; avisar({ os: t.os, texto: "Concluiu a tarefa: " + t.titulo }); };
+const reabrirTarefa = (t) => { t.feita = null; avisar({ os: t.os, texto: "Reabriu a tarefa: " + t.titulo }); };
+const adiarTarefa = (t, prazo) => { if (!prazo || prazo === t.prazo) return; avisar({ os: t.os, texto: "Mudou o prazo da tarefa \"" + t.titulo + "\" de " + P().d2(t.prazo) + " para " + P().d2(prazo) }); t.prazo = prazo; window.dispatchEvent(new CustomEvent("pcv:evento")); };
+const passarTarefa = (t, resp) => { t.resp = resp || null; t.outros = (t.outros || []).filter((p) => resp && p !== resp); avisar({ os: t.os, texto: "Passou a tarefa \"" + t.titulo + "\" para " + (resp || "sem responsável") }); };
+const gente = (t) => (t.resp ? [t.resp] : []).concat(t.outros || []);
+const somarPessoa = (t, p) => { if (!t.resp) return passarTarefa(t, p); t.outros = (t.outros || []).concat(p); avisar({ os: t.os, texto: "Pôs " + p + " na tarefa \"" + t.titulo + "\". " + p + " foi avisado no app." }); };
+const tirarPessoa = (t, p) => { const g = gente(t).filter((x) => x !== p); t.resp = g[0] || null; t.outros = g.slice(1); avisar({ os: t.os, texto: "Tirou " + p + " da tarefa \"" + t.titulo + "\"" }); };
+// Situação e prioridade: os quatro valores que `essentials_to_dos` aceita em cada campo.
+const ANDA = { fazer: ["A fazer", "neutral"], fazendo: ["Em andamento", "info"], parada: ["Parada", "warning"], feita: ["Concluída", "success"] };
+const PRIO = { baixa: "Baixa", media: "Média", alta: "Alta", urgente: "Urgente" };
+const PESO = { urgente: 0, alta: 1, media: 2, baixa: 3 };
+const andamento = (t) => (t.feita ? "feita" : t.anda || "fazer");
+const andar = (t, para) => { if (para === andamento(t)) return; if (para === "feita") return concluirTarefa(t); t.feita = null; t.anda = para; avisar({ os: t.os, texto: "Mudou a tarefa \"" + t.titulo + "\" para " + ANDA[para][0].toLowerCase() }); };
+const comentar = (t, texto) => { t.notas = (t.notas || []).concat({ quem: "Você", quando: "agora", texto }); avisar({ os: t.os, texto: "Comentou na tarefa \"" + t.titulo + "\"" }); };
+const priorizar = (t, p) => { t.prio = p; avisar({ os: t.os, texto: "Mudou a prioridade da tarefa \"" + t.titulo + "\" para " + PRIO[p].toLowerCase() }); };
+// Tarefa que só termina depois da data da produção da OS dela: a OS não fecha a tempo.
+const depoisDaOs = (t) => { const d = t.os && PRAZO_PRODUCAO[t.os]; return !t.feita && d && t.prazo > d ? d : null; };
 const tarefasDe = (id) => TAREFAS[id] || [];
 const situacao = (t) => { const D = P(); if (t.feita) return "feita"; if (t.prazo < D.HOJE) return "atrasada"; if (t.prazo === D.HOJE) return "vence hoje"; return "no prazo"; };
 const abertas = (id) => tarefasDe(id).filter((t) => !t.feita);
@@ -40,10 +75,9 @@ function AbaTarefas({ os }) {
   const [nova, setNova] = useState(null);
   const lista = tarefasDe(os.id);
   const pessoas = Object.keys(D.PESSOAS);
-  const concluir = (t) => { t.feita = { quem: "Você", quando: "agora" }; D.registrar({ os: os.id, tipo: "pcp", texto: "Concluiu a tarefa: " + t.titulo }); };
+  const concluir = (t) => { t.os = os.id; concluirTarefa(t); };
   const criar = () => {
-    (TAREFAS[os.id] = TAREFAS[os.id] || []).push({ id: "T-" + seq++, titulo: nova.titulo.trim(), resp: nova.resp, prazo: nova.prazo, feita: null });
-    D.registrar({ os: os.id, tipo: "pcp", texto: "Criou a tarefa \"" + nova.titulo.trim() + "\" para " + nova.resp + ", prazo " + D.d2(nova.prazo) + ". " + nova.resp + " foi avisado no app." });
+    criarTarefa({ os: os.id, titulo: nova.titulo.trim(), resp: nova.resp, prazo: nova.prazo });
     setNova(null);
   };
   const prod = PRAZO_PRODUCAO[os.id];
@@ -56,7 +90,7 @@ function AbaTarefas({ os }) {
       {lista.length ? <ul className="pcv-refugo" aria-label={"Tarefas da " + os.id}>{lista.map((t) => { const s = situacao(t); return (
         <li key={t.id}>
           <input className="pcv-tf-ck" type="checkbox" checked={!!t.feita} disabled={!!t.feita} onChange={() => concluir(t)} aria-label={"Concluir " + t.titulo} />
-          <div><b className={t.feita ? "pcv-tf-feita" : ""}>{t.titulo}</b><small>{t.resp} · prazo {D.d2(t.prazo)}{t.feita ? " · concluída por " + t.feita.quem + " " + t.feita.quando : ""}</small></div>
+          <div><b className={t.feita ? "pcv-tf-feita" : ""}>{t.titulo}</b><small>{gente(t).join(" e ") || "Sem responsável"} · prazo {D.d2(t.prazo)}{!t.feita && t.anda ? " · " + ANDA[t.anda][0].toLowerCase() : ""}{t.feita ? " · concluída por " + t.feita.quem + " " + t.feita.quando : ""}</small></div>
           {B(SIT[s])}
         </li>); })}</ul>
         : <p className="pcv-help">Nenhuma tarefa nesta OS.</p>}
@@ -92,5 +126,5 @@ function SeloCartao({ id }) {
   return B([a.length === 1 ? "1 tarefa" : a.length + " tarefas", atr ? "danger" : "neutral"]);
 }
 
-window.PcvTarefas = { AbaTarefas, TarefasPainel, SeloCartao, abertas };
+window.PcvTarefas = { AbaTarefas, TarefasPainel, SeloCartao, abertas, todas, criar: criarTarefa, concluir: concluirTarefa, reabrir: reabrirTarefa, passar: passarTarefa, adiar: adiarTarefa, gente, somarPessoa, tirarPessoa, ANDA, PRIO, PESO, andamento, andar, comentar, priorizar, depoisDaOs, PRAZO_PRODUCAO };
 })();

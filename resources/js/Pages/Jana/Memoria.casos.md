@@ -4,10 +4,13 @@ casos: Jana Memória · fatos aprendidos · LGPD Art. 18 · /ia/memoria
 irmaos: Memoria.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-memoria.md (runbook)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /ia/memoria (Memória da Jana)
+
+> **Revalidação 2026-12-31 (saída do Painel).** Lidos contra o diff: a tela só deixou de ligar a seção "Análises no
+> painel" da gaveta Configurar, que nenhum caso daqui mede. Os testes não foram reexecutados nesta máquina.
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (Pest escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
 
@@ -366,6 +369,14 @@ Ou seja: o usuário 1 vê 5 fatos; **qualquer outro usuário do mesmo business v
 corretamente** — memória da Jana é por titular, não por empresa. O 19 é uma contagem de business
 que ignora `user_id` e `deleted_at`; o denominador da tela é outro (§5 2026-07-27: denominador
 inventado). Nada a corrigir no controller.
+
+## UC-MEM-15 — só o titular corrige e apaga o próprio fato
+Status: 🧪 (`Modules/Jana/Tests/Feature/Http/MemoriaPermissaoTest.php`)
+A lista já mostrava só os fatos de quem está logado, mas corrigir e apagar aceitavam o número de qualquer
+fato da empresa, e a trilha dizia "corrigido pelo titular".
+**Pronto quando:** fato de colega, de outra empresa ou inexistente responde 404 nos dois verbos, nada muda e
+nenhuma trilha nasce; no próprio fato as duas ações passam e a trilha aponta para o fato, inclusive o apagado.
+Vale para todos, administrador incluído: é direito de quem é o dono do dado.
 
 ## UC-MEM-11 — a Jana lê o que o dono disse, antes do que ela deduziu
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php`)

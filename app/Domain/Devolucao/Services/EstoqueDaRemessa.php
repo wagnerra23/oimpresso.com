@@ -202,7 +202,7 @@ final class EstoqueDaRemessa
                 $nome = (string) (DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')
                     ->where('p.business_id', $businessId)->where('v.id', $variationId)->value('p.name') ?? 'produto');
                 throw new ConsignacaoRecusada(sprintf(
-                    'Estoque insuficiente de %s no local: tem %s, a %s pede %s.',
+                    'Estoque insuficiente de %s na loja: tem %s, a %s pede %s.',
                     $nome,
                     self::qtd($fisico),
                     $documento,
@@ -228,7 +228,7 @@ final class EstoqueDaRemessa
                 false
             );
         } catch (PurchaseSellMismatch $e) {
-            throw new ConsignacaoRecusada('A mercadoria não tem entrada suficiente no local: '.$e->getMessage());
+            throw new ConsignacaoRecusada('A mercadoria não tem entrada suficiente na loja: '.$e->getMessage());
         }
     }
 

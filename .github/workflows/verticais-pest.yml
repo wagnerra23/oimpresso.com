@@ -1369,6 +1369,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/Tier0GuardTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/TipoInstalacaoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/VersoesDoOrcamentoContratoTest.php \
+            Modules/ConsultaOs/Tests/Feature/ConsultaOsTenantIsolationTest.php \
             Modules/Crm/Tests/Feature/ClienteStatsTicketMedioTest.php \
             Modules/Crm/Tests/Feature/ClienteLookupModuleGateTest.php \
             Modules/Crm/Tests/Feature/ClienteVeiculosModuleGateTest.php \
@@ -1662,6 +1663,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoCriarOsDaVendaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoCustoHoraDecimalContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoCustoOsAbertaContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoDistribuirSemanaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoEscopoDaEmpresaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoEtiquetaOsContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoFecharTurnoComandoTest.php \
@@ -1689,6 +1691,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoRoteirosContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoSinalPagoLiberaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoTarefasContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \

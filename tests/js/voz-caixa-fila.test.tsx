@@ -27,7 +27,7 @@ import type { Chamado } from '@/Pages/VozDoCliente/_components/chamado';
 const chamado = (id: number, extra: Partial<Chamado> = {}): Chamado => ({
   id, empresa: 'Empresa A', quando: new Date(Date.now() - 50 * 36e5).toISOString(), autor: 'Ana', tem_quem_ouca: true, texto: `texto ${id}`,
   onde: '/sells/create', tela: 'Venda', modulo: 'Vendas', tipo: 'problema', canal: 'sistema', documento: null, fotos: [], severidade: 1,
-  status: 'pending', us: null, resposta: null, vez: null, quem_faz: null, espera_decisao: false, historico: [], ...extra,
+  status: 'pending', us: null, resposta: null, vez: null, quem_faz: null, comecou: false, espera_decisao: false, historico: [], ...extra,
 });
 const mov = (id: number, acao: string, motivo: string | null = null) => ({ id, acao, motivo, tarefa: null, quem: 'Bia', quando: null });
 
@@ -67,7 +67,7 @@ describe('UC-VOZ-19 · o topo e as abas', () => {
 
   it('Entrada vazia com chamado em andamento diz que está tudo cuidado, sem parecer erro', () => {
     abrir([], { contagem: { pending: 0, triaged: 2, closed: 0 } });
-    expect(screen.getByText('Tudo que chegou já tem alguém cuidando')).toBeTruthy();
+    expect(screen.getByText('Tudo que chegou já foi aceito')).toBeTruthy();
     expect(screen.getByText('Nenhum chamado esperando.')).toBeTruthy();
   });
 });
@@ -127,7 +127,8 @@ describe('UC-VOZ-21 · aceitar', () => {
     clicar('Aceitar');
     const d = janela('Aceitar o chamado 1');
     expect((d.getByLabelText('O que precisa ser feito') as HTMLInputElement).value).toBe('Corrigir o problema em Venda');
-    fireEvent.click(d.getByRole('radio', { name: 'Vai direto para a equipe' }));
+    // Sem escolher nada vai para a equipe: o Claude só tenta quando alguém pede.
+    expect(d.getByRole('radio', { name: 'Vai direto para a equipe' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(d.getByRole('button', { name: 'Aceitar chamado' }));
     expect(post.mock.calls[0]!.slice(0, 2)).toEqual(['/voz-do-cliente/1/aceitar', { titulo: 'Corrigir o problema em Venda', modulo: 'Vendas', quem: 'equipe' }]);
   });
@@ -172,8 +173,10 @@ describe('UC-VOZ-21 · aceitar', () => {
 describe('UC-VOZ-22 · em andamento, a pessoa sabe com quem está', () => {
   it.each([
     [{ espera_decisao: true }, 'Espera a decisão na Jana', 'Decidir na Jana', '/ia/unica?canal=chamados'],
-    [{ quem_faz: 'claude' }, 'O Claude está resolvendo', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
-    [{ quem_faz: 'maiara' }, 'maiara está resolvendo', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
+    [{ quem_faz: 'claude' }, 'Na fila do Claude', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
+    [{ quem_faz: 'claude', comecou: true }, 'O Claude está resolvendo', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
+    [{ quem_faz: 'maiara' }, 'Na fila de maiara', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
+    [{ quem_faz: 'maiara', comecou: true }, 'maiara está resolvendo', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
     [{}, 'Esperando alguém da equipe pegar', 'Ver na Equipe', '/forja/trabalho?q=CHAM-1'],
   ])('%o', (extra, selo, texto, href) => {
     abrir([chamado(1, { status: 'triaged', us: 'CHAM-1', ...extra })]);
@@ -230,6 +233,38 @@ describe('UC-VOZ-33 · elogio', () => {
     clicar('Responder');
     fireEvent.click(janela('Responder o chamado 1').getByRole('button', { name: 'Enviar resposta' }));
     expect(post.mock.calls[0]![1]).toEqual({ motivo: 'respondido', resposta: 'Obrigado! A equipe toda leu.' });
+  });
+});
+
+describe('UC-VOZ-43 · quem veio do WhatsApp', () => {
+  it('recebe a pergunta por lá, e a janela diz isso', () => {
+    abrir([chamado(1, { tem_quem_ouca: false, canal: 'whatsapp', pelo_whatsapp: true })]);
+    clicar('Perguntar');
+    expect(janela('Perguntar sobre o chamado 1').getByText(/recebe a pergunta no WhatsApp/)).toBeTruthy();
+  });
+
+  it('sem o aviso ligado na empresa, não há a quem perguntar', () => {
+    abrir([chamado(1, { tem_quem_ouca: false, canal: 'whatsapp', pelo_whatsapp: false })]);
+    expect(screen.queryByRole('button', { name: 'Perguntar' })).toBeNull();
+  });
+});
+
+describe('UC-VOZ-44 · quem da equipe', () => {
+  const equipe = { parecidas: false, ia: false, esquecer: false, equipe: [{ login: 'bia', nome: 'Bia Souza' }] };
+  it('mandar para a equipe pede a pessoa, e é ela que vai', () => {
+    abrir([chamado(1)], { ajuda: equipe });
+    clicar('Aceitar');
+    const d = janela('Aceitar o chamado 1');
+    fireEvent.click(d.getByLabelText('O Claude tenta primeiro'));
+    expect(d.queryByLabelText('Quem da equipe')).toBeNull();
+    fireEvent.click(d.getByLabelText('Vai direto para a equipe'));
+    fireEvent.click(d.getByRole('button', { name: 'Aceitar chamado' }));
+    expect(d.getByRole('alert').textContent).toBe('Escolha quem da equipe vai fazer.');
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.keyDown(d.getByLabelText('Quem da equipe'), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('option', { name: 'Bia Souza' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar chamado' }));
+    expect(post.mock.calls[0]![1]).toMatchObject({ quem: 'bia' });
   });
 });
 

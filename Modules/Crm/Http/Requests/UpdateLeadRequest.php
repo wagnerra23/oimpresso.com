@@ -2,6 +2,7 @@
 
 namespace Modules\Crm\Http\Requests;
 
+use App\Http\Requests\Cliente\EstadoEmSigla;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,6 +16,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class UpdateLeadRequest extends FormRequest
 {
+    use EstadoEmSigla;
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -54,6 +57,8 @@ class UpdateLeadRequest extends FormRequest
             'dob' => ['nullable', 'string', 'max:30'],
             'address_line_1' => ['nullable', 'string', 'max:255'],
             'address_line_2' => ['nullable', 'string', 'max:255'],
+            'state' => ['nullable', 'string', 'max:191', $this->regraDoEstado()],
+            'neighborhood' => ['nullable', 'string', 'max:120'],
             'zip_code' => ['nullable', 'string', 'max:30'],
             'user_id' => ['nullable', 'array'],
             'user_id.*' => ['integer'],

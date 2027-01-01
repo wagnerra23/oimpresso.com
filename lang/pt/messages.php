@@ -24,7 +24,7 @@
      'no' => 'não',
      'all' => 'Todos',
      'settings' => 'Configurações',
-     'business_location_settings' => 'Configurações de localização comercial',
+     'business_location_settings' => 'Configurações da loja',
      'print' => 'Impressão',
      'submit' => 'Enviar',
      'purchase_sell_mismatch_exception' => 'ERRO: NÃO PERMITIDO: incompatibilidade entre a quantidade vendida e a compra Produto: :product',

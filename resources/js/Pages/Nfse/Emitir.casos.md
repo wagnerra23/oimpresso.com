@@ -5,8 +5,8 @@ irmaos: Emitir.charter.md (lei) · Emitir.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-009, US-NFSE-006, US-NFSE-025]
-last_run: "2026-12-28"
-last_run_ci: "2026-12-28: UC-NFSEM-15 (sem alíquota da empresa o sistema não presume 5%), NfseSemAliquotaTest, veredito pendente da lane nfse-pest. Anterior: 2026-12-24: cidade do serviço na tela (UC-NFSEM-09) e alíquota do ISS retido do Simples (UC-NFSEM-10). Anterior: 2026-12-21 (T26 da régua de usabilidade): UC-NFSEM-08 nasce com NfseEmitirParteServicoTest, veredito pendente da lane nfse-pest; sem `separada` nada muda. Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
+last_run: "2027-01-01"
+last_run_ci: "2026-12-31: serviço sem código, uma nota por código e o ISS acima do sublimite (UC-NFSEM-16 a 18), o ISS de cada serviço e só o serviço na venda mista (UC-NFSEM-19 e 20). Anterior: 2026-12-31: o IBS e a CBS da nota do Simples passam para a competência de março (UC-NFSEM-11), NfseCidadeERetencaoTest; os outros casos não mudam. Anterior: 2026-12-28: UC-NFSEM-15 (sem alíquota da empresa o sistema não presume 5%), NfseSemAliquotaTest, veredito pendente da lane nfse-pest. Anterior: 2026-12-24: cidade do serviço na tela (UC-NFSEM-09) e alíquota do ISS retido do Simples (UC-NFSEM-10). Anterior: 2026-12-21 (T26 da régua de usabilidade): UC-NFSEM-08 nasce com NfseEmitirParteServicoTest, veredito pendente da lane nfse-pest; sem `separada` nada muda. Anterior: revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: revalidado em 2026-12-06 (UX Fiscal): resumo de erros no topo com foco no primeiro campo, botão para enviar o certificado e motivo do bloqueio do Emitir; mesmo POST; nenhum UC muda. Anterior: 2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
 ---
 
 # Casos de Uso & Aceite — Emitir NFS-e (`/nfse/emitir`)
@@ -48,6 +48,11 @@ Nunca biz=4.
 | UC-NFSEM-12 | INSS e imposto de renda retidos pela conta da lei | must `[fiscal]` | Lei 8.212/1991, art. 31 · IN RFB 2.110/2022, arts. 115 e 116 · RIR/2018, arts. 714 e 716 · Lei 9.430/1996, art. 67 | `NfseInssIrrfEObraTest` | 🧪 |
 | UC-NFSEM-13 | NFS-e de obra: o número ou o endereço dela, e o material fora da base do ISS | must `[fiscal]` | LC 116/2003, art. 7º, § 2º, I · Sefin nacional, E0370 e E0372 | `NfseInssIrrfEObraTest` | 🧪 |
 | UC-NFSEM-14 | O que foi retido fica na nota e soma no que o cliente segurou | must `[fiscal]` | US-FIN-072 | `NfseInssIrrfEObraTest` | 🧪 |
+| UC-NFSEM-16 | Serviço sem código não sai como outro serviço, e a recusa leva à tela que resolve | must `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `NfseSemAjudaTest` | 🧪 |
+| UC-NFSEM-17 | Venda com serviços de códigos diferentes sai em uma nota por código, somando a venda no centavo | must `[V0]` `[fiscal]` | NFS-e nacional: um código por nota | `NfseSemAjudaTest` | 🧪 |
+| UC-NFSEM-18 | Acima do sublimite o ISS é por fora, e a nota diz isso | must `[fiscal]` | LC 123/2006, art. 20 | `NfseSemAjudaTest` | 🧪 |
+| UC-NFSEM-19 | Cada serviço sai com o ISS dele; sem o ISS do outro serviço, a nota não sai com o do padrão | must `[V0]` `[fiscal]` | LC 116/2003, art. 8º: a alíquota é da lei da cidade, por serviço | `NfseSemAjudaTest` | 🧪 |
+| UC-NFSEM-20 | Em venda com mercadoria e serviço, o "Emitir NFS-e" da ficha leva só o serviço | must `[V0]` `[fiscal]` | defeito no ar achado pelo avaliador em 2026-12-31 | `NfseSemAjudaTest` · `nfse-so-o-servico` | 🧪 |
 
 ## UC-NFSEM-01 · Emissão exige os dados fiscais mínimos · `must`
 
@@ -122,10 +127,11 @@ Nunca biz=4.
 - **Fonte:** US-NFE-069 · UC-FLX-27 (venda separada) — a mesma `parteServico` que `POST /nfse/transactions/{tx}/emitir`
   já usa com `separada=true`.
 - **Aceite:** Dado a venda de 650,00 de peça + 350,00 de instalação · Quando abre
-  `/nfse/emitir?transaction_id=X&separada=1` · Então valor 350,00, descrição e código LC 116 vêm do serviço, e o painel
-  mostra o total da venda e a parte que vai na nota · Quando a parte não pode sair (sem serviço, natureza a decidir,
-  códigos diferentes, NFS-e já existente) · Então a tela diz por quê, o valor fica em branco e o Emitir trava ·
-  Sem `separada=1`, o valor segue sendo o total da venda · Venda da 99 na URL não traz cliente nem valor.
+  `/nfse/emitir?transaction_id=X`, com ou sem `separada=1` · Então valor 350,00, descrição e código LC 116 vêm do serviço, e o painel
+  mostra o total da venda e a parte que vai na nota · Com códigos de serviço diferentes, traz uma nota por vez, a
+  primeira que falta, e diz quantas ficam · Quando a parte não pode sair (sem serviço, natureza a decidir, NFS-e já
+  existente) · Então a tela diz por quê, o valor fica em branco e o Emitir trava ·
+  Empresa que nunca disse o que é serviço segue com o total da venda · Venda da 99 na URL não traz cliente nem valor.
   Abrir a tela não grava nada.
 - **Teste:** `tests/Feature/Modules/NFSe/NfseEmitirParteServicoTest.php` (lane `nfse-pest`) · `tests/js/cv-ordem-nfse.test.tsx` ·
   `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T26).
@@ -151,11 +157,75 @@ Nunca biz=4.
 
 ## UC-NFSEM-11 · A NFS-e do Simples leva a classificação do IBS e da CBS · `must` `[fiscal]`
 
-- **Fonte:** Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do nº 7/2026.
-- **Aceite:** Dado ME ou EPP com a classificação cadastrada · Então a nota de competência 01/2027 leva o grupo; os subitens
-  1.03, 1.05, 1.09 e 16.01, só em 03/2027; em 2026 e no MEI não leva; sem classificação a nota sai como antes.
+- **Fonte:** Ato Conjunto RFB/CGIBS nº 4/2026, art. 1º, § 1º, na redação do nº 27, de 22/12/2026.
+- **Aceite:** Dado ME ou EPP com a classificação cadastrada · Então a nota de competência 03/2027 leva o grupo, em qualquer
+  subitem; antes disso e no MEI não leva; sem classificação a nota sai como antes. Quem optou por pagar o IBS e a CBS
+  por fora do DAS (função `nfse_por_fora`, desligada) leva desde a competência 01/2027.
 - **Teste:** `Modules/NFSe/Tests/Feature/NfseCidadeERetencaoTest.php`.
 - **Status: 🧪**
+
+## UC-NFSEM-16 · Serviço sem código não sai como outro serviço, e a recusa leva à tela que resolve `must` `[fiscal]`
+
+- **Dado** uma venda com serviço sem código, numa empresa sem serviço padrão, ou uma empresa sem configuração de NFS-e
+- **Quando** peço a nota
+- **Então** nada é enviado, e a resposta diz qual produto ou qual campo falta, com o botão que abre a tela certa. Com serviço padrão na configuração, ele vale para o produto sem código próprio
+- **Por quê:** antes a nota saía como 1.01 (programa de computador), que é serviço errado e ISS errado. [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseSemAjudaTest.php`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFSEM-17 · Venda com serviços de códigos diferentes sai em uma nota por código `must` `[V0]` `[fiscal]`
+
+- **Dado** uma venda com placa (24.01) e instalação (outro código)
+- **Quando** peço a NFS-e
+- **Então** saem duas notas, cada uma com o código e a parte dela, e a soma é a da venda no centavo. Se uma saiu e a outra falhou, pedir de novo manda só a que falta. Dois serviços iguais no nome e no valor, com códigos diferentes, são duas notas de verdade, e a tela só diz quantas saem
+- **Por quê:** a NFS-e nacional leva um código de serviço por nota
+- **Teste:** `NfseSemAjudaTest`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFSEM-18 · Acima do sublimite do Simples o ISS é por fora, e a nota diz isso `must` `[fiscal]`
+
+- **Dado** uma empresa no regime 2 (Simples acima do sublimite)
+- **Quando** emito a NFS-e
+- **Então** `regApTribSN` é 2 (ISS pela lei da cidade); dentro do sublimite continua 1
+- **Por quê:** LC 123/2006, art. 20 · Resolução CGSN 140/2018
+- **Teste:** `NfseSemAjudaTest`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFSEM-19 · Cada serviço sai com o ISS dele `must` `[V0]` `[fiscal]`
+
+- **Dado** uma empresa com o serviço padrão a 5% e outro serviço a 3% na tabela da cidade
+- **Quando** uma venda tem os dois
+- **Então** cada nota leva o ISS do próprio serviço. Falta o do outro serviço: nenhuma nota sai, e a recusa diz o código e abre a configuração. Dentro do Simples e no MEI o ISS vai no DAS: vale um só, e nada é perguntado
+- **Por quê:** a alíquota é da lei da cidade, por serviço (LC 116/2003). Usar a do padrão gravaria ISS errado
+- **Teste:** `NfseSemAjudaTest`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFSEM-20 · Em venda com mercadoria e serviço, a NFS-e leva só o serviço `must` `[V0]` `[fiscal]`
+
+- **Dado** uma venda de 600 em placa instalada (serviço) e 400 em caixa (mercadoria)
+- **Quando** toco em "Emitir NFS-e" na ficha
+- **Então** a nota é de 600, mesmo que a tela mande 1.000, e a janela diz que a mercadoria sai na NF-e. Produto ainda a decidir segura a nota e leva à tela que resolve. Empresa que nunca disse o que é serviço segue com o total da venda
+- **Por quê:** o botão mandava o total inteiro como serviço
+- **Teste:** `NfseSemAjudaTest` · `tests/js/nfse-so-o-servico.test.tsx`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFSEM-21 · Sem certificado, a NFS-e para no toque `must` `[fiscal]`
+
+- **Dado** uma empresa sem certificado A1, ou com ele vencido
+- **Quando** toco em "Emitir NFS-e" na ficha, mando em lote, mando o formulário ou troco a nota por outra
+- **Então** nada vai para a fila, leio o motivo na hora e o botão "Enviar o certificado" abre a tela certa. O formulário volta com o que foi digitado
+- **Por quê:** até 31/12/2026 a tela dizia "enviada", e a recusa só aparecia depois, no Fiscal
+- **Teste:** `NfseSemAjudaTest`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-NFSEM-22 · No celular o formulário usa a largura toda `must`
+
+- **Dado** o formulário aberto pela venda, num celular
+- **Quando** a tela carrega
+- **Então** o resumo da venda fica em cima e o formulário embaixo, os dois na largura toda, sem texto por cima de texto. No computador seguem lado a lado
+- **Por quê:** o quadro da venda ocupava 288 px ao lado do formulário, que ficava com uma tira
+- **Teste:** `tests/js/fiscal-nfse-recusada-em-aberto.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
 
 ## Fora do contrato por enquanto
 

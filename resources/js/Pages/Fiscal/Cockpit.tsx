@@ -18,7 +18,7 @@ import { Head, router } from '@inertiajs/react';
 import {
   Archive, RefreshCw, Scale,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import AlertasFiscais, { type AlertaFiscal } from './_components/AlertasFiscais';
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -26,17 +26,20 @@ import EventosDrawer, { type EventoFiscal } from './_components/EventosDrawer';
 import FxShell from './_components/FxShell';
 import LoteSaidaModal, { type TipoSaidaLote } from './_components/LoteSaidaModal';
 import { enviarLote } from './_lib/lote-saida';
-import NFSeDrawer, { type NFSeDrawerData } from './_components/NFSeDrawer';
+import NFSeDrawer, { type NFSeDrawerData, type RecusaDaNfse } from './_components/NFSeDrawer';
+import { sefazLabel } from './_lib/sefaz-codes';
 import NotaDrawerV2, { type NotaDrawerData } from './_components/NotaDrawerV2';
 import RibbonSpark from './_components/RibbonSpark';
 import SavedViewsChips from './_components/SavedViewsChips';
 import { SeloProcedencia } from './_components/SeloProcedencia';
 import SendToContabilDrawer from './_components/SendToContabilDrawer';
-import { brl, truncKey } from './_lib/fiscal-helpers';
+import { brl, percentual, truncKey } from './_lib/fiscal-helpers';
 import { useDensidadeFiscal } from './_lib/densidade-fiscal';
 import { type MapaProcedencia } from './_lib/procedencia';
 import { Inline } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import RecusaDoRetransmitir from './_components/RecusaDoRetransmitir';
+import { recusaDaVisita, type Recusa } from './_lib/recusa-da-nota';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
@@ -83,7 +86,14 @@ interface NotaRow {
   status: number | string;
   statusKind: StatusKind;
   rejMsg: string | null;
+  /** Só na NFS-e recusada: o texto e os botões que resolvem. */
+  recusa?: RecusaDaNfse | null;
+  /** Só na NFS-e: recusada e ainda sem outra no lugar. É o que "Pra resolver hoje" conta. */
+  emAberto?: boolean;
   modelo: number | null;
+  /** Só NF-e e NFC-e: a situação gravada e a venda da nota. */
+  situacao?: string | null;
+  transactionId?: number | null;
   value: number;
   prazoCancel: { label: string; urgency: 'ok' | 'warn' | 'crit' } | null;
   prazoCce: { label: string; urgency: 'ok' | 'warn' | 'crit' } | null;
@@ -135,6 +145,10 @@ interface SefazStatus {
 
 interface CockpitProps {
   kpis: Kpis;
+  /** Notas de serviço recusadas que ainda pedem alguém; os `kpis` só contam NF-e e NFC-e. */
+  nfseEmAberto?: number;
+  /** NF-e e NFC-e recusadas nos últimos 7 dias, mas no mês passado: fora de `kpis.rejeitadas`. */
+  rejeitadasDeAntes?: number;
   sparklines: Sparklines;
   alerts: AlertaFiscal[];
   notas: NotaRow[];
@@ -152,18 +166,17 @@ type ViewId = 'todas' | 'resolver' | 'janela24' | 'processando' | 'nfse' | 'nfce
 type TipoFilter = 'todos' | Tipo;
 type StatusFilter = 'todos' | 'autorizadas' | 'rejeitadas' | 'processando' | 'cancelaveis';
 
-const REJECTED_NFE_CODES = [110, 204, 220, 539, 691, 778];
 
 function isRejected(n: NotaRow): boolean {
-  if (n.statusKind === 'sefaz') return REJECTED_NFE_CODES.includes(n.status as number);
-  return n.status === 'rejeitada';
+  if (n.statusKind === 'sefaz') return ['rejeitada', 'denegada', 'erro_envio'].includes(n.situacao ?? '');
+  return n.emAberto ?? n.status === 'rejeitada';
 }
 function isProcessing(n: NotaRow): boolean {
-  return n.statusKind === 'sefaz' ? n.status === 999 : n.status === 'processando';
+  return n.statusKind === 'sefaz' ? ['pendente', 'enviando', 'contingencia'].includes(n.situacao ?? '') : n.status === 'processando';
 }
 function isAuthorized(n: NotaRow): boolean {
   if (n.statusKind === 'sefaz') return n.status === 100;
-  return n.status === 'autorizada';
+  return n.status === 'autorizada' || n.status === 'emitida';
 }
 
 const SAVED_VIEWS: Array<{ id: Exclude<ViewId, 'custom'>; label: string; tipo: TipoFilter; status: StatusFilter; tone?: 'ok' | 'warn' | 'bad' }> = [
@@ -174,17 +187,6 @@ const SAVED_VIEWS: Array<{ id: Exclude<ViewId, 'custom'>; label: string; tipo: T
   { id: 'nfse',        label: 'Só serviço (NFS-e)',   tipo: 'NFS-e', status: 'todos' },
   { id: 'nfce',        label: 'Só balcão (NFC-e)',    tipo: 'NFC-e', status: 'todos' },
 ];
-
-const STATUS_LABEL: Record<number, string> = {
-  100: 'Autorizada',
-  110: 'Rejeição',
-  204: 'Duplicidade',
-  220: 'NF-e numérica',
-  539: 'Dest. inválido',
-  691: 'Item rejeitado',
-  778: 'XML inválido',
-  999: 'Processando',
-};
 
 // Adaptadores NotaRow → drawer data (extraem campos do tipo unificado).
 function mapToNotaDrawerData(n: NotaRow): NotaDrawerData {
@@ -205,6 +207,8 @@ function mapToNotaDrawerData(n: NotaRow): NotaDrawerData {
     emittedAtIso: n.emittedAtIso ?? null,
     prazoMinutos: n.prazoMinutos ?? null,
     value: n.value,
+    situacao: n.situacao ?? null,
+    transactionId: n.transactionId ?? null,
     itens: n.itens,
     boleto: n.boleto,
     arquivos: n.arquivos,
@@ -215,10 +219,11 @@ function mapToNotaDrawerData(n: NotaRow): NotaDrawerData {
 }
 
 function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
-  const statusRaw = typeof n.status === 'string' ? n.status : 'autorizada';
-  const status = (['autorizada', 'processando', 'rejeitada', 'cancelada'].includes(statusRaw)
-    ? statusRaw
-    : 'autorizada') as 'autorizada' | 'processando' | 'rejeitada' | 'cancelada';
+  // `nfse_emissoes.status`: a recusada é `erro`. Até 31/12/2026 ela caía no padrão e a gaveta dizia "Autorizada".
+  const DO_BANCO: Record<string, NFSeDrawerData['status']> = {
+    autorizada: 'autorizada', emitida: 'autorizada', rejeitada: 'rejeitada', erro: 'rejeitada', cancelada: 'cancelada',
+  };
+  const status = DO_BANCO[String(n.status)] ?? 'processando';
   return {
     id: n.id,
     num: n.num,
@@ -226,13 +231,14 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
     tomador: n.cliente,
     cnpj: n.cnpj ?? null,
     cpf: n.cpf ?? null,
-    municipio: `${n.uf}`, // simplificado; backend real virá com cidade/UF
+    municipio: n.uf ? String(n.uf) : '',
     iss: n.iss ?? 0,
     codServ: n.codServ ?? n.keyOrCode,
     ref: n.ref,
     when: n.when,
     status,
     rejMsg: n.rejMsg,
+    recusa: n.recusa,
     value: n.value,
     xmlUrl: n.acoes?.xmlUrl ?? null,
     pdfUrl: n.acoes?.pdfUrl ?? null,
@@ -240,13 +246,15 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
 }
 
 export default function Cockpit({
-  kpis, sparklines, alerts, notas, savedViewCounts, sefazStatus,
+  kpis, nfseEmAberto = 0, rejeitadasDeAntes = 0, sparklines, alerts, notas, savedViewCounts, sefazStatus,
   eventosSemana = [],
   procedencia,
   naturezasUrl = null,
 }: CockpitProps) {
   const goto = (path: string) => router.visit(path);
   const { pedir, dialogo } = useConfirmarAcao();
+  const [recusada, setRecusada] = useState<{ titulo: string; recusa: Recusa } | null>(null);
+  const fecharRecusada = useCallback(() => setRecusada(null), []);
 
   // Filtros locais (PR seguinte: sync via URL + server-side filter).
   const [search, setSearch] = useState('');
@@ -364,7 +372,8 @@ export default function Cockpit({
   // O popmenu "+ Emitir" saiu em 2026-12-03: a emissão de NF-e, NFC-e e NFS-e é feita só pelas
   // vendas (decisão do dono). Os três itens levavam às listas, não a uma emissão.
 
-  const totalRej = kpis.rejeitadas + (alerts.filter((a) => a.level === 'crit').length);
+  // Cada nota uma vez: o alerta da NF-e recusada não soma, porque ela já está nos contadores (UC-FCKP-33).
+  const totalRej = kpis.rejeitadas + rejeitadasDeAntes + nfseEmAberto + alerts.filter((a) => a.level === 'crit' && !a.contada).length;
   // O mês que o servidor contou (CockpitController). Uma constante só, para o título e o rodapé
   // dos números não discordarem entre si.
   const [anoDoMes, mesDoAno] = (kpis.mes ?? '').split('-').map(Number);
@@ -685,7 +694,7 @@ export default function Cockpit({
                           {n.keyOrCode && (
                             <code className="fx-key" title={n.keyOrCode}>
                               {n.kind === 'nfe' ? truncKey(n.keyOrCode) : `cód. ${n.keyOrCode}`}
-                              {n.kind === 'nfse' && n.iss && ` · ${n.iss}% ISS`}
+                              {n.kind === 'nfse' && n.iss && ` · ${percentual(n.iss)} ISS`}
                             </code>
                           )}
                         </td>
@@ -694,16 +703,16 @@ export default function Cockpit({
                             <>
                               <span className={`fx-sefaz ${isAuthorized(n) ? 'ok' : rejected ? 'bad' : 'warn'}`}>
                                 <span className="lbl">
-                                  {STATUS_LABEL[n.status as number] || `Status ${n.status}`}
+                                  {n.status ? sefazLabel(n.status) : 'Aguardando a SEFAZ'}
                                 </span>
                               </span>
                               {n.rejMsg && <div className="fx-rej">↳ {n.rejMsg}</div>}
                             </>
                           ) : (
                             <>
-                              <span className={`fx-sefaz ${isAuthorized(n) ? 'ok' : rejected ? 'bad' : 'warn'}`}>
+                              <span className={`fx-sefaz ${isAuthorized(n) ? 'ok' : rejected || n.status === 'erro' ? 'bad' : 'warn'}`}>
                                 <span className="lbl">
-                                  {String(n.status).charAt(0).toUpperCase() + String(n.status).slice(1)}
+                                  {n.status === 'erro' ? 'Recusada' : String(n.status).charAt(0).toUpperCase() + String(n.status).slice(1)}
                                 </span>
                               </span>
                               {n.rejMsg && <div className="fx-rej">↳ {n.rejMsg}</div>}
@@ -763,7 +772,14 @@ export default function Cockpit({
                                         titulo: `Retransmitir a ${n.tipo} ${n.num} à SEFAZ?`,
                                         descricao: 'A nota é enviada de novo. Se a rejeição foi por cadastro (cliente, produto ou tributação), corrija antes — senão ela volta rejeitada.',
                                         rotuloConfirmar: 'Retransmitir',
-                                        onConfirmar: () => router.post(url, {}, { preserveScroll: true }),
+                                        onConfirmar: () => router.post(url, {}, {
+                                          preserveScroll: true,
+                                          preserveState: true,
+                                          onSuccess: (pagina) => {
+                                            const recusa = recusaDaVisita(pagina);
+                                            if (recusa) setRecusada({ titulo: `Retransmitir ${n.tipo} ${n.num}`, recusa });
+                                          },
+                                        }),
                                       });
                                     }}
                                   >↻</button>
@@ -861,6 +877,7 @@ export default function Cockpit({
         onClose={() => setContabilOpen(false)}
       />
       {dialogo}
+      {recusada && <RecusaDoRetransmitir {...recusada} onFechar={fecharRecusada} />}
     </>
   );
 }

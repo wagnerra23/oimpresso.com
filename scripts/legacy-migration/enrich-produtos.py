@@ -42,6 +42,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.lojas import LojaRecusada, lojas_da_carga, mapa_de_lojas  # noqa: E402
 from lib.saldo_custo import custo_do_produto, ler_saldos  # noqa: E402
 
 try:
@@ -86,8 +87,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alias", required=True)
     parser.add_argument("--target-business", type=int, required=True)
-    parser.add_argument("--location-id", type=int, required=True,
-                        help="business_location_id no oimpresso pra qty_available")
+    parser.add_argument("--location-id", type=int,
+                        help="business_location_id no oimpresso pra qty_available (obrigatório sem --lojas)")
+    parser.add_argument("--lojas", type=mapa_de_lojas,
+                        help="com o mapa CODEMPRESA:location_id o saldo não é gravado aqui: ele é por loja, e quem "
+                             "grava é o import-estoque.py")
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
     parser.add_argument("--mysql-port", type=int, default=int(os.environ.get("MYSQL_PORT", "3306")))
@@ -97,6 +101,8 @@ def main() -> int:
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
     parser.add_argument("--confirm", action="store_true")
     args = parser.parse_args()
+    if args.location_id is None and not args.lojas:
+        parser.error("informe --location-id (ou --lojas)")
 
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm", file=sys.stderr)
@@ -105,7 +111,7 @@ def main() -> int:
     print(f"== Enricher PRODUTO v{IMPORTER_VERSION} ==")
     print(f"  Alias Firebird   : {args.alias}")
     print(f"  business_id alvo : {args.target_business}")
-    print(f"  location_id alvo : {args.location_id}")
+    print(f"  location_id alvo : {args.location_id if not args.lojas else 'saldo por loja, pelo import-estoque'}")
     print(f"  Target MySQL     : {args.target}")
 
     stats = {
@@ -120,6 +126,12 @@ def main() -> int:
     if pymysql is None:
         print("[ERRO] pymysql não instalado", file=sys.stderr)
         return 3
+
+    try:
+        lojas = lojas_da_carga(args, pymysql)
+    except LojaRecusada as e:
+        print(f"[ERRO] {e}. Nada gravado.", file=sys.stderr)
+        return 2
 
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
         cols = get_existing_cols(fb_con, "PRODUTO")
@@ -138,7 +150,7 @@ def main() -> int:
                 select_parts.append(f"CAST(NULL AS VARCHAR(1)) AS {c}")
         select_clause = ", ".join(select_parts)
 
-        saldos = ler_saldos(fb_con, cols)
+        saldos = None if lojas else ler_saldos(fb_con, cols)
         # Inativos também: o que não foi importado é pulado adiante, no lookup.
         sql = f"SELECT {select_clause} FROM PRODUTO P ORDER BY P.CODIGO"
         print(f"\n[Query PRODUTO] {sql[:200]}...")

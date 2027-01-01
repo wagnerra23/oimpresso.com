@@ -72,7 +72,7 @@ function colunas(opcoes: Opcoes | undefined, mudarStatus: ((r: Pedido, status: s
     texto('Data', (r) => <span className="font-mono">{r.data ?? '—'}</span>, 130),
     texto('Nº do pedido', (r) => <span className="font-mono">{r.numero}</span>),
     texto('Contato', (r) => r.contato || '—', 220),
-    texto('Local', (r) => r.local, 140),
+    texto('Loja', (r) => r.local, 140),
     texto('Status', (r) => (mudarStatus && opcoes?.status?.length
       ? <StatusDaLinha pedido={r} opcoes={opcoes.status} onMudar={mudarStatus} />
       : <CrmPilula tom={TOM[r.status] ?? 'mute'}>{rotulo(opcoes?.status, r.status)}</CrmPilula>), 180),
@@ -103,7 +103,7 @@ export default function PedidosIndex({ filtros, pode_mudar_status = false, opcoe
         <CrmFiltros data-contract="crm-filtros" ativos={contarFiltros(filtros, ['location_id', 'customer_id', 'status', 'start_date', 'end_date'])}>
           <DeferredComErro data="opcoes" titulo="Não foi possível carregar os filtros." fallback={<Skeleton className="h-16 w-full" />}>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Filtro rotulo="Local do negócio" campo="location_id" lista={opcoes?.locais} filtros={filtros} />
+              <Filtro rotulo="Loja" campo="location_id" lista={opcoes?.locais} filtros={filtros} />
               <Filtro rotulo="Cliente" campo="customer_id" lista={opcoes?.clientes} filtros={filtros} />
               <Filtro rotulo="Status" campo="status" lista={opcoes?.status} filtros={filtros} />
               <div className="flex flex-col gap-1">

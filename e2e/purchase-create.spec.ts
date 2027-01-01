@@ -54,7 +54,7 @@ test('UC-PURCRE-01 · o caminho React entrega as 5 seções do contrato, na orde
   const dadosGerais = page.locator('[data-contract="purchase-dados-gerais"]');
   await expect(dadosGerais).toBeVisible({ timeout: 15_000 });
   await expect(dadosGerais.getByText('Dados gerais', { exact: true })).toBeVisible();
-  for (const rotulo of ['Filial *', 'Fornecedor *', 'Data *', 'Status *', 'Ref. Nº']) {
+  for (const rotulo of ['Loja *', 'Fornecedor *', 'Data *', 'Status *', 'Ref. Nº']) {
     await expect(dadosGerais.getByText(rotulo, { exact: true })).toBeVisible();
   }
 

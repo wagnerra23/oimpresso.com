@@ -28,7 +28,6 @@ function renderFooter() {
       email="wagner@oimpresso.com.br"
       cargo="Administrador"
       iniciais="WR"
-      superadminItems={[]}
       userMenuItems={[]}
     />,
   );

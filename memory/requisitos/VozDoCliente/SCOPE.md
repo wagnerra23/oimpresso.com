@@ -14,6 +14,8 @@ contains:
   - "Entities/SinalMovimento — histórico do chamado (quem, quando, motivo), append-only"
   - "Services/AbrirChamado — porta de entrada do chamado"
   - "Services/TriarChamado — aceitar, fechar, reabrir e acompanhar o trabalho; cria a tarefa pelo TaskCrudService da Jana"
+  - "Services/CorrecaoNoAr — diz quais PRs estão no ar, pelo git do servidor"
+  - "Console/ConcluirPublicadosCommand — conclui e responde o chamado aprovado quando a correção entra no ar"
   - "Listeners/AcompanharTarefaDoChamado — ouve a mudança de situação da tarefa CHAM (McpTask, da Jana)"
   - "Database/Migrations — tabelas voz_sinais (tipo e tela desde 2026_12_02) e voz_sinal_movimentos"
 excludes:

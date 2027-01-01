@@ -4,7 +4,9 @@ namespace Modules\VozDoCliente\Http\Controllers;
 
 use App\Scopes\ScopeByBusiness;
 use App\User;
+use App\Contracts\Chamados\ConversaDoChamado;
 use App\Contracts\Chamados\PrazoDoChamado;
+use App\Contracts\Tarefas\PapeisDaEquipe;
 use Closure;
 use DomainException;
 use App\Support\Desenvolvimento\RecursosDoDesenvolvimento as Recursos;
@@ -78,18 +80,25 @@ class SinalController extends Controller
             $dados = $request->validate([
                 'titulo' => ['required', 'string', 'min:5', 'max:200'],
                 'modulo' => ['nullable', 'string', 'max:40'],
-                'quem'   => ['nullable', Rule::in(['claude', 'equipe'])],
+                'quem'   => ['nullable', Rule::in(['claude', 'equipe', ...array_keys($this->quemFaz())])],
             ], [
                 'titulo.required' => 'Escreva o que precisa ser feito.',
                 'titulo.min'      => 'Escreva um pouco mais sobre o que precisa ser feito.',
                 'titulo.max'      => 'Resuma em até 200 caracteres.',
+                'quem.in'         => 'Escolha alguém da equipe.',
             ]);
-            $triagem->aceitar($id, $dados['titulo'], $quem, $dados['modulo'] ?? null, ($dados['quem'] ?? null) === 'claude');
+            $triagem->aceitar($id, $dados['titulo'], $quem, $dados['modulo'] ?? null, in_array($dados['quem'] ?? null, [null, 'equipe'], true) ? null : $dados['quem']);
 
             return $quem->can('superadmin')
                 ? "O chamado {$id} foi para Em andamento e para a Equipe, com o mesmo número."
                 : "Chamado {$id} aceito. Agora espera a aprovação na Jana.";
         });
+    }
+
+    /** @return array<string, string>  só para quem é da equipe: a empresa cliente que tria não vê os nomes de cá */
+    private function quemFaz(): array
+    {
+        return auth()->user()->can('jana.mcp.usage.all') ? app(PapeisDaEquipe::class)->quemFaz() : [];
     }
 
     public function fechar(Request $request, int $id, TriarChamado $triagem): RedirectResponse
@@ -128,7 +137,7 @@ class SinalController extends Controller
             ]);
             $triagem->perguntar($id, $dados['pergunta'], $quem);
 
-            return 'Pergunta enviada. Quem relatou recebe aqui no sistema.';
+            return 'Pergunta enviada.';
         });
     }
 
@@ -140,7 +149,7 @@ class SinalController extends Controller
     {
         $s = $this->consultaDaCaixa($this->alcance())->where('voz_sinais.triado_para_us', $tarefa)->firstOrFail();
 
-        return response()->json($this->paraTela($s, $this->historicoDe([$s->id])[$s->id] ?? [], null));
+        return response()->json($this->paraTela($s, $this->historicoDe([$s->id])[$s->id] ?? [], null, [], $this->pelaConversa(collect([$s]))));
     }
 
     public function reabrir(int $id, TriarChamado $triagem): RedirectResponse
@@ -216,6 +225,9 @@ class SinalController extends Controller
             ->orderByRaw("CASE voz_sinais.status WHEN 'pending' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END")
             // Quem não consegue trabalhar vem primeiro, só na Entrada.
             ->orderByRaw("CASE WHEN voz_sinais.status = 'pending' AND voz_sinais.severidade >= ? THEN 0 ELSE 1 END", [TriarChamado::SEVERIDADE_URGENTE])
+            // A Entrada é uma fila: quem espera há mais tempo vem antes. Nas outras abas, o mais novo.
+            ->orderByRaw("CASE WHEN voz_sinais.status = 'pending' THEN voz_sinais.created_at END")
+            ->orderByRaw("CASE WHEN voz_sinais.status = 'pending' THEN voz_sinais.id END")
             ->orderByDesc('voz_sinais.created_at')
             ->orderByDesc('voz_sinais.id');
     }
@@ -252,7 +264,8 @@ class SinalController extends Controller
             'todas_empresas' => $businessId === null,
             'pode_decidir' => (bool) auth()->user()->can('superadmin'),
             // Ajuda para aceitar e responder, só para a equipe e com as chaves ligadas (US-FORJA-030).
-            'ajuda' => ['parecidas' => $daEquipe && Recursos::ligado('tarefa_na_tela'), 'ia' => $daEquipe && Recursos::ligado('ia'), 'esquecer' => Recursos::ligado('apagar_relator') && auth()->user()->can('superadmin')],
+            'ajuda' => ['parecidas' => $daEquipe && Recursos::ligado('tarefa_na_tela'), 'ia' => $daEquipe && Recursos::ligado('ia'), 'esquecer' => Recursos::ligado('apagar_relator') && auth()->user()->can('superadmin'),
+                'equipe' => collect($this->quemFaz())->map(static fn (string $nome, int|string $login): array => ['login' => (string) $login, 'nome' => $nome])->values()],
             'contagem' => [
                 'pending' => (int) ($porStatus[Sinal::STATUS_PENDENTE] ?? 0),
                 'triaged' => (int) ($porStatus[Sinal::STATUS_TRIADO] ?? 0),
@@ -299,9 +312,11 @@ class SinalController extends Controller
         // O prazo é o da empresa de quem responde (a da sessão), não o da que abriu o chamado.
         $prazos = app(PrazoDoChamado::class)->horas((int) (session('user.business_id') ?? session('business.id')));
 
+        $pelaConversa = $this->pelaConversa($linhas);
+
         return [
             'itens' => $linhas->map(fn (Sinal $s) => $this->paraTela(
-                $s, $historico[$s->id] ?? [], $tarefas->get((string) $s->triado_para_us), $prazos
+                $s, $historico[$s->id] ?? [], $tarefas->get((string) $s->triado_para_us), $prazos, $pelaConversa
             ))->values(),
             'total' => $total,
             'modulos' => $modulos->map(fn ($m) => ['nome' => (string) $m->getAttribute('nome'), 'n' => (int) $m->getAttribute('n')]),
@@ -309,13 +324,27 @@ class SinalController extends Controller
     }
 
     /**
+     * Os que vieram do WhatsApp e ainda alcançam a pessoa por lá. Cada empresa responde pelos dela.
+     *
+     * @param  Collection<int, Sinal>  $linhas
+     * @return list<int>
+     */
+    private function pelaConversa(Collection $linhas): array
+    {
+        return $linhas->where('canal', 'whatsapp')->groupBy('business_id')
+            ->flatMap(static fn (Collection $g, int $biz): array => app(ConversaDoChamado::class)->alcanca($biz, $g->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all()))
+            ->values()->all();
+    }
+
+    /**
      * Um chamado como a equipe o lê.
      *
      * @param  list<array{id: int, acao: string, motivo: string|null, tarefa: string|null, quem: string|null, quando: string|null}>  $historico
      * @param  array<int, int>  $prazos  gravidade => horas para responder
+     * @param  list<int>  $pelaConversa  chamados que alcançam a pessoa pelo WhatsApp
      * @return array<string, mixed>
      */
-    private function paraTela(Sinal $s, array $historico, ?McpTask $tarefa, array $prazos = []): array
+    private function paraTela(Sinal $s, array $historico, ?McpTask $tarefa, array $prazos = [], array $pelaConversa = []): array
     {
         $horas = $s->status === Sinal::STATUS_PENDENTE ? ($prazos[(int) $s->severidade] ?? null) : null;
 
@@ -330,6 +359,9 @@ class SinalController extends Controller
             'autor' => $s->autor_nome,
             // Sem usuário não há para quem perguntar nem responder.
             'tem_quem_ouca' => $s->user_id !== null,
+            'pelo_whatsapp' => in_array($s->id, $pelaConversa, true),
+            // Aprovado, com a correção ainda fora do ar: quem relatou não foi avisado.
+            'espera_publicar' => $s->status === Sinal::STATUS_TRIADO && $tarefa?->status === 'done',
             'texto' => $s->texto,
             'onde' => $s->url_vista,
             'tela' => $s->getAttribute('tela'),
@@ -344,6 +376,8 @@ class SinalController extends Controller
             'resposta' => $s->getAttribute('resposta'),
             'vez' => $s->getAttribute('vez'),
             'quem_faz' => $tarefa?->owner,
+            // Dono marcado não é trabalho começado: até sair da fila, a tela diz "Na fila".
+            'comecou' => $tarefa?->status === 'doing',
             'espera_decisao' => in_array($tarefa?->status, ['review', McpTask::AWAITING_HUMAN], true),
             'historico' => $historico,
         ];

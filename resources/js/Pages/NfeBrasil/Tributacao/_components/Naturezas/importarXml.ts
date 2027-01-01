@@ -6,7 +6,7 @@
 // Guarda só códigos e a origem de cada alíquota — nenhum valor da nota (vProd, vBC, vICMS, totais).
 import type { Passo } from './EditorCampos';
 import { DESTINOS, type Destino } from './lancamento';
-import { FINS, MODBC, MODBCST, PC_PADRAO, REGIME_NOME, rotulo, type EmpresaResumo, type Natureza, type Regime } from './natureza';
+import { FINS, MODBC, MODBCST, PC_PADRAO, REGIME_NOME, pcNoSimples, rotulo, usaCsosn, type EmpresaResumo, type Natureza, type Regime } from './natureza';
 
 export type Situacao = 'ok' | 'ajuste' | 'nao';
 
@@ -68,7 +68,8 @@ export function lerNotaReferencia(
     linhas.push({ passo, campo, tag, valor, situacao, obs });
     if (situacao !== 'nao') passos.add(passo);
   };
-  const sn = regime === 'SN';
+  const sn = usaCsosn(regime);
+  const pcSimples = pcNoSimples(regime);
   const info = { natOp: v(ide, 'natOp'), nNF: v(ide, 'nNF'), emitente: v(q(doc, 'emit'), 'xNome'), itens: dets.length };
 
   // Natureza — a finalidade e o tipo escolhidos no passo 1 ganham quando a pessoa já disse que é devolução.
@@ -170,9 +171,9 @@ export function lerNotaReferencia(
     const el = q(det, T);
     if (!el) { add('pc', T, T, '', 'nao', 'Grupo não encontrado.'); return; }
     const c = v(el, 'CST');
-    if (c) { if (sn) N[k].cstSN = c; else N[k].cst = c; }
+    if (c) { if (pcSimples) N[k].cstSN = c; else N[k].cst = c; }
     const p = num(v(el, `p${T}`));
-    const padrao = sn ? null : PC_PADRAO[regime as 'LP' | 'LR'][k];
+    const padrao = pcSimples ? null : PC_PADRAO[regime as 'LP' | 'LR'][k];
     const tag = `${T}/CST · p${T}`;
     if (N.fin === '4' && p) { N[k].origem = 'origem'; add('pc', T, tag, `${c} · ${pct(p)}`, 'ajuste', 'Devolução: guardado como “da nota de origem”.'); }
     else if (p && p === padrao) { N[k].origem = 'regime'; add('pc', T, tag, `${c} · ${pct(p)}`, 'ok', `Igual ao padrão do ${REGIME_NOME[regime]}.`); }

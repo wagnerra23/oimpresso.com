@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Http\Controllers\MenuPorRamoController;
 use App\Services\ShellMenuBuilder;
+use App\Support\Shell\PropUmaVez;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -44,7 +44,19 @@ class HandleInertiaRequests extends Middleware
      */
     public function handle(Request $request, \Closure $next)
     {
-        return \App\Support\Shell\MolduraAoLado::cabecalhos($request, parent::handle($request, $next));
+        $resposta = \App\Support\Shell\MolduraAoLado::cabecalhos($request, parent::handle($request, $next));
+        // Tela adiantada pelo menu (UC-SHELL-40): ninguém a viu ainda, então o aviso de "salvo" ou de erro fica para o próximo pedido.
+        if (self::adiantada($request) && $request->hasSession()) {
+            $request->session()->reflash();
+        }
+
+        return $resposta;
+    }
+
+    /** O navegador pediu a tela antes do clique, porque o mouse parou no item do menu. */
+    private static function adiantada(Request $request): bool
+    {
+        return (bool) $request->header('X-Inertia') && $request->prefetch();
     }
 
     /**
@@ -64,7 +76,7 @@ class HandleInertiaRequests extends Middleware
 
         $menus = app(ShellMenuBuilder::class);
 
-        return array_merge(parent::share($request), [
+        $props = array_merge(parent::share($request), [
             // Marca da pele (US-ASSOC-017): 'vivafibro' depois da entrada VivaFibro; senão a do sistema.
             // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller. Em
             // app.vivafibro.com.br a marca vem do endereço (config uniafibro.apps), então sobrevive ao logout.
@@ -145,19 +157,17 @@ class HandleInertiaRequests extends Middleware
                 // Shape: {kind: 'success'|'error', badge?, link_url?, error_message?,
                 // command, message_id}. UI renderiza badge ao lado da bubble.
                 'slash'   => fn () => $session->get('slash'),
+                // Retransmitir recusado antes do envio: {message, acao}, a mesma forma do Emitir (UC-FNFE-153). A janela mostra no lugar.
+                'recusa_da_nota' => fn () => $session->get('recusa_da_nota'),
             ],
             'shell' => [
-                // Menu lazy: só computa quando a página precisa
-                'menu'    => fn () => $user ? $menus->build($request) : [],
-                // Menu por ramo (ADR 0511): nulo com a chave da empresa desligada. `menu` segue igual, porque
-                // telas leem abas e permissões dele e o menu anterior fica a um clique.
-                'menu_novo' => fn () => $user ? $menus->porRamo($request) : null,
-                // Situação da chave, só para quem pode ligar (o superadmin, também dentro da conta que ele abriu).
-                'menu_novo_chave' => fn () => MenuPorRamoController::podeLigar($request)
-                    ? app(\App\Services\Menu\MenuPorRamo::class)->ligado((int) $request->session()->get('user.business_id'))
-                    : null,
+                // Menu lazy: só computa quando a página precisa. `menu`, `menu_novo` e `topnavs` só descem de novo
+                // quando mudam (UC-SHELL-39): eram quase todo o peso de cada troca de tela.
+                'menu'    => new PropUmaVez('menu', $request, fn () => $user ? $menus->build($request) : []),
+                // O menu que a pessoa vê (ADR 0511). `menu` é a lista dos módulos: as telas leem abas e permissões dela.
+                'menu_novo' => new PropUmaVez('menu_novo', $request, fn () => $user ? $menus->porRamo($request) : null),
                 // TopNavs por módulo (ADR arq/0011) — fonte independente da sidebar
-                'topnavs' => fn () => $user ? $menus->buildTopNavs($request) : (object) [],
+                'topnavs' => new PropUmaVez('topnavs', $request, fn () => $user ? $menus->buildTopNavs($request) : (object) []),
                 // Cockpit shell props (ADR UI-0008): business + user formatados pra
                 // AppShellV2 consumir direto via usePage().shell.cockpit. Lazy:
                 // só computa quando a página tem layout Cockpit, não impacta páginas
@@ -274,6 +284,12 @@ class HandleInertiaRequests extends Middleware
             // = o coletor nem é baixado no navegador. Só o mapa tarefa→telas desce.
             'usabilidade' => fn () => $this->usabilidadeShare($request),
         ]);
+
+        if (self::adiantada($request)) {
+            $props['flash'] = array_map(fn () => null, $props['flash']);
+        }
+
+        return $props;
     }
 
     /**
@@ -562,6 +578,26 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Os números que o menu por ramo mostra ao lado do lugar, também na tela antiga (ADR 0511).
+     *
+     * @return array{jana: int, atendimento: int}
+     */
+    public function numerosDoMenu(Request $request, int $businessId): array
+    {
+        return ['jana' => $this->decisoesEsperando($request), 'atendimento' => $this->conversasNaoLidas($businessId)];
+    }
+
+    /** Mensagens não lidas do Atendimento, só desta empresa; 0 sem o módulo Whatsapp (schema da ADR 0135). */
+    protected function conversasNaoLidas(int $businessId): int
+    {
+        try {
+            return (int) \DB::table('conversations')->where('business_id', $businessId)->sum('unread_count');
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
      * Counts reais pros atalhos da Sidebar (US-WA-083).
      *
      * Retorna 3 inteiros pra UI render badge no `SidebarShortcuts`:
@@ -580,18 +616,7 @@ class HandleInertiaRequests extends Middleware
      */
     protected function sidebarCounts(int $businessId, int $userId): array
     {
-        $counts = ['atendimento' => 0, 'tarefas' => 0, 'chat' => 0];
-
-        try {
-            // Atendimento: soma unread de Conversations omnichannel.
-            // Schema novo (ADR 0135) — `conversations` table.
-            // Se módulo Whatsapp não instalado (sem tabela), try/catch vira 0.
-            $counts['atendimento'] = (int) \DB::table('conversations')
-                ->where('business_id', $businessId)
-                ->sum('unread_count');
-        } catch (\Throwable $e) {
-            // Tabela ausente / módulo desinstalado — fica 0.
-        }
+        $counts = ['atendimento' => $this->conversasNaoLidas($businessId), 'tarefas' => 0, 'chat' => 0];
 
         try {
             // Tarefas: mapping user_id → actor.slug → tasks.owner.

@@ -1,12 +1,14 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-VOZDOCLIENTE-004
 // @covers-us US-VOZDOCLIENTE-005
-// Cobre UC-VOZ-26 a UC-VOZ-38 (VozDoCliente/Caixa.casos.md): a conversa entre a equipe e quem relatou.
+// Cobre UC-VOZ-26 a UC-VOZ-38 e UC-VOZ-42 (VozDoCliente/Caixa.casos.md): a conversa entre a equipe e quem relatou.
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Modules\Jana\Entities\Mcp\McpTask;
@@ -108,6 +110,22 @@ test('UC-VOZ-27 a resposta chega a quem relatou, avisa, e some depois de lida', 
 
     $this->postJson('/voz-do-cliente/meus/lidos')->assertOk();
     expect(convMeus($this)[0]['nova'])->toBeFalse();
+});
+
+test('UC-JUNICA-94 na lista da Jana, abrir um chamado marca só ele como lido, e a resposta tem hora', function () {
+    $ids = array_map(function (string $texto): int {
+        $id = convRelatar($this, ['texto' => $texto]);
+        convAgir($this, $id, 'fechar', ['motivo' => 'resolvido', 'resposta' => 'Pronto.']);
+
+        return $id;
+    }, ['O total saiu errado', 'O botão sumiu']);
+
+    $meus = collect(convMeus($this))->keyBy('id');
+    expect($meus[$ids[0]]['respondido_em'])->not->toBeNull();
+
+    $this->postJson('/voz-do-cliente/meus/lidos', ['id' => $ids[0]])->assertOk();
+    $meus = collect(convMeus($this))->keyBy('id');
+    expect($meus[$ids[0]]['nova'])->toBeFalse()->and($meus[$ids[1]]['nova'])->toBeTrue();
 });
 
 test('UC-VOZ-28 "Ainda não resolveu" devolve o chamado para a Entrada com a explicação', function () {
@@ -246,6 +264,12 @@ test('UC-VOZ-33 aceitar com o módulo certo corrige o chamado e a tarefa, e elog
     expect(McpTask::where('task_id', "CHAM-{$elogio}")->exists())->toBeFalse();
     convAgir($this, $elogio, 'fechar', ['motivo' => 'respondido', 'resposta' => 'Obrigado!']);
     expect(convMeus($this)[0])->toMatchArray(['fim' => 'Respondido', 'pode_voltar' => false]);
+
+    // UC-VOZ-21: marcado para o Claude ainda é fila; só "Fazendo" diz que começou.
+    $naTela = fn (): array => collect(convLista($this, '?situacao=triaged')['sinais']['itens'])->firstWhere('id', $id);
+    expect($naTela())->toMatchArray(['quem_faz' => 'claude', 'comecou' => false]);
+    app(TaskCrudService::class)->update("CHAM-{$id}", ['status' => 'doing'], 'claude');
+    expect($naTela())->toMatchArray(['quem_faz' => 'claude', 'comecou' => true]);
 });
 
 test('UC-VOZ-34 concluir leva a tarefa junto, e desfazer o aceite só antes de alguém começar', function () {
@@ -303,6 +327,7 @@ test('UC-VOZ-36 o canal Chamados da Jana: aprovar conclui, ajuste volta para que
     convSer($this, $this->dono);
     $cartoes = collect($this->getJson('/voz-do-cliente/decisoes')->assertOk()->json('decisoes'))->keyBy('id');
     expect($cartoes)->toHaveKeys([$sim, $ajuste, $nao]);
+    expect($cartoes[$sim]['chegou_em'])->not->toBeNull();
     expect($cartoes[$sim])->toMatchArray(['etapa' => 'entrega', 'entrega' => ['mudanca' => 'O boleto entra na hora.'], 'resposta' => 'Já aparece no mesmo dia.']);
 
     $this->postJson("/voz-do-cliente/{$sim}/decidir", ['acao' => 'aprovar', 'texto' => 'Já aparece no mesmo dia.'])->assertOk();
@@ -317,6 +342,84 @@ test('UC-VOZ-36 o canal Chamados da Jana: aprovar conclui, ajuste volta para que
     $this->postJson("/voz-do-cliente/{$nao}/decidir", ['acao' => 'recusar', 'texto' => 'Vai mudar na tela nova.'])->assertOk();
     expect(convLinha($nao))->status->toBe('closed')->resposta->toBe('Vai mudar na tela nova.');
     expect(McpTask::where('task_id', "CHAM-{$nao}")->value('status'))->toBe('cancelled');
+});
+
+/** Chamado resolvido em PR, esperando o dono: a entrega leva o link, como o Claude deixa. */
+function convEntregarPr($teste, string $texto, int $pr): int
+{
+    $id = convRelatar($teste, ['texto' => $texto]);
+    convAgir($teste, $id, 'aceitar', ['titulo' => 'Corrigir ' . $texto]);
+    $tarefas = app(TaskCrudService::class);
+    $tarefas->update("CHAM-{$id}", ['status' => 'doing'], 'claude');
+    $tarefas->update("CHAM-{$id}", ['status' => 'review', 'custom_fields' => ['entrega' => [
+        'mudanca' => 'O total soma o frete.', 'link' => "https://github.com/wagnerra23/oimpresso.com/pull/{$pr}", 'resposta' => 'O total agora soma o frete.',
+    ]]], 'claude');
+
+    return $id;
+}
+
+/** O que o git do servidor responde: os títulos dos commits no ar, do mais novo ao mais antigo. */
+function convNoAr(string ...$titulos): void
+{
+    Process::swap(new Illuminate\Process\Factory());
+    Process::fake(['*' => Process::result(implode("\n", $titulos))]);
+}
+
+test('UC-VOZ-42 aprovado com PR: quem relatou só é avisado quando a correção entra no ar, e uma vez só', function () {
+    $id = convEntregarPr($this, 'o frete', 90001);
+    $outro = convEntregarPr($this, 'a busca', 90002);
+
+    convSer($this, $this->dono);
+    $cartao = collect($this->getJson('/voz-do-cliente/decisoes')->assertOk()->json('decisoes'))->firstWhere('id', $id);
+    expect($cartao['espera_publicar'])->toBeTrue();
+    foreach ([$id, $outro] as $n) {
+        $msg = $this->postJson("/voz-do-cliente/{$n}/decidir", ['acao' => 'aprovar', 'texto' => 'O total agora soma o frete.'])->assertOk()->json('msg');
+        expect($msg)->toContain('quando a correção entrar no ar');
+    }
+
+    // Aprovado não é publicado: a tarefa terminou, o chamado e a pessoa esperam.
+    expect(McpTask::where('task_id', "CHAM-{$id}")->value('status'))->toBe('done');
+    expect(convLinha($id))->status->toBe('triaged')->resposta->toBeNull()->and((bool) convLinha($id)->tem_novidade)->toBeFalse();
+    $naFila = collect(convLista($this, '?situacao=triaged')['sinais']['itens'])->firstWhere('id', $id);
+    expect($naFila['espera_publicar'])->toBeTrue()->and($naFila['espera_decisao'])->toBeFalse();
+    $this->flushHeaders();
+    convSer($this, $this->dono);
+    $this->postJson("/voz-do-cliente/{$id}/decidir", ['acao' => 'aprovar'])->assertStatus(409);
+
+    // No ar só um título que cita o número no meio: não é o merge dele.
+    convNoAr('docs: conta o que o (#90001) fez (#90003)');
+    $this->artisan('chamados:concluir-publicados')->assertSuccessful();
+    expect(convLinha($id)->status)->toBe('triaged');
+
+    convNoAr('outra coisa (#90004)', 'fix(vendas): o total soma o frete (#90001)');
+    $this->artisan('chamados:concluir-publicados')->assertSuccessful();
+    expect(convLinha($id))->status->toBe('closed')->resposta->toBe('O total agora soma o frete.')->and((bool) convLinha($id)->tem_novidade)->toBeTrue();
+    expect(convLinha($outro)->status)->toBe('triaged');
+
+    $this->artisan('chamados:concluir-publicados')->assertSuccessful();
+    $fins = DB::table('voz_sinal_movimentos')->where('sinal_id', $id)->where('acao', 'concluido')->get();
+    expect($fins)->toHaveCount(1)->and((int) $fins[0]->user_id)->toBe((int) $this->dono->id);
+});
+
+test('UC-VOZ-42 sem saber o que está no ar, ou com a correção desfeita, ninguém é avisado', function () {
+    $id = convEntregarPr($this, 'o frete', 90001);
+    // Terminada pelo quadro ou pelo MCP, sem passar pela Jana: também espera.
+    app(TaskCrudService::class)->update("CHAM-{$id}", ['status' => 'done', 'acceptance_ref' => 'PR'], 'claude');
+    expect(convLinha($id)->status)->toBe('triaged');
+
+    Process::fake(['*' => Process::result('', 'fatal: not a git repository', 128)]);
+    $this->artisan('chamados:concluir-publicados')->assertFailed();
+    expect(convLinha($id)->status)->toBe('triaged');
+
+    convNoAr('Revert "fix(vendas): o total soma o frete (#90001)" (#90005)', 'fix(vendas): o total soma o frete (#90001)');
+    $this->artisan('chamados:concluir-publicados')->assertSuccessful();
+    expect(convLinha($id)->status)->toBe('triaged');
+
+    // A equipe responde à mão e não espera; a rotina não mexe mais nele.
+    convAgir($this, $id, 'fechar', ['motivo' => 'resolvido', 'resposta' => 'Use o atalho por enquanto.']);
+    convNoAr('fix(vendas): o total soma o frete (#90001)');
+    $this->artisan('chamados:concluir-publicados')->assertSuccessful();
+    expect(convLinha($id))->status->toBe('closed')->resposta->toBe('Use o atalho por enquanto.');
 });
 
 test('UC-VOZ-37 o mesmo texto aberto é o mesmo chamado, e depois de concluído abre outro', function () {
@@ -360,7 +463,7 @@ test('UC-VOZ-39 o canal Chamados da Jana é só do superadmin, e quem deixa de s
     expect($canal($this->dono))->toHaveCount(1);
     $conversa = $canal($this->dono)[0]['conversa_id'];
     expect($assuntos->daConversa($this->business->id, $this->dono->id, $conversa))
-        ->toMatchArray(['nome' => 'Chamados', 'meu' => false, 'perguntas' => ['Quais chamados ainda ninguém pegou?']]);
+        ->toMatchArray(['nome' => 'Chamados', 'meu' => false, 'dica' => 'Quais chamados ainda ninguém pegou?']);
     $this->get('/ia/unica?canal=chamados')->assertRedirect("/ia/unica?conversa={$conversa}");
 
     $equipe = $this->usuarioComPermissoes(['vozdocliente.triar'], $this->business);
@@ -395,4 +498,32 @@ test('UC-VOZ-40 a Manutenção traz as telas técnicas só para quem as abre', f
 
     expect($telas(['superadmin', 'jana.mcp.usage.all', 'jana.cc.read.team']))
         ->toContain('/forja/saude', '/forja/mcp', '/forja/integrador', '/team-mcp/team', '/team-mcp/cc-sessions');
+});
+
+test('UC-VOZ-44 aceitar já entrega o chamado a uma pessoa da equipe', function () {
+    config(['constants.operator_business_id' => $this->business->id]);
+    $this->dono = $this->usuarioComPermissoes(['superadmin', 'jana.mcp.usage.all'], $this->business);
+    $faz = $this->usuarioComPermissoes(['jana.mcp.usage.all'], $this->business);
+    DB::table('users')->whereIn('id', [$this->dono->id, $faz->id])->update(['allow_login' => 1]);
+    $login = \Modules\Jana\Services\TaskRegistry\PessoaDaTarefa::nome($faz->fresh());
+    $id = convRelatar($this);
+
+    convAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total', 'quem' => 'quem-nao-existe'])->assertSessionHasErrors('quem');
+    expect(convLinha($id)->status)->toBe('pending');
+    convAgir($this, $id, 'aceitar', ['titulo' => 'Corrigir o total', 'quem' => $login])->assertSessionHasNoErrors();
+    expect(McpTask::where('task_id', "CHAM-{$id}")->value('owner'))->toBe($login);
+
+    // [T0] quem tria na empresa cliente não recebe os nomes da equipe, nem consegue escolher um deles.
+    $outra = $this->seededSupportClientTenant();
+    $la = $this->usuarioComPermissoes(['vozdocliente.triar'], $outra);
+    $delas = convRelatar($this, ['texto' => 'Lá também não bate.'], $la, $outra);
+    convSer($this, $la, $outra);
+    $ajuda = $this->withHeaders([
+        'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'VozDoCliente/Caixa', 'X-Inertia-Partial-Data' => 'ajuda',
+    ])->get('/voz-do-cliente')->assertOk()->json('props.ajuda');
+    expect($ajuda['equipe'])->toBe([]);
+    $this->flushHeaders();
+    $this->from('/voz-do-cliente')->post("/voz-do-cliente/{$delas}/aceitar", ['titulo' => 'Corrigir o total', 'quem' => $login])->assertSessionHasErrors('quem');
 });

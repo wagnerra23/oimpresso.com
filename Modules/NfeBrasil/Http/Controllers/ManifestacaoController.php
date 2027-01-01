@@ -212,7 +212,7 @@ class ManifestacaoController extends Controller
         abort_unless($this->canManage(), 403);
 
         $businessId = (int) session('user.business_id');
-        BuscarDfesRecebidosJob::dispatch($businessId);
+        BuscarDfesRecebidosJob::despacharTodos($businessId);
 
         return back()->with('success', 'Busca SEFAZ disparada — atualizando em alguns segundos.');
     }

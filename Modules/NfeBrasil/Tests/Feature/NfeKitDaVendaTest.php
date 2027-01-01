@@ -60,6 +60,13 @@ function nkvEspiao(ArrayObject $cap): NfeService
                 nivel_usado: 2, regra_id: null,
             );
         }
+
+        // Com cliente identificado a nota pergunta por aqui.
+        public function calcularComDestino(ProdutoFiscalContext $produto, int $businessId, string $ufOrigem, string $ufDestino, ?float $aliquotaInternaDestino = null,
+            ?bool $destinatarioContribuinte = null, ?int $operacaoId = null, ?string $dataEmissao = null): TributoCalculado
+        {
+            return $this->calcular($produto, $businessId, $ufOrigem, $ufDestino);
+        }
     };
 
     return new class($cap, $motor) extends NfeService {
@@ -187,8 +194,13 @@ beforeEach(function () {
         ['product_id' => $this->b->productId, 'variation_id' => $this->b->variationId(), 'quantity' => 1 * $kits],
     ]]);
     $this->venda = function (array $produtos, float $final, float $frete = 0.0): int {
+        // A NF-e pede o CPF ou CNPJ do cliente (UC-FNFE-145).
+        DB::table('contacts')->updateOrInsert(['business_id' => $this->biz, 'tax_number' => '529.982.247-25'], // pii-allowlist (documento fictício)
+            ['created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer', 'name' => 'Cliente de Teste',
+                'address_line_1' => 'Rua A', 'numero' => '1', 'neighborhood' => 'Centro', 'city' => 'Tubarao', 'state' => 'SC', 'city_code' => '4218707', 'created_at' => now(), 'updated_at' => now()]);
+        $cliente = (int) DB::table('contacts')->where('business_id', $this->biz)->where('tax_number', '529.982.247-25')->value('id'); // pii-allowlist (documento fictício)
         $tx = (int) DB::table('transactions')->insertGetId([
-            'business_id' => $this->biz, 'location_id' => $this->loc, 'type' => 'sell', 'status' => 'final',
+            'business_id' => $this->biz, 'location_id' => $this->loc, 'contact_id' => $cliente, 'type' => 'sell', 'status' => 'final',
             'payment_status' => 'due', 'transaction_date' => now(), 'invoice_no' => 'NKV-' . uniqid(),
             'total_before_tax' => $final, 'final_total' => $final, 'shipping_charges' => $frete,
             'created_by' => EstoqueFixture::userId($this->biz), 'essentials_duration' => 0,

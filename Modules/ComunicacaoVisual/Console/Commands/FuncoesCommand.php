@@ -31,7 +31,7 @@ class FuncoesCommand extends Command
 
     protected $description = 'Mostra, liga e desliga as funções da gráfica por empresa. Sem --ligar nem --desligar, só lê.';
 
-    public const FALAM_COM_CLIENTE = ['aviso_pronto'];
+    public const FALAM_COM_CLIENTE = ['aviso_pronto', 'aviso_instalacao'];
 
     public function handle(RecursosDaGrafica $recursos): int
     {

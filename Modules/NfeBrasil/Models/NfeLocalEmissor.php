@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $cod_municipio
  * @property string|null $cep
  * @property int|null $crt  regime do local (P-155); null = o da empresa
+ * @property int|null $ambiente  1 produção, 2 homologação (R-NFE-053); null = o da empresa
  */
 class NfeLocalEmissor extends Model
 {
@@ -35,13 +36,14 @@ class NfeLocalEmissor extends Model
 
     protected $fillable = [
         'business_id', 'location_id', 'serie_nfe', 'serie_nfce',
-        'logradouro', 'numero', 'bairro', 'cod_municipio', 'cep', 'crt',
+        'logradouro', 'numero', 'bairro', 'cod_municipio', 'cep', 'crt', 'ambiente',
     ];
 
     protected $casts = [
         'business_id' => 'integer',
         'location_id' => 'integer',
         'crt'         => 'integer',
+        'ambiente'    => 'integer',
     ];
 
     /** Série deste local para o modelo (55 = NF-e, 65 = NFC-e); null = usa a do business. */

@@ -63,14 +63,73 @@ class OrdensDeServico
         return $linhas;
     }
 
-    /** @return list<array<string, mixed>> */
-    private function daOficina(int $biz, bool $valor): array
+    /**
+     * Uma OS pelo par origem + id, com as mesmas regras de `lista` (quem vê a fonte, empresa, loja) e sem o limite dela.
+     *
+     * @param  array{oficina: bool, assistencia: bool, assistencia_so_minhas: bool, cv: bool, producao: bool, valor: bool}  $pode
+     * @return array<string, mixed>|null
+     */
+    public function uma(int $biz, array $pode, int $userId, string $tipo, int $id): ?array
+    {
+        if (! isset(self::TIPOS[$tipo]) || ! $pode[$tipo]) {
+            return null;
+        }
+
+        return $this->daFonte($biz, $pode, $userId, $tipo, [$id])[0] ?? null;
+    }
+
+    /**
+     * Várias OS de uma vez, pelas mesmas regras de `uma`: a lista de tarefas pergunta por todas numa consulta por origem.
+     *
+     * @param  array{oficina: bool, assistencia: bool, assistencia_so_minhas: bool, cv: bool, producao: bool, valor: bool}  $pode
+     * @param  array<string, list<int>>  $porTipo  origem => ids
+     * @return list<array<string, mixed>>
+     */
+    public function varias(int $biz, array $pode, int $userId, array $porTipo): array
+    {
+        $linhas = [];
+        foreach ($porTipo as $tipo => $ids) {
+            if (! isset(self::TIPOS[$tipo]) || ! $pode[$tipo]) {
+                continue;
+            }
+            foreach (array_chunk(array_values(array_unique($ids)), self::LIMITE) as $parte) {
+                $linhas = array_merge($linhas, $this->daFonte($biz, $pode, $userId, $tipo, $parte));
+            }
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * @param  array{oficina: bool, assistencia: bool, assistencia_so_minhas: bool, cv: bool, producao: bool, valor: bool}  $pode
+     * @param  list<int>  $ids
+     * @return list<array<string, mixed>>
+     */
+    private function daFonte(int $biz, array $pode, int $userId, string $tipo, array $ids): array
+    {
+        return match ($tipo) {
+            'oficina' => $this->daOficina($biz, $pode['valor'], $ids),
+            'assistencia' => $this->doRepair($biz, $pode['valor'], $pode['assistencia_so_minhas'] ? $userId : null, $ids),
+            'cv' => $this->daCv($biz, $pode['valor'], $ids),
+            'producao' => $this->daProducao($biz, $pode['valor'], $ids),
+            default => [],
+        };
+    }
+
+    /**
+     * @param  list<int>|null  $so
+     * @return list<array<string, mixed>>
+     */
+    private function daOficina(int $biz, bool $valor, ?array $so = null): array
     {
         $os = DB::table('service_orders as so')
             ->leftJoin('vehicles as v', fn ($j) => $j->on('v.id', '=', 'so.vehicle_id')->where('v.business_id', $biz))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', DB::raw('COALESCE(so.contact_id, v.contact_id)'))->where('c.business_id', $biz))
             ->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'so.assigned_user_id')->where('u.business_id', $biz))
             ->where('so.business_id', $biz)->whereNull('so.deleted_at')
+            ->when(NotasDaLoja::lojas() !== null, fn ($q) => $q->whereNotExists(fn ($f) => $f->from('oficina_os_fichas as da_loja')->whereColumn('da_loja.service_order_id', 'so.id')
+                ->where('da_loja.business_id', $biz)->whereNotNull('da_loja.location_id')->whereNotIn('da_loja.location_id', NotasDaLoja::lojas())))
+            ->when($so !== null, fn ($q) => $q->whereIn('so.id', $so))
             ->orderByDesc('so.id')->limit(self::LIMITE)
             ->get(['so.id', 'so.status', 'so.current_stage_id', 'so.expected_completion', 'so.assigned_user_id', 'v.plate',
                 'c.name as cliente', 'c.mobile', 'u.first_name', 'u.last_name']);
@@ -89,8 +148,11 @@ class OrdensDeServico
         })->all();
     }
 
-    /** @return list<array<string, mixed>> */
-    private function doRepair(int $biz, bool $valor, ?int $soDoUsuario): array
+    /**
+     * @param  list<int>|null  $so
+     * @return list<array<string, mixed>>
+     */
+    private function doRepair(int $biz, bool $valor, ?int $soDoUsuario, ?array $so = null): array
     {
         $js = DB::table('repair_job_sheets as js')
             ->leftJoin('repair_statuses as rs', fn ($j) => $j->on('rs.id', '=', 'js.status_id')->where('rs.business_id', $biz))
@@ -98,7 +160,9 @@ class OrdensDeServico
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'js.contact_id')->where('c.business_id', $biz))
             ->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'js.service_staff')->where('u.business_id', $biz))
             ->where('js.business_id', $biz)
+            ->when(NotasDaLoja::lojas() !== null, fn ($q) => $q->where(fn ($l) => $l->whereNull('js.location_id')->orWhereIn('js.location_id', NotasDaLoja::lojas())))
             ->when($soDoUsuario !== null, fn ($q) => $q->where('js.service_staff', $soDoUsuario))
+            ->when($so !== null, fn ($q) => $q->whereIn('js.id', $so))
             ->orderByDesc('js.id')->limit(self::LIMITE)
             ->get(['js.id', 'js.job_sheet_no', 'js.current_stage_id', 'js.status_id', 'js.service_staff', 'js.delivery_date',
                 'js.estimated_cost', 'js.serial_no', 'dm.name as modelo', 'rs.name as status', 'rs.is_completed_status',
@@ -118,14 +182,18 @@ class OrdensDeServico
         })->all();
     }
 
-    /** @return list<array<string, mixed>> */
-    private function daCv(int $biz, bool $valor): array
+    /**
+     * @param  list<int>|null  $so
+     * @return list<array<string, mixed>>
+     */
+    private function daCv(int $biz, bool $valor, ?array $so = null): array
     {
-        $os = DB::table('comvis_os as os')
+        $os = DB::table('comvis_os as os')->tap(fn ($q) => NotasDaLoja::limitar($q, 'comvis_os', 'os'))
             ->leftJoin('comvis_orcamentos as orc', fn ($j) => $j->on('orc.id', '=', 'os.orcamento_id')->where('orc.business_id', $biz))
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'orc.contato_id')->where('c.business_id', $biz))
             ->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'os.responsavel_producao_id')->where('u.business_id', $biz))
             ->where('os.business_id', $biz)->whereNull('os.deleted_at')
+            ->when($so !== null, fn ($q) => $q->whereIn('os.id', $so))
             ->orderByDesc('os.id')->limit(self::LIMITE)
             ->get(['os.id', 'os.numero', 'os.orcamento_id', 'os.status_etapa', 'os.data_prazo', 'os.valor_total',
                 'os.responsavel_producao_id', 'c.name as cliente', 'c.mobile', 'u.first_name', 'u.last_name']);
@@ -146,8 +214,11 @@ class OrdensDeServico
         })->all();
     }
 
-    /** @return list<array<string, mixed>> */
-    private function daProducao(int $biz, bool $valor): array
+    /**
+     * @param  list<int>|null  $so
+     * @return list<array<string, mixed>>
+     */
+    private function daProducao(int $biz, bool $valor, ?array $so = null): array
     {
         $os = DB::table('pcp_ordens as po')->tap(fn ($q) => NotasDaLoja::limitar($q, 'pcp_ordens', 'po'))
             ->leftJoin('products as p', fn ($j) => $j->on('p.id', '=', 'po.product_id')->where('p.business_id', $biz))
@@ -156,6 +227,7 @@ class OrdensDeServico
             ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 't.contact_id')->where('c.business_id', $biz))
             ->leftJoin('users as u', fn ($j) => $j->on('u.id', '=', 'po.funcionario_id')->where('u.business_id', $biz))
             ->where('po.business_id', $biz)
+            ->when($so !== null, fn ($q) => $q->whereIn('po.id', $so))
             ->orderByDesc('po.id')->limit(self::LIMITE)
             ->get(['po.id', 'po.current_stage_id', 'po.prazo_prometido', 'po.funcionario_id', 'p.name as produto',
                 'tsl.unit_price_inc_tax', 'tsl.quantity as qtd_venda', 'c.name as cliente', 'c.mobile', 'u.first_name', 'u.last_name']);

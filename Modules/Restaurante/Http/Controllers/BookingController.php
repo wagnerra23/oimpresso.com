@@ -460,11 +460,11 @@ class BookingController extends Controller
     private function mensagens(): array
     {
         return [
-            'location_id.required' => 'Escolha o local.',
-            'location_id.in' => 'Escolha um local da sua empresa.',
+            'location_id.required' => 'Escolha a loja.',
+            'location_id.in' => 'Escolha uma loja da sua empresa.',
             'contact_id.required' => 'Escolha o cliente.',
             'contact_id.exists' => 'Escolha um cliente da sua empresa.',
-            'res_table_id.exists' => 'Escolha uma mesa deste local.',
+            'res_table_id.exists' => 'Escolha uma mesa desta loja.',
             'res_waiter_id.exists' => 'Escolha um garçom da sua empresa.',
             'correspondent.exists' => 'Escolha um usuário da sua empresa.',
             'booking_start.required' => 'Informe o início.',

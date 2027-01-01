@@ -216,7 +216,7 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
           <FiltroPeriodo valor={periodo} hoje={hoje} onChange={(p) => { setPeriodo(p); setPagina(0); }} />
           <FiltroSelect rotulo="Status de envio" valor={f.shipping_status ?? ''} opcoes={opcoes(shippingStatuses)} onChange={(v) => filtrar('shipping_status', v)} />
           <FiltroSelect rotulo="Entregador" valor={f.delivery_person ?? ''} opcoes={opcoes(filters.deliveryPersons)} onChange={(v) => filtrar('delivery_person', v)} />
-          <FiltroSelect rotulo="Local do negócio" valor={f.location_id ?? ''} opcoes={opcoes(filters.businessLocations)} onChange={(v) => filtrar('location_id', v)} />
+          <FiltroSelect rotulo="Loja" valor={f.location_id ?? ''} opcoes={opcoes(filters.businessLocations)} onChange={(v) => filtrar('location_id', v)} />
           {/* Busca no servidor: a lista inteira de clientes travava o navegador (ver FiltroCliente). */}
           <FiltroCliente
             url={urls.clientes}
@@ -274,7 +274,7 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
                     <th className="px-3 py-2 font-medium">Nº da fatura</th>
                     <th className="px-3 py-2 font-medium">Cliente</th>
                     <th className="px-3 py-2 font-medium">Contato</th>
-                    <th className="px-3 py-2 font-medium">Local</th>
+                    <th className="px-3 py-2 font-medium">Loja</th>
                     <th className="px-3 py-2 font-medium">Entregador</th>
                     <th className="px-3 py-2 font-medium">Status de envio</th>
                     <th className="px-3 py-2 font-medium">Detalhes de envio</th>

@@ -79,7 +79,19 @@ class ImportProdutos(unittest.TestCase):
 
     def test_migrar_tudo_pede_os_inativos(self):
         fonte = (PASTA / "migrar-tudo.py").read_text(encoding="utf-8")
-        self.assertIn('run_script("import-produtos.py", base_args() + ["--incluir-inativos"], env)', fonte)
+        self.assertIn('run_script("import-produtos.py", base_args() + ["--incluir-inativos"] + args_lojas(args), env)', fonte)
+
+    def test_com_lojas_cada_produto_fica_ligado_as_duas_uma_vez_so(self):
+        self.oi.tabela("business_locations", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(10, BIZ, None), (11, BIZ, None), (1, 99, None)])
+        self.oi.tabela("product_locations", ["product_id", "location_id"])
+        self.oi.ver("INSERT INTO products (id, business_id, officeimpresso_codigo, name, sku, tax_type, created_by) "
+                    "VALUES (900, 99, 'A1', 'Da vizinha', 'A1', 'exclusive', 1)")
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM product_locations"), [(0,)])  # sem o mapa nada muda
+        for _ in range(2):
+            self.rodar("--lojas", "1:10,2:11")
+        self.assertEqual(self.oi.ver("SELECT p.sku, l.location_id FROM product_locations l JOIN products p ON p.id = l.product_id "
+                                     "ORDER BY 1, 2"), [(s, loja) for s in ("A1", "A2", "A4") for loja in (10, 11)])
 
 
 class TipoNaCriacao(unittest.TestCase):

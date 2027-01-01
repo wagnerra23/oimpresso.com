@@ -95,7 +95,7 @@ class SellController extends Controller
     {
         $is_admin = $this->businessUtil->is_admin(auth()->user());
 
-        if (! $is_admin && ! auth()->user()->hasAnyPermission(['sell.view', 'sell.create', 'direct_sell.access', 'direct_sell.view', 'view_own_sell_only', 'view_commission_agent_sell', 'access_shipping', 'access_own_shipping', 'access_commission_agent_shipping', 'so.view_all', 'so.view_own'])) {
+        if (! $is_admin && ! auth()->user()->hasAnyPermission(Transaction::ABRE_A_LISTA)) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -916,6 +916,7 @@ class SellController extends Controller
             'balcao' => 'Balcão',
             'oficina' => 'Oficina',
             'online' => 'Online',
+            'comunicacao_visual' => 'Comunicação visual',
         ];
 
         $sourceRows = (clone $base)
@@ -1008,10 +1009,7 @@ class SellController extends Controller
         }
 
         // US-FIN-117: o que veio do Financeiro, com o que foi desfeito de lá, tem linha e nome próprios.
-        $doFinanceiro = fn ($q) => $q->from('cash_register_transactions as o')->whereNotNull('o.fin_baixa_id')
-            ->where(fn ($w) => $w->whereColumn('o.id', 'crt.id')->orWhereColumn('o.id', 'crt.desfaz_linha_id'))->selectRaw('1');
-        $recebidoNoFinanceiro = $m2(\DB::table('cash_register_transactions as crt')->where('crt.cash_register_id', $reg->id)->whereExists($doFinanceiro)
-            ->whereIn('crt.transaction_type', ['sell', 'refund'])->selectRaw("SUM(IF(crt.transaction_type = 'sell', crt.amount, -1 * crt.amount)) as v")->value('v'));
+        $recebidoNoFinanceiro = \App\Services\Caixa\FechamentoDoCaixa::recebidoNoFinanceiro((int) $reg->id);
         // [nome, nome quando o valor é negativo]: o pagamento desfeito volta com o sinal trocado.
         $nomeFinanceiro = ['sell' => ['Recebido no Financeiro', 'Recebido no Financeiro'], 'expense' => ['Pago no Financeiro', 'Pagamento desfeito no Financeiro'],
             'refund' => ['Recebimento desfeito no Financeiro', 'Recebimento desfeito no Financeiro']];
@@ -1169,8 +1167,6 @@ class SellController extends Controller
         // pro futuro porque mantem o shift histórico — pra "agora" e errado.
         $default_datetime = $this->businessUtil->format_now_local(true);
 
-        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
-
         $invoice_schemes = InvoiceScheme::forDropdown($business_id);
         $default_invoice_schemes = InvoiceScheme::getDefault($business_id);
         if (! empty($default_location) && !empty($default_location->sale_invoice_scheme_id)) {
@@ -1298,7 +1294,6 @@ class SellController extends Controller
                 // Mesma regra de StoreContactRequest::authorize para cliente: sem ela, a busca não oferece "Cadastrar".
                 'criarCliente' => auth()->user()->can('customer.create') || auth()->user()->can('customer.view_own'),
             ],
-            'posSettings'          => $pos_settings,
             'subType'              => $sale_type ?: null,
             'statuses'             => $statuses,
             'isOrderRequestEnabled' => $is_order_request_enabled,
@@ -1508,6 +1503,7 @@ class SellController extends Controller
             });
         }
 
+        $semAba = clone $q; // UC-SIDX-46: o número de cada aba não depende da aba aberta
         // Pill filter.
         if ($payment_status === 'overdue') {
             $q->whereIn('transactions.payment_status', ['due', 'partial'])
@@ -1562,6 +1558,8 @@ class SellController extends Controller
         ];
         if ($listaPos) { // UC-POS-09: contagem por situação, forma e tipo de serviço no rodapé
             $totals += app(\App\Services\Sells\ListaDoPos::class)->resumo($q, (int) $business_id);
+        } elseif (! $somenteRascunhos) { // UC-SIDX-45 e 46: os cartões e as abas dizem o filtro inteiro, e não a página
+            $totals['cartoes'] = app(\App\Services\Sells\CartoesDoFiltro::class)->ler((int) $business_id, $q, $semAba);
         }
 
         // total_paid via subquery — coluna não existe em transactions (UltimatePOS pattern).
@@ -2039,7 +2037,7 @@ class SellController extends Controller
             'total_paid'       => 'Pago',
             'due_amount'       => 'A receber',
             'payment_status'   => 'Status pagamento',
-            'location_name'    => 'Localização',
+            'location_name'    => 'Loja',
         ];
         $requestedCols = (array) $request->input('columns', array_keys($allColumns));
         $columns = array_values(array_intersect($requestedCols, array_keys($allColumns)));
@@ -2157,7 +2155,7 @@ class SellController extends Controller
         $pagamento = $this->comoFoiPaga($sale);
         // UC-V462: "3 peças de 2,370 × 0,730 m" na linha vendida por medida; vazio em qualquer outra venda.
         $medidas = \App\Services\Sells\MedidasDaLinhaV3::textosDaVenda((int) $business_id, (int) $sale->id);
-        // UC-SH-33: o desconto da linha é em %, por peça ou da linha inteira, conforme a tela que gravou; vale a leitura que fecha com a venda.
+        // UC-SH-34: o desconto da linha é em %, por peça ou da linha inteira, conforme a tela que gravou; vale a leitura que fecha com a venda.
         $pagoDaLinha = app(\App\Services\Loja\PrecoPagoDaLinha::class)->daPropriaLinha($sale);
 
         return response()->json([
@@ -2168,6 +2166,8 @@ class SellController extends Controller
             // UC-VLOJ-592 — só com a chave ligada: a gaveta pergunta ao servidor a multa e os juros da venda vencida.
             ...(app(\App\Services\Loja\CobrancaDoAtraso::class)->ligada((int) $business_id) ? ['cobra_atraso' => true] : []),
             'total_paid' => $totalPaid,
+            // UC-VSHOW-49: o que ainda se cobra. Bonificação não cobra, e a devolução por acertar vem à parte.
+            ...app(\App\Services\Sells\CobrancaDaVenda::class)->de($sale),
             'tax_amount' => (float) $sale->tax_amount,
             'discount_amount' => (float) $sale->discount_amount,
             'discount_type' => $sale->discount_type,
@@ -2228,8 +2228,8 @@ class SellController extends Controller
                 // UC-V442: o rascunho também (a condicional da ROTA LIVRE: desconto e pagamento ao
                 // virar venda). Só para quem altera venda; o que a V3 ainda não edita, a própria rota
                 // manda para o editor atual.
-                // UC-V467: a venda por medida já fechada também, onde a V3 grava venda.
-                'editar_v3' => (($sale->status === 'draft' || SellsV3Controller::editaFechada((int) $business_id, $sale))
+                // A venda fechada por medida não precisa dele: o "Editar" já abre a V3 (UC-V467).
+                'editar_v3' => ($sale->status === 'draft'
                     && (auth()->user()->can('direct_sell.update') || auth()->user()->can('so.update')))
                     ? '/sells/' . $sale->id . '/edit-v3'
                     : null,
@@ -3105,6 +3105,8 @@ class SellController extends Controller
                 'transaction_date' => (string) $sell->transaction_date,
                 'final_total' => (float) $sell->final_total,
                 'total_paid' => $totalPaid,
+                // UC-VSHOW-49: o que ainda se cobra. Bonificação não cobra, e a devolução por acertar vem à parte.
+                ...app(\App\Services\Sells\CobrancaDaVenda::class)->de($sell),
                 'payment_status' => (string) $sell->payment_status,
                 'status' => (string) $sell->status,
                 // source-agnostic: balcao (default) | oficina (OS) | online — direciona o CTA de faturamento.
@@ -3148,11 +3150,13 @@ class SellController extends Controller
             $detailPayload = function () use ($sell, $taxes, $payment_types, $order_taxes, $pos_settings, $shipping_statuses, $shipping_status_colors, $is_warranty_enabled, $activities, $statuses, $status_color_in_activity, $sales_orders, $line_taxes) {
                 $pagamento = $this->comoFoiPaga($sell);
                 $servicos = app(\App\Services\Sells\ServicoNaVenda::class)->produtos((int) $sell->business_id, collect($sell->sell_lines)->pluck('product_id')->all());
+                // UC-VSHOW-50: a mesma medida da gaveta; vazio em venda que não é por medida.
+                $medidas = \App\Services\Sells\MedidasDaLinhaV3::textosDaVenda((int) $sell->business_id, (int) $sell->id);
 
                 return [
                     // Lista própria: estas baixas não são pagamento da venda, e somar as duas contaria em dobro.
                     'recebimentos_financeiro' => $pagamento['recebimentos_financeiro'],
-                    'lines' => collect($sell->sell_lines)->map(function ($line) use ($servicos) {
+                    'lines' => collect($sell->sell_lines)->map(function ($line) use ($servicos, $medidas) {
                         return [
                             'id' => (int) $line->id,
                             'product_name' => optional($line->product)->name ?? '',
@@ -3167,6 +3171,7 @@ class SellController extends Controller
                             'unit' => isset($servicos[(int) $line->product_id]) ? '' : (optional(optional($line->product)->unit)->short_name ?? ''),
                             // UC-VSHOW-31: a venda da OS tem um produto só; a nota da linha diz as peças.
                             'note' => trim((string) $line->sell_line_note) ?: null,
+                            'medida' => $medidas[(int) $line->id] ?? null,
                         ];
                     })->values()->toArray(),
                     // UC-VSHOW-28: itens de venda importada cujo produto não existe mais, só como texto (decisão [W] 2026-12-15, 2A).
@@ -3661,7 +3666,7 @@ class SellController extends Controller
                 'precos_da_tabela' => $this->precosQueMudaramNaCopia((int) $business_id, (int) $transaction->id),
             ];
 
-            $formPayload = function () use ($transaction, $business_details, $taxes, $sell_details, $commission_agent, $types, $customer_groups, $pos_settings, $waiters, $invoice_schemes, $default_invoice_schemes, $redeem_details, $edit_discount, $edit_price, $shipping_statuses, $warranties, $statuses, $sales_orders, $payment_types, $formasEmUso, $accounts, $payment_lines, $change_return, $is_order_request_enabled, $customer_due, $customer_due_raw, $users) {
+            $formPayload = function () use ($transaction, $business_details, $taxes, $sell_details, $commission_agent, $types, $customer_groups, $waiters, $invoice_schemes, $default_invoice_schemes, $redeem_details, $edit_discount, $edit_price, $shipping_statuses, $warranties, $statuses, $sales_orders, $payment_types, $formasEmUso, $accounts, $payment_lines, $change_return, $is_order_request_enabled, $customer_due, $customer_due_raw, $users) {
                 return [
                     'transaction' => [
                         'id' => (int) $transaction->id,
@@ -3708,7 +3713,6 @@ class SellController extends Controller
                     'commissionAgents' => $commission_agent,
                     'types' => $types,
                     'customerGroups' => $customer_groups,
-                    'posSettings' => $pos_settings,
                     'waiters' => $waiters,
                     'invoiceSchemes' => $invoice_schemes,
                     'defaultInvoiceScheme' => $default_invoice_schemes,
@@ -3955,6 +3959,7 @@ class SellController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $is_quotation = request()->input('is_quotation', 0);
+            \App\Http\Middleware\ConfereLeitura::exigir(auth()->user(), $is_quotation == 1 ? 'orcamentos' : 'rascunhos'); // UC-SEGU-41
 
             $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
 

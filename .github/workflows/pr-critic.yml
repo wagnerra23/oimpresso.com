@@ -75,11 +75,22 @@ jobs:
           node scripts/pr-critic/coleta.test.mjs
           node scripts/pr-critic/critica.test.mjs
 
+      # Chamado à mão (`gh workflow run pr-critic.yml --ref <ramo>`) o evento não traz o PR: acha pelo ramo.
+      - name: Qual PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DO_EVENTO: ${{ github.event.pull_request.number }}
+        run: |
+          N="${DO_EVENTO:-$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number // empty')}"
+          [ -n "$N" ] || { echo "::error::o ramo $GITHUB_REF_NAME não tem PR aberto; não há o que criticar"; exit 1; }
+          echo "numero=$N" >> "$GITHUB_OUTPUT"
+
       - name: Coleta — roteamento diff→contratos (determinístico, zero LLM)
         id: coleta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: ${{ steps.pr.outputs.numero }}
         run: |
           # `bash -e {0}` (default do Actions) NÃO tem pipefail: sem esta linha o
           # `| tee` engole o exit do node e a coleta quebrada passa por verde.
@@ -125,12 +136,12 @@ jobs:
         if: hashFiles('storage/pr-critic/comentario.md') != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/pr-critic/comentar.mjs --pr ${{ github.event.pull_request.number }} --body storage/pr-critic/comentario.md
+        run: node scripts/pr-critic/comentar.mjs --pr ${{ steps.pr.outputs.numero }} --body storage/pr-critic/comentario.md
 
       - name: Upload achados.json
         if: hashFiles('storage/pr-critic/achados.json') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: pr-critic-achados-${{ github.event.pull_request.number }}
+          name: pr-critic-achados-${{ steps.pr.outputs.numero }}
           path: storage/pr-critic/achados.json
           retention-days: 30

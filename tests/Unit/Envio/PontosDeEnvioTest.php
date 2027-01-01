@@ -48,6 +48,7 @@ const PONTOS_DE_ENVIO = [
     'Modules/NfeBrasil/Listeners/EnviarDanfePorEmail.php' => 'nota fiscal',
     'Modules/NfeBrasil/Services/PacoteXmlContadorService.php' => 'nota fiscal, ao contador',
     'Modules/NfeBrasil/Http/Controllers/RevisaoContadorLinkController.php' => 'uma pessoa manda, ao contador',
+    'Modules/NfeBrasil/Services/Tributacao/EnvioAoContador.php' => 'uma pessoa manda, ao contador da empresa dela',
     'app/Http/Controllers/NfeController.php' => 'nota fiscal, uma pessoa manda',
     'app/Services/EnviarXmlController.php' => 'nota fiscal, uma pessoa manda',
 
@@ -88,6 +89,7 @@ const PONTOS_DE_ENVIO = [
     'Modules/Essentials/Http/Controllers/EssentialsMessageController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/PayrollController.php' => 'equipe',
     'Modules/Essentials/Http/Controllers/ToDoController.php' => 'equipe',
+    'Modules/Essentials/Services/TarefasNaProducao.php' => 'equipe',
     'Modules/Essentials/Services/TodoService.php' => 'equipe',
     'Modules/Financeiro/Services/Rotinas/AvisoDoDia.php' => 'equipe (só o sino, para a pessoa escolhida)',
     'Modules/Fiscal/Console/Commands/CertHealthCheckCommand.php' => 'dono (certificado vencendo)',

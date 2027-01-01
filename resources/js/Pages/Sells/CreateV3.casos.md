@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-29"
+last_run: "2026-12-31"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o orçamento reaberto soma e mostra o que a V3 não edita (UC-V457, novo) e a consulta do que já se perdeu (UC-V458, novo). Local, os Vitest da V3 e a lista de vendas passaram. Os outros UCs não mudam de texto; o UC-V389 vale na venda nova, e na reaberta o desconto gravado fica. -->
@@ -142,7 +142,7 @@ recebe. Por isso o total da V3, gravando, segue a fórmula do Create e não tem 
 **Status:** 🧪 — mesmo arquivo de teste, sem veredito no manifesto ainda.
 
 - **Dado** a gravação ligada,
-- **Quando** a venda tem acréscimo (na linha ou na venda), pagamento em PIX ou boleto, item que não veio do cadastro ou nenhum item,
+- **Quando** a venda tem acréscimo na linha (o da venda grava desde o UC-V477), pagamento em forma que a empresa não tem ou em boleto (UC-V460), item que não veio do cadastro ou nenhum item,
 - **Então** a tela não posta e diz o motivo (ex.: *"PIX ainda não é gravado — use Dinheiro ou Cartão."*). Venda sem pagamento vai com a linha zerada, como o Create faz (venda a prazo).
 - **Quando** a venda ou o orçamento tem **plano de parcelas** montado no fechamento, ou **beneficiários** na comissão dividida,
 - **Então** a tela também não posta e diz o motivo (*"O plano de parcelas ainda não é gravado — remova as parcelas para salvar."*; *"A comissão por beneficiário ainda não é gravada — remova os beneficiários para salvar."*). O store não grava plano de parcelas e só grava um comissionado (o do campo Comissionado). _Acrescentado em 2026-11-21: com a gravação ligada nas empresas desde 2026-11-19 (#11235), os dois sumiam ao gravar sem aviso._
@@ -402,7 +402,7 @@ Até 2026-11-23 o detalhe abria, para qualquer produto, com NCM, CFOP, CST e al�
 - **Quando** monta parcelas no fechamento,
 - **Então** cada parcela é numerada só pela posição ("1/2", "2/2"), sem número de documento, e a gaveta não mostra conta de destino nem plano de contas (nem no gerador, nem na tabela, nem ao editar a parcela): diz que eles ainda não são gravados pela nova venda.
 - **Quando** lança um item,
-- **Então** a janela diz que as informações adicionais (observações, local da aplicação e tipo de impressão) ainda não são gravadas, e não mostra os campos nem as listas de local e de impressão.
+- **Então** a janela diz que observações, local da aplicação e impressão se preenchem depois, na lupa do item (UC-V449), e não mostra aqui os campos nem as listas de demonstração.
 - Sem a gravação, os três seguem como na cena.
 
 Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham numeradas como "VD-2026 1/2" e com contas e plano de contas de demonstração ("2 — Banco Itaú c/c", "1.1.5 — Recebido em depósito"), e o lançamento oferecia locais e tipos de impressão de demonstração que não chegavam à gravação. Plano de parcelas e comissão por beneficiário continuam recusados na gravação (UC-V381).
@@ -546,7 +546,7 @@ Retirado em 2026-12-29: o botão "Procurar na lista de produtos", que abria a li
 ### O que a gravação ainda não cobre (fica para os próximos PRs)
 
 Edição, venda de reparo, rascunho e proforma, parcelas e comissão dividida (recusadas, UC-V381), entrega,
-imposto do pedido, acréscimo, PIX/boleto/TEF, troca de local e `pos_settings` — a lista completa segue em "Paridade para substituir Create e Edit".
+imposto do pedido, acréscimo na linha, PIX/boleto/TEF, troca de local e `pos_settings` — a lista completa segue em "Paridade para substituir Create e Edit".
 
 - **[BACKLOG]** `edit_invoice_number`: a V3 não tem campo de número da nota; quando tiver, ele só aparece com a permissão (`sell/create.blade.php:238`).
 - **[BACKLOG]** `print_invoice`: a V3 não tem impressão; o store já não devolve o recibo sem a permissão (`SellPosController@store`), então gravar não vaza nada.
@@ -1403,8 +1403,6 @@ abaixo. Cada um cita o UC de origem: é ele que diz o que "pronto" significa.
 - **[BACKLOG]** O total da venda inclui o **ICMS ST** do carrinho pela mesma conta da NF-e; total, vNF e título batem (UC-VST-01 a 06). Hoje o protótipo mostra ST por item, mas não soma no total.
 - **[BACKLOG]** **Maquininha (TEF)**: o valor vai para a máquina, a aprovação traz bandeira, NSU e autorização, e o mesmo clique reenviado não cobra duas vezes (UC-TEF-01 a 07).
 - **[BACKLOG]** **Sinal** da venda: vem do cliente, o vendedor pode trocar e ele vale para as OS da venda; acima de 100% é recusado (UC-SCOND-01 a 03).
-- **[BACKLOG]** **Bonificação** como tipo de venda, gravada sem mudar valor nem estoque (UC-SBON-01). Hoje existe só como natureza da operação. `[E0]`
-- **[BACKLOG]** **Duplicar** venda: cria um rascunho novo com os mesmos itens e preços, fora do pipeline, e o topo mostra de qual venda veio (UC-SDUP-01 a 03, 07).
 
 ### Travas da edição que vêm da Edit
 
@@ -1551,7 +1549,7 @@ Valor: a quantidade continua a área que o lançamento calculou; as medidas vão
 - **Então** a V3 abre com cliente, local, itens, medidas, funcionário, local da aplicação, tipo de impressão, notas, desconto e frete da venda.
 - **E** ao salvar, a tela manda `PUT /pos/{id}` com `origem_tela`, o id de cada linha gravada e números em texto pt-BR; o update regrava as medidas (muda a linha alterada, apaga a da linha removida, cria a da linha nova).
 - **E** a rota abre sem flag nenhuma ligada; orçamento de outra empresa ou inexistente, 404; sem `direct_sell.update`/`so.update`, 403; local que o usuário não alcança, 403.
-- **E** venda que não é rascunho, ou com linha que a V3 ainda não edita (combo, modificador, sub-unidade, desconto com valor e sem tipo gravado), vai para o editor atual (`SellController@edit`). Desconto da linha em R$ abre na V3 desde o UC-V441.
+- **E** venda que não é rascunho (salvo a fechada por medida, UC-V467), ou com linha que a V3 ainda não edita (combo, modificador, sub-unidade, desconto com valor e sem tipo gravado), vai para o editor atual (`SellController@edit`). Desconto da linha em R$ abre na V3 desde o UC-V441.
 
 ## UC-V420 · Transformar o orçamento reaberto em venda mantém as medidas em cada linha
 
@@ -2085,3 +2083,215 @@ Conta à mão: 3 × 20,00 + 5,00 + 12,50 + 0,01 = 77,51. Com 10% de desconto, 10
 - **E** trocar a tabela de preço não depende da escolha: procura nos campos de sempre.
 
 Valor: nenhum. Preço e estoque continuam os que a busca já trazia; a troca de tabela não usa a escolha.
+
+## UC-V460 · A venda recebe na hora por Pix e pelas outras formas da empresa `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/gravacao-dominio.test.ts` (a venda montada) e `tests/Feature/Sells/GraficaVendaComMedidaTest.php` (servidor, lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** a gravação ligada,
+- **Quando** o operador recebe,
+- **Então** os atalhos são Dinheiro, Cartão de crédito, PIX, Transferência e as formas a que a empresa deu nome, com o código que a tela de venda de sempre grava; a venda fica paga, e só o dinheiro entra na gaveta do turno.
+- **E** boleto e crediário não aparecem ali, porque são a prazo e marcariam a venda como paga: entram por "Parcelar". Cheque e "outro" pedem dados que esta tela ainda não tem.
+- **E** a parcela RECEBIDA aceita as mesmas formas. Nome que não é forma da empresa segue recusado com o motivo (UC-V381).
+- **E** com a chave `pix_confirmado_no_caixa`, quem decide segue sendo o servidor (UC-VLOJ-372).
+
+## UC-V461 · A venda sai só com o teclado, e a medida nasce em branco `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-balcao-sem-mouse.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** a busca do passo 2,
+- **Quando** o operador digita, desce com a seta e aperta Enter,
+- **Então** o lançamento abre com o cursor em Peças; Enter leva a Altura e a Largura e, com as três, adiciona. O cursor volta para a busca, limpa. `/` leva à busca, Esc a limpa e Ctrl/⌘+Enter finaliza, como na venda de sempre.
+- **E** o Enter que chega antes da resposta (leitor de código de barras) só abre sozinho o produto de código igual ao lido, ou o único achado. Com vários, a lista aparece e quem escolhe é a pessoa.
+- **E** no item que depende da conta do servidor, o Enter adiantado espera a conta; mexer em qualquer campo cancela a espera.
+- **E** altura, largura e espessura nascem em branco e o item não entra sem elas: antes vinham 0,50 × 0,10 m, que entravam na venda se ninguém trocasse. Medida com milímetro aparece com três casas.
+- **E** a lista de achados fica dentro do cartão, inteira; antes era cortada pela borda dele.
+- **E** a recusa do limite de crédito aparece sem marca de HTML e some quando o cliente muda.
+
+Valor: nenhum. A conta, o preço e o que é gravado são os mesmos do clique.
+
+## UC-V462 · A ordem de entrega leva as peças, o caixa e as parcelas num papel só `[V0]` `[T0]` `[should]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php` (lane `Pest (Sells · MySQL)`). NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma venda fechada e a função `ordem_de_entrega` ligada na empresa (nasce desligada em todas, UC-CVMUD-30),
+- **Quando** alguém escolhe "Ordem de entrega" no menu Imprimir da venda,
+- **Então** abre um PDF com as peças e as medidas, o que já entrou (data, forma e valor), as parcelas que faltam e o lugar da assinatura. Recebido + falta = total da venda, e tudo vem do que está gravado.
+- **E** parcela já paga não entra nas que faltam, e a paga em parte mostra só o resto: de 259,50 em 3 vezes com a primeira paga, saem duas de 86,50 e faltam 173,00.
+- **E** bonificação sai como "Entrega sem cobrança", sem parcela nem falta; o que o cliente devolveu aparece para descontar (UC-VSHOW-49, em `Show.casos.md`).
+- **E** sem plano de parcelas, a falta sai numa linha, no vencimento do prazo da venda; quitada, o papel diz "Venda quitada".
+- **E** custo, perda, preço por m² e nota interna nunca saem. Função desligada, venda de outra empresa, orçamento ou venda fora do alcance da pessoa: 404. Com "Valores só para quem tem a permissão" ligada, quem não tem tela de venda recebe a mesma recusa dos outros papéis (UC-SEGU-41).
+- **E** a gaveta da venda mostra a medida da linha ("3 peças de 0,730 × 2,370 m"), em qualquer empresa que tenha vendido por medida.
+- **E** se a edição de sempre trocar a quantidade, a medida antiga deixa de aparecer no papel, na gaveta e no orçamento em PDF.
+
+## UC-V463 · Gravou a venda, a próxima começa ali mesmo, com o papel da que saiu à mão `[T0]` `[should]`
+
+**Status:** 🧪 — `tests/js/sells-v3-balcao-sem-mouse.test.tsx` e `tests/Feature/Sells/GraficaVendaComMedidaTest.php`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** a gravação ligada e quem pode criar venda,
+- **Quando** a venda grava,
+- **Então** a tela volta limpa e mostra "Venda 0034 gravada, R$ 339,52", com "Ordem de entrega" (se a empresa usa, UC-V462) e "Abrir a venda". A faixa some no primeiro item da venda seguinte.
+- **E** antes a tela ia para a lista, e o "Nova venda" de lá abria a tela de venda de sempre.
+- **E** venda de outra empresa nunca aparece ali. Orçamento segue o caminho dele (UC-V448), e a tela de venda de sempre continua indo à lista.
+
+## UC-V464 · A mesma medida custa o mesmo no orçamento e na venda `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-centavo-e-tres-casas.test.tsx` (tela) e `tests/Feature/Sells/GraficaVendaComMedidaTest.php` (motor do orçamento). NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** um produto em m² vendido pela medida, sem material ligado,
+- **Quando** o operador digita 3 peças de 0,73 × 2,37 m a R$ 50,00,
+- **Então** a quantidade é 5,190 m² e a linha R$ 259,50, como no orçamento da gráfica: área em 3 casas, meio para cima. Antes a venda usava 4 casas e dava R$ 259,52.
+- **E** a terceira casa não se perde na empresa que mostra 2 (UC-V425): 1,234 m² entra como 1,234, também depois de o cursor passar pela célula. Quantidade digitada, sem medida, segue nas casas da empresa.
+- **E** peça que não chega a 0,001 m² avisa e não entra, porque sairia de graça. Tira de 0,50 × 0,004 m (0,002 m²) entra.
+- **E** m³ e metro linear seguem com 4 casas: o orçamento não os calcula.
+
+Valor, por dois caminhos: a conta da tela e a do orçamento batem com a mesma conta em números inteiros, em 20 mil medidas na tela e 300 no motor.
+
+## UC-V465 · A soma das linhas é o total da venda, do papel, do título e da nota `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-centavo-e-tres-casas.test.tsx` e `tests/Feature/Sells/GraficaVendaComMedidaTest.php`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** três linhas de 0,155 m² a R$ 45,00 (6,975 cada),
+- **Quando** a venda grava,
+- **Então** cada linha mostra 6,98 e o total é 20,94, o mesmo no papel, no título a receber e na nota, que arredonda item a item. Antes o total era 20,93 e a nota levava 0,01 de desconto que ninguém deu.
+- **E** o desconto da venda em % também fecha em centavos antes de sair do total.
+- **E** a janela do item, a tabela e a gravação usam uma conta só (`totalDaLinha`). Antes a janela arredondava o unitário no meio.
+- **E** o orçamento em PDF e a ordem de entrega mostram a linha já com o desconto dela. Antes mostravam o preço cheio e jogavam a diferença em "Outros valores".
+- **E** a venda gravada antes disto não muda sozinha: reaberta sem mudança, mantém o total e mostra "Arredondamento das linhas"; mudou, vale a soma das linhas.
+
+## UC-V466 · A venda por medida que já nasce fechada abre a OS de cada item `[T0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php` e `tests/js/sells-v3-venda-fechada.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** a empresa com o fluxo da gráfica e um roteiro de produção, e quem pode aprovar venda,
+- **Quando** a venda grava já fechada, paga ou a prazo,
+- **Então** ela passa para "Aprovado" pela mesma ação do botão e nasce uma OS por item, com as medidas. Antes ela ficava em "Orçamento" até alguém aprovar.
+- **E** a faixa da venda gravada diz "Os itens foram para a produção." Quem não pode aprovar vende do mesmo jeito e lê "Falta aprovar a venda para a produção começar."
+- **E** o botão "1 OS por produto" depois não duplica. Orçamento salvo não abre OS, e empresa sem produção por OS segue como estava.
+
+## UC-V467 · Editar a venda por medida já fechada `[V0]` `[T0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php` e `tests/js/sells-v3-venda-fechada.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma venda fechada com medidas, numa empresa em que a V3 grava venda,
+- **Quando** a pessoa clica Editar, na lista ou na gaveta,
+- **Então** a venda abre na V3 com as medidas e um botão só, "Salvar alterações". Salvar mantém o número, a data e o que já entrou; estoque, total, conta a receber e nota acompanham. Antes ela ia ao editor de sempre, que não conhece as medidas.
+- **E** as travas são as do editor de sempre (UC-SEDIT-03, 04 e 13 a 17), com o motivo na tela: com recebimento, itens e valores travam; com nota autorizada, só os textos mudam, e mudar outra coisa avisa em vez de salvar calado; com devolução, fora do prazo ou cancelada, não abre.
+- **E** a OS acompanha: medida nova vai para a OS que ninguém começou, item tirado cancela a dele, item novo abre a sua. OS já começada recusa mudar ou tirar o item, e nada grava; a instrução de produção segue livre.
+- **E** venda em parcelas com total novo pede para refazê-las, com ou sem a função de crediário. Antes, sem ela, três parcelas viravam uma conta só, sem aviso.
+- **E** a recusa do servidor aparece na tela e o que foi digitado continua lá. Outra pessoa gravou no meio: a segunda é avisada.
+- **E** a gaveta tem um caminho só: o "Editar" de sempre. O segundo botão, "Editar com medidas", ia ao mesmo lugar e saiu.
+- **E** venda sem medida, ou empresa sem a V3 gravando, segue no editor de sempre. Venda de outra empresa, 404.
+
+Valor, à mão: 3 × 1,7301 = 5,190 m² × 50,00 = 259,50; com 2 peças, 3,460 × 50,00 = 173,00; em 3 parcelas, 57,66 + 57,66 + 57,68.
+
+## UC-V468 · Desconto, pagamento e finalizar cabem na tela sem rolar `[should]`
+
+**Status:** 🧪 — `tests/js/sells-v3-venda-fechada.test.tsx` (ordem e conteúdo). NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma tela de 1280 ou 1440 de largura,
+- **Quando** a venda tem itens,
+- **Então** a coluna da direita começa por fechamento, pagamento e finalizar, nessa ordem. Tabela de preço, comissão e situação vêm depois.
+- **E** linha zerada não aparece no fechamento, o total aparece uma vez, junto do botão, e desconto e frete ficam numa linha só. Um toque troca o desconto entre % e R$.
+- **E** gravando, o campo Acréscimo não aparece, porque a venda não o grava (UC-V381).
+
+## UC-V469 · Material por m² sem estoque é produto, não serviço `[should]`
+
+**Status:** 🧪 — `tests/js/sells-v3-venda-fechada.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** um produto ligado a um material da gráfica e sem controle de estoque,
+- **Quando** aparece na busca e no lançamento,
+- **Então** lê-se "sem controle de estoque" e "produto". Antes dizia "serviço" e pedia um funcionário.
+- **E** o que não é material e não controla estoque segue "serviço".
+
+## UC-V470 · Quem vende em mais de uma loja escolhe a loja da venda `[must]` `[V0]` `[T0]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-v3-loja-numero-bonificacao.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma pessoa com duas lojas e 50 m² de lona em cada,
+- **Quando** troca a loja e vende 5,19 m²,
+- **Então** a venda é da loja escolhida e a baixa sai dela (44,81); a outra segue com 50, e a próxima venda começa na mesma loja.
+- **E** trocar a loja não perde cliente nem itens: o saldo passa a ser o dela e o preço só muda se a tabela mudar.
+- **E** com uma loja só a tela não pergunta; loja sem permissão ou de outra empresa não abre; na venda gravada a loja só aparece.
+
+## UC-V471 · Número da venda digitado por quem pode `[must]` `[T0]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-v3-loja-numero-bonificacao.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma pessoa com a permissão de incluir e editar o número,
+- **Quando** digita um número, **Então** a venda grava com ele; vazio, o sistema numera.
+- **E** número que já existe na empresa é recusado, ao criar e ao editar; na empresa vizinha não atrapalha.
+- **E** sem a permissão o campo não aparece e o servidor recusa. Preço e desconto já seguiam a permissão de cada um (UC-V384).
+
+## UC-V472 · Bonificação por medida `[must]` `[V0]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-v3-loja-numero-bonificacao.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** 5,19 m² a 50,00, **Quando** marca Bonificação e finaliza,
+- **Então** grava 259,50 como bonificação, baixa 5,19 m² e não cria conta a receber; a mesma venda, a prazo, cria 259,50.
+- **E** a tela não pede prazo nem recebimento; ao editar a medida, continua bonificação e sem conta a receber.
+
+## UC-V473 · Duplicar a venda por medida `[must]` `[V0]` `[T0]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-v3-loja-numero-bonificacao.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma venda por medida, **Quando** escolhe Duplicar,
+- **Então** a cópia abre nesta tela como rascunho, com medidas, preços e arte, e diz de qual venda veio; estoque e dinheiro não mudam.
+- **E** ao virar venda, ganha número próprio e só então sai do estoque.
+- **E** venda sem medida, ou empresa sem esta tela gravando, segue no editor de sempre.
+
+## UC-V474 · O item por medida leva a natureza até a nota `[must]` `[V0]` `[T0]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-v3-item-gravando.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** placa sob encomenda cadastrada como serviço (24.01) e etiqueta para revenda como mercadoria, na mesma venda por medida,
+- **Quando** a venda é gravada, editada ou duplicada,
+- **Então** a NFS-e recebe só a placa e a NF-e só a etiqueta; as duas partes somam o total da venda, com o desconto na proporção.
+- **E** a aba Tributação do item de serviço diz que ele sai na NFS-e, com o item da lista, sem ICMS nem NCM.
+- A natureza é do produto e quem decide é o Fiscal: a mesma peça vendida para uso e para revenda pede dois produtos. Sem decisão, é mercadoria.
+
+## UC-V475 · Em tela de 720 px, quem vende vê os itens e o botão da vez `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-tela-baixa.test.tsx`; a foto em 1280 × 720 e 1440 × 900 confere a altura. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** a gravação ligada, **Quando** troca o cliente,
+- **Então** os detalhes do destinatário continuam recolhidos, com documento e cidade na linha, e os itens ficam à vista; um clique abre.
+- **Quando** lança um item, **Então** "Adicionar à venda" fica preso à base da janela, e o aviso com Desfazer não passa por cima dela.
+- **Quando** marca Bonificação, **Então** o total não diz "Falta receber".
+- **Dado** a empresa que grava e um usuário sem loja liberada, **Então** a tela diz o que pedir ao administrador, e não "Preview de design" (UC-V385).
+
+## UC-V476 · O papel sai sozinho ao gravar, se a pessoa quiser `[should]`
+
+**Status:** 🧪 — `tests/js/sells-v3-acrescimo-e-papel.test.tsx` e `tests/Feature/Sells/GraficaVendaComMedidaTest.php` (UC-V463). NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** a faixa "Venda 0034 gravada" (UC-V463),
+- **Então** ela tem "Imprimir" e a caixa "Imprimir sozinho nas próximas", desligada. A escolha é daquele computador, não da empresa.
+- **Quando** a caixa está ligada e a próxima venda grava,
+- **Então** a janela de impressão abre com a ordem de entrega (UC-V462) ou, sem ela, com o recibo da empresa.
+- **E** sai uma vez por venda: voltar no navegador não repete. Se o navegador não deixar, a tela diz e o papel continua à mão.
+- **Limite:** quem confirma a impressora é a pessoa, na janela do navegador.
+
+## UC-V477 · O acréscimo da venda entra no total, na conta a receber, no papel e na nota `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-acrescimo-e-papel.test.tsx` e `tests/Feature/Sells/GraficaVendaComMedidaTest.php`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma venda de 339,50 (259,50 de serviço e 80,00 de mercadoria),
+- **Quando** a pessoa usa "+ Acréscimo" no Fechamento, põe 20,00 e escreve "Urgência",
+- **Então** a venda e a conta a receber ficam em 359,50, o papel mostra "Urgência 20,00" e a nota distribui: 274,79 no serviço e 84,71 na mercadoria.
+- **E** a venda reaberta deixa mudar ou tirar; sem mexer, volta como estava. Os outros valores à parte não mudam.
+- **E** valor que veio da OS (mão de obra, serviço de terceiro, peça sem cadastro) só aparece, porque a nota o separa pelo nome.
+- **E** na linha e no lançamento do item o campo de acréscimo não aparece, porque lá ele era recusado ao gravar (UC-V381).
+- **E** acréscimo negativo não grava: para baixar o valor existe o desconto.
+- **Fora, de propósito:** imposto do pedido em venda nova. A tela de venda de sempre também não tem; na nota ele entraria como outras despesas, em cima do preço. O já gravado segue no total (UC-V457).
+
+## UC-V478 · A tela diz cada número uma vez, e a venda vazia não cobra nada `[should]`
+
+**Status:** 🧪 — `tests/js/sells-v3-tela-baixa.test.tsx`, `tests/js/sells-v3-balcao-sem-mouse.test.tsx`, `tests/js/sells-v3-linha-da-grafica.test.tsx` e `tests/Feature/Sells/GraficaVendaComMedidaTest.php`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** a venda sem item, **Então** o Fechamento diz "Sem itens": nem "A receber", nem "Pagamento exato 0,00".
+- **Dado** 3 peças de 0,73 × 2,37 m, **Então** a linha diz "3 peças de 0,73 × 2,37 m" embaixo do código, ao lançar e ao reabrir, com a terceira casa só quando ela não é zero.
+- **Quando** lança por medida, **Então** a área aparece ao lado das medidas e o total no rodapé, uma vez cada; a área das peças só se repete quando a cobrada é outra (perda, mínimo ou emenda).
+- **E** no computador o "Falta receber" fica na faixa do recebimento; em coluna única, também junto do botão.
+- **Quando** a venda grava, **Então** só a faixa verde com o número avisa: o aviso solto "Venda adicionada com sucesso" não repete. Aviso com outra informação continua aparecendo.
+- **E** o cliente padrão que nasceu "Walk-In Customer" aparece como "Consumidor final". O cadastro não muda.
+

@@ -551,7 +551,7 @@ function Itens({
     }
     toast.success(
       !expedicao
-        ? `${oc.numero} concluída. A mercadoria saiu do estoque de ${compra.local ?? 'o local da compra'}.`
+        ? `${oc.numero} concluída. A mercadoria saiu do estoque ${compra.local ? `de ${compra.local}` : 'da loja da compra'}.`
         : oc.estado === 'expedida'
           ? `${oc.numero} concluída e expedida: a mercadoria saiu do estoque.`
           : `${oc.numero} concluída. A mercadoria sai do estoque, e o acerto entra no Financeiro, quando a NF-e de devolução for autorizada.`,
@@ -590,7 +590,7 @@ function Itens({
             </Stack>
             <Stack gap={0}>
               <span className={rotulo}>Sai do estoque de</span>
-              <strong className="break-words">{expedicao ? 'O local de cada item' : (compra.local ?? '—')}</strong>
+              <strong className="break-words">{expedicao ? 'A loja de cada item' : (compra.local ?? '—')}</strong>
               <span className="text-xs text-muted-foreground" data-contract="quando-sai">
                 {expedicao ? (expedicao.modo === 'nota' ? 'Na autorização da NF-e de devolução' : 'Ao concluir') : 'Ao concluir'}
               </span>
@@ -616,7 +616,7 @@ function Itens({
           titulo="Itens que voltam ao fornecedor"
           sub={
             expedicao
-              ? 'Até o saldo de cada linha. Peça vendida que o cliente devolveu: escolha em "Sai de" o local onde ela está.'
+              ? 'Até o saldo de cada linha. Peça vendida que o cliente devolveu: escolha em "Sai de" a loja onde ela está.'
               : 'Até o saldo de cada linha: o comprado menos o vendido, o ajustado e o que já foi devolvido.'
           }
           semPadding
@@ -670,7 +670,7 @@ function Itens({
                         {fmtQtd(l.saldo)}
                         {expedicao && l.saldo_outro_local > l.saldo && (
                           <span className="block font-sans text-xs font-normal text-[var(--text-dim)]" data-contract="saldo-outro-local">
-                            até {fmtQtd(l.saldo_outro_local)} se a peça estiver em outro local
+                            até {fmtQtd(l.saldo_outro_local)} se a peça estiver em outra loja
                           </span>
                         )}
                       </td>
@@ -678,7 +678,7 @@ function Itens({
                       {expedicao && (
                         <td className="px-2.5 py-2" data-contract="local-saida">
                           <Select value={localDe(l.purchase_line_id)} onValueChange={(v) => setLocais((m) => ({ ...m, [l.purchase_line_id]: v }))} disabled={l.saldo_outro_local <= 0}>
-                            <SelectTrigger className="h-[35px] w-40" aria-label={`Local de onde ${l.produto} sai`}>
+                            <SelectTrigger className="h-[35px] w-40" aria-label={`Loja de onde ${l.produto} sai`}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

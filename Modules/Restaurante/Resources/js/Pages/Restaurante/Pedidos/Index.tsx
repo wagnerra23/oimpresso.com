@@ -206,7 +206,7 @@ function RestaurantePedidosIndex({ e_atendente, atendente_escolhido, atendentes,
                     </Inline>
                     <Stack asChild gap={0} className="mt-2 text-sm">
                       <dl>
-                        {([['Feito às', feitoAs(p.feito_em)], ['Cliente', p.cliente], ['Mesa', p.mesa], ['Local', p.local]] as const).map(([rotulo, valor]) => (
+                        {([['Feito às', feitoAs(p.feito_em)], ['Cliente', p.cliente], ['Mesa', p.mesa], ['Loja', p.local]] as const).map(([rotulo, valor]) => (
                           <Inline key={rotulo} gap={3}><dt className="w-16 shrink-0 text-muted-foreground">{rotulo}</dt><dd>{valor ?? '—'}</dd></Inline>
                         ))}
                       </dl>

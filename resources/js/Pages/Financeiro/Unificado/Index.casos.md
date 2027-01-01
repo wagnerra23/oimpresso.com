@@ -5,10 +5,14 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
+
+> ℹ️ **2026-12-31 (G-6): link da ficha da Jana.** O título que vence em outro mês, ou está cancelado, abria uma lista vazia ao lado da conversa (UC-FUNI-18/19). O teste nunca tinha passado: esperava o número na linha, e a linha mostra o nome.
+
+<!-- REVALIDAÇÃO 2026-12-31 (G-6, ADR 0511): a mudança na tela é só o recuo do título e dos blocos, para alinhar com o menu por ramo. Nenhum caso muda. -->
 
 > ℹ️ **2026-12-29 (G-6): plano de contas em lote e na baixa.** A gaveta "Plano de contas em lote" mostra a recusa do servidor (UC-FUNI-43). Os demais UCs não mudam de texto nem foram reexecutados.
 
@@ -1396,6 +1400,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
 **Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,
+(com o vencimento como intervalo quando o título vence em outro mês, e `arquivados=1` quando está cancelado),
 com `lado=1`, no quadro de cerca de 576px ao lado da conversa
 **Então** a lista abre sem o menu do sistema, na lente A receber, com o título encontrado pela busca; a página não
 rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de
@@ -1403,11 +1408,12 @@ JavaScript nem violação de acessibilidade.
 - **Teste:** `tests/Browser/Financeiro/TituloAoLadoBrowserTest.php` (step advisory "E2E de render · título ao lado"
   em `visual-regression.yml`), it("UC-FUNI-18 · …").
 - **Âncora:** `Modules/Financeiro/Services/Jana/TituloAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
-- **Status: ⬜** — medição na primeira rodada do CI.
+- **Status: 🧪** — passou em 2026-12-31, lido no log do job (run 52974119214).
 
 ## UC-FUNI-19 · Título a pagar aberto ao lado da conversa `[should]`
 **Dado** um título a pagar da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=pagar&busca={número}`,
+(com o vencimento como intervalo quando o título vence em outro mês, e `arquivados=1` quando está cancelado),
 com `lado=1`, no quadro de cerca de 576px ao lado da conversa
 **Então** a lista abre sem o menu do sistema, na lente A pagar, com o título encontrado pela busca; a página não
 rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de
@@ -1494,6 +1500,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Aceite:** Dado uma conta a receber que veio de outro módulo, como a mensalidade · Quando abro a Visão unificada · Então Contraparte traz o nome do cadastro, e não a descrição repetida · E o recibo e o histórico também · E salvar sem mexer não muda o texto gravado.
 - **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php`, `tests/js/financeiro-nomes-da-lista.test.tsx` e `tests/js/financeiro-editar-mantem-a-origem.test.tsx` — `UC-FUNI-42`.
 - **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-FUNI-50 · Recebido e Pago mais rápidos, com o mesmo número `[valor]`
+- **Aceite:** Dado contas de todas as situações, com recebimento desfeito, parcial, perda e prazo mudado · Quando abro a Visão unificada · Então Recebido e Pago são iguais, em valor e quantidade, à consulta de antes e à soma feita linha a linha · E isso vale nos quatro campos de data e para quem só vê o próprio centro de custo · E tipo, situação e vencimento vão na mesma condição, para o banco usar o índice.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ConsultaRapidaDoRecebidoContratoTest.php` — `UC-FUNI-50`.
+- **Regressão que defende:** os cartões lendo todas as baixas da empresa a cada abertura; uma situação nova da conta ficar fora da soma sem ninguém decidir.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-FUNI-49 · Achar pelo número da compra, e o cancelamento em lote sem somar os dois lados

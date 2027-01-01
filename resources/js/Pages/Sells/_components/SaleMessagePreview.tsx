@@ -15,6 +15,8 @@ interface MessageVenda {
   transaction_date: string;
   final_total: number;
   payment_status: string;
+  /** Bonificação: entrega sem cobrança (UC-VSHOW-49). A mensagem não fala em pagamento nem oferece cobrar. */
+  sem_cobranca?: boolean;
   payment_method?: string | null;
   customer_name: string | null;
   customer_mobile?: string | null;
@@ -51,6 +53,19 @@ const TEMPLATES: Template[] = [
       `Oi {{cliente}}, passando pra lembrar do seu pedido #{{id}} ({{total}}). ` +
       `Pagamento {{status}} — vencimento {{vencimento}}. ` +
       `Se precisar parcelar ou já pagou, me avisa pra eu atualizar aqui!`,
+  },
+];
+
+const SEM_COBRANCA: Template[] = [
+  {
+    id: 'confirm',
+    label: 'Confirmação',
+    body: `Oi {{cliente}}! Confirmando seu pedido #{{id}} feito em {{data}} com {{seller}}. É uma bonificação: entrega sem cobrança. Qualquer dúvida me chama!`,
+  },
+  {
+    id: 'pickup',
+    label: 'Retirada / Entrega',
+    body: `Oi {{cliente}}, seu pedido #{{id}} já está disponível pra retirada/entrega 🎉. É uma bonificação, sem cobrança. Qualquer ajuste fala comigo.`,
   },
 ];
 
@@ -97,7 +112,8 @@ export default function SaleMessagePreview({ venda }: Props): ReactNode {
   const [active, setActive] = useState<Template['id']>('confirm');
   const [copied, setCopied] = useState(false);
 
-  const tpl = useMemo(() => TEMPLATES.find((t) => t.id === active) ?? TEMPLATES[0]!, [active]);
+  const modelos = venda.sem_cobranca ? SEM_COBRANCA : TEMPLATES;
+  const tpl = useMemo(() => modelos.find((t) => t.id === active) ?? modelos[0]!, [modelos, active]);
   const body = useMemo(() => substitute(tpl.body, venda), [tpl, venda]);
   const waUrl = useMemo(() => buildWhatsappUrl(venda.customer_mobile, body), [venda.customer_mobile, body]);
 
@@ -114,13 +130,13 @@ export default function SaleMessagePreview({ venda }: Props): ReactNode {
   return (
     <div className="vd-msg">
       <div className="vd-msg-tabs" role="tablist">
-        {TEMPLATES.map((t) => (
+        {modelos.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
-            aria-selected={t.id === active}
-            className={`vd-msg-tab ${t.id === active ? 'on' : ''}`}
+            aria-selected={t.id === tpl.id}
+            className={`vd-msg-tab ${t.id === tpl.id ? 'on' : ''}`}
             onClick={() => setActive(t.id)}
           >
             {t.label}

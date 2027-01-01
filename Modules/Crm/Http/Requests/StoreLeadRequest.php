@@ -2,6 +2,7 @@
 
 namespace Modules\Crm\Http\Requests;
 
+use App\Http\Requests\Cliente\EstadoEmSigla;
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -18,6 +19,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StoreLeadRequest extends FormRequest
 {
+    use EstadoEmSigla;
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -56,7 +59,7 @@ class StoreLeadRequest extends FormRequest
             'alternate_number' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:191'],
             'city' => ['nullable', 'string', 'max:191'],
-            'state' => ['nullable', 'string', 'max:191'],
+            'state' => ['nullable', 'string', 'max:191', $this->regraDoEstado()],
             'country' => ['nullable', 'string', 'max:191'],
             'landmark' => ['nullable', 'string', 'max:255'],
             'contact_id' => ['nullable', 'string', 'max:191'],
@@ -65,6 +68,7 @@ class StoreLeadRequest extends FormRequest
             'dob' => ['nullable', 'string', 'max:30'],
             'address_line_1' => ['nullable', 'string', 'max:255'],
             'address_line_2' => ['nullable', 'string', 'max:255'],
+            'neighborhood' => ['nullable', 'string', 'max:120'],
             'zip_code' => ['nullable', 'string', 'max:30'],
             'supplier_business_name' => ['nullable', 'string', 'max:191'],
             'user_id' => ['nullable', 'array'],

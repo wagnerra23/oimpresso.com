@@ -65,23 +65,28 @@ class ShellMenuBuilder
     }
 
     /**
-     * Menu por ramo (ADR 0511), ou nulo para seguir o menu de `build()`: chave da empresa desligada, ou acesso
-     * pelo endereço com a marca, que já tem o próprio recorte.
+     * O menu do shell (ADR 0511 e 0517). Nulo para quem não é pessoa da empresa: o cliente no portal, que tem o menu dele, e
+     * o contador. Pelo endereço com a marca sai o que está fora do recorte, também o que não veio do menu dos módulos.
      *
      * @return array<string, mixed>|null
      */
     public function porRamo(Request $request): ?array
     {
         $pessoa = $request->user();
-        // Sem sessão é layout renderizado fora de um pedido (comando, job): segue o menu de sempre.
-        if (! $pessoa instanceof \App\User || ! $request->hasSession() || RecorteDaMarca::doHost($request->getHost()) !== null) {
+        // Sem sessão é layout renderizado fora de um pedido (comando, job).
+        if (! $pessoa instanceof \App\User || $pessoa->user_type === 'user_customer' || ! $request->hasSession()) {
             return null;
         }
         // No primeiro pedido depois do login a sessão ainda não tem empresa.
         $empresa = (int) ($request->session()->get('user.business_id') ?: $pessoa->business_id);
-        $novo = app(MenuPorRamo::class);
+        if ($empresa <= 0) {
+            return null;
+        }
+        $menu = app(MenuPorRamo::class)->montar($this->bruto(), $this->build($request), $pessoa, $empresa);
+        $recorte = RecorteDaMarca::doHost($request->getHost());
 
-        return $novo->ligado($empresa) ? $novo->montar($this->bruto(), $this->build($request), $pessoa, $empresa) : null;
+        return $menu === null || $recorte === null ? $menu
+            : MenuPorRamo::semAsTelas($menu, fn (string $href) => RecorteDaMarca::foraDoEndereco($recorte, $href));
     }
 
     /**

@@ -93,7 +93,7 @@ function dupReemitir(NfeService $servico, NfeEmissao $existente): ?NfeEmissao
 {
     $metodo = new ReflectionMethod($servico, 'emitirInterno');
     try {
-        return $metodo->invoke($servico, (int) $existente->business_id, ['valor_total' => 10, 'modelo' => '55'], '55', (int) $existente->transaction_id);
+        return $metodo->invoke($servico, (int) $existente->business_id, ['valor_total' => 10, 'modelo' => '55', 'dest' => []], '55', (int) $existente->transaction_id);
     } catch (Throwable) {
         return null; // sem dados de nota no teste: o fluxo para ao montar o XML novo
     }

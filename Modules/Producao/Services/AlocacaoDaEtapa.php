@@ -70,6 +70,7 @@ final class AlocacaoDaEtapa
                 $duracao = (int) $etapa->inicio_previsto->diffInSeconds($etapa->fim_previsto, true);
                 $mudar['inicio_previsto'] = $novo;
                 $mudar['fim_previsto'] = $novo->copy()->addSeconds($duracao);
+                $mudar['programada_em'] = now(); // US-PCP-036: alguém escolheu o dia; "Distribuir a semana" não mexe mais nela
                 app(ParadasDaMaquina::class)->conferir($businessId, $posto, $novo, $mudar['fim_previsto']);
             }
             $etapa->forceFill($mudar)->save();
@@ -137,7 +138,7 @@ final class AlocacaoDaEtapa
             $foto = fn () => ['posto_id' => $etapa->posto_id !== null ? (int) $etapa->posto_id : null,
                 'user_id' => $etapa->user_id !== null ? (int) $etapa->user_id : null, 'inicio_previsto' => $etapa->inicio_previsto->toDateTimeString()];
             $antes = $foto();
-            $etapa->forceFill(['posto_id' => $destino->id, 'user_id' => $resp, 'inicio_previsto' => $novoInicio, 'fim_previsto' => $novoFim])->save();
+            $etapa->forceFill(['posto_id' => $destino->id, 'user_id' => $resp, 'inicio_previsto' => $novoInicio, 'fim_previsto' => $novoFim, 'programada_em' => now()])->save();
 
             Evento::create(['business_id' => $businessId, 'tipo' => self::EV_ALOCADA, 'os_tipo' => $etapa->os_tipo, 'os_id' => $etapa->os_id,
                 'posto_id' => $etapa->posto_id, 'user_id' => $gestor->id, 'dados' => ['programacao_id' => $etapa->id, 'origem' => 'linha', 'antes' => $antes, 'depois' => $foto()]]);

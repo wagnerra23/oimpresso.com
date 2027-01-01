@@ -101,7 +101,7 @@ function ClienteExtratoPage({ clientId }) {
             {CE_FORMATOS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
           </select>
         </label>
-        <label>Local
+        <label>Loja
           <select value={local} onChange={(e) => setLocal(e.target.value)}>
             <option value="all">Todos</option>
             {locais.map((l) => <option key={l} value={l}>{l}</option>)}
@@ -131,7 +131,7 @@ function ClienteExtratoPage({ clientId }) {
         ) : (
           <table className="os-table ce-table">
             <thead><tr>
-              <th scope="col">Data</th><th scope="col">Documento</th><th scope="col">Descrição</th><th scope="col">Local</th>
+              <th scope="col">Data</th><th scope="col">Documento</th><th scope="col">Descrição</th><th scope="col">Loja</th>
               <th scope="col" className="num">Débito</th><th scope="col" className="num">Crédito</th><th scope="col" className="num">Saldo</th>
             </tr></thead>
             <tbody>

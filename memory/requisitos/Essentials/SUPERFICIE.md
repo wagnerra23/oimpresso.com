@@ -36,6 +36,7 @@ module: Essentials
 
 ## Requests (validação)
 
+- [ValidaOsDaTarefa.php](../../../Modules/Essentials/Http/Requests/Concerns/ValidaOsDaTarefa.php)
 - [StoreDocumentRequest.php](../../../Modules/Essentials/Http/Requests/StoreDocumentRequest.php)
 - [StoreHolidayRequest.php](../../../Modules/Essentials/Http/Requests/StoreHolidayRequest.php)
 - [StoreKnowledgeBaseRequest.php](../../../Modules/Essentials/Http/Requests/StoreKnowledgeBaseRequest.php)
@@ -63,6 +64,7 @@ module: Essentials
 - [ReminderAuditService.php](../../../Modules/Essentials/Services/ReminderAuditService.php)
 - [SalesTargetFaixaValidator.php](../../../Modules/Essentials/Services/SalesTargetFaixaValidator.php)
 - [TarefasDoApp.php](../../../Modules/Essentials/Services/TarefasDoApp.php)
+- [TarefasNaProducao.php](../../../Modules/Essentials/Services/TarefasNaProducao.php)
 - [TodoService.php](../../../Modules/Essentials/Services/TodoService.php)
 
 ## Models / Entities
@@ -144,6 +146,7 @@ module: Essentials
 - [2021_09_28_091541_create_essentials_user_sales_targets_table.php](../../../Modules/Essentials/Database/Migrations/2021_09_28_091541_create_essentials_user_sales_targets_table.php)
 - [2026_10_26_000001_add_ferias_clt_to_essentials_leave_types.php](../../../Modules/Essentials/Database/Migrations/2026_10_26_000001_add_ferias_clt_to_essentials_leave_types.php)
 - [2026_10_27_100000_create_essentials_folha_modelo_verba_tables.php](../../../Modules/Essentials/Database/Migrations/2026_10_27_100000_create_essentials_folha_modelo_verba_tables.php)
+- [2026_12_31_200000_add_os_to_essentials_to_dos.php](../../../Modules/Essentials/Database/Migrations/2026_12_31_200000_add_os_to_essentials_to_dos.php)
 
 ## Seeders
 
@@ -174,8 +177,6 @@ module: Essentials
 - [show.blade.php](../../../Modules/Essentials/Resources/views/knowledge_base/show.blade.php)
 - [sidebar.blade.php](../../../Modules/Essentials/Resources/views/knowledge_base/sidebar.blade.php)
 - [master.blade.php](../../../Modules/Essentials/Resources/views/layouts/master.blade.php)
-- [nav_essentials.blade.php](../../../Modules/Essentials/Resources/views/layouts/nav_essentials.blade.php)
-- [nav_hrm.blade.php](../../../Modules/Essentials/Resources/views/layouts/nav_hrm.blade.php)
 - [footer_part.blade.php](../../../Modules/Essentials/Resources/views/layouts/partials/footer_part.blade.php)
 - [header_part.blade.php](../../../Modules/Essentials/Resources/views/layouts/partials/header_part.blade.php)
 - [sidebar.blade.php](../../../Modules/Essentials/Resources/views/layouts/partials/sidebar.blade.php)
@@ -248,6 +249,7 @@ module: Essentials
 
 - [EssentialsFalhaDeCarga.tsx](../../../resources/js/Pages/Essentials/_components/EssentialsFalhaDeCarga.tsx)
 - [KbFormulario.tsx](../../../resources/js/Pages/Essentials/_components/KbFormulario.tsx)
+- [OsDaTarefa.tsx](../../../resources/js/Pages/Essentials/_components/OsDaTarefa.tsx)
 - [SeletorUsuarios.tsx](../../../resources/js/Pages/Essentials/_components/SeletorUsuarios.tsx)
 - [TodoFormulario.tsx](../../../resources/js/Pages/Essentials/_components/TodoFormulario.tsx)
 

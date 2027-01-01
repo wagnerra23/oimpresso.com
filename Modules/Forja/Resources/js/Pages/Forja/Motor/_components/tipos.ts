@@ -65,7 +65,7 @@ export type RegistroLigado = { tipo: string; id: number; rotulo: string; valor: 
 export type Cartao = {
   id: number;
   /** Com quem está, quando o dono passou a área para alguém (UC-JUNICA-86). `voltou`: um dia sem resposta. */
-  // `pegou`: o dono tirou da pessoa ("Decidir eu mesmo", gravado no servidor) e decide ele.
+  // `pegou`: o dono tinha tirado da pessoa e decide ele (o "Decidir eu mesmo" saiu na ADR 0516).
   comQuem?: { nome: string; voltou: boolean; pegou?: boolean } | null;
   titulo: string;
   objetivo: string;
@@ -81,6 +81,8 @@ export type Cartao = {
   status: string;
   motivo: string | null;
   ciclo_data: string | null;
+  /** Quando o cartão chegou (ISO 8601): a ordem da lista de assuntos da Jana (UC-JUNICA-95). */
+  chegou_em?: string | null;
   decidida_em: string | null;
   // Onda B: até quando o dono pode desfazer a aprovação (null = fora da janela ou sem janela).
   desfazer_ate?: string | null;

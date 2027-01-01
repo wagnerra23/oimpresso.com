@@ -37,14 +37,14 @@ export function useTecladoDaBusca<T extends AchadoDaBusca>({
     setEnterGuardado(false);
   }, [busca]);
 
-  /* Sem lista de dependências de propósito: decide na primeira passada depois da resposta. */
+  /* Decide na primeira passada depois da resposta. */
   useEffect(() => {
     if (!enterGuardado || buscando) return;
     setEnterGuardado(false);
     const pos = posicaoDoCodigo(achados, busca);
     const p = achados[pos >= 0 ? pos : achados.length === 1 ? 0 : -1];
     if (p) aoEscolher(p);
-  });
+  }, [enterGuardado, buscando, achados, busca, aoEscolher]);
 
   const aoTeclar = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey) return;

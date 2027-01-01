@@ -85,6 +85,7 @@ const FATURAR = {
     prontidao: {
       pronto: false,
       faltam: 1,
+      resumo: 'Falta 1 item para emitir a nota.',
       itens: [
         { chave: 'finalizada', ok: true, informativo: false, texto: 'Venda finalizada.', onde: null, link: null },
         { chave: 'certificado', ok: false, informativo: false, texto: 'Sem certificado A1.', onde: 'Fiscal › Certificado', link: '/nfe-brasil/certificados' },
@@ -210,6 +211,53 @@ describe('UC-SH-10 · O checklist da nota fica na aba Fiscal, não entre a etapa
     expect(within(painel).getByText('Sem certificado A1.')).toBeTruthy();
     // O a receber não vem junto para a aba Fiscal.
     expect(within(painel).queryByText('Recebimento')).toBeNull();
+  });
+
+  const abrirFiscal = async (prontidao: object, venda: object = {}) => {
+    const pedidos: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      pedidos.push(String(url));
+      if (String(url).includes('/sheet-data')) return resposta({ ...VENDA, ...venda });
+      if (String(url).includes('fsm-actions')) return resposta(FSM);
+      if (String(url).includes('/faturar-receber')) return resposta({ data: { ...FATURAR.data, prontidao } });
+      return resposta({ data: [], emissoes: [] });
+    }));
+    render(<SaleSheet saleId={42} open onOpenChange={() => {}} initialAba="fiscal" />);
+    await screen.findByRole('button', { name: 'Resumo' }).catch(() => null);
+    return pedidos;
+  };
+
+  it('UC-SH-35 a frase é a do servidor, o aviso não conta como falta, e a recusa traz o botão que resolve', async () => {
+    const pedidos = await abrirFiscal({
+      pronto: false, faltam: 1, resumo: 'Tudo certo para a NFC-e. Para a NF-e, falta 1 item. O que está como aviso não impede a nota.',
+      itens: [
+        { chave: 'entregue', ok: false, informativo: true, texto: 'A venda ainda não foi entregue.', onde: 'Marque a entrega.', link: null },
+        { chave: 'cliente_fiscal', ok: false, informativo: false, texto: 'O cliente está sem CPF ou CNPJ.', onde: 'Cadastro', link: '/x', acao: { label: 'Abrir o cadastro do cliente', url: '/contacts/5' } },
+      ],
+    });
+    expect(await screen.findByText(/^Tudo certo para a NFC-e\. Para a NF-e, falta 1 item\./)).toBeTruthy();
+    expect(document.querySelectorAll('[data-falta="1"]').length).toBe(1);
+    expect(document.querySelector('[data-chave="entregue"]')!.getAttribute('data-falta')).toBe('0');
+    expect(screen.getByRole('link', { name: 'Abrir o cadastro do cliente' }).getAttribute('href')).toBe('/contacts/5');
+    expect(pedidos.some((u) => u.endsWith('/faturar-receber?parte=faturar'))).toBe(true);
+  });
+
+  it('UC-SH-17 empresa sem o fiscal no pacote não vê a lista de uma nota que ela não emite', async () => {
+    const pedidos = await abrirFiscal(FATURAR.data.prontidao, { fiscal_liberado: false });
+    await screen.findByRole('tabpanel');
+    expect(screen.queryByText('Pronto para faturar')).toBeNull();
+    expect(pedidos.some((u) => u.includes('parte=faturar'))).toBe(false);
+  });
+
+  it('UC-SIDX-17 no celular o topo empilha e os botões têm altura de dedo; no computador ficam como eram', async () => {
+    await abrirFiscal(FATURAR.data.prontidao);
+    const editar = await screen.findByRole('link', { name: 'Editar' });
+    expect(editar.className).toContain('h-7');
+    expect(editar.className).toContain('max-sm:h-11');
+    expect(editar.parentElement!.parentElement!.className).toContain('max-sm:flex-col');
+    for (const nome of ['Emitir NFC-e', 'Emitir NF-e']) {
+      expect((await screen.findByRole('button', { name: nome })).className).toContain('max-sm:min-h-11');
+    }
   });
 });
 

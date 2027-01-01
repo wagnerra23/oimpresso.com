@@ -65,13 +65,14 @@ class MemoriaController extends Controller
      */
     public function destroy(Request $request, int $id)
     {
+        $fato = $this->fatoDoTitular($request, $id);
         $this->memoria->esquecer($id);
 
         // Apagar é "alteração" pro Alert da tela ("Toda alteração registra autor e
         // motivo no log de auditoria"). Trilha com edição mas sem exclusão é trilha
         // quebrada — dava pra apagar um fato sem deixar rastro. Não exige motivo:
         // o protótipo confirma o apagar inline, sem campo (JmMemoria, jana-merge.jsx).
-        $this->registrarNaTrilha($id, 'jana_memoria_fato_esquecido', 'Fato de memória esquecido (LGPD opt-out)');
+        $this->registrarNaTrilha($fato, 'jana_memoria_fato_esquecido', 'Fato de memória esquecido (LGPD opt-out)');
 
         if ($request->expectsJson() || $request->header('X-Inertia')) {
             return back()->with('flash.success', 'Memória esquecida.');
@@ -99,6 +100,8 @@ class MemoriaController extends Controller
             'motivo.min' => 'O motivo precisa de pelo menos 3 caracteres.',
         ]);
 
+        $fato = $this->fatoDoTitular($request, $id);
+
         $this->memoria->atualizar(
             memoriaId: $id,
             novoFato: $validado['fato'],
@@ -106,13 +109,23 @@ class MemoriaController extends Controller
         );
 
         $this->registrarNaTrilha(
-            $id,
+            $fato,
             'jana_memoria_fato_editado',
             'Fato de memória corrigido pelo titular',
             ['motivo' => $this->pii->redact($validado['motivo'])],
         );
 
         return back()->with('flash.success', 'Memória atualizada.');
+    }
+
+    /**
+     * O fato do usuário logado, na empresa dele; de outra pessoa, de outra empresa ou inexistente
+     * é 404, a mesma resposta nos três casos. A memória é por titular: a lista já mostrava só os
+     * fatos dele, mas apagar e corrigir aceitavam o número de qualquer fato da empresa.
+     */
+    private function fatoDoTitular(Request $request, int $id): MemoriaFato
+    {
+        return MemoriaFato::doUser((int) $request->session()->get('user.business_id'), (int) auth()->id())->findOrFail($id);
     }
 
     /**
@@ -128,21 +141,16 @@ class MemoriaController extends Controller
      * adotada: dado de negócio legítimo (um CPF em `contacts`) não se redige; anotação de
      * auditoria retida pra sempre, sim. Revisitar se essa leitura mudar.
      *
-     * O subject só é anexado quando o fato é encontrado — `MemoriaFato` tem `HasBusinessScope`,
-     * então id de OUTRO business resolve pra null (Tier 0, ADR 0093), e o `NullMemoriaDriver`
-     * do CI não persiste em `jana_memoria_facts`. Em ambos os casos a trilha ainda sai, com o
-     * id nas properties: log sem subject > log ausente.
+     * O fato chega já conferido por `fatoDoTitular()` e buscado ANTES da mutação: assim a trilha
+     * aponta para ele também quando foi apagado (buscar depois voltava nulo), e "corrigido pelo
+     * titular" só é escrito quando quem corrigiu é mesmo o titular.
      */
-    private function registrarNaTrilha(int $id, string $logName, string $descricao, array $extra = []): void
+    private function registrarNaTrilha(MemoriaFato $fato, string $logName, string $descricao, array $extra = []): void
     {
-        $logger = activity($logName)
+        activity($logName)
             ->causedBy(auth()->user())
-            ->withProperties(['memoria_id' => $id] + $extra);
-
-        if ($fato = MemoriaFato::find($id)) {
-            $logger = $logger->performedOn($fato);
-        }
-
-        $logger->log($descricao);
+            ->performedOn($fato)
+            ->withProperties(['memoria_id' => (int) $fato->getKey()] + $extra)
+            ->log($descricao);
     }
 }

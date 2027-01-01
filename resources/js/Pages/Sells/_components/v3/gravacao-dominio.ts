@@ -11,7 +11,7 @@
 // (incidente `num_uf` de 2026-06-05: float de 5 casas virou milhar e inflou o total).
 //
 // Escopo desta primeira versão: venda NOVA, final, simples. O que a tela permite e o
-// Create não sabe gravar (acréscimo, imposto do pedido, PIX/boleto, plano de parcelas,
+// Create não sabe gravar (acréscimo na linha, imposto do pedido, PIX/boleto, plano de parcelas,
 // comissão por beneficiário) RECUSA com motivo em vez de sumir em silêncio — perder um
 // acréscimo seria gravar valor errado. O que o store grava (as notas) vai no payload.
 
@@ -168,8 +168,8 @@ export type ItemParaGravar = {
   gravado?: LinhaGravada | null;
 };
 
-/** O fechamento da tela: itens, desconto da venda e frete. */
-type Fechamento = Pick<VendaParaGravar, 'itens' | 'descTipo' | 'descVal' | 'frete'>;
+/** O fechamento da tela: itens, desconto da venda, frete e acréscimo com o motivo (UC-V477). */
+type Fechamento = Pick<VendaParaGravar, 'itens' | 'descTipo' | 'descVal' | 'frete'> & Partial<Pick<VendaParaGravar, 'acr' | 'acrMotivo'>>;
 
 /** Valores que a venda reaberta tem e a V3 não edita, com o fechamento como ele abriu (UC-V457). */
 export type VendaReaberta = { valores: ValoresGravados; inicial: Fechamento };
@@ -182,6 +182,8 @@ export type VendaParaGravar = {
   descTipo: 'percentual' | 'fixo';
   descVal: string;
   acr: string;
+  /** O que é o acréscimo: sai com esse nome no papel (UC-V477). */
+  acrMotivo?: string;
   frete: string;
   pagamentos: { m: string; v: string }[];
   /** Teto de desconto da venda do usuário (`users.max_sales_discount_percent`); null = sem teto. */
@@ -372,7 +374,7 @@ export function totalDoFechamento(v: ParaOTotal): TotalGravado {
   }
   const efetivo = v.config ? { ...v, ...descontoDaVendaEfetivo(v.config, v.descTipo, v.descVal) } : v;
   const c = contaDaVenda(efetivo);
-  const r = arredondar(submitSafe(Math.max(c.subtotal - c.desconto + c.frete, 0)));
+  const r = arredondar(submitSafe(Math.max(c.subtotal - c.desconto + c.frete + (c.acrescimo ?? 0), 0)));
   return { total: r.total, arredondamento: r.diferenca, imposto: 0, linhas: [] };
 }
 
@@ -380,7 +382,17 @@ export function totalDoFechamento(v: ParaOTotal): TotalGravado {
 function contaDaVenda(v: Fechamento): ContaDaVenda {
   const subtotal = submitSafe(v.itens.reduce((s, l) => s + linhaDoItem(l), 0));
   const desconto = v.descTipo === 'percentual' ? meioParaCima((subtotal * parseBR(v.descVal)) / 100, 2) : parseBR(v.descVal);
-  return { subtotal, desconto, frete: parseBR(v.frete), linhas: v.itens.length };
+  return { subtotal, desconto, frete: parseBR(v.frete), acrescimo: submitSafe(parseBR(v.acr ?? '0')), linhas: v.itens.length };
+}
+
+function nomeDoAcrescimo(v: Partial<Pick<VendaParaGravar, 'acr' | 'acrMotivo'>>): string {
+  return parseBR(v.acr ?? '0') > 0 ? (v.acrMotivo ?? '').trim() || 'Acréscimo' : '';
+}
+
+/** O acréscimo da venda vai no primeiro valor à parte: soma no total, sai no papel com o nome e a nota o distribui (UC-V477). */
+function acrescimoParaEnvio(v: Partial<Pick<VendaParaGravar, 'acr' | 'acrMotivo'>>): Record<string, unknown> {
+  const valor = submitSafe(parseBR(v.acr ?? '0'));
+  return valor > 0 ? { additional_expense_key_1: nomeDoAcrescimo(v), additional_expense_value_1: valor } : {};
 }
 
 export type ResultadoGravacao =
@@ -397,8 +409,9 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
   const descontoAlto = v.itens.find((l) =>
     parseBR(l.desc) < 0 || (l.descTipo === 'fixo' ? parseBR(l.desc) > parseBR(l.preco) : parseBR(l.desc) > 100));
   if (descontoAlto) return { ok: false, motivo: `${descontoAlto.nome} está com desconto maior que o preço.` };
-  if (v.itens.some((l) => parseBR(l.acr || '0') !== 0) || parseBR(v.acr) !== 0) {
-    return { ok: false, motivo: 'Acréscimo ainda não é gravado — zere o acréscimo para salvar.' };
+  if (parseBR(v.acr) < 0) return { ok: false, motivo: 'O acréscimo não pode ser negativo. Para baixar o valor, use o desconto.' };
+  if (v.itens.some((l) => parseBR(l.acr || '0') !== 0)) {
+    return { ok: false, motivo: 'Acréscimo na linha ainda não é gravado — use o acréscimo da venda.' };
   }
   const comPlano = (v.planoDeParcelas?.length ?? 0) > 0;
   if (!comPlano && (v.parcelas ?? 0) > 0) {
@@ -522,6 +535,7 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       shipping_details: '',
       shipping_address: '',
       shipping_charges: frete,
+      ...acrescimoParaEnvio(v),
       shipping_status: '',
       delivered_to: '',
       ...(v.transporte ? camposDoTransporte(v.transporte) : {}),
@@ -661,6 +675,10 @@ export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar
       payload.discount_amount = submitSafe(parseBR(v.descVal));
     }
     if (mesmoNumero(v.frete, inicial.frete)) payload.shipping_charges = e.base.shipping_charges;
+    // UC-V477: sem mudar o acréscimo, os quatro valores à parte voltam como estavam.
+    if (inicial.acr !== undefined && (!mesmoNumero(v.acr, inicial.acr) || nomeDoAcrescimo(v) !== nomeDoAcrescimo(inicial))) {
+      Object.assign(payload, { additional_expense_key_1: '', additional_expense_value_1: 0 }, acrescimoParaEnvio(v));
+    }
   }
   // A base traz o arredondamento antigo; sem arredondamento agora, ele zera.
   payload.round_off_amount = criado.round_off_amount ?? 0;

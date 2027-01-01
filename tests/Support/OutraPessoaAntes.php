@@ -16,7 +16,8 @@ use Throwable;
  * Antes de cada gravação que um teste faz, faz a MESMA gravação como outras pessoas, e desfaz:
  *  - controle: uma cópia da pessoa, com as mesmas permissões. Tem de gravar; sem isso a recusa das outras não prova nada;
  *  - sem permissão: a cópia sem nenhuma permissão;
- *  - de outra empresa: a pessoa com permissão, com cada registro citado no pedido passado para a empresa 99.
+ *  - de outra empresa: a pessoa com permissão, com cada registro citado no pedido passado para a empresa 99;
+ *  - sem superadmin: só nas ações de AbertasDeProposito em que o superadmin alcança todas, a cópia com a permissão comum.
  * Só liga quando tests/Feature/Architecture/RotaQueGravaTest.php roda os testes com GRAVACOES_DE_OUTRA_PESSOA no ambiente.
  * O pedido vem pronto do teste que já existe: rota nova com teste entra sozinha.
  */
@@ -75,7 +76,7 @@ trait OutraPessoaAntes
         if ((self::$provadas[$quem] ?? 0) >= self::VEZES) {
             return null;
         }
-        $r = ['rota' => $quem];
+        $r = ['rota' => $quem, 'acao' => ltrim($rota->getActionName(), '\\')];
         if ((int) $eu->business_id !== 98) {
             return $r + ['nao_provou' => 'a pessoa do teste não é da empresa 98'];
         }
@@ -88,11 +89,20 @@ trait OutraPessoaAntes
         }
         self::$provadas[$quem] = (self::$provadas[$quem] ?? 0) + 1;
         $r += ['gravou' => array_keys($controle['mudou']), 'sem_permissao' => array_diff_key($this->repetir($pedido, $eu, $api, false), ['mexidas' => 1]), 'de_outra_empresa' => []];
+        $deProposito = AbertasDeProposito::LISTA[$r['acao']] ?? [];
+        $comum = $deProposito['com'] ?? null;
+        if ($comum !== null) {
+            $r['superadmin'] = $eu->can('superadmin');
+            $r['sem_superadmin'] = ['na_propria' => [], 'de_outra' => []];
+        }
         // O próprio pedido do teste já aponta registro de outra empresa, e gravou: é a rota aberta, sem precisar passar nada.
         foreach ($citados as $c) {
             $dela = $this->empresaDe($c['tabela'], $c['id']);
             if ($dela !== null && $dela !== 98 && $dela !== 0 && ($c['campo'][0] === '{' || $this->usaODaOutra($controle['mexidas'], [[$c['tabela'], $c['id']], $this->dona($c['tabela'], $c['id'])]))) {
                 $r['de_outra_empresa'][$c['campo']] = ['tabela' => $c['tabela'], 'situacao' => $controle['situacao'], 'mudou' => $controle['mudou']];
+                if ($comum !== null && $c['campo'] === $deProposito['achado']) {
+                    $r['sem_superadmin']['de_outra'][$c['campo']] = $this->repetir($pedido, $eu, $api, $comum)['mudou'];
+                }
             }
         }
         // O que só existiu dentro do ensaio não conta: o número era de uma linha que o próprio pedido criou.
@@ -102,6 +112,10 @@ trait OutraPessoaAntes
             // Número repetido em duas tabelas (o plano 3 e a assinatura 3): se passar uma delas para a 99 já basta para recusar, era essa.
             if (($r['de_outra_empresa'][$citado['campo']]['mudou'] ?? null) !== []) {
                 $r['de_outra_empresa'][$citado['campo']] = ['tabela' => $citado['tabela']] + $volta;
+            }
+            if ($comum !== null && $citado['campo'] === $deProposito['achado']) {
+                $r['sem_superadmin']['na_propria'] += $this->repetir($pedido, $eu, $api, $comum)['mudou'];
+                $r['sem_superadmin']['de_outra'][$citado['campo']] = ($r['sem_superadmin']['de_outra'][$citado['campo']] ?? []) + $this->repetir($pedido, $eu, $api, $comum, $citado)['mudou'];
             }
         }
 
@@ -148,12 +162,13 @@ trait OutraPessoaAntes
     }
 
     /**
+     * @param  bool|string  $permissao  true: as mesmas da pessoa; false: nenhuma; o nome de uma: só ela
      * @param  ?array{tabela: string, id: int, campo: string}  $deOutra  registro que passa para a 99 antes do pedido
      * @param  array<string, list<int>>  $ids
      * @param  list<array{tabela: string, id: int, campo: string, chave: string}>  $citados  sai com os registros da 98 que o sistema buscou por esses números
      * @return array{situacao: string, mudou: array<string, string>, mexidas: list<array{string, array<string, mixed>}>}
      */
-    private function repetir(\Closure $pedido, User $eu, bool $api, bool $comPermissao, ?array $deOutra = null, array $ids = [], array &$citados = []): array
+    private function repetir(\Closure $pedido, User $eu, bool $api, bool|string $permissao, ?array $deOutra = null, array $ids = [], array &$citados = []): array
     {
         $sessao = app('session')->driver();
         $guardada = $sessao->all();
@@ -164,7 +179,7 @@ trait OutraPessoaAntes
         DB::beginTransaction();
         try {
             $alheias = $deOutra === null ? [] : $this->passarParaA99($deOutra['tabela'], $deOutra['id'], $deOutra['campo']);
-            $outra = $this->copiaDaPessoa($eu, $comPermissao);
+            $outra = $this->copiaDaPessoa($eu, $permissao);
             $this->entrar($outra, $api, $guardada);
             $buscas = [];
             $ouvindo = true;
@@ -189,6 +204,8 @@ trait OutraPessoaAntes
             DB::transactionLevel() > $nivel && DB::rollBack($nivel);
             $this->followRedirects = $segue;
             $this->memoria($memoria);
+            // A permissão criada no ensaio foi desfeita com ele: guardada, o número dela não existe mais.
+            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
             $this->entrar($eu, $api, $guardada, true);
         }
         $antes = null;
@@ -209,18 +226,19 @@ trait OutraPessoaAntes
         return ['situacao' => $situacao ?? '', 'mudou' => $mudou, 'mexidas' => $antes === null ? [] : $antes->linhasMexidas($depois)];
     }
 
-    private function copiaDaPessoa(User $eu, bool $comPermissao): User
+    private function copiaDaPessoa(User $eu, bool|string $permissao): User
     {
         $outra = User::query()->withoutGlobalScopes()->findOrFail($eu->id)->replicate()->forceFill(['username' => 'outra'.uniqid(), 'email' => uniqid().'@example.com', 'user_type' => 'user']);
         $outra->saveQuietly();
         $de = ['model_type' => $eu->getMorphClass(), 'model_id' => $eu->id];
-        if ($comPermissao) {
+        if ($permissao === true) {
             foreach (['model_has_roles', 'model_has_permissions'] as $t) {
                 DB::table($t)->insert(DB::table($t)->where($de)->get()->map(fn ($l) => ['model_id' => $outra->id] + (array) $l)->all());
             }
         } else {
             // Loja não é a permissão da ação: sem ela, a recusa poderia vir daí e esconder a falta da outra.
             $outra->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('access_all_locations', 'web'));
+            is_string($permissao) && $outra->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate($permissao, 'web'));
         }
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 

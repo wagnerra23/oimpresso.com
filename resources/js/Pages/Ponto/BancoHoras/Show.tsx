@@ -70,6 +70,8 @@ interface Paginated {
 interface Props {
   saldo: Saldo;
   acordo: Acordo;
+  /** `ponto.colaboradores.manage`: sem ela a rota do ajuste responde 403 e o formulário não aparece. */
+  pode_ajustar: boolean;
   // movimentos vem via Inertia::defer — undefined no first render (saldo é eager)
   movimentos?: Paginated;
 }
@@ -139,7 +141,7 @@ const td = 'border-b border-border/60 px-2.5 py-[7px]';
 const rotuloCampo = 'gap-[3px] text-[10.5px] leading-[1.5] font-semibold uppercase tracking-[0.04em] text-[var(--text-mute)]';
 const campo = 'mt-1 rounded-[8px] border-border bg-card px-2.5 py-[7px] text-[13px] shadow-none md:text-[13px] dark:bg-card';
 
-export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
+export default function BancoHorasShow({ saldo, acordo, pode_ajustar, movimentos }: Props) {
   // Guarda defensiva (defesa dupla com o <Deferred>): movimentos é undefined no
   // first render.
   const rows = movimentos?.data ?? [];
@@ -211,7 +213,7 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
 
         {/* 2fr 1fr, colapsa abaixo de 1101px (protótipo `.pt-cols-2`). Grid SEM `cols`:
             variante arbitrária só vence quando não há colsMap concorrente (§5 2026-09-21). */}
-        <Grid gap={4} className="grid-cols-1 items-start min-[1101px]:grid-cols-[2fr_1fr]">
+        <Grid gap={4} className={cn('grid-cols-1 items-start', pode_ajustar && 'min-[1101px]:grid-cols-[2fr_1fr]')}>
           <Stack gap={4}>
             <Grid gap={2} className="gap-2.5 grid-cols-[repeat(auto-fit,minmax(158px,1fr))]" data-contract="bancohoras-kpis-do-extrato">
               <KpiExtrato
@@ -312,73 +314,75 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
           </Stack>
 
           {/* Ajuste manual — card lateral (protótipo ponto-telas.jsx:395-402) */}
-          <Card className={cardSemRespiro} data-contract="bancohoras-ajuste-manual">
-            <CardHeader className={cabecalhoCard}>
-              <CardTitle className={tituloCard}>
-                Ajuste manual
-                <span className={contagemCard}>registra lançamento no ledger (imutável)</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-3.5 pt-3.5 pb-3.5">
-              <form onSubmit={submit}>
-                <Stack gap={3}>
-                  <div>
-                    <Label variant="shadcn" htmlFor="minutos" className={rotuloCampo}>
-                      Minutos <span className="text-destructive-fg">*</span>
-                    </Label>
-                    <Input
-                      variant="shadcn"
-                      id="minutos"
-                      type="number"
-                      value={form.data.minutos || ''}
-                      onChange={(e) => form.setData('minutos', parseInt(e.target.value || '0', 10))}
-                      placeholder="Use negativo para débito"
-                      aria-describedby={form.errors.minutos ? 'minutos-ajuda minutos-erro' : 'minutos-ajuda'}
-                      aria-invalid={form.errors.minutos ? true : undefined}
-                      className={cn(campo, 'h-[34px]')}
-                    />
-                    <p id="minutos-ajuda" className="mt-2 text-[11.5px] leading-[1.4] text-[var(--text-mute)]">
-                      Ex.: 60 (crédito 1h), −30 (débito 30 min).
-                    </p>
-                    {form.errors.minutos && <p id="minutos-erro" role="alert" className="text-xs text-destructive mt-1">{form.errors.minutos}</p>}
-                  </div>
-                  <div>
-                    <Label variant="shadcn" htmlFor="obs" className={rotuloCampo}>
-                      Observação <span className="text-destructive-fg">*</span>
-                    </Label>
-                    <Textarea
-                      variant="shadcn"
-                      id="obs"
-                      aria-required="true"
-                      aria-invalid={form.errors.observacao ? true : undefined}
-                      aria-describedby={form.errors.observacao ? 'obs-erro' : undefined}
-                      maxLength={500}
-                      value={form.data.observacao}
-                      onChange={(e) => form.setData('observacao', e.target.value)}
-                      placeholder="Motivo do ajuste (obrigatório)…"
-                      className={cn(campo, 'field-sizing-fixed h-[75px] min-h-0')}
-                    />
-                    {form.errors.observacao && <p id="obs-erro" role="alert" className="text-xs text-destructive mt-1">{form.errors.observacao}</p>}
-                  </div>
-                  <Button type="submit" disabled={form.processing} className="h-[30px] w-full gap-1.5 rounded-[8px] text-[12.5px] font-semibold">
-                    <Check size={14} aria-hidden="true" />
-                    {form.processing ? 'Salvando…' : 'Registrar ajuste'}
-                  </Button>
-                  {/* Nota do DS (Alert tom warn): ícone de 14px num quadro de 22px (raio 6, fundo a
-                      14%), texto 12,5px esmaecido; respiro 12/14 (caixa medida: 81px). */}
-                  <Inline gap={2} align="start" className="gap-[11px] rounded-[8px] border border-warning-fg/[0.22] bg-warning-fg/[0.06] px-3.5 py-3 text-[12.5px] leading-[1.45] text-muted-foreground">
-                    <span className="grid size-[22px] shrink-0 place-items-center rounded-[6px] bg-warning-fg/[0.14] text-warning-fg" aria-hidden="true">
-                      <AlertTriangle size={14} />
-                    </span>
-                    <span>
-                      O ajuste não apaga nem edita movimento anterior: entra como lançamento novo com o seu nome.
-                      É assim que a auditoria reconstrói o saldo.
-                    </span>
-                  </Inline>
-                </Stack>
-              </form>
-            </CardContent>
-          </Card>
+          {pode_ajustar && (
+            <Card className={cardSemRespiro} data-contract="bancohoras-ajuste-manual">
+              <CardHeader className={cabecalhoCard}>
+                <CardTitle className={tituloCard}>
+                  Ajuste manual
+                  <span className={contagemCard}>registra lançamento no ledger (imutável)</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-3.5 pt-3.5 pb-3.5">
+                <form onSubmit={submit}>
+                  <Stack gap={3}>
+                    <div>
+                      <Label variant="shadcn" htmlFor="minutos" className={rotuloCampo}>
+                        Minutos <span className="text-destructive-fg">*</span>
+                      </Label>
+                      <Input
+                        variant="shadcn"
+                        id="minutos"
+                        type="number"
+                        value={form.data.minutos || ''}
+                        onChange={(e) => form.setData('minutos', parseInt(e.target.value || '0', 10))}
+                        placeholder="Use negativo para débito"
+                        aria-describedby={form.errors.minutos ? 'minutos-ajuda minutos-erro' : 'minutos-ajuda'}
+                        aria-invalid={form.errors.minutos ? true : undefined}
+                        className={cn(campo, 'h-[34px]')}
+                      />
+                      <p id="minutos-ajuda" className="mt-2 text-[11.5px] leading-[1.4] text-[var(--text-mute)]">
+                        Ex.: 60 (crédito 1h), −30 (débito 30 min).
+                      </p>
+                      {form.errors.minutos && <p id="minutos-erro" role="alert" className="text-xs text-destructive mt-1">{form.errors.minutos}</p>}
+                    </div>
+                    <div>
+                      <Label variant="shadcn" htmlFor="obs" className={rotuloCampo}>
+                        Observação <span className="text-destructive-fg">*</span>
+                      </Label>
+                      <Textarea
+                        variant="shadcn"
+                        id="obs"
+                        aria-required="true"
+                        aria-invalid={form.errors.observacao ? true : undefined}
+                        aria-describedby={form.errors.observacao ? 'obs-erro' : undefined}
+                        maxLength={500}
+                        value={form.data.observacao}
+                        onChange={(e) => form.setData('observacao', e.target.value)}
+                        placeholder="Motivo do ajuste (obrigatório)…"
+                        className={cn(campo, 'field-sizing-fixed h-[75px] min-h-0')}
+                      />
+                      {form.errors.observacao && <p id="obs-erro" role="alert" className="text-xs text-destructive mt-1">{form.errors.observacao}</p>}
+                    </div>
+                    <Button type="submit" disabled={form.processing} className="h-[30px] w-full gap-1.5 rounded-[8px] text-[12.5px] font-semibold">
+                      <Check size={14} aria-hidden="true" />
+                      {form.processing ? 'Salvando…' : 'Registrar ajuste'}
+                    </Button>
+                    {/* Nota do DS (Alert tom warn): ícone de 14px num quadro de 22px (raio 6, fundo a
+                        14%), texto 12,5px esmaecido; respiro 12/14 (caixa medida: 81px). */}
+                    <Inline gap={2} align="start" className="gap-[11px] rounded-[8px] border border-warning-fg/[0.22] bg-warning-fg/[0.06] px-3.5 py-3 text-[12.5px] leading-[1.45] text-muted-foreground">
+                      <span className="grid size-[22px] shrink-0 place-items-center rounded-[6px] bg-warning-fg/[0.14] text-warning-fg" aria-hidden="true">
+                        <AlertTriangle size={14} />
+                      </span>
+                      <span>
+                        O ajuste não apaga nem edita movimento anterior: entra como lançamento novo com o seu nome.
+                        É assim que a auditoria reconstrói o saldo.
+                      </span>
+                    </Inline>
+                  </Stack>
+                </form>
+              </CardContent>
+            </Card>
+          )}
         </Grid>
 
         {/* Rodapé legal: centralizado, 11px, 6px de respiro (protótipo .pt-legal). */}

@@ -625,6 +625,50 @@ it('UC-CXU-57 · a conversa vira chamado com número, e o cliente só é avisado
     expect(($this->saidas)($outra))->toBe(['O chamado '.$r2['numero'].' foi concluído. O logo voltou.']);
 });
 
+it('UC-VOZ-43 · a pergunta sobre o chamado sai na conversa, e a resposta do cliente volta para ele', function () {
+    config(['envio_cliente.trava_ligada' => false]);
+    $dono = ($this->entrar)([...ATD_TUDO, 'superadmin']);
+    $triagem = app(\Modules\VozDoCliente\Services\TriarChamado::class);
+    $c = ($this->conversa)();
+    $lid = ($this->ler)($c)->customer_external_id;
+    ($this->clienteEscreve)($lid, 'relatório trava');
+    $id = $this->postJson(route('atendimento.conversa.chamado', $c), ['texto' => 'Relatório trava '.Str::random(6)])->assertOk()->json('id');
+    // Outro cliente com o mesmo chamado: não é perguntado, e o que ele escreve não vira resposta.
+    $outra = ($this->conversa)();
+    ($this->clienteEscreve)(($this->ler)($outra)->customer_external_id, 'aqui também');
+    DB::table('whatsapp_atendimentos')->where('conversation_id', $outra)->update(['chamado_id' => $id]);
+    $vez = fn () => DB::table('voz_sinais')->where('id', $id)->value('vez');
+    $respostas = fn () => DB::table('voz_sinal_movimentos')->where('sinal_id', $id)->where('acao', 'respondeu')->orderBy('id')->pluck('motivo')->all();
+
+    // Empresa que não ligou o aviso, ou canal que não entrega: nada sai e nada fica marcado.
+    expect(fn () => $triagem->perguntar($id, 'Em qual relatório?', $dono))->toThrow(DomainException::class);
+    ($this->ligar)('aviso_do_chamado');
+    $this->daemonOk = false;
+    expect(fn () => $triagem->perguntar($id, 'Em qual relatório?', $dono))->toThrow(DomainException::class)->and($vez())->toBeNull();
+    $this->daemonOk = true;
+    ($this->clienteEscreve)($lid, 'alguém aí?');
+    expect($respostas())->toBe([]); // ninguém perguntou ainda
+
+    $triagem->perguntar($id, 'Em qual relatório?', $dono);
+    expect(($this->saidas)($c))->toBe(["Sobre o chamado CHAM-{$id}: Em qual relatório?"])->and(($this->saidas)($outra))->toBe([])->and($vez())->toBe('pessoa');
+    expect(fn () => $triagem->perguntar($id, 'De novo?', $dono))->toThrow(DomainException::class);
+
+    ($this->clienteEscreve)(($this->ler)($outra)->customer_external_id, 'oi');
+    expect($vez())->toBe('pessoa');
+    ($this->clienteEscreve)($lid, 'no de vendas');
+    ($this->clienteEscreve)($lid, 'por vendedor');
+    expect($vez())->toBe('equipe')->and($respostas())->toBe(['no de vendas', 'por vendedor']);
+    $this->travel(11)->minutes();
+    ($this->clienteEscreve)($lid, 'e o boleto de hoje?');
+    expect($respostas())->toHaveCount(2);
+
+    // [T0] outra empresa não responde por este chamado; e quem pede para ser esquecido some da resposta também.
+    $chamados = app(\App\Contracts\Chamados\ChamadoDoAtendimento::class);
+    expect($chamados->responder($this->outra->id, $id, 'invasor'))->toBeFalse();
+    $chamados->esquecerPessoa($this->biz->id, [$id]);
+    expect(array_unique($respostas()))->toBe(['Texto removido a pedido da pessoa.']);
+});
+
 it('UC-CXU-58 · quem está em treinamento não manda nada ao cliente sem o supervisor', function () {
     Storage::fake('public');
     ($this->ligar)('aprovacao', 'agendar');
@@ -1877,4 +1921,105 @@ it('UC-CXU-88 · lista no lugar de texto ao criar canal ou contrato é recusada,
 
     $this->postJson(route('atendimento.channels.store'), ['label' => 'X', 'type' => ['email_imap'], 'config' => []])->assertStatus(422);
     $this->postJson(route('atendimento.painel.guardar_contrato'), ['contact_id' => 1, 'nome' => 'X', 'inicio' => ['2026-01-01'], 'fim' => '2026-02-01'])->assertStatus(422);
+});
+
+// O que a tela pede a cada 5 s com uma conversa aberta (Index.tsx, polling).
+const ATD_POLLING = ['messages', 'thread', 'digitando', 'conversations', 'stats', 'avisos', 'minhaPresenca', 'shell.sidebar_counts'];
+
+it('UC-CXU-99 · o polling não refaz o contexto do cliente, o token nem a saúde dos canais', function () {
+    ($this->entrar)(ATD_TUDO);
+    $cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz->id, 'type' => 'customer', 'name' => 'Cliente Teste',
+        'mobile' => '', 'created_by' => auth()->id(), 'created_at' => now(), 'updated_at' => now()]);
+    $c = ($this->conversa)(['contact_id' => $cliente]);
+    $tokens = 0;
+    $this->mock(\Modules\Whatsapp\Services\Centrifugo\CentrifugoTokenIssuer::class, function ($m) use (&$tokens) {
+        $m->shouldReceive('issue')->andReturnUsing(function () use (&$tokens) {
+            $tokens++;
+
+            return 'token-de-teste';
+        });
+    });
+    $sqls = [];
+    DB::listen(function ($q) use (&$sqls) {
+        $sqls[] = $q->sql;
+    });
+    $medir = function (callable $pedido) use (&$sqls, &$tokens): array {
+        [$sqls, $tokens] = [[], 0];
+        $resposta = $pedido();
+        $com = fn (string $trecho) => count(array_filter($sqls, fn (string $s) => str_contains($s, $trecho)));
+
+        return [$resposta, ['consultas' => count($sqls), 'tokens' => $tokens, 'cliente' => $com('AS saldo_aberto'), 'saude' => $com('`channel_health` in'),
+            'conversa' => $com('from `conversations` where `conversations`.`id`') + $com('and `conversations`.`id` =')]];
+    };
+    $abrir = fn () => $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])
+        ->get(route('atendimento.caixa-unificada.index', ['thread' => $c]))->assertOk()->json('props');
+
+    [$cheia, $naAbertura] = $medir($abrir);
+    [$parcial, $noPolling] = $medir(fn () => ($this->props)(['thread' => $c], ATD_POLLING));
+    [, $soAvisos] = $medir(fn () => ($this->props)(['thread' => $c], ['avisos']));
+
+    // A abertura continua trazendo tudo, cada coisa uma vez só.
+    expect($naAbertura['cliente'])->toBe(1)->and($naAbertura['saude'])->toBe(1)->and($naAbertura['tokens'])->toBeGreaterThanOrEqual(1)
+        ->and($naAbertura['conversa'])->toBe(1);
+    expect($cheia['thread']['id'])->toBe($c)->and($cheia['messages'])->toBe([])->and($cheia['customerContext']['linked'])->toBeTrue()
+        ->and($cheia['centrifugoConfig']['token'])->toBe('token-de-teste')->and($cheia['unhealthyChannels'])->toBeArray()
+        ->and($cheia['queues'])->not->toBeEmpty()->and($cheia['iaLiberada'])->toBeBool()
+        ->and($cheia['canManageQueues'])->toBeTrue()->and($cheia['canAssign'])->toBeTrue();
+
+    // O polling traz o que pediu e não paga pelo resto.
+    expect($parcial['thread'])->toBe($cheia['thread'])->and($parcial)->not->toHaveKeys(['customerContext', 'centrifugoConfig', 'unhealthyChannels', 'queues']);
+    expect($noPolling['cliente'])->toBe(0)->and($noPolling['saude'])->toBe(0)->and($noPolling['tokens'])->toBe(0)->and($noPolling['conversa'])->toBe(1);
+
+    // O aviso sozinho nem procura a conversa.
+    expect($soAvisos['conversa'])->toBe(0)->and($soAvisos['cliente'])->toBe(0)->and($soAvisos['tokens'])->toBe(0);
+});
+
+it('UC-CXU-99 · só quem pediu a conversa marca como lida, e a lista do mesmo pedido já sai sem o contador', function () {
+    ($this->entrar)(ATD_TUDO);
+    $c = ($this->conversa)(['unread_count' => 3, 'customer_external_id' => '5547999990001@s.whatsapp.net']);
+    DB::table('messages')->insert(['business_id' => $this->biz->id, 'conversation_id' => $c, 'direction' => 'inbound', 'provider' => 'whatsmeow',
+        'type' => 'text', 'body' => 'oi', 'status' => 'received', 'provider_message_id' => 'ATD-LIDA-1', 'created_at' => now(), 'updated_at' => now()]);
+    $naoLidas = fn () => (int) ($this->ler)($c)->unread_count;
+    $recibos = fn () => Http::recorded(fn ($r) => str_contains($r->url(), 'markread'))->count();
+
+    // Estes pedidos carregam o `?thread=` da URL, mas ninguém abriu a conversa neles.
+    foreach ([['avisos'], ['minhaPresenca'], ['conversations', 'stats'], ['unhealthyChannels', 'availableAccounts'], ['customerContext'], ['digitando']] as $only) {
+        ($this->props)(['thread' => $c], $only);
+        expect($naoLidas())->toBe(3, 'marcou como lida em only: '.implode(',', $only));
+    }
+    expect($recibos())->toBe(0);
+
+    $p = ($this->props)(['thread' => $c], ATD_POLLING);
+    expect($naoLidas())->toBe(0)->and($recibos())->toBe(1)
+        ->and(collect($p['conversations']['data'])->firstWhere('id', $c)['unread_count'])->toBe(0);
+
+    // Sem nada novo, o próximo polling não grava na conversa nem avisa o WhatsApp de novo.
+    $gravacoes = 0;
+    DB::listen(function ($q) use (&$gravacoes) {
+        $gravacoes += (int) str_starts_with($q->sql, 'update `conversations`');
+    });
+    ($this->props)(['thread' => $c], ATD_POLLING);
+    expect($gravacoes)->toBe(0);
+});
+
+it('UC-CXU-99 · abrir pela URL, trocar de conversa e salvar na conversa continuam marcando como lida; a de outra empresa, nunca', function () {
+    ($this->entrar)(ATD_TUDO);
+    $c = ($this->conversa)();
+    $recebe = fn () => DB::table('conversations')->where('id', $c)->update(['unread_count' => 2]);
+    $naoLidas = fn (int $id) => (int) ($this->ler)($id)->unread_count;
+
+    $recebe();
+    $this->get(route('atendimento.caixa-unificada.index', ['thread' => $c]))->assertOk();
+    expect($naoLidas($c))->toBe(0);
+    foreach ([['thread', 'messages', 'digitando', 'customerContext', 'shell.sidebar_counts'], ['thread', 'conversations', 'stats'], ['thread'], ['messages']] as $only) {
+        $recebe();
+        ($this->props)(['thread' => $c], $only);
+        expect($naoLidas($c))->toBe(0, 'não marcou em only: '.implode(',', $only));
+    }
+
+    $canalDeFora = ($this->canal)($this->outra->id);
+    $deFora = ($this->conversa)(['business_id' => $this->outra->id, 'channel_id' => $canalDeFora->id, 'unread_count' => 2]);
+    $p = ($this->props)(['thread' => $deFora], ['thread', 'messages', 'customerContext', 'digitando']);
+    expect($p['thread'])->toBeNull()->and($p['messages'])->toBeNull()->and($p['customerContext'])->toBeNull()->and($p['digitando'])->toBe([])
+        ->and($naoLidas($deFora))->toBe(2);
 });

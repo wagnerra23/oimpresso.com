@@ -26,10 +26,11 @@ import KpiCard from '@/Components/shared/KpiCard';
 import { PageHeader } from '@/Components/PageHeader';
 import { PeriodBar, type Period } from '@/Components/shared/PeriodBar';
 import type { PaginatorShape } from '@/Components/shared/DataTable';
+import AnalisesPainel, { type Analises } from './_components/AnalisesPainel';
 import GradesPainel, { type Aba, type LinhaDaGrade } from './_components/GradesPainel';
 import { hrefDaAba, type Filtros } from './_components/abaHref';
 import { Deferred, router } from '@inertiajs/react';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 
 interface Totals {
   total_sell: number;
@@ -65,6 +66,8 @@ interface Props {
    * de first-paint <= 800ms do charter não paga por atalho.
    */
   pendencias?: Array<{ aba: string; label: string; total: number }>;
+  /** Os números que vieram do Painel da Jana. Prop DEFERIDA, em grupo próprio. */
+  analises?: Analises | null;
   endpoints: {
     totals: string;
     stock_alert: string;
@@ -85,6 +88,14 @@ const brlCurto = (v: number) => {
 
 /** % com sinal explícito, pro caso em que subir é ruim e a cor do DS mentiria. */
 const sinal = (v: number | null | undefined) => (v === null || v === undefined ? '' : `${v >= 0 ? '+' : ''}${v}% vs anterior · `);
+
+/**
+ * O que cada filtro recarrega. Prop nova que o servidor calcula com a loja ou com o período entra aqui: a que
+ * ficar de fora continua na tela com o número do filtro anterior, ao lado dos novos (UC-DASH-27).
+ * `charts`, `grade` e `pendencias` não usam o período: têm janela própria.
+ */
+const DEPENDE_DO_PERIODO = ['totals', 'period', 'deltas', 'analises'];
+const DEPENDE_DA_LOJA = [...DEPENDE_DO_PERIODO, 'charts', 'grade', 'pendencias'];
 
 const CARTAO = 'rounded-lg border border-border bg-card p-[14px] shadow-sm';
 const ROTULO = 'text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground';
@@ -214,6 +225,7 @@ function HomeIndex({
   aba,
   grade,
   pendencias,
+  analises,
 }: Props) {
   const lojas = Object.entries(all_locations);
   const mostraLoja = is_admin && lojas.length > 1;
@@ -227,13 +239,23 @@ function HomeIndex({
     location_id: parametros.get('location_id'),
   };
 
+  // O seletor segue a URL, que é quem o servidor usa: ao abrir por link, recarregar ou trocar de aba, ele mostra a
+  // loja dos números. O estado local só adianta a escolha enquanto a resposta não chega.
+  const lojaDaUrl = filtrosDaTela.location_id ?? '';
+  const [loja, setLoja] = useState(lojaDaUrl);
+  useEffect(() => setLoja(lojaDaUrl), [lojaDaUrl]);
+
   const trocaLoja = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value;
+    setLoja(id);
     router.visit(window.location.pathname, {
       data: {
         ...(id ? { location_id: id } : {}),
-        from: period.from,
-        to: period.to,
+        // O atalho vai como atalho: em datas ele viraria intervalo manual, e o servidor não compara
+        // intervalo manual com o período anterior — a variação sumiria só por trocar de loja.
+        ...(['dia', 'semana', 'mes'].includes(period.preset)
+          ? { preset: period.preset }
+          : { from: period.from, to: period.to }),
         // A loja filtra as grades também — sem carregar a aba junto, a tabela
         // seguiria mostrando a loja anterior enquanto os KPI já teriam mudado.
         ...(aba ? { aba } : {}),
@@ -241,7 +263,7 @@ function HomeIndex({
       preserveScroll: true,
       preserveState: true,
       replace: true,
-      only: ['totals', 'period', 'grade'],
+      only: DEPENDE_DA_LOJA,
     });
   };
 
@@ -273,7 +295,7 @@ function HomeIndex({
       </div>
 
       <Inline gap={4} align="end" justify="between" wrap>
-        <PeriodBar period={period} />
+        <PeriodBar period={period} only={DEPENDE_DO_PERIODO} manter={['location_id', 'aba']} />
         {mostraLoja && (
           <Stack gap={2} asChild>
             <label>
@@ -281,7 +303,7 @@ function HomeIndex({
               <select
                 id="dashboard_location"
                 onChange={trocaLoja}
-                defaultValue=""
+                value={loja}
                 className="h-9 rounded-lg border border-border bg-card px-3 text-[13px] text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
               >
                 <option value="">Todas as lojas</option>
@@ -309,7 +331,9 @@ function HomeIndex({
               label="Vendas"
               tone="success"
               value={brl(totals.total_sell)}
-              description="incluindo impostos"
+              description={
+                analises?.ticket != null ? `incluindo impostos · ticket médio ${brl(analises.ticket)}` : 'incluindo impostos'
+              }
               delta={deltas?.total_sell != null ? { value: deltas.total_sell, label: '% vs anterior' } : undefined}
             />
             <KpiCard
@@ -334,32 +358,41 @@ function HomeIndex({
             <Contrapartidas totals={totals} />
             <Deferred
               data="pendencias"
-              fallback={<div className={`${CARTAO} h-[150px] animate-pulse`} />}
+              fallback={<Carregando nome="Pendências" altura="h-[150px]" />}
             >
-              <PendenciasPainel pendencias={pendencias} filtros={filtrosDaTela} />
+              {({ reloading }: { reloading: boolean }) =>
+                reloading ? (
+                  <Carregando nome="Pendências" altura="h-[150px]" />
+                ) : (
+                  <PendenciasPainel pendencias={pendencias} filtros={filtrosDaTela} />
+                )
+              }
             </Deferred>
           </Grid>
 
           <Deferred
             data='charts'
-            fallback={
-              <Grid className="grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-[10px]">
-                <div className={`${CARTAO} h-[190px] animate-pulse`} />
-                <div className={`${CARTAO} h-[190px] animate-pulse`} />
-              </Grid>
-            }
+            fallback={<CarregandoGraficos />}
           >
-            <GraficosVendas charts={charts} />
+            {({ reloading }: { reloading: boolean }) =>
+              reloading ? <CarregandoGraficos /> : <GraficosVendas charts={charts} />
+            }
           </Deferred>
 
-          {/* Ordem do protótipo: contrapartidas → gráficos → abas de grade. */}
+          <Deferred data="analises" fallback={<Carregando nome="Análises" altura="h-[190px]" />}>
+            {({ reloading }: { reloading: boolean }) =>
+              reloading ? <Carregando nome="Análises" altura="h-[190px]" /> : <AnalisesPainel analises={analises} />
+            }
+          </Deferred>
+
+          {/* Ordem do protótipo: contrapartidas → gráficos → análises → abas de grade. */}
           <GradesPainel abas={abas} aba={aba} grade={grade} filtros={filtrosDaTela} />
         </Stack>
       ) : (
         <EmptyState
           icon="lock"
-          title="Você não tem acesso aos dados do painel"
-          description="A permissão dashboard.data não está atribuída ao seu papel. A tela abre sem erro — nenhum indicador é carregado."
+          title="O painel de números não faz parte do seu acesso"
+          description="As outras telas do menu funcionam normalmente. Para ver o painel, fale com quem cuida dos acessos da empresa."
         />
       )}
     </Stack>
@@ -373,6 +406,20 @@ function HomeIndex({
  * batia com a de render (cabecalho→kpis→contrapartidas→graficos). `function` é hoisted,
  * então mover não muda comportamento — muda só o que a máquina consegue verificar.
  */
+
+/** O lugar de um painel enquanto o dado dele não chega: na abertura e a cada troca de loja ou período. */
+function Carregando({ nome, altura }: { nome: string; altura: string }) {
+  return <div role="status" aria-label={`Carregando ${nome}`} className={`${CARTAO} ${altura} animate-pulse`} />;
+}
+
+function CarregandoGraficos() {
+  return (
+    <Grid className="grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-[10px]">
+      <Carregando nome="Vendas por dia" altura="h-[190px]" />
+      <Carregando nome="Vendas por mês" altura="h-[190px]" />
+    </Grid>
+  );
+}
 
 function Contrapartidas({ totals }: { totals: Totals }) {
   const itens: Array<[string, number, string]> = [

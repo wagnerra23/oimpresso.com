@@ -45,6 +45,7 @@ module: VozDoCliente
 
 ## Console / Commands
 
+- [ConcluirPublicadosCommand.php](../../../Modules/VozDoCliente/Console/Commands/ConcluirPublicadosCommand.php)
 - [HabilitarVozDoClienteCommand.php](../../../Modules/VozDoCliente/Console/Commands/HabilitarVozDoClienteCommand.php)
 
 ## Providers

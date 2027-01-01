@@ -88,7 +88,7 @@ class DataController extends Controller
                 'sub_heading' => __('assetmanagement::lang.manage_asset_categories'),
                 'enable_taxonomy_code' => false,
                 'enable_sub_taxonomy' => false,
-                'navbar' => 'assetmanagement::layouts.nav',
+                'grupo' => 'patrimonio',
             ],
         ];
     }
@@ -120,8 +120,9 @@ class DataController extends Controller
 
         if ($is_asset_enabled && (auth()->user()->can('superadmin') || auth()->user()->can('asset.view') || auth()->user()->can('asset.view_own_maintenance') || auth()->user()->can('asset.view_all_maintenance'))) {
             // US-ASSET-012: a aba só aparece na empresa que ligou a regra e para quem vê os bens.
-            $vida = auth()->user()->can('asset.view') && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'vida_do_bem');
-            Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $ghost_auditoria, $vida) {
+            $ve_bens = auth()->user()->can('asset.view');
+            $vida = $ve_bens && app(\App\Services\Suprimentos\RegrasDeSuprimentos::class)->ligada((int) $business_id, 'vida_do_bem');
+            Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $ghost_auditoria, $vida, $ve_bens) {
                 // ADR 0180 Fase 4 Wave E — AssetManagement é ghost virtual de
                 // Estoque no grupo canon `operar` v3. Sem `shortcut` (acoplado em
                 // Estoque); sem `primary` (ver abaixo); `ghosts` = Painel + Bens + Alocações + Devoluções +
@@ -153,7 +154,8 @@ class DataController extends Controller
                                 'ghosts'  => [
                                     ['key' => 'dashboard',         'label' => 'Painel',         'href' => '/asset/dashboard'],
                                     ['key' => 'assets',            'label' => 'Bens',           'href' => '/asset/assets'],
-                                    ['key' => 'allocation',        'label' => 'Alocações',      'href' => '/asset/allocation'],
+                                    // A tela exige `asset.view` ([W] 2026-12-31): sem ela a aba levaria a um 403.
+                                    ...($ve_bens ? [['key' => 'allocation', 'label' => 'Alocações', 'href' => '/asset/allocation']] : []),
                                     // SEM ghost "Devoluções" desde 2026-09-30 ([W]): `/asset/revocation`
                                     // redireciona para Alocações (thread 16) e o histórico de devoluções
                                     // mora nos drawers. A aba levava para a própria tela de Alocações.

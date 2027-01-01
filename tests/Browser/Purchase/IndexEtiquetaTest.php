@@ -96,7 +96,8 @@ use App\User;
 use Illuminate\Support\Facades\DB;
 
 /** `?v=2` é o que faz o controller devolver Inertia em vez do Blade legacy. */
-const PUR_ROTA = '/purchases?v=2';
+// Com o menu por ramo, `/purchases` abre `/compras` (config/menu_novo.php, `antigas`); `legacy` mantém a lista antiga, que é a deste teste.
+const PUR_ROTA = '/purchases?v=2&legacy=1';
 
 /** Ref. da compra do `VisregComprasFlowSeeder` — a âncora da linha no DOM. */
 const PUR_REF = 'VISREG-COM-001';

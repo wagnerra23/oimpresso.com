@@ -31,8 +31,11 @@ interface ContactInfo {
   landline: string | null;
   email: string | null;
   address_line_1: string | null;
+  neighborhood?: string | null;
+  numero?: string | null;
   city: string | null;
   state: string | null;
+  country?: string | null;
   zip_code: string | null;
   shipping_address: string | null;
   customer_group_id: number | null;
@@ -96,6 +99,7 @@ export default function ClienteEdit(props: ClienteEditPageProps) {
     landline: c.landline ?? '',
     email: c.email ?? '',
     address_line_1: c.address_line_1 ?? '',
+    neighborhood: c.neighborhood ?? '',
     city: c.city ?? '',
     state: c.state ?? '',
     zip_code: c.zip_code ?? '',
@@ -129,9 +133,9 @@ export default function ClienteEdit(props: ClienteEditPageProps) {
     if (api.razao_social) setData('supplier_business_name', api.razao_social);
     if (api.logradouro) {
       const numero = api.numero ? `, ${api.numero}` : '';
-      const bairro = api.bairro ? ` — ${api.bairro}` : '';
-      setData('address_line_1', `${api.logradouro}${numero}${bairro}`);
+      setData('address_line_1', `${api.logradouro}${numero}`);
     }
+    if (api.bairro) setData('neighborhood', api.bairro);
     if (api.municipio) setData('city', api.municipio);
     if (api.uf) setData('state', api.uf);
     if (api.cep) setData('zip_code', api.cep);
@@ -199,6 +203,8 @@ export default function ClienteEdit(props: ClienteEditPageProps) {
           customerGroups={props.customer_groups}
           isJuridica={isJuridica}
           onCnpjLookup={handleCnpjLookup}
+          numeroDaCasa={props.contact.numero}
+          pais={props.contact.country}
           processing={processing}
           submitLabel={destino.salvar}
           cancelHref={destino.voltar_href}

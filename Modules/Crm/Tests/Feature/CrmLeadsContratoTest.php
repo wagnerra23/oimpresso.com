@@ -254,7 +254,7 @@ it('UC-CRMLD-09 · salvar o formulário grava type=lead com fonte, estágio e at
         // o payload do Cliente/Create (inclui campos que o store do Crm ignora)
         'type' => 'customer', 'contact_type_radio' => 'person', 'prefix' => '',
         'first_name' => 'Grafica Nova '.LEAD_TAG, 'mobile' => '48999990000', 'email' => '',
-        'cpf_cnpj' => '', 'tax_number' => '', 'opening_balance' => '0',
+        'cpf_cnpj' => '', 'tax_number' => '', 'opening_balance' => '0', 'neighborhood' => 'Vila Nova',
         'crm_source' => (string) $fonte, 'crm_life_stage' => (string) $estagio, 'user_id' => [(string) $user->id],
     ], leadInertia())->assertRedirect(LEAD_ROTA);
 
@@ -263,12 +263,25 @@ it('UC-CRMLD-09 · salvar o formulário grava type=lead com fonte, estágio e at
     expect($lead->type)->toBe('lead');
     expect((int) $lead->business_id)->toBe(LEAD_BIZ);
     expect((int) $lead->crm_source)->toBe($fonte);
+    expect($lead->neighborhood)->toBe('Vila Nova'); // o formulário é o do Cliente (UC-CCRE-06)
     expect((int) $lead->crm_life_stage)->toBe($estagio);
     expect(DB::table('crm_lead_users')->where('contact_id', $lead->id)->pluck('user_id')->map(fn ($v) => (int) $v)->all())
         ->toBe([(int) $user->id]);
 
     // sem nome: erro no campo, nada gravado
     $this->actingAs($user)->post(LEAD_ROTA, ['first_name' => ''], leadInertia())->assertSessionHasErrors('first_name');
+});
+
+it('UC-CEDI-10 · o lead grava a sigla do estado, e o que não é estado volta no campo, ao criar e ao editar', function () {
+    $user = leadUsuario('lead_todos_test', ['crm.access_all_leads']);
+    $corpo = ['first_name' => 'Lead do estado '.LEAD_TAG, 'mobile' => '48900001011'];
+    $this->actingAs($user)->post(LEAD_ROTA, $corpo + ['state' => 'Sa'], leadInertia())->assertSessionHasErrors('state');
+    $this->actingAs($user)->post(LEAD_ROTA, $corpo + ['state' => 'Santa Catarina'], leadInertia())->assertRedirect(LEAD_ROTA);
+    $lead = DB::table('contacts')->where('name', $corpo['first_name'])->first();
+    expect($lead->state)->toBe('SC');
+    $this->actingAs($user)->put(LEAD_ROTA."/{$lead->id}", $corpo + ['state' => 'Sa'], leadInertia())->assertSessionHasErrors('state');
+    $this->actingAs($user)->put(LEAD_ROTA."/{$lead->id}", $corpo + ['state' => 'bahia'], leadInertia())->assertSessionHasNoErrors();
+    expect(DB::table('contacts')->where('id', $lead->id)->value('state'))->toBe('BA');
 });
 
 it('UC-CRMLD-10 · atribuído, fonte e estágio de outro negócio não entram no lead [T0]', function () {

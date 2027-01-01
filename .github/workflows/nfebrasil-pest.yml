@@ -378,6 +378,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php \
             Modules/NfeBrasil/Tests/Feature/AbrasfV204CancelDriverTest.php \
             Modules/NfeBrasil/Tests/Feature/AceiteContadorTest.php \
+            Modules/NfeBrasil/Tests/Feature/AlcanceDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/AmbienteDoEmitenteTest.php \
             Modules/NfeBrasil/Tests/Feature/ApuracaoDasTest.php \
             Modules/NfeBrasil/Tests/Feature/ArquivoFiscalPrivadoContratoTest.php \
@@ -414,6 +415,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/EmpresaFiscalLookupTest.php \
             Modules/NfeBrasil/Tests/Feature/EntradaXmlUploadContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/EnviarXmlContadorTest.php \
+            Modules/NfeBrasil/Tests/Feature/EnvioAoContadorTest.php \
             Modules/NfeBrasil/Tests/Feature/FatorRTest.php \
             Modules/NfeBrasil/Tests/Feature/FechamentoContadorTest.php \
             Modules/NfeBrasil/Tests/Feature/FuncoesDaNotaTest.php \
@@ -435,6 +437,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/ManifestacaoContratoTest.php \
             Modules/NfeBrasil/Tests/Feature/ManifestacaoControllerTest.php \
             Modules/NfeBrasil/Tests/Feature/MotorTributarioServiceTest.php \
+            Modules/NfeBrasil/Tests/Feature/NaturezaAcimaDoSublimiteTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaFiscalTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaLancamentoTest.php \
             Modules/NfeBrasil/Tests/Feature/NaturezaOperacaoCamposTelaTest.php \
@@ -442,12 +445,14 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NaturezaTelaMotorTest.php \
             Modules/NfeBrasil/Tests/Feature/NcmOficialTest.php \
             Modules/NfeBrasil/Tests/Feature/NfceCscConfigTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeAcimaDoSublimiteTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeAliquotaPercentualTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBloqueioComSaidaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBonificacaoSemStTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBonificacaoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeBrasilMultiTenantIsolationTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeCartaCorrecaoServiceTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeCertificadoDaLojaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeCestGtinNoXmlTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDestinatarioDaVendaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDestinatarioExternoCfopTest.php \
@@ -485,9 +490,11 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php \
             Modules/NfeBrasil/Tests/Feature/ReceberCertificadoDoDelphiTest.php \
             Modules/NfeBrasil/Tests/Feature/RecorrenciaNotaDoPlanoTest.php \
+            Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/ReformaSchemaModoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaIbsCbsValidacaoTest.php \
             Modules/NfeBrasil/Tests/Feature/RegraTributariaUnicidadeTest.php \
+            Modules/NfeBrasil/Tests/Feature/RetransmitirSemPerderANotaTest.php \
             Modules/NfeBrasil/Tests/Feature/RevisaoContadorLinkTest.php \
             Modules/NfeBrasil/Tests/Feature/SaudeFiscalTest.php \
             Modules/NfeBrasil/Tests/Feature/SefazStatusRecorderTest.php \

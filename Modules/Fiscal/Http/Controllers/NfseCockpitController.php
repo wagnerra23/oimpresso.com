@@ -8,6 +8,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\NFSe\Http\Controllers\NfseController;
 use Modules\NFSe\Models\NfseEmissao;
+use Modules\NFSe\Services\Danfse;
+use Modules\NFSe\Services\SaidaDaNfseRecusada;
 
 /**
  * Cockpit NFS-e (sub-página 3 do design KB-9.75).
@@ -67,8 +69,29 @@ class NfseCockpitController extends Controller
         return Inertia::render('Fiscal/Nfse', [
             'filters' => $filters,
             'counts'  => $this->computeCounts($filters),
+            'recusadasAntes' => $this->recusadasAntes($filters['mes']),
             'rows'    => Inertia::defer(fn () => $this->buildRowsPayload($filters)),
         ]);
+    }
+
+    /**
+     * Recusadas de meses anteriores ao da tela que ainda pedem alguém: na virada do mês a tela abre vazia, e elas sumiam (UC-FNFSE-24).
+     *
+     * @return list<array{mes:string,total:int}> do mês mais novo para o mais antigo
+     */
+    protected function recusadasAntes(string $mes): array
+    {
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $mes) !== 1) {
+            return [];
+        }
+
+        return NfseEmissao::query()->recusadaEmAberto()
+            ->where('nfse_emissoes.created_at', '<', "{$mes}-01 00:00:00")
+            ->orderByDesc('nfse_emissoes.created_at')
+            ->pluck('nfse_emissoes.created_at')
+            ->countBy(fn ($quando) => \Carbon\Carbon::parse($quando)->format('Y-m'))
+            ->map(fn (int $total, string $m) => ['mes' => $m, 'total' => $total])
+            ->values()->all();
     }
 
     protected function computeCounts(array $filters): array
@@ -146,7 +169,7 @@ class NfseCockpitController extends Controller
 
         return [
             'xmlUrl'             => $podeVer && NfseController::temXmlDaNota($e->xml_retorno) ? route('nfse.xml', $e->id) : null,
-            'pdfUrl'             => $podeVer && filled($e->pdf_url) ? route('nfse.pdf', $e->id) : null,
+            'pdfUrl'             => $podeVer && Danfse::disponivel($e) ? route('nfse.pdf', $e->id) : null,
             'id'                 => $e->id,
             'num'                => $e->numero ?? '—',
             'codigoVerificacao'  => $e->provider_codigo_verificacao ?? null,
@@ -154,11 +177,12 @@ class NfseCockpitController extends Controller
             'documentoTomador'   => $e->tomador_cnpj ?? $e->tomador_cpf ?? null,
             'municipio'          => null, // schema velho não tem municipio_prestacao
             'codServico'         => $e->lc116_codigo ?? null,
-            'aliquotaIss'        => (float) ($e->aliquota_iss ?? 0),
+            'aliquotaIss'        => round((float) ($e->aliquota_iss ?? 0) * 100, 2), // a coluna guarda a fração (0,03); a tela mostra 3%
             'valueServico'       => (float) ($e->valor_servicos ?? 0),
             'valueIss'           => (float) ($e->valor_iss ?? 0),
             'status'             => $this->mapStatusToFront($e->status),
             'errorMsg'           => $e->erro_mensagem ?? null,
+            'recusa'             => app(SaidaDaNfseRecusada::class)->daNota($e), // o que fazer com a recusada (UC-FNFSE-22)
             'emittedAtIso'       => $e->created_at?->toIso8601String(),
             'when'               => $e->created_at?->format('d/m H:i'),
         ];

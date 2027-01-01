@@ -4,6 +4,7 @@ namespace Modules\Connector\Http\Controllers\Api;
 
 use App\Contact;
 use App\Services\Pessoas\PessoaEscopo;
+use App\Support\BR\Uf;
 use App\User;
 use App\Utils\ContactUtil;
 use App\Utils\TransactionUtil;
@@ -349,6 +350,7 @@ class ContactController extends ApiController
         } else {
             $contacts = $query->get();
         }
+        $this->semValores($contacts);
 
         return CommonResource::collection($contacts);
     }
@@ -414,6 +416,7 @@ class ContactController extends ApiController
             // Validação ocorre via FormRequest (authorize + rules + Passport guard).
             $input = $request->only(['type', 'supplier_business_name',
                 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'address_line_1', 'address_line_2', 'customer_group_id', 'zip_code', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'email', 'shipping_address', 'position', 'dob', ]);
+            $input['state'] = $this->estado($input['state'] ?? null, $input['country'] ?? null);
             $input['business_id'] = Auth::user()->business_id;
             $input['created_by'] = Auth::user()->id;
             $input['credit_limit'] = $request->input('credit_limit') != '' ? $request->input('credit_limit') : null;
@@ -560,8 +563,24 @@ class ContactController extends ApiController
             $contacts[$key]->purchase_return_due = $value->total_purchase_return - $value->purchase_return_paid;
             $contacts[$key]->sell_return_due = $value->total_sell_return - $value->sell_return_paid;
         }
+        $this->semValores($contacts);
 
         return CommonResource::collection($contacts);
+    }
+
+    /** UC-SEGU-41: quem só vê o cadastro recebe a mesma ficha, com os campos de dinheiro nulos. */
+    private function semValores(iterable $contatos): void
+    {
+        if (\App\Http\Middleware\ConfereLeitura::le(Auth::user(), 'devido')) {
+            return;
+        }
+        foreach ($contatos as $contato) {
+            foreach (array_keys($contato->getAttributes()) as $campo) {
+                if ($campo === 'balance' || preg_match('/^(opening_balance|total_(invoice|purchase|sell|ledger)|(purchase|sell)_(paid|due|return)|invoice_received)/', $campo)) {
+                    $contato->setAttribute($campo, null);
+                }
+            }
+        }
     }
 
     /**
@@ -675,6 +694,9 @@ class ContactController extends ApiController
             $mudar = $request->only(['type', 'supplier_business_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'email', 'shipping_address', 'position']);
             $this->exigirDaEmpresa($business_id, 'customer_groups', $mudar['customer_group_id'] ?? null, 'customer_group_id');
 
+            if (array_key_exists('state', $mudar)) {
+                $mudar['state'] = $this->estado($mudar['state'], $mudar['country'] ?? $contato->country);
+            }
             if (array_key_exists('mobile', $mudar)) {
                 $mudar['mobile'] = (string) $mudar['mobile']; // a coluna não aceita nulo
             }
@@ -715,6 +737,12 @@ class ContactController extends ApiController
 
             return $this->otherExceptions($e);
         }
+    }
+
+    /** Nome por extenso vira sigla. O que não dá para reconhecer fica como o outro sistema mandou: aqui não há tela para a pessoa corrigir. */
+    private function estado(mixed $texto, mixed $pais): mixed
+    {
+        return is_string($texto) ? Uf::doCadastro($texto, is_string($pais) ? $pais : '') ?? $texto : $texto;
     }
 
     /** Quem só vê os próprios leads só mexe no que criou ou no que atende, como na tela do CRM. */

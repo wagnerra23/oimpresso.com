@@ -35,7 +35,7 @@ final class OrcamentoDaVendaEmPdf
             ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
             ->where('t.business_id', $biz)->where('l.transaction_id', $venda->id)->whereNull('l.parent_sell_line_id')
             ->orderBy('l.id')
-            ->get(['l.id', 'l.quantity', 'l.unit_price_inc_tax', 'l.sell_line_note', 'p.name as produto', 'v.name as variacao', 'u.short_name as unidade']);
+            ->get(['l.id', 'l.quantity', 'l.quantity_returned', 'l.unit_price_inc_tax', 'l.sell_line_note', 'p.name as produto', 'v.name as variacao', 'u.short_name as unidade']);
 
         // UC-V465: a venda nova grava o preço cheio e o desconto da linha ao lado; o papel mostra o que a linha custa.
         $fatores = app(PrecoPagoDaLinha::class)->daPropriaLinha($venda);
@@ -52,6 +52,7 @@ final class OrcamentoDaVendaEmPdf
                 'largura' => $m['largura'] ?? null,
                 'area' => $m !== null && $m['altura'] !== null ? $m['area'] : null,
                 'quantidade' => (float) $l->quantity,
+                'devolvida' => round((float) $l->quantity_returned, 4), // só a ordem de entrega mostra: orçamento não tem devolução
                 'unidade' => (string) $l->unidade,
                 'acabamentos' => array_values(array_map(
                     fn (array $a): array => ['nome' => (string) ($a['nome'] ?? ''), 'tipo' => (string) ($a['tipo'] ?? ''), 'base' => (float) ($a['base'] ?? 0)],
@@ -68,8 +69,10 @@ final class OrcamentoDaVendaEmPdf
             : $bruto('discount_amount'), 2, PHP_ROUND_HALF_UP);
         $frete = round($bruto('shipping_charges'), 2);
         $total = round($bruto('final_total'), 2);
-        // O que o total tem e as linhas acima não explicam (imposto, despesa, arredondamento) aparece junto.
-        $outros = round($total - ($subtotal - $desconto + $frete), 2);
+        // Os valores à parte saem com o nome que têm (UC-V477).
+        $aParte = ValoresAParteDaVenda::de($venda);
+        // O que o total tem e as linhas acima não explicam (imposto, arredondamento) aparece junto.
+        $outros = round($total - ($subtotal - $desconto + $frete + array_sum(array_column($aParte, 'valor'))), 2);
 
         return [
             'empresa' => (string) DB::table('business')->where('id', $biz)->value('name'),
@@ -80,6 +83,7 @@ final class OrcamentoDaVendaEmPdf
             'subtotal' => $subtotal,
             'desconto' => $desconto,
             'frete' => $frete,
+            'aParte' => $aParte,
             'outros' => $outros,
             'total' => $total,
             'observacao' => trim((string) $venda->additional_notes),

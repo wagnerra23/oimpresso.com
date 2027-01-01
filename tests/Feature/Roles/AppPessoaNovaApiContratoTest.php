@@ -173,3 +173,11 @@ it('funcionário não é papel aceito pelo app', function () {
         ->assertStatus(422);
     expect(array_keys($r->json('campos')))->toContain('papeis.0');
 });
+
+it('UC-CEDI-10 · o estado por extenso grava a sigla, e o que não é estado responde 422', function () {
+    Passport::actingAs(appPessoaNovaUsuario(['customer.create']), [], 'api');
+    $corpo = ['tipo' => 'PF', 'nome' => 'Cliente do Estado', 'papeis' => ['cliente']];
+    $id = (int) $this->postJson('/api/app/pessoas', $corpo + ['uf' => 'Bahia'])->assertStatus(201)->json('id');
+    expect(DB::table('contacts')->where('id', $id)->value('state'))->toBe('BA');
+    $this->postJson('/api/app/pessoas', $corpo + ['uf' => 'Ba hia'])->assertStatus(422)->assertJsonPath('campos.uf', App\Support\BR\Uf::RECUSA);
+});

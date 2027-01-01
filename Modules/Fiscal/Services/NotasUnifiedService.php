@@ -8,6 +8,8 @@ use Modules\NfeBrasil\Http\Middleware\PermissaoNfe;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NFSe\Http\Controllers\NfseController;
 use Modules\NFSe\Models\NfseEmissao;
+use Modules\NFSe\Services\Danfse;
+use Modules\NFSe\Services\SaidaDaNfseRecusada;
 
 /**
  * Lista unificada de notas (NF-e/NFC-e + NFS-e) do cockpit Fiscal — DADO REAL.
@@ -76,9 +78,9 @@ class NotasUnifiedService
         // mostra 0 em silêncio (verde no CI, inerte na tela). Medido em Cockpit.tsx:158-163.
         return [
             'todas'       => $c->count(),
-            'resolver'    => $c->where('statusKind', 'sefaz')
-                ->filter(fn (array $n) => in_array((int) $n['status'], [110, 204, 220, 539, 778], true))
-                ->count(),
+            'resolver'    => $c->filter(fn (array $n) => ($n['statusKind'] ?? '') === 'sefaz'
+                ? in_array($n['situacao'] ?? '', ['rejeitada', 'denegada', 'erro_envio'], true)
+                : ($n['emAberto'] ?? false))->count(),
             'janela24'    => $c->filter(fn (array $n) => ($n['prazoCancel'] ?? null) !== null)->count(),
             'processando' => $c->filter(fn (array $n) => $n['status'] === 'processando')->count(),
             'nfse'        => $c->where('kind', 'nfse')->count(),
@@ -129,6 +131,8 @@ class NotasUnifiedService
                     'keyOrCode'   => $e->chave_44,
                     'status'      => (int) ($e->cstat ?? 0),
                     'statusKind'  => 'sefaz',
+                    'situacao'    => (string) $e->status,
+                    'transactionId' => $e->transaction_id ? (int) $e->transaction_id : null,
                     'rejMsg'      => $e->motivo,
                     'modelo'      => $modelo,
                     'value'       => (float) $e->valor_total,
@@ -190,14 +194,16 @@ class NotasUnifiedService
         // UC-FCKP-26 · mesmo critério da tela /fiscal/nfse (NfseCockpitController::mapRow).
         $podeVer = $this->podeAlgum('nfse.view');
 
-        return NfseEmissao::query()
-            ->orderByDesc('created_at')
-            ->limit(self::LIMITE)
-            ->get()
-            ->map(fn (NfseEmissao $n): array => [
+        $notas = NfseEmissao::query()->orderByDesc('created_at')->limit(self::LIMITE)->get();
+        $emAberto = NfseEmissao::query()->recusadaEmAberto()->whereKey($notas->modelKeys())->pluck('id')->all();
+
+        return $notas->toBase()->map(function (NfseEmissao $n) use ($podeVer, $emAberto): array {
+            $recusa = app(SaidaDaNfseRecusada::class)->daNota($n);
+
+            return [
                 'acoes'       => [
                     'xmlUrl'          => $podeVer && NfseController::temXmlDaNota($n->xml_retorno) ? route('nfse.xml', $n->id) : null,
-                    'pdfUrl'          => $podeVer && filled($n->pdf_url) ? route('nfse.pdf', $n->id) : null,
+                    'pdfUrl'          => $podeVer && Danfse::disponivel($n) ? route('nfse.pdf', $n->id) : null,
                     'retransmitirUrl' => null, // NFS-e não tem retransmissão por esta tela
                 ],
                 'id'          => 'nfse-' . $n->id,
@@ -218,17 +224,20 @@ class NotasUnifiedService
                 'ref'         => null,
                 'keyOrCode'   => $n->lc116_codigo,
                 'codServ'     => $n->lc116_codigo,
-                'iss'         => ((string) $n->aliquota_iss) === '' ? null : (float) $n->aliquota_iss,
+                'iss'         => ((string) $n->aliquota_iss) === '' ? null : round((float) $n->aliquota_iss * 100, 2), // fração no banco, percentual na tela
                 'competencia' => $n->competencia?->format('m/Y'),
                 'status'      => $n->status ?? 'processando',
                 'statusKind'  => 'nfse',
-                'rejMsg'      => $n->erro_mensagem,
+                'rejMsg'      => $recusa['texto'] ?? $n->erro_mensagem, // o mesmo motivo da gaveta; a frase gravada pode ser antiga
+                'recusa'      => $recusa,
+                'emAberto'    => in_array($n->id, $emAberto, true),
                 'modelo'      => null,
                 'value'       => (float) $n->valor_servicos,
                 'prazoCancel' => null,
                 'prazoCce'    => null,
                 'sortKey'     => $n->created_at?->toIso8601String() ?? '',
-            ]);
+            ];
+        });
     }
 
     /**

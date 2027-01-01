@@ -4,8 +4,26 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
+
+> ℹ️ **2026-12-31 (UC-JUNICA-86, ADR 0516).** A lista "Com a equipe" e o "Decidir eu mesmo" saíram: a Jana mostra só o que é de quem a abre. UC reescrito, com os testes dele.
+
+> ℹ️ **2026-12-31 (UC-JUNICA-41 e 57).** Saem as perguntas prontas acima do campo; a dica fica dentro dele e o Tab preenche (o protótipo vem primeiro na forma). Os dois casos foram reescritos com os testes deles.
+
+> ℹ️ **`last_run` → 2026-12-31 (G-6).** O UC-JUNICA-100 passa a contar também as novidades da semana. Os outros UCs não foram reexecutados.
+
+> ℹ️ **`last_run` → 2026-12-31 (G-6).** Entra o UC-JUNICA-100, e o UC-JUNICA-94 ganha o teste da troca de chamado (tela branca no Chrome novo). Os outros UCs não foram reexecutados.
+
+> ℹ️ **`last_run` 2026-12-30 → 2026-12-31 (G-6).** O Painel antigo saiu: entra o UC-JUNICA-99 e chegam os casos das metas (UC-JPAIN-*). Os outros casos não foram reexecutados: a data registra *trio reconciliado com a tela nesta data*.
+
+> ℹ️ **2026-12-30 (UC-JUNICA-94).** Chamados e as decisões passadas de quem responde por uma área entram na lista.
+
+> ℹ️ **2026-12-30 (UC-JUNICA-93).** A lista passa para o lado da conversa, com divisa. O UC-JUNICA-24 foi reescrito no que isso mudou: no computador, Esc não fecha mais a lista.
+
+> ℹ️ **2026-12-30 (UC-JUNICA-89 e 90).** O histórico vira a lista de assuntos por dia, com estado em cada linha. UC-JUNICA-21, 55 e 69 reescritos no que a forma nova mudou (o protótipo vem primeiro na forma), com os testes deles.
+
+> ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entram o UC-JUNICA-95 e o UC-JUNICA-96 (dados da lista de assuntos, sem mudar a forma da tela). Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **`last_run` 2026-12-28 → 2026-12-30 (G-6).** Entra o UC-JUNICA-97 (vários títulos num botão só), com spec próprio; os UC-JUNICA-16, 23 e 26 foram ajustados e os testes deles rodaram verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
@@ -27,7 +45,7 @@ last_run: "2026-12-30"
 Status: 🧪 (`TelaUnicaTest`)
 
 **Aceite:** Em toda empresa, sem chave desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"), `/ia` leva à
-tela única; sem empresa na sessão, `/ia/unica` volta ao Painel; e `/ia?classico=1` abre o Painel antigo.
+tela única; sem empresa na sessão, `/ia/unica` responde 404; e `/ia?classico=1` leva à mesma tela (UC-JUNICA-99).
 
 **Regressão que defende:** empresa sem a chave cair numa tela que ainda não foi conferida.
 
@@ -177,7 +195,7 @@ só aparece para quem pode ver aquela tela. Sem saldo de banco informado, mostra
 ## UC-JUNICA-21 — [T0] Buscar conversas acha pelo que foi dito
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `BuscaNasConversasTest`)
 
-**Aceite:** No histórico, a busca acha a conversa pelo título, na hora, e pelo que a pessoa ou a Jana escreveram, a
+**Aceite:** Na lista, a busca acha a conversa pelo título (e a decisão ou tarefa, UC-JUNICA-90), na hora, e pelo que a pessoa ou a Jana escreveram, a
 partir de duas letras, mostrando o trecho em volta da palavra. Só acha conversas da própria pessoa na própria
 empresa; a colega da mesma empresa não acha as dela. Mensagem de sistema não conta. Sem resposta do servidor, fica a
 busca pelo título.
@@ -210,9 +228,9 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnic
 **Aceite:** Abrir Tarefas, Ajustes, Metas ou um registro leva o foco ao título do painel (no computador, ao abrir um registro,
 o foco vai à aba à vista na barra de cima, que é o que se vê). Esc fecha o painel, também com o foco na aba, e devolve
 o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não tira o foco de onde ele está. O mesmo
-vale para as conversas: abrir leva o foco à busca, e Esc fecha e devolve o foco ao botão. As conversas abrem por cima da
-conversa nos dois tamanhos e, enquanto estão abertas, a conversa sai do Tab e do leitor de tela; na tela estreita o
-mesmo vale para o painel.
+vale para as conversas: abrir leva o foco à busca. No computador a lista fica ao lado da conversa, que segue no Tab, e só
+fecha pelo botão ou por Alt+Shift+C (UC-JUNICA-93). Na tela estreita a lista e o painel abrem por cima: Esc fecha e
+devolve o foco ao botão, e a conversa sai do Tab e do leitor de tela enquanto isso.
 
 ## UC-JUNICA-25 — A faixa avisa quando a IA não está respondendo
 Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
@@ -534,18 +552,20 @@ fica ao lado e fecha pelo X.
 **Regressão que defende:** a tela espremida ao lado da conversa num celular, ou voltar à conversa e perder o que foi
 digitado ou a tela que estava aberta.
 
-## UC-JUNICA-41 — Perguntas prontas até a pessoa falar, e o aviso de que a IA erra
+## UC-JUNICA-41 — Uma dica dentro do campo até a pessoa falar, e o aviso de que a IA erra
 Status: 🧪 (`tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-41 …`)
 
-**Aceite:** Acima do campo, quatro perguntas prontas, como no protótipo: "Como está o caixa da semana?", "Qual é a
-agenda de hoje?", "Como estão as metas?" e "O que você fez à noite?". Tocar numa manda a pergunta pela conversa, igual a
-escrever. Depois que a pessoa falou nesta conversa, as perguntas somem; com a IA fora, não aparecem. Abaixo do campo,
-"A Jana é uma IA e pode errar. Confira antes de aprovar.", que sai no celular e em tela baixa. O Chat da Jana
-(`/ia/conversa`) continua com os chips dele.
+**Aceite:** Não há perguntas acima do campo. Dentro dele, em texto apagado, fica uma dica por vez: em Tudo e na conversa
+nova, "Como está o caixa da semana?". O Tab preenche o campo com a dica, sem enviar, e o foco fica no campo. O botão
+"Tab" ao lado faz o mesmo; no celular ele diz "Usar". Com o campo já preenchido, sem dica, ou com Shift, Ctrl, Alt ou
+Meta, o Tab segue mudando o foco. Apagar o texto traz a dica de volta. Depois que a pessoa falou nesta conversa, ou com a
+IA fora, não há dica. O campo se chama "Escreva para a Jana" para o leitor de tela, que anuncia também a dica e a tecla. Abaixo do campo, "A Jana é uma IA e pode errar. Confira
+antes de aprovar.", que sai no celular e em tela baixa. O Chat da Jana (`/ia/conversa`) continua com os chips dele.
+Fonte: pedido do [W] em 2026-12-30 ("as dicas pode ficar aqui no tab, como no claude") e protótipo
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`dica` e `usaDica`).
 
-**Regressão que defende:** perguntas prontas disputando espaço com a conversa depois que ela começou, ou o aviso de
-que a IA erra sumir de perto do Sim.
-
+**Regressão que defende:** as perguntas prontas voltarem para cima do campo, o Tab enviar sozinho, apagar o que a pessoa
+escreveu ou prender o foco de quem navega pelo teclado, ou o aviso de que a IA erra sumir de perto do Sim.
 ## UC-JUNICA-42 — Ctrl+Enter aprova a decisão à vista
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-42 …`)
 
@@ -885,8 +905,8 @@ painel para tirar a pausa.
 ## UC-JUNICA-55 — Assuntos: conversas por assunto, de cada pessoa
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-55 …`)
 
-**Aceite:** Nas conversas, acima das anteriores, o grupo **Assuntos** com **Tudo** primeiro e um **+** para criar
-(nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
+**Aceite:** Na lista, cada assunto com conversa, e cada um criado pela pessoa, é uma linha; o de partida ainda sem
+conversa só aparece para quem procura por ele. O **+** tem Novo assunto (nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
 Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa), Contas e notas (Financeiro ou NF-e) e Chamados (só o
 superadmin, UC-VOZ-39 em `VozDoCliente/Caixa.casos.md`). Cada assunto
 é uma conversa própria da pessoa: abrir um assunto mostra o nome no topo e só as mensagens dele, e o que se diz ali
@@ -948,19 +968,17 @@ não vê decisões nem contagem. Vale para toda empresa. Fonte: protótipo
 **Regressão que defende:** um assunto mostrar decisão de outro, uma decisão sumir de Tudo, ou um tipo escrito errado
 esconder a decisão do assunto.
 
-## UC-JUNICA-57 — Perguntas prontas do assunto
+## UC-JUNICA-57 — A dica do assunto
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-57 …`)
 
-**Aceite:** Num assunto de partida, os chips acima do campo são as perguntas daquele assunto: Cobrança "Quem está
-devendo?", Produção "O que pode atrasar?", Vendas "Faça um relatório das vendas do mês" e Contas e notas "Como está
-o caixa da semana?". Tocar num chip manda a pergunta, como em Tudo. Num assunto criado pela pessoa e em Tudo, os
-chips são os de sempre (UC-JUNICA-41). Os chips somem depois que a pessoa fala, como em Tudo. Vale para
-toda empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (campo `q` de `ASS` e
-`A.q||…` nos chips) e charter, seção "Etapa 6". A pergunta "O Bar do Zé pagou?" do protótipo fica de fora: é um
-cliente de exemplo.
+**Aceite:** Num assunto de partida, a dica dentro do campo é a daquele assunto: Produção "O que pode atrasar?", Vendas
+"Faça um relatório das vendas do mês" e Chamados "Quais chamados ainda ninguém pegou?". Cobrança e Contas e notas, que
+são o Finanças do protótipo, ficam sem dica a pedido do [W], e o assunto criado pela pessoa também. Sem dica, o campo
+mostra "Pergunte ou peça algo". Em Tudo vale a dica do UC-JUNICA-41, e o resto da regra também é a de lá. Vale para toda
+empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (campo `dica` de `ASS`).
 
-**Regressão que defende:** um assunto mostrar pergunta de outro, ou um chip citar cliente que não existe.
-
+**Regressão que defende:** um assunto mostrar a dica de outro, Finanças voltar a ter dica, ou uma dica citar cliente que
+não existe.
 ## UC-JUNICA-63 — Selo do assunto nas mensagens de Tudo
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica-selo.test.tsx`, os `UC-JUNICA-63 …`)
 
@@ -1044,7 +1062,7 @@ diferente do caixa ao lado, ou mostrar a série de outra empresa ou a quem não 
 ## UC-JUNICA-69 — "Nova conversa" fica dentro do histórico
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
-**Aceite:** A barra de cima não tem mais o lápis de "Nova conversa". Ela fica no + do cabeçalho do histórico (o
+**Aceite:** A barra de cima não tem mais o lápis de "Nova conversa". Ela fica no + ao lado da busca da lista (o
 ícone do relógio) e volta para esta tela. No estreito, o histórico abre pelo menu, em "Conversas".
 
 **Origem:** pedido [W] 2026-12-18 ("dentro do histórico, pelo menos era isso que eu esperaria").
@@ -1055,8 +1073,8 @@ Status: 🧪 (`Modules/Jana/Tests/Feature/MenuTelaUnicaContratoTest.php`, os `UC
 **Aceite:** No menu lateral, o botão "Conversar com Jana" e o item "Jana" do dropdown levam a `/ia/unica`, para o dono,
 o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown não tem mais "Conversar"
 (`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
-(`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
-`/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
+(`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). As abas das telas antigas não têm mais "Painel",
+e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
 o superadmin. A mesa da equipe não é aba da Jana, nem para quem a abre: a porta é o botão "Aprovar" da Equipe (ADR 0509). Decisão [W] 2026-12-17 sobre a
 tabela item → destino.
 
@@ -1191,24 +1209,135 @@ dizer que havia algo para hoje ([W] 2026-12-30: "número conta as tarefas aberta
 **Limite conhecido:** a bolinha segue o que o motor marcou para hoje, não o que a pessoa já abriu; "não lida" de verdade
 depende de guardar o que foi aberto, que entra com a lista de assuntos. O item Jana do menu segue só com o número.
 
-## UC-JUNICA-86 — O dono vê o que está com a equipe, e o que fica parado volta para ele
+## UC-JUNICA-98 — A frase do estado não contradiz o número de Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Sem nada andando, a frase ao lado do nome da Jana diz "Esperando você" quando há decisão em aberto e "Nada esperando
+você" quando não há · E com tarefa andando segue "Trabalhando em N tarefas" · E em pausa segue "Em pausa".
+
+**Regressão que defende:** a barra dizia "Sem tarefas agora" ao lado do botão "Tarefas 142" ([W] 2026-12-31).
+
+## UC-JUNICA-100 — O chamado que espera o dono aparece na saudação e no topo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-100 …`)
+
+**Aceite:** Para o dono da plataforma, com a lista de assuntos fechada, a saudação diz "1 chamado espera a sua decisão." (ou
+quantos) com o botão que abre o canal Chamados, e a frase ao lado do nome da Jana diz "Esperando você" · E sem nenhum
+esperando, as duas seguem dizendo "Nada" · E o rascunho das novidades da semana conta do mesmo jeito, com "Ver as novidades" (UC-VOZ-45) · E quem não tem o canal nem pergunta ao servidor.
+
+**Regressão que defende:** a Jana dizia "Nada precisa de você agora" com um chamado parado à espera da aprovação; ele só
+aparecia para quem abrisse a lista de conversas (ensaio de 2026-12-31).
+
+## UC-JUNICA-86 — A Jana mostra ao dono só o que é dele, e o que fica parado com a equipe volta para ele
 Status: 🧪 (`tests/js/jana-tela-unica-com-a-equipe.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-86 …`)
 
-**Aceite:** Cada decisão da lista do dono diz com quem está quando a área foi passada a alguém no Jana Pro.
-A que está com alguém da equipe não aparece na conversa do dono: fica em Tarefas › **Com a equipe**, com o nome
-da pessoa e o aviso de que volta se ficar um dia sem resposta. Ali o dono toca em **Decidir eu mesmo** e ela volta
-para "Com você" e para a conversa, com a nota "Estava com X. Você pegou para decidir.". Isso grava no servidor
-(`POST /forja/motor/{tarefa}/pegar`, só o dono): a tarefa some da Jana da pessoa, sai do aviso da manhã dela e o
-caminho de decidir dela passa a recusar; recarregar a página não a devolve à equipe. Se o servidor recusar, ela
-volta para "Com a equipe". Passadas 24 horas sem
-resposta, volta sozinha, com a nota "Estava com X, que não respondeu desde ontem. Voltou para você.". O que está
-com a equipe não conta como "mais decisões que entram depois". Tarefa do dono, de área sem ninguém, de outra empresa
-ou de empresa sem o Pro fica com o dono, sem nota. A lista de /forja/motor segue com tudo. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` ("Com a equipe", `VOLTA`), pedido [W] 2026-12-21 ("faça tudo"),
-ADR 0506. O prazo de um dia é escolha do protótipo, aberta a mudar.
+**Aceite:** Dado uma área passada a alguém no Jana Pro · Então a decisão dela não vai para a Jana do dono: não aparece
+na conversa, em Tarefas nem na lista de assuntos, e não conta no botão Tarefas nem no número do menu, porque o servidor
+não a manda · E não há lista "Com a equipe" nem "Decidir eu mesmo" · E o que essa pessoa decidiu fica na Jana dela, fora
+de "Você já decidiu" · E passadas 24 horas sem resposta, a decisão volta sozinha, com a nota "Estava com X, que não
+respondeu desde ontem. Voltou para você." · E se quem responde também é administrador, a área dele aparece na Jana dele ·
+E tarefa do dono, de área sem ninguém ou de empresa sem o Pro fica com o dono, sem nota; a de outra empresa nunca entra.
+A lista de /forja/motor segue com a empresa inteira, e o dono pode devolver a área para si em Ajustes › Quem responde.
+A que ele já tinha pegado antes desta mudança segue dele. Fonte: ADR 0516 ([W] 2026-12-31: "A Jana é minha assistente.
+Ou seja assistente pessoal do usuário"), que emenda a ADR 0506.
 
-**Regressão que defende:** o dono e quem responde decidirem a mesma coisa ao mesmo tempo, ou uma decisão parada com
-a equipe sumir da vista do dono.
+**Regressão que defende:** a Jana de uma pessoa mostrar ou contar o trabalho de outra, ou uma decisão parada com a
+equipe não voltar para o dono.
+
+## UC-JUNICA-95 — A conversa sem nome aparece pela primeira pergunta, e cada cartão diz quando chegou
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, o `UC-JUNICA-95 …`; a hora de chegada em `Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-96 …`)
+
+**Aceite:** Na lista, a conversa que ficou com o título "Nova conversa" (ou sem título) aparece com a primeira pergunta
+da pessoa, numa linha de até 90 letras. O título gravado não muda, e o nome que já existia fica como está. Cada conversa
+diz se a pessoa já perguntou algo (`tem_pergunta`); sem pergunta, continua "Nova conversa". Só entram conversas da
+própria pessoa, na empresa dela. Cada decisão leva a hora em que chegou (`chegou_em`), e não só o dia do ciclo: é a
+base da lista por ordem de chegada, decisão [W] 2026-12-30 ("é por ordem de chegada os assuntos tudo igual").
+
+**Regressão que defende:** várias linhas iguais de "Nova conversa", em que a pessoa não acha o que perguntou.
+
+## UC-JUNICA-96 — A decisão adiada não some depois de muitas decididas
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, o `UC-JUNICA-96 …`)
+
+**Aceite:** As decisões deixadas para depois nos últimos 7 dias vêm com limite próprio (50), fora do limite de 20 das
+aprovadas e recusadas. A última decidida continua em cima. Nada de outra empresa entra.
+
+**Regressão que defende:** 20 decisões num dia tirarem a adiada de "Você deixou para depois", sem caminho de volta.
+
+## UC-JUNICA-89 — A lista de assuntos: uma linha por decisão, tarefa, aviso e conversa, por ordem de chegada
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-89 …`)
+
+**Aceite:** A lista junta o que é da pessoa numa ordem só, a de chegada, com o último em cima, separada por dia (Hoje,
+Ontem, o dia da semana, a data). Urgente não sobe, concluída não desce, e decidir, adiar ou abrir não muda o lugar. Para
+conversa e assunto vale a última mensagem. Cada linha tem um estado:
+
+| Estado | Quando |
+|---|---|
+| Nova | decisão ou aviso que a pessoa ainda não abriu neste navegador |
+| Esperando você | decisão já aberta, ou tarefa em passo do dono |
+| A Jana está trabalhando | tarefa em andamento |
+| Pronta para conferir | tarefa terminada ou com relatório, até ser aberta |
+| Adiada | decisão deixada para depois, ou tarefa que a pessoa parou |
+| Concluída | decidida, tarefa já vista, aviso já aberto e conversas |
+| Travada | envio aprovado que não saiu, ou tarefa parada por problema; fora do horário comercial não é trava |
+
+Triângulo é urgente e relógio é "precisa de você hoje"; concluída e adiada não mostram importância. Conversa sem
+pergunta não aparece, menos a de hoje. O que está com a equipe não aparece para o dono, a não ser que ele pegue. A
+última mensagem de um assunto é só da própria pessoa, na empresa da sessão. Decisão [W] 2026-12-30.
+
+**Regressão que defende:** a lista reordenar sozinha e a pessoa perder de vista o que estava lendo.
+
+## UC-JUNICA-90 — A linha da lista diz o que é e leva ao lugar certo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-90 …`, e `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`)
+
+**Aceite:** A linha tem o ícone do módulo, o título inteiro (o que não cabe some em degradê, sem reticências), a
+importância e o estado, com cor e forma, e o mesmo em texto para leitor de tela. Tocar numa decisão abre a conversa do
+assunto dela com ela à frente; sem assunto, na conversa de hoje. Adiada, concluída e aviso abrem Tarefas; tarefa com
+arquivo abre o arquivo. A busca acha também decisão e tarefa pelo título, sem ligar para acento. As arquivadas
+ficam no filtro (UC-JUNICA-91). Quem não é o dono vê só as conversas dele. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`).
+
+**Regressão que defende:** título cortado, sem dar para saber qual cliente é, e tocar na decisão sem ela aparecer.
+
+## UC-JUNICA-91 — Filtrar a lista por estado e por módulo
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-91 …`)
+
+**Aceite:** O funil fica dentro da busca e abre um menu com os sete estados, que serve de legenda, e os módulos presentes
+na lista, cada um com a contagem. Escolhe-se um estado e um módulo, e os dois se somam. Com filtro, o botão e o campo
+dizem qual é, e "Mostrar tudo" limpa. As conversas arquivadas só aparecem no filtro Arquivadas. O filtro continua ao
+fechar e reabrir a lista. O módulo que deixou de existir na lista não filtra mais nada.
+
+**Regressão que defende:** a lista filtrada parecer vazia sem dizer por quê, e as arquivadas ficarem sem caminho.
+
+## UC-JUNICA-92 — Pedir uma conferência
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, o `UC-JUNICA-92 …`)
+
+**Aceite:** No +, "Pedir uma conferência" abre um campo (até 80 letras) e entrega o pedido à conversa, que é por onde a
+tarefa da Jana nasce (UC-JUNICA-44). Pedido vazio não vai. Só o dono pede, e só com a Jana respondendo.
+
+## UC-JUNICA-93 — A lista fica ao lado da conversa, na largura que a pessoa quer
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-93 …`, e `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`)
+
+**Aceite:** No computador a lista abre ao lado da conversa, com 248 px, e continua aberta depois de escolher uma linha e
+na próxima visita. A divisa arrasta de 200 a 480 px e também anda pelo teclado (setas, Home e End); duplo clique volta a
+248 px, e a largura fica guardada no navegador. A lista cede antes de apertar a conversa. Com o painel aberto e sem lugar
+para os três, ela passa por cima, até 320 px. No celular ela cobre a conversa, nasce fechada, e escolher uma linha
+mostra a conversa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`.hs`, `#sp`).
+
+**Regressão que defende:** a lista fechar a cada escolha, ou apertar a conversa até não dar para ler.
+
+## UC-JUNICA-94 — [T0] Chamados na lista, e a lista de quem responde por uma área
+Status: 🧪 (`tests/js/jana-tela-unica-lista.test.tsx`, os `UC-JUNICA-94 …`, `ResponsavelPorAreaTest` e `ConversaContratoTest`)
+
+**Aceite:** O chamado que a pessoa abriu entra na lista quando a equipe pergunta ou responde, na hora em que falou:
+"Seu chamado 83 foi respondido" (Nova até abrir, depois Concluída) ou "A equipe tem uma pergunta sobre o chamado 85"
+(Esperando você, até responder). Tocar mostra na conversa o que ela escreveu e o que a equipe disse, e marca só aquele como
+lido; Responder e "Ainda não resolveu" abrem a janela Reclamar ou sugerir. Recebido e em andamento não entram. O dono da
+plataforma vê também os chamados que esperam a decisão dele: o resolvido é "Pronta para conferir", o que pede para começar é
+Nova, e tocar abre o canal Chamados com ele em primeiro. Quem responde por uma área vê, além do que espera, o que ela mesma
+decidiu ou adiou nos últimos 7 dias, só para ler: trazer de volta é do dono. Cada um recebe só o seu, na empresa da sessão.
+Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`chamados()`).
+
+**Regressão que defende:** abrir um chamado apagar o aviso dos outros, e quem responde ver decisão do dono, de outra área
+ou de outra empresa.
 
 ## UC-JUNICA-88 — Configuração da Jana fica em Ajustes, não na faixa do alto
 Status: 🧪 (`tests/js/jana-tela-unica-conectar-claude.test.tsx`, `UC-JUNICA-88 …`; a faixa em `UC-SHELL-38`)
@@ -1317,6 +1446,14 @@ Status: 🧪 (`SugestaoDonoTest`, `UC-JMETA-02 …`)
 **Aceite:** Dois cliques em escolher abrem a mesma meta e criam uma só · E sugestão rejeitada não vira meta depois, nem a
 escolhida pode ser rejeitada · E meta, período e fonte são gravados juntos ou nenhum é.
 
+## UC-JMETA-03 — Rejeitar a sugestão tira a proposta da tela
+Status: 🧪 (`SugestaoDonoTest`, `UC-JMETA-03 …`)
+
+**Aceite:** Quem rejeita uma proposta pela conversa continua na mesma conversa, com a lista de propostas lida de novo, sem a
+rejeitada · E pedir de novo não muda a hora da decisão · E quem chama a rota fora da tela segue recebendo `ok: true`.
+
+**Regressão que defende:** a resposta em JSON abria a janela de erro do sistema, e a proposta continuava na tela como pendente.
+
 ## UC-JUNICA-97 — [T0] Vários títulos da decisão num botão só, com a lista ao lado
 Status: 🧪 (`tests/js/jana-tela-unica-titulos.test.tsx`, os `UC-JUNICA-97 …`)
 
@@ -1331,3 +1468,81 @@ conversa) seguem com o botão deles. Vale na conversa e em Tarefas. Fonte: pedid
 
 **Regressão que defende:** a cobrança com sete parcelas iguais mostrar quatro botões "Título de R$ …" idênticos e
 "Mais 3", sem dizer qual é qual; ou a lista mostrar título a quem não pode vê-lo.
+
+## UC-JUNICA-101 — A decisão é um cartão: quem, quanto, a mensagem e a resposta
+Status: 🧪 (`tests/js/jana-tela-unica-cartao.test.tsx`)
+
+**Aceite:** A decisão fica dentro de uma caixa só, nesta ordem: o título à esquerda e o valor "em jogo" à direita (no
+estreito, embaixo), os dias de atraso abaixo do título, para quem vai e a mensagem inteira como vai sair, os
+botões com os registros ligados à direita, em tom de apoio, e "Ver detalhes". O cliente que já está no título vira "Ver
+o cliente", sem repetir o nome. O valor em jogo aparece uma vez. "Depois desta, faltam N" é da fila e fica fora
+da caixa. Um dia é "1 dia de atraso"; sem atraso, a linha não existe; recado não mostra valor nem atraso. Uma linha separa a resposta do que se decide. Nome gravado em caixa alta
+aparece legível no título e no destinatário; o texto da mensagem não muda. Vale para o
+dono e para quem responde por uma área. Fonte: pedido do [W] em 2026-12-31 ("melhorar o design dos cards").
+
+**Regressão que defende:** os botões de consulta disputarem com Sim, Editar e Depois, ou o valor se perder no meio da
+linha de apoio.
+
+## Casos que vieram do Painel (2026-12-31)
+
+O Painel (`/ia?classico=1`) saiu. Estes casos medem as metas ao lado da conversa, que continuam vivos, e guardam o número que tinham lá.
+
+## UC-JUNICA-99 — O endereço do Painel antigo leva à tela única
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** `/ia`, com ou sem `?classico=1`, redireciona para `/ia/unica`, que abre. Sem `jana.access` a resposta é 403 antes de redirecionar. Sem empresa na sessão, `/ia/unica` responde 404: as duas rotas apontando uma para a outra fariam um laço. Os números do Painel estão na Visão geral (`/home`), e "Números do negócio", em Metas, abre ela. Fonte: decisão do [W], "1 painel deve se juntar junto com visão geral ou morrer".
+
+## UC-JPAIN-04 — O farol é do servidor, e "sem base para julgar" é cinza
+Status: 🧪 (`FarolServerSideTest`)
+
+**Aceite:** `ApuracaoService::farol()` decide a cor e a tela só lê o campo. Sem período, sem apuração, período que não começou ou de duração zero dão `cinza`, nunca vermelho.
+
+## UC-JPAIN-06 — Meta sem apuração não vira zero
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** O cartão mostra "Aguardando apuração…" e nenhum número no lugar.
+
+## UC-JPAIN-07 — Série curta declara ausência em vez de desenhar zero
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** Sem série, o cartão mostra "Sem histórico" e não desenha linha no zero.
+
+## UC-JPAIN-11 — A meta abre ali mesmo, e a gaveta não projeta o futuro
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** Tocar no cartão abre a gaveta da meta sem sair da conversa. "Situação" tem três números, todos do servidor (realizado, alvo e % do alvo), e a origem citada é `ApuracaoService::farol`.
+
+## UC-JPAIN-21 — O cartão lê "<valor> de <alvo>" e "<pct>% do alvo"
+Status: 🧪 (`janaMetaCardRodape.spec.tsx`)
+
+**Aceite:** Com apuração, o valor vem seguido do alvo e o rodapé diz a porcentagem do alvo. Sem apuração, só "alvo <X>", nunca "0% do alvo". A projeção aparece à direita só quando o servidor manda.
+
+## UC-JPAIN-22 — As metas chegam com origem, escopo, fonte e farol
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** A parte `metas` de `/ia/unica`, que chega depois, traz `origem`, `business_id`, `fonte` (driver, cadência e configuração) e `farol` de cada meta da empresa da sessão.
+
+## UC-JPAIN-23 — A gaveta mostra Identificação, Apurações gravadas e Fonte do número
+Status: 🧪 (`MetasEAcoesDaJanaTest`)
+
+**Aceite:** As três seções existem, a fonte é só leitura, e sem apuração o texto é "Nenhuma apuração ainda — a meta entra no farol depois do primeiro job.".
+
+## UC-JPAIN-32 — A grade e o cartão de meta replicam a âncora
+Status: 🧪 (`janaGradeMetasReplica.spec.tsx`)
+
+**Aceite:** Grade por largura mínima (`Grid fit="sm" gap={2}`), cartão compacto e valor em mono 20/700, como `.jm-metas-grid` e `.jm-meta` em `prototipo-ui/cowork/Wagner/jana-merge.css`.
+
+## UC-JPAIN-35 — A meta criada pela gaveta nasce com alvo, e não com meio alvo
+Status: 🧪 (`MetaNasceComAlvoTest`)
+
+**Aceite:** Com alvo e janela, nascem a meta e o período, na mesma empresa. Alvo sem janela, janela sem alvo ou fim antes do início são recusados e nada é criado. A gaveta trava o botão sem alvo.
+
+## UC-JPAIN-36 — Link antigo de meta leva às Metas, e meta de outra empresa continua 404
+Status: 🧪 (`MetasControllerBaselineTest`)
+
+**Aceite:** Ver, editar e criar levam a `/ia/unica?lado=metas`; a fonte leva a `/ia`. A conferência da empresa vem antes do redirecionamento.
+
+## UC-JPAIN-37 — A gaveta mostra as 12 apurações mais recentes, em ordem crescente
+Status: 🧪 (`MetasControllerBaselineTest`)
+
+**Aceite:** Com mais de 12 apurações, entram as 12 últimas, da mais antiga para a mais nova.

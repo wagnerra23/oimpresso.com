@@ -104,7 +104,7 @@ class NfeInutilizacaoService
         $xmlRet = null;
 
         try {
-            $certData = $this->certificadoService->carregarParaSefaz($businessId);
+            $certData = $this->certificadoService->carregarParaSefaz($businessId, $this->emitenteDaSerie($businessId, $modelo, $serie)['loja']);
             $tools = $this->buildTools($businessId, $certData, $modelo, $serie);
 
             // Tools::sefazInutiliza(nSerie, nIni, nFin, xJust, tpAmb=null, modelo)
@@ -273,7 +273,7 @@ class NfeInutilizacaoService
      * Quem inutiliza é quem numera: a série de um local emissor próprio sai com o CNPJ e a UF dele,
      * as demais com os da empresa. `business` não tem `state` nem `tax_number`.
      *
-     * @return array{cnpj:string, uf:string}
+     * @return array{cnpj:string, uf:string, loja:?int, ambiente:?int}
      */
     private function emitenteDaSerie(int $businessId, string $modelo, string $serie): array
     {
@@ -289,7 +289,7 @@ class NfeInutilizacaoService
 
             return [
                 'cnpj' => strlen($daNota) === 14 && trim($daNota, '0') !== '' ? $daNota : CnpjDoEmitente::obrigatorio($businessId),
-                'uf' => $this->resolverUfEmitente($businessId),
+                'uf' => $this->resolverUfEmitente($businessId), 'loja' => null, 'ambiente' => null,
             ];
         }
 
@@ -297,10 +297,10 @@ class NfeInutilizacaoService
         $cnpj = (string) preg_replace('/\D/', '', (string) ($loc->cnpj ?? ''));
         $uf = strtoupper(trim((string) ($loc->state ?? '')));
         if (strlen($cnpj) !== 14 || preg_match('/^[A-Z]{2}$/', $uf) !== 1) {
-            throw new RuntimeException("O local que emite na série {$serie} está sem CNPJ ou UF no cadastro.");
+            throw new RuntimeException("A loja que emite na série {$serie} está sem CNPJ ou UF no cadastro.");
         }
 
-        return ['cnpj' => $cnpj, 'uf' => $uf];
+        return ['cnpj' => $cnpj, 'uf' => $uf, 'loja' => (int) $local->location_id, 'ambiente' => $local->ambiente];
     }
 
     private function buildConfig(int $businessId, string $modelo, string $serie): string
@@ -315,7 +315,7 @@ class NfeInutilizacaoService
         return (string) json_encode([
             'atualizacao' => date('Y-m-d H:i:s'),
             // business.ambiente, igual à emissão; a série só de teste vai sempre para a homologação
-            'tpAmb' => NotaDeTeste::serie($businessId, $modelo, $serie) ? NotaDeTeste::HOMOLOGACAO : AmbienteDoEmitente::resolver($businessId),
+            'tpAmb' => NotaDeTeste::serie($businessId, $modelo, $serie) ? NotaDeTeste::HOMOLOGACAO : ($emitente['ambiente'] ?? AmbienteDoEmitente::resolver($businessId)),
             'razaosocial' => $business->name ?? '',
             'siglaUF' => $emitente['uf'],
             'cnpj' => $emitente['cnpj'],

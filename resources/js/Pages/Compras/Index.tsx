@@ -276,7 +276,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
     <div className="compras-root" data-screen-label="01 Compras">
       <div className={cn('cmp-main', noMenuPorRamo && 'max-md:grid-cols-[minmax(0,1fr)]')}>
         {/* HEAD */}
-        <header className={cn('hd', noMenuPorRamo && 'max-md:flex-wrap max-md:[&_.search]:w-full max-md:[&_.search]:order-last max-md:[&_.count]:whitespace-nowrap max-md:[&_.sp]:hidden')} data-contract="compras-cabecalho">
+        <header className={cn('hd', noMenuPorRamo && 'max-md:flex-wrap max-md:[&_.search]:w-full max-md:[&_.search]:order-last max-md:[&_.count]:whitespace-nowrap max-md:[&_.sp]:basis-full!')} data-contract="compras-cabecalho">
           {!noMenuPorRamo && <div className="crumbs">
             ERP · Operação · <b style={{ color: 'var(--cmp-ink-2)' }}>Compras</b>
           </div>}
@@ -391,7 +391,7 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
             </>
           )}
           <div className="sp"></div>
-          <span>
+          <span data-dica-teclado>
             Atalhos: <kbd>/</kbd> buscar · <kbd>Esc</kbd> fechar detalhe
           </span>
         </footer>

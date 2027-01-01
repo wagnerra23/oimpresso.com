@@ -18,6 +18,9 @@ import NaturezaLancamentoSelect from './NaturezaLancamentoSelect';
 import { NATUREZA_PADRAO, operacaoIdDaEscolha, useNaturezasLancamento } from './naturezaLancamento';
 import { X, AlertCircle, CheckCircle2, FileText, Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/Components/ui/button';
+import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
+import { pedirPrevia, type PreviaDoServidor } from '@/Components/NfeBrasil/pedirPrevia';
 import {
   validaNcm,
   validaCfop,
@@ -74,8 +77,6 @@ interface ValidatedItem extends NfeEmitItem {
   cstValidation: ValidationResult;
 }
 
-interface Previa { xml: string | null; avisos: string[]; message?: string }
-
 export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [status, setStatus] = useState<EmitStatus>('idle');
@@ -84,10 +85,11 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
   // à gaveta da nota em /fiscal/nfe, em vez de uma frase genérica.
   const [detalhe, setDetalhe] = useState<string | null>(null);
   const [emissaoId, setEmissaoId] = useState<number | null>(null);
+  const [acao, setAcao] = useState<Acao | null>(null);
   const [semResposta, setSemResposta] = useState<'pendente' | 'falha'>('falha');
   const naturezas = useNaturezasLancamento(open);
   const [natureza, setNatureza] = useState(NATUREZA_PADRAO);
-  const [previa, setPrevia] = useState<Previa | null>(null);
+  const [previa, setPrevia] = useState<PreviaDoServidor | null>(null);
 
   if (!open || !venda) return null;
 
@@ -110,16 +112,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
     setPrevia(null);
     setStep(2);
     const op = operacaoIdDaEscolha(natureza);
-    try {
-      const res = await fetch(`/nfe-brasil/api/transactions/${venda.id}/previa${op !== null ? `?operacao_id=${op}` : ''}`, {
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      });
-      const json = await res.json();
-      setPrevia({ xml: json.xml ?? null, avisos: json.avisos ?? [], message: json.message });
-    } catch {
-      setPrevia({ xml: null, avisos: [], message: 'Não foi possível montar a prévia.' });
-    }
+    setPrevia(await pedirPrevia(`/nfe-brasil/api/transactions/${venda.id}/previa${op !== null ? `?operacao_id=${op}` : ''}`));
   };
 
   const handleTransmit = async () => {
@@ -146,7 +139,8 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
       const json = await res.json().catch(() => ({}));
       const em = json?.emissao;
       setEmissaoId(typeof em?.id === 'number' ? em.id : null);
-      setDetalhe(typeof em?.motivo === 'string' && em.motivo ? em.motivo : (json?.message || json?.error || null));
+      setDetalhe(em?.explicacao ? `${em.explicacao.titulo}. ${em.explicacao.passo}` : (typeof em?.motivo === 'string' && em.motivo ? em.motivo : (json?.message || null)));
+      setAcao(em?.explicacao?.acao ?? json?.acao ?? null);
 
       if (res.ok && em?.status === 'autorizada') {
         const prot = em.chave_44 || em.numero || String(em.id);
@@ -161,7 +155,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
         toast.info('NF-e transmitida · aguardando autorização da SEFAZ');
       } else {
         setStatus('rejected');
-        toast.error(json?.message || json?.error || 'NF-e rejeitada pela SEFAZ');
+        toast.error(json?.message || em?.explicacao?.titulo || 'A nota não saiu');
       }
     } catch {
       setSemResposta('falha');
@@ -291,8 +285,9 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
                 <div key={a} className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {a}</div>
               ))}
               {previa?.message && (
-                <div className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {previa.message}</div>
+                <div className="vd-emit-warn" role="alert"><AlertCircle size={14} /> {previa.message} <AcaoDaRecusa acao={previa.acao} /></div>
               )}
+              {previa?.deNovo && <Button type="button" variant="outline" size="sm" onClick={() => void verPrevia()}>Tentar de novo</Button>}
               {previa?.xml && <pre className="vd-emit-xml">{previa.xml.replace(/></g, '>\n<')}</pre>}
             </div>
           )}
@@ -327,6 +322,7 @@ export default function VdNfeEmitModal({ open, venda, onClose, onSuccess }: Prop
                   <AlertCircle size={32} />
                   <h3>NF-e não autorizada</h3>
                   <p>{detalhe ?? 'A SEFAZ recusou a nota. Confira o cadastro do cliente, do produto e a tributação.'}</p>
+                  <AcaoDaRecusa acao={acao} className="vd-emit-btn primary" />
                   {emissaoId !== null && (
                     <p className="vd-emit-hint">
                       <a href={`/fiscal/nfe?tab=todos&status=rejeitadas&nota=${emissaoId}`}>Abrir a nota em Notas Fiscais</a> para ver o que fazer e reenviar.

@@ -39,7 +39,7 @@ final class PrevisaoDosProdutos extends Assunto
 
     public function colunas(): array
     {
-        return ['produto' => ['Produto', 'texto'], 'filial' => ['Filial', 'texto'], 'semana' => ['Por semana', 'qtd'], 'dias30' => ['Em 30 dias', 'qtd'], 'acerto' => ['Acerto medido', 'pct'], 'conta' => ['Conta usada', 'texto'], 'previsto' => ['Saldo previsto', 'qtd'],
+        return ['produto' => ['Produto', 'texto'], 'filial' => ['Loja', 'texto'], 'semana' => ['Por semana', 'qtd'], 'dias30' => ['Em 30 dias', 'qtd'], 'acerto' => ['Acerto medido', 'pct'], 'conta' => ['Conta usada', 'texto'], 'previsto' => ['Saldo previsto', 'qtd'],
             'dura' => ['Dura até', 'data'], 'pedir' => ['Pedir', 'qtd']];
     }
 
@@ -78,8 +78,8 @@ final class PrevisaoDosProdutos extends Assunto
     public function agir(Contexto $c, string $id, string $acao, array $d): string
     {
         [$filial, $variacao] = array_pad(array_map('intval', explode('-', $id)), 2, 0);
-        $c->podeFilial($filial) || $this->recusar('Você não cuida desta filial.');
-        app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($c->empresa, $filial) === null || $this->recusar('Este local não vende e não é reposto.'); // US-ESTOQUE-020
+        $c->podeFilial($filial) || $this->recusar('Você não cuida desta loja.');
+        app(\App\Services\Suprimentos\LocalForaDaVenda::class)->recusa($c->empresa, $filial) === null || $this->recusar('Esta loja não vende e não é reposta.'); // US-ESTOQUE-020
         $r = $this->movimento->requisicao($c->empresa, $filial, [['variation_id' => $variacao, 'quantidade' => $d['quantidade']]], 'Da previsão de '.now()->format('d/m/Y'), (int) $c->usuario->id);
 
         return "Requisição {$r->ref_no} aberta.";

@@ -138,6 +138,8 @@ dataset('telas_producao', [
     'UC-PCV-01 · Producao/Painel/Index' => ['/producao/painel', '· Painel'],
     'UC-PCV-05 · Producao/Quadro/Index' => ['/producao/quadro', '· Quadro'],
     'UC-PCV-08 · Producao/Linha/Index' => ['/producao/linha', '· Linha do tempo'],
+    'UC-PCPES-06 · Producao/Pessoas/Index' => ['/producao/pessoas', '· Pessoas'],
+    'UC-PCTAR-01 · Producao/Tarefas/Index' => ['/producao/tarefas', '· Tarefas'],
     'UC-PCV-19 · Producao/Apontamento/Index' => ['/producao/apontamento', 'Apontamento'],
     'UC-PCV-33 · Producao/Postos/Index' => ['/producao/postos', '· Postos e cadastros'],
     'UC-PCV-13 · Producao/Roteiros/Index' => ['/producao/roteiros', '· Roteiros'],

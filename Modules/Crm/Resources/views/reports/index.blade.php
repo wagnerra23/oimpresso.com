@@ -3,7 +3,6 @@
 @section('title', __('report.reports'))
 
 @section('content')
-@include('crm::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header no-print">
    <h1>@lang('report.reports')</h1>

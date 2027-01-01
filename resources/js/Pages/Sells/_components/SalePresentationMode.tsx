@@ -20,6 +20,7 @@ interface PresentationVenda {
   customer_name: string | null;
   final_total: number;
   payment_status: string;
+  sem_cobranca?: boolean;
   /** Pelo nome, nunca pelo código (`custom_pay_1`). */
   payment_method?: string | null;
   lines: PresentationLine[];
@@ -63,7 +64,9 @@ export default function SalePresentationMode({ venda, open, onClose }: Props): R
 
   const itemsCount = venda.lines.length;
   const paymentLabel =
-    venda.payment_status === 'paid'
+    venda.sem_cobranca
+      ? 'Bonificação'
+      : venda.payment_status === 'paid'
       ? 'Recebida'
       : venda.payment_status === 'partial'
         ? 'Parcialmente recebida'

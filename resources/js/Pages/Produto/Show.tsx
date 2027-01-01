@@ -362,7 +362,7 @@ function EstoqueTab({ locais, unidade }: { locais: RackDetail[]; unidade: string
       <table className="w-full text-sm">
         <thead className="border-b border-border bg-muted/50">
           <tr>
-            <th className={TH}>Local</th>
+            <th className={TH}>Loja</th>
             <th className={TH}>Prateleira / Fileira / Posição</th>
             <th className={`${TH} text-right`}>Estoque atual</th>
           </tr>

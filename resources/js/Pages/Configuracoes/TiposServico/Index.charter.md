@@ -8,13 +8,14 @@ status: draft
 last_validated: "2026-10-07"
 parent_module: Configuracoes
 related_adrs: [93, 104, 358]
+related_us: [US-MWART-010]
 tier: A
 charter_version: 1
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [TiposServico]
-  divergence_from_blueprint: "mostra a tabela de preço por local (a Blade tem; o protótipo não)"
+  divergence_from_blueprint: "mostra a tabela de preço por loja (a Blade tem; o protótipo não)"
 related_runbook: memory/requisitos/Configuracoes/RUNBOOK-tipos-servico.md
 ---
 

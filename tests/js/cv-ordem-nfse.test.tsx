@@ -70,7 +70,14 @@ describe('UC-NFSEM-08 · a prévia com a parte de serviço', () => {
     expect(emitir().disabled).toBe(true);
   });
 
-  it('CONTROLE: sem `separada` segue o total da venda, como antes', () => {
+  it('UC-NFSEM-17 · códigos diferentes: diz que esta é uma das notas e quantas faltam; o ISS é o do serviço', () => {
+    const servico = { total: 600, descricao: 'Serviços da venda: Placa (1)', lc116: '24.01', aliquota_iss: null, restam: 1 };
+    render(<NfseEmitir config={CONFIG} venda={{ ...VENDA, servico }} />);
+    expect(screen.getByRole('status').textContent).toContain('Esta é do código 24.01; depois dela falta mais uma');
+    expect((document.getElementById('aliquota_iss') as HTMLInputElement).value).toBe('');
+  });
+
+  it('CONTROLE: sem a parte de serviço vinda do servidor, segue o total da venda', () => {
     render(<NfseEmitir config={CONFIG} venda={VENDA} />);
     expect(valor()).toBe('1000');
     expect(emitir().disabled).toBe(false);

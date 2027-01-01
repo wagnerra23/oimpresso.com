@@ -702,6 +702,7 @@ jobs:
             tests/Feature/Sells/SellsEditV3BaseTest.php \
             tests/Feature/Sells/SellsEditContratoTest.php \
             tests/Feature/Sells/EdicaoMantemOQueNaoVeioTest.php \
+            tests/Feature/Sells/ChaveSecretaForaDaVendaTest.php \
             tests/Feature/Sells/NumeroDeSerieNaVendaTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
             tests/Feature/Sells/SellsItemDaJanaContratoTest.php \
@@ -779,6 +780,8 @@ jobs:
             tests/Feature/Sells/Wave1ShowBaselineTest.php \
             tests/Feature/Sells/Wave1ShowInertiaTest.php \
             tests/Feature/Sells/SellsCaixaContratoTest.php \
+            tests/Feature/Sells/SellsCartoesDoDiaContratoTest.php \
+            tests/Feature/Sells/SellsCartoesDoFiltroContratoTest.php \
             tests/Feature/Sells/SellsRepairSubtipoContratoTest.php \
             tests/Feature/Sells/VendaPreenchidaContratoTest.php \
             tests/Feature/Sells/DataPadraoVendaFormatoTest.php \
@@ -798,6 +801,7 @@ jobs:
             tests/Feature/Sells/AdiantamentoSomaContratoTest.php \
             tests/Feature/Sells/ResgatePontosContratoTest.php \
             tests/Feature/Sells/CancelamentoDaVendaContratoTest.php \
+            tests/Feature/Sells/CancelarNoFluxoProntoTest.php \
             tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php \
             tests/Feature/Sells/DescontosContratoTest.php \
             tests/Feature/Sells/SellsPosIndexContratoTest.php \

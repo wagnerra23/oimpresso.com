@@ -116,7 +116,7 @@ function PedidosIndex({ filtros, permissoes, pedidos, opcoes }: Props) {
   const colunas: ColumnDef<Pedido, unknown>[] = [
     { id: 'data', header: 'Data', meta: { mono: true }, cell: ({ row: { original: p } }) => p.data ?? '—' },
     { id: 'ref', header: 'Nº de referência', meta: { mono: true }, cell: ({ row: { original: p } }) => <span className="font-medium">{p.ref}</span> },
-    { id: 'local', header: 'Local', cell: ({ row: { original: p } }) => p.local },
+    { id: 'local', header: 'Loja', cell: ({ row: { original: p } }) => p.local },
     {
       id: 'fornecedor', header: 'Fornecedor',
       cell: ({ row: { original: p } }) => (
@@ -215,7 +215,7 @@ function PedidosIndex({ filtros, permissoes, pedidos, opcoes }: Props) {
           </div>
           <Deferred data="opcoes" fallback={null}>
             <Inline gap={2} wrap>
-              <FiltroSelect rotulo="Local" valor={filtros.location_id} lista={opcoes?.locais} onChange={(v) => filtrar({ location_id: v })} />
+              <FiltroSelect rotulo="Loja" valor={filtros.location_id} lista={opcoes?.locais} onChange={(v) => filtrar({ location_id: v })} />
               <FiltroSelect rotulo="Fornecedor" valor={filtros.supplier_id} lista={opcoes?.fornecedores} onChange={(v) => filtrar({ supplier_id: v })} />
               <FiltroSelect rotulo="Status" valor={filtros.status} lista={opcoes?.status} onChange={(v) => filtrar({ status: v })} />
               <FiltroSelect rotulo="Envio" valor={filtros.shipping_status} lista={opcoes?.envios} onChange={(v) => filtrar({ shipping_status: v })} />

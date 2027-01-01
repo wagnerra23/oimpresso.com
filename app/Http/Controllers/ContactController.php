@@ -6,6 +6,7 @@ use App\Business;
 use App\BusinessLocation;
 use App\Contact;
 use App\CustomerGroup;
+use App\Http\Middleware\ConfereLeitura;
 use App\NotificationTemplate;
 use App\Notifications\CustomerNotification;
 use App\PurchaseLine;
@@ -26,6 +27,8 @@ use Yajra\DataTables\Facades\DataTables;
 use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
+use App\Support\BR\EnderecoDoContato;
+use App\Support\BR\Uf;
 use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
@@ -609,6 +612,7 @@ class ContactController extends Controller
         }
 
         if ($this->isLegacyAjax()) {
+            ConfereLeitura::exigir($u, 'devido'); // a lista antiga traz saldo e devolução em toda linha
             if ($type == 'supplier') {
                 return $this->indexSupplier();
             } elseif ($type == 'customer') {
@@ -655,6 +659,8 @@ class ContactController extends Controller
                 // Grupos de clientes (/customer-group) e Mapa de clientes (/contacts/map) exigem
                 // customer.view; quem só tem customer.view_own recebia 403 ao clicar.
                 'view_all' => auth()->user()->can('customer.view'),
+                // UC-SEGU-41 — sem isto a lista vem sem saldo e a gaveta sem as abas de venda e pagamento.
+                'ver_valores' => ConfereLeitura::le(auth()->user(), 'devido'),
             ],
             // Tabela de preço REAL pro drawer Comercial (ADR 0093 scope).
             // [{id,name}] das customer_groups do business — substitui o
@@ -813,7 +819,7 @@ class ContactController extends Controller
             'com_os_aberta' => (int) $com_os_aberta,
             'com_atraso' => (int) $com_atraso,
             'com_saldo' => (int) $com_saldo,
-            'valor_total_aberto' => $valor_total_aberto,
+            'valor_total_aberto' => ConfereLeitura::le(auth()->user(), 'devido') ? $valor_total_aberto : null,
             'vips' => (int) $vips,
             'sem_compra_90d' => (int) $sem_compra_90d,
             'novos_mes' => (int) $novos_mes,
@@ -893,6 +899,7 @@ class ContactController extends Controller
             'contacts.email',
             'contacts.city',
             'contacts.state',
+            'contacts.country',
             'contacts.balance',
             'contacts.credit_limit',
             'contacts.pay_term_number',
@@ -926,6 +933,12 @@ class ContactController extends Controller
         }
         if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', 'numero')) {
             $selectCols[] = 'contacts.numero';
+        }
+        // As colunas da carga do Delphi: quando valem, quem diz é o EnderecoDoContato.
+        foreach (EnderecoDoContato::ANTIGA as $antiga) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', $antiga)) {
+                $selectCols[] = "contacts.{$antiga}";
+            }
         }
         // Wave 2026-05-21 (canon BR restaurado pós-regressão UPOS 6.7 — ADR 0178).
         // Sem isso, drawer IdentificacaoTab (Index Cliente) abre com CNPJ/IE/RG
@@ -1090,6 +1103,10 @@ class ContactController extends Controller
         // alfabético (que jogava ".COM"/"@"/"&"/"+" no topo). Whitelist anti-injeção;
         // colunas agregadas (count/sum/max de transactions) via leftJoinSub 1:1.
         $sortInput = (string) request()->input('sort', 'recent');
+        $veValores = ConfereLeitura::le(auth()->user(), 'devido');
+        if ($sortInput === 'valor_aberto' && ! $veValores) {
+            $sortInput = 'recent'; // a ordem já contaria quem deve mais
+        }
         $hasDir = request()->filled('dir');
         $dir = strtolower((string) request()->input('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
         $AGG = ['total_os', 'valor_aberto', 'last_os_at'];
@@ -1219,7 +1236,7 @@ class ContactController extends Controller
             Transaction::query()->where('transactions.business_id', $business_id)->whereIn('transactions.contact_id', $contactIds)
                 ->whereRaw(LojasDaPessoa::sql())->where('transactions.type', 'sell')->where('transactions.payment_status', 'partial')->whereRaw(Transaction::sqlSemBonificacao()), true);
 
-        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
+        $rows = $contacts->getCollection()->map(function ($contact) use ($veValores, $stats, $jaRecebido, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasConsent, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
             $totalOs = $row ? (int) $row->total_os : 0;
             $abertas = $row ? (int) $row->os_abertas : 0;
@@ -1282,15 +1299,20 @@ class ContactController extends Controller
                 // dispara pós lookup CNPJ/CEP (`contact.zip_code ?? ''` com undefined → '').
                 // city/state já presentes acima como cidade/uf alias PT-BR — mas
                 // EnderecoTab prefere canon EN. Wagner 2026-05-27.
-                'zip_code' => $contact->zip_code,
-                'address_line_1' => $contact->address_line_1,
+                // Cadastro que veio do Delphi tem rua, bairro e CEP em outras colunas; a nota também lê de lá.
+                'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
+                'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
                 'address_line_2' => $contact->address_line_2,
-                'neighborhood' => $contact->neighborhood ?? null,
-                'numero' => $contact->numero ?? null,
+                'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
+                'numero' => EnderecoDoContato::numero($contact) ?: null,
                 'city' => $contact->city,
                 'state' => $contact->state,
+                'country' => $contact->country,
                 'shipping_address' => $contact->shipping_address,
             ];
+            if (! $veValores) {
+                $payload = array_merge($payload, array_fill_keys(['valor_aberto', 'valor_total', 'credito_a_favor', 'saldo_devedor'], null));
+            }
 
             // Wave G — campos opcionais quando migration Wave B rodou.
             // Compatibilidade: ambientes em produção podem ter rodado migration
@@ -2260,7 +2282,7 @@ class ContactController extends Controller
             }
 
             $input = $request->only(['type', 'supplier_business_name',
-                'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'address_line_1', 'address_line_2', 'customer_group_id', 'zip_code', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'shipping_address', 'position', 'dob', 'shipping_custom_field_details', 'assigned_to_users',
+                'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'address_line_1', 'address_line_2', 'neighborhood', 'customer_group_id', 'zip_code', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'shipping_address', 'position', 'dob', 'shipping_custom_field_details', 'assigned_to_users',
                 // Campos BR restaurados — migration 2026_05_21_140000 (regressão UPOS 6.7).
                 'cpf_cnpj', 'rg', 'inscricao_estadual', 'inscricao_municipal', 'indicador_ie', 'nome_fantasia', 'consumidor_final', 'contribuinte', 'regime', 'suframa',
                 // Onda 1 PR B' (Daniela @ Martinho) — emails extras (migration 2026_05_26_140000).
@@ -2422,9 +2444,13 @@ class ContactController extends Controller
         // branch abaixo (cliente_show vira fallback legacy emergencial).
         // Multi-tenant: $contact ja foi resolvido com Contact::find($id) acima
         // sob session('user.business_id') -- chegou aqui = cross-tenant safe.
-        if (config('mwart.cliente_index.enabled')) {
+        // UC-SEGU-41: a página cheia é feita de extrato e totais; quem não os lê fica na lista, que abre a mesma ficha.
+        if (config('mwart.cliente_index.enabled') || ! ConfereLeitura::le(auth()->user(), 'devido')) {
             $tab = (string) (request()->query('tab') ?: 'identificacao');
-            return redirect()->to("/cliente?contact_id={$contact->id}&tab={$tab}");
+            // `campo`: o que falta para a nota sair; a aba Endereço abre com ele em foco (UC-CIDX-57).
+            $campo = request()->query('campo');
+
+            return redirect()->to("/cliente?contact_id={$contact->id}&tab={$tab}".(in_array($campo, ['endereco', 'numero', 'bairro', 'cidade', 'uf', 'cep'], true) ? "&campo={$campo}" : ''));
         }
 
         // W1-B3 MWART branch — Inertia render quando flag cliente_show liga.
@@ -2631,7 +2657,7 @@ class ContactController extends Controller
      */
     public function edit($id)
     {
-        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update') && ! auth()->user()->can('customer.view_own') && ! auth()->user()->can('supplier.view_own')) {
+        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update')) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -2639,6 +2665,7 @@ class ContactController extends Controller
         // mais quem o abrisse, e a chave cliente_edit estava ligada para todas as empresas.
         $business_id = request()->session()->get('user.business_id');
         $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+        $this->exigirAcaoNoContato($contact, 'update');
 
         $types = [];
         if (auth()->user()->can('supplier.create')) {
@@ -2680,10 +2707,14 @@ class ContactController extends Controller
                 'mobile' => $contact->mobile ?? null,
                 'landline' => $contact->landline ?? null,
                 'email' => $contact->email ?? null,
-                'address_line_1' => $contact->address_line_1 ?? null,
+                // Cadastro que veio do Delphi tem rua, bairro e CEP em outras colunas; a nota também lê de lá.
+                'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
+                'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
+                'numero' => EnderecoDoContato::numero($contact) ?: null, // só para dizer: muda na aba Endereço da ficha
                 'city' => $contact->city ?? null,
                 'state' => $contact->state ?? null,
-                'zip_code' => $contact->zip_code ?? null,
+                'country' => $contact->country ?? null, // de fora do Brasil, o estado é digitado
+                'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
                 'shipping_address' => $contact->shipping_address ?? null,
                 'customer_group_id' => $contact->customer_group_id ?? null,
                 'credit_limit' => $contact->credit_limit ?? null,
@@ -2724,9 +2755,14 @@ class ContactController extends Controller
      */
     public function update(UpdateContactRequest $request, $id)
     {
-        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update') && ! auth()->user()->can('customer.view_own') && ! auth()->user()->can('supplier.view_own')) {
+        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // UC-CEDI-08: a permissão tem de ser do papel do contato, e quem vê só os próprios não
+        // grava no cadastro de outro pelo número. Outra empresa (ou id inexistente) é 404.
+        $contact = Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id);
+        $this->exigirAcaoNoContato($contact, 'update');
 
         // Bug fix 2026-05-26 — pré-fix, TODO o corpo do update() vivia dentro de
         // `if ($this->isLegacyAjax()) { ... }`. Quando o Edit.tsx mandava PUT via
@@ -2740,7 +2776,7 @@ class ContactController extends Controller
         // espelhando o pattern de store() linhas 1291-1301).
         if ($request->filled('_versao')) {
             // UC-CEDI-07: outra pessoa pode ter mudado o cadastro com esta tela aberta.
-            MesmaVersao::conferir($request, Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id));
+            MesmaVersao::conferir($request, $contact);
         }
         if ($this->isLegacyAjax()) {
             return $this->processContactUpdate($request, $id);
@@ -2777,7 +2813,7 @@ class ContactController extends Controller
     private function processContactUpdate(UpdateContactRequest $request, int $id)
     {
         try {
-            $input = $request->only(['type', 'supplier_business_name', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'shipping_address', 'position', 'shipping_custom_field_details', 'export_custom_field_1', 'export_custom_field_2', 'export_custom_field_3', 'export_custom_field_4', 'export_custom_field_5',
+            $input = $request->only(['type', 'supplier_business_name', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'pay_term_number', 'pay_term_type', 'mobile', 'address_line_1', 'address_line_2', 'neighborhood', 'zip_code', 'dob', 'alternate_number', 'city', 'state', 'country', 'landline', 'customer_group_id', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'shipping_address', 'position', 'shipping_custom_field_details', 'export_custom_field_1', 'export_custom_field_2', 'export_custom_field_3', 'export_custom_field_4', 'export_custom_field_5',
                 'export_custom_field_6', 'assigned_to_users',
                 // Campos BR restaurados — migration 2026_05_21_140000 (regressão UPOS 6.7).
                 'cpf_cnpj', 'rg', 'inscricao_estadual', 'inscricao_municipal', 'indicador_ie', 'nome_fantasia', 'consumidor_final', 'contribuinte', 'regime', 'suframa',
@@ -2970,7 +3006,7 @@ class ContactController extends Controller
     }
 
     /**
-     * Excluir, restaurar e ativar/desativar: a permissão tem de ser do papel do contato
+     * Editar, excluir, restaurar e ativar/desativar: a permissão tem de ser do papel do contato
      * (`customer.update` não mexe em fornecedor) e quem vê só os próprios não age no
      * cadastro de outro vendedor pelo número.
      */
@@ -3111,7 +3147,7 @@ class ContactController extends Controller
                 'shipping_address',
                 'pay_term_number',
                 'pay_term_type',
-                'balance',
+                ConfereLeitura::le(auth()->user(), 'devido') ? 'balance' : DB::raw('NULL as balance'),
                 'supplier_business_name',
                 // mensagem_venda — alerta ao vendedor no POS quando o cliente é
                 // selecionado (migrado de PESSOAS.MENSAGEM_PARA_VENDA Delphi).
@@ -3222,7 +3258,8 @@ class ContactController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         // Cutover F5 (2026-10-27): só React (chave cliente_import ligada para todas as empresas desde 2026-08-26).
-        $notification = null;
+        // O motivo da planilha recusada vem do envio, guardado na sessão por postImportContacts.
+        $notification = session('notification');
         if ($zip_loaded === false) {
             $notification = [
                 'success' => 0,
@@ -3248,6 +3285,7 @@ class ContactController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $nivel = DB::transactionLevel(); // recusa antes de abrir a transação não desfaz nada de fora
         try {
             $notAllowed = $this->commonUtil->notAllowedInDemo();
             if (! empty($notAllowed)) {
@@ -3259,9 +3297,18 @@ class ContactController extends Controller
 
             if ($request->hasFile('contacts_csv')) {
                 $file = $request->file('contacts_csv');
-                $parsed_array = Excel::toArray([], $file);
+                try {
+                    $parsed_array = Excel::toArray([], $file);
+                } catch (\Throwable $e) {
+                    \Log::warning('Planilha de clientes que não abriu: '.$e->getMessage());
+                    throw new \DomainException('Não consegui abrir o arquivo. Salve de novo em .xlsx ou .csv e envie outra vez.');
+                }
                 //Remove header row
-                $imported_data = array_splice($parsed_array[0], 1);
+                $linhas = $parsed_array[0] ?? [];
+                $imported_data = array_splice($linhas, 1);
+                if ($imported_data === []) {
+                    throw new \DomainException('A planilha não tem nenhum cliente. Preencha a partir da segunda linha do modelo e envie outra vez.');
+                }
 
                 $business_id = $request->session()->get('user.business_id');
                 $user_id = $request->session()->get('user.id');
@@ -3273,12 +3320,24 @@ class ContactController extends Controller
                 $is_valid = true;
                 $error_msg = '';
 
-                DB::beginTransaction();
+                // Todos os estados errados de uma vez: com um por tentativa, a pessoa sobe a planilha uma vez para cada linha.
+                $estadosErrados = [];
                 foreach ($imported_data as $key => $value) {
-                    //Check if 27 no. of columns exists
-                    if (count($value) != 27) {
+                    if (count($value) >= 27 && Uf::doCadastro((string) $value[17], (string) $value[18]) === null) {
+                        $estadosErrados[trim((string) $value[17])][] = $key + 1;
+                    }
+                }
+
+                DB::beginTransaction();
+                if ($estadosErrados !== []) {
+                    $lista = array_map(fn ($texto, array $linhas): string => '"'.$texto.'" '.(count($linhas) === 1 ? 'na linha ' : 'nas linhas ').implode(', ', $linhas), array_keys($estadosErrados), $estadosErrados);
+                    throw new \DomainException('Nada foi importado. Não reconheci o estado: '.implode('; ', $lista).'. Use a sigla, como SC.');
+                }
+                foreach ($imported_data as $key => $value) {
+                    // 28 colunas desde 2027-01-01, com o bairro na última; a planilha antiga, de 27, continua entrando.
+                    if (! in_array(count($value), [27, 28], true)) {
                         $is_valid = false;
-                        $error_msg = 'A planilha precisa ter as 27 colunas do modelo. Baixe o modelo e preencha nele.';
+                        $error_msg = 'A planilha precisa ter as 28 colunas do modelo. Baixe o modelo e preencha nele.';
                         break;
                     }
 
@@ -3408,7 +3467,7 @@ class ContactController extends Controller
                     $contact_array['city'] = $value[16];
 
                     //State
-                    $contact_array['state'] = $value[17];
+                    $contact_array['state'] = Uf::doCadastro((string) $value[17], (string) $value[18]);
 
                     //Country
                     $contact_array['country'] = $value[18];
@@ -3426,10 +3485,20 @@ class ContactController extends Controller
                     $contact_array['custom_field3'] = $value[25];
                     $contact_array['custom_field4'] = $value[26];
 
+                    $bairro = trim((string) ($value[27] ?? ''));
+                    if (mb_strlen($bairro) > 120) {
+                        $is_valid = false;
+                        $error_msg = "Linha $row_no: o bairro tem mais de 120 letras.";
+                        break;
+                    }
+                    if ($bairro !== '') {
+                        $contact_array['neighborhood'] = $bairro;
+                    }
+
                     $formated_data[] = $contact_array;
                 }
                 if (! $is_valid) {
-                    throw new \Exception($error_msg);
+                    throw new \DomainException($error_msg);
                 }
 
                 if (! empty($formated_data)) {
@@ -3473,14 +3542,22 @@ class ContactController extends Controller
                 ];
 
                 DB::commit();
+            } else {
+                throw new \DomainException('O arquivo não chegou. Escolha a planilha de novo, com até 10 MB.');
             }
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
+            if (DB::transactionLevel() > $nivel) {
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            // Erro do banco nunca vai para a tela: traz o comando SQL e os dados da linha.
+            // Só a frase escrita aqui (DomainException) vai para a tela; a do programa ou do banco traz pasta do servidor, SQL e dados da linha.
             $output = ['success' => 0,
-                'msg' => $e instanceof \PDOException ? 'Não foi possível gravar a planilha, e nada foi importado. Confira se há documento ou código repetido no arquivo.' : $e->getMessage(),
+                'msg' => match (true) {
+                    get_class($e) === \DomainException::class => $e->getMessage(),
+                    $e instanceof \PDOException => 'Não foi possível gravar a planilha, e nada foi importado. Confira se há documento ou código repetido no arquivo.',
+                    default => 'Não consegui importar a planilha, e nada foi importado. Confira se ela segue o modelo e envie outra vez. Se continuar, fale com o suporte.',
+                },
             ];
 
             return redirect()->route('contacts.import')->with('notification', $output);

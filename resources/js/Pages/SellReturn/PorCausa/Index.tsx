@@ -305,13 +305,13 @@ export default function DevolucoesPorCausa({ relatorio, filtros, locais, so_as_m
           </Stack>
           {locais.length > 1 && (
             <Stack gap={1} data-contract="filtro-local">
-              <Label htmlFor="pc-local">Local</Label>
+              <Label htmlFor="pc-local">Loja</Label>
               <Select value={local} onValueChange={setLocal}>
-                <SelectTrigger id="pc-local" className="h-[32px] w-[200px]" aria-label="Local da venda">
-                  <SelectValue placeholder="Todos os locais" />
+                <SelectTrigger id="pc-local" className="h-[32px] w-[200px]" aria-label="Loja da venda">
+                  <SelectValue placeholder="Todas as lojas" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={TODOS}>Todos os locais</SelectItem>
+                  <SelectItem value={TODOS}>Todas as lojas</SelectItem>
                   {locais.map((l) => (
                     <SelectItem key={l.id} value={String(l.id)}>
                       {l.nome}

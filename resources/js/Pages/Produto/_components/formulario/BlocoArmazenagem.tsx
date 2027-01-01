@@ -34,7 +34,7 @@ const PARTES: Array<{ chave: keyof EnderecoNoEstoque; campo: 'prateleira' | 'fil
 
 export function BlocoArmazenagem({ valor, mudar, locais, endereco, saldos }: Props) {
   const todos = opcoesDe(locais).map(([id, nome]) => ({ id: Number(id), nome }));
-  const nomeDe = (id: number) => todos.find((l) => l.id === id)?.nome ?? `Local ${id}`;
+  const nomeDe = (id: number) => todos.find((l) => l.id === id)?.nome ?? `Loja ${id}`;
   const usados = valor.linhas.map((l) => l.local);
   const livres = todos.filter((l) => !usados.includes(l.id));
   const partes = PARTES.filter((p) => endereco[p.chave]);
@@ -57,21 +57,21 @@ export function BlocoArmazenagem({ valor, mudar, locais, endereco, saldos }: Pro
     <div data-testid="bloco-armazenagem">
       <h4 className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Locais de armazenagem</h4>
       <p className="text-[12px] text-muted-foreground mt-1 mb-2">
-        Em qual estoque o produto fica e onde, dentro dele. O padrão é o local sugerido na compra, na
-        transferência e na separação; a venda baixa do local onde ela é feita.
+        Em qual loja o produto fica e onde, dentro dele. O padrão é a loja sugerida na compra, na
+        transferência e na separação; a venda baixa da loja onde ela é feita.
       </p>
       <RadioGroup
         value={valor.padrao != null ? String(valor.padrao) : ''}
         onValueChange={(v) => mudar({ ...valor, padrao: Number(v) })}
         className="block"
-        aria-label="Local padrão"
+        aria-label="Loja padrão"
       >
         {/* `.pb-tbl` do protótipo (cowork-produto-bundle.css): cabeçalho em faixa `--bg-2`, caixa alta 10px. */}
         <table className="pb-tbl">
           <thead>
             <tr>
               <th className="w-16">Padrão</th>
-              <th>Local de estoque</th>
+              <th>Loja</th>
               {partes.map((p) => (
                 <th key={p.chave}>{p.rotulo}</th>
               ))}
@@ -83,14 +83,14 @@ export function BlocoArmazenagem({ valor, mudar, locais, endereco, saldos }: Pro
             {valor.linhas.map((l, i) => (
               <tr key={`${l.local}-${i}`}>
                 <td className="py-1">
-                  <RadioGroupItem value={String(l.local)} aria-label={`Local padrão: ${nomeDe(l.local)}`} />
+                  <RadioGroupItem value={String(l.local)} aria-label={`Loja padrão: ${nomeDe(l.local)}`} />
                 </td>
                 <td className="py-1 pr-2">
                   {l.salvo || l.doEstoque ? (
                     <span>{nomeDe(l.local)}</span>
                   ) : (
                     <Select value={String(l.local)} onValueChange={(v) => mudarLinha(i, { local: Number(v) })}>
-                      <SelectTrigger aria-label={`Local de estoque, linha ${i + 1}`}>
+                      <SelectTrigger aria-label={`Loja, linha ${i + 1}`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -129,7 +129,7 @@ export function BlocoArmazenagem({ valor, mudar, locais, endereco, saldos }: Pro
                       title={
                         podeTirar(l, saldos)
                           ? 'Tirar este endereço do produto'
-                          : 'Este local tem saldo do produto. O endereço só sai depois de transferir ou ajustar o estoque.'
+                          : 'Esta loja tem saldo do produto. O endereço só sai depois de transferir ou ajustar o estoque.'
                       }
                       disabled={!podeTirar(l, saldos)}
                       onClick={() => mudar(semLinha(valor, i, saldos))}
@@ -145,7 +145,7 @@ export function BlocoArmazenagem({ valor, mudar, locais, endereco, saldos }: Pro
       </RadioGroup>
       <Inline gap={2} className="mt-2">
         <Button type="button" variant="outline" size="sm" onClick={adicionar} disabled={livres.length === 0}>
-          + Adicionar local de estoque
+          + Adicionar loja
         </Button>
       </Inline>
     </div>

@@ -83,7 +83,7 @@ ul.lim { margin: 0; padding-left: 16px; color: var(--text-dim); font-size: 12px;
       <h2>Pacote Profissional</h2>
       <div class="preco"><span class="v num">[preço do pacote]</span><span class="c">/ mês</span></div>
       <ul class="lim">
-        <li>2 locais</li>
+        <li>2 lojas</li>
         <li>usuários ilimitados</li>
         <li>produtos ilimitados</li>
         <li>faturas ilimitadas</li>

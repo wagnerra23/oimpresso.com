@@ -597,7 +597,7 @@ class OpeningStockController extends Controller
         foreach ($dados['locais'] as $local) {
             $location_id = (int) $local['location_id'];
             if (! array_key_exists($location_id, $locais)) {
-                $recusar('Local não permitido para este produto.');
+                $recusar('Loja não permitida para este produto.');
             }
             foreach ($local['variacoes'] as $variacao) {
                 $variation_id = (int) $variacao['variation_id'];

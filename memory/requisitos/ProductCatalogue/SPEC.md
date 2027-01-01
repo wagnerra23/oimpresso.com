@@ -82,7 +82,7 @@ Medido em `747e0aa` (2026-11-11).
 
 **Implementado em:** `Modules/ProductCatalogue/Repositories/ProductCatalogueRepository.php` · verificado@747e0aa (2026-11-11) — o isolamento é o `where('business_id', ...)` explícito de cada consulta; `App\Product` não tem global scope
 
-**Testado em:** `tests/Feature/Sells/CatalogoPublicoSituacaoContratoTest.php` (lane `sells-pest.yml`; casos "produto da empresa 99 não aparece na vitrine da 98" e "produto da empresa 99 dá 404 pela URL da 98", verdes na run `43081420123`)
+**Testado em:** `tests/Feature/Sells/CatalogoPublicoSituacaoContratoTest.php` (lane `sells-pest.yml`; casos "produto da empresa 99 não aparece na vitrine da 98" e "produto da empresa 99 dá 404 pela URL da 98", verdes na run `43081420123`) · `Modules/ProductCatalogue/Tests/Feature/ProductCatalogueTenantIsolationTest.php` (mesma lane; categorias do menu, detalhe com local da 99 e combo com peça da 99)
 
 **Aceite:** produto, local e desconto de uma empresa nunca aparecem pela URL de outra; produto de outra empresa dá 404 no detalhe. As URLs são numéricas (`/catalogue/{business_id}/...`), não existe slug.
 

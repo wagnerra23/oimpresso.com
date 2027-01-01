@@ -58,8 +58,8 @@ on:
       - 'app/Scopes/**'
       - 'app/Concerns/HasBusinessScope.php'
       - 'app/Concerns/BelongsToBusinessViaParent.php'
-      # O PainelContratoTest asserta sobre o CÓDIGO DA TELA (`Index.tsx`,
-      # `_components/JanaCockpit.tsx`) — asserção de arquivo, porque Pest não monta
+      # O MetasEAcoesDaJanaTest asserta sobre o CÓDIGO DA TELA (`MetaCard.tsx`,
+      # `JanaMetaDrawer.tsx`) — asserção de arquivo, porque Pest não monta
       # React. Sem esta linha, mexer no `.tsx` NÃO roda o teste que o defende: o
       # terceiro caso do mesmo gate mudo que as duas notas acima já corrigiram
       # (lápide §5 2026-08-02 — "inclua o arquivo SOB TESTE no trigger").
@@ -68,9 +68,8 @@ on:
       # Modules/Jana/Tests/Feature/Governance/, então mexer no controller tem de acordar a lane.
       - 'Modules/Governance/Http/Controllers/CustosController.php'
       - 'Modules/Governance/Http/Controllers/QualidadeIaController.php'
-      # O aggregator é a FONTE dos números do Painel — o UC-13 (churn ouro) o
-      # exercita de verdade (semeia venda, chama buildInsightsAggregates) e ainda
-      # prova que todo `metodo:` prometido pelo JanaDrillDrawer existe nele. Sem
+      # O aggregator é a FONTE dos números das ações sugeridas: o MetasEAcoesDaJanaTest
+      # o exercita de verdade (semeia venda, chama buildInsightsAggregates). Sem
       # esta linha, mexer no aggregator NÃO roda o teste que o defende: o quarto
       # caso do mesmo gate mudo que as três notas acima já corrigiram.
       - 'app/Services/Sells/SellsCockpitAggregator.php'
@@ -114,7 +113,7 @@ jobs:
               - 'Modules/KB/Http/Controllers/MemoriaController.php'
               # Espelha o `paths:` do push (ver nota lá): é ESTE filtro que decide o
               # skip-as-pass, então sem a linha aqui um PR que mexe só no `.tsx` da
-              # tela concluiria verde sem ter rodado o PainelContratoTest.
+              # tela concluiria verde sem ter rodado o MetasEAcoesDaJanaTest.
               - 'resources/js/Pages/Jana/**'
               - 'Modules/Governance/Http/Controllers/CustosController.php'
               - 'Modules/Governance/Http/Controllers/QualidadeIaController.php'
@@ -127,7 +126,7 @@ jobs:
               # (MultiTenantIsolationTest, MultiTenantIsolationComprehensiveTest,
               # PeriodosControllerCrossTenantTest) — gate mudo em cima de multi-tenant
               # Tier 0. Idem o aggregator, que o CockpitMockRemovidoTest e o
-              # PainelContratoTest exercitam (eixo VALOR).
+              # MetasEAcoesDaJanaTest exercitam (eixo VALOR).
               - 'app/Scopes/**'
               - 'app/Concerns/HasBusinessScope.php'
               - 'app/Concerns/BelongsToBusinessViaParent.php'

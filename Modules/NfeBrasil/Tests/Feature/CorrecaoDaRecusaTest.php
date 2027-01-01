@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->biz = (int) $this->seededTenant()->id;
     $user = EstoqueFixture::userId($this->biz);
     $this->cliente = DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'type' => 'customer', 'name' => 'Cliente de Teste', 'tax_number' => '11222333000181', // pii-allowlist (documento fictício)
-        'state' => 'SC', 'mobile' => '0', 'ind_ie_dest' => '9', 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
+        'address_line_1' => 'Rua A', 'neighborhood' => 'Centro', 'city' => 'Tubarao', 'state' => 'SC', 'mobile' => '0', 'ind_ie_dest' => '9', 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
     $venda = DB::table('transactions')->insertGetId(['business_id' => $this->biz, 'location_id' => DB::table('business_locations')->where('business_id', $this->biz)->value('id'), 'contact_id' => $this->cliente,
         'type' => 'sell', 'status' => 'final', 'payment_status' => 'due', 'transaction_date' => now(), 'final_total' => 10, 'created_by' => $user, 'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
     $this->nota = NfeEmissao::create(['business_id' => $this->biz, 'transaction_id' => $venda, 'modelo' => '55', 'serie' => '77', 'numero' => 5, 'status' => 'rejeitada', 'cstat' => '232', 'valor_total' => 10]);
@@ -88,4 +88,17 @@ it('UC-FNFE-125 · não corrige inscrição baixada, outra recusa, outra empresa
     $this->postJson($this->url, ['ie' => '251040852'])->assertNotFound();
 
     expect($this->reenvios)->toBe(0)->and(DB::table('contacts')->where('id', $this->cliente)->value('ind_ie_dest'))->toEqual(9);
+});
+
+it('UC-FNFE-153 · corrigido o cliente, a nota que ainda não pode sair diz o motivo e o botão que resolve', function () {
+    ($this->entrar)(['fiscal.access', 'fiscal.nfe.acoes', 'customer.update']);
+    app()->forgetInstance(NfeService::class);
+    $nfe = Mockery::mock(app(NfeService::class))->makePartial();
+    $nfe->shouldReceive('retransmitir')->andThrow(new RuntimeException("Business {$this->biz} não tem certificado A1 ativo. Envie o certificado em /nfe-brasil/configuracao/certificado."));
+    app()->instance(NfeService::class, $nfe);
+
+    $r = $this->postJson($this->url, ['ie' => '251040852'])->assertStatus(422)->json();
+    expect($r['message'])->toBe('Cliente corrigido. A empresa está sem certificado digital válido no sistema. Envie o certificado A1 e emita de novo.')
+        ->and($r['acao']['label'])->toBe('Enviar o certificado');
+    expect(DB::table('contacts')->where('id', $this->cliente)->value('ie'))->toBe('251040852');
 });

@@ -555,3 +555,22 @@ expect($avisos)->toHaveCount(1)->and($avisos[0])->toContain('não bate')->toCont
 expect($linhas)->toEqual(['Receita líquida' => ['R$ 42.000,00', 'R$ 42.000,00', 'Igual'], 'Frete RP' => ['R$ 120,00', 'R$ 100,00', 'R$ 20,00']])
 expect($p->json('linhas'))->toContain(['Resultado operacional', 'R$ 5.000,00', 'R$ 5.300,00', 'R$ 300,00'])
 ->toContain(['Entrou depois de fechado: RP-TARDE Chegou depois', '', 'R$ 300,00', 'em 16/04/2031'])
+expect(screen.getByRole('row', { name: 'Sangria e suprimento -R$ 30,00' })).toBeTruthy();
+expect(screen.getByTestId('fc-diferenca').textContent?.replace(/\s+/g, ' ')).toContain('sobra R$ 0,50');
+expect(screen.getByTestId('fc-diferenca-contada').textContent?.replace(/\s+/g, ' ')).toContain('falta R$ 74,80');
+expect(screen.getByTestId('fc-esperado').textContent?.replace(/\s+/g, ' ')).toContain('R$ 1.175,10');
+expect(screen.getByText('R$ 1.234,50')).toBeTruthy();
+expect(texto(screen.getByTestId('raj-anormal'))).toBe('R$ 20,00');
+expect(texto(screen.getByTestId('rat-rodape-desconto'))).toBe('R$ 8,00');
+fireEvent.change(screen.getByLabelText('R$ 0,10'), { target: { value: '3' } });
+fireEvent.change(screen.getByLabelText('R$ 100,00'), { target: { value: '11' } });
+->and($d['municipal']['Alíquota Aplicada'])->toBe('5,00%')->and($d['municipal']['ISSQN Apurado'])->toBe('R$ 10,00')->and($d['municipal']['Desconto Incondicionado'])->toBe('-')
+->and($d['ibscbs'])->toBeNull()->and($d['totais']['Valor Líquido da NFS-e'])->toBe('R$ 200,00')->and($d['totais']['Total do IBS/CBS'])->toBe('-')
+expect($com['ibscbs']['CST / cClassTrib'])->toBe('000 / 000001')->and($com['ibscbs']['Valor Total Apurado - CBS'])->toBe('R$ 1,71')->and($com['totais']['Total do IBS/CBS'])->toBe('R$ 1,90')
+->and($com['totais']['Valor Líquido da NFS-e + IBS/CBS'])->toBe('R$ 201,90')->and($com['nota']['Finalidade'])->toBe('NFS-e regular');
+await waitFor(() => expect(quadro.textContent!.replace(/\s/g, ' ')).toContain('Para Cliente de Teste, total de R$ 100,00'));
+return [$nova('instalacao:1', "Confirmar a instalação: era para 24/12, atrasada {$ha}, R$ 500,00"), $nova('instalacao:2', "Confirmar outra: atrasada {$ha}, R$ ".(500 + $dias).',00')];
+expect($um('instalacao:1')->titulo)->toBe('Confirmar a instalação: era para 24/12, atrasada há 4 dias, R$ 500,00')
+->and($um('instalacao:2')->titulo)->toBe('Confirmar outra: atrasada há 1 dia, R$ 501,00')
+const forma = { key: 'bank_transfer', label: 'Transferência', icon: 'transfer', clearing: 'D+0', count: 1, total: 13293 };
+expect(miudos.slice(0, 3)).toEqual([['D+0'], ['Despesas R$ 48,50 · Devoluções R$ 34,90', 'Despesas R$ 48,50'], ['Dinheiro']]);

@@ -60,7 +60,7 @@ function Metas({ metas, podeGerenciar, onAbrirCaixa }: { metas?: Meta[]; podeGer
           <Link href="/ia/alertas">Ver alertas</Link>
         </Button>
         <Button size="sm" variant="outline" asChild>
-          <Link href="/ia?classico=1">Números do negócio</Link>
+          <Link href="/home">Números do negócio</Link>
         </Button>
       </Inline>
       <JanaMetaNovaDrawer aberto={nova} onClose={() => setNova(false)} />
@@ -121,8 +121,6 @@ export default function PainelAoLado({
   focarPedido,
   focoVez,
   porCima = false,
-  pegadas,
-  onPegar,
 }: {
   lado: Lado;
   ehDono: boolean;
@@ -146,9 +144,6 @@ export default function PainelAoLado({
   focoVez?: number;
   /** Celular: cobre a conversa (UC-JUNICA-40). */
   porCima?: boolean;
-  /** Tarefas › Com a equipe (UC-JUNICA-86): o que o dono pegou para decidir. */
-  pegadas?: ReadonlySet<number>;
-  onPegar?: (id: number) => void;
 }) {
   return (
     <MolduraDoLado
@@ -159,7 +154,7 @@ export default function PainelAoLado({
       onFechar={onFechar}
       porCima={porCima}
     >
-      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} onPedir={onPedirTarefa} focarPedido={focarPedido} pegadas={pegadas} onPegar={onPegar} /> : <Carregando />)}
+      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} onPedir={onPedirTarefa} focarPedido={focarPedido} /> : <Carregando />)}
       {lado === 'artefatos' && ehDono && (dono.artefatos ? <ArtefatosDaJana artefatos={dono.artefatos} onAbrir={(a) => onAbrirFicha(comoAba(a))} /> : <Carregando />)}
       {lado === 'metas' && (
         <Metas

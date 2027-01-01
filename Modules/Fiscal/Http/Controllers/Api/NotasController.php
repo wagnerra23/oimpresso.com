@@ -17,6 +17,7 @@ use Modules\NfeBrasil\Exceptions\VendaNaoFechadaException;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Support\AlcanceDaNota;
 use Modules\NfeBrasil\Support\ArquivoFiscal;
 
 /**
@@ -68,7 +69,7 @@ class NotasController extends Controller
     {
         $biz = $this->empresa($request, 'fiscal.nfe.acoes');
         $modelo = (string) $request->validate(['modelo' => ['required', 'in:55,65']])['modelo'];
-        $tx = Transaction::where('business_id', $biz)->where('type', 'sell')->whereKey($venda)->firstOrFail();
+        $tx = Transaction::where('business_id', $biz)->where('type', 'sell')->tap(AlcanceDaNota::venda($request->user()))->whereKey($venda)->firstOrFail();
         $existe = NfeEmissao::where('business_id', $biz)->where('transaction_id', $tx->id)->where('modelo', $modelo)->whereIn('status', ['autorizada', 'enviando', 'contingencia'])->orderByDesc('id')->first();
         if ($existe !== null) {
             return response()->json($this->nota($existe) + ['ja_existia' => true]);

@@ -319,7 +319,7 @@ it('lança NfseException quando não existe config para o business_id', function
     $service = new NfseEmissaoService(mockProvider());
 
     expect(fn () => $service->emitir(payload()))
-        ->toThrow(NfseException::class, 'Configuração NFSe não encontrada');
+        ->toThrow(NfseException::class, 'ainda não foi configurada');
 });
 
 // ── cálculo ISS ───────────────────────────────────────────────────────────────

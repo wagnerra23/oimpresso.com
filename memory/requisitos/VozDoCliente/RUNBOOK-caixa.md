@@ -32,7 +32,7 @@ related_adrs:
 - `mais_antigo` — data do pendente mais antigo, ou nulo;
 - `filtro` — situação pedida em `?situacao=` (`pending|triaged|closed`, ou ausente = todos);
 - `sinais` — só a empresa da sessão; o superadmin recebe todas as empresas (UC-VOZ-15). Cada item leva `tipo` e `tela`
-  (migration `2026_12_02_120000`). É paginado, adiado (`Inertia::defer`), pendente primeiro e mais novo primeiro, como a Blade.
+  (migration `2026_12_02_120000`). É paginado, adiado (`Inertia::defer`), pendente primeiro; na Entrada, quem não consegue trabalhar e depois quem espera há mais tempo; nas outras abas, o mais novo.
 
 `?legacy=1` não tem mais efeito (UC-VOZ-02).
 

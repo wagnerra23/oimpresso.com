@@ -8,6 +8,79 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Bairro do cliente tem onde ser escrito — 2027-01-01
+
+- **Campo Bairro.** Em "Novo cliente", "Editar cliente", lead, no cadastro rápido das telas antigas e na planilha de importação (28ª coluna; a
+  planilha antiga também entra). A consulta do CNPJ preenche, em vez de colar o bairro na rua. Não é obrigatório para salvar; é para a NF-e
+  (UC-CCRE-06, UC-CEDI-09, UC-CIMP-04). O fornecedor criado pela nota de compra também passa a ter o bairro no lugar.
+- **Cadastro do Delphi.** Rua, bairro e CEP que a carga gravou em `rua`, `bairro` e `cep` valem na nota, na prévia, na devolução, na fatura, no
+  CT-e e no "Pronto para faturar", e aparecem na ficha e na edição, quando a coluna de hoje está vazia. Só leitura (UC-FNFE-154, UC-CEDI-09).
+- **Botão no campo.** "Abrir o cadastro do cliente" abre a aba Endereço com o campo que falta em foco (UC-CIDX-57).
+- **Estado por extenso.** "Santa Catarina" vai como SC na nota, sem mudar o cadastro; o que não é estado recusa (UC-FNFE-154).
+
+### Emitir sem pedir ajuda — 2026-12-31
+
+- **Recusa explicada.** O que o sistema recusa antes de enviar e o que a SEFAZ devolve saem em português, com o botão que abre a tela que
+  resolve. Texto e destino moram num arquivo só, `resources/dados/recusas-da-nota.json`. Erro que ninguém previu vira chamado com um toque
+  (UC-VSHOW-45, UC-FNFE-148).
+- **Um lote só.** "Emitir notas em lote" manda NF-e, NFS-e ou as duas, conforme os produtos de cada venda (UC-SIDX-42).
+- **Contador.** A empresa manda a lista de impostos ao contador dela, copia o link, vê a situação e manda de novo; o ajuste pedido vira
+  chamado da nossa equipe (UC-NFTR-106 a 109). A página do contador mostra os campos com nome de gente e a alíquota em porcentagem, e
+  deixa de mostrar a regra que saiu de vigor.
+- **Mercadoria ou serviço.** Escolha por produto, em lote, com a fonte pronta, na Tributação (UC-NFTR-110).
+- **Lojas que emitem.** Cadastro e certificado da loja de CNPJ próprio pela tela (UC-FCFG-39); `nfe:loja-emissora` usa a mesma gravação.
+- Migração `2026_12_31_100000_envio_ao_contador`: duas colunas em `nfe_contador_links`; em `nfe_revisoes_contador`, `product_id`, `regra_id`
+  opcional e `status` texto. Nada gravado muda.
+
+### O que a prova na tela achou — 2026-12-31
+
+- **Endereço do cliente.** Sem rua, bairro, cidade ou sigla do estado a NF-e é recusada antes do número, com o botão do cadastro; o sistema não
+  preenche mais "NAO INFORMADO" e "CENTRO" (UC-FNFE-154). Vale também para a fatura recorrente, a operação de fora e o pedido do marketplace.
+- **NFS-e sem certificado** para no toque (UC-NFSEM-21); a recusada diz o que fazer e onde emitir de novo (UC-FNFSE-22).
+- **"Abrir a venda"** abre a venda na aba Fiscal da gaveta (UC-VSHOW-47). O ISS aparece em percentual (UC-FNFSE-23).
+
+### Certificado por loja (US-NFE-078, parte) — 2026-12-31
+
+- A loja emissora com CNPJ de outra raiz assina, cancela, corrige, inutiliza, busca as notas recebidas e responde ao fornecedor com o
+  certificado dela, no ambiente dela. Sem o certificado, a nota é recusada antes de gastar número (R-NFE-053).
+- Comandos: `nfe:loja-emissora` cadastra a loja; `nfe:receber-certificado --loja` recebe o certificado. Os dois só conferem sem `--gravar`.
+- Repetir `nfe:loja-emissora` muda só o que foi informado, e trocar o ambiente com nota sem resposta da SEFAZ é recusado. O mesmo vale para
+  `rb:configurar-nfse-cobranca`: município, CNAE, NBS e inscrição não informados ficam como estão.
+- Muda para quem já tem filial emissora: cancelar e corrigir a nota da filial passa a falar com o CNPJ e o estado dela (falava com os da
+  matriz), e o XML do fornecedor emitido para a filial passa a ser aceito. Empresa sem loja emissora não muda.
+- Prova: `NfeCertificadoDaLojaTest`.
+
+### A nota enxerga o que foi pago no Financeiro (UC-FNFE-149) — 2026-12-31
+
+- A venda recebida no Financeiro sai na NF-e e na NFC-e com o meio certo, à vista e sem duplicata. Antes saía "A prazo" (tPag 99), com
+  duplicata, porque a nota só lia os pagamentos lançados na própria venda. Só o que ainda falta sai a prazo.
+- A cobrança paga pelo banco sai como boleto, Pix ou cartão. Antes saía como transferência.
+- O desconto dado na baixa e o abatido por devolução saem com o nome deles, e não como dívida.
+- Muda para todas as empresas, só nas notas novas. Total, imposto e nota já autorizada não mudam.
+- Prova: `VendaNaNotaTest`.
+
+### Empresa acima do sublimite do Simples (CRT 2) — 2026-12-31
+
+- A empresa com CRT 2 e CST cadastrado emite com o CST, a base e o ICMS do regime normal. Antes a nota de venda não montava, e a
+  devolução ao fornecedor, a nota sem venda e o rascunho saíam com CSOSN (rejeição 591).
+- CRT 1, 3 e 4 não mudam. CRT 2 com só CSOSN cadastrado sai como antes, com o aviso da conferência da Tributação.
+- Natureza de operação: em CRT 2 a tela mostra o CST do ICMS e, no PIS e na COFINS, os códigos do Simples, porque só o ICMS e o ISS saem
+  do DAS. A natureza salva quando a tela mostrava só o CSOSN é recusada na nota, com o motivo, até alguém conferir o CST e salvar; na
+  lista ela aparece com pendência. Com lojas em regimes diferentes, a tela mostra os códigos de cada um.
+- A nota sem venda (remessa, consignação, importação), o ST da venda e a nota da cobrança recorrente usam o mesmo regime da nota, e os
+  avisos da Tributação deixam de pedir CSOSN a quem está em CRT 2.
+- Prova: `NfeSimplesOutroEstadoTest`, `NfeAcimaDoSublimiteTest`, `NaturezaAcimaDoSublimiteTest`, `TransporteEmissaoTest`.
+
+### Do Espírito Santo sai 12%, e a NFS-e do Simples leva IBS e CBS só em março — 2026-12-31
+
+- **ICMS interestadual:** a venda do Espírito Santo para outro estado é 12% para qualquer destino (Lei 7.000/2001 do ES, art. 20, II, "a").
+  A tabela trazia 7% em 20 destinos. `php artisan fiscal:icms-do-es` conta as empresas e as notas que saíram assim; `--gravar` acerta
+  as linhas que vieram da nossa tabela, depois de perguntar; `--desfazer` volta. Nota autorizada não muda (R-NFE-021).
+- **NFS-e do Simples:** a classificação do IBS e da CBS passa a ir na competência 03/2027, e não em 01/2027, em todos os subitens
+  (`nfse.ibscbs_simples_desde`; Ato Conjunto RFB/CGIBS 27/2026, que mudou o art. 1º, § 1º, do nº 4). UC-NFSEM-11.
+- **Quem optou por pagar o IBS e a CBS por fora do DAS:** função `nfse_por_fora`, desligada; com ela a NFS-e leva a classificação desde 01/01/2027.
+- **`fiscal:icms-do-es`:** conta à parte as empresas de fora do ES que compram de lá, porque a mesma linha entra na diferença de ICMS da compra.
+
 ### Imposto antigo aposentado — 2026-12-28
 
 - O imposto do UltimatePOS (`tax_rates`) sai do produto, da venda, da compra, da despesa, das configurações e do menu. Só aparece

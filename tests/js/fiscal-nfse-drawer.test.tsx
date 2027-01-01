@@ -81,3 +81,47 @@ describe('UC-FNFSE-19 · a linha abre a gaveta da NFS-e', () => {
     expect((within(gaveta()).getByRole('button', { name: 'Baixar PDF' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe('UC-FNFSE-22 · a nota recusada tem saída na própria gaveta', () => {
+  afterEach(() => cleanup());
+
+  const abrir = (recusa: unknown) => {
+    render(
+      <Nfse
+        filters={{ search: '', status: 'todas', mes: '' }}
+        counts={{ total: 1, autorizadas: 0, rejeitadas: 1, processando: 0, canceladas: 0, faturamento: 0 }}
+        rows={{
+          data: [linha({ id: 2, num: '102', status: 'rejected', errorMsg: 'texto cru', xmlUrl: null, pdfUrl: null, aliquotaIss: 2.79, recusa } as Record<string, unknown>)],
+          meta: { current_page: 1, last_page: 1, total: 1, per_page: 25 },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('row', { name: /Abrir NFS-e 102/ }));
+  };
+
+  it('mostra o que fazer, o botão que resolve e o de emitir de novo, no lugar do texto cru', () => {
+    abrir({
+      texto: 'Envie o certificado A1 e emita de novo.',
+      acao: { label: 'Enviar o certificado', url: '/fiscal/config?tab=cert' },
+      deNovo: { label: 'Emitir de novo pela venda', url: '/sells?open=7&aba=fiscal' },
+    });
+    const g = within(gaveta());
+    expect(g.getByText(/Envie o certificado A1 e emita de novo/)).toBeTruthy();
+    expect(g.queryByText(/texto cru/)).toBeNull();
+    expect(g.getByRole('link', { name: 'Enviar o certificado' }).getAttribute('href')).toBe('/fiscal/config?tab=cert');
+    expect(g.getByRole('link', { name: 'Emitir de novo pela venda' }).getAttribute('href')).toBe('/sells?open=7&aba=fiscal');
+  });
+
+  it('sem venda não oferece emitir de novo; erro sem botão conhecido avisa a equipe', () => {
+    abrir({ texto: 'Falha no esquema.', acao: { label: 'Avisar a equipe', url: null, avisar: 'x' }, deNovo: null });
+    const g = within(gaveta());
+    expect(g.getByRole('button', { name: 'Avisar a equipe' })).toBeTruthy();
+    expect(g.queryByRole('link', { name: /Emitir de novo/ })).toBeNull();
+  });
+
+  it('UC-FNFSE-23 · o ISS sai em percentual, com vírgula', () => {
+    abrir(null);
+    expect(within(gaveta()).getByText('2,79%')).toBeTruthy();
+    expect(screen.getByText(/ISS 2,79%/)).toBeTruthy();
+  });
+});

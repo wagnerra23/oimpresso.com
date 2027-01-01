@@ -18,9 +18,11 @@ module: _Geral
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
+- [AcaoDaRecusa.tsx](../../../resources/js/Components/NfeBrasil/AcaoDaRecusa.tsx)
 - [FiscalStatusBadge.tsx](../../../resources/js/Components/NfeBrasil/FiscalStatusBadge.tsx)
 - [NfceStatusBadge.tsx](../../../resources/js/Components/NfeBrasil/NfceStatusBadge.tsx)
 - [fiscalStatus.ts](../../../resources/js/Components/NfeBrasil/fiscalStatus.ts)
+- [pedirPrevia.ts](../../../resources/js/Components/NfeBrasil/pedirPrevia.ts)
 - [PageHeader.tsx](../../../resources/js/Components/PageHeader/PageHeader.tsx)
 - [PageHeaderPrimary.tsx](../../../resources/js/Components/PageHeader/PageHeaderPrimary.tsx)
 - [index.ts](../../../resources/js/Components/PageHeader/index.ts)
@@ -53,6 +55,7 @@ module: _Geral
 - [MenuLateral.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/MenuLateral.tsx)
 - [TituloDoMenu.tsx](../../../resources/js/Components/cockpit/menu-por-ramo/TituloDoMenu.tsx)
 - [alinhar.ts](../../../resources/js/Components/cockpit/menu-por-ramo/alinhar.ts)
+- [estilo-isolado.ts](../../../resources/js/Components/cockpit/menu-por-ramo/estilo-isolado.ts)
 - [menu.ts](../../../resources/js/Components/cockpit/menu-por-ramo/menu.ts)
 - [recentes.ts](../../../resources/js/Components/cockpit/menu-por-ramo/recentes.ts)
 - [titulo-na-faixa.ts](../../../resources/js/Components/cockpit/menu-por-ramo/titulo-na-faixa.ts)
@@ -190,7 +193,6 @@ module: _Geral
 - [module_form_part.blade.php](../../../resources/views/layouts/partials/module_form_part.blade.php)
 - [notification_list.blade.php](../../../resources/views/layouts/partials/notification_list.blade.php)
 - [search_settings.blade.php](../../../resources/views/layouts/partials/search_settings.blade.php)
-- [sidebar.blade.php](../../../resources/views/layouts/partials/sidebar.blade.php)
 
 ## Templates de construção (Design System)
 

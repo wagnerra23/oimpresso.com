@@ -147,7 +147,7 @@ function TiposServicoIndex({ tipos: tiposProp, opcoes }: Props) {
     },
     { id: 'taxa', header: 'Taxa de embalagem', meta: { align: 'right', mono: true }, cell: ({ row: { original: t } }) => taxaTexto(t) },
     {
-      id: 'precos', header: 'Tabela de preço por local',
+      id: 'precos', header: 'Tabela de preço por loja',
       cell: ({ row: { original: t } }) => (
         <span className="text-muted-foreground">{t.precos_por_local.map((p) => `${p.local}: ${p.tabela}`).join(' · ') || 'Padrão'}</span>
       ),
@@ -230,7 +230,7 @@ function TiposServicoIndex({ tipos: tiposProp, opcoes }: Props) {
               </Inline>
               {locais.length > 0 && (
                 <Stack gap={2}>
-                  <span className="text-xs font-semibold uppercase text-muted-foreground">Tabela de preço por local</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground">Tabela de preço por loja</span>
                   {locais.map(([id, nome]) => (
                     <Inline key={id} gap={3}>
                       <label htmlFor={`ts-local-${id}`} className="flex-1">{nome}</label>

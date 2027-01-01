@@ -390,7 +390,7 @@ class DevolucaoCompraController extends Controller
             'mensagem' => $ok
                 ? 'NF-e de devolução cancelada.'.match ($volta) {
                     'voltou' => ' A mercadoria voltou ao estoque e a devolução está a expedir de novo.',
-                    'sem_saldo' => ' O estoque NÃO voltou: confira o saldo do local da compra e abra a devolução de novo.',
+                    'sem_saldo' => ' O estoque NÃO voltou: confira o saldo da loja da compra e abra a devolução de novo.',
                     default => '',
                 }
                 : 'A SEFAZ não confirmou o cancelamento ('.((string) ($evento->cstat_evento ?? $evento->status)).').',
@@ -688,7 +688,7 @@ class DevolucaoCompraController extends Controller
             'modo' => $modo,
             'texto' => $modo === DevolucaoOcorrencia::EXPEDICAO_NOTA
                 ? 'Compra com NF-e: concluir separa a mercadoria; o estoque sai e o acerto entra no Financeiro quando a NF-e de devolução for autorizada.'
-                : 'Compra sem nota: ao concluir, o estoque sai do local escolhido em cada item e o acerto entra no Financeiro.',
+                : 'Compra sem nota: ao concluir, o estoque sai da loja escolhida em cada item e o acerto entra no Financeiro.',
             'local_padrao' => (int) $compra->location_id,
             'locais' => $locais,
             // Frete lançado na compra: a tela pergunta se ele volta. Null = compra sem frete, nada a perguntar.

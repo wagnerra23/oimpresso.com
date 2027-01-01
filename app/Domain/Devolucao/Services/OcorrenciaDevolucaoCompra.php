@@ -465,7 +465,7 @@ final class OcorrenciaDevolucaoCompra
                         );
                     }
                     $dica = (float) $linha->quantity_sold > 0 && $this->expedicao->aceitaVendido($businessId, $compra, $linha, 0)
-                        ? ' Se a peça vendida voltou e está em outro local (ex.: garantia), escolha esse local em "Sai de".'
+                        ? ' Se a peça vendida voltou e está em outra loja (ex.: garantia), escolha essa loja em "Sai de".'
                         : '';
                     throw new DevolucaoCompraRecusada(
                         'A quantidade devolvida ('.$this->legivel($base / $multiplicador).') passa do saldo deste item na compra ('

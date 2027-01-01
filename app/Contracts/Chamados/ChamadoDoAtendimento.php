@@ -19,6 +19,9 @@ interface ChamadoDoAtendimento
     /** @return array{id: int, numero: string, situacao: string, resposta: ?string, tarefa: ?string}|null */
     public function situacao(int $businessId, int $chamadoId): ?array;
 
+    /** O cliente escreveu na conversa do chamado. Verdadeiro = a equipe esperava, e o texto entrou como resposta. */
+    public function responder(int $businessId, int $chamadoId, string $texto): bool;
+
     /**
      * Pedido de exclusão da pessoa: tira o nome e o que ela escreveu dos chamados abertos pelo atendimento. O número, a
      * situação e a tarefa ficam.

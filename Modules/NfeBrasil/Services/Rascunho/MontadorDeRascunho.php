@@ -7,6 +7,7 @@ namespace Modules\NfeBrasil\Services\Rascunho;
 use App\Contracts\Fiscal\RascunhosDeNota;
 use App\Domain\Produto\CodigoDeBarras;
 use App\Support\BR\Cnpj;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -15,6 +16,7 @@ use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeIcmsUf;
 use Modules\NfeBrasil\Models\NfeRascunho;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Services\Tributacao\CoerenciaFiscalDoItem;
 use Modules\NfeBrasil\Services\Tributacao\GtinCest;
 use Modules\NfeBrasil\Support\CnpjDoEmitente;
 use RuntimeException;
@@ -102,7 +104,7 @@ final class MontadorDeRascunho
 
         $dest = $r->tipo === RascunhosDeNota::TRANSFERENCIA
             ? $this->lojaDeDestino($biz, $business, (int) ($pedido['destino_location_id'] ?? 0), $pendencias)
-            : $this->cliente($biz, (int) ($pedido['contact_id'] ?? 0), $emitente['uf'], $pendencias, $avisos);
+            : $this->cliente($biz, (int) ($pedido['contact_id'] ?? 0), $emitente['uf'], $pendencias);
         $fora = ($dest['uf'] ?? $emitente['uf']) !== $emitente['uf'];
         $cfop = ($entrada ? ($fora ? '2' : '1') : ($fora ? '6' : '5')).self::CFOP[$r->tipo];
 
@@ -192,7 +194,7 @@ final class MontadorDeRascunho
                 'cprod' => substr((string) ($p->sub_sku ?: $p->sku ?: $i['product_id']), 0, 60), 'xprod' => mb_substr($nome, 0, 120), 'ncm' => $ncm, 'cest' => $cest,
                 'gtin' => CodigoDeBarras::daVariacao($p->ean, $p->sub_sku), 'cfop' => $cfop, 'ucm' => substr((string) ($p->short_name ?: 'UN'), 0, 6), 'qcom' => $qtd, 'vuncom' => $unit,
                 'vprod' => $cent / 100, 'utrib' => substr((string) ($p->short_name ?: 'UN'), 0, 6), 'qtrib' => $qtd, 'vuntrib' => $unit, 'dec_vun' => 10, 'ind_tot' => 1,
-                'icms' => ['cst_csosn' => $crt === 3 ? ($r->tipo === RascunhosDeNota::TRANSFERENCIA ? '90' : '50') : '400', 'orig' => $origem,
+                'icms' => ['cst_csosn' => CoerenciaFiscalDoItem::usaCst($crt) ? ($r->tipo === RascunhosDeNota::TRANSFERENCIA ? '90' : '50') : '400', 'orig' => $origem,
                     'vbc' => $vbc / 100, 'picms' => $pct, 'vicms' => $vicms / 100],
                 // Não há receita: "outras operações" de saída (49) ou de entrada (98), sem valor.
                 'pis' => ['cst' => $entrada ? '98' : '49', 'vbc' => 0, 'ppis' => 0, 'vpis' => 0],
@@ -217,10 +219,9 @@ final class MontadorDeRascunho
 
     /**
      * @param  list<string>  $pendencias
-     * @param  list<string>  $avisos
      * @return array<string, mixed>|null
      */
-    private function cliente(int $biz, int $contato, string $uf, array &$pendencias, array &$avisos): ?array
+    private function cliente(int $biz, int $contato, string $uf, array &$pendencias): ?array
     {
         $c = DB::table('contacts')->where('business_id', $biz)->where('id', $contato)->first();
         $dest = $c === null ? null : $this->nfe->destinatarioDoContato($c, $uf);
@@ -229,8 +230,8 @@ final class MontadorDeRascunho
 
             return null;
         }
-        if (trim((string) ($c->address_line_1 ?? '')) === '' || trim((string) ($c->city ?? '')) === '') {
-            $avisos[] = 'O endereço do cliente está incompleto. A SEFAZ pode recusar: complete o cadastro antes de transmitir.';
+        if (($dest['falta_no_endereco'] ?? null) !== null) {
+            $pendencias[] = 'Complete o cadastro do cliente: falta '.Arr::join($dest['falta_no_endereco'], ', ', ' e ').'.';
         }
 
         return $dest;
@@ -314,7 +315,8 @@ final class MontadorDeRascunho
     {
         $avisos[] = $crt === 3
             ? 'Regime normal: confira com o contador o CST do ICMS, o PIS/COFINS e a classificação do IBS e da CBS antes da primeira nota deste tipo.'
-            : 'Simples Nacional: confira com o contador o CSOSN 400 antes da primeira nota deste tipo.';
+            : ($crt === 2 ? 'Simples acima do sublimite: confira com o contador o CST do ICMS antes da primeira nota deste tipo.'
+                : 'Simples Nacional: confira com o contador o CSOSN 400 antes da primeira nota deste tipo.');
         if ($tipo === RascunhosDeNota::RETORNO_SIMBOLICO) {
             $avisos[] = 'Depois desta, emita a nota da venda e cite nela a nota da saída.';
         }

@@ -57,7 +57,7 @@ import MandarAjustar from './_components/MandarAjustar';
 import ImprimirCupomDePresente from './_components/ImprimirCupomDePresente';
 import SaleReciboPrint80mm from './_components/SaleReciboPrint80mm';
 import SaleOrcamentoA4 from './_components/SaleOrcamentoA4';
-import { comAsBaixas, linhasDoPapel, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './_components/papel-da-venda';
+import { comAsBaixas, faltaDaVenda, linhasDoPapel, type CobrancaDaVenda, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './_components/papel-da-venda';
 import SellsCheatSheet, { SELLS_SHOW_SHORTCUTS } from './_components/SellsCheatSheet';
 import SaleTimeline from './_components/SaleTimeline';
 import SaleJourneyStepper, { type SaleJourney } from './_components/SaleJourneyStepper';
@@ -73,7 +73,7 @@ interface Customer {
   email: string | null;
 }
 
-interface Headline {
+interface Headline extends CobrancaDaVenda {
   id: number;
   invoice_no: string;
   transaction_date: string;
@@ -117,6 +117,8 @@ interface SaleLine {
   unit: string;
   /** UC-VSHOW-31: o que foi feito, uma linha por peça ou serviço. */
   note?: string | null;
+  /** UC-VSHOW-50: "3 peças de 0,730 × 2,370 m", na venda por medida. */
+  medida?: string | null;
 }
 
 interface SalePayment {
@@ -246,6 +248,7 @@ const PAYMENT_STATUS_LABEL: Record<string, string> = {
   paid: 'Pago',
   due: 'A receber',
   partial: 'Parcial',
+  bonificacao: 'Bonificação',
 };
 
 const PAYMENT_STATUS_TONE: Record<string, string> = {
@@ -427,9 +430,11 @@ export default function SellsShow(props: SellsShowPageProps) {
     return () => window.removeEventListener('keydown', handler);
   }, [cheatOpen, permissions.edit, permissions.print, urls.edit, urls.back, handlePrint]);
 
-  const totalFalta = Math.max(0, headline.final_total - headline.total_paid);
-  const paymentStatusLabel = PAYMENT_STATUS_LABEL[headline.payment_status] ?? headline.payment_status;
-  const paymentStatusTone = PAYMENT_STATUS_TONE[headline.payment_status] ?? 'bg-muted/50 text-muted-foreground border-border';
+  const totalFalta = Math.max(0, faltaDaVenda(headline));
+  // UC-VSHOW-49: a bonificação não está "a receber"; é entrega sem cobrança.
+  const situacao = headline.sem_cobranca ? 'bonificacao' : headline.payment_status;
+  const paymentStatusLabel = PAYMENT_STATUS_LABEL[situacao] ?? situacao;
+  const paymentStatusTone = PAYMENT_STATUS_TONE[situacao] ?? 'bg-muted/50 text-muted-foreground border-border';
 
   return (
     <>
@@ -1009,11 +1014,12 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                     {line.product_sku && (
                       <div className="text-xs text-muted-foreground">{line.product_sku}</div>
                     )}
+                    {line.medida && <div className="text-xs text-muted-foreground">{line.medida}</div>}
                     {line.note && <div className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{line.note}</div>}
                     <CustoDaLinha linha={detail.custo?.linhas.find((c) => c.id === line.id)} />
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">
-                    {line.quantity} {line.unit}
+                    {Number(line.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {line.unit}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
                     {formatBRL(line.unit_price)}
@@ -1070,7 +1076,9 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
             title={headline.total_paid > 0 ? 'Recebida pelo Financeiro' : 'Nenhum pagamento registrado'}
             description={[
               headline.total_paid > 0 && `Entraram ${formatBRL(headline.total_paid)} pela baixa do título; a forma e a data estão no Financeiro.`,
-              headline.final_total > headline.total_paid && `Falta receber ${formatBRL(headline.final_total - headline.total_paid)}.`,
+              headline.sem_cobranca && 'Bonificação: entrega sem cobrança.',
+              faltaDaVenda(headline) > 0 && `Falta receber ${formatBRL(faltaDaVenda(headline))}.`,
+              (headline.a_descontar ?? 0) > 0 && `Há ${formatBRL(headline.a_descontar ?? 0)} de devolução a descontar no acerto.`,
             ].filter(Boolean).join(' ') || 'Esta venda não tem valor a receber.'}
           />
         ) : (

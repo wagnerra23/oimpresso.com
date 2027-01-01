@@ -250,7 +250,6 @@ class SellPosController extends Controller
 
         //Shortcuts
         $shortcuts = json_decode($business_details->keyboard_shortcuts, true);
-        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
 
         $commsn_agnt_setting = $business_details->sales_cmsn_agnt;
         $commission_agent = [];
@@ -366,7 +365,6 @@ class SellPosController extends Controller
                 'editDiscount' => $edit_discount,
                 'editPrice'    => $edit_price,
             ],
-            'posSettings'          => $pos_settings,
             // US-SELL-079 — resgate de pontos de fidelidade (null = escondido).
             'pontosFidelidade'     => \App\Services\Sells\ResgatePontosFidelidade::propsDaTela((int) $business_id),
             'subType'              => $sub_type,
@@ -1203,7 +1201,8 @@ class SellPosController extends Controller
                 if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM && auth()->user()->can('sell.create')) {
                     return redirect()
                         ->action([\App\Http\Controllers\SellsV3Controller::class, 'create'])
-                        ->with('status', $output)
+                        // A faixa da tela já diz que gravou, com o número; o aviso solto só vem quando traz outra coisa.
+                        ->with('status', $output['msg'] === trans('sale.pos_sale_added') ? ['success' => 1] : $output)
                         ->with('venda_salva', (int) $transaction->id);
                 }
 
@@ -3033,7 +3032,8 @@ class SellPosController extends Controller
             $receipt = $this->receiptContent($transaction->business_id, $transaction->location_id, $transaction->id, 'browser', false, false, $invoice_layout_id);
             $pos_settings = empty($transaction->business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($transaction->business->pos_settings, true);
             $payment_link = '';
-            if (!empty($pos_settings['enable_payment_link']) && $transaction->payment_status != 'paid') {
+            // UC-VSHOW-49: a bonificação não cobra, então não oferece "Pagar".
+            if (!empty($pos_settings['enable_payment_link']) && $transaction->payment_status != 'paid' && ! \App\Services\Sells\CobrancaDaVenda::semCobranca($transaction)) {
                 $payment_link = $this->transactionUtil->getInvoicePaymentLink($transaction->id, $transaction->business_id);
             }
 
@@ -3059,7 +3059,7 @@ class SellPosController extends Controller
         $business_details = $this->businessUtil->getDetails($business->id);
         $pos_settings = empty($business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business->pos_settings, true);
 
-        if ($transaction->status == 'final' && !empty($pos_settings['enable_payment_link'])) {
+        if ($transaction->status == 'final' && !empty($pos_settings['enable_payment_link']) && ! \App\Services\Sells\CobrancaDaVenda::semCobranca($transaction)) {
             $title = $transaction->business->name . ' | ' . $transaction->invoice_no;
             $financeiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
             $paid_amount = $financeiro->pagoNaTela((int) $transaction->business_id, (int) $transaction->id, (float) $this->transactionUtil->getTotalPaid($transaction->id), (float) $transaction->final_total);

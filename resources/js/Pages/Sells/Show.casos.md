@@ -5,9 +5,11 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-29"
+last_run: "2027-01-01"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-31 (G-6): bonificação e devolução na página e nos papéis (UC-VSHOW-49, novo) e a medida do item (UC-VSHOW-50, novo). Os testes de tela da venda e dos papéis
+     foram reexecutados e passam. Venda comum, sem bonificação, devolução nem medida, fica igual; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6), por leitura do diff do .tsx: a tela deixou de mandar código de serviço e ISS fixos para a janela da NFS-e, que é o UC-VSHOW-44. Os outros UCs não mudam de texto nem foram reexecutados. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o tempo relativo do histórico conta pela hora da empresa (UC-VSHOW-38, novo). Os outros UCs não mudam de texto. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: a aba Fiscal da gaveta segue a mesma regra da página na venda só de serviço (UC-VSHOW-35, texto ampliado); a contagem de Pagamentos soma o que entrou
@@ -403,6 +405,21 @@ itens, frete, desconto e acréscimo somam o total gravado; cada forma de pagamen
 - **Regressão que defende:** venda cancelada com o dinheiro do cliente dentro e sem devolução.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane `sells-pest`.
 
+## UC-VCAN-20 · Cancelar no fluxo pronto do ramo desfaz a venda inteira `[V0]` `[must]`
+- **Persona:** quem cancela a venda na gaveta, em empresa que usa um fluxo pronto (gráfica, comunicação visual, loja…).
+- **Aceite:** Dado uma venda a prazo de 60,00, com 3 peças, em qualquer fluxo pronto de venda · Quando cancelo · Então o estoque volta, a venda fica cancelada, a conta a receber e a cobrança em aberto são canceladas · E com dinheiro recebido a tela recusa, diz o valor e nada muda · E o cliente não recebe aviso · E a pergunta diz isso em português.
+- **Regressão que defende:** a ação "Cancelar" do fluxo pronto não tinha efeito gravado e só trocava a etapa: a venda continuava valendo no estoque e no financeiro.
+- **Âncora de contrato:** `SaleStageAction::efeito()`. Vale para os fluxos já aplicados, sem mudar registro. Venda cancelada antes por esse caminho não é tocada.
+- **Teste:** `tests/Feature/Sells/CancelarNoFluxoProntoTest.php`, `tests/Feature/Sells/GraficaVendaComMedidaTest.php` (venda por medida, com as OS) e `tests/js/sells-cancelar-fluxo-pronto.test.tsx` — `UC-VCAN-20`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VCAN-21 · "Marcar perdido" vale para orçamento, não para venda fechada `[V0]` `[must]`
+- **Persona:** vendedor de comunicação visual com PCP, na etapa Enviado.
+- **Aceite:** Dado uma venda já fechada parada em Enviado · Quando marco como perdida · Então a tela recusa e aponta o Cancelar; etapa, estoque e conta a receber ficam como estavam · E o orçamento segue virando Perdido, com o motivo.
+- **Regressão que defende:** a venda fechada ia para Perdido com o estoque baixado e a conta a receber aberta.
+- **Teste:** `tests/Feature/Sells/CancelarNoFluxoProntoTest.php` — `UC-VCAN-21`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Comissão por regra da venda (US-COMM-015 · lacunas [W] 2026-10-27)
 
 > Só o cálculo, pelo servidor (`GET /sells/{id}/comissao-por-regra`), atrás da flag `SELLS_COMISSAO_POR_REGRA`
@@ -567,6 +584,42 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-VSHOW-49 · Nenhum papel cobra bonificação, e a devolução aparece para descontar · `must` `[V0]`
+
+**Dado** uma venda de 259,50 gravada como bonificação
+**Quando** abro a página, a gaveta, o recibo de 80 mm, o resumo, o recibo de sempre ou a ordem de entrega
+**Então** nenhum diz "falta", "a receber" ou "em aberto": é entrega sem cobrança, e nem a tela oferece receber ou emitir cobrança, nem a segunda via pelo link oferece "Pagar". A venda igual, a prazo, cobra 259,50.
+**E** se o cliente devolveu 86,50 de uma venda a prazo, a falta continua 259,50, a mesma do Financeiro (a parcela da venda não muda, regra de 2026-12-10), e cada papel (ordem de entrega, recibo de sempre, recibo de 80 mm, resumo na tela e em PDF) diz "Devolução a descontar 86,50" e fecha em "Fica a pagar 173,00"
+**E** com 100,00 pagos na hora, faltam 159,50 e ficam 73,00; na venda paga inteira não há falta nem desconto a mostrar; se a empresa não imprime a falta no recibo de sempre, a devolução sai entre os pagamentos, sem o fecho
+**E** a mensagem de WhatsApp da gaveta, na bonificação, diz "entrega sem cobrança" e não oferece "Cobrança amigável"; a janela antiga da venda diz "Bonificação, sem cobrança" e resta zero.
+
+- **Âncora:** `App\Services\Sells\CobrancaDaVenda`, a única conta para todos os papéis; a dívida é a de `PagamentoDaVendaPeloFinanceiro`.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-papel-da-venda.test.tsx` e `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-49 …`.
+
+Status: 🧪
+
+## UC-VSHOW-50 · A medida do item aparece onde a venda aparece · `should`
+
+**Dado** 3 peças de 0,730 × 2,370 m vendidas por medida
+**Quando** abro a página da venda, o recibo de 80 mm, o orçamento A4, o resumo ou o recibo de sempre
+**Então** o item diz "3 peças de 0,730 × 2,370 m", como a gaveta já dizia. Antes, só a área: 5,19.
+**E** item sem medida fica como sempre, e a observação do item segue saindo só se a empresa escolheu.
+
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-papel-da-venda.test.tsx` e `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-50 …`.
+
+Status: 🧪
+
+## UC-VSHOW-51 · Venda paga, com etapa pela frente, não diz que o ciclo acabou · `should`
+
+**Dado** uma venda paga que ainda está em Aprovado, com a produção por fazer
+**Quando** abro a página da venda
+**Então** o cartão diz "Pagamento recebido · Etapa atual · Aprovado". Antes dizia "Ciclo concluído · Venda finalizada · Aprovado".
+**E** paga e na última etapa segue "Ciclo concluído".
+
+- **Teste:** `tests/js/sells-gaveta-itens-a-vista.test.tsx` — `UC-VSHOW-51 …`.
+
+Status: 🧪
+
 ## UC-VSHOW-36 · O histórico não repete a mesma gravação · `should`
 
 **Dado** uma gravação que deixou três registros iguais da mesma pessoa em poucos segundos
@@ -601,6 +654,41 @@ Status: 🧪
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php` e `tests/js/sells-historico-relogio.test.tsx` — `UC-VSHOW-38`.
 
 Status: 🧪
+
+## UC-VSHOW-46 · Na gaveta, a nota só sai depois da prévia `[must]` `[fiscal]`
+
+- **Persona:** quem emite a nota pela lista de vendas.
+- **Aceite:** Dado uma venda sem nota · Quando toco em "Emitir NF-e" ou "Emitir NFC-e" na gaveta · Então nada é enviado: aparece para quem sai, o total, como foi paga, os vencimentos e os avisos da ficha (UC-VSHOW-41) · Quando toco em "Confirmar e emitir" · Então a nota sai · Quando a nota não pode sair · Então leio na prévia a mesma frase e o mesmo botão que o Emitir daria (UC-VSHOW-45), e não consigo emitir; se só falta o certificado, a prévia continua à vista · E "Cancelar" fecha sem enviar · E, com a prévia aberta, some a dica de clicar em Emitir, porque os botões de cima estão travados.
+- **Por quê:** antes o primeiro toque já emitia, e nota emitida por engano só se resolve cancelando.
+- **Teste:** `tests/js/sells-tela-da-venda.test.tsx` · `Modules/NfeBrasil/Tests/Feature/ConferenciaDasNotasTest.php` — os `UC-VSHOW-46`; o cliente sem CPF ou CNPJ, no `UC-SH-35`.
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-VSHOW-45 · Quando a nota não sai, a venda diz o que falta e traz o botão que resolve `[must]`
+
+- **Dado** uma venda sem algo que a nota exige (NCM, cidade do cliente, certificado, imposto, cadastro da empresa ou da loja)
+- **Quando** peço a nota
+- **Então** leio uma frase sem número de empresa nem palavra de programa, com o nome do produto ou do cliente, e um botão que abre a tela certa. Falta rua, bairro ou outro dado do cliente: diz qual e abre o cadastro dele. Nota que a SEFAZ ainda não confirmou, número a inutilizar e nota cancelada dizem cada um o que fazer. Erro que ninguém previu vira chamado com um toque, e o texto técnico vai no chamado, não na tela
+- **Por quê:** [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né."
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php`
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-VSHOW-47 · "Abrir a venda" abre onde se emite `[must]`
+
+- **Dado** uma nota recusada cujo conserto é na venda (tem serviço, total zerado, sem cliente, nota cancelada)
+- **Quando** toco em "Abrir a venda"
+- **Então** a venda abre na gaveta, na aba Fiscal, com os botões de emitir
+- **Por quê:** o botão levava à ficha `/sells/ID`, que não tem nenhum botão de emitir
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php` · `tests/js/sells-sale-sheet-abas.test.tsx` (a aba pelo link)
+- **Status:** 🧪 local, 2026-12-31
+
+## UC-VSHOW-48 · A prévia que não chega diz o que houve e deixa tentar de novo `[must]`
+
+- **Dado** que a prévia não veio: sem conexão, outra página no lugar dela, entrada vencida, sem permissão ou erro sem texto
+- **Quando** toco em "Emitir NF-e" ou "Emitir NFC-e"
+- **Então** leio o que houve, que nada foi enviado, e o botão "Tentar de novo" pede outra vez. A recusa com motivo do servidor continua com a frase e o botão dela
+- **Por quê:** em 01/01/2027 a hospedagem pôs uma página de conferência no lugar da prévia, e a tela só dizia "Não foi possível montar a prévia"
+- **Teste:** `tests/js/sells-previa-sem-motivo.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

@@ -20,10 +20,12 @@ return [
     'Modules/Financeiro/Console/Commands/BridgeExpenseToTitulosCommand.php' => 5,
     'Modules/Financeiro/Console/Commands/ConferirDinheiroCommand.php' => 2,
     'Modules/Financeiro/Console/Commands/ConferirDreCommand.php' => 2,
+    'Modules/Financeiro/Console/Commands/CorrigirLigacaoMensalidadeCommand.php' => 8,
     'Modules/Financeiro/Console/Commands/CorrigirTipoLegadoCommand.php' => 2,
     'Modules/Financeiro/Console/Commands/DemoLimparCommand.php' => 8,
     'Modules/Financeiro/Console/Commands/FinanceiroHealthCommand.php' => 18,
     'Modules/Financeiro/Console/Commands/ResyncFromCoreCommand.php' => 9,
+    'Modules/Financeiro/Console/Commands/SoltarTituloImportadoCommand.php' => 5,
     'Modules/Financeiro/Events/TituloQuitacaoMudou.php' => 4,
     'Modules/Financeiro/Http/Controllers/Advisor/AdvisorPortalController.php' => 1,
     'Modules/Financeiro/Http/Controllers/Api/CobrancaPorIntegracaoController.php' => 2,
@@ -106,7 +108,7 @@ return [
     'Modules/Financeiro/Services/Recursos/DesfazerBaixa.php' => 4, // a conta de origem, que o aviso cita, é limitada à pessoa; as outras são do sistema
     'Modules/Financeiro/Services/Recursos/DividaPerdida.php' => 1,
     'Modules/Financeiro/Services/Recursos/GavetaDaBaixa.php' => 1, // do sistema: se a baixa que acabou de nascer entra ou sai do caixa
-    'Modules/Financeiro/Services/Recursos/MesDoRecebido.php' => 3,
+    'Modules/Financeiro/Services/Recursos/MesDoRecebido.php' => 4, // a quarta acha, pelo número, as contas das baixas que já estão na relação; quem soma passa pelo limite
     'Modules/Financeiro/Services/Recursos/PagasSemConta.php' => 5, // soma da empresa: só o Resultado, fechado a quem é limitado, e o comando da D2
     'Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php' => 1,
     'Modules/Financeiro/Services/Recursos/SoDinheiro.php' => 1,
@@ -207,7 +209,7 @@ return [
     'app/Services/MigracaoDeEmpresa/Conferencia.php' => 2,
     'app/Services/MigracaoDeEmpresa/Migrador.php' => 5,
     'app/Services/Sells/ComissaoPorCliente.php' => 2,
-    'app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php' => 33,
+    'app/Services/Sells/PagamentoDaVendaPeloFinanceiro.php' => 36,
     'app/Services/Sells/PreviaFinanceiraDevolucao.php' => 1,
     'app/Services/Sells/RecebidoPeloFinanceiro.php' => 6,
     'app/Services/Sells/RecebimentoDaVenda.php' => 5,

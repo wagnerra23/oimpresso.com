@@ -9,7 +9,7 @@
 
 import { useEffect } from 'react';
 import FolhaParaImprimir from './FolhaParaImprimir';
-import { contaDoPapel, pagamentosDoPapel, type EmpresaNoPapel, type LinhaDoPapel } from './papel-da-venda';
+import { contaDoPapel, faltaDaVenda, ficaAPagar, pagamentosDoPapel, type CobrancaDaVenda, type EmpresaNoPapel, type LinhaDoPapel } from './papel-da-venda';
 
 interface SalePayment {
   id: number;
@@ -28,7 +28,7 @@ interface Customer {
   email: string | null;
 }
 
-interface Headline {
+interface Headline extends CobrancaDaVenda {
   id: number;
   invoice_no: string;
   transaction_date: string;
@@ -87,6 +87,7 @@ export default function SaleReciboPrint80mm({ headline, detail, empresa, onClose
 
   const conta = contaDoPapel(detail.linhas, headline.final_total, detail.frete);
   const pagamentos = pagamentosDoPapel(detail.payments);
+  const falta = faltaDaVenda(headline);
 
   const folha = (
     <div className="vd-receipt-paper">
@@ -138,6 +139,7 @@ export default function SaleReciboPrint80mm({ headline, detail, empresa, onClose
         {detail.linhas.map((l) => (
           <div key={l.id} className="vd-rcp-item">
             <div className="vd-rcp-item-name">{l.nome}</div>
+            {l.medida && <div>{l.medida}</div>}
             <div className="vd-rcp-item-row">
               <span className="vd-rcp-item-qty">
                 {l.quantidade.toLocaleString('pt-BR')}× {fmtCompact(l.unitario)}
@@ -174,15 +176,34 @@ export default function SaleReciboPrint80mm({ headline, detail, empresa, onClose
             <b>{fmtBRL(p.valor)}</b>
           </div>
         ))}
-        <div className="vd-rcp-row">
-          <span>PAGO</span>
-          <b>{fmtBRL(headline.total_paid)}</b>
-        </div>
-        {headline.final_total - headline.total_paid >= 0.005 && (
+        {headline.sem_cobranca ? (
+          <div className="vd-rcp-row">
+            <span>BONIFICAÇÃO</span>
+            <b>SEM COBRANÇA</b>
+          </div>
+        ) : (
+          <div className="vd-rcp-row">
+            <span>PAGO</span>
+            <b>{fmtBRL(headline.total_paid)}</b>
+          </div>
+        )}
+        {falta >= 0.005 && (
           <div className="vd-rcp-row">
             <span>FALTA PAGAR</span>
-            <b>{fmtBRL(headline.final_total - headline.total_paid)}</b>
+            <b>{fmtBRL(falta)}</b>
           </div>
+        )}
+        {(headline.a_descontar ?? 0) > 0 && (
+          <>
+            <div className="vd-rcp-row">
+              <span>DEVOLUÇÃO A DESCONTAR</span>
+              <b>{fmtBRL(headline.a_descontar ?? 0)}</b>
+            </div>
+            <div className="vd-rcp-row">
+              <span>FICA A PAGAR</span>
+              <b>{fmtBRL(ficaAPagar(headline))}</b>
+            </div>
+          </>
         )}
       </div>
 

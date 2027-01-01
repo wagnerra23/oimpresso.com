@@ -73,7 +73,7 @@ function sfrCliente(int $bizId, int $userId, array $sobrescreve = []): int
 {
     return (int) DB::table('contacts')->insertGetId(array_merge([
         'business_id' => $bizId, 'type' => 'customer', 'name' => 'Cliente SFR '.uniqid(), 'contact_id' => 'SFR-'.uniqid(),
-        'mobile' => '', 'tax_number' => sfrDocumento(11), 'address_line_1' => 'Rua de Teste', 'city' => 'Cidade Teste',
+        'mobile' => '', 'tax_number' => sfrDocumento(11), 'address_line_1' => 'Rua de Teste', 'neighborhood' => 'Centro', 'city' => 'Cidade Teste',
         'state' => 'SC', 'zip_code' => '88000000', 'is_default' => 0, 'created_by' => $userId,
         'created_at' => now(), 'updated_at' => now(),
     ], $sobrescreve));
@@ -88,6 +88,22 @@ function sfrTitulo(int $bizId, int $vendaId, int $userId, float $total, float $a
         'vencimento' => $vencimento, 'competencia_mes' => now()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $vendaId,
         'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
     ]);
+}
+
+/** O módulo fiscal respondendo o que o teste pede, no lugar da emissão de verdade. */
+function sfrEmitirAceita(array $recusas = ['55' => [], '65' => []]): void
+{
+    foreach ([\Modules\NfeBrasil\Services\Venda\RecusasDoEmitirNfeBrasil::class, \Modules\NFSe\Services\RecusasDoEmitirNfse::class] as $fonte) {
+        app()->instance($fonte, new class($recusas) implements \App\Contracts\Fiscal\RecusasDoEmitir
+        {
+            public function __construct(private array $recusas) {}
+
+            public function daVenda(int $businessId, int $transactionId, array $botoes): array
+            {
+                return array_intersect_key($this->recusas, array_flip($botoes));
+            }
+        });
+    }
 }
 
 /** @return array<string, array<string, mixed>> */
@@ -133,11 +149,13 @@ it('UC-SH-10 · o checklist diz o que falta, cada linha com onde arrumar, e fica
     expect($r['pronto'])->toBeFalse()
         ->and($i['venda_final']['ok'])->toBeFalse()
         ->and($i['entregue']['ok'])->toBeFalse()
+        ->and($i['entregue']['informativo'])->toBeTrue() // entrega não impede a nota: é aviso (UC-SH-35)
         ->and($i['certificado']['ok'])->toBeFalse()
+        ->and($i['certificado']['informativo'])->toBeFalse()
         ->and($i['cliente_fiscal']['ok'])->toBeTrue();
     foreach ($r['itens'] as $item) {
         if (! $item['ok']) {
-            expect($item['onde'])->not->toBeEmpty("a linha {$item['chave']} diz onde arrumar");
+            expect(($item['onde'] ?? '').($item['acao']['label'] ?? ''))->not->toBeEmpty("a linha {$item['chave']} diz onde arrumar");
         }
     }
     expect($r['faltam'])->toBe(count(array_filter($r['itens'], fn ($x) => ! $x['ok'] && ! $x['informativo'])));
@@ -145,7 +163,7 @@ it('UC-SH-10 · o checklist diz o que falta, cada linha com onde arrumar, e fica
     // A linha da nota manual está sempre lá, é aviso e não conta como falta.
     expect($i['emissao_manual']['texto'])->toBe('Nota fiscal emitida manualmente: emissão automática desligada.')
         ->and($i['emissao_manual']['informativo'])->toBeTrue()
-        ->and(RecebimentoDaVenda::emissaoLigada())->toBeFalse();
+        ->and(RecebimentoDaVenda::emissaoLigada($this->biz))->toBeFalse();
 
     // Arrumado: venda final, entregue, natureza decidida, certificado válido → pronto.
     DB::table('transactions')->where('id', $this->venda)->update(['status' => 'final', 'shipping_status' => 'delivered']);
@@ -160,13 +178,34 @@ it('UC-SH-10 · o checklist diz o que falta, cada linha com onde arrumar, e fica
         'natureza' => 'mercadoria', 'created_at' => now(), 'updated_at' => now()]);
     DB::table('nfe_certificados')->insert(['business_id' => $this->biz, 'cnpj_titular' => sfrDocumento(14),
         'valido_ate' => now()->addYear()->toDateString(), 'ativo' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    // Quem diz se a nota sai é o Emitir (UC-SH-35, provado com a emissão de verdade no módulo fiscal). Aqui ele aceita as duas.
+    sfrEmitirAceita();
 
     $r = $this->prontidao->daVenda($this->biz, $this->venda);
-    expect($r['pronto'])->toBeTrue()->and($r['faltam'])->toBe(0);
+    expect($r['pronto'])->toBeTrue()->and($r['faltam'])->toBe(0)->and($r['resumo'])->toBe('Tudo certo para emitir a nota.');
     foreach ($r['itens'] as $item) {
         expect($item['ok'])->toBeTrue("linha {$item['chave']}")
             ->and($item['onde'])->toBeNull();
     }
+});
+
+it('UC-SH-33 [T0] · a emissão automática só aparece ligada com a chave do sistema e a desta empresa', function () {
+    if (! Schema::hasColumn('nfe_business_configs', 'auto_emission_enabled')) {
+        $this->markTestSkipped('Sem o módulo fiscal nesta lane.');
+    }
+    $empresa = fn (int $biz, bool $ligada) => DB::table('nfe_business_configs')->updateOrInsert(['business_id' => $biz],
+        ['regime' => 'simples', 'tributacao_default' => '{"ncm_default":"49111090"}', 'auto_emission_enabled' => $ligada, 'created_at' => now(), 'updated_at' => now()]);
+    $texto = fn () => sfrItens($this->prontidao->daVenda($this->biz, $this->venda))['emissao_manual']['texto'];
+    $desligada = 'Nota fiscal emitida manualmente: emissão automática desligada.';
+
+    config(['nfebrasil.auto_emission_on_sell_completed' => true]);
+    $empresa($this->biz, false);
+    $empresa($this->outra, true);
+    expect($texto())->toBe($desligada);
+    $empresa($this->biz, true);
+    expect($texto())->toBe('Emissão automática da nota ligada nesta empresa.');
+    config(['nfebrasil.auto_emission_on_sell_completed' => false]);
+    expect($texto())->toBe($desligada);
 });
 
 it('UC-SH-11 · a linha da produção só aparece com OS do PCP e fica pronta com todas as OS concluídas', function () {
@@ -212,12 +251,15 @@ it('UC-SH-11 · a linha da produção só aparece com OS do PCP e fica pronta co
 });
 
 it('UC-SH-12 · dados fiscais do cliente: o que falta aparece por nome, com o cadastro para arrumar', function () {
-    $semDados = sfrCliente($this->biz, $this->dono, ['tax_number' => null, 'zip_code' => '880', 'state' => 'Santa Catarina']);
+    $semDados = sfrCliente($this->biz, $this->dono, ['tax_number' => null, 'zip_code' => '880', 'state' => 'Santa Cat.']);
     DB::table('transactions')->where('id', $this->venda)->update(['contact_id' => $semDados]);
     $i = sfrItens($this->prontidao->daVenda($this->biz, $this->venda));
     expect($i['cliente_fiscal']['ok'])->toBeFalse()
         ->and($i['cliente_fiscal']['texto'])->toBe('Faltam dados fiscais do cliente: CPF/CNPJ, UF, CEP.')
         ->and($i['cliente_fiscal']['link'])->toBe("/contacts/{$semDados}/edit");
+    // O estado por extenso serve: a nota leva a sigla (UC-FNFE-154).
+    DB::table('contacts')->where('id', $semDados)->update(['state' => 'Santa Catarina']);
+    expect(sfrItens($this->prontidao->daVenda($this->biz, $this->venda))['cliente_fiscal']['texto'])->toBe('Faltam dados fiscais do cliente: CPF/CNPJ, CEP.');
 
     // Contribuinte (ind_ie_dest = 1) sem inscrição estadual.
     $contribuinte = sfrCliente($this->biz, $this->dono, ['tax_number' => sfrDocumento(14), 'ind_ie_dest' => 1, 'inscricao_estadual' => null, 'ie' => null]);
@@ -259,6 +301,19 @@ it('UC-SH-14 · natureza fiscal, local com série e certificado A1 dizem o que f
     DB::table('business_locations')->where('id', $this->loc)->update(['invoice_scheme_id' => $serieAlheia]);
     $i = sfrItens($this->prontidao->daVenda($this->biz, $this->venda));
     expect($i['local_serie']['ok'])->toBeFalse()->and($i['local_serie']['link'])->toBe('/invoice-schemes');
+    // Nas três frases a unidade se chama loja, e a linha é aviso: a loja sem série não impede a nota, que tem série própria.
+    $aviso = function (string $texto): void {
+        $linha = sfrItens($this->prontidao->daVenda($this->biz, $this->venda))['local_serie'];
+        expect($linha['texto'])->toContain($texto)->and($linha['ok'])->toBeFalse()->and($linha['informativo'])->toBeTrue()
+            ->and($linha['texto'].$linha['onde'])->not->toMatch('/\blocal\b|\blocais\b/i');
+    };
+    $aviso('não tem série de numeração');
+    DB::table('business_locations')->where('id', $this->loc)->update(['is_active' => 0]);
+    $aviso('está desativada');
+    DB::table('business_locations')->where('id', $this->loc)->update(['is_active' => 1]);
+    DB::table('transactions')->where('id', $this->venda)->update(['location_id' => null]);
+    $aviso('não tem loja desta empresa');
+    DB::table('transactions')->where('id', $this->venda)->update(['location_id' => $this->loc]);
 
     $serie = (int) DB::table('invoice_schemes')->insertGetId(['business_id' => $this->biz, 'name' => 'SFR-PROPRIA',
         'scheme_type' => 'blank', 'created_at' => now(), 'updated_at' => now()]);
@@ -272,11 +327,14 @@ it('UC-SH-14 · natureza fiscal, local com série e certificado A1 dizem o que f
         return;
     }
 
-    // Natureza pendente aponta o produto; decidida (serviço) fica ok.
+    // Natureza não dita aponta o produto, em palavras simples e como aviso; decidida (serviço) fica ok.
     DB::table('nfe_naturezas_produto')->where('business_id', $this->biz)->where('product_id', $this->produto->productId)->delete();
     $i = sfrItens($this->prontidao->daVenda($this->biz, $this->venda));
     expect($i['natureza']['ok'])->toBeFalse()
-        ->and($i['natureza']['link'])->toBe('/products/'.$this->produto->productId.'/edit');
+        ->and($i['natureza']['link'])->toBe('/products/'.$this->produto->productId.'/edit')
+        ->and($i['natureza']['informativo'])->toBeTrue()
+        ->and($i['natureza']['onde'])->toBe('Quem decide é a empresa: diga no cadastro do produto, em Natureza fiscal.')
+        ->and($i['natureza']['texto'].$i['natureza']['onde'])->not->toMatch('/contador|permiss|nfe\.|pendente|Falta/i');
     DB::table('nfe_naturezas_produto')->insert(['business_id' => $this->biz, 'product_id' => $this->produto->productId,
         'natureza' => 'servico', 'created_at' => now(), 'updated_at' => now()]);
     expect(sfrItens($this->prontidao->daVenda($this->biz, $this->venda))['natureza']['ok'])->toBeTrue();
@@ -403,8 +461,45 @@ it('UC-SH-17 · permissão: quem não vê vendas leva 403, quem vê só as próp
     $r = sfrGet($this, $this->vendedor, $this->venda)->assertOk()->json('data');
     expect($r['pode']['receber'])->toBeFalse();
 
-    // Flag da venda V3 desligada por padrão → o bloco não aparece; ligada → aparece.
-    expect($r['ligado'])->toBeFalse();
+    // Flag da venda V3 desligada por padrão → o bloco não aparece, e a nota nem é montada; ligada → aparece.
+    expect($r['ligado'])->toBeFalse()->and($r['prontidao'])->toBeNull();
     config(['feature-flags.forced_on' => SellsV3Controller::FLAG_GRAVAR]);
-    expect(sfrGet($this, $this->vendedor, $this->venda)->json('data.ligado'))->toBeTrue();
+    $r = sfrGet($this, $this->vendedor, $this->venda)->json('data');
+    expect($r['ligado'])->toBeTrue()->and($r['prontidao']['itens'])->not->toBeEmpty();
+    // A aba Pagamento não lê a lista: não monta a nota à toa.
+    session()->forget(['user', 'business']);
+    expect($this->actingAs($this->vendedor)->getJson("/sells/{$this->venda}/faturar-receber?parte=receber")->assertOk()->json('data.prontidao'))->toBeNull();
+});
+
+it('UC-SH-35 · só falta o que o Emitir recusa; o resto é aviso, e a frase diz qual nota sai', function () {
+    $semDoc = ['error' => 'cliente_sem_documento', 'message' => 'O cliente está sem CPF ou CNPJ válido no cadastro. Preencha e emita de novo.', 'acao' => ['label' => 'Abrir o cadastro do cliente', 'url' => '/x']];
+    $ncm = ['error' => 'ncm_padrao_ausente', 'message' => 'Empresa sem NCM padrão configurado.', 'acao' => ['label' => 'Escolher NCM padrão', 'url' => '/y']];
+    $ler = function (array $recusas): array {
+        sfrEmitirAceita($recusas);
+        $r = $this->prontidao->daVenda($this->biz, $this->venda);
+
+        return [$r['resumo'], $r['faltam'], $r['pronto'], sfrItens($r)];
+    };
+    DB::table('transactions')->where('id', $this->venda)->update(['shipping_status' => null]); // não entregue: é só aviso
+    $aviso = ' O que está como aviso não impede a nota.';
+
+    // O Emitir aceita as duas notas: nada falta, mesmo sem entrega, e nenhuma linha de aviso diz que falta.
+    [$resumo, $faltam, $pronto, $itens] = $ler(['55' => [], '65' => []]);
+    expect($resumo)->toBe('Tudo certo para emitir a nota.'.$aviso)->and($faltam)->toBe(0)->and($pronto)->toBeTrue()
+        ->and(collect($itens)->where('ok', false)->pluck('texto')->implode(' '))->toContain('ainda não foi entregue')->not->toMatch('/falta/i');
+
+    // A recusa que a lista não conhecia vira linha, com a mesma frase e o mesmo botão.
+    [$resumo, $faltam, $pronto, $itens] = $ler(['55' => [$ncm], '65' => [$ncm]]);
+    expect($resumo)->toBe('Falta 1 item para emitir a nota.'.$aviso)->and($faltam)->toBe(1)->and($pronto)->toBeFalse()
+        ->and($itens['nota_ncm_padrao_ausente'])->toMatchArray(['ok' => false, 'informativo' => false, 'texto' => $ncm['message'], 'acao' => $ncm['acao']]);
+
+    // O balcão sem CPF: a NFC-e sai, a NF-e não.
+    [$resumo, , , $itens] = $ler(['55' => [$semDoc], '65' => []]);
+    expect($resumo)->toBe('Tudo certo para a NFC-e. Para a NF-e, falta 1 item.'.$aviso)
+        ->and($itens['cliente_fiscal'])->toMatchArray(['ok' => false, 'informativo' => false, 'texto' => $semDoc['message'], 'acao' => $semDoc['acao']]);
+
+    // Recusa que manda usar outro botão não é falta da venda.
+    expect($ler(['55' => [['error' => 'tem_servico', 'message' => 'Esta venda tem serviço.']], '65' => [['error' => 'tem_servico', 'message' => 'Esta venda tem serviço.']]])[0])
+        ->toBe('Esta venda sai em duas notas: use Emitir NF-e + NFS-e.'.$aviso)
+        ->and($ler(['55' => [], '65' => [['error' => 'venda_bonificacao', 'message' => 'Esta venda é bonificação.']]])[0])->toBe('Tudo certo para a NF-e.'.$aviso);
 });

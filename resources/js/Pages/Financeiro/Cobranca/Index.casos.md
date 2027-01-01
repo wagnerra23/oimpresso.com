@@ -5,9 +5,11 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2026-12-31"
 ---
 
+> ℹ️ **`last_run` segue 2026-12-31 (G-6): conserto do UC-COB-34; o `Index.tsx` não muda.** Conferidos na tela em produção, com um boleto do C6 de teste: UC-COB-32 (PDF), UC-COB-33 (em aberto) e UC-COB-36 (conta) funcionam; o UC-COB-34 falhou e é o conserto deste PR. Os demais foram relidos, não reexecutados.
+> ℹ️ **`last_run` 2026-12-30 → 2026-12-31 (G-6): nascem UC-COB-38..40 (aviso de Pix junto e com falha).** A tela mudou no #13776; os 9 arquivos de teste de tela da Cobrança foram rodados de novo sobre ela (56 verdes). Os testes de servidor rodam na lane.
 > ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-26 e 37 (cancelar pelo detalhe e o Pix do Inter).** O detalhe tem um botão de cancelar só, em qualquer banco. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` segue 2026-12-30 (G-6): nascem UC-COB-32..36 (C6 no detalhe e conta certa).** No `Index.tsx` muda só a permissão de cancelar, que passa para o detalhe. Os demais UCs foram relidos, não reexecutados.
 > ℹ️ **`last_run` 2026-12-29 → 2026-12-30 (G-6): nascem UC-COB-27..31 (cancelar).** O `Index.tsx` não muda; a regra é do servidor e vale também para o aplicativo. Os demais UCs foram relidos, não reexecutados.
@@ -263,7 +265,7 @@ Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Q
 
 ## UC-COB-34 · Cancelar o boleto no banco, pelo detalhe `[T0]` `[must]`
 - **Aceite:** Dado quem tem `financeiro.cobranca.cancelar` · Quando cancela com motivo · Então o banco cancela, a conta segue aberta e o log guarda quem, por quê e que foi pela tela. Sem a permissão, o botão não aparece e a rota responde 403; sem motivo, 422; nos dois o banco não é chamado. Recusado pelo banco: a cobrança continua valendo e, se foi emitida hoje, a tela sugere tentar amanhã. Já paga no banco: 409. Pergunta ao banco antes, como o UC-COB-27.
-- **Medido no sandbox do C6:** o boleto recusado no dia da emissão (29/12) foi cancelado no dia seguinte (204).
+- **Medido no sandbox do C6:** o boleto recusado no dia da emissão (29/12) foi cancelado no dia seguinte (204). O pedido vai **sem corpo**: com `[]` ou `{}` o banco responde 400 (31/12), e era assim que o sistema mandava; a tela mostrava "O banco recusou o cancelamento".
 - **Teste:** `Modules/PaymentGateway/Tests/Feature/C6NoDetalheDaCobrancaContratoTest.php` (MySQL) · `tests/js/cobranca-no-banco.test.tsx`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
@@ -283,6 +285,21 @@ Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Q
 - **Teste:** `Modules/PaymentGateway/Tests/Feature/InterDriverConsultarPixCobTest.php`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
 
+## UC-COB-38 · O mesmo aviso de Pix repetido no mesmo instante paga uma vez `[V0]` `[must]`
+- **Aceite:** Dado uma venda de 100,00 com cobrança Pix · Quando o banco manda o mesmo aviso quatro vezes juntas e mais uma depois · Então a venda e a conta a receber recebem 100,00 uma vez · E o banco ouve 200 em todas.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/WebhookPixAoMesmoTempoTest.php` (MySQL e MariaDB).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-39 · Duas cobranças da mesma venda pagas juntas não somam na venda `[V0]` `[must]`
+- **Aceite:** Dado duas cobranças de 100,00 da mesma venda · Quando as duas são pagas no mesmo instante · Então a venda recebe 100,00 · E os outros 100,00 viram um pagamento sem destino, à espera de decisão.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/WebhookPixAoMesmoTempoTest.php` (MySQL e MariaDB).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
+## UC-COB-40 · Falha no meio da baixa não deixa nada pela metade `[V0]` `[must]`
+- **Aceite:** Dado um aviso de Pix · Quando a baixa cai depois de gravar o pagamento · Então a cobrança e a venda voltam a como estavam · E a nova tentativa da fila paga uma vez só.
+- **Teste:** `Modules/PaymentGateway/Tests/Feature/WebhookPixAoMesmoTempoTest.php` (MySQL e MariaDB).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente das lanes.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -291,6 +308,8 @@ Dado uma cobrança em aberto, ou um cartão que ficou sem resposta do banco · Q
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-31 · [E+C] `UC-COB-34`: o cancelamento do C6 vai sem corpo. Achado na conferência em produção: o banco recusava todo cancelamento feito pelo sistema.
+- 2026-12-31 · [W+C] `UC-COB-38..40`: aviso de Pix repetido, em dobro e com falha no meio. Só teste; a tela não muda.
 - 2026-12-30 · [E+C] `UC-COB-32..36`: 2ª via, consultar e cancelar do C6 no detalhe; conferência automática do C6, desligada; conta destino certa na lista.
 - 2026-12-30 · [W+C] `UC-COB-27..31` (US-FIN-116): cancelar pergunta ao banco antes e nunca grava por cima de cobrança paga; o pagamento que chega depois da venda cancelada vira pendência.
 - 2026-12-29 · [W+C] `UC-COB-25`: a conta destino da "Nova cobrança" segue a conta em que o banco foi ligado, e só vem escolhida se tiver banco.

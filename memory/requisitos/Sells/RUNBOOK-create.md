@@ -3,7 +3,9 @@ slug: sells-runbook-create
 title: "Sells — Runbook da tela Adicionar venda (migração MWART)"
 type: runbook
 module: Sells
-status: active
+status: ativo
+owner: W
+last_validated: "2026-05-08"
 date: 2026-05-08
 ---
 
@@ -72,7 +74,6 @@ public function create()
                 'editDiscount' => $edit_discount,
                 'editPrice'    => $edit_price,
             ],
-            'posSettings'            => $pos_settings,
             'businessSettings'       => [
                 'enableRp'        => session('business.enable_rp') == 1,
                 'enableCategory'  => session('business.enable_category') == 1,
@@ -113,7 +114,6 @@ interface SellsCreatePageProps {
   commissionAgents: Record<number, string>
   customerGroups: Record<number, string>
   permissions: { editDiscount: boolean; editPrice: boolean }
-  posSettings: Record<string, unknown>
   businessSettings: {
     enableRp: boolean
     enableCategory: boolean
@@ -329,7 +329,6 @@ interface SellsCreatePageProps {
   commissionAgents: Record<number, string>
   customerGroups: Record<number, string>
   permissions: { editDiscount: boolean; editPrice: boolean }
-  posSettings: Record<string, unknown>
   businessSettings: {
     enableRp: boolean
     enableCategory: boolean

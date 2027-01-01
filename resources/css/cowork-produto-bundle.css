@@ -1,10 +1,10 @@
 /* cowork-produto-bundle.css — Produto · lista /products (Produto/Index), etapa 2 da tela no desenho
    do protótipo. CÓPIA NA ÍNTEGRA de prototipo-ui/cowork/Felipe/produto-blade.css (âncora do charter
    Produto/Index, #9118; projeto Cowork do [F] 2e7d3640), regra 'bundle inteiro primeiro'
-   (proibicoes.md §Design System / Pacote Cowork novo).
-   ÚNICA mudança: as regras que miravam .os-btn / .icon-btn SEM ancestral do módulo ganharam o
-   prefixo .pb-root — 12 telas usam .os-btn e 5 bundles o definem; sem o prefixo, este arquivo
-   mudaria foco e altura de botão nelas. Todo o resto é byte a byte o do protótipo. */
+   (proibicoes.md §Design System / Pacote Cowork novo). Mudanças: as regras que miravam .os-btn / .icon-btn SEM ancestral do módulo ganharam o prefixo
+   .pb-root — 12 telas usam .os-btn e 5 bundles o definem; sem o prefixo, este arquivo
+   mudaria foco e altura de botão nelas. E cinco cores de texto, por contraste
+   (tests/js/ds-contraste-botoes.test.ts). Todo o resto é byte a byte o do protótipo. */
 /* produto-blade.css — módulo Produto (importado dos blades resources/views/product/*).
    Escopado em .pb-root. Zero paleta nova: só tokens do DS vivo (.cockpit). */
 .pb-root{ display:flex; flex-direction:column; height:100%; min-height:0; max-height:100vh; }
@@ -75,7 +75,7 @@
 .pb-tbl input.cell, .pb-tbl select.cell{ font:inherit; font-size:12px; height:26px; padding:0 6px; border:1px solid var(--border); border-radius:5px; background:var(--surface); color:var(--text); width:100%; min-width:82px; }
 .pb-tbl select.cell{ min-width:124px; }
 .pb-tbl input.cell.num{ font-family:var(--font-mono); text-align:right; }
-.pb-thumb{ width:30px; height:30px; border-radius:5px; border:1px solid var(--border); background:var(--bg-2); display:grid; place-items:center; font-family:var(--font-mono); font-size:9px; color:var(--text-mute); }
+.pb-thumb{ width:30px; height:30px; border-radius:5px; border:1px solid var(--border); background:var(--bg-2); display:grid; place-items:center; font-family:var(--font-mono); font-size:9px; color:var(--text-dim); }
 
 /* Preços por grupo: cada coluna de grupo precisa caber valor + tipo (fixo/percentual). */
 .pb-precos td, .pb-precos th{ min-width:112px; }
@@ -104,7 +104,7 @@
 .pb-seg{ display:flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
 .pb-seg button{ font:inherit; font-size:11px; height:26px; padding:0 9px; border:0; background:var(--surface); color:var(--text-dim); cursor:pointer; }
 .pb-seg button + button{ border-left:1px solid var(--border); }
-.pb-seg button.on{ background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.pb-seg button.on{ background:var(--accent-soft); color:color-mix(in oklch, var(--accent) 80%, var(--text)); font-weight:600; }
 
 /* ── Chips de filtro ativo ── */
 .pb-chips{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 12px; border-bottom:1px solid var(--border-2); background:var(--bg-2); }
@@ -161,7 +161,7 @@
 
 /* ── Pills ── */
 .pb-pill{ display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--text-dim); background:var(--bg-2); white-space:nowrap; }
-.pb-pill.single{ color:var(--accent); border-color:color-mix(in oklch, var(--accent) 30%, transparent); background:var(--accent-soft); }
+.pb-pill.single{ color:color-mix(in oklch, var(--accent) 80%, var(--text)); border-color:color-mix(in oklch, var(--accent) 30%, transparent); background:var(--accent-soft); }
 .pb-pill.variable{ color:var(--warn); border-color:color-mix(in oklch, var(--warn) 30%, transparent); background:var(--warn-soft); }
 .pb-pill.combo{ color:var(--pos); border-color:color-mix(in oklch, var(--pos) 30%, transparent); background:var(--pos-soft); }
 .pb-pill.off{ color:var(--neg); border-color:color-mix(in oklch, var(--neg) 30%, transparent); background:var(--neg-soft); }
@@ -206,9 +206,9 @@
 /* ── Drawer detalhe ── */
 .pb-drawer-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 16px; }
 .pb-dt{ font-size:12px; }
-.pb-dt span{ display:block; font-size:var(--fs-1); font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-mute); }
+.pb-dt span{ display:block; font-size:var(--fs-1); font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
 .pb-dt b{ font-weight:500; }
-.pb-img{ width:100%; aspect-ratio:1; border:1px solid var(--border); border-radius:10px; background:var(--bg-2); display:grid; place-items:center; text-align:center; font-size:11px; color:var(--text-mute); padding:10px; }
+.pb-img{ width:100%; aspect-ratio:1; border:1px solid var(--border); border-radius:10px; background:var(--bg-2); display:grid; place-items:center; text-align:center; font-size:11px; color:var(--text-dim); padding:10px; }
 
 /* ── Ações de formulário ── */
 .pb-formactions{ display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; padding-top:4px; }

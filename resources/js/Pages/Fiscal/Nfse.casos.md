@@ -5,7 +5,7 @@ irmaos: Nfse.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v1.
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-25"
+last_run: "2027-01-01"
 last_run_ci: "revalidado em 2026-12-24: a tela mudou no #13387 e as lanes do fiscal e da NFS-e passaram inteiras na máquina, com os UC desta página. Anterior: revalidado em 2026-12-18: a única mudança da tela depois de 2026-12-14 é o #12418 (gaveta da NFS-e), o mesmo PR que revalidou o UC-FNFSE-19; o squash pôs o .tsx em 2026-12-15. UC-FNFSE-20 (envio ao tomador) é backend e não toca a tela. Anterior: revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
 related_us: [US-FISCAL-005, US-NFE-069]
 ---
@@ -221,11 +221,11 @@ Sem a separação, a NF-e da mesma venda segue recusada por ter serviço (R-NFE-
 **Dado** a mesma venda
 **Quando** a NFS-e é pedida com `separada`
 **Então** o valor dos serviços é **139,50** e o código LC 116 é o que o contador gravou na natureza do
-produto (`24.01`); o valor mandado no corpo é ignorado. Sem `separada`, a NFS-e segue com o `final_total`.
-Serviços com códigos diferentes recusam (uma NFS-e leva um código só); NFS-e já em curso para a venda recusa (409).
+produto (`24.01`); o valor mandado no corpo é ignorado. Sem `separada` sai igual, porque mercadoria não entra em NFS-e (UC-NFSEM-20);
+a venda só de serviço leva o `final_total`. Serviços com códigos diferentes saem em uma nota por código (UC-NFSEM-17); NFS-e já em curso para a venda recusa (409).
 
 - **Teste:** `it('UC-FNFSE-11 · a NFS-e da venda separada leva o total da parte serviço e o código do contador, ignorando o valor do corpo')`
-  e `it('UC-FNFSE-11 · sem a separação a NFS-e segue com o final_total da venda (controle)')`.
+  e `it('UC-FNFSE-11 · sem a separação, a venda mista leva só o serviço e a venda só de serviço leva o final_total')`.
 - **Status:** 🧪 veredito pendente da lane.
 
 ## UC-FNFSE-12 — Natureza pendente bloqueia; a prévia exige permissão e respeita o tenant `[must]` `[T0]`
@@ -297,6 +297,22 @@ processando, e "canceladas" a cancelada; sem chip vêm as cinco, da mais nova pa
 - **Status:** 🧪 verde local (vitest); veredito da lane vitest do Fiscal pendente do CI deste PR.
 
 ---
+
+## UC-FNFSE-22 — A nota recusada diz o que fazer e onde emitir de novo `[must]`
+
+**Dado** uma NFS-e recusada **Quando** abro a linha, na aba NFS-e ou em Notas fiscais **Então** a gaveta diz o motivo em português, traz o botão que resolve (certificado, configuração da NFS-e, lojas ou cadastro do cliente) e, se a nota veio de uma venda, "Emitir de novo pela venda", que abre a venda na aba Fiscal. Erro que ninguém previu vira chamado com um toque. Vale também para as notas recusadas antes deste conserto.
+
+- **Por que existe:** em 31/12/2026 a gaveta mandava ir a "Configurações → NFSe", que não existe, e não tinha botão nenhum; em Notas fiscais, a recusada aparecia como "Autorizada" na gaveta.
+- **Teste:** `NfseSemAjudaTest` e `tests/js/fiscal-nfse-drawer.test.tsx` e `tests/js/fiscal-notas-nfse-recusada.test.tsx` — `UC-FNFSE-22 · …`.
+- **Status:** 🧪 local, 2026-12-31.
+
+## UC-FNFSE-23 — O ISS aparece em percentual `[must]`
+
+**Dado** uma NFS-e com ISS de 3% **Quando** olho a lista, a gaveta ou Notas fiscais **Então** leio "3%", e 2,79% com vírgula. O valor do ISS em reais não muda.
+
+- **Por que existe:** o banco guarda 0,03 e a tela escrevia "0.03%".
+- **Teste:** `NfseSemAjudaTest` e `tests/js/fiscal-nfse-drawer.test.tsx` — `UC-FNFSE-23 · …`.
+- **Status:** 🧪 local, 2026-12-31.
 
 ## UC-FNFSE-20 — NFS-e autorizada vai ao tomador com PDF, XML e boletos anexados `[must]` `[T0]`
 
@@ -370,6 +386,21 @@ Numa OS de 480,00 com 180,00 de mão de obra: antes 480,00 em mercadoria e 0 em 
 
 - **Teste:** `EmissaoSeparadaContratoTest` — `UC-FNFSE-21 · …` (2).
 - **Status:** 🧪
+
+## UC-FNFSE-24 · Na virada do mês, a recusada do mês anterior continua avisada `[must]`
+
+**Dado** notas de serviço recusadas em meses anteriores ao da tela, ainda sem outra no lugar **Quando** abro a aba NFS-e **Então** leio quantas são e um botão por mês leva a elas, já no filtro Rejeitadas. **E** o mês vazio diz "nenhuma nota no mês", e não "tudo autorizado".
+
+- **Por quê:** em 01/01 a aba abria janeiro com "tudo autorizado" e três recusadas de dezembro sumiam.
+- **Teste:** `NfseRecusadaEmAbertoTest` e `tests/js/fiscal-nfse-recusada-em-aberto.test.tsx` — `UC-FNFSE-24 · …`.
+- **Status:** 🧪 local, 2027-01-01
+
+## UC-FNFSE-25 · A lista de Notas fiscais diz o mesmo motivo da gaveta `[must]`
+
+**Dado** uma NFS-e recusada com a frase antiga gravada ("Configurações → NFSe", tela que não existe mais) **Quando** olho a linha em Notas fiscais **Então** leio o motivo de hoje, o mesmo da gaveta.
+
+- **Teste:** `NfseRecusadaEmAbertoTest` — `UC-FNFSE-25 · …`.
+- **Status:** 🧪 local, 2027-01-01
 
 ## Como rodar a suíte
 

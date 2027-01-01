@@ -2,7 +2,6 @@
 @section('title', __('repair::lang.upload_job_sheet_docs'))
 
 @section('content')
-@include('repair::layouts.nav')
 <!-- Content Header (Page header) -->
 <section class="content-header">
     <h1>@lang('repair::lang.upload_job_sheet_docs')</h1>

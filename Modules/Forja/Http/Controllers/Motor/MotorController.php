@@ -59,7 +59,7 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  * três botões (aprovar, parquear, recusar com motivo). ADR 0496, 0497 e 0498.
  *
  * No topo, o resumo da manhã do dia (montado por regra às 06:00); abrir a tela pelo
- * dono marca o resumo como lido. As propostas vêm numa lista só, por nota, e a tela
+ * dono marca o resumo como lido. As propostas vêm numa lista só, as de hoje antes e depois por nota, e a tela
  * filtra por objetivo com as contagens de `objetivos`.
  *
  * Tier 0 (ADR 0093): a empresa é SEMPRE `session('user.business_id')`, e toda
@@ -115,27 +115,24 @@ class MotorController extends Controller
      * Tudo que a tela do dono mostra. Uma montagem só para /forja/motor e para a tela única da Jana.
      * Quem não é dono recebe 403 daqui: nada disto vai para o navegador de outra pessoa.
      *
+     * Com `$soDoDono` (a Jana, ADR 0516), sai o que está com outra pessoa e o que ela decidiu; em
+     * /forja/motor o dono segue vendo a empresa inteira.
+     *
      * @return array<string, mixed>
      */
-    public function dadosDaTela(Request $request): array
+    public function dadosDaTela(Request $request, bool $soDoDono = false): array
     {
         $businessId = $this->empresaDoDono($request);
         $chave = app(ChaveDeEnvio::class);
         $envioLigado = $chave->ligado($businessId);
         $estadoDoCartao = app(EstadoDoCartao::class);
 
-        $propostas = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('status', Tarefa::PROPOSTA)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
-            // Recado e orçamento pedidos pelo dono não têm nota (não são aposta do motor): vêm primeiro, para ele achar.
-            ->orderByRaw('CASE WHEN acao_tipo IN (?, ?) THEN 0 ELSE 1 END', [MensagemAPessoaAcao::ACAO, OrcamentoPelaConversaAcao::ACAO])
-            ->orderByDesc('pontuacao')
-            ->orderBy('id')
-            ->limit(50)
-            ->get();
-        // UC-JUNICA-86: com quem está cada uma (o dono segue vendo tudo; a Jana separa o que é da equipe).
-        $comQuem = app(ResponsaveisDoMotor::class)->comQuemEsta($businessId, $propostas, now());
+        $painel = app(PainelDoDono::class);
+        $responsaveis = app(ResponsaveisDoMotor::class);
+        $eu = (int) $request->user()->id;
+        $propostas = $painel->propostas($businessId, soDoDono: $soDoDono ? $eu : null);
+        // UC-JUNICA-86: com quem estava cada uma que voltou para o dono.
+        $comQuem = $responsaveis->comQuemEsta($businessId, $propostas, now(), $eu);
         $propostas = $propostas
             ->map(function (Tarefa $t) use ($businessId, $estadoDoCartao, $envioLigado, $comQuem): array {
                 $mensagem = $this->mensagemDoCartao($businessId, $t);
@@ -145,14 +142,7 @@ class MotorController extends Controller
             })
             ->values();
 
-        $decididasTarefas = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
-            ->whereIn('status', [Tarefa::APROVADA, Tarefa::PARQUEADA, Tarefa::RECUSADA])
-            ->where('decidida_em', '>=', now()->subDays(7))
-            ->orderByDesc('decidida_em')
-            ->limit(20)
-            ->get();
+        $decididasTarefas = self::decididasDaSemana($businessId, menosDe: $soDoDono ? $responsaveis->pessoasDaEquipe($businessId, $eu) : []);
         $estados = $estadoDoCartao->estados($businessId, $decididasTarefas);
         $decididas = $decididasTarefas
             ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))
@@ -173,13 +163,12 @@ class MotorController extends Controller
         $tratadoMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_TRATADO)->where('contou_para_peso', true);
         $controleMedido = (clone $resultados)->where('grupo', Tarefa::GRUPO_CONTROLE);
 
-        $painel = app(PainelDoDono::class);
         $user = $request->user();
         $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
 
         return [
             'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
-            'objetivos'  => $painel->objetivos($businessId),
+            'objetivos'  => $painel->objetivos($businessId, $soDoDono ? $eu : null),
             'propostas'  => $propostas,
             'decididas'  => $decididas,
             'caixa'      => [
@@ -221,6 +210,38 @@ class MotorController extends Controller
             // A agenda de hoje: a tela única mostra em Tarefas (UC-JUNICA-22). null sem agenda conectada.
             'agenda'        => app(\Modules\Forja\Services\Motor\EmailEAgenda\AgendaDoDono::class)->paraTela($businessId, \Carbon\CarbonImmutable::now()),
         ];
+    }
+
+    /**
+     * As decididas dos últimos 7 dias, a última em cima. As deixadas para depois têm limite próprio: no
+     * mesmo limite das aprovadas e recusadas, um dia de muitas decisões tirava a adiada da vista
+     * (UC-JUNICA-96).
+     *
+     * Com `$de`, só o que essa pessoa decidiu nas ações dadas (a parte de quem responde por uma área).
+     * Com `$menosDe`, sem o que essas pessoas decidiram (a Jana do dono, ADR 0516).
+     *
+     * @param  array{user_id: int, acoes: list<string>}|null  $de
+     * @param  list<int>  $menosDe
+     * @return \Illuminate\Support\Collection<int, Tarefa>
+     */
+    protected static function decididasDaSemana(int $businessId, ?array $de = null, array $menosDe = []): \Illuminate\Support\Collection
+    {
+        $dosStatus = static fn (array $status, int $limite) => Tarefa::query()
+            ->where('business_id', $businessId)
+            ->when($de !== null, fn ($q) => $q->where('decidida_por', $de['user_id'])->whereIn('acao_tipo', $de['acoes']))
+            ->when($menosDe !== [], fn ($q) => $q->where(fn ($q) => $q->whereNull('decidida_por')->orWhereNotIn('decidida_por', $menosDe)))
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('status', $status)
+            ->where('decidida_em', '>=', now()->subDays(7))
+            ->orderByDesc('decidida_em')
+            ->orderByDesc('id')
+            ->limit($limite)
+            ->get();
+
+        return $dosStatus([Tarefa::APROVADA, Tarefa::RECUSADA], 20)
+            ->concat($dosStatus([Tarefa::PARQUEADA], 50))
+            ->sortBy([['decidida_em', 'desc'], ['id', 'desc']])
+            ->values();
     }
 
     /**
@@ -368,7 +389,7 @@ class MotorController extends Controller
      * O dono e quem não responde por nada recebem `null`; sem o Jana Pro ninguém responde.
      * Empresa da sessão (Tier 0): nenhum cartão de outra empresa entra.
      *
-     * @return array{areas: list<string>, propostas: list<array<string, mixed>>, motivosRecusa: list<array{chave: string, rotulo: string}>, envioLigado: bool, emPausa: bool}|null
+     * @return array{areas: list<string>, propostas: list<array<string, mixed>>, decididas: list<array<string, mixed>>, motivosRecusa: list<array{chave: string, rotulo: string}>, envioLigado: bool, emPausa: bool}|null
      */
     public function dadosDoResponsavel(Request $request): ?array
     {
@@ -405,9 +426,14 @@ class MotorController extends Controller
             ->values()
             ->all();
 
+        // O que ela mesma decidiu ou adiou na semana, para a lista de assuntos (UC-JUNICA-94).
+        $dela = self::decididasDaSemana($businessId, ['user_id' => (int) $user->getAuthIdentifier(), 'acoes' => ResponsaveisDoMotor::acoesDas($areas)]);
+        $estados = $estadoDoCartao->estados($businessId, $dela);
+
         return [
             'areas'          => array_map(static fn (string $a): string => ResponsaveisDoMotor::ROTULOS[$a], $areas),
             'propostas'      => $propostas,
+            'decididas'      => $dela->map(fn (Tarefa $t): array => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))->values()->all(),
             'motivosRecusa'  => self::motivosDeRecusa(),
             'envioLigado'    => $envioLigado,
             'emPausa'        => Politica::emPausa($businessId),
@@ -493,7 +519,7 @@ class MotorController extends Controller
 
         return back()->with('status', ['success' => 1, 'msg' => match ($dados['decisao']) {
             'aprovar'  => $this->textoDaAprovacao($businessId, $t),
-            'parquear' => 'Parqueada. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
+            'parquear' => 'Deixada para depois. Volta a aparecer daqui a uma semana se ainda fizer sentido.',
             default    => MotivoDoNao::textoDaRecusa($t), // o que o motivo do não mudou (onda C)
         }]);
     }
@@ -1010,26 +1036,8 @@ class MotorController extends Controller
         }
 
         return back()->with('status', ['success' => 1, 'msg' => isset($dados['user_id'])
-            ? ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área vão para a pessoa escolhida. Você continua vendo tudo.'
+            ? ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área vão para a pessoa escolhida e voltam para você se ficarem um dia sem resposta.'
             : ResponsaveisDoMotor::ROTULOS[$dados['area']].': as tarefas dessa área voltam para você.']);
-    }
-
-    /**
-     * "Decidir eu mesmo" (UC-JUNICA-86): o dono tira da pessoa da área uma tarefa que ainda espera
-     * decisão. Ela some da lista e do aviso dessa pessoa, e o caminho de decidir dela passa a dar 403.
-     * Só o dono; tarefa de outra empresa ou já decidida não muda nada. Pegar de novo não muda a hora.
-     */
-    public function pegar(Request $request, int $tarefa): RedirectResponse
-    {
-        $businessId = $this->empresaDoDono($request);
-        Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('id', $tarefa)
-            ->where('status', Tarefa::PROPOSTA)
-            ->whereNull('com_o_dono_em')
-            ->update(['com_o_dono_em' => now()]);
-
-        return back();
     }
 
     /** Empresa da sessão, para o dono ou para quem responde por alguma área (ADR 0506). */
@@ -1115,6 +1123,8 @@ class MotorController extends Controller
             'status'      => $t->status,
             'motivo'      => $t->motivo,
             'ciclo_data'  => $t->ciclo_data?->toDateString(),
+            // Quando o cartão chegou: a lista de assuntos da Jana é por ordem de chegada (UC-JUNICA-95).
+            'chegou_em'   => $t->created_at?->toIso8601String(),
             'decidida_em' => $t->decidida_em?->toIso8601String(),
             'desfazer_ate' => $t->desfazer_ate?->isFuture() === true ? $t->desfazer_ate->toIso8601String() : null,
             'lote_id'     => $t->lote_id,

@@ -67,7 +67,7 @@ interface Props {
    * topo da gaveta da venda: etapa atual + processo, trilha, "O que pode acontecer daqui".
    */
   variante?: 'lista' | 'etapa';
-  /** Pergunta logo se cancela, com a mesma ação e a mesma permissão do botão daqui (UC-SIDX-42). */
+  /** Pergunta logo se cancela, com a mesma ação e a mesma permissão do botão daqui (UC-SIDX-43). */
   cancelarAoAbrir?: boolean;
 }
 
@@ -154,7 +154,7 @@ function StartPipelineEmptyState({ saleId, onStarted }: { saleId: number; onStar
         variant="outline"
         onClick={startPipeline}
         disabled={starting}
-        className="text-xs"
+        className="text-xs max-sm:min-h-11"
       >
         {starting ? (
           <>
@@ -172,6 +172,14 @@ function StartPipelineEmptyState({ saleId, onStarted }: { saleId: number; onStar
     </div>
   );
 }
+
+const CANCELAR = 'O estoque volta e a conta a receber é cancelada. O cancelamento da nota e da cobrança em aberto é pedido em seguida. Se já entrou dinheiro ou a nota não pode mais ser cancelada, nada muda e o motivo aparece.';
+
+/** O que o cancelamento da venda faz, em português. O do fluxo pronto não avisa o cliente (UC-VCAN-20). */
+const O_QUE_CANCELAR_FAZ: Record<string, string | undefined> = {
+  cancelar: CANCELAR,
+  cancelar_venda: `${CANCELAR} O cliente pode receber um aviso.`,
+};
 
 export default function FsmActionPanel({ saleId, enabled, onTransition, variante = 'lista', cancelarAoAbrir = false }: Props) {
   const [data, setData] = useState<ActionsResponse | null>(null);
@@ -282,7 +290,6 @@ export default function FsmActionPanel({ saleId, enabled, onTransition, variante
   const modal = confirmAction && (
     <ConfirmarTransicao
       action={confirmAction}
-      cancela={!!data && acaoDeCancelar(data)?.key === confirmAction.key}
       motivo={motivo}
       setMotivo={setMotivo}
       executing={executing}
@@ -381,7 +388,6 @@ export default function FsmActionPanel({ saleId, enabled, onTransition, variante
 /** Confirmação de transição — mesmo modal dos dois layouts (motivo obrigatório/recomendado/opcional). */
 function ConfirmarTransicao({
   action,
-  cancela,
   motivo,
   setMotivo,
   executing,
@@ -389,14 +395,14 @@ function ConfirmarTransicao({
   onConfirm,
 }: {
   action: FsmAction;
-  /** É o cancelamento da venda: diz em português o que ele faz. */
-  cancela: boolean;
   motivo: string;
   setMotivo: (v: string) => void;
   executing: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const oCancelarFaz = O_QUE_CANCELAR_FAZ[action.key];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
@@ -414,12 +420,8 @@ function ConfirmarTransicao({
               Ação crítica — requer autorização explícita
             </p>
           )}
-          {cancela && action.has_side_effect && (
-            <p className="text-foreground">
-              O estoque volta e a conta a receber é cancelada. Se já entrou dinheiro ou há nota que não dá para cancelar, nada muda e o motivo aparece.
-            </p>
-          )}
-          {!cancela && action.has_side_effect && (
+          {action.has_side_effect && oCancelarFaz && <p className="text-foreground">{oCancelarFaz}</p>}
+          {action.has_side_effect && !oCancelarFaz && (
             <p className="flex items-center gap-1">
               <Zap size={12} />
               Esta ação dispara efeitos colaterais (estoque, NFe, boletos, notificação)
@@ -473,6 +475,12 @@ function ConfirmarTransicao({
       </div>
     </div>
   );
+}
+
+/** "Ir para Faturado" e "Cancelar" (para Cancelado) já dizem onde a venda vai parar: a seta repetiria a palavra. */
+function jaDizOndeVai(acao: string, etapa: string): boolean {
+  const raiz = etapa.trim().toLowerCase();
+  return acao.toLowerCase().includes(raiz.length > 6 ? raiz.slice(0, -2) : raiz);
 }
 
 /**
@@ -606,7 +614,7 @@ function EtapaPainel({
                 }
               >
                 {a.label}
-                {a.target_stage ? ` → ${a.target_stage.name}` : ''}
+                {a.target_stage && !jaDizOndeVai(a.label, a.target_stage.name) ? ` → ${a.target_stage.name}` : ''}
                 {a.has_side_effect && <Zap size={11} className="opacity-70" aria-label="dispara efeitos" />}
               </button>
             ))}

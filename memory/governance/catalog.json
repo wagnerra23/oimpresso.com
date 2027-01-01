@@ -4892,6 +4892,13 @@
       "desc": ""
     },
     {
+      "id": "component:Essentials/TarefasNaProducao",
+      "type": "component",
+      "module": "Essentials",
+      "name": "TarefasNaProducao",
+      "desc": "implementa App\\\\Contracts\\\\Tarefas\\\\TarefasDaProducao: as tarefas vistas e mudadas pela aba Tarefas da Produção, um campo por vez (US-PCP-037 · UC-PCTAR-01..08)"
+    },
+    {
       "id": "component:Essentials/ToDoController",
       "type": "component",
       "module": "Essentials",
@@ -4995,6 +5002,13 @@
       "module": "Financeiro",
       "name": "ContaBancariaController",
       "desc": ""
+    },
+    {
+      "id": "component:Financeiro/CorrigirLigacaoMensalidadeCommand",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "CorrigirLigacaoMensalidadeCommand",
+      "desc": "financeiro:corrigir-ligacao-mensalidade --business=N faz a mensalidade importada apontar para a própria fatura, ou para nenhuma (US-FIN-058); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
     },
     {
       "id": "component:Financeiro/CorrigirTipoLegadoCommand",
@@ -5142,6 +5156,13 @@
       "module": "Financeiro",
       "name": "RotinasController",
       "desc": "/financeiro/rotinas: lista, prévia e gravação das rotinas e consultas (US-FIN-100 a 105), cada uma desligada por empresa"
+    },
+    {
+      "id": "component:Financeiro/SoltarTituloImportadoCommand",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "SoltarTituloImportadoCommand",
+      "desc": "financeiro:soltar-titulo-importado --business=N tira do título importado a ligação com a venda errada (US-FIN-092); simula por padrão, --apply grava e guarda a ligação antiga em metadata.ligacao_desfeita"
     },
     {
       "id": "component:Financeiro/TituloAutoService",
@@ -7188,6 +7209,13 @@
       "desc": ""
     },
     {
+      "id": "component:NfeBrasil/LojaEmissoraController",
+      "type": "component",
+      "module": "NfeBrasil",
+      "name": "LojaEmissoraController",
+      "desc": "cadastro da loja que emite com CNPJ próprio, e o certificado dela, pela tela (UC-FCFG-39)"
+    },
+    {
       "id": "component:NfeBrasil/ManifestacaoController",
       "type": "component",
       "module": "NfeBrasil",
@@ -7200,6 +7228,13 @@
       "module": "NfeBrasil",
       "name": "Middleware PermissaoNfe",
       "desc": "permissão por rota nas ações fiscais que só exigiam login (lote 3.2 da auditoria, #10728)"
+    },
+    {
+      "id": "component:NfeBrasil/NaturezaDosProdutosController",
+      "type": "component",
+      "module": "NfeBrasil",
+      "name": "NaturezaDosProdutosController",
+      "desc": "mercadoria ou serviço por produto, em lote, na Tributação (UC-NFTR-110)"
     },
     {
       "id": "component:NfeBrasil/NaturezaOperacaoController",
@@ -8329,6 +8364,13 @@
       "desc": "custo da OS aberta: abertura × hoje dos insumos apontados e a previsão pela regra ops da compra (congela | vivo), JSON só com producao.desempenho.ver (US-PCP-022 · UC-FLX-36)"
     },
     {
+      "id": "component:Producao/OrdemDaTarefaService",
+      "type": "component",
+      "module": "Producao",
+      "name": "OrdemDaTarefaService",
+      "desc": "implementa app/Contracts/Producao/OrdemDaTarefa.php (US-ESS-024): diz quais OS das 4 fontes a pessoa pode ligar a uma tarefa do Essentials, com o gate da lista geral; só leitura, sem valor"
+    },
+    {
       "id": "component:Producao/OrdemFichaController",
       "type": "component",
       "module": "Producao",
@@ -8369,6 +8411,13 @@
       "module": "Producao",
       "name": "PainelController + PainelDaProducao + ArteDasOrdens",
       "desc": "painel da produção /producao/painel (thread 06 · UC-PCV-01..04, 29 · US-PCP-017): indicadores contados pelos cartões do Quadro, alertas com ação, fila de aprovação de arte (pedido mais recente de pcp_aprovacoes_arte), carga das máquinas hoje e eventos de pcp_eventos; só leitura, producao.access; é o destino do item Produção no menu"
+    },
+    {
+      "id": "component:Producao/PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
+      "type": "component",
+      "module": "Producao",
+      "name": "PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
+      "desc": "aba Pessoas /producao/pessoas (US-PCP-036 · UC-PCPES-01..06): a semana de cada um, horário e setor em pcp_pessoas, e Distribuir a semana (prévia sem gravar, confirmação com trava, desfazer por lote em pcp_eventos); lê instalações e visitas da Comunicação Visual e a ausência do RH pelo contrato LicencasDaEquipe"
     },
     {
       "id": "component:Producao/PostoOperadoresController + OperadoresDoPosto",
@@ -8488,6 +8537,13 @@
       "module": "Producao",
       "name": "SinalDaOrdem",
       "desc": "regra 'produção só libera com o sinal pago' (US-PCP-025 · UC-FLX-28): o Liberar recusa abaixo do % mínimo da empresa e o pagamento gravado na venda libera a OS sozinho (liberar_pelo_sinal); só LÊ valor"
+    },
+    {
+      "id": "component:Producao/TarefasController",
+      "type": "component",
+      "module": "Producao",
+      "name": "TarefasController",
+      "desc": "aba Tarefas /producao/tarefas (US-PCP-037 · UC-PCTAR-01..08): o que não é etapa de máquina, com ou sem OS; a tarefa é a do Essentials, lida e mudada só pelo contrato app/Contracts/Tarefas/TarefasDaProducao; producao.access, e cada mudança com a permissão dela"
     },
     {
       "id": "component:ProductCatalogue/CatalogueQrService",
@@ -9211,6 +9267,13 @@
       "desc": "settings JSON per business cache 5min (Sprint 2 ADR 0121)"
     },
     {
+      "id": "component:VozDoCliente/Console/ConcluirPublicadosCommand",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Console/ConcluirPublicadosCommand",
+      "desc": "conclui e responde o chamado aprovado quando a correção entra no ar"
+    },
+    {
       "id": "component:VozDoCliente/Database/Migrations",
       "type": "component",
       "module": "VozDoCliente",
@@ -9272,6 +9335,13 @@
       "module": "VozDoCliente",
       "name": "Services/AbrirChamado",
       "desc": "porta de entrada do chamado"
+    },
+    {
+      "id": "component:VozDoCliente/Services/CorrecaoNoAr",
+      "type": "component",
+      "module": "VozDoCliente",
+      "name": "Services/CorrecaoNoAr",
+      "desc": "diz quais PRs estão no ar, pelo git do servidor"
     },
     {
       "id": "component:VozDoCliente/Services/TriarChamado",
@@ -17173,6 +17243,12 @@
     },
     {
       "from": "module:Essentials",
+      "to": "component:Essentials/TarefasNaProducao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Essentials",
       "to": "component:Essentials/ToDoController",
       "type": "hasComponent",
       "source": "contains"
@@ -17375,6 +17451,12 @@
     },
     {
       "from": "module:Financeiro",
+      "to": "component:Financeiro/CorrigirLigacaoMensalidadeCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
       "to": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "hasComponent",
       "source": "contains"
@@ -17496,6 +17578,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/RotinasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/SoltarTituloImportadoCommand",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -21749,6 +21837,12 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "component:NfeBrasil/LojaEmissoraController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "component:NfeBrasil/ManifestacaoController",
       "type": "hasComponent",
       "source": "contains"
@@ -21756,6 +21850,12 @@
     {
       "from": "module:NfeBrasil",
       "to": "component:NfeBrasil/Middleware PermissaoNfe",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "component:NfeBrasil/NaturezaDosProdutosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -22965,6 +23065,13 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "module:Officeimpresso",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Saber se a empresa-cliente tem contrato de mensalidade"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "module:RecurringBilling",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -23011,6 +23118,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "NFSe / NFe emissão"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "module:Officeimpresso",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Saber se a empresa-cliente tem contrato de mensalidade"
     },
     {
       "from": "module:PaymentGateway",
@@ -23682,6 +23796,12 @@
     },
     {
       "from": "module:Producao",
+      "to": "component:Producao/OrdemDaTarefaService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
       "to": "component:Producao/OrdemFichaController",
       "type": "hasComponent",
       "source": "contains"
@@ -23713,6 +23833,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/PessoasController + SemanaDaProducao + DistribuicaoDaSemana + DistribuirSemana",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -23815,6 +23941,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/SinalDaOrdem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/TarefasController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -25332,6 +25464,12 @@
     },
     {
       "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Console/ConcluirPublicadosCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Database/Migrations",
       "type": "hasComponent",
       "source": "contains"
@@ -25381,6 +25519,12 @@
     {
       "from": "module:VozDoCliente",
       "to": "component:VozDoCliente/Services/AbrirChamado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:VozDoCliente",
+      "to": "component:VozDoCliente/Services/CorrecaoNoAr",
       "type": "hasComponent",
       "source": "contains"
     },

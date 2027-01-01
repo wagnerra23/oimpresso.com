@@ -3,7 +3,6 @@
 @section('title', __('essentials::lang.document'))
 
 @section('content')
-@include('essentials::layouts.nav_essentials')
 	<section class="content">
 	<h4>
 		@lang('essentials::lang.all_documents')

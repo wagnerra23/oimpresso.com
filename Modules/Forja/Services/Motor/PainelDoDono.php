@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Modules\Forja\Entities\Motor\Resumo;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
+use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 
 /**
  * O que a tela /forja/motor mostra além da lista: o resumo da manhã do dia e as
@@ -15,6 +19,9 @@ use Modules\Forja\Entities\Motor\Tarefa;
  */
 class PainelDoDono
 {
+    /** Quantas propostas vão para a tela de uma vez. */
+    public const LIMITE_PROPOSTAS = 50;
+
     /** Rótulos dos objetivos, na ordem da tela. */
     public const ROTULOS = [
         'caixa'   => 'Caixa',
@@ -25,17 +32,30 @@ class PainelDoDono
     ];
 
     /**
+     * As decisões em aberto. Com `$soDoDono` (o usuário que olha), sem as que estão com outra pessoa: é o
+     * que a Jana mostra (ADR 0516). Sem ele, a empresa inteira: a lista de /forja/motor.
+     *
+     * @return Builder<Tarefa>
+     */
+    public function emAberto(int $businessId, ?int $soDoDono = null): Builder
+    {
+        $consulta = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('grupo', Tarefa::GRUPO_TRATADO);
+
+        return $soDoDono === null ? $consulta : app(ResponsaveisDoMotor::class)->soAsDoDono($consulta, $businessId, $soDoDono, now());
+    }
+
+    /**
      * Propostas do grupo tratado por objetivo, sempre os 5, na ordem da tela.
      * Controle e já decididas não contam (o dono não vê nem decide controle).
      *
-     * @return list<array{chave: string, rotulo: string, total: int, rs_em_jogo: float}>
+     * @return list<array{chave: string, rotulo: string, total: int, hoje: int, rs_em_jogo: float}>
      */
-    public function objetivos(int $businessId): array
+    public function objetivos(int $businessId, ?int $soDoDono = null): array
     {
-        $contagens = Tarefa::query()
-            ->where('business_id', $businessId)
-            ->where('status', Tarefa::PROPOSTA)
-            ->where('grupo', Tarefa::GRUPO_TRATADO)
+        $contagens = $this->emAberto($businessId, $soDoDono)
             ->groupBy('objetivo')
             // "Para hoje" é o que o motor marcou para avisar agora ou no resumo: acende a bolinha da barra da Jana.
             ->selectRaw("objetivo, COUNT(*) as total, SUM(rs_em_jogo) as rs, SUM(CASE WHEN aviso IN ('imediato', 'resumo') THEN 1 ELSE 0 END) as hoje")
@@ -55,6 +75,25 @@ class PainelDoDono
         }
 
         return $saida;
+    }
+
+    /**
+     * As propostas que a tela mostra, na ordem dela: recado e orçamento pedidos pelo dono (não têm
+     * nota: não são aposta do motor), depois as de hoje, depois o resto; dentro de cada parte, pela nota.
+     * As de hoje vêm antes do corte: pela nota pura, com a fila grande, elas ficavam de fora e a Jana
+     * falava de menos coisas para hoje do que `objetivos` conta.
+     *
+     * @return Collection<int, Tarefa>
+     */
+    public function propostas(int $businessId, int $limite = self::LIMITE_PROPOSTAS, ?int $soDoDono = null): Collection
+    {
+        return $this->emAberto($businessId, $soDoDono)
+            ->orderByRaw('CASE WHEN acao_tipo IN (?, ?) THEN 0 ELSE 1 END', [MensagemAPessoaAcao::ACAO, OrcamentoPelaConversaAcao::ACAO])
+            ->orderByRaw("CASE WHEN aviso IN ('imediato', 'resumo') THEN 0 ELSE 1 END")
+            ->orderByDesc('pontuacao')
+            ->orderBy('id')
+            ->limit($limite)
+            ->get();
     }
 
     /**

@@ -38,7 +38,7 @@ beforeEach(function () {
     $this->loja = EstoqueFixture::locationId($this->biz, '-NDC');
     $this->quem = $this->usuarioComPermissoes([...CaixaDaLoja::VENDEDORA, 'sell.delete', 'purchase.delete', 'fiscal.access', 'fiscal.nfe.view', 'fiscal.nfe.acoes'], $empresa);
     $this->cliente = CaixaDaLoja::cliente($this->biz);
-    DB::table('contacts')->where('id', $this->cliente)->update(['tax_number' => '52998224725', 'address_line_1' => 'Rua Tres', 'city' => 'Tubarao', 'state' => 'SC', 'zip_code' => '88700000']); // pii-allowlist
+    DB::table('contacts')->where('id', $this->cliente)->update(['tax_number' => '52998224725', 'address_line_1' => 'Rua Tres', 'neighborhood' => 'Centro', 'city' => 'Tubarao', 'state' => 'SC', 'zip_code' => '88700000']); // pii-allowlist
     CaixaDaLoja::entrar($this, $this->quem);
     $this->peca = CaixaDaLoja::peca($this->biz, ['P', 'M'], 80.0, [$this->loja => 5.0]);
     $v = fn (int $i) => (int) $this->peca->variations[$i]['variation_id'];
@@ -168,7 +168,11 @@ it('UC-VLOJ-656 · cadastro incompleto deixa o rascunho parado; completar e conf
     $id = ($this->sair)();
     expect(json_decode(($this->rascunho)('condicional_saida', $id)->pendencias, true))->toBe(['O cliente está sem CPF ou CNPJ no cadastro.'])
         ->and(($this->gaveta)($id)['detalhe']['fiscal']['notas'][0]['situacao'])->toBe('incompleta');
-    DB::table('contacts')->where('id', $this->cliente)->update(['tax_number' => '52998224725']); // pii-allowlist
+    // Sem o bairro também não sai, e a pendência diz o que falta (UC-FNFE-154).
+    DB::table('contacts')->where('id', $this->cliente)->update(['tax_number' => '52998224725', 'neighborhood' => null]); // pii-allowlist
+    $this->postJson("/vendas/condicionais/{$id}/nota")->assertOk()->assertJsonPath('notas.0.situacao', 'incompleta');
+    expect(json_decode(($this->rascunho)('condicional_saida', $id)->pendencias, true))->toBe(['Complete o cadastro do cliente: falta o bairro.']);
+    DB::table('contacts')->where('id', $this->cliente)->update(['neighborhood' => 'Centro']);
     $this->postJson("/vendas/condicionais/{$id}/nota")->assertOk()->assertJsonPath('notas.0.situacao', 'pronta');
 
     // Loja com CNPJ próprio e sem cadastro de emissora não sai com o CNPJ da matriz.

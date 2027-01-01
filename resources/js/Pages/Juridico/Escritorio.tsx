@@ -8,7 +8,7 @@
 // da associação (J1) nunca aparece aqui. Sem vitrine, nota ou indicação (OAB). Layout só por primitivos (ADR 0253).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import Paginas, { type PaginaAtual } from '@/Components/shared/Paginas';
@@ -92,7 +92,7 @@ const COLUNAS: ColumnDef<CasoDoEscritorio, unknown>[] = [
   },
 ];
 
-/** Abre o caso de um cliente do escritório. A lista de clientes só vem quando o diálogo abre. */
+/** Abre o caso de um cliente do escritório. A lista de clientes só vem quando o diálogo abre; `?novo=1` (a busca do menu) já o traz aberto. */
 function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[]; clientes?: Cliente[]; temPerfilOab: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState('');
@@ -102,6 +102,11 @@ function NovoCaso({ beneficios, clientes, temPerfilOab }: { beneficios: Opcao[];
     setAberto(v);
     if (v && clientes === undefined) router.reload({ only: ['clientes'] });
   };
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('novo') === '1') abrir(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na chegada: fechar o diálogo não pode reabri-lo
+  }, []);
 
   const procurar = () => {
     form.setData((d) => ({ ...d, contact_id: '', ciente: false }));

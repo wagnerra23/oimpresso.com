@@ -105,7 +105,8 @@ Pelo `register()` do provider, o Producao **oferece** contratos do núcleo: `Cus
 as OS prontas com custo para a conferência de dados da DRE, US-FIN-111), `HorasDosPostos`
 (custeio RKW do Financeiro, que também grava `pcp_postos.custo_hora`), `ReservaDeInsumo` (tela
 Fluxos) e `RoteiroDoProduto` (consulta de produto). Ele **consome** `InsumosDaReceita`
-(Manufacturing) e `CalendarioDaEmpresa` (Essentials). Três acoplamentos sem contrato:
+(Manufacturing), `CalendarioDaEmpresa` e `LicencasDaEquipe` (Essentials; ausência sem o motivo, na aba Pessoas) e
+`TarefasDaProducao` (Essentials; a aba Tarefas lê e muda as tarefas por ele, e a aba explica quando o módulo falta). Três acoplamentos sem contrato:
 leitura direta de `comvis_*` (declarada em `governance/module-table-coupling-baseline.json`),
 import de `Modules\Ponto\Services\PresencaDoDiaService` no `ApontamentoOperadorService`, e escrita
 em `transactions.due_date` (`PrometerPrazoDaVenda`) e `business.common_settings`.

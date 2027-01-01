@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é onde o cliente escolhe como paga. Forma de pagamento errada ou preço diferente do pacote confunde a cobrança; a Blade tem que seguir servindo quem não está no canary.
 owner: wagner
-last_run: "2026-11-03"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Superadmin · Pagar assinatura (`/subscription/{id}/pay`)

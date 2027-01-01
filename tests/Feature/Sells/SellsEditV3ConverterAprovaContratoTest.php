@@ -341,3 +341,135 @@ it('UC-V422 · empresa sem processo, ou no venda_com_producao, converte o orçam
     expect(v3aprAprovacoes($this, $legado['id']))->toHaveCount(0);
     expect(v3aprOrdens($this, $legado['id']))->toHaveCount(0);
 });
+
+/** Venda de balcão da V3, já fechada: A = 12 m² × 10,00, B = 2 × 5,00 (130,00). Devolve o id. */
+function v3aprBalcao(object $test, float $dinheiro, ?string $origem = 'venda_v3'): int
+{
+    config(['feature-flags.forced_on' => \App\Http\Controllers\SellsV3Controller::FLAG_GRAVAR]);
+    v3aprPermitir($test->user, ['sell.payments']);
+    $a = v3aprProduto($test);
+    $b = v3aprProduto($test);
+    $response = $test->post('/pos', [
+        'location_id' => $test->locationId, 'contact_id' => $test->contactId, 'transaction_date' => now()->format('d/m/Y H:i'), 'status' => 'final', 'invoice_no' => '',
+        'pay_term_number' => '', 'pay_term_type' => 'days', 'sinal_minimo_pct' => null, 'commission_agent' => null, 'price_group' => null, 'default_price_group' => null,
+        'tax_rate_id' => null, 'vehicle_id' => null, 'products' => [v3aprLinha($a, 12, 10), v3aprLinha($b, 2, 5)],
+        'payment' => [['amount' => $dinheiro, 'method' => 'cash', 'paid_on' => '', 'account_id' => null, 'note' => '']],
+        'discount_type' => 'fixed', 'discount_amount' => 0, 'rp_redeemed' => 0, 'rp_redeemed_amount' => '0.00', 'sale_note' => '', 'additional_notes' => '', 'staff_note' => '',
+        'is_recurring' => 0, 'customer_secondary_address' => '', 'shipping_details' => '', 'shipping_address' => '', 'shipping_charges' => 0, 'shipping_status' => '',
+        'delivered_to' => '', 'is_direct_sale' => 1, 'is_save_and_print' => 0, 'final_total' => 130, 'origem_tela' => $origem, 'producao_linhas' => v3aprProducao($test),
+    ]);
+    $id = (int) DB::table('transaction_sell_lines')->where('product_id', $a->productId)->value('transaction_id');
+    \PHPUnit\Framework\Assert::assertGreaterThan(0, $id, 'a venda não gravou. status='.$response->status().' '.json_encode(session('status'), JSON_UNESCAPED_UNICODE));
+
+    return $id;
+}
+
+it('UC-V466 · a venda de balcão que já nasce fechada vai para a produção: uma OS por item, uma vez só, com as medidas', function (float $dinheiro, string $pago) {
+    v3aprGrafica($this);
+    v3aprDarPapel($this);
+    $id = v3aprBalcao($this, $dinheiro);
+
+    $venda = DB::table('transactions')->where('id', $id)->first();
+    expect([$venda->status, $venda->payment_status, (float) $venda->final_total])->toBe(['final', $pago, 130.0]);
+    expect(v3aprEtapa($id))->toBe('aprovado')->and(v3aprAprovacoes($this, $id))->toHaveCount(1);
+    $ordens = v3aprOrdens($this, $id);
+    expect($ordens)->toHaveCount(2);
+    expect([(int) $ordens[0]->pecas, (float) $ordens[0]->altura, (float) $ordens[0]->largura, (float) $ordens[0]->area, $ordens[0]->local_aplicacao])->toBe([2, 3.0, 2.0, 12.0, 'Fachada']);
+    expect($this->get('/sells/create-v3')->assertOk()->viewData('page')['props']['vendaSalva']['producao'])->toBe('aprovada');
+
+    // O botão "1 OS por produto" depois não duplica.
+    $this->postJson("/producao/vendas/{$id}/criar-os")->assertOk()->assertJson(['created_count' => 0, 'existing_count' => 2]);
+    expect(v3aprOrdens($this, $id))->toHaveCount(2);
+})->with(['paga em dinheiro' => [130.0, 'paid'], 'a prazo' => [0.0, 'due']]);
+
+it('UC-V466 · quem não pode aprovar vende do mesmo jeito, a OS não abre e a tela diz que falta aprovar', function () {
+    v3aprGrafica($this);
+    $this->user->removeRole(Role::firstOrCreate(['name' => v3aprPapel($this), 'guard_name' => 'web', 'business_id' => $this->bizId]));
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    $id = v3aprBalcao($this, 130);
+
+    expect(DB::table('transactions')->where('id', $id)->value('status'))->toBe('final');
+    expect(v3aprEtapa($id))->toBe('orcamento')->and(v3aprOrdens($this, $id))->toHaveCount(0);
+    expect($this->get('/sells/create-v3')->assertOk()->viewData('page')['props']['vendaSalva']['producao'])->toBe('aguarda');
+});
+
+it('UC-V466 · orçamento salvo não abre OS, e empresa sem produção por OS segue como estava', function () {
+    v3aprGrafica($this);
+    v3aprDarPapel($this);
+    $o = v3aprOrcamento($this);
+    expect(v3aprEtapa($o['id']))->toBe('orcamento')->and(v3aprOrdens($this, $o['id']))->toHaveCount(0);
+
+    DB::table('fsm_modelos_empresa')->updateOrInsert(['business_id' => $this->bizId], ['modelo' => 'legado', 'updated_at' => now()]);
+    $id = v3aprBalcao($this, 130);
+    expect(v3aprEtapa($id))->not->toBe('aprovado')->and(v3aprOrdens($this, $id))->toHaveCount(0);
+    expect($this->get('/sells/create-v3')->assertOk()->viewData('page')['props']['vendaSalva']['producao'])->toBeNull();
+});
+
+/** A V3 salvando a venda de balcão já fechada: linhas `[sell_line_id|null, produto, quantidade, preço]` com a produção de cada uma. */
+function v3aprEditarFechada(object $test, int $id, array $linhas, array $producao, float $total): string
+{
+    $pt = fn ($n) => number_format((float) $n, 4, ',', '');
+    $produtos = [];
+    foreach ($linhas as [$sellLine, $produto, $qtd, $preco]) {
+        $l = v3aprLinha($produto, $pt($qtd), $pt($preco));
+        $l['discount'] = $l['line_discount_amount'] = $pt(0);
+        $produtos[] = $l + ($sellLine ? ['transaction_sell_lines_id' => $sellLine] : []);
+    }
+    session()->forget('status');
+    $test->put("/pos/{$id}", array_merge(app(BaseEdicaoVendaV3::class)->daVenda(Transaction::findOrFail($id)), [
+        'price_group' => null, 'default_price_group' => null, 'final_total' => $total, 'round_off_amount' => 0, 'origem_tela' => 'venda_v3', 'status' => 'final',
+        'products' => $produtos, 'producao_linhas' => $producao, 'is_credit_sale' => 1,
+    ]));
+
+    return (string) (session('status')['msg'] ?? '');
+}
+
+/** @return array{0: int, 1: list<object>} a venda de balcão a prazo e as linhas dela, com a OS de cada uma aberta */
+function v3aprFechadaComOs(object $test): array
+{
+    v3aprGrafica($test);
+    v3aprDarPapel($test);
+    $id = v3aprBalcao($test, 0);
+    expect(v3aprOrdens($test, $id))->toHaveCount(2);
+
+    return [$id, DB::table('transaction_sell_lines')->where('transaction_id', $id)->orderBy('id')->get(['id', 'product_id', 'variation_id'])->all()];
+}
+
+$v3aprComoProduto = fn (object $l): object => (object) ['productId' => $l->product_id, 'variations' => [['variation_id' => $l->variation_id]]];
+
+it('UC-V467 · mudou a medida da venda fechada e ninguém começou: a OS acompanha, o item tirado cancela a dele e o novo abre a sua', function () use ($v3aprComoProduto) {
+    [$id, [$a, $b]] = v3aprFechadaComOs($this);
+    $nova = ['pecas' => 1, 'altura' => 3, 'largura' => 2, 'area' => 6, 'tipo_impressao' => 'Digital — UV', 'local_aplicacao' => 'Vitrine', 'funcionario_id' => $this->user->id];
+    $c = v3aprProduto($this);
+    // À mão: 6 × 10,00 + 3 × 4,00 = 72,00.
+    v3aprEditarFechada($this, $id, [[$a->id, $v3aprComoProduto($a), 6, 10], [null, $c, 3, 4]], [$nova, null], 72);
+
+    expect((float) DB::table('transactions')->where('id', $id)->value('final_total'))->toBe(72.0);
+    $porProduto = v3aprOrdens($this, $id)->keyBy('product_id');
+    expect($porProduto)->toHaveCount(3);
+    $os = $porProduto[$a->product_id];
+    expect([(int) $os->pecas, (float) $os->area, (float) $os->quantidade, $os->local_aplicacao])->toBe([1, 6.0, 6.0, 'Vitrine']);
+    expect(SaleProcessStage::find($porProduto[$b->product_id]->current_stage_id)->key)->toBe('cancelada');
+    expect(DB::table('pcp_programacoes')->where('os_id', $porProduto[$b->product_id]->id)->where('os_tipo', 'pcp_ordem')->where('status', '<>', 'cancelada')->count())->toBe(0);
+    expect((float) $porProduto[$c->productId]->quantidade)->toBe(3.0);
+});
+
+it('UC-V467 · a OS já começou: mudar ou tirar o item é recusado e nada grava; a instrução de produção segue livre', function () use ($v3aprComoProduto) {
+    [$id, [$a, $b]] = v3aprFechadaComOs($this);
+    $os = v3aprOrdens($this, $id)->firstWhere('product_id', $a->product_id);
+    DB::table('pcp_programacoes')->where('os_id', $os->id)->where('os_tipo', 'pcp_ordem')->orderBy('bloco')->limit(1)->update(['status' => 'iniciada']);
+    [$velha] = v3aprProducao($this);
+    $foto = fn () => [(string) DB::table('transactions')->where('id', $id)->value('final_total'), DB::table('transaction_sell_lines')->where('transaction_id', $id)->orderBy('id')->pluck('quantity', 'id')->all(),
+        v3aprOrdens($this, $id)->map(fn ($o) => [$o->id, $o->area, $o->quantidade, $o->current_stage_id])->all()];
+    $antes = $foto();
+    $linhaB = [$b->id, $v3aprComoProduto($b), 2, 5];
+
+    expect(v3aprEditarFechada($this, $id, [[$a->id, $v3aprComoProduto($a), 6, 10], $linhaB], [['pecas' => 1, 'area' => 6] + $velha, null], 70))->toContain("a OS {$os->id} já começou");
+    expect($foto())->toEqual($antes);
+    expect(v3aprEditarFechada($this, $id, [$linhaB], [null], 10))->toContain('Não dá para tirar');
+    expect($foto())->toEqual($antes);
+
+    v3aprEditarFechada($this, $id, [[$a->id, $v3aprComoProduto($a), 12, 10], $linhaB], [['local_aplicacao' => 'Muro'] + $velha, null], 130);
+    expect($foto())->toEqual($antes);
+    expect(v3aprOrdens($this, $id)->firstWhere('product_id', $a->product_id)->local_aplicacao)->toBe('Muro');
+});

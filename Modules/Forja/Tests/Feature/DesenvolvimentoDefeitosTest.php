@@ -168,6 +168,28 @@ it('UC-DEV-05 — nem usuário comum nem dono de empresa cliente abre tela inter
     expect(dvSituacao('ALVO'))->toBe('todo');
 });
 
+it('UC-DEV-05 — papel de cliente com Sessões do Claude marcada perde a permissão, e o da operadora não', function () {
+    foreach (['jana.cc.read.team', 'sell.view'] as $nome) {
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => $nome, 'guard_name' => 'web']);
+    }
+    $operadora = (int) config('constants.operator_business_id');
+    $papel = fn (int $empresa) => Role::create(['name' => 'DvSessoes#'.$empresa, 'guard_name' => 'web', 'business_id' => $empresa])
+        ->givePermissionTo('jana.cc.read.team', 'sell.view');
+    $pessoas = [dvUser([], $this->cliente), dvUser([])];
+    $pessoas[0]->assignRole($papel((int) $this->cliente->id));
+    $pessoas[1]->assignRole($papel($operadora));
+    Recursos::gravar('telas_so_equipe', true);
+    $pode = fn (string $permissao) => array_map(fn ($p) => User::findOrFail($p->id)->can($permissao), $pessoas);
+    expect($pode('jana.cc.read.team'))->toBe([true, true]);
+
+    $migration = require base_path('Modules/Forja/Database/Migrations/2027_01_01_090000_tira_sessoes_do_claude_de_papel_de_cliente.php');
+    $migration->up();
+    $migration->up();
+
+    expect($pode('jana.cc.read.team'))->toBe([false, true])
+        ->and($pode('sell.view'))->toBe([true, true]);
+});
+
 it('UC-DEV-06 — reabrir apaga o término, e terminar de novo grava a data nova', function () {
     dvT('DATA', ['status' => 'review']);
     $s = app(TaskCrudService::class);

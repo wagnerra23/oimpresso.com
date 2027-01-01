@@ -7,12 +7,15 @@
 
 import { Bot } from 'lucide-react';
 
-import { Button } from '@/Components/ui/button';
+import AcaoDaRecusa from '@/Components/NfeBrasil/AcaoDaRecusa';
+import { Button, buttonVariants } from '@/Components/ui/button';
 import { linkWhatsApp, numeroWhatsApp } from '@/Lib/whatsapp';
 
 import { btnProps } from '../_lib/botao-fiscal';
 import {
   ASSUNTO_AVISO_CLIENTE,
+  DENEGACAO,
+  DESTINO,
   itemDoMotivo,
   linkEmail,
   mensagemAoCliente,
@@ -29,11 +32,17 @@ interface JanaSugereProps {
   detalhe: DetalheEstado;
   onRetransmitir: () => void;
   ocupado: boolean;
+  /** "1234, série 1": vai no aviso à equipe. */
+  numero?: string;
 }
 
-export default function JanaSugere({ cstat, motivo, modelo, transactionId, detalhe, onRetransmitir, ocupado }: JanaSugereProps) {
-  const sugestao = sugestaoSefaz(cstat, motivo, modelo);
-  if (!sugestao) return null;
+export default function JanaSugere({ cstat, motivo, modelo, transactionId, detalhe, onRetransmitir, ocupado, numero }: JanaSugereProps) {
+  // Código fora da lista: a pessoa não fica sem saída, avisa a equipe com um toque.
+  const sugestao = sugestaoSefaz(cstat, motivo, modelo) ?? {
+    titulo: motivo?.trim() || 'A SEFAZ recusou a nota',
+    passos: ['Leia o motivo. Se não souber o que corrigir, toque em Avisar a equipe: a resposta chega em Meus chamados.'],
+    acoes: ['avisar-equipe' as const],
+  };
 
   const dados = detalhe.fase === 'pronto' ? detalhe.dados : null;
   const cliente = dados?.cliente ?? null;
@@ -46,6 +55,8 @@ export default function JanaSugere({ cstat, motivo, modelo, transactionId, detal
   const aviso = mensagemAoCliente(cliente?.nome ?? '', motivo);
   const temWhats = numeroWhatsApp(cliente?.telefone) !== null;
 
+  const avisoDaEquipe = { label: 'Avisar a equipe', url: null, avisar: `A nota ${numero ?? ''} foi recusada pela SEFAZ: ${cstat} ${motivo ?? ''}`.slice(0, 1000) };
+
   const botoes = sugestao.acoes.flatMap((acao) => {
     switch (acao) {
       case 'retransmitir':
@@ -57,7 +68,7 @@ export default function JanaSugere({ cstat, motivo, modelo, transactionId, detal
           </Button>,
         ];
       case 'abrir-venda':
-        // `?open=` abre a venda na lista e `aba=fiscal`, direto na aba Fiscal, onde ficam "Emitir NFC-e" e "Emitir NFe".
+        // `?open=` abre a venda na lista e `aba=fiscal`, direto na aba Fiscal, onde ficam "Emitir NFC-e" e "Emitir NF-e".
         return transactionId
           ? [<Button key={acao} asChild {...btnProps('primary')}><a href={`/sells?open=${transactionId}&aba=fiscal`}>Abrir a venda</a></Button>]
           : [];
@@ -95,8 +106,12 @@ export default function JanaSugere({ cstat, motivo, modelo, transactionId, detal
         }
         return links;
       }
-      default:
-        return [];
+      case 'avisar-equipe':
+        return [<AcaoDaRecusa key={acao} className={buttonVariants({ variant: 'cowork-primary' })} acao={avisoDaEquipe} />];
+      default: {
+        const d = DESTINO[acao];
+        return d ? [<Button key={acao} asChild {...btnProps('primary')}><a href={d.url}>{d.label}</a></Button>] : [];
+      }
     }
   });
 
@@ -130,7 +145,11 @@ export default function JanaSugere({ cstat, motivo, modelo, transactionId, detal
         <p className="fx-drawer-hint">O cliente não tem celular nem e-mail liberado para aviso no cadastro.</p>
       )}
       {semVenda && (
-        <p className="fx-drawer-hint">Esta nota não está ligada a uma venda, por isso não dá para retransmitir por aqui. Fale com o suporte.</p>
+        <p className="fx-drawer-hint">Esta nota não está ligada a uma venda, por isso não dá para retransmitir por aqui. Corrija e emita de novo pela tela em que ela foi feita.</p>
+      )}
+      {/* Denegada: a pendência é no cadastro da SEFAZ, e a nossa equipe não tem o que corrigir. */}
+      {!DENEGACAO.includes(cstat) && !sugestao.acoes.includes('avisar-equipe') && (
+        <p className="fx-drawer-hint">Fez isso e não resolveu? <AcaoDaRecusa acao={avisoDaEquipe} /></p>
       )}
       <small className="fx-action-foot">fonte: tabela de códigos da SEFAZ</small>
     </div>

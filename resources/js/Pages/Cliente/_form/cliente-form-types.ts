@@ -17,6 +17,8 @@ export type ClienteFormShared = DadosFiscaisBRData & {
   landline: string
   email: string
   address_line_1: string
+  /** Bairro: a NF-e exige (UC-FNFE-154); aqui é opcional. */
+  neighborhood: string
   city: string
   state: string
   zip_code: string

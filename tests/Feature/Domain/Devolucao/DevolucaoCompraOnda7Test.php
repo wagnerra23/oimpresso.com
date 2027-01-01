@@ -443,7 +443,7 @@ it('UC-DCREG-12 · [V0][E0] compra sem nota: cada item sai do local escolhido ao
 
 it('UC-DCREG-12 · [T0] local de saída de outra empresa é recusado e nada muda; chave desligada = como na onda 5', function () {
     $r = dc7Concluir($this, 16, null, $this->locOutro)->assertStatus(422);
-    expect($r->json('mensagem'))->toBe('O local de saída escolhido não é desta empresa.')
+    expect($r->json('mensagem'))->toBe('A loja de saída escolhida não é desta empresa.')
         ->and(dc7Retrato($this))->toBe($this->antes)
         ->and(DevolucaoOcorrencia::withoutGlobalScopes()->where('business_id', $this->bizId)->where('origem_transaction_id', $this->c['compra'])->count())->toBe(0);
     expect(dc7Vitima($this))->toBe($this->vitima);
@@ -1031,7 +1031,7 @@ it('UC-DCREG-19 · [V0][E0] compra toda vendida e a peça na garantia: sai de G,
         ->and((float) $linha['linhas'][0]['saldo_outro_local'])->toBe(80.0);
 
     // Saindo do local da compra não há saldo; de G, há 80 no limite da compra (não 81).
-    expect(dc7Concluir($this, 16, null, $this->loc)->assertStatus(422)->json('mensagem'))->toContain('escolha esse local em "Sai de"');
+    expect(dc7Concluir($this, 16, null, $this->loc)->assertStatus(422)->json('mensagem'))->toContain('escolha essa loja em "Sai de"');
     expect(dc7Concluir($this, 81)->assertStatus(422)->json('mensagem'))->toContain('ainda pode devolver (80)');
     expect(dc7Saldos($this))->toBe($antes);
 

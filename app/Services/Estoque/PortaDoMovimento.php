@@ -39,11 +39,11 @@ final class PortaDoMovimento
     {
         $id = is_scalar($locationId) ? (int) $locationId : 0;
         if ($id <= 0 || ! BusinessLocation::where('business_id', $businessId)->whereKey($id)->exists()) {
-            $this->recusar($campo, 'Filial não encontrada nesta empresa.');
+            $this->recusar($campo, 'Loja não encontrada nesta empresa.');
         }
         if ($exigirPermissao && ! $this->usuarioPodeUsar($businessId, [$id, ...array_map('intval', $ouUmaDestas)])) {
             if ((bool) data_get(Business::find($businessId)?->common_settings, self::CHAVE_FILIAL_DO_USUARIO)) {
-                $this->recusar($campo, 'Você não tem acesso a esta filial.');
+                $this->recusar($campo, 'Você não tem acesso a esta loja.');
             }
             Log::warning('Gravação em filial sem permissão do usuário (chave conferir_loja_ao_gravar desligada)', [
                 'business_id' => $businessId, 'user_id' => (int) auth()->id(), 'location_id' => $id,

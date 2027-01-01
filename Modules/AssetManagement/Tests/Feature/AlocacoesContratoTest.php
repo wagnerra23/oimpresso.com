@@ -40,19 +40,18 @@ beforeEach(function () {
 /**
  * Usuario do business dado.
  *
- * Este controller NAO tem guarda `asset.*` em metodo nenhum — so o gate de assinatura do
- * modulo (a assimetria com o `AssetController::index()`, que ganhou `asset.view` na thread 03,
- * esta declarada no §9 do RUNBOOK). Por isso aqui nao ha papel nem permissao a conceder: se
- * um dia a guarda entrar, ESTES testes quebram, e e assim que se descobre.
+ * Ver a lista pede `asset.view` desde 2026-12-31 ([W], UC-ALOC-10); por acao, ver AlocacoesPermissaoTest.
  */
 function alocacoesContratoUsuario(int $businessId): User
 {
+    \Spatie\Permission\Models\Permission::findOrCreate('asset.view', 'web');
+
     return User::factory()->create([
         'business_id' => $businessId,
         'username' => 'aloc_contrato_'.uniqid(),
         'user_type' => 'user',
         'allow_login' => 1,
-    ]);
+    ])->givePermissionTo('asset.view');
 }
 
 /**
@@ -123,7 +122,7 @@ function alocacoesContratoDevolucao(
 }
 
 /**
- * A assinatura do modulo e o unico gate do `index()`. Sem neutraliza-la, todo cenario tomaria
+ * A assinatura do modulo e o primeiro gate do `index()`. Sem neutraliza-la, todo cenario tomaria
  * 403 nessa linha e mediria a coisa errada.
  */
 function alocacoesContratoAssinaturaLiberada(): void

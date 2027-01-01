@@ -90,7 +90,7 @@ final class Formulario
                 ? (int) $v : $erro('não é desta empresa'),
             'cliente' => Contact::where('business_id', $c->empresa)->whereIn('type', ['customer', 'both'])->where('id', (int) $v)->exists()
                 ? (int) $v : $erro('não é desta empresa'),
-            'local' => $this->filial($c, (int) $v, (bool) ($f['qualquer_filial'] ?? false)) ? (int) $v : $erro('não é uma filial que você pode usar'),
+            'local' => $this->filial($c, (int) $v, (bool) ($f['qualquer_filial'] ?? false)) ? (int) $v : $erro('não é uma loja que você pode usar'),
             default => $erro(),
         };
     }

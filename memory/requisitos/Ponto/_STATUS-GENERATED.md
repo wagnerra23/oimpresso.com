@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 196 |
-| UC com teste que os cita | 196 |
+| UC declarados | 198 |
+| UC com teste que os cita | 198 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -80,6 +80,7 @@ authority: generated
 | UC-BHSHOW-03 | BancoHoras/Show | 🧪 aguarda veredito da lane |
 | UC-BHSHOW-04 | BancoHoras/Show | 🧪 aguarda veredito da lane |
 | UC-BHSHOW-05 | BancoHoras/Show | 🧪 aguarda veredito da lane |
+| UC-BHSHOW-06 | BancoHoras/Show | 🧪 aguarda veredito da lane |
 | UC-CFGIDX-01 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CFGIDX-02 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CFGIDX-03 | Configuracoes/Index | 🧪 aguarda veredito da lane |
@@ -183,6 +184,7 @@ authority: generated
 | UC-PAINEL-06 | Dashboard/Index | 🧪 aguarda veredito da lane |
 | UC-PAINEL-07 | Dashboard/Index | 🧪 aguarda veredito da lane |
 | UC-PAINEL-08 | Dashboard/Index | 🧪 aguarda veredito da lane |
+| UC-PAINEL-09 | Dashboard/Index | 🧪 aguarda veredito da lane |
 | UC-PAPR-01 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
 | UC-PAPR-02 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
 | UC-PAPR-03 | Aprovacoes/Index | 🧪 aguarda veredito da lane |

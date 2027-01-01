@@ -4,6 +4,10 @@
 export const brl = (n: number | null | undefined): string =>
   (n ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+/** 3 → "3%", 2.79 → "2,79%". O número já é o percentual. */
+export const percentual = (n: number | null | undefined): string =>
+  `${(n ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+
 export const truncKey = (k: string | null | undefined): string =>
   k ? `${k.slice(0, 4)}…${k.slice(-6)}` : '—';
 

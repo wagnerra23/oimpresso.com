@@ -310,6 +310,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [listaSimplesHooks.ts](../../../resources/js/Pages/Sells/_components/listaSimplesHooks.ts)
 - [metodosRapidos.ts](../../../resources/js/Pages/Sells/_components/metodosRapidos.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)
+- [notaDaVenda.ts](../../../resources/js/Pages/Sells/_components/notaDaVenda.ts)
 - [papel-da-venda.ts](../../../resources/js/Pages/Sells/_components/papel-da-venda.ts)
 - [pecasDoBalcao.ts](../../../resources/js/Pages/Sells/_components/pecasDoBalcao.ts)
 - [pedidoAEntregar.ts](../../../resources/js/Pages/Sells/_components/pedidoAEntregar.ts)

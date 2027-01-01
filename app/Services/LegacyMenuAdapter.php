@@ -33,6 +33,9 @@ use Throwable;
  */
 class LegacyMenuAdapter
 {
+    /** @var array<string, bool> pessoa e permissão => pode, só enquanto este objeto vive (um pedido) */
+    private array $pode = [];
+
     /**
      * Mapa de palavras-chave (título ou URL) → ícone Lucide.
      * Ordem importa: primeira correspondência ganha.
@@ -245,7 +248,8 @@ class LegacyMenuAdapter
             return $user !== null && (bool) $can($user);
         }
 
-        return (bool) $user?->can($can);
+        // A mesma permissão guarda várias abas: pergunta uma vez por montagem do menu.
+        return $this->pode[($user?->getAuthIdentifier() ?? '').'|'.$can] ??= (bool) $user?->can($can);
     }
 
     /**

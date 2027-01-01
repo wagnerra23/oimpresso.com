@@ -1,5 +1,8 @@
 ---
 id: requisitos-dashboard-briefing
+module: Dashboard
+status: producao
+updated_at: "2026-12-31"
 ---
 
 # BRIEFING — Dashboard `/home`
@@ -13,6 +16,12 @@ id: requisitos-dashboard-briefing
 `/home` agora renderiza `resources/js/Pages/Home/Index.tsx` (AppShellV2 + 4 KPI cards + welcome). Carregamento p95 ≤ 800ms (vs ~3s da Blade legacy 1.4k LOC + assets jQuery DataTables Highcharts).
 
 Fallback Blade preservado via `?legacy=1` — usuário que precisa de gráficos ECharts ou widgets pluggable (mecanismo Blade-only `moduleUtil->getModuleData('dashboard_widget')`) acessa pelo link discreto no rodapé.
+
+## Números do Painel da Jana (2026-12-31)
+
+A Visão geral mostra também o ticket médio, o vencido por idade, os melhores clientes, as formas de pagamento e quem parou de comprar (US-DASH-007). Os três últimos só com a Jana Pro e acesso à Jana.
+
+Trocar a loja ou o período troca todos os números que dependem dele, e mostra que está carregando até a resposta chegar (UC-DASH-27).
 
 ## Telas em prod (1 canon)
 

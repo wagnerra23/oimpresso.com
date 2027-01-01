@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\BusinessLocation;
 use App\CashRegister;
+use App\Services\Caixa\FechamentoDoCaixa;
 use App\User;
 use App\Utils\CashRegisterUtil;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class CashRegisterController extends Controller
 {
@@ -129,7 +131,7 @@ class CashRegisterController extends Controller
      * Display the specified resource.
      *
      * @param  \App\CashRegister  $cashRegister
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\View\View|\Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function show($id)
     {
@@ -138,6 +140,10 @@ class CashRegisterController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
+
+        if (! $this->pedeAJanelaDaClassica()) {
+            return $this->telaDoFechamento((int) $business_id, (int) $id);
+        }
 
         $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
         $user_id = $register_details->user_id;
@@ -155,7 +161,7 @@ class CashRegisterController extends Controller
      * Shows register details modal.
      *
      * @param  void
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\View\View|\Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function getRegisterDetails()
     {
@@ -164,6 +170,10 @@ class CashRegisterController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
+
+        if (! $this->pedeAJanelaDaClassica()) {
+            return $this->telaDoFechamento((int) $business_id, null);
+        }
 
         $register_details = $this->cashRegisterUtil->getRegisterDetails();
 
@@ -185,7 +195,7 @@ class CashRegisterController extends Controller
      * Shows close register form.
      *
      * @param  void
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\View\View|\Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function getCloseRegister($id = null)
     {
@@ -194,6 +204,11 @@ class CashRegisterController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
+
+        if (! $this->pedeAJanelaDaClassica()) {
+            return $this->telaDoFechamento((int) $business_id, $id === null ? null : (int) $id, contar: true);
+        }
+
         $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
 
         $user_id = $register_details->user_id;
@@ -216,7 +231,7 @@ class CashRegisterController extends Controller
      * Closes currently opened register.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function postCloseRegister(Request $request)
     {
@@ -245,11 +260,15 @@ class CashRegisterController extends Controller
             // Tier 0 (ADR 0093): CashRegister não tem global scope e $user_id vem do request.
             // Sem o filtro business_id, um tenant fecharia o caixa de outro business
             // passando um user_id alheio. business_id vem SEMPRE da session, nunca do input.
-            $turnos = CashRegister::where('business_id', $business_id)->where('user_id', $user_id)->where('status', 'open')->pluck('id');
-            CashRegister::where('business_id', $business_id)
-                                ->where('user_id', $user_id)
-                                ->where('status', 'open')
-                                ->update($input);
+            // A contagem da tela nova diz qual caixa contou: aba esquecida de ontem não fecha o caixa aberto hoje.
+            $contado_de = (int) $request->input('cash_register_id');
+            $abertos = CashRegister::where('business_id', $business_id)->where('user_id', $user_id)->where('status', 'open')
+                ->when($contado_de > 0, fn ($q) => $q->where('id', $contado_de));
+            $turnos = $abertos->clone()->pluck('id');
+            if ($contado_de > 0 && $turnos->isEmpty()) {
+                return redirect()->back()->with('status', ['success' => 0, 'msg' => 'Este caixa já estava fechado. Nada foi mudado.']);
+            }
+            $abertos->update($input);
             // US-FIN-099: a sobra ou a falta de cada forma fica gravada, na empresa que ligou a função.
             $conferencia = app(\App\Contracts\Financeiro\ConferenciaDoCaixa::class);
             if ($conferencia->ligada((int) $business_id)) {
@@ -271,5 +290,43 @@ class CashRegisterController extends Controller
         }
 
         return redirect()->back()->with('status', $output);
+    }
+
+    /** A janela de sempre: o PDV e o relatório clássico a buscam por XHR e a mostram por cima da página. */
+    private function pedeAJanelaDaClassica(): bool
+    {
+        return request()->ajax() && ! request()->hasHeader('X-Inertia');
+    }
+
+    /**
+     * O fechamento como página inteira. A janela da clássica, aberta como endereço, saía sem estilo, com o número cru
+     * ("50.00000000000000") e a data em inglês.
+     *
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
+     */
+    private function telaDoFechamento(int $business_id, ?int $id, bool $contar = false)
+    {
+        $servico = app(FechamentoDoCaixa::class);
+        $quem = auth()->user();
+        $caixa = $servico->caixa($business_id, $quem, $id);
+        if ($contar && $caixa !== null && $caixa->status !== 'open') {
+            // Depois de contar, ou quem abre o endereço de um caixa já fechado: mostra o fechamento.
+            session()->reflash();
+
+            return $quem->can('view_cash_register') ? redirect('/cash-register/'.$caixa->id) : redirect('/vendas/caixa');
+        }
+        $resumo = $caixa === null ? null : $servico->resumo($caixa);
+        $podeContar = $caixa !== null && $caixa->status === 'open' && $quem->can('close_cash_register');
+
+        return Inertia::render('Relatorios/FechamentoCaixa/Index', [
+            'caixa' => $resumo,
+            'contagem' => $contar && $podeContar ? $servico->contagem($caixa, $resumo, session('business.pos_settings')) : null,
+            'fechar_url' => ! $contar && $podeContar ? '/cash-register/close-register/'.$caixa->id : null,
+            'historico_url' => $quem->can('view_cash_register') && \Illuminate\Support\Facades\Route::has('financeiro.caixa.index') ? '/financeiro/caixa' : null,
+            'moeda' => [
+                'simbolo' => (string) session('business.currency_symbol', 'R$'),
+                'casas' => (int) session('business.currency_precision', 2),
+            ],
+        ]);
     }
 }

@@ -8,6 +8,7 @@ use App\Contracts\Chamados\ChamadoDoAtendimento;
 use App\Events\ChamadoRespondido;
 use Illuminate\Support\Facades\DB;
 use Modules\VozDoCliente\Entities\Sinal;
+use Modules\VozDoCliente\Entities\SinalMovimento;
 
 /** Implementação de {@see ChamadoDoAtendimento}: passa pela mesma porta dos outros canais ({@see AbrirChamado}). */
 final class ChamadoPeloAtendimento implements ChamadoDoAtendimento
@@ -34,10 +35,18 @@ final class ChamadoPeloAtendimento implements ChamadoDoAtendimento
         ];
     }
 
+    public function responder(int $businessId, int $chamadoId, string $texto): bool
+    {
+        // Pelo contêiner: TriarChamado também conhece a conversa, e os dois no construtor dariam a volta.
+        return app(TriarChamado::class)->responderPelaConversa($businessId, $chamadoId, $texto);
+    }
+
     public function esquecerPessoa(int $businessId, array $chamados): void
     {
         // O texto do chamado é prova e não se reescreve (Sinal); a exceção é o pedido da própria pessoa (LGPD, art. 18).
         foreach ($chamados as $id) {
+            DB::table('voz_sinal_movimentos')->where('business_id', $businessId)->where('sinal_id', $id)->whereNull('user_id')
+                ->where('acao', SinalMovimento::RESPONDEU)->update(['motivo' => 'Texto removido a pedido da pessoa.', 'autor_nome' => null]);
             DB::table('voz_sinais')->where('business_id', $businessId)->where('id', $id)->where('canal', 'whatsapp')
                 ->update(['autor_nome' => null, 'texto' => 'Texto removido a pedido da pessoa.', 'documento' => null, 'hash_origem' => hash('sha256', 'removido|'.$id)]);
         }

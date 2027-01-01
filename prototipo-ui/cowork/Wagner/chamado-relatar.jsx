@@ -28,13 +28,12 @@ function FotosDoChamado({ x }) {
   return <div className="rlt-fotos">{x.fotos.map((a, i) => <button key={i} type="button" className={grande === i ? "grande" : ""} aria-pressed={grande === i} title={a.nome} onClick={() => setGrande(grande === i ? null : i)}><img src={a.url} alt={"Foto enviada: " + a.nome} /></button>)}</div>;
 }
 
-function BotaoRelatar({ compacto }) {
+function BotaoRelatar() {
   const n = novas().length, nome = "Reclamar ou sugerir" + (n ? `, ${n} ${n === 1 ? "novidade" : "novidades"}` : "");
   return (
-    <button type="button" className={"sb-item" + (compacto ? " compacto" : "")} aria-label={nome} title={nome} onClick={() => window.dispatchEvent(new CustomEvent("oi:relatar", { detail: n ? "meus" : "novo" }))}>
-      <I.chat className="ic" />
-      {!compacto && <span className="label">Reclamar ou sugerir</span>}
-      {n > 0 && <span className="badge">{n}</span>}
+    <button type="button" className="sb-megafone" aria-label={nome} title={nome} onClick={() => window.dispatchEvent(new CustomEvent("oi:relatar", { detail: n ? "meus" : "novo" }))}>
+      <I.megaphone size={16} />
+      {n > 0 && <span className="sb-megafone-n" aria-hidden="true">{n}</span>}
     </button>
   );
 }

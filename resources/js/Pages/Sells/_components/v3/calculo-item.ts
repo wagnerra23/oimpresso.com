@@ -12,7 +12,7 @@
 // `numeros.ts` = LOCALE (texto pt-BR ↔ número). Aqui = REGRA DE NEGÓCIO do
 // item. Quem lê `parseBR`/`submitSafe` lá; quem lê área/preço lê aqui.
 
-import { meioParaCima, submitSafe } from './numeros';
+import { meioParaCima, num, submitSafe } from './numeros';
 
 /**
  * Unidade do cadastro na forma que o cálculo entende.
@@ -59,6 +59,14 @@ export function areaUnitaria(un: string, altura: number, largura: number, esp: n
   if (un === 'm³') return altura * largura * esp;
   if (un === 'm') return largura;
   return 1;
+}
+
+/** Metro e área como se fala: 2 casas, e 3 só quando a terceira não é zero (0,73 · 0,155 · 5,19). */
+export const medidaCurta = (n: number): string => num(n, Math.round(n * 1000) % 10 === 0 ? 2 : 3);
+
+/** "3 peças de 0,73 × 2,37 m": a medida da linha por extenso. O servidor escreve igual ao reabrir (`SellsV3Controller::medidaPorExtenso`). */
+export function medidaPorExtenso(pecas: number, lados: number[]): string {
+  return `${num(pecas, 0)} ${pecas === 1 ? 'peça' : 'peças'} de ${lados.map(medidaCurta).join(' × ')} m`;
 }
 
 /**

@@ -17,14 +17,10 @@ use App\User;
  * prova: nenhuma tela aparece aqui sem estar lá, ou sem passar na permissão da própria rota (`pede`). E nada do
  * que está lá se perde: o endereço que a config não lista entra no mesmo lugar dos irmãos dele, em "Mais".
  *
- * @phpstan-type Tela array{nome: string, href: string, inertia: bool, mais?: true, fora?: true, antes?: list<string>, busca?: list<string>, propria?: string, dentro?: list<array<string, mixed>>}
+ * @phpstan-type Tela array{nome: string, href: string, inertia: bool, mais?: true, fora?: true, tambem?: list<string>, antes?: list<string>, busca?: list<string>, propria?: string, dentro?: list<array<string, mixed>>}
  */
 final class MenuPorRamo
 {
-    public const AREA = 'menu_novo';
-
-    public const FUNCAO = 'menu_por_ramo';
-
     /** @var array<string, array{href: string, inertia: bool, nomes: list<string>, item: int, acao: bool, usada: bool}> */
     private array $publicadas = [];
 
@@ -33,6 +29,9 @@ final class MenuPorRamo
 
     /** @var array<string, true> endereço de `junto` que já tem lugar */
     private array $mostradas = [];
+
+    /** @var array<string, bool> exigência já conferida nesta montagem: a mesma guarda várias telas */
+    private array $conferidas = [];
 
     private User $pessoa;
 
@@ -44,15 +43,10 @@ final class MenuPorRamo
         private readonly EspacoDaEmpresa $espacos,
     ) {}
 
-    public function ligado(int $empresa): bool
-    {
-        return $empresa > 0 && $this->funcoes->ligada($empresa, self::AREA, self::FUNCAO);
-    }
-
     /**
      * @param  array<int, array<string, mixed>>  $bruto  o que os módulos publicaram
      * @param  array<int, array<string, mixed>>  $hoje  o que o menu de hoje mostra (no espaço da empresa é menos)
-     * @return array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>}|null nulo = segue o menu de hoje
+     * @return array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>}|null nulo = espaço sem desenho na config
      */
     public function montar(array $bruto, array $hoje, User $pessoa, int $empresa): ?array
     {
@@ -65,6 +59,7 @@ final class MenuPorRamo
         $this->empresa = $empresa;
         $this->lugarDoItem = [];
         $this->mostradas = [];
+        $this->conferidas = [];
         if ($espaco !== null) {
             // O menu do espaço tem tela própria que o módulo não publica (o Início da associação); a prova dela já foi feita lá.
             $bruto = [...$bruto, ...$hoje];
@@ -107,6 +102,54 @@ final class MenuPorRamo
         }
 
         return ['topo' => $escolhe($desenho['topo']), 'grupos' => $saida, 'conta' => $conta];
+    }
+
+    /**
+     * O menu sem as telas que `$fora` recusa (recorte da marca do endereço). Lugar e grupo sem nenhuma tela saem.
+     *
+     * @param  array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>}  $menu
+     * @param  callable(string): bool  $fora
+     * @return array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>}
+     */
+    public static function semAsTelas(array $menu, callable $fora): array
+    {
+        $telas = function (array $lista) use (&$telas, $fora): array {
+            $ficam = [];
+            foreach ($lista as $t) {
+                $dentro = $telas($t['dentro'] ?? []);
+                if ($fora((string) $t['href'])) {
+                    // A aba sai, e as telas de dentro que ficam tomam o lugar dela.
+                    array_push($ficam, ...$dentro);
+
+                    continue;
+                }
+                unset($t['dentro']);
+                $ficam[] = $dentro === [] ? $t : $t + ['dentro' => $dentro];
+            }
+
+            return $ficam;
+        };
+        $lugares = function (array $lista) use ($telas): array {
+            $ficam = [];
+            foreach ($lista as $l) {
+                $l = ['telas' => $telas($l['telas']), 'acoes' => $telas($l['acoes'])] + $l;
+                if ($l['telas'] === []) {
+                    [$l['telas'], $l['acoes']] = [$l['acoes'], []];
+                }
+                if ($l['telas'] !== []) {
+                    $ficam[] = $l;
+                }
+            }
+
+            return $ficam;
+        };
+        $grupos = array_map(fn (array $g) => ['lugares' => $lugares($g['lugares'])] + $g, $menu['grupos']);
+
+        return [
+            'topo' => $lugares($menu['topo']),
+            'grupos' => array_values(array_filter($grupos, fn (array $g) => $g['lugares'] !== [])),
+            'conta' => $telas($menu['conta']),
+        ];
     }
 
     /** Tela atual para uma antiga, se esta pessoa a tem no menu. @param array{topo: list<array<string, mixed>>, grupos: list<array<string, mixed>>, conta: list<array<string, mixed>>} $menu */
@@ -180,7 +223,7 @@ final class MenuPorRamo
     private function liberada(array $def): bool
     {
         $propria = (string) ($def['prova'] ?? $def[1]);
-        if ($this->prova($def) === null && ! isset($this->publicadas[$def['junto'] ?? ''])) {
+        if ($this->prova($def) === null && array_intersect_key(array_flip((array) ($def['junto'] ?? [])), $this->publicadas) === []) {
             return false;
         }
         $publicada = isset($this->publicadas[$propria]);
@@ -198,7 +241,7 @@ final class MenuPorRamo
     private function passa(array $pede): bool
     {
         foreach ($pede as $p) {
-            $ok = match (true) {
+            $ok = $this->conferidas[$p] ??= match (true) {
                 $p === 'administrador' => $this->pessoa->hasRole('Admin#'.$this->empresa),
                 str_starts_with($p, 'funcao:') => $this->funcaoLigada(substr($p, 7)),
                 str_starts_with($p, 'chave:') => $this->flags->isOn(substr($p, 6), ['business_id' => $this->empresa]),
@@ -231,7 +274,8 @@ final class MenuPorRamo
         $enderecos = function (array $chaves): array {
             $saida = [];
             foreach ($chaves as $chave) {
-                foreach ((array) config("menu_novo.lugares.{$chave}.telas") as $t) {
+                // Quem cria sem poder listar (a OS, por exemplo) só tem a ação, e ela também abre o ramo.
+                foreach ([...(array) config("menu_novo.lugares.{$chave}.telas"), ...(array) config("menu_novo.lugares.{$chave}.acoes")] as $t) {
                     foreach ([$t, ...($t['dentro'] ?? [])] as $x) {
                         if ($x[1] !== null) {
                             $saida[$x[1]] = $x;
@@ -271,7 +315,7 @@ final class MenuPorRamo
         $dentro = array_values(array_filter(array_map(fn ($t) => $this->tela($t, $lugar), (array) ($def['dentro'] ?? []))));
         $propria = $def[1] !== null && $this->liberada($def) ? $this->usar($def, $lugar) : null;
         if ($propria === null && isset($def['ou'])) {
-            return $this->tela([1 => $def['ou']] + array_diff_key($def, ['ou' => 1, 'junto' => 1, 'prova' => 1]), $lugar);
+            return $this->tela([1 => $def['ou']] + array_intersect_key($def['ou_so'] ?? [], ['junto' => 1, 'pede' => 1]) + array_diff_key($def, ['ou' => 1, 'ou_so' => 1, 'junto' => 1, 'prova' => 1]), $lugar);
         }
         if ($propria === null && $dentro === []) {
             return null;
@@ -288,6 +332,9 @@ final class MenuPorRamo
         }
         if (! empty($def['abre'])) {
             $saida['abre'] = $def['abre'];
+        }
+        if (! empty($def['tambem'])) {
+            $saida['tambem'] = $def['tambem'];
         }
         if (! empty($def['propria'])) {
             $saida['propria'] = $def['propria'];
@@ -366,7 +413,9 @@ final class MenuPorRamo
             }
         }
 
-        $avulsos = [];
+        $sobras = (array) config('menu_novo.sobras');
+        $lugarNaLista = array_flip(array_keys($sobras));
+        $avulsos = $ordem = [];
         foreach ($porItem as $n => $paginas) {
             $item = $bruto[$n];
             $telas = $acoes = [];
@@ -382,17 +431,25 @@ final class MenuPorRamo
                 continue;
             }
             if ($telas === []) {
-                continue;
+                // O item do módulo só tem o botão de criar: sem isto ele sumia inteiro.
+                [$telas, $acoes] = [$acoes, []];
             }
-            $trecho = explode('/', trim((string) preg_replace('/[?#].*$/', '', $telas[0]['href']), '/'))[0];
+            $partes = explode('/', trim((string) preg_replace('/[?#].*$/', '', $telas[0]['href']), '/'));
+            $trecho = isset($partes[1], $sobras["{$partes[0]}/{$partes[1]}"]) ? "{$partes[0]}/{$partes[1]}" : $partes[0];
             $doItem = (string) ($item['group'] ?? '');
-            $grupo = config('menu_novo.sobras')[$trecho] ?? config('menu_novo.grupo_do_modulo')[$doItem] ?? $doItem;
+            [$grupo, $icone] = $sobras[$trecho] ?? [config('menu_novo.grupo_do_modulo')[$doItem] ?? $doItem, (string) ($item['icon'] ?? 'Circle')];
             $grupo = in_array($grupo, $grupos, true) ? $grupo : (in_array('sistema', $grupos, true) ? 'sistema' : $grupos[count($grupos) - 1]);
             $avulsos[$grupo][] = [
-                'chave' => 'item_'.$n, 'nome' => (string) $item['label'], 'icone' => (string) ($item['icon'] ?? 'Circle'), 'telas' => $telas, 'acoes' => $acoes,
+                'chave' => 'item_'.$n, 'nome' => (string) $item['label'], 'icone' => $icone, 'telas' => $telas, 'acoes' => $acoes,
             ] + array_intersect_key($item, ['pendentes' => 1, 'rotas' => 1]);
+            $ordem['item_'.$n] = $lugarNaLista[$trecho] ?? PHP_INT_MAX;
         }
 
-        return $avulsos;
+        // Na ordem da config, e não na que os módulos publicaram; quem não está nela fica no fim, como veio.
+        return array_map(function (array $lugares) use ($ordem): array {
+            usort($lugares, fn (array $a, array $b) => $ordem[$a['chave']] <=> $ordem[$b['chave']]);
+
+            return $lugares;
+        }, $avulsos);
     }
 }

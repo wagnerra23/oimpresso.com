@@ -17,6 +17,7 @@ import {
   Pencil,
   Phone,
   Plus,
+  MoreHorizontal,
   Printer,
   Receipt,
   Undo2,
@@ -45,6 +46,7 @@ import {
 import { toast } from 'sonner';
 import MultaEJuros from '@/Components/shared/MultaEJuros';
 import ExcluirPagamento from './ExcluirPagamento';
+import { useCockpit } from '@/Hooks/useCockpit';
 import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
 import FiscalSection from './FiscalSection';
@@ -66,7 +68,7 @@ import SaleLinkifier from './SaleLinkifier';
 // US-SELL-COWORK-R4-DISTRIBUICAO — Onda 4 KB-9.75:
 // transcript A4 print · presentation fullscreen · WhatsApp message preview.
 import SaleTranscriptPDF from './SaleTranscriptPDF';
-import { comAsBaixas, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './papel-da-venda';
+import { comAsBaixas, faltaDaVenda, type CobrancaDaVenda, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './papel-da-venda';
 import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
@@ -111,7 +113,7 @@ interface Payment {
   troco?: boolean;
 }
 
-interface SaleDetail {
+interface SaleDetail extends CobrancaDaVenda {
   id: number;
   invoice_no: string;
   transaction_date: string;
@@ -185,7 +187,7 @@ interface Props {
   initialAiOpen?: boolean;
   /** Aba em que a venda abre, vinda do link (`/sells?open=ID&aba=fiscal`). Sem ela, abre em Itens. */
   initialAba?: AbaVenda;
-  /** Abre já na confirmação de cancelar a venda (UC-SIDX-42). */
+  /** Abre já na confirmação de cancelar a venda (UC-SIDX-43). */
   cancelarAoAbrir?: boolean;
   onSaleChanged?: () => void;
 }
@@ -250,6 +252,7 @@ const PAYMENT_STATUS_LABEL: Record<string, string> = {
   paid: 'Pago',
   due: 'A receber',
   partial: 'Parcial',
+  bonificacao: 'Bonificação',
 };
 
 const PAYMENT_STATUS_STYLE: Record<string, string> = {
@@ -267,6 +270,7 @@ export default function SaleSheet({
   initialAba = 'itens',
   cancelarAoAbrir = false,
 }: Props) {
+  const cockpit = useCockpit();
   const [data, setData] = useState<SaleDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -377,7 +381,9 @@ export default function SaleSheet({
   const recebimentos = data?.recebimentos_financeiro ?? [];
   const formaPagamento = data?.forma_pagamento ?? (data?.payments[0] ? nomeDaForma(data.payments[0]) : null);
 
-  const saldoDevedor = data ? data.final_total - data.total_paid : 0;
+  const saldoDevedor = data ? faltaDaVenda(data) : 0;
+  // UC-VSHOW-49: a bonificação não está "a receber"; é entrega sem cobrança.
+  const situacao = data?.sem_cobranca ? 'bonificacao' : (data?.payment_status ?? '');
 
   // Resumo de valores — espelha a fórmula canônica de Sells/Create.tsx:
   //   subtotalProdutos = Σ (qty × unit_price − desconto_linha)  [já vem pronto em l.subtotal]
@@ -396,7 +402,8 @@ export default function SaleSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-[560px] flex flex-col p-0 overflow-hidden"
+        container={cockpit} /* fora do .cockpit a letra e o tema escuro do app não chegam */
+        className="w-full sm:max-w-[560px] flex flex-col gap-0 p-0 overflow-hidden"
       >
         {/* UC-SIDX-11 — enquanto carrega (ou se a carga falha) a gaveta também precisa de título:
             sem ele o Radix acusa "DialogContent requires a DialogTitle" no console e o leitor de
@@ -431,9 +438,10 @@ export default function SaleSheet({
             {/* Cabeçalho — gabarito do protótipo (`vendas-page.jsx` VendaDetailDrawer, .os-drawer-head):
                 à esquerda nº · cliente · observação · data e local; à direita total · situação · Editar.
                 O nome acessível da gaveta segue "Venda <número>" (UC-SIDX-11) pelo trecho sr-only. */}
-            <SheetHeader className="px-6 pt-5 pb-4 border-b border-border space-y-0">
-              <div className="flex items-start gap-3 pr-8">
-                <div className="min-w-0 flex-1 space-y-1">
+            {/* No celular o total e o Editar descem para a linha de baixo: ao lado, espremiam o nome e a data. */}
+            <SheetHeader className="px-6 pt-5 pb-4 border-b border-border space-y-0 max-sm:px-4 max-sm:pt-4 max-sm:pb-2">
+              <div className="flex items-start gap-3 pr-8 max-sm:flex-col max-sm:items-stretch max-sm:gap-1 max-sm:pr-0">
+                <div className="min-w-0 flex-1 space-y-1 max-sm:pr-10">
                   <span className="font-mono text-[11px] text-muted-foreground">#{data.invoice_no}</span>
                   <SheetTitle className="text-[17px] font-semibold tracking-tight text-foreground leading-snug">
                     <span className="sr-only">Venda {data.invoice_no} — </span>
@@ -484,7 +492,7 @@ export default function SaleSheet({
                     </Inline>
                   )}
                 </div>
-                <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2.5">
+                <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2.5 max-sm:justify-start">
                   <span className="font-mono text-lg font-bold tracking-tight tabular-nums text-foreground">
                     {formatBRL(data.final_total)}
                   </span>
@@ -494,14 +502,14 @@ export default function SaleSheet({
                       Rascunho
                     </span>
                   ) : (
-                    <PaymentBadge status={data.payment_status} />
+                    <PaymentBadge status={situacao} />
                   )}
                   {data.shipping_status && data.shipping_status !== 'delivered' && (
                     <span className="inline-flex items-center rounded-full border border-warning/20 bg-warning-soft px-2.5 py-0.5 text-[11px] font-medium text-warning-fg">
                       Frete: {data.shipping_status}
                     </span>
                   )}
-                  <Button size="sm" variant="ghost" asChild className="h-7 px-2 text-xs" title="Editar venda">
+                  <Button size="sm" variant="ghost" asChild className="h-7 px-2 text-xs max-sm:ml-auto max-sm:h-11 max-sm:px-3" title="Editar venda">
                     <Link href={data.urls.edit}>
                       <Pencil size={11} className="mr-1" aria-hidden="true" />
                       {data.status === 'draft' ? 'Continuar venda' : 'Editar'}
@@ -697,7 +705,7 @@ export default function SaleSheet({
                   <>
                     {/* O que falta para a nota (US-SELL-084, UC-SH-10..14), antes das emissões: quem abre
                         a aba para emitir vê primeiro se já pode. Some sem a flag da venda V3. */}
-                    <FaturarReceber transactionId={data.id} parte="faturar" />
+                    {data.fiscal_liberado !== false && <FaturarReceber transactionId={data.id} parte="faturar" />}
                     {/* Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
                         sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3). */}
                     {data.fiscal_liberado !== false ? (
@@ -728,6 +736,12 @@ export default function SaleSheet({
                           <dd className={'font-mono font-semibold tabular-nums ' + (saldoDevedor > 0 ? 'text-warning-fg' : 'text-success-fg')}>
                             {formatBRL(saldoDevedor)}
                           </dd>
+                          {(data.a_descontar ?? 0) > 0 && (
+                            <>
+                              <dt className="text-muted-foreground">Devolução</dt>
+                              <dd className="text-foreground">{formatBRL(data.a_descontar ?? 0)} a descontar no acerto</dd>
+                            </>
+                          )}
                           <dt className="text-muted-foreground">Forma</dt>
                           <dd className="text-foreground">
                             {formaPagamento ?? '—'}
@@ -737,7 +751,7 @@ export default function SaleSheet({
                             {data.status === 'draft' ? (
                               <span className="text-muted-foreground">Rascunho</span>
                             ) : (
-                              <PaymentBadge status={data.payment_status} />
+                              <PaymentBadge status={situacao} />
                             )}
                           </dd>
                         </dl>
@@ -760,7 +774,7 @@ export default function SaleSheet({
                           <CreditCard size={11} />
                           Pagamentos ({data.payments.length + recebimentos.length})
                         </h3>
-                        {data.payment_status !== 'paid' && data.status !== 'draft' && !showAddPayment && (
+                        {data.payment_status !== 'paid' && !data.sem_cobranca && data.status !== 'draft' && !showAddPayment && (
                           <Button
                             type="button"
                             size="sm"
@@ -936,6 +950,7 @@ export default function SaleSheet({
                             transaction_date: data.transaction_date,
                             final_total: data.final_total,
                             payment_status: data.payment_status,
+                            sem_cobranca: data.sem_cobranca,
                             payment_method: formaPagamento,
                             customer_name: data.customer?.name ?? null,
                             customer_mobile: data.customer?.mobile ?? null,
@@ -989,10 +1004,11 @@ export default function SaleSheet({
             </div>
 
             {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
-            <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap">
+            {/* No celular, botão com altura de dedo; sem os ícones eles cabem em duas linhas, e não em três. */}
+            <div className="border-t border-border px-5 py-2.5 bg-background flex items-center justify-end gap-1.5 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
               {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
-              {data.cobranca && !(data.cobranca.kind === 'none' && data.payment_status === 'paid') && (
+              {data.cobranca && !(data.cobranca.kind === 'none' && (data.payment_status === 'paid' || data.sem_cobranca)) && (
                 <CobrancaChip
                   venda={{
                     id: data.id,
@@ -1003,25 +1019,6 @@ export default function SaleSheet({
                   state={data.cobranca}
                 />
               )}
-              {/* US-SELL-COWORK-R4-DISTRIBUICAO — Transcript A4 + Apresentar fullscreen */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setTranscriptOpen(true)}
-                title="Abrir o resumo da venda em A4, para imprimir"
-              >
-                <FileText size={14} className="mr-1.5" />
-                Resumo
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPresentationOpen(true)}
-                title="Apresentar venda em tela cheia"
-              >
-                <MonitorPlay size={14} className="mr-1.5" />
-                Apresentar
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" disabled={isPrinting}>
@@ -1081,10 +1078,29 @@ export default function SaleSheet({
                 </Button>
               )}
               {data.urls.editar_v3 && (
-                <Button size="sm" variant="outline" asChild title={data.status === 'draft' ? 'Reabre o orçamento na Venda V3, com as medidas de cada item' : 'Edita a venda com as medidas de cada item'}>
-                  <Link href={data.urls.editar_v3}>{data.status === 'draft' ? 'Abrir na V3' : 'Editar com medidas'}</Link>
+                <Button size="sm" variant="outline" asChild title="Reabre o orçamento na Venda V3, com as medidas de cada item">
+                  <Link href={data.urls.editar_v3}>Abrir na V3</Link>
                 </Button>
               )}
+              {/* US-SELL-COWORK-R4-DISTRIBUICAO — Transcript A4 + Apresentar fullscreen. Ficam no menu para o
+                  rodapé caber numa linha e sobrar altura para os itens da venda. */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" aria-label="Mais ações da venda" title="Mais ações">
+                    <MoreHorizontal size={14} aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setTranscriptOpen(true)}>
+                    <FileText size={14} className="mr-1.5" />
+                    Resumo em A4
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setPresentationOpen(true)}>
+                    <MonitorPlay size={14} className="mr-1.5" />
+                    Apresentar em tela cheia
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {/* US-SELL-COWORK-R4-DISTRIBUICAO — overlays escopados em .sells-cowork-distribuicao */}
@@ -1098,6 +1114,9 @@ export default function SaleSheet({
                   transaction_date: data.transaction_date,
                   final_total: data.final_total,
                   total_paid: data.total_paid,
+                  sem_cobranca: data.sem_cobranca,
+                  a_descontar: data.a_descontar,
+                  falta: data.falta,
                   payment_status: data.payment_status,
                   customer_name: data.customer?.name ?? null,
                   customer_secondary: data.customer?.secondary ?? null,
@@ -1110,6 +1129,7 @@ export default function SaleSheet({
                     id: l.id,
                     product_name: l.variacao ? `${l.product_name ?? ''} · ${l.variacao}` : l.product_name,
                     product_sku: l.product_sku,
+                    medida: l.medida,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
                     subtotal: l.quantity * l.unit_price,
@@ -1133,6 +1153,7 @@ export default function SaleSheet({
                   customer_name: data.customer?.name ?? null,
                   final_total: data.final_total,
                   payment_status: data.payment_status,
+                  sem_cobranca: data.sem_cobranca,
                   payment_method: formaPagamento,
                   business_name: data.empresa_no_papel?.nome,
                   lines: data.lines.map((l) => ({

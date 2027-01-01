@@ -21,6 +21,8 @@ use Inertia\Inertia;
 
 class StockTransferController extends Controller
 {
+    use Concerns\RespondeExclusao;
+
     /**
      * Status TERMINAL do `sell_transfer` — o valor que a transferência assume DEPOIS
      * de o estoque ter sido movido.
@@ -854,9 +856,18 @@ class StockTransferController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|\Illuminate\Http\RedirectResponse
      */
     public function destroy($id)
+    {
+        return $this->respostaDaExclusao($this->excluir($id), 'stock-transfers', (int) $id);
+    }
+
+    /**
+     * @param  int|string  $id
+     * @return array<string, mixed>
+     */
+    private function excluir($id)
     {
         if (! auth()->user()->can('purchase.delete')) {
             abort(403, 'Unauthorized action.');
@@ -878,7 +889,7 @@ class StockTransferController extends Controller
             ?? \App\Services\Loja\RecebimentoDaTransferencia::trava((int) $business_id, (int) $id) // UC-VLOJ-402
             ?? app(\App\Services\Loja\NotaDaTransferencia::class)->trava((int) $business_id, (int) $id); // UC-VLOJ-663
         if ($trava !== null) {
-            return ['success' => 0, 'msg' => $trava]; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            return ['success' => 0, 'msg' => $trava];
         }
 
         try {

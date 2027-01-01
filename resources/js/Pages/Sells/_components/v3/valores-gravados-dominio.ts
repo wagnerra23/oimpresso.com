@@ -33,7 +33,7 @@ export type LinhaGravada = {
 export type LinhaDoResumo = { rotulo: string; valor: number };
 
 /** `linhas` = quantos itens: cada um pode ter meio centavo de arredondamento na venda gravada antes do UC-V465. */
-export type ContaDaVenda = { subtotal: number; desconto: number; frete: number; linhas?: number };
+export type ContaDaVenda = { subtotal: number; desconto: number; frete: number; /** Acréscimo da venda, que a tela edita (UC-V477). */ acrescimo?: number; linhas?: number };
 
 /** Cada valor gravado como linha do fechamento, com o sinal com que entra no total. */
 function partes(g: ValoresGravados, c: ContaDaVenda): { imposto: number; linhas: LinhaDoResumo[] } {
@@ -52,7 +52,7 @@ function partes(g: ValoresGravados, c: ContaDaVenda): { imposto: number; linhas:
 
 function semArredondar(g: ValoresGravados, c: ContaDaVenda): number {
   const p = partes(g, c);
-  return c.subtotal - c.desconto + c.frete + p.imposto + p.linhas.reduce((s, l) => s + l.valor, 0);
+  return c.subtotal - c.desconto + c.frete + (c.acrescimo ?? 0) + p.imposto + p.linhas.reduce((s, l) => s + l.valor, 0);
 }
 
 export type TotalGravado = {

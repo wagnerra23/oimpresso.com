@@ -160,7 +160,7 @@ it('UC-VLOJ-663 · com a nota transmitida, a transferência não muda, não volt
 
     DB::table('nfe_emissoes')->where('id', ($this->rascunho)($id)[0]->nfe_emissao_id)->update(['status' => 'cancelada']);
     expect(($this->naTela)($id)['nota']['situacao'])->toBe('cancelada');
-    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->delete("/stock-transfers/{$id}")->assertJson(['success' => 1]);
+    $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->delete("/stock-transfers/{$id}")->assertJson(['success' => 1]); // a tela antiga, sem o X-Inertia que a leitura acima deixou
 });
 
 it('UC-VLOJ-664 · quem recebe confere com a nota: a falta fica escrita, e a nota não muda', function () {

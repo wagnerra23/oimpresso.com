@@ -238,7 +238,6 @@ module: Crm
 - [app.blade.php](../../../Modules/Crm/Resources/views/layouts/app.blade.php)
 - [header.blade.php](../../../Modules/Crm/Resources/views/layouts/header.blade.php)
 - [master.blade.php](../../../Modules/Crm/Resources/views/layouts/master.blade.php)
-- [nav.blade.php](../../../Modules/Crm/Resources/views/layouts/nav.blade.php)
 - [sidebar.blade.php](../../../Modules/Crm/Resources/views/layouts/sidebar.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/lead/index.blade.php)
 - [lead_info.blade.php](../../../Modules/Crm/Resources/views/lead/partial/lead_info.blade.php)

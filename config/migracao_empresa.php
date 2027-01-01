@@ -18,11 +18,14 @@ return [
         'subscriptions', 'roles', 'reference_counts', 'advisor_business_access', 'support_access_logs', 'usabilidade_eventos',
         'mcp_*', 'forja_*', 'acesso_*', 'app_idempotencia', 'app_menu_preferencias', 'ai_usage_log', 'aiassistance_history',
         'jana_business_profile', 'jana_memoria_metricas', 'jana_cache_semantico',
-        'jana_negative_cache', 'dashboard_configurations', '_bkp_*', 'empresa_migra*',
+        'jana_negative_cache', 'dashboard_configurations', '_bkp_*', 'empresa_migra*', 'plano_adicionais',
+        // Fila de trabalhos: cada um leva a empresa dentro dele, e a fila anda durante a migração.
+        'jobs',
         // A base de conhecimento é espelho de mcp_memory_documents, que fica: ir sem ela deixaria cada texto sem a origem.
         'kb_*',
         // Só inclusão: mudar a empresa seria alterar a prova.
         'arquivos_audit_log', 'fin_trilha', 'mkt_webhook_log', 'pcp_apontamentos', 'pcp_eventos', 'pcp_romaneio*',
+        'estoque_fechamentos',
         // Liga/desliga por empresa: refeito à mão no destino. A trilha encadeada depende desta tabela.
         'fin_recursos', 'crm_recursos', 'crm_vendas_ajustes', 'comvis_recursos', 'empresa_funcoes', 'fsm_modelos_empresa',
         // Envio com hora marcada: indo junto, uma mensagem antiga poderia sair para o cliente em nome do destino.
@@ -40,9 +43,14 @@ return [
         'jana_assuntos', 'jana_metas', 'consulta_os_empresas', 'vestuario_settings', 'fin_contabil_contas',
     ],
 
-    // Só cabe uma linha por empresa: a do destino continua e recebe estes campos da origem. O resto (emissão automática,
-    // contingência, e-mail da nota) segue o destino, para a mudança não ligar nada sozinha.
-    'colisao_herda' => ['nfe_business_configs' => ['regime', 'reforma_tributaria_modo', 'tributacao_default']],
+    // Chave única repetida: a linha do destino continua e recebe estes campos da origem.
+    'colisao_herda' => [
+        // O resto (emissão automática, contingência, e-mail da nota) segue o destino, para a mudança não ligar nada sozinha.
+        'nfe_business_configs' => ['regime', 'reforma_tributaria_modo', 'tributacao_default'],
+        // As duas filas padrão nascem sozinhas quando alguém abre a Caixa Unificada, então apagar no destino não resolve.
+        // A conversa guarda o apelido (slug), que é o mesmo nas duas.
+        'whatsapp_queues' => ['label', 'hue', 'sla_minutes', 'dist', 'trigger_tags', 'members', 'regras', 'sort_order'],
+    ],
 
     // Chave única repetida: quem apontava para a linha da origem passa a apontar para a do destino.
     'colisao_funde' => ['rb_plans', 'fin_planos_conta'],

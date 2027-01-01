@@ -6,14 +6,15 @@ export type QualLista = 'vendas' | 'comissao' | 'despesas' | 'pagamentos';
 type Tipo = 'texto' | 'dinheiro' | 'situacao' | 'venda';
 export type ColunaDaLista = { rotulo: string; dado: string; nome: string; tipo?: Tipo; busca?: boolean };
 export type Celula = { texto: string; valor: number | null; venda?: number };
-export type LinhaDaLista = { celulas: Celula[]; documento: string | null };
+/** `devolvida`: a venda teve devolução, o sinal que a clássica põe ao lado do número. */
+export type LinhaDaLista = { celulas: Celula[]; documento: string | null; devolvida: boolean };
 export type RespostaDaLista = { linhas: LinhaDaLista[]; total: number };
 
 const VENDAS: ColunaDaLista[] = [
   { rotulo: 'Data', dado: 'transaction_date', nome: 'transaction_date' },
   { rotulo: 'Venda', dado: 'invoice_no', nome: 'transactions.invoice_no', tipo: 'venda', busca: true },
   { rotulo: 'Cliente', dado: 'conatct_name', nome: 'conatct_name', busca: true },
-  { rotulo: 'Local', dado: 'business_location', nome: 'bl.name', busca: true },
+  { rotulo: 'Loja', dado: 'business_location', nome: 'bl.name', busca: true },
   { rotulo: 'Situação', dado: 'payment_status', nome: 'payment_status', tipo: 'situacao' },
   { rotulo: 'Total', dado: 'final_total', nome: 'final_total', tipo: 'dinheiro' },
   { rotulo: 'Pago', dado: 'total_paid', nome: 'total_paid', tipo: 'dinheiro' },
@@ -21,15 +22,15 @@ const VENDAS: ColunaDaLista[] = [
 ];
 
 export const LISTAS: Record<QualLista, { rotulo: string; url: string; filtroDoVendedor: string; ordem: number; vazio: string; dica: string; arquivo: string; colunas: ColunaDaLista[] }> = {
-  vendas: { rotulo: 'Vendas adicionadas', url: '/sells', filtroDoVendedor: 'created_by', ordem: 0, vazio: 'Nenhuma venda no período.', dica: 'Venda, cliente ou local', arquivo: 'vendas-adicionadas', colunas: VENDAS },
-  comissao: { rotulo: 'Vendas com comissão', url: '/sells', filtroDoVendedor: 'commission_agent', ordem: 0, vazio: 'Nenhuma venda com comissão no período.', dica: 'Venda, cliente ou local', arquivo: 'vendas-com-comissao', colunas: VENDAS },
+  vendas: { rotulo: 'Vendas adicionadas', url: '/sells', filtroDoVendedor: 'created_by', ordem: 0, vazio: 'Nenhuma venda no período.', dica: 'Venda, cliente ou loja', arquivo: 'vendas-adicionadas', colunas: VENDAS },
+  comissao: { rotulo: 'Vendas com comissão', url: '/sells', filtroDoVendedor: 'commission_agent', ordem: 0, vazio: 'Nenhuma venda com comissão no período.', dica: 'Venda, cliente ou loja', arquivo: 'vendas-com-comissao', colunas: VENDAS },
   despesas: {
-    rotulo: 'Despesas', url: '/expenses', filtroDoVendedor: 'expense_for', ordem: 0, vazio: 'Nenhuma despesa no período.', dica: 'Ref., categoria ou local', arquivo: 'despesas-do-vendedor',
+    rotulo: 'Despesas', url: '/expenses', filtroDoVendedor: 'expense_for', ordem: 0, vazio: 'Nenhuma despesa no período.', dica: 'Ref., categoria ou loja', arquivo: 'despesas-do-vendedor',
     colunas: [
       { rotulo: 'Data', dado: 'transaction_date', nome: 'transaction_date' },
       { rotulo: 'Ref.', dado: 'ref_no', nome: 'ref_no', busca: true },
       { rotulo: 'Categoria', dado: 'category', nome: 'ec.name', busca: true },
-      { rotulo: 'Local', dado: 'location_name', nome: 'bl.name', busca: true },
+      { rotulo: 'Loja', dado: 'location_name', nome: 'bl.name', busca: true },
       { rotulo: 'Situação', dado: 'payment_status', nome: 'payment_status', tipo: 'situacao' },
       { rotulo: 'Total', dado: 'final_total', nome: 'final_total', tipo: 'dinheiro' },
       { rotulo: 'Despesa de', dado: 'expense_for', nome: 'expense_for' },
@@ -78,7 +79,7 @@ export function lerCelula(html: unknown): Celula {
   return { texto: (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim(), valor: Number.isNaN(valor) ? null : valor };
 }
 
-type LinhaCrua = Record<string, unknown> & { DT_RowAttr?: { 'data-href'?: string }; transaction_id?: number; document?: string | null };
+type LinhaCrua = Record<string, unknown> & { DT_RowAttr?: { 'data-href'?: string }; transaction_id?: number; document?: string | null; return_exists?: number | string };
 
 export function lerResposta(qual: QualLista, json: { data?: LinhaCrua[]; recordsFiltered?: number; error?: string }): RespostaDaLista {
   if (json.error || !Array.isArray(json.data)) throw new Error('lista');
@@ -91,6 +92,7 @@ export function lerResposta(qual: QualLista, json: { data?: LinhaCrua[]; records
         return c.tipo === 'venda' && venda ? { ...celula, venda } : celula;
       }),
       documento: qual === 'pagamentos' && l.document ? `/uploads/documents/${encodeURIComponent(String(l.document))}` : null,
+      devolvida: Number(l.return_exists ?? 0) > 0,
     };
   });
   return { linhas, total: Number(json.recordsFiltered ?? linhas.length) };
@@ -114,6 +116,6 @@ export function csvDaLista(qual: QualLista, linhas: LinhaDaLista[], dinheiro: (v
     return /[";\r\n]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro;
   };
   const colunas = LISTAS[qual].colunas;
-  const corpo = linhas.map(l => l.celulas.map((c, i) => celula(colunas[i]?.tipo === 'dinheiro' ? dinheiro(c.valor ?? 0) : c.texto)).join(';'));
+  const corpo = linhas.map(l => l.celulas.map((c, i) => celula(colunas[i]?.tipo === 'dinheiro' ? dinheiro(c.valor ?? 0) : colunas[i]?.tipo === 'venda' && l.devolvida ? `${c.texto} (com devolução)` : c.texto)).join(';'));
   return `\uFEFF${[colunas.map(c => celula(c.rotulo)).join(';'), ...corpo].join('\r\n')}\r\n`;
 }

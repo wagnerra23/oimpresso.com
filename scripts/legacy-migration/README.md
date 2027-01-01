@@ -107,9 +107,30 @@ Com `--codempresa`, a `--separar-colisao` do financeiro roda num banco de vária
 `import-vendas` e `import-venda-itens` aceitam `--path-override` (caminho do `.FDB`), como os outros.
 Regra em `lib/codempresa.py`; testes em `tests/test_codempresa.py`.
 
+### Duas empresas do Delphi, uma empresa com duas lojas (`--lojas`)
+
+`--lojas 1:10,2:11` diz que a CODEMPRESA 1 é a loja 10 (`business_locations.id`) e a 2 é a 11. O mesmo mapa vale
+em vendas, itens, financeiro, notas fiscais, estoque e compras; o `migrar-tudo.py` e o `simular-carga-completa.py`
+repassam. Não combina com `--codempresa` nem com `--location-id`.
+
+- Loja de outra empresa, ou apagada, recusa antes de gravar.
+- Registro com CODEMPRESA vazia ou fora do mapa não é gravado: sai contado na tela e listado em
+  `fora-do-mapa-*.csv`, no `--output-dir`.
+- Clientes, produtos e contas são um cadastro só. O produto fica ligado às lojas do mapa, e o saldo é um por loja.
+- Número igual nas duas empresas não se sobrescreve: a loja entra na chave só desses números.
+- `nfe_emissoes` aceita um (modelo, série, número) por empresa. Nota da segunda loja com número que a primeira já
+  tem fica de fora e é listada.
+- `fin_titulos` não tem coluna de loja. A empresa do Delphi fica no começo do `legacy_id`.
+
+Regra em `lib/lojas.py`; testes em `tests/test_lojas.py`.
+
 ## Por que aqui em `scripts/` e não em `Modules/`
 
 Decisão arquitetural: **Python script puro primeiro, Laravel module depois quando
 houver UI ou scheduling necessário**. Isolamento de risco — se o Firebird for
 inacessível ou o schema variar demais, jogamos os scripts fora sem ter mexido em
 módulo Laravel.
+
+O import-produtos com o mapa também liga cada produto às lojas (`product_locations`): sem a ligação a busca da venda não
+acha o produto. O certificado de cada loja vai com `enviar-certificado.py --codempresa N --loja ID`, depois de
+`php artisan nfe:loja-emissora`.

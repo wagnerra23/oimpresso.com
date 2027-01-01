@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /forja/motor
@@ -158,7 +158,7 @@ No fim da janela (3 dias), a nota autorizada (ou outra emissão autorizada da me
 Status: 🧪 (`EntregaMargemFiscalFontesTest.php`)
 
 ## UC-MOTOR-40 · O resumo da manhã traz as 3 decisões do topo da própria empresa
-Dado propostas do grupo tratado em duas empresas, quando o resumo da empresa 1 é montado, ele lista só as 3 de maior nota da empresa 1, na ordem da tela, sem casos do controle nem já decididos, e diz quantas sobram.
+Dado propostas do grupo tratado em duas empresas, quando o resumo da empresa 1 é montado, ele lista só as 3 de maior nota da empresa 1, sem casos do controle nem já decididos, e diz quantas sobram.
 Status: 🧪 (`Tests/Feature/Motor/MotorResumoTest.php`)
 
 ## UC-MOTOR-41 · O resumo traz os números do caixa da empresa
@@ -182,7 +182,7 @@ Quando o dono abre /forja/motor, o resumo de hoje ganha `lido_em` e a etiqueta "
 Status: 🧪 (`MotorResumoTest.php`)
 
 ## UC-MOTOR-46 · Filtrar as propostas por objetivo
-Os chips Todos, Caixa, Vendas, Entrega, Margem e Fiscal mostram a contagem de cada objetivo e filtram a lista sem mudar a ordem da nota.
+Os chips Todos, Caixa, Vendas, Entrega, Margem e Fiscal mostram a contagem de cada objetivo e filtram a lista sem mudar a ordem (UC-MOTOR-545).
 Status: 🧪 (`MotorResumoTest.php`, contagens; o filtro na tela não tem teste de navegador)
 
 ## UC-MOTOR-47 · O ciclo de eventos só mexe nas ações de prazo curto
@@ -401,6 +401,22 @@ Status: 🧪 (`MotorEnvioTest.php`)
 ## UC-MOTOR-121 · O tom do cliente muda as palavras, nunca os números
 Tom formal ("Olá, Ana Souza.") e amigável ("Oi, Ana! Tudo bem?") mudam a saudação, a abertura e o fecho; os valores são os mesmos. Sem regra de tom, o texto é o de sempre.
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-548 · Orçamento parado, cliente parado e aviso de atraso seguem o tom do cliente
+O tom que o dono escolheu para o cliente (formal, amigável ou o padrão) vale também para o lembrete de orçamento, o contato com o cliente que parou de comprar e o aviso de atraso, como já valia na cobrança. Mudam a saudação e as frases; valor, número e datas são os mesmos. A escolha de uma empresa não muda a mensagem de outra.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-549 · No dia do prazo, a mensagem diz que vai atrasar
+Dado um pedido que vence hoje, o aviso ao cliente diz "vai atrasar" e o prazo que é; só depois do prazo diz "está atrasado". A nova previsão segue a mesma regra de dias úteis.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-550 · O cliente não vê o id interno do orçamento
+Orçamento da venda sem número aparece ao cliente como "o seu orçamento", com o valor; com número, o número aparece.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-554 · O cartão que espera o dono conta os dias até hoje
+Cartão que nasceu em 25/12 dizendo "atrasada há 1 dia" diz "há 4 dias" em 28/12, se ainda espera a decisão. Só o número de dias muda: se o valor ou o nome também mudou, o cartão fica como estava, porque a mensagem dele foi montada assim. Cartão decidido não muda.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
 
 ## UC-MOTOR-122 · Regra de envio do dono dentro dos limites manda sem perguntar
 Com o envio ligado e a regra ativa (valor máximo por título, cliente com 3 ou mais títulos pagos), a proposta que cabe nos limites é aprovada pela regra (`aprovador = regra:<id>`, hash do texto exato) e o executor manda esse texto.
@@ -707,8 +723,8 @@ Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
 O dono edita o texto no cartão e aprova: o recibo guarda o texto dele (`mensagem_aprovada`), o hash do texto do sistema que ele viu (`hash_sistema`) e o hash do texto final; é esse texto que o executor manda. Hash de uma mensagem que mudou desde que o dono viu não aprova nada: o cartão continua esperando e nenhum recibo é gravado.
 Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
 
-## UC-MOTOR-303 · Parquear e recusar com motivo na tela do trabalho
-Parquear e recusar funcionam como na tela do motor. Recusar sem motivo não passa; com o motivo, ele fica guardado na tarefa e o cartão relido mostra "Recusada". Só aprovar grava recibo.
+## UC-MOTOR-303 · Deixar para depois e recusar com motivo na tela do trabalho
+Deixar para depois (a decisão `parquear`) e recusar funcionam como na tela do motor. Recusar sem motivo não passa; com o motivo, ele fica guardado na tarefa e o cartão relido mostra "Recusada". Só aprovar grava recibo.
 Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
 
 ## UC-MOTOR-304 · Outra empresa não vê nem decide o cartão do trabalho
@@ -734,6 +750,18 @@ Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
 ## UC-MOTOR-309 · Uma decisão só, no componente do motor
 A decisão mora num componente só (`_components/DecisaoDoCartao.tsx`): texto exato, hash do que foi visto, editar, parquear e recusar com motivo. O cartão no título e os cartões do trabalho (`_components/CartoesNoTrabalho.tsx`, usado na gaveta da venda, na Ficha da OS e no orçamento da gráfica) usam esse mesmo componente. O PHP da Produção e da Comunicação Visual só conhece o contrato do núcleo.
 Status: 🧪 (`CartaoQueDecideNoTrabalhoTest.php`)
+
+## UC-MOTOR-551 · O cartão mostra o que decide primeiro
+Em Tarefas, em `/forja/motor` e no celular, o topo do cartão traz o título, o valor em jogo uma vez só e os dias de atraso (1 dia, no singular). Recado não tem dinheiro em jogo nem atraso. Para quem vai fica separado do texto que sai. Em Tarefas e em `/forja/motor`, a chance, o seu tempo, o objetivo e a conta da nota ficam em "Ver detalhes"; o próximo passo continua à vista, acima dos botões. As regras do cliente (tom, não cobrar) também ficam em "Ver detalhes". Nome gravado em caixa alta aparece legível no título e no destinatário; o texto da mensagem não muda.
+Status: 🧪 (`tests/js/forja-motor-cartoes.test.tsx`)
+
+## UC-MOTOR-552 · Os botões dizem o que acontece, com as mesmas palavras em toda tela
+"Aprovar e mandar" só aparece quando o sim manda mesmo a mensagem; senão, o botão diz "Aprovar" e a tela diz por que nada sai. No recado a fornecedor ou funcionário vale a chave daquele tipo de pessoa, não a do cliente, também no título e nas telas do trabalho. "Parquear" virou "Deixar para depois" na tela, no aviso e no estado do cartão, e existe também no celular; o que é gravado (`parquear`, `parqueada`) não mudou.
+Status: 🧪 (`tests/js/forja-motor-cartoes.test.tsx`)
+
+## UC-MOTOR-553 · Cada tela aprova o que mostrou e só o que dá para aprovar
+No título e nas telas do trabalho, o rascunho interno aprova com o hash do que foi visto, como em `/forja/motor` (antes ia sem hash). Com mais de uma pessoa possível para o recado, aprovar fica desligado em toda tela até a escolha; no celular o cartão diz onde escolher.
+Status: 🧪 (`tests/js/forja-motor-cartoes.test.tsx`)
 
 ## UC-MOTOR-310 · As rotas novas são de quem está logado
 As três rotas novas passam por `auth` e `SetSessionData`; o cartão completo sai só pelo portão do dono e só do grupo tratado da empresa da sessão. Sem empresa na sessão, 403.
@@ -1455,3 +1483,15 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
 ## UC-MOTOR-539 · Cobrança só conta como recebida pelo que entrou por baixa
 Título cancelado, baixa estornada, perda, desconto, baixa de antes da proposta e baixa de outra empresa não são recebimento. Conta no máximo o que estava em aberto.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php`)
+
+## UC-MOTOR-545 · O que é para hoje vem antes, mesmo com a fila maior que a tela
+Dado mais de 50 propostas em aberto e algumas marcadas para hoje (avisar agora ou no resumo) com nota baixa, a tela recebe 50: primeiro o recado e o orçamento que o dono pediu, depois as de hoje, depois as outras; dentro de cada parte, pela nota. Assim o que a Jana diz que é para hoje bate com o número da contagem por objetivo. Decidida, do grupo de controle ou de outra empresa não entra. Vale para `/forja/motor` e para a tela única da Jana.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorResumoTest.php`)
+
+## UC-MOTOR-546 · A cobrança chama a mensalidade pelo mês, não pelo código
+Dado um título cuja observação diz o mês da mensalidade ("MENSALIDADE REFERENTE AO MÊS DE 12-1/JUL/2026"), a cobrança e o lembrete dizem "Mensalidade de julho", com vencimento e valor. O mês vem só da observação, nunca do vencimento nem da competência. O ano aparece quando não é o do vencimento; duas do mesmo mês levam o número. Mês só em número ("… MÊS DE 2026-07", da carga de 2026) repete o vencimento e não prova o mês: fica "Mensalidade", com a data. Renegociação, parcelamento ou observação fora do formato seguem "Título N". O link de pagamento usa o mesmo nome.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/NomeDoTituloNaCobrancaTest.php`)
+
+## UC-MOTOR-547 · Quem não cobra mensalidade não vê mudança no texto
+Dado só títulos sem mensalidade na observação, a mensagem sai igual à de antes, letra por letra, e o hash já aprovado continua valendo.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/NomeDoTituloNaCobrancaTest.php`)

@@ -11,7 +11,6 @@
 @endsection
 @section('content')
 
-@include('cms::layouts.nav')
 
 <!-- Content Header (Page header) -->
 <section class="content-header">

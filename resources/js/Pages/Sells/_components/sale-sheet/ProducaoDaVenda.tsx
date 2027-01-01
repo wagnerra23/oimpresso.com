@@ -1,4 +1,6 @@
 // Painel da produção na gaveta da venda (US-SELL-083 · UC-SH-01..04).
+// Nasce fechado, numa linha (quantas OS, quantas prontas, se "Entregue" está travado): aberto, ele
+// empurrava os itens da venda para baixo da dobra. Abre sozinho quando a arte pede a loja (ajuste ou link vencido).
 // Para a venda que tem OS do PCP: cada OS com a etapa, a prova da arte com "Gerar link da prova",
 // o material já baixado e se "Entregue" está travado por OS por terminar. Busca
 // GET /sells/{id}/producao (só leitura). Venda sem OS, sem a Produção ou erro: não mostra nada.
@@ -8,7 +10,7 @@
 // (o envio automático da Produção fica na flag dela, desligada por padrão).
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, ExternalLink, Factory, Link2, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Copy, ExternalLink, Factory, Link2, Loader2 } from 'lucide-react';
 
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -112,6 +114,7 @@ async function carregar(id: number, sinal: AbortSignal): Promise<Painel | null> 
 export function ProducaoDaVenda({ transactionId, enabled = true, numeroVenda, nomeCliente, celularCliente }: ProducaoDaVendaProps) {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [versao, setVersao] = useState(0);
+  const [aberto, setAberto] = useState<boolean | null>(null); // null: a pessoa ainda não escolheu
   const recarregar = useCallback(() => setVersao((n) => n + 1), []);
 
   useEffect(() => {
@@ -123,21 +126,40 @@ export function ProducaoDaVenda({ transactionId, enabled = true, numeroVenda, no
     return () => ctrl.abort();
   }, [transactionId, enabled, versao]);
 
-  useEffect(() => setPainel(null), [transactionId]); // outra venda: o painel anterior some na hora
+  useEffect(() => {
+    setPainel(null);
+    setAberto(null);
+  }, [transactionId]); // outra venda: o painel anterior some na hora
 
   if (!painel || !painel.disponivel || painel.ordens.length === 0) return null;
 
   const { entregue } = painel;
+  const arteEspera = painel.ordens.some((os) => os.arte.estado === 'ajuste' || os.arte.estado === 'vencida');
+  const mostra = aberto ?? arteEspera;
 
   return (
     <section data-contract="producao-da-venda" aria-labelledby={`producao-venda-${transactionId}`}>
-      <Inline asChild className="mb-2 gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-        <h3 id={`producao-venda-${transactionId}`}>
-          <Factory size={11} aria-hidden="true" />
-          Produção ({painel.ordens.length} OS)
-        </h3>
-      </Inline>
+      <h3 id={`producao-venda-${transactionId}`} className="m-0">
+        <button
+          type="button"
+          aria-expanded={mostra}
+          onClick={() => setAberto(!mostra)}
+          className="flex w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-border bg-card px-3 py-2 text-left text-xs text-muted-foreground hover:border-primary max-sm:min-h-11"
+        >
+          <Factory size={13} className="shrink-0" aria-hidden="true" />
+          <b className="font-semibold text-foreground">Produção ({painel.ordens.length} OS)</b>
+          {entregue.total > 0 && !mostra && (
+            <span className={entregue.bloqueado ? 'text-warning-fg' : undefined}>
+              {entregue.prontas} de {entregue.total} {entregue.total === 1 ? 'pronta' : 'prontas'}
+              {entregue.bloqueado ? ' · "Entregue" travado' : ''}
+            </span>
+          )}
+          <ChevronDown size={14} className={'ml-auto shrink-0 transition-transform' + (mostra ? ' rotate-180' : '')} aria-hidden="true" />
+        </button>
+      </h3>
 
+      {mostra && (
+      <div className="mt-2">
       {entregue.total > 0 && (
         <Inline
           role="status"
@@ -177,6 +199,8 @@ export function ProducaoDaVenda({ transactionId, enabled = true, numeroVenda, no
           />
         ))}
       </ul>
+      </div>
+      )}
     </section>
   );
 }

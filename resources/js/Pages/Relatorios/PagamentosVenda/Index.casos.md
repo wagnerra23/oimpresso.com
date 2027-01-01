@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto entrou de cada venda; valor ou sinal diferente da Blade, ou pagamento de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Pagamentos de venda
@@ -55,6 +55,13 @@ last_run: "2026-12-28"
 
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
+
+## UC-RPV-10 · Só os recebimentos das próprias vendas, quando a empresa liga a regra · `must` `[T0]` `[valor]`
+- **Aceite:** Dado a regra de UC-RVP-09 ligada · Então quem só vê as próprias recebe só os pagamentos delas · E o recebimento de várias vendas de uma vez conta
+  só a parte da venda dela · E, pedindo a própria comissão, vê todos os recebimentos que contam para ela, mesmo na venda lançada por outra pessoa · E a do colega não.
+- **Origem:** achado do avaliador na leitura do segundo pacote dos relatórios (2026-12-28). Nasce desligada: ligar é decisão de cada empresa, com o sim de [W].
+- **Teste:** `tests/Feature/Relatorios/SoAsPropriasNosRelatoriosTest.php` e `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
 
 ## Backlog
 - [BACKLOG] Ações da linha da Blade: ver pagamento, baixar documento (abrir a venda: UC-RPV-05).

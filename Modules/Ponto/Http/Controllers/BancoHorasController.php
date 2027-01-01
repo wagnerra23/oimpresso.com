@@ -158,6 +158,8 @@ class BancoHorasController extends Controller
                 'piso_horas'  => (int) app(ParametrosDaEmpresa::class)->valor((int) $saldo->business_id, 'banco_horas.saldo_minimo_horas', -40),
                 'prazo_meses' => (int) app(ParametrosDaEmpresa::class)->valor((int) $saldo->business_id, 'banco_horas.prazo_compensacao_meses', 6),
             ],
+            // Some com o formulário; quem recusa é o `can:` da rota.
+            'pode_ajustar' => (bool) $request->user()->can('ponto.colaboradores.manage'),
             'movimentos' => Inertia::defer(fn () => $this->buildMovimentosPagina($colaboradorId)),
         ]);
     }

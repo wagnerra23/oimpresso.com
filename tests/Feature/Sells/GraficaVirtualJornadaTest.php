@@ -328,7 +328,7 @@ it('UC-V421 · gráfica virtual: do orçamento com medidas ao recebimento, cada 
         $doc = '9'.substr(str_pad((string) random_int(0, PHP_INT_MAX), 18, '7'), 0, 10);
         $this->cliente = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'type' => 'customer',
             'name' => 'Cliente Gráfica Virtual', 'contact_id' => 'GVJ-'.uniqid(), 'mobile' => '', 'tax_number' => $doc,
-            'address_line_1' => 'Rua de Teste', 'city' => 'Cidade Teste', 'state' => 'SC', 'zip_code' => '88000000',
+            'address_line_1' => 'Rua de Teste', 'neighborhood' => 'Centro', 'city' => 'Cidade Teste', 'state' => 'SC', 'zip_code' => '88000000',
             'is_default' => 0, 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
         if (! DB::table('contacts')->where('business_id', $this->biz)->where('is_default', 1)->whereIn('type', ['customer', 'both'])->exists()) {
             DB::table('contacts')->insert(['business_id' => $this->biz, 'type' => 'customer', 'name' => 'Consumidor final', 'contact_id' => 'GVJ-CF-'.uniqid(),

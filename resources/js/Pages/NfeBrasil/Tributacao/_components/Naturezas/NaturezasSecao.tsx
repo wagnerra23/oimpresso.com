@@ -15,7 +15,7 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import NaturezaEditor from './NaturezaEditor';
 import ComoFicaNoLancamento from './ComoFicaNoLancamento';
 import {
-  CST_COM_ST, FINS, REGIME_NOME, completar, listar, rotulo, vazia,
+  CST_COM_ST, FINS, REGIME_CODIGO, REGIME_NOME, completar, listar, pcNoSimples, rotulo, usaCsosn, vazia,
   type EmpresaResumo, type LinhaNatureza, type Natureza, type Regime,
 } from './natureza';
 
@@ -108,7 +108,7 @@ const TD = 'border-b border-[var(--border-2)] px-2.5 py-[9px] align-top text-[12
 
 export default function NaturezasSecao() {
   const [linhas, setLinhas] = useState<LinhaNatureza[] | null>(null);
-  const [regime, setRegime] = useState<Regime>('LP');
+  const [regimes, setRegimes] = useState<[Regime, ...Regime[]]>(['LP']);
   const [empresa, setEmpresa] = useState<EmpresaResumo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('todas');
@@ -118,7 +118,7 @@ export default function NaturezasSecao() {
   const carregar = useCallback(() => {
     setErro(null);
     listar()
-      .then((r) => { setLinhas(r.naturezas); setRegime(r.regime); setEmpresa(r.empresa ?? null); })
+      .then((r) => { setLinhas(r.naturezas); setRegimes([r.regime, ...(r.regimes ?? []).slice(1)]); setEmpresa(r.empresa ?? null); })
       .catch(() => setErro('Não foi possível carregar as naturezas agora.'));
   }, []);
 
@@ -132,14 +132,15 @@ export default function NaturezasSecao() {
     () => FILTROS.map((f) => ({ ...f, badge: linhas ? linhas.filter((l) => noFiltro(l, f.value)).length : undefined })),
     [linhas],
   );
-  const sn = regime === 'SN';
+  const regime = regimes[0];
+  const sn = usaCsosn(regime);
 
   if (aberta) {
     return (
       <NaturezaEditor
         inicial={aberta.natureza}
         editavel={aberta.editavel}
-        regime={regime}
+        regimes={regimes}
         empresa={empresa}
         onFechar={(salvou) => { setAberta(null); if (salvou) carregar(); }}
       />
@@ -182,7 +183,7 @@ export default function NaturezasSecao() {
           style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))' } as CSSProperties}
         >
           <Dado rotulo="Empresa emitente" valor={empresa.nome ?? '—'} sub={empresa.cnpj ?? undefined} mono />
-          <Dado rotulo="Regime tributário" valor={REGIME_NOME[regime]} sub={sn ? 'CRT 1 · usa CSOSN' : 'CRT 3 · usa CST'} />
+          <Dado rotulo="Regime tributário" valor={REGIME_NOME[regime]} sub={REGIME_CODIGO[regime]} />
           <Dado
             rotulo="Origem das notas"
             valor={empresa.municipio ? `${empresa.municipio} · ${empresa.uf}` : empresa.uf}
@@ -249,7 +250,7 @@ export default function NaturezasSecao() {
                   const s = situacao(l);
                   // Venda padrão e CSV não têm os tributos da tela: mostra só o que a natureza tem.
                   const cst = sn ? n.icms?.csosn : n.icms?.cst;
-                  const pc = sn ? n.pis?.cstSN : n.pis?.cst;
+                  const pc = pcNoSimples(regime) ? n.pis?.cstSN : n.pis?.cst;
                   const inativa = !n.ativo;
                   return (
                     <tr

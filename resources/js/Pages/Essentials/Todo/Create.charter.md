@@ -7,7 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-07-11"
 parent_module: Essentials
-related_us: [US-ESS-002]
+related_us: [US-ESS-002, US-ESS-024]
 related_adrs: [114, 101, 93]
 tier: B
 charter_version: 1
@@ -29,6 +29,7 @@ Criar uma nova tarefa da equipe: título, atribuídos, prioridade, status inicia
 ## Goals — Features (faz)
 - Formulário com título obrigatório, prioridade/status (selects vindos do backend), datas (`date`/`end_date`), horas estimadas e descrição.
 - Atribuição multi-usuário via chips, apenas quando `can.assign` e há usuários — nota clara de que sem seleção a tarefa fica só com o autor.
+- Ligação opcional com uma Ordem de Serviço em aberto (US-ESS-024): busca por número ou cliente; o campo some quando não há OS para escolher.
 - Submete via `POST /essentials/todo` (`useForm`), com toasts e erros de campo inline.
 - `task_id` gerado no backend com prefixo configurável (`essentials_todos_prefix`).
 - Botões Voltar/Cancelar retornam ao índice de tarefas.

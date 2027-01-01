@@ -107,7 +107,7 @@ describe('UC-TRIDX-05 · lista de transferências: limpar filtros e atalho "/"',
     render(<Pagina {...props} filters={{ location_id: '', status: '', start_date: '', end_date: '' }} />);
     fireEvent.keyDown(document.body, { key: '/' });
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Buscar na lista' }));
-    expect(screen.getByRole('combobox', { name: 'Filtrar por local' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Filtrar por loja' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Filtrar por status' })).toBeTruthy();
   });
 });

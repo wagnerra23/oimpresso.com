@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', __('role.settings'))
 @section('content')
-	@includeIf('assetmanagement::layouts.nav')
 	<!-- Content Header (Page header) -->
 	<section class="content-header no-print">
 	    <h1>

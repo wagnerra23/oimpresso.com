@@ -320,6 +320,7 @@ module: Financeiro
 - [ConciliarSozinhoCommand.php](../../../Modules/Financeiro/Console/Commands/ConciliarSozinhoCommand.php)
 - [ConferirDinheiroCommand.php](../../../Modules/Financeiro/Console/Commands/ConferirDinheiroCommand.php)
 - [ConferirDreCommand.php](../../../Modules/Financeiro/Console/Commands/ConferirDreCommand.php)
+- [CorrigirLigacaoMensalidadeCommand.php](../../../Modules/Financeiro/Console/Commands/CorrigirLigacaoMensalidadeCommand.php)
 - [CorrigirTipoLegadoCommand.php](../../../Modules/Financeiro/Console/Commands/CorrigirTipoLegadoCommand.php)
 - [CusteioRkwCommand.php](../../../Modules/Financeiro/Console/Commands/CusteioRkwCommand.php)
 - [DdaSyncCommand.php](../../../Modules/Financeiro/Console/Commands/DdaSyncCommand.php)
@@ -339,6 +340,7 @@ module: Financeiro
 - [ResyncFromCoreCommand.php](../../../Modules/Financeiro/Console/Commands/ResyncFromCoreCommand.php)
 - [SimularRegraRecebidoCommand.php](../../../Modules/Financeiro/Console/Commands/SimularRegraRecebidoCommand.php)
 - [SimularRegrasDreCommand.php](../../../Modules/Financeiro/Console/Commands/SimularRegrasDreCommand.php)
+- [SoltarTituloImportadoCommand.php](../../../Modules/Financeiro/Console/Commands/SoltarTituloImportadoCommand.php)
 
 ## Providers
 
@@ -633,6 +635,7 @@ module: Financeiro
 - [SCOPE.md](../../../memory/requisitos/Financeiro/SCOPE.md)
 - [cores.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/cores.ts)
 - [filtro.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/filtro.ts)
+- [Index.review.md](../../../resources/js/Pages/Financeiro/Cobranca/Index.review.md)
 - [arquivos-inter-hoje.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/arquivos-inter-hoje.ts)
 - [cobranca-shared.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-shared.ts)
 - [cobranca-textos.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-textos.ts)

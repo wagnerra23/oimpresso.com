@@ -134,7 +134,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
       { key: "acao", label: "Ação", width: 84, resizable: false },
       { key: "data", label: "Data", width: 112, mono: true },
       { key: "ref", label: "Nº de referência", width: 150, mono: true, sortable: true },
-      { key: "loc", label: "Local", width: 124 },
+      { key: "loc", label: "Loja", width: 124 },
       { key: "forn", label: "Fornecedor", width: 200, sortable: true },
       { key: "status", label: "Status", width: 128 },
       { key: "rest", label: "Quantidade restante", width: 172, align: "right", mono: true, sortable: true, sortValue: (r) => restante(r._p) },
@@ -146,7 +146,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
       acao: Kebab ? <Kebab acoes={[
         { l: "Ver", ic: "search", on: () => setSel({ k: "po", d: p }) },
         { l: "Impressão", ic: "print", on: () => avisar(p.ref + " na fila de impressão.", "ok") },
-        { l: "Baixar PDF", ic: "download", on: () => avisar("PDF de " + p.ref + " gerado com o layout da fatura do local.", "ok") },
+        { l: "Baixar PDF", ic: "download", on: () => avisar("PDF de " + p.ref + " gerado com o layout da fatura da loja.", "ok") },
         { l: "Editar", ic: "pencil", on: () => avisar("Editando " + p.ref + " — mexer nas linhas reapura o status do pedido.", "ok") },
         ...(p.status !== "concluido" ? [{ l: "Alterar status", ic: "refresh", on: () => setSel({ k: "po", d: p }) }] : []),
         { l: "Editar envio", ic: "truck", on: () => mudarEnvio(p, p.envio === "delivered" ? "shipped" : "delivered") },
@@ -168,7 +168,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
         ]} />
         <Widget flush titulo={<><Ic name="orders" size={13} /> Todos os pedidos de compra</>} nota={rows.length + " de " + pedidos.length}>
           <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar pedido, fornecedor ou quem adicionou…" densa={densa} setDensa={setDensa}>
-            <Btn v="primary" sm onClick={() => avisar("Novo pedido de compra — fornecedor, local e data são obrigatórios.", "ok")}><Ic name="plus" size={12} /> Adicionar</Btn>
+            <Btn v="primary" sm onClick={() => avisar("Novo pedido de compra — fornecedor, loja e data são obrigatórios.", "ok")}><Ic name="plus" size={12} /> Adicionar</Btn>
           </Toolbar>
           <Grade columns={cols} rows={linhas} densa={densa} onRowClick={(r) => setSel({ k: "po", d: (r.cells || r)._p })} />
           <div className="pb-pag"><span className="pb-help">O pedido não movimenta estoque: quem movimenta é a compra criada a partir dele. Status do pedido e status do envio são eixos separados.</span></div>
@@ -185,7 +185,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
       { key: "acao", label: "Ação", width: 84, resizable: false },
       { key: "data", label: "Data", width: 112, mono: true },
       { key: "ref", label: "Nº de referência", width: 150, mono: true, sortable: true },
-      { key: "loc", label: "Local", width: 140 },
+      { key: "loc", label: "Loja", width: 140 },
       { key: "status", label: "Status", width: 128 },
       { key: "prazo", label: "Necessário até", width: 148, mono: true, sortable: true },
       { key: "quem", label: "Adicionado por", width: 160 },
@@ -211,9 +211,9 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
           { l: "Itens requisitados", v: un(reqs.filter((r) => r.status !== "concluido").reduce((a, r) => a + r.itens, 0)).replace(" un", " itens"), n: "somando as requisições ainda abertas" },
         ]} />
         <Widget flush titulo={<><Ic name="doc" size={13} /> Requisições de compra</>} nota={rows.length + " de " + reqs.length}>
-          <p className="cu-nota" style={{ padding: "0 12px 8px" }}>A requisição é o pedido interno de reposição: o vivo sugere os itens cujo estoque caiu ao nível de alerta no local escolhido.</p>
+          <p className="cu-nota" style={{ padding: "0 12px 8px" }}>A requisição é o pedido interno de reposição: o vivo sugere os itens cujo estoque caiu ao nível de alerta na loja escolhida.</p>
           <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar requisição ou quem adicionou…" densa={densa} setDensa={setDensa}>
-            <Btn v="primary" sm onClick={() => avisar("Nova requisição — escolha o local e a data em que o material é necessário.", "ok")}><Ic name="plus" size={12} /> Adicionar</Btn>
+            <Btn v="primary" sm onClick={() => avisar("Nova requisição — escolha a loja e a data em que o material é necessário.", "ok")}><Ic name="plus" size={12} /> Adicionar</Btn>
           </Toolbar>
           <Grade columns={cols} rows={linhas} densa={densa} altura={280} onRowClick={(r) => setSel({ k: "req", d: (r.cells || r)._r })} />
           <div className="pb-pag"><span className="pb-help">Quem escolhe fornecedor é o comprador: a requisição vira pedido pelo lado do pedido, e o status dela é reapurado a partir das linhas atendidas.</span></div>
@@ -232,7 +232,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
       { key: "data", label: "Data", width: 112, mono: true },
       { key: "ref", label: "Nº de referência", width: 146, mono: true, sortable: true },
       { key: "pai", label: "Compra de origem", width: 150, mono: true },
-      { key: "loc", label: "Local", width: 124 },
+      { key: "loc", label: "Loja", width: 124 },
       { key: "forn", label: "Fornecedor", width: 196 },
       { key: "pg", label: "Status do pagamento", width: 156 },
       { key: "total", label: "Valor total", width: 138, align: "right", mono: true },
@@ -276,7 +276,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
       const p = sel.d, org = reqs.find((r) => r.po === p.ref), aberto = p.status !== "concluido";
       return <Painel aberto onClose={fechar} titulo={p.ref} sub={fornecedorDe(p.forn) + " · " + p.loc} badge={bad("documento", ST[p.status])}
         secoes={[
-          { t: "Pedido", c: <Def pares={[["Data", p.data], ["Local", p.loc], ["Fornecedor", fornecedorDe(p.forn)], ["Adicionado por", p.quem], ["Status do envio", ENVIO[p.envio]], ["Origem", org ? "Requisição " + org.ref + " (" + org.quem + ")" : "Criado direto em Compras"]]} /> },
+          { t: "Pedido", c: <Def pares={[["Data", p.data], ["Loja", p.loc], ["Fornecedor", fornecedorDe(p.forn)], ["Adicionado por", p.quem], ["Status do envio", ENVIO[p.envio]], ["Origem", org ? "Requisição " + org.ref + " (" + org.quem + ")" : "Criado direto em Compras"]]} /> },
           { t: "Itens (" + p.itens + ")", c: <Itens linhas={itensDe(p.ref, p.itens, p.total)} total={p.total} /> },
           { t: "Quantidade", c: <p className="cu-nota">{"Pedido " + un(p.qtd) + " · comprado " + un(p.recebida) + " · restante " + un(restante(p)) + ". A quantidade restante é o que a lista mostra; o valor do pedido (" + brl(p.total) + ") só aparece aqui, como no vivo."}</p> },
           aberto ? { t: "Alterar status", c: <div className="cu-dr-acoes">{Object.keys(ST).filter((k) => k !== p.status).map((k) => <Btn key={k} sm onClick={() => mudarStatus(p, k)}>{ST[k]}</Btn>)}<span className="cu-nota">Só administrador muda status, e nunca a partir de Concluído.</span></div> } : null,
@@ -292,10 +292,10 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
       const r = sel.d, po = pedidos.find((p) => p.ref === r.po);
       return <Painel aberto onClose={fechar} titulo={r.ref} sub={r.quem + " · " + r.loc} badge={bad("documento", ST[r.status])}
         secoes={[
-          { t: "Requisição", c: <Def pares={[["Data", r.data], ["Local", r.loc], ["Necessário até", r.prazo], ["Adicionado por", r.quem], ["Pedido gerado", r.po || "nenhum ainda"], ["Status do pedido", po ? ST[po.status] : "—"]]} /> },
+          { t: "Requisição", c: <Def pares={[["Data", r.data], ["Loja", r.loc], ["Necessário até", r.prazo], ["Adicionado por", r.quem], ["Pedido gerado", r.po || "nenhum ainda"], ["Status do pedido", po ? ST[po.status] : "—"]]} /> },
           { t: "Motivo", c: <p className="cu-nota">{r.motivo}</p> },
           { t: "Itens requisitados (" + r.itens + ")", c: <Itens linhas={itensDe(r.ref, r.itens, r.itens * 890)} /> },
-          { t: "Como vira compra", c: <p className="cu-nota">A requisição não escolhe fornecedor. Ela entra em um pedido de compra do mesmo local; o status dela é reapurado a partir das linhas já pedidas — Ordenado, Parcial, Concluído.</p> },
+          { t: "Como vira compra", c: <p className="cu-nota">A requisição não escolhe fornecedor. Ela entra em um pedido de compra da mesma loja; o status dela é reapurado a partir das linhas já pedidas — Ordenado, Parcial, Concluído.</p> },
         ]}
         acoes={<div className="cu-dr-acoes">
           {r.status !== "concluido" && <Btn v="primary" onClick={() => gerarPO(r)}><Ic name="orders" size={13} /> Criar pedido com estas linhas</Btn>}
@@ -307,7 +307,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
     const d = sel.d, c = compraDe(d.pai), cr = creditoDe(d);
     return <Painel aberto onClose={fechar} titulo={d.ref} sub={fornecedorDe((c || {}).supplier) + " · devolve " + d.pai} badge={bad("payment", cr.pg)}
       secoes={[
-        { t: "Devolução", c: <Def pares={[["Data", d.data], ["Local", d.loc], ["Compra de origem", d.pai + (c ? " · " + c.ref : "")], ["Valor total", brl(d.total)], ["Valor devido", brl(cr.devido)]]} /> },
+        { t: "Devolução", c: <Def pares={[["Data", d.data], ["Loja", d.loc], ["Compra de origem", d.pai + (c ? " · " + c.ref : "")], ["Valor total", brl(d.total)], ["Valor devido", brl(cr.devido)]]} /> },
         { t: "Motivo", c: <p className="cu-nota">{d.motivo}</p> },
         { t: "Itens devolvidos (" + d.itens + ")", c: <Itens linhas={itensDe(d.ref, d.itens, d.total)} total={d.total} /> },
         { t: "Crédito com o fornecedor", c: <p className="cu-nota">{c ? (cr.devido ? "A compra " + d.pai + " ainda tem " + brl(c.due) + " em aberto, então o crédito de " + brl(d.total) + " abate o que se deve — não volta em dinheiro." : "Compra quitada: o fornecedor devolveu " + brl(d.total) + ".") : "Compra de origem não encontrada no módulo Compras."}</p> },

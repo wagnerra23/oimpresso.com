@@ -32,7 +32,7 @@ use Modules\Jana\Entities\AcaoAprovacao;
 class AcaoHitlService
 {
     /**
-     * As 5 regras do `JanaCockpit` §acoes → rótulo do CTA.
+     * As 5 regras das ações sugeridas → rótulo do CTA.
      *
      * "Revisar", e não "Disparar": este PR registra a aprovação, nada sai. Trocar
      * um botão morto por um botão que mente seria a mesma classe que o charter já

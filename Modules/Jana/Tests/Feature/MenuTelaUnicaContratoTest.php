@@ -135,18 +135,18 @@ it('UC-JUNICA-71 · o menu leva à tela única, não à conversa antiga nem a /i
     expect(Route::getRoutes()->match(Request::create('/ia/unica', 'GET'))->getName())->toBe('jana.unica');
 })->with('papeis');
 
-it('UC-JUNICA-71 · a aba "Painel" das telas antigas abre o Painel, e as keys seguem casadas', function (string $papel, bool $na99) {
+it('UC-JUNICA-71 · as telas antigas não têm mais a aba "Painel", e as keys seguem casadas', function (string $papel, bool $na99) {
     menuUnicaExigeSchema();
     $business = $na99 ? test()->seededSupportClientTenant() : test()->seededTenant();
     $jana = menuUnicaEntry(menuUnicaUsuario($papel, $business));
 
     $ghosts = collect($jana['ghosts']);
-    expect($ghosts->firstWhere('key', 'dashboard')['href'] ?? null)->toBe('/ia?classico=1')
+    expect($ghosts->contains('key', 'dashboard'))->toBeFalse()
         ->and($ghosts->firstWhere('key', 'copiloto')['href'] ?? null)->toBe('/ia/conversa');
 
     // Keys casadas com PageHeaderTabs/JanaAreaHeader (mapActiveToGhostKey): não mudam.
     $keys = $ghosts->pluck('key')->reject(fn ($k) => $k === 'decisoes')->values()->all();
-    expect(array_slice($keys, 0, 5))->toBe(['dashboard', 'copiloto', 'alertas', 'acoes', 'memorias']);
+    expect(array_slice($keys, 0, 4))->toBe(['copiloto', 'alertas', 'acoes', 'memorias']);
 
     // Decisões só para o dono (e superadmin), como antes.
     if ($papel === 'funcionario') {

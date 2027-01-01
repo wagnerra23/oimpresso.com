@@ -27,6 +27,9 @@ class Conversa extends Model
 
     protected $table = 'jana_conversas';
 
+    /** O título com que a conversa nasce, antes de alguém dar um nome a ela. */
+    public const SEM_TITULO = 'Nova conversa';
+
     protected $fillable = [
         'business_id', 'user_id', 'titulo', 'status', 'iniciada_em',
     ];

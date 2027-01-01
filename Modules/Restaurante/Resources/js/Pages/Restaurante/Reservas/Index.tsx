@@ -114,7 +114,7 @@ function ReservasIndex({ reservas, locais }: Props) {
     { id: 'inicio', header: 'Início', cell: ({ row: { original: r } }) => <span className="whitespace-nowrap">{quando(r.inicio)}</span> },
     { id: 'cliente', header: 'Cliente', cell: ({ row: { original: r } }) => <span className="font-medium">{r.cliente}</span> },
     { id: 'mesa', header: 'Mesa', cell: ({ row: { original: r } }) => r.mesa ?? '—' },
-    { id: 'local', header: 'Local', cell: ({ row: { original: r } }) => r.local ?? '—' },
+    { id: 'local', header: 'Loja', cell: ({ row: { original: r } }) => r.local ?? '—' },
     { id: 'atendente', header: 'Atendente', cell: ({ row: { original: r } }) => r.atendente ?? '—' },
     {
       id: 'situacao', header: 'Situação',
@@ -160,9 +160,9 @@ function ReservasIndex({ reservas, locais }: Props) {
                 </Inline>
                 {opcoesLocal.length > 1 && (
                   <Select value={local || TODOS_LOCAIS} onValueChange={(v) => setLocal(v === TODOS_LOCAIS ? '' : v)}>
-                    <SelectTrigger size="sm" className="w-48" aria-label="Filtrar por local"><SelectValue /></SelectTrigger>
+                    <SelectTrigger size="sm" className="w-48" aria-label="Filtrar por loja"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={TODOS_LOCAIS}>Todos os locais</SelectItem>
+                      <SelectItem value={TODOS_LOCAIS}>Todas as lojas</SelectItem>
                       {opcoesLocal.map(([id, nome]) => <SelectItem key={id} value={id}>{nome}</SelectItem>)}
                     </SelectContent>
                   </Select>

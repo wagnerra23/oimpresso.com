@@ -66,7 +66,8 @@ Audiência primária: **dono/gestor do business** (Wagner, Larissa). Acesso `bus
 - ⛔ Render texto fato sem `PiiRedactor` se contém CPF/CNPJ — Tier 0 LGPD
 - ⛔ Update direto sem `activitylog` — quebra audit trail LGPD Art. 18
 - ⛔ Forget físico (`forceDelete()`) sem job async — embeddings Meilisearch precisam expurgar consistente
-- ⚠️ **A trava de escrita NÃO existe** — gap declarado, não anti-hook: ver §Gap de permissão.
+- ⛔ Corrigir ou apagar fato de outra pessoa: só o titular mexe no próprio fato; os demais recebem 404 (UC-MEM-15)
+- ⚠️ **A permissão própria de escrita NÃO existe** — gap declarado, não anti-hook: ver §Gap de permissão.
 
 ## Gap de permissão — ABERTO, decisão [W]
 
@@ -97,8 +98,8 @@ dentro do próprio tenant.
 `requires: ['jana.access']`, aplicada em `PATCH`/`DELETE /ia/memoria/{id}` — o `GET` fica sob
 `jana.access`, porque *ver* é o direito de acesso (Art. 18) e *corrigir/apagar* é escrita.
 
-⚠️ **Enquanto [W] não decide, esta tela não tem trava de escrita**: quem tem `jana.access` edita e
-apaga. O `UC-MEM-08` ([`Memoria.casos.md`](Memoria.casos.md)) **trava esse limite** — quando a trava
+⚠️ **Enquanto [W] não decide, esta tela não tem permissão própria de escrita**: quem tem `jana.access` edita e
+apaga os **próprios** fatos, nunca os de outra pessoa (UC-MEM-15). O `UC-MEM-08` ([`Memoria.casos.md`](Memoria.casos.md)) **trava esse limite** — quando a trava
 existir, ele quebra, e é esse o sinal pra atualizar este charter (e promover o `UC-JPERM-07`, que
 segue ⬜ de propósito).
 

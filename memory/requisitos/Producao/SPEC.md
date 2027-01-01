@@ -733,6 +733,47 @@ Origem: ADR 0482 D15 e ADR 0514; auditoria independente de 2026-12-29.
 - [x] Fabricação e facção ficam de fora: o material delas já está no custo do produto pronto.
 - [x] Ligada por padrão; cada empresa desliga em Regras por empresa. O comando mostra antes e depois sem gravar.
 
+### US-PCP-036 · Distribuir a semana entre as pessoas — **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story
+
+Como gestor da produção, quero que o sistema proponha quem faz e quando cada etapa sem dia, para eu conferir e confirmar de uma vez.
+
+**Implementado em:** `Modules/Producao/Services/DistribuicaoDaSemana.php` · `Modules/Producao/Services/SemanaDaProducao.php` · `Modules/Producao/Services/DistribuirSemana.php` · `Modules/Producao/Http/Controllers/PessoasController.php` · `Modules/Producao/Resources/js/Pages/Producao/Pessoas/Index.tsx`
+
+**Testado em:** `Modules/Producao/Tests/Feature/ProducaoDistribuirSemanaContratoTest.php` (UC-PCPES-01..06, lane `verticais-pest.yml`) · `tests/js/producao-pessoas.test.tsx`
+
+**Origem:** pedido de [W] em 2026-12-31, depois do desenho UC-PCV-55 e UC-PCV-59 (PR #13829).
+
+**Aceite:**
+- [x] A prévia cobre 5 dias úteis e não grava nada. Ninguém nem máquina fica com dois trabalhos na mesma hora; respeita o horário da pessoa, feriado, ausência, instalação, a etapa anterior, arte, sinal e material (UC-PCPES-01).
+- [x] O gestor troca a pessoa ou tira a etapa, e a prévia se refaz (UC-PCPES-02).
+- [x] Confirmar trava, confere de novo e grava uma vez só; o que mudou no meio é recusado com o motivo (UC-PCPES-03). Desfazer volta o que era (UC-PCPES-04).
+- [x] `pcp_programacoes.programada_em` separa a previsão do roteiro (nulo) do dia que alguém escolheu. O alocador e a Linha do tempo também a gravam.
+- [x] Horário e setor por pessoa em `pcp_pessoas`; sem cadastro, vale o turno da empresa (UC-PCPES-06).
+- [x] A OS ainda não liberada entra na distribuição, porque o Liberar exige responsável em toda etapa aberta.
+
+Ainda não foi usada com uma empresa real; a regra só cresce depois de um piloto.
+
+### US-PCP-037 · Tarefas da produção, com ou sem OS — **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story
+
+Como quem coordena ou opera, quero ver e resolver na Produção o que não é etapa de máquina, para a OS não atrasar por algo esquecido.
+
+**Implementado em:** `Modules/Producao/Http/Controllers/TarefasController.php` · `Modules/Producao/Resources/js/Pages/Producao/Tarefas/Index.tsx` · `Modules/Essentials/Services/TarefasNaProducao.php` · `app/Contracts/Tarefas/TarefasDaProducao.php`
+
+**Testado em:** `Modules/Producao/Tests/Feature/ProducaoTarefasContratoTest.php` (UC-PCTAR-01..08, lane `verticais-pest.yml`) · `tests/js/producao-tarefas.test.tsx`
+
+**Origem:** pedido de [W] em 2026-12-31, depois do desenho UC-PCV-57, UC-PCV-60 e UC-PCV-61 (PR #13841).
+
+**Aceite:**
+- [x] Lista por prazo ou por OS, busca, aviso da tarefa que vence depois do prazo da OS (UC-PCTAR-01).
+- [x] Criar, concluir, desfazer, parar com motivo e comentar; clique duplo e reenvio gravam uma vez (UC-PCTAR-02..04).
+- [x] Prazo, prioridade e quem faz gravam sozinhos, só o campo mudado (UC-PCTAR-05).
+- [x] Quem opera vê as dele e as sem responsável, e assume; quem coordena vê também as das OS que pode ver (UC-PCTAR-06).
+- [x] A tarefa continua sendo a do Essentials (`essentials_to_dos`), lida e mudada pelo contrato `TarefasDaProducao`. Nenhuma coluna nova.
+
 ### Onda E do gerente · as 8 telas da Produção prontas para o ar (2026-12-14)
 
 Nenhuma tela nova: as 8 que já existiam (Painel, Quadro, Linha do tempo, Roteiros, Postos e cadastros, Apontamento,

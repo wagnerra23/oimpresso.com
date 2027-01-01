@@ -7,6 +7,8 @@ namespace Modules\Crm\Http\Controllers;
 use App\Contact;
 use App\Http\Controllers\Controller;
 use App\Services\Loja\RegrasDaLoja;
+use App\Support\BR\EnderecoDoContato;
+use App\Support\BR\Uf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -393,7 +395,12 @@ class ClienteAutosaveController extends Controller
             return $contact;
         }
 
-        $validator = Validator::make($request->all(), [
+        $entrada = $request->all();
+        $estado = is_string($entrada['state'] ?? null) ? Uf::doCadastro($entrada['state'], (string) $contact->country, (string) $contact->state) : null;
+        if ($estado !== null) {
+            $entrada['state'] = $estado;
+        }
+        $validator = Validator::make($entrada, [
             'zip_code' => ['nullable', 'string', 'max:10'],
             'address_line_1' => ['nullable', 'string', 'max:255'],
             'address_line_2' => ['nullable', 'string', 'max:255'],
@@ -404,7 +411,8 @@ class ClienteAutosaveController extends Controller
             // mantemos nome canonico do request.
             'neighborhood' => ['nullable', 'string', 'max:120'],
             'city' => ['nullable', 'string', 'max:120'],
-            'state' => ['nullable', 'string', 'in:' . implode(',', self::UFS)],
+            // Estado lido por Uf::doCadastro passa, também o de cliente de fora do Brasil; o que ele recusou cai na lista.
+            'state' => ['nullable', 'string', $estado !== null ? 'max:191' : 'in:EX,' . implode(',', self::UFS)],
             // city_code IBGE (7 digitos numericos) -- Wagner 2026-05-22.
             'city_code' => ['nullable', 'string', 'max:7'],
             // Endereco de entrega (shipping_address) -- texto livre opcional.
@@ -438,7 +446,8 @@ class ClienteAutosaveController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        return $this->updateAndRespond($contact, $validator->validated());
+        // Salvar sem mexer não grava; o que a pessoa apagou ou trocou apaga também o valor da carga do Delphi.
+        return $this->updateAndRespond($contact, EnderecoDoContato::gravar($contact, $validator->validated(), true));
     }
 
     /**
@@ -812,11 +821,12 @@ class ClienteAutosaveController extends Controller
             'canal_preferido' => $contact->canal_preferido ?? null,
             'canal_cobranca' => $contact->canal_cobranca ?? null,
             'recebe' => $contact->oQueRecebe(),
-            'zip_code' => $contact->zip_code ?? null,
-            'address_line_1' => $contact->address_line_1 ?? null,
+            // O endereço que vale, o mesmo da nota (EnderecoDoContato).
+            'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
+            'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
             'address_line_2' => $contact->address_line_2 ?? null,
-            'numero' => $contact->numero ?? null,
-            'neighborhood' => $contact->neighborhood ?? null,
+            'numero' => EnderecoDoContato::numero($contact) ?: null,
+            'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
             'city' => $contact->city ?? null,
             'state' => $contact->state ?? null,
             // Endereço de entrega (shipping_address) — devolvido na response do

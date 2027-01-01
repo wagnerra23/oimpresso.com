@@ -382,6 +382,21 @@ jobs:
               ].join('\n');
             }
 
+            // Não mediu de novo pela mesma razão: comenta na issue que já está aberta. Uma por dia deixou 7 iguais em dezembro.
+            if (!mediu) {
+              const abertas = await github.paginate(github.rest.issues.listForRepo, {
+                owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'jana', per_page: 100,
+              });
+              const ja = abertas.find((i) => !i.pull_request && i.title.includes('RAGAS canary NÃO conseguiu medir'));
+              if (ja) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner, repo: context.repo.repo, issue_number: ja.number,
+                  body: `Continua sem medir em ${hoje}: ${runUrl}`,
+                });
+                return;
+              }
+            }
+
             await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,

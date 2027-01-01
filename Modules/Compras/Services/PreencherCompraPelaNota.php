@@ -219,7 +219,7 @@ final class PreencherCompraPelaNota
         $criado = $this->contactUtil->createNewContact([
             'business_id' => $businessId, 'type' => 'supplier', 'created_by' => $userId, 'contact_status' => 'active',
             'name' => $e['fantasia'] !== '' ? $e['fantasia'] : $lida['nome_emitente'], 'supplier_business_name' => $lida['nome_emitente'],
-            'tax_number' => $cnpj, 'mobile' => $e['telefone'], 'address_line_1' => trim($e['rua'].' '.$e['numero']), 'address_line_2' => $e['bairro'],
+            'tax_number' => $cnpj, 'mobile' => $e['telefone'], 'address_line_1' => trim($e['rua'].' '.$e['numero']), 'neighborhood' => mb_substr($e['bairro'], 0, 120),
             'city' => $e['cidade'], 'state' => $e['uf'], 'zip_code' => $e['cep'],
         ]);
 
@@ -312,6 +312,33 @@ final class PreencherCompraPelaNota
             ->where('r.business_id', $businessId)->where('r.transaction_id', $compraId)->pluck('nfe_dfe_itens.variation_id')->all();
 
         return $this->digitadaAMao($itens) ? 0 : count(array_filter($itens, fn ($v) => $v === null));
+    }
+
+    /**
+     * Os itens da edição com o que só a criação pela nota mandava (UC-PUREDT-22): o custo do cadastro leva o IPI e o ST
+     * do item, e item sem custo, a bonificação, não mexe nele. É a mesma conta de receber pela Situação.
+     *
+     * Compra digitada à mão, mesmo com a nota ligada depois, passa sem mudança. O sinal de que nasceu da nota é um item
+     * ligado a produto na nota (tela Nova compra) ou o número da nota gravado na compra (entrada da loja).
+     *
+     * @param  array<mixed>  $itens
+     * @return array<mixed>
+     */
+    public function itensDaEdicao(int $businessId, Transaction $compra, array $itens): array
+    {
+        $nota = NfeDfeRecebido::where('business_id', $businessId)->where('transaction_id', $compra->id)->first();
+        if ($nota === null || ((int) $compra->getAttribute('numero_nfe_entrada') === 0 && $this->digitadaAMao($this->itensGravados($businessId, $nota)->pluck('variation_id')->all()))) {
+            return $itens;
+        }
+
+        return array_map(function (mixed $item): mixed {
+            if (! is_array($item)) {
+                return $item;
+            }
+            $custo = $item['purchase_price_inc_tax'] ?? 0;
+
+            return ['custo_do_cadastro' => $custo, 'bonificacao' => (float) $this->productUtil->num_uf($custo) <= 0] + $item;
+        }, $itens);
     }
 
     // ─── por dentro ─────────────────────────────────────────────────────────

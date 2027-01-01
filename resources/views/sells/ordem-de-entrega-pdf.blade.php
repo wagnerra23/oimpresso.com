@@ -13,7 +13,7 @@
         'm2' => ': '.$tres($a['base']).' m²',
         default => '',
     };
-    $linhas = array_filter(['Subtotal' => $subtotal, 'Desconto' => -$desconto, 'Frete' => $frete, 'Outros valores' => $outros], fn ($v) => (float) $v !== 0.0);
+    $linhas = array_filter([['Subtotal', $subtotal], ['Desconto', -$desconto], ['Frete', $frete], ...array_map(fn (array $v) => [$v['nome'], $v['valor']], $aParte), ['Outros valores', $outros]], fn (array $l) => (float) $l[1] !== 0.0);
     $cabeca = implode(' · ', array_filter([$loja['cnpj'] ? 'CNPJ '.$loja['cnpj'] : null, $loja['endereco'], $loja['telefone']]));
     $entrou = array_sum(array_column($recebido, 'valor'));
 @endphp
@@ -98,6 +98,9 @@
                         @else
                             {{ $curto($item['quantidade']) }} {{ $item['unidade'] }}
                         @endif
+                        @if ($item['devolvida'] > 0)
+                            <br><span class="det">devolvido: {{ $curto($item['devolvida']) }} {{ $item['area'] !== null ? 'm²' : $item['unidade'] }}</span>
+                        @endif
                     </td>
                     <td class="num">{{ $brl($item['total']) }}</td>
                 </tr>
@@ -106,10 +109,13 @@
     </table>
 
     <table class="totais">
-        @foreach ($linhas as $rotulo => $valor)
+        @foreach ($linhas as [$rotulo, $valor])
             <tr><td>{{ $rotulo }}</td><td class="num">{{ $brl($valor) }}</td></tr>
         @endforeach
         <tr class="total"><td>Total</td><td class="num">{{ $brl($total) }}</td></tr>
+        @if ($devolvido > 0)
+            <tr><td>Já devolvido pelo cliente</td><td class="num">{{ $brl($devolvido) }}</td></tr>
+        @endif
     </table>
 
     <table class="lado"><tbody><tr>
@@ -119,7 +125,7 @@
                 @forelse ($recebido as $r)
                     <tr><td>{{ $r['data'] }}</td><td>{{ $r['forma'] }}</td><td class="num">{{ $brl($r['valor']) }}</td></tr>
                 @empty
-                    <tr><td>Nada recebido até agora.</td></tr>
+                    <tr><td>{{ $semCobranca ? 'Sem recebimento.' : 'Nada recebido até agora.' }}</td></tr>
                 @endforelse
                 @if (count($recebido) > 1)
                     <tr><td colspan="2"><b>Recebido</b></td><td class="num"><b>{{ $brl($entrou) }}</b></td></tr>
@@ -127,15 +133,19 @@
             </table>
         </td>
         <td>
-            <h2>Parcelas a receber</h2>
+            <h2>{{ $semCobranca ? 'Bonificação' : 'Parcelas a receber' }}</h2>
             <table class="itens">
                 @forelse ($parcelas as $p)
                     <tr><td>{{ $p['numero'] }}</td><td>{{ $p['vencimento'] }}{{ $p['forma'] !== '' ? ' · '.$p['forma'] : '' }}</td><td class="num">{{ $brl($p['valor']) }}</td></tr>
                 @empty
-                    <tr><td>Venda quitada.</td></tr>
+                    <tr><td>{{ $semCobranca ? 'Entrega sem cobrança.' : 'Venda quitada.' }}</td></tr>
                 @endforelse
                 @if ($falta > 0)
                     <tr><td colspan="2"><b>Falta receber</b></td><td class="num"><b>{{ $brl($falta) }}</b></td></tr>
+                @endif
+                @if ($aDescontar > 0)
+                    <tr><td colspan="2">Devolução a descontar</td><td class="num">{{ $brl($aDescontar) }}</td></tr>
+                    <tr><td colspan="2"><b>Fica a pagar</b></td><td class="num"><b>{{ $brl($falta - $aDescontar) }}</b></td></tr>
                 @endif
             </table>
         </td>
