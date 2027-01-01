@@ -356,6 +356,9 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Facade::clearResolvedInstance('modules');
         $this->app->extend(\Spatie\Permission\PermissionRegistrar::class, fn ($de, $app) => new \App\Support\Rapidez\PermissoesPorNome($app->make('cache')));
 
+        // O mapa de rotas que vai em toda página (`@routes`) fica guardado pronto até a próxima publicação.
+        $this->app->bind(\Tighten\Ziggy\BladeRouteGenerator::class, \App\Support\Rapidez\MapaDeRotasPronto::class);
+
         // Um por pedido: quem substitui quem é lido uma vez só.
         $this->app->scoped(\App\Services\Acesso\Substituicao::class);
 

@@ -8,6 +8,9 @@ owner: wagner
 last_run: "2026-12-30"
 ---
 
+> ⚠️ **2026-12-31 (G-6) — mudou comportamento.** Pedido que não traz a conversa nem as mensagens deixa de marcá-la como lida
+> (UC-CXU-99, novo). O `.tsx` não mudou. Rodou no CT 100 só o que é Pest em MySQL; os outros UCs não foram reexecutados.
+
 > ⚠️ **2026-12-30 (G-6) — mudou comportamento.** O cabeçalho da Caixa só tem ação desta tela (UC-CXU-96, novo): Painel, Templates e
 > Canais saíram, o Guia virou "?", "Canais e contas" virou um ícone e o envio em massa só aparece com o disparo ligado. As Filas
 > abrem pela aba Configurar › Filas, endereço `?filas=1` (UC-CXU-97, novo).
@@ -750,6 +753,13 @@ last_run: "2026-12-30"
 - **Teste:** `tests/js/caixa-unificada-cabecalho-acoes.test.tsx` — os 3 casos `UC-CXU-97 · …`; `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-CXU-97 · o Atendimento tem três abas…`; `Modules/Whatsapp/Tests/Feature/MenuGhostsPermissaoContratoTest.php` — `R-WA-MENU-PERM-02` e `05`.
 - **Regressão que defende:** sete abas no mesmo nível misturavam o trabalho do dia (Conversas) com relatório e configuração, e as Filas só existiam atrás de um botão do cabeçalho.
 - **Status: 🧪** — escrito em 2026-12-30; roda no CI do PR.
+
+## UC-CXU-99 · A atualização automática só trabalha pelo que pediu, e só quem abre a conversa a marca como lida
+- **Persona:** atendente com a conversa aberta o dia inteiro; cliente que vê o tique azul só quando alguém leu.
+- **Aceite:** Dado uma conversa aberta · Quando a tela se atualiza sozinha (a cada 5 s) · Então vêm a conversa, as mensagens, a lista e os totais, sem refazer o contexto do cliente, o token de tempo real nem a saúde dos canais; Quando o pedido traz a conversa ou as mensagens (abrir pela URL, trocar, atualizar, salvar) · Então ela fica lida, o WhatsApp é avisado uma vez e a lista do mesmo pedido já sai sem o contador; Quando o pedido é de outra coisa (avisos, presença, lista, saúde do canal), mesmo com `?thread=` no endereço · Então nada é marcado; Conversa de outra empresa · Então vem vazia e continua não lida.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os 3 casos `UC-CXU-99 · …`.
+- **Regressão que defende:** até 2026-12-31 todo pedido com `?thread=` refazia essas consultas, e um pedido só de avisos marcava a conversa como lida e mandava o tique azul.
+- **Status: 🧪** — MySQL (CT 100) 2026-12-31.
 
 ---
 
