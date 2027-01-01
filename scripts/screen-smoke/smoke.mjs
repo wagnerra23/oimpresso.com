@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectSmokeRoutes, clientesDa, alertasPorCliente } from './select-routes.mjs';
-import { vereditoDaRota, segundosDeEspera, ehRecusaEsperada, motivoDaVisao, ehManutencao } from './veredito.mjs';
+import { vereditoDaRota, segundosDeEspera, ehRecusaEsperada, motivoDaVisao, ehManutencao, perguntaDoJuiz, lerJuizo } from './veredito.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, 'routes.json'), 'utf8'));
@@ -180,7 +180,7 @@ async function visionJudge(imgPath, label) {
     messages: [{
       role: 'user',
       content: [
-        { type: 'text', text: `Esta é a tela "${label}" de um ERP em produção logo após um deploy. Ela renderizou CORRETAMENTE ou está QUEBRADA (tela branca, mensagem de erro visível, layout destruído, componentes/dados faltando)? Responda SÓ com JSON, sem texto fora dele: {"ok": true|false, "severidade": "ok"|"aviso"|"quebrado", "problemas": ["..."], "resumo": "uma frase curta em pt-BR"}.` },
+        { type: 'text', text: perguntaDoJuiz(label) },
         { type: 'image_url', image_url: { url: `data:image/png;base64,${b64}` } },
       ],
     }],
@@ -199,13 +199,7 @@ async function visionJudge(imgPath, label) {
     const j = await r.json();
     let txt = (j.choices?.[0]?.message?.content || '').trim();
     txt = txt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
-    const parsed = JSON.parse(txt);
-    return {
-      ok: !!parsed.ok,
-      severidade: ['ok', 'aviso', 'quebrado'].includes(parsed.severidade) ? parsed.severidade : 'aviso',
-      problemas: Array.isArray(parsed.problemas) ? parsed.problemas : [],
-      resumo: String(parsed.resumo || '').slice(0, 240),
-    };
+    return lerJuizo(JSON.parse(txt));
   } catch (e) {
     return { ok: null, severidade: 'aviso', problemas: [`parse/rede: ${e.message}`], resumo: 'juízo visual falhou' };
   }

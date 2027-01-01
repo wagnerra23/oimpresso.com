@@ -1,7 +1,7 @@
 // Bite-test do veredito por rota (scripts/screen-smoke/veredito.mjs). Roda no job smoke-clientes.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { vereditoDaRota, ehRuido, RUIDO_CONSOLE, ehErro429, segundosDeEspera, motivoDaVisao, CODIGOS_SEM_CREDITO } from './veredito.mjs';
+import { vereditoDaRota, ehRuido, RUIDO_CONSOLE, ehErro429, segundosDeEspera, motivoDaVisao, CODIGOS_SEM_CREDITO, CAUSAS_DO_JUIZ, perguntaDoJuiz, lerJuizo } from './veredito.mjs';
 import { alertasPorCliente } from './select-routes.mjs';
 
 const base = {
@@ -139,6 +139,25 @@ for (const r of rotas.filter((x) => 'sem_pacote' in x)) {
   assert.ok(Array.isArray(r.sem_pacote.pacotes) && r.sem_pacote.pacotes.length, `${r.label}: pacotes vazio`);
   for (const p of r.sem_pacote.pacotes) assert.ok(codigo.includes(`'${p}'`), `${r.label}: pacote ${p} não existe em nenhum módulo`);
 }
+
+// ── Juiz visual × lista vazia (run 53052094341: /sells da empresa 225, sem venda, saía QUEBRADO) ──
+const semVendas = { ok: false, severidade: 'quebrado', causa: 'sem_dados', problemas: ['Tabela de vendas vazia'], resumo: 'x' };
+assert.equal(vereditoDaRota({ ...base, vision: lerJuizo(semVendas) }).verdict, 'AVISO', 'lista vazia fica visível, sem derrubar');
+assert.ok(lerJuizo(semVendas).problemas.some((p) => /lista vazia/.test(p)));
+// CONTROLES: toda outra causa, causa ausente ou inventada continua derrubando.
+for (const causa of [...CAUSAS_DO_JUIZ.filter((c) => c !== 'sem_dados'), undefined, 'outra']) {
+  assert.equal(vereditoDaRota({ ...base, vision: lerJuizo({ ...semVendas, causa }) }).verdict, 'QUEBRADO', `causa ${causa}`);
+}
+// A lista vazia não esconde o que os outros sinais viram: consulta que falhou, tela que não veio, 500.
+const vazia = { ...base, vision: lerJuizo(semVendas) };
+assert.equal(vereditoDaRota({ ...vazia, consoleErros: [{ texto: 'Failed to load resource: the server responded with a status of 500 ()', origem: 'https://oimpresso.com/sells' }] }).verdict, 'QUEBRADO');
+assert.equal(vereditoDaRota({ ...vazia, renderizou: false }).verdict, 'QUEBRADO');
+assert.equal(vereditoDaRota({ ...vazia, httpStatus: 500 }).verdict, 'QUEBRADO');
+// Resposta normal passa como veio; resposta sem forma vira aviso, como antes.
+assert.equal(lerJuizo({ ok: true, severidade: 'ok', causa: 'nenhuma' }).severidade, 'ok');
+assert.equal(lerJuizo({}).severidade, 'aviso');
+// A pergunta oferece exatamente as causas que o código sabe ler.
+for (const c of CAUSAS_DO_JUIZ) assert.ok(perguntaDoJuiz('sells-index').includes(`"${c}"`), `pergunta sem a causa ${c}`);
 
 // ── Visão: o código do erro separa conta sem crédito de limite de taxa ───────────────────
 const corpo = (code, message = 'x') => JSON.stringify({ error: { code, type: 'erro', message } });
