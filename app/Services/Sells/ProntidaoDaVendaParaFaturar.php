@@ -8,6 +8,7 @@ use App\Contracts\Fiscal\NaturezaDoProduto;
 use App\Contracts\Fiscal\RecusasDoEmitir;
 use App\Contracts\Producao\ProducaoDaVenda;
 use App\Support\BR\Cnpj;
+use App\Support\BR\EnderecoDoContato;
 use App\Support\BR\Uf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -240,11 +241,11 @@ final class ProntidaoDaVendaParaFaturar
         $contribuinte = (string) ($c->ind_ie_dest ?? $c->indicador_ie ?? '') === '1';
         $faltam = array_keys(array_filter([
             'CPF/CNPJ' => ! in_array(strlen($doc), [11, 14], true),
-            'rua' => trim((string) ($c->address_line_1 ?? '')) === '',
-            'bairro' => trim((string) (($c->neighborhood ?? '') ?: ($c->bairro ?? ''))) === '',
+            'rua' => EnderecoDoContato::rua($c) === '',
+            'bairro' => EnderecoDoContato::bairro($c) === '',
             'cidade' => trim((string) ($c->city ?? '')) === '',
             'UF' => Uf::sigla((string) ($c->state ?? '')) === null && strtoupper(trim((string) ($c->state ?? ''))) !== 'EX',
-            'CEP' => strlen((string) preg_replace('/\D/', '', (string) ($c->zip_code ?? ''))) !== 8,
+            'CEP' => strlen(EnderecoDoContato::cep($c)) !== 8,
             'inscrição estadual (cliente contribuinte)' => $contribuinte && $ie === '',
         ]));
 

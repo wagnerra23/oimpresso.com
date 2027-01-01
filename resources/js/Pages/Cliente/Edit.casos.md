@@ -82,6 +82,7 @@ last_run_nota: "2027-01-01: +UC-CEDI-08, o bairro na edição. 2026-12-25: +UC-C
 - **Persona:** quem corrige o cadastro porque a NF-e pediu o bairro.
 - **Aceite:** Dado um cliente com o bairro gravado, na coluna nova ou na antiga (`bairro`) · Quando abro a edição · Então ele aparece no campo Bairro · E o que escrevo vale · E salvar sem mexer não copia de uma coluna para a outra · E apagar apaga das duas.
 - **Teste:** `tests/Feature/Cliente/BairroDoClienteTest.php` — `UC-CEDI-08`.
+- **Cadastro do Delphi:** rua, bairro e CEP das colunas da carga também aparecem, com o número no título do campo; salvar sem mexer não os copia.
 - **Regressão que defende:** a edição não mostrava nem gravava o bairro.
 - **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.
 

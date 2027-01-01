@@ -46,7 +46,7 @@ it('UC-VSHOW-45 · cada recusa do sistema diz o que falta, sem número de empres
     'sem tributação' => [fn () => new TributacaoNaoConfiguradaException('Business 98 sem default tributário. Cadastre em /nfe-brasil/configuracao/tributacao-default antes de emitir.'), 'tributacao_ausente', 'Falta a regra de imposto', '/nfe-brasil/tributacao'],
     'alíquota do estado' => [fn () => AliquotaInternaNaoCadastradaException::para('RJ'), 'tributacao_ausente', 'Alíquota interna de RJ', '/nfe-brasil/tributacao'],
     'cliente sem documento' => [fn () => new RuntimeException('Destinatário informado sem CPF/CNPJ válido — a NF-e não sai sem documento do destinatário.'), 'cliente_sem_documento', 'sem CPF ou CNPJ', '/contacts/5'],
-    'cidade do cliente' => [fn () => new RuntimeException('Falta a cidade do cliente, que é de SP. Preencha no cadastro dele antes de emitir.'), 'cidade_do_cliente', 'Falta a cidade do cliente', '/contacts/5'],
+    'cidade do cliente' => [fn () => new RuntimeException('Falta a cidade do cliente, que é de SP. Preencha no cadastro dele antes de emitir.'), 'cidade_do_cliente', 'Falta a cidade do cliente', '/contacts/5?tab=endereco&campo=cidade'],
     'cidade da empresa' => [fn () => new RuntimeException('A cidade da empresa, X, não foi encontrada no estado ES. Confira a cidade e o estado da empresa antes de emitir.'), 'cidade_da_empresa', 'A cidade da empresa', '/fiscal/config?tab=ambiente#dados-da-empresa'],
     'só serviço' => [fn () => new RuntimeException('Produto(s) 1, 2 decidido(s) pelo contador como serviço (ISS): emita NFS-e para eles. A NF-e/NFC-e não sai com item de serviço.'), 'tem_servico', 'Emitir NF-e + NFS-e', '/sells?open=71&aba=fiscal'],
     'total zerado' => [fn () => new RuntimeException('Transaction 71 sem valor positivo (final_total=0) — não emite NFC-e.'), 'venda_sem_valor', 'total zerado', '/sells?open=71&aba=fiscal'],
@@ -55,8 +55,8 @@ it('UC-VSHOW-45 · cada recusa do sistema diz o que falta, sem número de empres
     'nota cancelada' => [fn () => new RuntimeException('NFe 512 foi cancelada via SEFAZ — número permanece usado oficialmente. Pra emitir outra nesta venda use o botão de emitir nota da venda ou execute action FSM `emitir_nova_apos_cancelamento`.'), 'nota_cancelada', 'A nota 512 desta venda foi cancelada', '/sells?open=71&aba=fiscal'],
     'número a inutilizar' => [fn () => new RuntimeException('Não dá para confirmar se a NF-e 513 (série 1) foi autorizada: o arquivo dela foi substituído. Inutilize esse número na tela Fiscal; se a SEFAZ aceitar, ele não foi usado e a nota pode ser emitida de novo.'), 'inutilizar_numero', 'Inutilize esse número', '/fiscal/nfe'],
     'SEFAZ não confirmou agora' => [fn () => new RuntimeException('Não foi possível confirmar na SEFAZ se a nota 514 foi autorizada. Tente de novo em instantes.'), 'confirmar_de_novo', 'se a nota 514 foi autorizada, e nada novo foi enviado. Emita de novo em instantes', '/fiscal/nfe'],
-    'cliente sem rua' => [fn () => new RuntimeException('Erro ao montar NF-e: Preenchimento Obrigatório! [xLgr] E05 enderDest -Logradouro do Endereço do Destinatário'), 'cliente_incompleto', 'Falta a rua no cadastro do cliente.', '/contacts/5'],
-    'cliente sem rua, bairro e cidade' => [fn () => new RuntimeException('Erro ao montar NF-e: Preenchimento Obrigatório! [xLgr] E05 enderDest -x; Preenchimento Obrigatório! [xBairro] E05 enderDest -x; Preenchimento Obrigatório! [cMun] E05 enderDest -x; Preenchimento Obrigatório! [xMun] E05 enderDest -x'), 'cliente_incompleto', 'Falta a rua, o bairro e a cidade no cadastro do cliente.', '/contacts/5'],
+    'cliente sem rua' => [fn () => new RuntimeException('Erro ao montar NF-e: Preenchimento Obrigatório! [xLgr] E05 enderDest -Logradouro do Endereço do Destinatário'), 'cliente_incompleto', 'Falta a rua no cadastro do cliente.', '/contacts/5?tab=endereco&campo=endereco'],
+    'cliente sem rua, bairro e cidade' => [fn () => new RuntimeException('Erro ao montar NF-e: Preenchimento Obrigatório! [xLgr] E05 enderDest -x; Preenchimento Obrigatório! [xBairro] E05 enderDest -x; Preenchimento Obrigatório! [cMun] E05 enderDest -x; Preenchimento Obrigatório! [xMun] E05 enderDest -x'), 'cliente_incompleto', 'Falta a rua, o bairro e a cidade no cadastro do cliente.', '/contacts/5?tab=endereco&campo=endereco'],
     'campo vazio que não é do cliente' => [fn () => new RuntimeException('Erro ao montar NF-e: Preenchimento Obrigatório! [uCom] I01 prod - Item: 1 Unidade Comercial do produto'), 'emissao_falhou', 'O erro é nosso', null],
     'erro nosso' => [fn () => new RuntimeException('Erro ao montar NF-e: tag <x> obrigatória'), 'emissao_falhou', 'O erro é nosso', null],
 ]);
@@ -66,7 +66,7 @@ it('UC-VSHOW-45 · o texto da biblioteca da NF-e para endereço vazio é o que a
     $nota->tagdest((object) ['xNome' => 'Cliente', 'CNPJ' => '11222333000181', 'indIEDest' => '9']); // pii-allowlist (CNPJ sintético)
     $nota->tagenderDest((object) ['xLgr' => '', 'nro' => 'SN', 'xBairro' => '', 'cMun' => '3205309', 'xMun' => 'VITORIA', 'UF' => 'ES', 'CEP' => '29000000']);
     $r = RecusaDaNota::doSistema(new RuntimeException('Erro ao montar NF-e: ' . implode('; ', $nota->getErrors())), rdnVenda());
-    expect($r['message'])->toBe('Falta a rua e o bairro no cadastro do cliente. Preencha e emita de novo.')->and($r['acao']['url'])->toBe('/contacts/5');
+    expect($r['message'])->toBe('Falta a rua e o bairro no cadastro do cliente. Preencha e emita de novo.')->and($r['acao']['url'])->toBe('/contacts/5?tab=endereco&campo=endereco');
 });
 
 it('UC-VSHOW-45 · o erro que ninguém previu vira chamado com o texto técnico, que não aparece para a pessoa', function () {

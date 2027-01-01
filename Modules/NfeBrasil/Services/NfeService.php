@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
 use App\Support\BR\CasasDecimais;
 use App\Support\BR\Cnpj;
+use App\Support\BR\EnderecoDoContato;
 use App\Transaction;
 use App\Util\OtelHelper;
 use Closure;
@@ -137,7 +138,7 @@ class NfeService
         }
 
         // Mantém as letras do CNPJ alfanumérico (IN RFB 2.229/2024); CPF e CNPJ numérico seguem iguais.
-        $documentoDest = Cnpj::documentoFiscal((string) ($contact->tax_number ?? ''));
+        $documentoDest = Cnpj::documentoFiscal((string) ($contact->tax_number ?: $contact->cpf_cnpj));
         if (! in_array(strlen($documentoDest), [11, 14], true)) {
             throw new RuntimeException(
                 "Contact {$contact->id} sem CPF/CNPJ válido (tax_number)."
@@ -824,14 +825,14 @@ class NfeService
             'ie'            => $ind === '1' && $ie !== '' ? $ie : null,
             // Sem preencher por conta própria (UC-FNFE-154): quem emite recusa antes do número; quem só calcula imposto não usa.
             'falta_no_endereco' => ClienteDaNfe::faltaNoEndereco($c) ?: null,
-            'logradouro'    => mb_substr(trim((string) ($c->address_line_1 ?? '')), 0, 60),
+            'logradouro'    => mb_substr(EnderecoDoContato::rua($c), 0, 60),
             'numero'        => substr((string) (($c->numero ?? '') ?: 'SN'), 0, 60),
-            'bairro'        => mb_substr(trim((string) (($c->neighborhood ?? '') ?: ($c->bairro ?? ''))), 0, 60),
+            'bairro'        => mb_substr(EnderecoDoContato::bairro($c), 0, 60),
             'municipio'     => mb_substr(trim((string) ($c->city ?? '')), 0, 60),
             // 9999999 = o buildXml procura o código pela UF + nome da cidade, como já fazia.
             'cod_municipio' => strlen($codMun) === 7 ? $codMun : '9999999',
             'uf'            => $uf,
-            'cep'           => preg_replace('/\D/', '', (string) ($c->zip_code ?? '')),
+            'cep'           => EnderecoDoContato::cep($c),
             'email'         => ($c->email ?? '') ?: null,
         ], fn ($v) => $v !== null);
     }

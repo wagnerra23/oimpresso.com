@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Support;
 
 use App\Support\BR\Cnpj;
+use App\Support\BR\EnderecoDoContato;
 use App\Support\BR\Uf;
 use App\Transaction;
 use Illuminate\Support\Arr;
@@ -57,18 +58,18 @@ final class ClienteDaNfe
     }
 
     /**
-     * O que falta do endereço no cadastro. Uma letra só não conta: o esquema da nota pede duas.
+     * O que falta do endereço no cadastro, lido também nas colunas da carga do Delphi ({@see EnderecoDoContato}). Uma letra só não conta: o esquema da nota pede duas.
      *
      * @return list<string>
      */
     public static function faltaNoEndereco(object $c): array
     {
-        $cep = (string) preg_replace('/\D/', '', (string) ($c->zip_code ?? ''));
+        $cep = EnderecoDoContato::cep($c);
         $vazio = fn (mixed $v): bool => mb_strlen(trim((string) $v)) < 2;
 
         return array_keys(array_filter([
-            'a rua' => $vazio($c->address_line_1 ?? ''),
-            'o bairro' => $vazio(($c->neighborhood ?? '') ?: ($c->bairro ?? '')),
+            'a rua' => $vazio(EnderecoDoContato::rua($c)),
+            'o bairro' => $vazio(EnderecoDoContato::bairro($c)),
             'a cidade' => $vazio($c->city ?? ''),
             'a sigla do estado' => self::uf($c->state ?? null) === null,
             self::CEP => $cep !== '' && strlen($cep) !== 8, // sem CEP a nota sai; com CEP pela metade, não
