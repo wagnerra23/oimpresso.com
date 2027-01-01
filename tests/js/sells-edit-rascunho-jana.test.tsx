@@ -61,7 +61,7 @@ function props(r: RascunhoJanaVenda | null, linha: Record<string, string> = {}):
         unit_price_before_discount: '50.0000', sell_price_inc_tax: '50.0000', line_discount_amount: '0', line_discount_type: 'fixed', item_tax: '0',
         ...linha,
       }],
-      taxes: {}, commissionAgents: [], customerGroups: {}, posSettings: {}, invoiceSchemes: [], defaultInvoiceScheme: null,
+      taxes: {}, commissionAgents: [], customerGroups: {}, invoiceSchemes: [], defaultInvoiceScheme: null,
       redeemDetails: [], permissions: { editDiscount: true, editPrice: true }, shippingStatuses: {}, warranties: [],
       statuses: { final: 'Final' }, salesOrders: [], paymentTypes: {}, accounts: [], paymentLines: [], isOrderRequestEnabled: false,
       customerDue: '0', users: [], customer: null,

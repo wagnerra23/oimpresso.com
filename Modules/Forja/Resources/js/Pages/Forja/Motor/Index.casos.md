@@ -4,7 +4,7 @@ casos: Forja · motor de decisão · /forja/motor
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-23"
+last_run: "2026-12-31"
 ---
 
 # Casos de uso — /forja/motor
@@ -413,6 +413,10 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
 ## UC-MOTOR-550 · O cliente não vê o id interno do orçamento
 Orçamento da venda sem número aparece ao cliente como "o seu orçamento", com o valor; com número, o número aparece.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-554 · O cartão que espera o dono conta os dias até hoje
+Cartão que nasceu em 25/12 dizendo "atrasada há 1 dia" diz "há 4 dias" em 28/12, se ainda espera a decisão. Só o número de dias muda: se o valor ou o nome também mudou, o cartão fica como estava, porque a mensagem dele foi montada assim. Cartão decidido não muda.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
 
 ## UC-MOTOR-122 · Regra de envio do dono dentro dos limites manda sem perguntar
 Com o envio ligado e a regra ativa (valor máximo por título, cliente com 3 ou mais títulos pagos), a proposta que cabe nos limites é aprovada pela regra (`aprovador = regra:<id>`, hash do texto exato) e o executor manda esse texto.

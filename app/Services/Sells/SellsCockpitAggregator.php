@@ -2,6 +2,7 @@
 
 namespace App\Services\Sells;
 
+use App\Services\Acesso\Alcance;
 use App\Services\Acesso\LojasPermitidas;
 use App\Services\Pessoas\LojasDaPessoa;
 use Carbon\Carbon;
@@ -75,6 +76,7 @@ class SellsCockpitAggregator
      * Agregados Cowork (sparkline 30d + deltas hoje vs ontem / semana vs anterior + topSeller mês + PIX hoje).
      *
      * Origem: extraído verbatim de SellController@buildCoworkAggregates linhas 863-972.
+     * O recorte é o da lista: as lojas da pessoa e, para quem só vê as próprias vendas, as dela.
      */
     public function buildCoworkAggregates(int $businessId): array
     {
@@ -88,7 +90,7 @@ class SellsCockpitAggregator
 
         // Sparkline — 30d revenue per day.
         $sparkRowsQ = \App\Transaction::where('business_id', $businessId)
-            ->tap(LojasPermitidas::limite())
+            ->tap(LojasPermitidas::limite())->tap(Alcance::vendas())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
@@ -106,15 +108,18 @@ class SellsCockpitAggregator
         }
 
         // Delta revenue hoje vs ontem.
-        $revToday = \App\Transaction::where('business_id', $businessId)
-            ->tap(LojasPermitidas::limite())
+        $doDia = \App\Transaction::where('business_id', $businessId)
+            ->tap(LojasPermitidas::limite())->tap(Alcance::vendas())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
             ->whereDate('transaction_date', $today)
-            ->sum('final_total');
+            ->selectRaw("COALESCE(source, 'balcao') as origem, payment_status, COUNT(*) as c, SUM(final_total) as s")
+            ->groupBy('origem', 'payment_status')
+            ->toBase()->get();
+        $revToday = (float) $doDia->sum('s');
         $revYesterday = \App\Transaction::where('business_id', $businessId)
-            ->tap(LojasPermitidas::limite())
+            ->tap(LojasPermitidas::limite())->tap(Alcance::vendas())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
@@ -127,7 +132,7 @@ class SellsCockpitAggregator
 
         // Delta ticket médio esta semana vs semana passada.
         $thisWeekRows = \App\Transaction::where('business_id', $businessId)
-            ->tap(LojasPermitidas::limite())
+            ->tap(LojasPermitidas::limite())->tap(Alcance::vendas())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
@@ -135,7 +140,7 @@ class SellsCockpitAggregator
             ->selectRaw('COUNT(*) as c, SUM(final_total) as s')
             ->first();
         $lastWeekRows = \App\Transaction::where('business_id', $businessId)
-            ->tap(LojasPermitidas::limite())
+            ->tap(LojasPermitidas::limite())->tap(Alcance::vendas())
             ->where('type', 'sell')
             ->where('status', 'final')
             ->whereNull('sub_type')
@@ -152,7 +157,7 @@ class SellsCockpitAggregator
 
         // Top vendedor do mês (commission_agent).
         $topSellerRow = \App\Transaction::where('transactions.business_id', $businessId)
-            ->tap(LojasPermitidas::limite())
+            ->tap(LojasPermitidas::limite())->tap(Alcance::vendas())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
@@ -173,7 +178,7 @@ class SellsCockpitAggregator
         // recebido só pelo Financeiro (UC-SH-25). `recebimentosForaDaVenda` já tira o que está nos dois lugares.
         $vendasDeHoje = DB::table('transactions')
             ->where('transactions.business_id', $businessId)
-            ->tap(LojasPermitidas::limite())
+            ->tap(LojasPermitidas::limite())->tap(Alcance::vendas())
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
             ->whereNull('transactions.sub_type')
@@ -196,7 +201,14 @@ class SellsCockpitAggregator
             'deltaTicketVsLastWeek' => $deltaTicketVsLastWeek,
             'topSeller' => $topSeller,
             'pixHojeTotal' => $pixHojeTotal,
-            'faturadoHojeTotal' => (float) $revToday,
+            'faturadoHojeTotal' => $revToday,
+            // UC-SIDX-44 — os cartões do dia não dependem do filtro nem da página da lista.
+            'hoje' => [
+                'vendas' => (int) $doDia->sum('c'),
+                'pagas' => (int) $doDia->where('payment_status', 'paid')->sum('c'),
+                'pagasTotal' => (float) $doDia->where('payment_status', 'paid')->sum('s'),
+                'porOrigem' => array_map(fn (string $o): float => (float) $doDia->where('origem', $o)->sum('s'), ['balcao' => 'balcao', 'oficina' => 'oficina', 'online' => 'online']),
+            ],
         ];
     }
 

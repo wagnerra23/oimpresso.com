@@ -12,9 +12,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 - **Campo Bairro.** Em "Novo cliente", "Editar cliente", lead, no cadastro rápido das telas antigas e na planilha de importação (28ª coluna; a
   planilha antiga também entra). A consulta do CNPJ preenche, em vez de colar o bairro na rua. Não é obrigatório para salvar; é para a NF-e
-  (UC-CCRE-06, UC-CEDI-08, UC-CIMP-04). O fornecedor criado pela nota de compra também passa a ter o bairro no lugar.
+  (UC-CCRE-06, UC-CEDI-09, UC-CIMP-04). O fornecedor criado pela nota de compra também passa a ter o bairro no lugar.
 - **Cadastro do Delphi.** Rua, bairro e CEP que a carga gravou em `rua`, `bairro` e `cep` valem na nota, na prévia, na devolução, na fatura, no
-  CT-e e no "Pronto para faturar", e aparecem na ficha e na edição, quando a coluna de hoje está vazia. Só leitura (UC-FNFE-154, UC-CEDI-08).
+  CT-e e no "Pronto para faturar", e aparecem na ficha e na edição, quando a coluna de hoje está vazia. Só leitura (UC-FNFE-154, UC-CEDI-09).
 - **Botão no campo.** "Abrir o cadastro do cliente" abre a aba Endereço com o campo que falta em foco (UC-CIDX-57).
 - **Estado por extenso.** "Santa Catarina" vai como SC na nota, sem mudar o cadastro; o que não é estado recusa (UC-FNFE-154).
 

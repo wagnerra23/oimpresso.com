@@ -133,7 +133,7 @@ class AssetController extends Controller
                                     <ul class="dropdown-menu dropdown-menu-left" role="menu">
                                     ';
 
-                    if ($row->is_allocatable && (($row->allocated_qty - $row->revoked_qty) != $row->quantity)) {
+                    if ($row->is_allocatable && (($row->allocated_qty - $row->revoked_qty) != $row->quantity) && auth()->user()->can('asset.create')) {
                         $html .= '<li>
                                     <a data-href="'.action([\Modules\AssetManagement\Http\Controllers\AssetAllocationController::class, 'create'], ['asset_id' => $row->id]).'" class="cursor-pointer" id="allocate_asset">
                                         <i class="fas fa-plus-circle"></i>

@@ -250,7 +250,6 @@ class SellPosController extends Controller
 
         //Shortcuts
         $shortcuts = json_decode($business_details->keyboard_shortcuts, true);
-        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
 
         $commsn_agnt_setting = $business_details->sales_cmsn_agnt;
         $commission_agent = [];
@@ -366,7 +365,6 @@ class SellPosController extends Controller
                 'editDiscount' => $edit_discount,
                 'editPrice'    => $edit_price,
             ],
-            'posSettings'          => $pos_settings,
             // US-SELL-079 — resgate de pontos de fidelidade (null = escondido).
             'pontosFidelidade'     => \App\Services\Sells\ResgatePontosFidelidade::propsDaTela((int) $business_id),
             'subType'              => $sub_type,

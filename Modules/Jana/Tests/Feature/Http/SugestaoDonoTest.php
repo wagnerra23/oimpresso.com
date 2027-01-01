@@ -192,3 +192,17 @@ it('UC-JMETA-02 · clique duplo cria uma meta, e a primeira decisão vale', func
     $this->postJson(route('jana.sugestoes.escolher', $outra))->assertStatus(409);
     expect(sugDonoMetas($slug2))->toBe(0);
 });
+
+it('UC-JMETA-03 · rejeitar pela tela volta para a conversa, e pedir de novo não muda a hora da decisão', function () {
+    $sug = sugDonoSugestao(sugDonoConversa((int) $this->user->id), 'sugdono_'.uniqid());
+    $tela = url('/ia/unica?conversa=7');
+    $rejeitar = fn () => $this->from($tela)->post(route('jana.sugestoes.rejeitar', $sug), [], ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest']);
+
+    $rejeitar()->assertRedirect($tela)->assertSessionHasNoErrors();
+    $quando = DB::table('jana_sugestoes')->where('id', $sug)->value('rejeitada_em');
+    expect($quando)->not->toBeNull();
+
+    $this->travel(5)->minutes();
+    $rejeitar()->assertRedirect($tela);
+    expect(DB::table('jana_sugestoes')->where('id', $sug)->value('rejeitada_em'))->toBe($quando);
+});

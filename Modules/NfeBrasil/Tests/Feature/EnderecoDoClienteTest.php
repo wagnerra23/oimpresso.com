@@ -117,12 +117,41 @@ it('UC-FNFE-154 · a devolução, a fatura recorrente e quem monta o destinatár
         ->and($this->enviados[0])->toContain('<xLgr>Rua do Cadastro Antigo</xLgr><nro>77</nro><xBairro>Oficinas</xBairro>');
 })->with('carga do Delphi');
 
-it('UC-FNFE-154 · o que está na coluna de hoje vale sobre a da carga, e faltando nas duas continua recusando', function (array $cadastro) {
-    ($this->mudar)(['address_line_1' => 'Rua Nova'] + $cadastro);
-    expect($this->svc->destinatarioDoContato((object) DB::table('contacts')->find($this->cliente), 'SC')['logradouro'])->toBe('Rua Nova');
-    ($this->mudar)(['address_line_1' => null, 'rua' => null, 'bairro' => null]);
+// Os dois formatos preenchidos, com ruas diferentes: o de hoje em Criciúma, o da carga em Tubarão.
+dataset('dois endereços', [[['address_line_1' => 'Av. Nova, 500', 'city' => 'Criciuma', 'city_code' => '4204608', 'neighborhood' => null, 'zip_code' => null,
+    'rua' => 'Rua Velha', 'numero' => '77', 'bairro' => 'Oficinas', 'cep' => '88701-000']]]);
+
+it('UC-FNFE-154 · com ruas diferentes nos dois formatos a nota não mistura: recusa e pede o que falta', function (array $cadastro) {
+    ($this->mudar)($cadastro);
+    ($this->entrar)();
+    foreach ([$this->postJson("/nfe-brasil/transactions/{$this->venda}/emitir", ['modelo' => '55']), $this->getJson("/nfe-brasil/api/transactions/{$this->venda}/previa?modelo=55")] as $r) {
+        expect($r->status())->toBe(422)->and($r->json('message'))->toStartWith('Falta o número (ou S/N) e o bairro no cadastro do cliente.')
+            ->and($r->json('acao.url'))->toBe("/contacts/{$this->cliente}?tab=endereco&campo=numero");
+    }
+    expect(($this->notas)())->toBe(0)->and($this->enviados)->toBe([]);
+    $item = collect(app(\App\Services\Sells\ProntidaoDaVendaParaFaturar::class)->daVenda($this->biz, $this->venda)['itens'])->firstWhere('chave', 'cliente_fiscal');
+    expect($item['texto'])->toBe('Faltam dados fiscais do cliente: número, bairro, CEP.');
+
+    // Completo no formato de hoje, e sem o número solto: sai só o de hoje, sem nada da Rua Velha.
+    ($this->mudar)(['neighborhood' => 'Centro Novo', 'zip_code' => '88801-000', 'numero' => null]);
+    expect($this->svc->emitirParaTransaction(Transaction::findOrFail($this->venda), '55')->status)->toBe('autorizada')
+        ->and($this->enviados[0])->toContain('<xLgr>Av. Nova, 500</xLgr><nro>SN</nro><xBairro>Centro Novo</xBairro><cMun>4204608</cMun>')->toContain('<CEP>88801000</CEP>');
+    expect((string) preg_replace('~^.*<enderDest>(.*)</enderDest>.*$~s', '$1', $this->enviados[0]))->not->toContain('Oficinas')->not->toContain('88701000')->not->toContain('77');
+})->with('dois endereços');
+
+it('UC-FNFE-154 · com a mesma rua escrita de outro jeito a carga completa o que falta', function (array $cadastro, string $escrita) {
+    ($this->mudar)(['address_line_1' => $escrita, 'rua' => 'Rua São João'] + $cadastro);
+    $d = $this->svc->destinatarioDoContato((object) DB::table('contacts')->find($this->cliente), 'SC');
+    expect($d)->toMatchArray(['logradouro' => $escrita, 'numero' => '77', 'bairro' => 'Oficinas', 'cep' => '88701000'])->not->toHaveKey('falta_no_endereco');
+})->with('dois endereços')->with(['RUA SAO JOAO', 'rua são joão.', 'Rua  São-João', 'Rua Sao Joao, 77']);
+
+it('UC-FNFE-154 · sem a rua de hoje vale a carga inteira, e sem rua nenhuma recusa', function (array $cadastro) {
+    ($this->mudar)(['address_line_1' => null, 'neighborhood' => 'Centro Novo', 'zip_code' => '88801-000'] + $cadastro);
+    expect($this->svc->destinatarioDoContato((object) DB::table('contacts')->find($this->cliente), 'SC'))
+        ->toMatchArray(['logradouro' => 'Rua Velha', 'numero' => '77', 'bairro' => 'Oficinas', 'cep' => '88701000']);
+    ($this->mudar)(['rua' => null, 'bairro' => null, 'neighborhood' => null]);
     expect(fn () => $this->svc->emitirParaTransaction(Transaction::findOrFail($this->venda), '55'))->toThrow(RuntimeException::class, 'falta a rua e o bairro');
-})->with('carga do Delphi');
+})->with('dois endereços');
 
 it('UC-FNFE-154 · o estado por extenso vira a sigla na nota, e o cadastro fica como está', function (string $escrito) {
     ($this->mudar)(['state' => $escrito]);

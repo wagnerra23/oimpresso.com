@@ -119,7 +119,7 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
                 <LinhaVazia colSpan={colunas} texto="Nenhum item saiu no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.compra}-${l.saida}-${l.sku}-${i}`} className="border-t align-top">
-                  <td className={`${td} min-w-44 max-sm:min-w-24`}>
+                  <td className={`${td} min-w-36 max-sm:min-w-24`}>
                     {l.produto}<span className={miudo}>{l.sku}</span>
                     {l.descricao ? <span className={miudo}>{l.descricao}</span> : null}
                   </td>
@@ -131,13 +131,13 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
                       : l.compra || '—'}
                     <span className={`${miudo} print:whitespace-nowrap`}>{l.compra_em}{mostra_lote && l.lote ? <span className={aoLadoNoPapel}>lote {l.lote}</span> : null}</span>
                   </td>
-                  <td className={`${td} min-w-32`}>{l.fornecedor || '—'}</td>
+                  <td className={`${td} min-w-24`}>{l.fornecedor || '—'}</td>
                   {ve_custo ? <td className={num}>{dinheiro(l.custo)}</td> : null}
                   <td className={`${td} whitespace-nowrap`}>
                     {l.baixa ? <span className="print:whitespace-nowrap">{l.saida}<span className={`text-[11px] text-muted-foreground ${aoLadoNoPapel}`}>{l.baixa}</span></span> : <LinkDaVenda id={l.venda_id ?? undefined} numero={l.saida} />}
                     <span className={miudo}>{l.saida_em}</span>
                   </td>
-                  <td className={`${td} min-w-52`}>{l.cliente || (l.baixa ? '—' : 'Sem cliente')}<span className={miudo}>{l.local}</span></td>
+                  <td className={`${td} min-w-36`}>{l.cliente || (l.baixa ? '—' : 'Sem cliente')}<span className={miudo}>{l.local}</span></td>
                   <td className={num}>
                     {qtd(l.quantidade, l.unidade)}
                     {l.devolvido > 0 ? <span className={miudo}>{qtd(l.devolvido, l.unidade)} devolvido</span> : null}

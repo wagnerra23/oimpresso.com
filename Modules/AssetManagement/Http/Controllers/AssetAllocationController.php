@@ -50,6 +50,19 @@ class AssetAllocationController extends Controller
     }
 
     /**
+     * Permissão do patrimônio ([W] 2026-12-31): ver pede `asset.view`, alocar `asset.create`, editar e
+     * devolver `asset.update`, excluir `asset.delete`. Até essa data só a exclusão da alocação pedia, e
+     * qualquer usuário da empresa mexia no resto pela URL. O administrador passa (Gate::before).
+     * Quem abre um drawer recebe a lista junto, por isso a tela pede também `asset.view`.
+     */
+    public static function exigir(string ...$permissoes): void
+    {
+        foreach ($permissoes as $permissao) {
+            abort_unless(auth()->user()->can($permissao), 403, 'Unauthorized action.');
+        }
+    }
+
+    /**
      * Display a listing of the resource.
      *
      * O `@return` deixou de ser `Response` em 2026-09-08: o metodo passou a ter DOIS retornos
@@ -66,6 +79,7 @@ class AssetAllocationController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        self::exigir('asset.view');
 
         // `! inertia()` NAO e zelo: sem ele a tela Inertia NUNCA recebe a tabela.
         // `Request::ajax()` le `X-Requested-With`, e o cliente Inertia manda esse header
@@ -93,7 +107,7 @@ class AssetAllocationController extends Controller
                                     <ul class="dropdown-menu dropdown-menu-left" role="menu">
                                     ';
 
-                    if ($row->revoked_quantity != $row->quantity) {
+                    if ($row->revoked_quantity != $row->quantity && auth()->user()->can('asset.update')) {
                         $html .= '<li>
                                     <a data-href="'.action([\Modules\AssetManagement\Http\Controllers\AssetAllocationController::class, 'edit'], [$row->id]).'" class="cursor-pointer edit_allocated_asset">
                                         <i class="fa fa-edit"></i>
@@ -102,14 +116,16 @@ class AssetAllocationController extends Controller
                                     </li>';
                     }
 
-                    $html .= '<li>
+                    if (auth()->user()->can('asset.delete')) {
+                        $html .= '<li>
                                 <a data-href="'.action([\Modules\AssetManagement\Http\Controllers\AssetAllocationController::class, 'destroy'], [$row->id]).'"  id="delete_allocated_asset" class="cursor-pointer">
                                     <i class="fas fa-trash"></i>
                                     '.__('messages.delete').'
                                 </a>
                             </li>';
+                    }
 
-                    if ($row->revoked_quantity != $row->quantity) {
+                    if ($row->revoked_quantity != $row->quantity && auth()->user()->can('asset.update')) {
                         $html .= '<li>
                                 <a data-href="'.action([\Modules\AssetManagement\Http\Controllers\RevokeAllocatedAssetController::class, 'create'], ['id' => $row->id]).'" class="cursor-pointer revoke_allocated_asset">
                                     <i class="fas fa-history"></i>
@@ -175,15 +191,11 @@ class AssetAllocationController extends Controller
                 'situacao' => $this->situacaoFiltro($request),
             ],
             'permissoes' => [
-                // Este controller NAO tem guarda `asset.*` em metodo nenhum — so o gate de
-                // assinatura acima. A assimetria com o `AssetController::index()` (que ganhou
-                // `asset.view` na thread 03) esta declarada no §9 do RUNBOOK: consertar aqui
-                // mudaria QUEM enxerga a tela, e isso e decisao [W], nao conserto silencioso.
-                // Enquanto isso, o que a tela desenha segue o mesmo criterio do Blade legado.
-                'alocar' => true,
-                'editar' => true,
-                'excluir' => true,
-                'devolver' => true,
+                // O botao some para quem a rota recusa — a trava e o `exigir()` de cada metodo.
+                'alocar' => auth()->user()->can('asset.create'),
+                'editar' => auth()->user()->can('asset.update'),
+                'excluir' => auth()->user()->can('asset.delete'),
+                'devolver' => auth()->user()->can('asset.update'),
             ],
             // Inertia::defer — a prop cara da tela (4 join + agregacao + groupBy + paginate).
             // Regra default do projeto pra prop com paginate/subquery:
@@ -353,6 +365,7 @@ class AssetAllocationController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        self::exigir('asset.create', 'asset.view');
 
         return $this->renderAlocacoes($request, $business_id, ['formulario' => [
             'modo' => 'alocar',
@@ -405,6 +418,7 @@ class AssetAllocationController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        self::exigir('asset.create');
 
         try {
             // Wave 16 D4 — criacao delegada a AssetAllocationService.
@@ -455,6 +469,7 @@ class AssetAllocationController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        self::exigir('asset.update', 'asset.view');
 
         $alocacao = AssetTransaction::where('business_id', $business_id)
             ->where('transaction_type', 'allocate')
@@ -492,6 +507,7 @@ class AssetAllocationController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        self::exigir('asset.update');
 
         try {
             // Wave 16 D4 — atualizacao delegada a AssetAllocationService.
@@ -534,7 +550,7 @@ class AssetAllocationController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
-        abort_unless(auth()->user()->can('asset.delete'), 403, 'Unauthorized action.');
+        self::exigir('asset.delete');
 
         if (request()->ajax()) {
             try {

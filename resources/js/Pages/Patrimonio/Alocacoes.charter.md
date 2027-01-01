@@ -54,7 +54,7 @@ o módulo existe pra dar.
   fragmento de modal jQuery. Excluir **alocação** continua fora (não pedido na thread 18).
 - Sub-navegação do módulo **derivada** de `shell.menu`, nunca declarada aqui.
 - Estados: cheia · filtrada-vazia · vazia · carregando (esqueleto do defer) · sem-permissão
-  (403 do gate de assinatura).
+  (403 da assinatura ou da permissão `asset.view`).
 
 ## Non-Goals — Features (NÃO faz)
 
@@ -118,9 +118,8 @@ juntas: mexer em quantidade é REGRA MESTRE Tier 0 (prova dupla + antes→depois
 finge que a trava existe**: ela não oferece o caminho de criar, e não desenha nenhum aviso de
 saldo que sugira uma proteção inexistente. Validação só no cliente seria segurança de teatro.
 
-⚠️ **Assimetria de permissão.** A thread 03 pôs `asset.view` no `index()` de **Bens**. Este
-controller não tem guarda `asset.*` em método nenhum — só a assinatura do módulo. Registrado,
-não consertado: mudaria quem enxerga a tela, é decisão [W], e 1 PR = 1 intent.
+✅ **Permissão por ação ([W] 2026-12-31).** Ver pede `asset.view`; alocar, `asset.create`; editar e
+devolver, `asset.update`; excluir, `asset.delete`. A recusa é na rota e o botão some (UC-ALOC-10).
 
 ## UX Targets
 

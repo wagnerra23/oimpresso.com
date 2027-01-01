@@ -28,6 +28,7 @@ use App\Events\ContactCreatedOrModified;
 use App\Http\Requests\Cliente\StoreContactRequest;
 use App\Http\Requests\Cliente\UpdateContactRequest;
 use App\Support\BR\EnderecoDoContato;
+use App\Support\BR\Uf;
 use App\Support\MesmaVersao;
 use Inertia\Inertia;
 
@@ -932,7 +933,7 @@ class ContactController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', 'numero')) {
             $selectCols[] = 'contacts.numero';
         }
-        // As colunas da carga do Delphi, lidas quando as de cima estão vazias (EnderecoDoContato).
+        // As colunas da carga do Delphi: quando valem, quem diz é o EnderecoDoContato.
         foreach (EnderecoDoContato::ANTIGA as $antiga) {
             if (\Illuminate\Support\Facades\Schema::hasColumn('contacts', $antiga)) {
                 $selectCols[] = "contacts.{$antiga}";
@@ -1302,7 +1303,7 @@ class ContactController extends Controller
                 'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
                 'address_line_2' => $contact->address_line_2,
                 'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
-                'numero' => $contact->numero ?? null,
+                'numero' => EnderecoDoContato::numero($contact) ?: null,
                 'city' => $contact->city,
                 'state' => $contact->state,
                 'shipping_address' => $contact->shipping_address,
@@ -2447,7 +2448,7 @@ class ContactController extends Controller
             // `campo`: o que falta para a nota sair; a aba Endereço abre com ele em foco (UC-CIDX-57).
             $campo = request()->query('campo');
 
-            return redirect()->to("/cliente?contact_id={$contact->id}&tab={$tab}".(in_array($campo, ['endereco', 'bairro', 'cidade', 'uf', 'cep'], true) ? "&campo={$campo}" : ''));
+            return redirect()->to("/cliente?contact_id={$contact->id}&tab={$tab}".(in_array($campo, ['endereco', 'numero', 'bairro', 'cidade', 'uf', 'cep'], true) ? "&campo={$campo}" : ''));
         }
 
         // W1-B3 MWART branch — Inertia render quando flag cliente_show liga.
@@ -2654,7 +2655,7 @@ class ContactController extends Controller
      */
     public function edit($id)
     {
-        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update') && ! auth()->user()->can('customer.view_own') && ! auth()->user()->can('supplier.view_own')) {
+        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update')) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -2662,6 +2663,7 @@ class ContactController extends Controller
         // mais quem o abrisse, e a chave cliente_edit estava ligada para todas as empresas.
         $business_id = request()->session()->get('user.business_id');
         $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+        $this->exigirAcaoNoContato($contact, 'update');
 
         $types = [];
         if (auth()->user()->can('supplier.create')) {
@@ -2706,7 +2708,7 @@ class ContactController extends Controller
                 // Cadastro que veio do Delphi tem rua, bairro e CEP em outras colunas; a nota também lê de lá.
                 'address_line_1' => EnderecoDoContato::rua($contact) ?: null,
                 'neighborhood' => EnderecoDoContato::bairro($contact) ?: null,
-                'numero' => $contact->numero ?? null, // só para dizer: muda na aba Endereço da ficha
+                'numero' => EnderecoDoContato::numero($contact) ?: null, // só para dizer: muda na aba Endereço da ficha
                 'city' => $contact->city ?? null,
                 'state' => $contact->state ?? null,
                 'zip_code' => EnderecoDoContato::ler($contact, 'zip_code') ?: null,
@@ -2750,9 +2752,14 @@ class ContactController extends Controller
      */
     public function update(UpdateContactRequest $request, $id)
     {
-        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update') && ! auth()->user()->can('customer.view_own') && ! auth()->user()->can('supplier.view_own')) {
+        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // UC-CEDI-08: a permissão tem de ser do papel do contato, e quem vê só os próprios não
+        // grava no cadastro de outro pelo número. Outra empresa (ou id inexistente) é 404.
+        $contact = Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id);
+        $this->exigirAcaoNoContato($contact, 'update');
 
         // Bug fix 2026-05-26 — pré-fix, TODO o corpo do update() vivia dentro de
         // `if ($this->isLegacyAjax()) { ... }`. Quando o Edit.tsx mandava PUT via
@@ -2766,7 +2773,7 @@ class ContactController extends Controller
         // espelhando o pattern de store() linhas 1291-1301).
         if ($request->filled('_versao')) {
             // UC-CEDI-07: outra pessoa pode ter mudado o cadastro com esta tela aberta.
-            MesmaVersao::conferir($request, Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id));
+            MesmaVersao::conferir($request, $contact);
         }
         if ($this->isLegacyAjax()) {
             return $this->processContactUpdate($request, $id);
@@ -2996,7 +3003,7 @@ class ContactController extends Controller
     }
 
     /**
-     * Excluir, restaurar e ativar/desativar: a permissão tem de ser do papel do contato
+     * Editar, excluir, restaurar e ativar/desativar: a permissão tem de ser do papel do contato
      * (`customer.update` não mexe em fornecedor) e quem vê só os próprios não age no
      * cadastro de outro vendedor pelo número.
      */
@@ -3434,7 +3441,13 @@ class ContactController extends Controller
                     $contact_array['city'] = $value[16];
 
                     //State
-                    $contact_array['state'] = $value[17];
+                    $estado = Uf::doCadastro((string) $value[17], (string) $value[18]);
+                    if ($estado === null) {
+                        $is_valid = false;
+                        $error_msg = "Linha $row_no: não reconheci o estado. Use a sigla, como SC.";
+                        break;
+                    }
+                    $contact_array['state'] = $estado;
 
                     //Country
                     $contact_array['country'] = $value[18];

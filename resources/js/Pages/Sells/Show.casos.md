@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6), por leitura do diff do .tsx: a tela deixou de mandar código de serviço e ISS fixos para a janela da NFS-e, que é o UC-VSHOW-44. Os outros UCs não mudam de texto nem foram reexecutados. -->
@@ -642,6 +642,15 @@ Status: 🧪
 - **Por quê:** o botão levava à ficha `/sells/ID`, que não tem nenhum botão de emitir
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php` · `tests/js/sells-sale-sheet-abas.test.tsx` (a aba pelo link)
 - **Status:** 🧪 local, 2026-12-31
+
+## UC-VSHOW-48 · A prévia que não chega diz o que houve e deixa tentar de novo `[must]`
+
+- **Dado** que a prévia não veio: sem conexão, outra página no lugar dela, entrada vencida, sem permissão ou erro sem texto
+- **Quando** toco em "Emitir NF-e" ou "Emitir NFC-e"
+- **Então** leio o que houve, que nada foi enviado, e o botão "Tentar de novo" pede outra vez. A recusa com motivo do servidor continua com a frase e o botão dela
+- **Por quê:** em 01/01/2027 a hospedagem pôs uma página de conferência no lugar da prévia, e a tela só dizia "Não foi possível montar a prévia"
+- **Teste:** `tests/js/sells-previa-sem-motivo.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

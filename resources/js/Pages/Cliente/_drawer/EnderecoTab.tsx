@@ -31,13 +31,7 @@ import EnderecosEntregaList from './EnderecosEntregaList';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Grid, Inline } from '@/Components/layout';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/Components/ui/select';
+import { EstadoSelect } from '../_form/EstadoSelect';
 import { maskCEP, onlyDigits } from '@/Lib/br-mask';
 import { validateCEP } from '@/Lib/br-validate';
 
@@ -81,19 +75,17 @@ export interface EnderecoTabProps {
 }
 
 /** Os valores de `?campo=` e o fim do id de cada campo (`ed-bairro`). O servidor manda os mesmos (`ClienteDaNfe::campo`). */
-export const CAMPOS_DO_ENDERECO = ['endereco', 'bairro', 'cidade', 'uf', 'cep'] as const;
+export const CAMPOS_DO_ENDERECO = ['endereco', 'numero', 'bairro', 'cidade', 'uf', 'cep'] as const;
 export type CampoDoEndereco = (typeof CAMPOS_DO_ENDERECO)[number];
+
+// Os campos que são da rua: trocada a rua, o que não foi escrito de novo deixa de valer (`EnderecoDoContato::gravar`).
+const CAMPOS_DA_RUA = ['numero', 'neighborhood', 'zip_code'] as const;
+type CampoDaRua = (typeof CAMPOS_DA_RUA)[number];
+const ehDaRua = (field: string): field is CampoDaRua => (CAMPOS_DA_RUA as readonly string[]).includes(field);
 
 type CepLookupState = 'idle' | 'loading' | 'ok' | 'error';
 
 const DEBOUNCE_MS = 800;
-
-// 27 UFs BR oficiais (IBGE)
-const UF_OPTIONS = [
-  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO',
-  'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR',
-  'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
-];
 
 function getCsrfToken(): string {
   return (
@@ -123,6 +115,8 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
 
   const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const previousValuesRef = useRef<Record<string, unknown>>({});
+  // Número, bairro e CEP que a pessoa escreveu (ou o Buscar CEP trouxe) nesta ficha: vão junto quando a rua muda.
+  const escritosRef = useRef<Partial<Record<CampoDaRua, string>>>({});
 
   useEffect(() => {
     // Fix Wagner 2026-05-27 — deps reduzidas pra `[contact.id]` APENAS
@@ -147,6 +141,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
     setSavedField(null);
     setCepLookup('idle');
     setCepLookupMsg(null);
+    escritosRef.current = {};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contact.id]);
 
@@ -185,6 +180,8 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
       if (disabled) return;
       setSavingField(field);
       setErrorField(null);
+      const { zip_code: cepEscrito, ...escritos } = escritosRef.current;
+      const junto = field !== 'address_line_1' ? {} : { ...escritos, ...(cepEscrito !== undefined && validateCEP(cepEscrito) !== false ? { zip_code: cepEscrito } : {}) };
       try {
         const r = await fetch(`/cliente/${contact.id}/endereco`, {
           method: 'PATCH',
@@ -194,7 +191,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
             'X-CSRF-TOKEN': getCsrfToken(),
             'X-Requested-With': 'XMLHttpRequest',
           },
-          body: JSON.stringify({ [field]: value }),
+          body: JSON.stringify({ [field]: value, ...junto }),
         });
         if (!r.ok) {
           rollbackField(field, prev);
@@ -209,6 +206,17 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
           console.error(`[EnderecoTab] autosave ${field} falhou`, { status: r.status });
           return;
         }
+        if (field === 'address_line_1') {
+          // O que era da rua antiga sai da tela como saiu da nota, para a pessoa ver o que falta preencher.
+          const salvo = ((await r.json().catch(() => null)) as { contact?: Record<string, unknown> } | null)?.contact;
+          const mudou: Record<string, unknown> = {};
+          for (const c of CAMPOS_DA_RUA) {
+            if (!salvo || !(c in salvo) || c in escritosRef.current) continue;
+            mudou[c] = salvo[c] ?? '';
+            rollbackField(c, c === 'zip_code' ? maskCEP(String(mudou[c])) : mudou[c]);
+          }
+          if (Object.keys(mudou).length > 0) onContactUpdated?.({ address_line_1: value, ...mudou });
+        }
         setSavedField(field);
         setTimeout(() => setSavedField((c) => (c === field ? null : c)), 1800);
         onSaved?.(field, value);
@@ -221,13 +229,16 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
         setSavingField((c) => (c === field ? null : c));
       }
     },
-    [contact.id, disabled, onSaved, rollbackField]
+    [contact.id, disabled, onSaved, onContactUpdated, rollbackField]
   );
 
   const scheduleAutosave = useCallback(
     (field: string, value: unknown, prev: unknown) => {
       if (debounceTimersRef.current[field]) clearTimeout(debounceTimersRef.current[field]);
       previousValuesRef.current[field] = prev;
+      if (ehDaRua(field)) escritosRef.current[field] = String(value ?? '');
+      // Rua vazia no meio da digitação ainda não é rua apagada: só grava ao sair do campo.
+      if (field === 'address_line_1' && String(value ?? '').trim() === '') return;
       debounceTimersRef.current[field] = setTimeout(() => {
         performSave(field, value, previousValuesRef.current[field]);
       }, DEBOUNCE_MS);
@@ -284,6 +295,8 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
       // ao final ao parent (ClienteSheet) atualizar draftContact/rows direto
       // sem depender de router.reload (que nao pega Inertia::defer cache).
       const contactPatch: Record<string, unknown> = {};
+      escritosRef.current.zip_code = zipCode;
+      if (novoBairro) escritosRef.current.neighborhood = novoBairro;
 
       if (novoLogr) {
         setAddressLine1(novoLogr);
@@ -585,18 +598,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
           <Label variant="shadcn" htmlFor="ed-uf" className={rotulo}>
             UF
           </Label>
-          <Select value={stateUf} onValueChange={handleUfChange} disabled={disabled}>
-            <SelectTrigger id="ed-uf" variant="cowork" className="w-full">
-              <SelectValue placeholder="UF" />
-            </SelectTrigger>
-            <SelectContent>
-              {UF_OPTIONS.map((u) => (
-                <SelectItem key={u} value={u}>
-                  {u}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <EstadoSelect id="ed-uf" className="w-full" valor={stateUf} aoEscolher={handleUfChange} disabled={disabled} />
           <FieldStatus
             saving={savingField === 'state'}
             saved={savedField === 'state'}

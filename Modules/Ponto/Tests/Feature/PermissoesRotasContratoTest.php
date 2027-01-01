@@ -76,6 +76,8 @@ dataset('rotas_com_permissao', [
     'remover escala'            => ['delete', '/ponto/escalas/999999999',             'ponto.configuracoes.manage'],
     'turnos da escala'          => ['put',    '/ponto/escalas/999999999/turnos',      'ponto.configuracoes.manage'],
     'gravar colaborador'        => ['put',    '/ponto/colaboradores/999999999',       'ponto.colaboradores.manage'],
+    // UC-BHSHOW-06 (BancoHoras/Show.casos.md)
+    'ajustar banco de horas'    => ['post',   '/ponto/banco-horas/999999999/ajuste',  'ponto.colaboradores.manage'],
     'gerar relatório'           => ['get',    '/ponto/relatorios/he',                 'ponto.relatorios.view'],
     'cadastrar REP'             => ['post',   '/ponto/configuracoes/reps',            'ponto.configuracoes.manage'],
 ]);

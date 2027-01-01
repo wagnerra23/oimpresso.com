@@ -8,6 +8,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Visão unificada: Recebido e Pago sem ler todas as baixas (2026-12-31)
+
+- UC-FUNI-50: tipo, situação e vencimento do título vão numa subconsulta só, e as situações por extenso, para usar o índice `idx_business_status_venc`. A relação das contas que mudaram de prazo procura o texto antes de abrir o JSON. Nenhum número muda.
+
 ### Uma dívida, uma cobrança, e cancelar pelo computador (2026-12-30)
 
 - US-FIN-114: o cartão ainda vivo, ou sem resposta, segura a cobrança do restante, do grupo e de outro banco; quem recebeu o pedido é perguntado, e não o banco que vai emitir.

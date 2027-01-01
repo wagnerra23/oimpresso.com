@@ -83,6 +83,8 @@ class CockpitController extends Controller
 
         return Inertia::render('Fiscal/Cockpit', [
             'kpis'       => $kpis,
+            // Fora do número guardado, que só conta nfe_emissoes: a nota de serviço recusada também "requer ação" (UC-FCKP-27).
+            'nfseEmAberto' => \Modules\NFSe\Models\NfseEmissao::query()->recusadaEmAberto()->count(),
             'sparklines' => $this->computeSparklines(),
             'alerts'     => $this->computeAlerts($contexto),
             // CU-FISC-16 (2026-09-02) — DADO REAL. O TODO[CL] daqui pedia exatamente

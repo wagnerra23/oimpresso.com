@@ -332,7 +332,7 @@
                     <span class="input-group-addon">
                         <i class="fa fa-map-marker"></i>
                     </span>
-                    {!! Form::text('state', null, ['class' => 'form-control', 'placeholder' => __('business.state')]); !!}
+                    {!! Form::select('state', \App\Support\BR\Uf::opcoes(), null, ['class' => 'form-control', 'placeholder' => __('business.state')]); !!}
                 </div>
             </div>
           </div>

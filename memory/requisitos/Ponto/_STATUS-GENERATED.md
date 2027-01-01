@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 197 |
-| UC com teste que os cita | 197 |
+| UC declarados | 198 |
+| UC com teste que os cita | 198 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -80,6 +80,7 @@ authority: generated
 | UC-BHSHOW-03 | BancoHoras/Show | 🧪 aguarda veredito da lane |
 | UC-BHSHOW-04 | BancoHoras/Show | 🧪 aguarda veredito da lane |
 | UC-BHSHOW-05 | BancoHoras/Show | 🧪 aguarda veredito da lane |
+| UC-BHSHOW-06 | BancoHoras/Show | 🧪 aguarda veredito da lane |
 | UC-CFGIDX-01 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CFGIDX-02 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CFGIDX-03 | Configuracoes/Index | 🧪 aguarda veredito da lane |

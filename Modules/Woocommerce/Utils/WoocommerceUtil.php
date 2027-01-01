@@ -1312,7 +1312,7 @@ class WoocommerceUtil extends Util
                 'contact_id' => $contact_id,
                 'mobile' => $customer_details['mobile'],
                 'city' => $customer_details['city'],
-                'state' => $customer_details['state'],
+                'state' => \App\Support\BR\Uf::doCadastro((string) $customer_details['state'], (string) $customer_details['country']) ?: $customer_details['state'],
                 'country' => $customer_details['country'],
                 'created_by' => $user_id,
                 'address_line_1' => $customer_details['address_line_1'],

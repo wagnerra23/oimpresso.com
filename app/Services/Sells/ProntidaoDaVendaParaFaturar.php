@@ -242,6 +242,7 @@ final class ProntidaoDaVendaParaFaturar
         $faltam = array_keys(array_filter([
             'CPF/CNPJ' => ! in_array(strlen($doc), [11, 14], true),
             'rua' => EnderecoDoContato::rua($c) === '',
+            'número' => EnderecoDoContato::numeroDeOutraRua($c),
             'bairro' => EnderecoDoContato::bairro($c) === '',
             'cidade' => trim((string) ($c->city ?? '')) === '',
             'UF' => Uf::sigla((string) ($c->state ?? '')) === null && strtoupper(trim((string) ($c->state ?? ''))) !== 'EX',

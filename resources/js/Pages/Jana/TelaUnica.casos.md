@@ -1446,6 +1446,14 @@ Status: 🧪 (`SugestaoDonoTest`, `UC-JMETA-02 …`)
 **Aceite:** Dois cliques em escolher abrem a mesma meta e criam uma só · E sugestão rejeitada não vira meta depois, nem a
 escolhida pode ser rejeitada · E meta, período e fonte são gravados juntos ou nenhum é.
 
+## UC-JMETA-03 — Rejeitar a sugestão tira a proposta da tela
+Status: 🧪 (`SugestaoDonoTest`, `UC-JMETA-03 …`)
+
+**Aceite:** Quem rejeita uma proposta pela conversa continua na mesma conversa, com a lista de propostas lida de novo, sem a
+rejeitada · E pedir de novo não muda a hora da decisão · E quem chama a rota fora da tela segue recebendo `ok: true`.
+
+**Regressão que defende:** a resposta em JSON abria a janela de erro do sistema, e a proposta continuava na tela como pendente.
+
 ## UC-JUNICA-97 — [T0] Vários títulos da decisão num botão só, com a lista ao lado
 Status: 🧪 (`tests/js/jana-tela-unica-titulos.test.tsx`, os `UC-JUNICA-97 …`)
 

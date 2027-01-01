@@ -41,12 +41,14 @@ final class ClienteDaNfe
 
     private const CEP = 'o CEP completo';
 
+    private const NUMERO = 'o número (ou S/N)';
+
     /** O campo da aba Endereço do cadastro do primeiro item que falta ("a rua e o bairro" => endereco); nulo = não é dessa aba. */
     public static function campo(string $falta): ?string
     {
         $primeiro = preg_split('/, | e /', $falta)[0];
 
-        return ['a rua' => 'endereco', 'o bairro' => 'bairro', 'a cidade' => 'cidade', 'a sigla do estado' => 'uf', 'o estado' => 'uf', 'o CEP' => 'cep', self::CEP => 'cep'][$primeiro] ?? null;
+        return ['a rua' => 'endereco', self::NUMERO => 'numero', 'o bairro' => 'bairro', 'a cidade' => 'cidade', 'a sigla do estado' => 'uf', 'o estado' => 'uf', 'o CEP' => 'cep', self::CEP => 'cep'][$primeiro] ?? null;
     }
 
     /** A sigla que a nota leva: "Santa Catarina" vira SC, sem mudar o cadastro. Nulo = não dá para saber. EX é o exterior. */
@@ -69,6 +71,7 @@ final class ClienteDaNfe
 
         return array_keys(array_filter([
             'a rua' => $vazio(EnderecoDoContato::rua($c)),
+            self::NUMERO => EnderecoDoContato::numeroDeOutraRua($c), // sem número nenhum a nota sai, com SN
             'o bairro' => $vazio(EnderecoDoContato::bairro($c)),
             'a cidade' => $vazio($c->city ?? ''),
             'a sigla do estado' => self::uf($c->state ?? null) === null,

@@ -1069,6 +1069,28 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/sells-emitir-nota-lote.test.tsx` — os `UC-SIDX-41 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-44 · Os cartões do dia não mudam com o filtro da lista `[V0]` `[must]`
+- **Persona:** quem deixa a lista em "Pendente" para cobrar e olha quanto vendeu hoje.
+- **Aceite:** Dado vendas de hoje e a lista em qualquer pílula, busca ou página · Quando a tela abre · Então "Faturado hoje", "Ticket médio", "Pagos hoje" e a divisão por origem somam todas as vendas de hoje, e o "vs ontem" compara esse mesmo total · E as vendas contadas são as que a pessoa vê na lista · E orçamento, bonificação e venda de outra empresa ficam fora · E depois de um pagamento os números são pedidos de novo.
+- **Regressão que defende:** até 2026-12-31 o número saía das linhas carregadas e a comparação saía do dia inteiro: em "Pendente" lia-se "R$ 0,00, +86% vs ontem", e acima de 50 vendas no dia o total parava na primeira página.
+- **Teste:** `tests/Feature/Sells/SellsCartoesDoDiaContratoTest.php` (Pest, lane `PHP / Pest (Sells · MySQL)`) e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-44 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-45 · "A receber" e "Notas fiscais" somam o filtro inteiro `[V0]` `[must]`
+- **Persona:** quem filtra o mês para saber quanto falta receber e quantas notas foram recusadas.
+- **Aceite:** Dado um filtro que alcança mais vendas do que cabem na página · Quando a lista abre, em qualquer página · Então "A receber" é o mesmo do rodapé, as contagens de prazo (estourado, atrasando, em dia) e as de nota (autorizadas, processando, rejeitadas) contam todas as vendas do filtro · E as faixas de atraso seguem o rótulo: até 30 dias, 31 a 60, mais de 60 · E bonificação não entra em prazo, nem venda de outra empresa ou que a pessoa não vê · E em "Rascunhos" os cartões seguem os das vendas.
+- **Regressão que defende:** até 2026-12-31 os cartões somavam só as linhas carregadas (50 por página), e a barra punha 1 a 30 dias de atraso na faixa "31 a 60".
+- **Custo medido:** junto com o UC-SIDX-46, numa leitura só: 60 mil vendas com 30 mil notas, sem filtro, 0,36 s a mais; com a aba Pendente aberta, 0,42 s; no mês, 0,02 s.
+- **Teste:** `tests/Feature/Sells/SellsCartoesDoFiltroContratoTest.php` (Pest, lane `PHP / Pest (Sells · MySQL)`) e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-45 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-46 · O número de cada aba conta o filtro inteiro `[V0]` `[must]`
+- **Persona:** quem escolhe a aba pelo número para saber quantas vendas faltam cobrar ou faturar.
+- **Aceite:** Dado um filtro que alcança mais vendas do que cabem na página · Quando a lista abre, em qualquer aba e em qualquer página · Então Todas, Paga, Pendente, Faturada e Cancelada mostram quantas vendas cada uma traz ao ser aberta com o mesmo filtro · E o número não muda com a aba que está aberta · E não conta venda de outra empresa nem que a pessoa não vê.
+- **Regressão que defende:** até 2026-12-31 os números contavam as 50 linhas da página; com Pendente aberta, "Todas" virava o total de pendentes e "Paga" ia a zero.
+- **Teste:** `tests/Feature/Sells/SellsCartoesDoFiltroContratoTest.php` e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-46 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 > Excluir venda (UC-VEXC): a conferência fica em `app/Services/Sells/ExclusaoDaVenda.php` e vale na lista, no caixa, na API e ao reverter importação.
 
 ## UC-VEXC-01 · Venda cancelada não se exclui `[V0]` `[must]`

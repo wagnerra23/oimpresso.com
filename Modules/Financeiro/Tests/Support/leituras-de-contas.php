@@ -108,7 +108,7 @@ return [
     'Modules/Financeiro/Services/Recursos/DesfazerBaixa.php' => 4, // a conta de origem, que o aviso cita, é limitada à pessoa; as outras são do sistema
     'Modules/Financeiro/Services/Recursos/DividaPerdida.php' => 1,
     'Modules/Financeiro/Services/Recursos/GavetaDaBaixa.php' => 1, // do sistema: se a baixa que acabou de nascer entra ou sai do caixa
-    'Modules/Financeiro/Services/Recursos/MesDoRecebido.php' => 3,
+    'Modules/Financeiro/Services/Recursos/MesDoRecebido.php' => 4, // a quarta acha, pelo número, as contas das baixas que já estão na relação; quem soma passa pelo limite
     'Modules/Financeiro/Services/Recursos/PagasSemConta.php' => 5, // soma da empresa: só o Resultado, fechado a quem é limitado, e o comando da D2
     'Modules/Financeiro/Services/Recursos/SaldoPelaBaixa.php' => 1,
     'Modules/Financeiro/Services/Recursos/SoDinheiro.php' => 1,

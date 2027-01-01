@@ -72,6 +72,8 @@ interface RowsPayload {
 interface NfseProps {
   filters: Filters;
   counts: Counts;
+  /** Recusadas de meses anteriores que ainda pedem alguém, do mês mais novo para o mais antigo (UC-FNFSE-23). */
+  recusadasAntes?: { mes: string; total: number }[];
   rows?: RowsPayload;
 }
 
@@ -112,7 +114,21 @@ function paraDrawer(n: NfseRow): NFSeDrawerData {
   };
 }
 
-export default function Nfse({ filters: initialFilters, counts, rows }: NfseProps) {
+/** "2026-12" → "dezembro", ou "dezembro de 2025" quando o ano é outro. */
+function nomeDoMes(mes: string, anoDaTela: string): string {
+  const [ano, m] = mes.split('-').map(Number);
+  const nome = new Date(ano ?? 0, (m ?? 1) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
+  return String(ano) === anoDaTela ? nome : `${nome} de ${ano}`;
+}
+
+export default function Nfse({ filters: initialFilters, counts, recusadasAntes = [], rows }: NfseProps) {
+  const deAntes = recusadasAntes.reduce((soma, r) => soma + r.total, 0);
+  const [anoDaTela = ''] = initialFilters.mes.split('-');
+  const situacao = counts.rejeitadas > 0
+    ? `${counts.rejeitadas} ${counts.rejeitadas === 1 ? 'rejeitada' : 'rejeitadas'}`
+    : deAntes > 0
+      ? `${deAntes} ${deAntes === 1 ? 'recusada' : 'recusadas'} de antes`
+      : counts.total === 0 ? 'nenhuma nota no mês' : 'nenhuma recusada';
   const [aberta, setAberta] = useState<NfseRow | null>(null);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [density, setDensity] = useDensidadeFiscal();
@@ -123,7 +139,7 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
     setFilters(merged);
     router.visit('/fiscal/nfse', {
       data: merged as unknown as Record<string, string>,
-      only: ['rows', 'counts', 'filters'],
+      only: ['rows', 'counts', 'filters', 'recusadasAntes'],
       preserveState: true,
       preserveScroll: true,
     });
@@ -137,8 +153,8 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
         route="nfse"
         title="NFS-e"
         crumb={`Sistema Nacional NT 2024-001 · ${counts.total} no período · ${brl(counts.faturamento)} autorizado`}
-        env={counts.rejeitadas > 0 ? `${counts.rejeitadas} rejeitadas` : 'tudo autorizado'}
-        envTone={counts.rejeitadas > 0 ? 'warn' : 'ok'}
+        env={situacao}
+        envTone={counts.rejeitadas + deAntes > 0 ? 'warn' : 'ok'}
         cheats={[
           { keys: ['1'], label: 'Cockpit' },
           { keys: ['2'], label: 'NF-e' },
@@ -155,6 +171,17 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
           </Inline>
         }
       >
+        {deAntes > 0 && (
+          <Inline role="status" gap={2} align="center" wrap data-contract="fiscal-nfse-recusadas-antes" className="mb-3 rounded-lg border border-warning/20 bg-warning-soft px-4 py-3 text-sm text-warning-fg">
+            <span>{deAntes === 1 ? '1 nota de serviço recusada antes deste mês ainda não saiu.' : `${deAntes} notas de serviço recusadas antes deste mês ainda não saíram.`}</span>
+            {recusadasAntes.map((r) => (
+              <Button key={r.mes} type="button" variant="outline" size="sm" className="max-sm:min-h-11" onClick={() => apply({ mes: r.mes, status: 'rejeitadas' })}>
+                Ver {r.total === 1 ? 'a' : 'as'} de {nomeDoMes(r.mes, anoDaTela)}
+              </Button>
+            ))}
+          </Inline>
+        )}
+
         {/* Busca numa linha própria e chips na seguinte, como no protótipo (FxNotasPage): antes a
             busca dividia a linha com os 8 controles e os chips quebravam em 2 linhas. */}
         <div className="relative mb-2 max-w-[520px]">

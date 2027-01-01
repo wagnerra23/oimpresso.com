@@ -36,6 +36,16 @@ class PreviaFiscalSeeder extends Seeder
             DB::table('nfe_emissoes')->updateOrInsert(['business_id' => self::BIZ, 'modelo' => '55', 'serie' => '1', 'numero' => $numero], ['transaction_id' => $tx->id, 'status' => 'rejeitada', 'cstat' => '778',
                 'motivo' => 'Rejeição: Informado NCM inexistente', 'valor_total' => $tx->final_total, 'emitido_em' => now(), 'created_at' => now(), 'updated_at' => now()]);
         }
+        // Três notas de serviço recusadas; em `virada` elas são do mês passado, com a frase antiga.
+        $quando = str_starts_with($estado, 'virada') ? now()->startOfMonth()->subDay()->setTime(15, 0) : now();
+        $base = (array) DB::table('nfse_emissoes')->where('business_id', self::BIZ)->where('rps_numero', '701')->first();
+        foreach (['702' => 'Cliente Fictício Dois', '703' => 'Cliente Fictício Três'] as $rps => $nome) {
+            DB::table('nfse_emissoes')->updateOrInsert(['business_id' => self::BIZ, 'rps_numero' => $rps], ['tomador_nome' => $nome, 'transaction_id' => null, 'idempotency_key' => "foto-{$rps}"] + \Illuminate\Support\Arr::except($base, ['id', 'rps_numero', 'business_id']));
+        }
+        DB::table('nfse_emissoes')->where('business_id', self::BIZ)->whereIn('rps_numero', ['701', '702', '703'])->update(['created_at' => $quando, 'competencia' => $quando->copy()->startOfMonth()->toDateString(),
+            'erro_mensagem' => 'Certificado A1 inválido ou expirado. Faça upload de um novo certificado em Configurações → NFSe.']);
+        DB::table('contacts')->updateOrInsert(['business_id' => self::BIZ, 'contact_id' => 'CLI-0111'], ['type' => 'customer', 'name' => 'Cliente Fictício do estado cortado', 'mobile' => '48999990011', 'state' => 'Sa', 'city' => 'Tubarao',
+            'address_line_1' => 'Rua D', 'created_by' => self::DONO, 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('nfe_certificados')->where('business_id', self::BIZ)->update(['ativo' => ! str_ends_with($estado, 'certificado')]);
         DB::table('nfe_business_configs')->updateOrInsert(['business_id' => self::BIZ], ['regime' => 'simples', 'created_at' => now(), 'updated_at' => now(),
             'tributacao_default' => json_encode((str_starts_with($estado, 'sem-ncm') ? [] : ['ncm_default' => '49111090']) + ['cfop' => '5102', 'csosn' => '102'])]);

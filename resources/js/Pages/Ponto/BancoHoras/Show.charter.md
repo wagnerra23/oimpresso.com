@@ -17,7 +17,7 @@ charter_version: 1
 
 > **Status:** draft criado em 2026-07-11 no lote de cobertura de charters. Wagner aprova **Non-Goals + Anti-hooks** ANTES de virar `status: live`.
 >
-> Backend: `Modules/Ponto/Http/Controllers/BancoHorasController@show` (rota `ponto.banco-horas.show`, permissão `ponto.access`). Extrato de banco de horas de um colaborador + ajuste manual no ledger.
+> Backend: `Modules/Ponto/Http/Controllers/BancoHorasController@show` (rota `ponto.banco-horas.show`, permissão `ponto.access`; o ajuste exige `ponto.colaboradores.manage`). Extrato de banco de horas de um colaborador + ajuste manual no ledger.
 
 ---
 
@@ -29,6 +29,7 @@ O gestor inspeciona o saldo atual de um colaborador, o histórico completo de mo
 ## Goals — Features (faz)
 - Cabeçalho com saldo atual do colaborador (cor por sinal).
 - Formulário de ajuste manual: minutos (±) + observação obrigatória (mín. 5 chars) → `POST /ponto/banco-horas/{colaborador}/ajuste`.
+  Só para quem tem `ponto.colaboradores.manage`; sem ela o formulário não aparece e a rota dá 403 (UC-BHSHOW-06).
 - Histórico paginado (50/pág) de movimentos com tipo, minutos, data de referência, observação e registro.
 - Aviso explícito de append-only (o saldo é a soma dos movimentos).
 - KPIs de acordo: "Teto do acordo" (saldo máximo/mínimo em horas) e "Prazo de compensação" (meses,

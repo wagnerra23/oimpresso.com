@@ -46,6 +46,7 @@ class TelaAntigaAbreAAtual
         // A tela antiga já gastou o aviso de "salvo" ou de erro, que vale uma leitura só: volta para a fila, e a atual mostra.
         $request->session()->reflash();
 
-        return $visita ? Inertia::location($destino) : redirect($destino, 302);
+        // De React para React, a troca é por dentro; `location` recarrega a página inteira e serve à atual que ainda é Blade.
+        return $visita && ! in_array($atual, config('menu_novo.antigas_em_react'), true) ? Inertia::location($destino) : redirect($destino, 302);
     }
 }

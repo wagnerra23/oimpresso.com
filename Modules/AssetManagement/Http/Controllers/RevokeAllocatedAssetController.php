@@ -82,6 +82,7 @@ class RevokeAllocatedAssetController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        AssetAllocationController::exigir('asset.update', 'asset.view');
 
         $alocacao = $this->alocacaoDoBusiness((int) $request->get('id'), $business_id);
 
@@ -165,6 +166,7 @@ class RevokeAllocatedAssetController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        AssetAllocationController::exigir('asset.update');
 
         // O PAI vem do business e do tipo certo, e o `asset_id` vem DELE — nao do formulario.
         // Antes os dois eram lidos crus do POST: uma devolucao podia nascer pendurada numa
@@ -252,6 +254,7 @@ class RevokeAllocatedAssetController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'assetmanagement_module')))) {
             abort(403, 'Unauthorized action.');
         }
+        AssetAllocationController::exigir('asset.delete');
 
         // Tipo `revoke` no filtro: sem ele este endpoint apagava QUALQUER transacao do business
         // pelo id — inclusive uma ALOCACAO, sem passar pelo `AssetAllocationService`.

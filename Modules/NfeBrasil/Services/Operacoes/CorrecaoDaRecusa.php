@@ -7,11 +7,14 @@ namespace Modules\NfeBrasil\Services\Operacoes;
 use App\Contact;
 use App\Support\BR\Cnpj;
 use App\Transaction;
+use Modules\NfeBrasil\Exceptions\ReenvioRecusadoException;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\SefazConsultaCadastroService;
 use Modules\NfeBrasil\Support\ClienteDaNfe;
+use Modules\NfeBrasil\Support\RecusaDaNota;
 use RuntimeException;
+use Throwable;
 
 /**
  * Nota recusada pela inscrição estadual do cliente: busca o cadastro certo na SEFAZ do estado dele, mostra
@@ -69,7 +72,11 @@ final class CorrecaoDaRecusa
         [$nota, $cliente] = $this->notaECliente($businessId, $emissaoId);
         $cliente->forceFill(['inscricao_estadual' => $previa['ie'], 'ie' => $previa['ie'], 'ind_ie_dest' => '1'])->save();
 
-        return $this->nfe->retransmitir($businessId, (int) $nota->id);
+        try {
+            return $this->nfe->retransmitir($businessId, (int) $nota->id);
+        } catch (Throwable $e) {
+            throw new ReenvioRecusadoException(RecusaDaNota::de($e, Transaction::where('business_id', $businessId)->findOrFail($nota->transaction_id)), $e);
+        }
     }
 
     /** @return array{0:NfeEmissao,1:Contact} */

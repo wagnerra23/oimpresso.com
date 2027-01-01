@@ -27,6 +27,7 @@ use Modules\NfeBrasil\Services\SeparacaoNotasDaVenda;
 use Modules\NfeBrasil\Services\Tributacao\NaturezaFiscalService;
 use Modules\NfeBrasil\Services\Venda\AvisosAntesDeEmitir;
 use Modules\NfeBrasil\Services\Venda\ResumoDaPrevia;
+use Modules\NfeBrasil\Support\AlcanceDaNota;
 use Modules\NfeBrasil\Support\ClienteDaNfe;
 use Modules\NfeBrasil\Support\OndeResolver;
 use Modules\NfeBrasil\Support\RecusaDaNota;
@@ -79,6 +80,7 @@ class NfeEmissaoController extends Controller
         $transaction = Transaction::where('business_id', $businessId)
             ->where('id', $tx)
             ->where('type', 'sell')
+            ->tap(AlcanceDaNota::venda($request->user()))
             ->first();
         if (! $transaction) {
             return response()->json(['error' => 'transaction_not_found'], 404);
@@ -146,7 +148,7 @@ class NfeEmissaoController extends Controller
             return response()->json(['error' => 'no_business_context'], 400);
         }
 
-        $emissao = NfeEmissao::where('business_id', $businessId)->find($id);
+        $emissao = NfeEmissao::where('business_id', $businessId)->tap(AlcanceDaNota::notas($businessId, $request->user()))->find($id);
         if (! $emissao) {
             return response()->json(['error' => 'emissao_not_found'], 404);
         }
@@ -198,7 +200,7 @@ class NfeEmissaoController extends Controller
             abort(400);
         }
 
-        $emissao = NfeEmissao::where('business_id', $businessId)->find($id);
+        $emissao = NfeEmissao::where('business_id', $businessId)->tap(AlcanceDaNota::notas($businessId, $request->user()))->find($id);
         if (! $emissao) {
             abort(404);
         }
@@ -233,7 +235,7 @@ class NfeEmissaoController extends Controller
         }
 
         $transaction = Transaction::where('business_id', $businessId)->find($tx);
-        if (! $transaction) {
+        if (! $transaction || ! AlcanceDaNota::alcancaAsNotas($businessId, $tx, $request->user())) {
             return response()->json(['error' => 'transaction_not_found'], 404);
         }
 
@@ -291,7 +293,7 @@ class NfeEmissaoController extends Controller
     public function previa(Request $request, NfeService $nfe, int $tx): JsonResponse
     {
         $businessId = (int) $request->session()->get('business.id', 0);
-        $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->find($tx);
+        $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->tap(AlcanceDaNota::venda($request->user()))->find($tx);
         if (! $venda) {
             return response()->json(['error' => 'transaction_not_found'], 404);
         }
@@ -329,6 +331,9 @@ class NfeEmissaoController extends Controller
         }
         if (! $request->user()?->can('nfse.emit')) {
             return response()->json(['error' => 'sem_permissao'], 403);
+        }
+        if (! AlcanceDaNota::alcanca($businessId, $tx, $request->user())) {
+            return response()->json(['error' => 'transaction_not_found'], 404);
         }
 
         try {

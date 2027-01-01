@@ -36,7 +36,7 @@ Saldo de horas por colaborador (`Index`) e o **extrato/ledger** individual (`Sho
 |---|---|---|
 | `GET /ponto/banco-horas` | `index` | `BancoHorasController@index` |
 | `GET /ponto/banco-horas/{colaborador}` | `show` | idem |
-| `POST /ponto/banco-horas/{colaborador}/ajuste` | `ajustarManual` | idem → `BancoHorasService` |
+| `POST /ponto/banco-horas/{colaborador}/ajuste` | `ajustarManual` | idem → `BancoHorasService`; exige `ponto.colaboradores.manage` (UC-BHSHOW-06) |
 
 Títulos renderizados: **"Banco de Horas · Ledger append-only"** (`Index.tsx:69`) e
 **"Banco de Horas · {nome}"** (`Show.tsx:100`). SubNav ativo: `banco-horas`.

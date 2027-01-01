@@ -266,6 +266,9 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente; o estado por extenso não pede troca | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
+| UC-FNFE-151 | Quem só vê as próprias vendas só alcança a nota delas, da prévia à DANFE | `[must]` | UC-SIDX-13 e UC-SIDX-14 (a regra de abrir e imprimir a venda) | `AlcanceDaNotaTest` | 🧪 |
+| UC-FNFE-152 | A nota recusada só sai da venda quando a nova pode sair | `[must]` | US-FISCAL-014 | `RetransmitirSemPerderANotaTest` | 🧪 |
+| UC-FNFE-153 | Retransmitir recusado diz o motivo e leva a quem resolve, como a gaveta da venda | `[must]` | US-FISCAL-014 · UC-VSHOW-45 | `RetransmitirSemPerderANotaTest` · `fiscal-retransmitir-recusado.test.tsx` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -877,6 +880,34 @@ Estado por extenso ("Paraná") não é aviso nem recusa: a nota leva a sigla (UC
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
+## UC-FNFE-151 · A nota segue a regra da venda · `must`
+
+Dado quem só vê as próprias vendas, quando pede a prévia, a separação, a lista, a situação, a DANFE, o XML, o e-mail ou a
+emissão (NF-e, NFC-e ou NFS-e), então só alcança as vendas que a lista mostra a ela, mais a que ela mesma lançou no caixa e o
+reparo que ela vê. A de outra pessoa responde como venda que não existe. Quem vê as notas da empresa no painel Fiscal segue
+lendo a nota emitida, mas não monta nem emite a de venda alheia. Quem não é limitado nas vendas não muda.
+
+Status: 🧪 (`AlcanceDaNotaTest`)
+
+## UC-FNFE-152 · A venda não fica sem nota quando a nova é recusada · `must`
+
+Dada uma venda com nota rejeitada, denegada ou sem resposta, quando a pessoa retransmite ou emite de novo e a nova não pode
+sair, então a recusa vem antes e a antiga continua na venda, sem gastar número. Vale para venda não fechada ou zerada, falta do
+NCM padrão, item de serviço, cliente sem documento ou com CEP incompleto, cidade que não é do estado, certificado que falta ou
+venceu, dados da empresa que faltam e outra emissão da mesma venda em andamento. A pergunta à SEFAZ vem primeiro: a nota que
+ela já autorizou é reconhecida, qualquer que seja o cadastro de hoje. Quando nada impede, a antiga sai e a nova entra.
+
+Status: 🧪 (`RetransmitirSemPerderANotaTest`)
+
+## UC-FNFE-153 · A recusa do Retransmitir diz o motivo e o que fazer · `must`
+
+Dada uma nota recusada, quando a pessoa confirma o Retransmitir e o sistema não deixa a nota sair, então a janela troca a
+pergunta pelo mesmo motivo e pelo mesmo botão que o Emitir mostra na gaveta da venda, e a nota continua aberta. Vale nas duas
+gavetas da nota, no ↻ da linha do Painel e no "Corrigir o cliente e enviar". Quando ninguém previu o erro, o botão avisa a
+equipe. A frase sem motivo fica só para a nota sem venda.
+
+Status: 🧪 (`RetransmitirSemPerderANotaTest`, `fiscal-retransmitir-recusado.test.tsx`)
+
 ## UC-FNFE-146 · O mês certo no painel e no SPED · `should`
 
 O painel mostra o mês que o servidor contou. No SPED, os meses anteriores aparecem como "Mês fechado": o sistema não
@@ -896,7 +927,12 @@ sigla e o cadastro não muda; o que não é estado ("XX", "Santa Cat.") recusa. 
 para escrever no campo Bairro: o complemento pode ser "Sala 2", e o sistema não adivinha.
 
 **Dado** um cliente que veio do Delphi, com rua, bairro e CEP nas colunas da carga (`rua`, `bairro`, `cep`) **Então** a nota, a prévia, a devolução, a
-fatura, o rascunho da loja e o "Pronto para faturar" leem de lá, campo a campo, quando a coluna de hoje está vazia. Nada é copiado no cadastro.
+fatura, o rascunho da loja e o "Pronto para faturar" leem de lá. Nada é copiado no cadastro.
+
+Vale um endereço inteiro, nunca a mistura dos dois formatos. **Dado** a rua de hoje vazia **Então** vale a carga. **Dado** a rua de hoje
+preenchida **Então** vale o de hoje, e a carga só completa bairro, CEP e número se for a mesma rua, sem olhar acento, caixa e pontuação.
+**Dado** ruas diferentes ("Av. Nova, 500", em Criciúma, e "Rua Velha, 77, Oficinas", em Tubarão) **Então** a nota recusa e pede o que falta. O
+número é uma coluna só nos dois formatos: com ruas diferentes ela pede "o número (ou S/N)", porque não dá para saber de qual rua ele é.
 
 Por quê: até 31/12/2026 a nota saía com a rua "NAO INFORMADO" e o bairro "CENTRO", e sem o estado usava o da empresa.
 

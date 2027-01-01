@@ -270,6 +270,15 @@ it('UC-VDCON-13 · listas da empresa rodam uma por vez: a mesma planilha em dois
     expect(DB::table('contacts')->where('business_id', 98)->where('mobile', '48988887777')->count())->toBe(1);
 });
 
+it('UC-CEDI-10 · a lista importada grava a sigla do estado, e pula com o motivo a linha com estado que não existe', function () {
+    $s = app(ImportacaoDeLista::class);
+    $lote = $s->receber(98, 'contatos', 'Feira', "nome;telefone;estado\nAna Extenso;48 98888-1111;Santa Catarina\nBia Cortada;48 98888-2222;Sa\n", vdPessoa('dono')->id);
+    $s->pedaco(98, $lote);
+    expect(DB::table('contacts')->where('business_id', 98)->where('name', 'Ana Extenso')->value('state'))->toBe('SC')
+        ->and(DB::table('contacts')->where('business_id', 98)->where('name', 'Bia Cortada')->exists())->toBeFalse()
+        ->and((string) DB::table('crm_lotes_importacao')->where('id', $lote)->value('pulados'))->toContain('Estado não reconhecido');
+});
+
 it('UC-VDCON-14 · endereço com lista no lugar de texto abre a tela em vez de dar erro', function (string $url) {
     vdLigar(['negocio_completo', 'proposta_com_itens']);
     $u = vdPessoa('ana');

@@ -74,6 +74,15 @@ last_run_nota: "2027-01-01: +UC-CCRE-06, o campo Bairro. 2026-10-05 revalidado p
 
 ---
 
+## UC-CCRE-07 · O estado se escolhe na lista
+- **Persona:** quem cadastra o cliente e depois emite a NF-e.
+- **Aceite:** Dado o cadastro novo · Quando abro o campo UF · Então escolho numa lista com a sigla e o nome, ou "Sem estado" · E o servidor recusa o que não é estado, sem gravar o cliente.
+- **Teste:** `tests/Feature/Cliente/EstadoDoClienteTest.php` + `tests/js/cliente-estado.test.tsx` — `UC-CCRE-07`.
+- **Regressão que defende:** o campo de 2 letras cortava o nome do estado.
+- **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão.

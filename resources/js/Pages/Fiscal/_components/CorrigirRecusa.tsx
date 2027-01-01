@@ -3,6 +3,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
 import { Button } from '@/Components/ui/button';
 
 import { btnProps } from '../_lib/botao-fiscal';
@@ -22,6 +23,7 @@ const csrf = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-toke
 export default function CorrigirRecusa({ emissaoId, cstat }: { emissaoId: number; cstat: number }) {
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [acao, setAcao] = useState<Acao | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [feito, setFeito] = useState(false);
   const [desligada, setDesligada] = useState(false);
@@ -31,6 +33,7 @@ export default function CorrigirRecusa({ emissaoId, cstat }: { emissaoId: number
   const pedir = async (corpo?: { ie: string }) => {
     setOcupado(true);
     setAviso(null);
+    setAcao(null);
     try {
       const r = await fetch(`/fiscal/acoes/nfe/${emissaoId}/correcao`, corpo
         ? { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf() }, body: JSON.stringify(corpo) }
@@ -42,6 +45,7 @@ export default function CorrigirRecusa({ emissaoId, cstat }: { emissaoId: number
       const dados = await r.json();
       if (!r.ok) {
         setAviso(dados.message || `O sistema respondeu ${r.status}.`);
+        setAcao(dados.acao ?? null);
       } else if (corpo) {
         setFeito(true);
         setAviso(dados.ok ? `Cliente corrigido e nota ${dados.numero} autorizada.` : `Cliente corrigido, mas a SEFAZ recusou de novo: ${dados.motivo}`);
@@ -68,7 +72,7 @@ export default function CorrigirRecusa({ emissaoId, cstat }: { emissaoId: number
           <p className="fx-drawer-hint">O imposto da nota nova é calculado com o cadastro corrigido.</p>
         </>
       )}
-      {aviso && <p role="status">{aviso}</p>}
+      {aviso && <p role="status">{aviso}{acao && <> <AcaoDaRecusa acao={acao} /></>}</p>}
       {!feito && (previa
         ? <Button type="button" {...btnProps('primary')} disabled={ocupado} onClick={() => void pedir({ ie: previa.ie })}>{ocupado ? 'Enviando…' : 'Corrigir o cliente e enviar'}</Button>
         : <Button type="button" {...btnProps('ghost')} disabled={ocupado} onClick={() => void pedir()}>{ocupado ? 'Buscando…' : 'Buscar a inscrição na SEFAZ'}</Button>)}
