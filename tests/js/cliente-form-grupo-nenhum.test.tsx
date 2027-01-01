@@ -38,6 +38,7 @@ function dados(extra: Partial<ClienteFormShared> = {}): ClienteFormShared {
     landline: '',
     email: '',
     address_line_1: '',
+    neighborhood: '',
     city: '',
     state: '',
     zip_code: '',

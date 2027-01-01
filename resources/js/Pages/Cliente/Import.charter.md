@@ -32,7 +32,7 @@ Wizard simples 2-step pra importar clientes em massa via XLSX/CSV. Substitui Bla
 
 ## Goals
 
-- Step 1: download template XLSX (27 colunas oficiais UPOS)
+- Step 1: download do modelo XLSX (`/files/modelo-importar-clientes.xlsx`, 28 colunas; a última é o Bairro). A planilha antiga, de 27, também entra
 - Step 2: file upload com dropzone (drag/drop + click)
 - Progress bar durante upload
 - Notification banner pós-import (success/erro com count)
@@ -44,7 +44,7 @@ Wizard simples 2-step pra importar clientes em massa via XLSX/CSV. Substitui Bla
 - ❌ Preview do XLSX antes de importar (vai num Step 3 futuro)
 - ❌ Validação row-by-row antes do server (vai pro backend retornar count + errors)
 - ❌ Importar de Google Sheets URL direto (futuro)
-- ❌ Mapeamento custom de colunas (UPOS fixa 27 colunas)
+- ❌ Mapeamento custom de colunas (a ordem é fixa: as 27 da UPOS e o Bairro)
 
 ## UX Targets
 

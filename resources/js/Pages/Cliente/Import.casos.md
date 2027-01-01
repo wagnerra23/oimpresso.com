@@ -5,7 +5,7 @@ irmaos: Import.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o assistente de importação abrir (não cair no Blade legacy) não muda no refactor.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — Importar clientes em massa
@@ -29,7 +29,7 @@ last_run: "2026-12-28"
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG] Baixar o template XLSX (27 colunas UPOS)** — exige spec de download no harness.
+- **[BACKLOG] Baixar o template XLSX (28 colunas)** — exige spec de download no harness.
 - **[BACKLOG] Upload valida extensão + retorna count de sucesso/erro** — `postImportContacts` (multipart) exige teste de upload dedicado.
 - **[BACKLOG] Banner de erro quando o PHP Zip não está disponível** — assertar `zip_available=false` num ambiente sem a extensão.
 - **[BACKLOG] Soltar a planilha no dropzone anexa o arquivo** — `onDrop`/`onDragOver` entregues em 2026-08-18. Exige spec de browser com `DataTransfer` sintético; feature test HTTP não alcança.
@@ -75,3 +75,14 @@ Linha com erro desfaz tudo e diz a linha, em português.
 - **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-CIMP-03 · linha com erro desfaz tudo e diz a linha, em português`.
 
 Status: 🧪 — verde em MySQL local em 2026-12-24; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+---
+
+## UC-CIMP-04 · A planilha leva o bairro · `must`
+
+O modelo que a tela baixa tem 28 colunas e a última é o Bairro, que a NF-e exige; ele chega ao cadastro. A planilha antiga, de 27 colunas, continua entrando.
+
+- **Teste:** `Modules/Superadmin/Tests/Feature/EmpresaNovaEImportacaoTest.php` — `UC-CIMP-04 · o modelo que a tela baixa tem a coluna Bairro, e ele chega ao cadastro; a planilha antiga, sem ela, também entra`.
+- **Regressão que defende:** não havia coluna para o bairro, e o modelo que o botão pedia não estava no sistema.
+
+Status: 🧪 — verde em MySQL local em 2027-01-01; o veredito do CI entra no manifesto quando a lane rodar no PR.

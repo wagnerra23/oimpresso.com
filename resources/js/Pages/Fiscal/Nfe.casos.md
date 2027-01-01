@@ -263,7 +263,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-142 | Cidade que não é do estado para a nota antes do número, ou avisa na prévia | `[must]` `[fiscal]` | lista de municípios do IBGE | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-143 | O comando conta as cidades erradas por empresa e só grava com o sim | `[must]` `[T0]` | ADR 0093 | `CidadeDaNotaTest` | 🧪 |
 | UC-FNFE-144 | O pedido de compra do cliente é digitado na venda e vai na NF-e, com a função ligada | `[must]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
-| UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente e avisa do estado escrito por extenso | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
+| UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente; o estado por extenso não pede troca | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
@@ -873,7 +873,7 @@ Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
 Cliente sem CPF nem CNPJ, ou com CEP incompleto: a prévia da NF-e diz o que falta e não deixa confirmar, antes de gastar o
 número, porque a assinatura recusaria. Venda no nome do consumidor: pede para escolher o cliente ou usar a NFC-e, que sai sem ele.
-Estado por extenso ("Paraná"): avisa qual sigla pôr, porque a nota só lê a sigla; esse só avisa, não bloqueia.
+Estado por extenso ("Paraná") não é aviso nem recusa: a nota leva a sigla (UC-FNFE-154).
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
 
@@ -890,6 +890,10 @@ Status: 🧪 (`VoltaNaDemonstracaoTest`)
 fatura recorrente, pelo rascunho da loja, pelo CT-e ou pelo pedido do marketplace **Então** ela é recusada antes de gastar o número, a frase diz tudo o que falta de uma vez e o
 botão abre o cadastro dele. **Dado** o endereço completo **Então** a nota leva o que está no cadastro; sem o número da casa, vai SN. A NFC-e não
 leva endereço e sai como antes. Nota já autorizada não muda.
+
+O botão abre na aba Endereço, com o campo que falta em foco (UC-CIDX-57). **Dado** o estado por extenso ("Santa Catarina") **Então** a nota leva a
+sigla e o cadastro não muda; o que não é estado ("XX", "Santa Cat.") recusa. **Dado** o bairro escrito no complemento **Então** a nota recusa e diz
+para escrever no campo Bairro: o complemento pode ser "Sala 2", e o sistema não adivinha.
 
 Por quê: até 31/12/2026 a nota saía com a rua "NAO INFORMADO" e o bairro "CENTRO", e sem o estado usava o da empresa.
 

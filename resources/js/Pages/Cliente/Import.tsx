@@ -163,10 +163,10 @@ export default function ClienteImport(props: ClienteImportPageProps) {
             <div className="flex-1">
               <h3 className="text-sm font-semibold text-foreground">Passo 1 — Baixe o template</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                Use o modelo XLSX oficial pra garantir as 27 colunas corretas.
+                Use o modelo, com as 28 colunas na ordem certa. A última é o bairro, que a NF-e exige. Planilha antiga, sem o bairro, também entra.
               </p>
               <Button asChild variant="outline" className="mt-3" size="sm">
-                <a href="/uploads/sample_files/sample_contact.xlsx" download>
+                <a href="/files/modelo-importar-clientes.xlsx" download>
                   <Download className="mr-1.5 h-4 w-4" />
                   Baixar template
                 </a>

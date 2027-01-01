@@ -65,20 +65,21 @@ beforeEach(function () {
 });
 
 dataset('sem endereço', [
-    'sem rua' => [['address_line_1' => null], 'Falta a rua no cadastro do cliente.'],
-    'sem bairro' => [['neighborhood' => null], 'Falta o bairro no cadastro do cliente.'],
-    'sem cidade' => [['city' => '', 'city_code' => null], 'Falta a cidade no cadastro do cliente.'],
-    'sem estado' => [['state' => null], 'Falta a sigla do estado no cadastro do cliente.'],
-    'estado por extenso' => [['state' => 'Santa Catarina'], 'Falta a sigla do estado no cadastro do cliente.'],
-    'sem rua nem bairro, e o CEP pela metade' => [['address_line_1' => ' ', 'neighborhood' => '', 'zip_code' => '8870'], 'Falta a rua, o bairro e o CEP completo no cadastro do cliente.'],
+    'sem rua' => [['address_line_1' => null], 'Falta a rua no cadastro do cliente.', 'endereco'],
+    'sem bairro' => [['neighborhood' => null], 'Falta o bairro no cadastro do cliente.', 'bairro'],
+    'sem cidade' => [['city' => '', 'city_code' => null], 'Falta a cidade no cadastro do cliente.', 'cidade'],
+    'sem estado' => [['state' => null], 'Falta a sigla do estado no cadastro do cliente.', 'uf'],
+    'estado que não existe' => [['state' => 'Santa Cat.'], 'Falta a sigla do estado no cadastro do cliente.', 'uf'],
+    'duas letras que não são estado' => [['state' => 'XX'], 'Falta a sigla do estado no cadastro do cliente.', 'uf'],
+    'sem rua nem bairro, e o CEP pela metade' => [['address_line_1' => ' ', 'neighborhood' => '', 'zip_code' => '8870'], 'Falta a rua, o bairro e o CEP completo no cadastro do cliente.', 'endereco'],
 ]);
 
-it('UC-FNFE-154 · o Emitir e a prévia recusam o cliente sem endereço, com o botão do cadastro, e nenhum número é gasto', function (array $cadastro, string $frase) {
+it('UC-FNFE-154 · o Emitir e a prévia recusam o cliente sem endereço, com o botão que abre o cadastro no campo que falta, e nenhum número é gasto', function (array $cadastro, string $frase, string $campo) {
     ($this->mudar)($cadastro);
     ($this->entrar)();
     foreach ([$this->postJson("/nfe-brasil/transactions/{$this->venda}/emitir", ['modelo' => '55']), $this->getJson("/nfe-brasil/api/transactions/{$this->venda}/previa?modelo=55")] as $r) {
         expect($r->status())->toBe(422)->and($r->json('message'))->toStartWith($frase)
-            ->and($r->json('acao'))->toMatchArray(['label' => 'Abrir o cadastro do cliente', 'url' => "/contacts/{$this->cliente}"]);
+            ->and($r->json('acao'))->toMatchArray(['label' => 'Abrir o cadastro do cliente', 'url' => "/contacts/{$this->cliente}?tab=endereco&campo={$campo}"]);
     }
     expect(($this->notas)())->toBe(0)->and($this->enviados)->toBe([]);
 })->with('sem endereço');
@@ -90,6 +91,29 @@ it('UC-FNFE-154 · o Retransmitir também recusa e não gasta número', function
     expect(fn () => $this->svc->retransmitir($this->biz, $antiga))->toThrow(RuntimeException::class, 'Cliente sem o endereço da NF-e');
     expect(($this->notas)())->toBe(1)->and(NfeEmissao::find($antiga)->status)->toBe('rejeitada')->and((int) NfeEmissao::find($antiga)->transaction_id)->toBe($this->venda)->and($this->enviados)->toBe([]);
 })->with('sem endereço');
+
+it('UC-FNFE-154 · o estado por extenso vira a sigla na nota, e o cadastro fica como está', function (string $escrito) {
+    ($this->mudar)(['state' => $escrito]);
+    expect($this->svc->emitirParaTransaction(Transaction::findOrFail($this->venda), '55')->status)->toBe('autorizada')
+        ->and($this->enviados[0])->toMatch('~<enderDest>.*<UF>SC</UF>.*</enderDest>~s')
+        ->and(DB::table('contacts')->where('id', $this->cliente)->value('state'))->toBe($escrito);
+})->with(['Santa Catarina', 'SANTA CATARINA', ' sc']);
+
+it('UC-FNFE-154 · o estado de fora por extenso não vira o estado da empresa', function () {
+    ($this->mudar)(['state' => 'São Paulo', 'city' => 'São Paulo', 'city_code' => '3550308', 'zip_code' => '01001000']);
+    $r = ($this->entrar)()->getJson("/nfe-brasil/api/transactions/{$this->venda}/previa?modelo=55");
+    expect($r->json('message') ?? '')->not->toContain('sigla do estado')->and(json_encode($r->json()))->not->toContain('troque por');
+    expect($this->svc->destinatarioDoContato((object) DB::table('contacts')->find($this->cliente), 'SC')['uf'])->toBe('SP');
+});
+
+it('UC-FNFE-154 · o bairro escrito no complemento não é adivinhado: recusa e diz onde escrever', function () {
+    ($this->mudar)(['neighborhood' => null, 'address_line_2' => 'Vila Moema']);
+    ($this->entrar)();
+    $r = $this->postJson("/nfe-brasil/transactions/{$this->venda}/emitir", ['modelo' => '55']);
+    expect($r->status())->toBe(422)->and($r->json('message'))->toStartWith('Falta o bairro no cadastro do cliente.')
+        ->toContain('O complemento diz "Vila Moema": se for o bairro, escreva no campo Bairro.');
+    expect(($this->notas)())->toBe(0)->and($this->enviados)->toBe([]);
+});
 
 it('UC-FNFE-154 · a NFC-e não leva endereço e sai do mesmo jeito', function () {
     ($this->mudar)(['address_line_1' => null, 'neighborhood' => null, 'city' => null, 'state' => null]);

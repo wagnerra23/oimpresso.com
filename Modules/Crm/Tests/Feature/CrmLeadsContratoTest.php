@@ -254,7 +254,7 @@ it('UC-CRMLD-09 · salvar o formulário grava type=lead com fonte, estágio e at
         // o payload do Cliente/Create (inclui campos que o store do Crm ignora)
         'type' => 'customer', 'contact_type_radio' => 'person', 'prefix' => '',
         'first_name' => 'Grafica Nova '.LEAD_TAG, 'mobile' => '48999990000', 'email' => '',
-        'cpf_cnpj' => '', 'tax_number' => '', 'opening_balance' => '0',
+        'cpf_cnpj' => '', 'tax_number' => '', 'opening_balance' => '0', 'neighborhood' => 'Vila Nova',
         'crm_source' => (string) $fonte, 'crm_life_stage' => (string) $estagio, 'user_id' => [(string) $user->id],
     ], leadInertia())->assertRedirect(LEAD_ROTA);
 
@@ -263,6 +263,7 @@ it('UC-CRMLD-09 · salvar o formulário grava type=lead com fonte, estágio e at
     expect($lead->type)->toBe('lead');
     expect((int) $lead->business_id)->toBe(LEAD_BIZ);
     expect((int) $lead->crm_source)->toBe($fonte);
+    expect($lead->neighborhood)->toBe('Vila Nova'); // o formulário é o do Cliente (UC-CCRE-06)
     expect((int) $lead->crm_life_stage)->toBe($estagio);
     expect(DB::table('crm_lead_users')->where('contact_id', $lead->id)->pluck('user_id')->map(fn ($v) => (int) $v)->all())
         ->toBe([(int) $user->id]);

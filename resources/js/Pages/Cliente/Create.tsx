@@ -68,6 +68,7 @@ export default function ClienteCreate(props: ClienteCreatePageProps) {
     landline: '',
     email: '',
     address_line_1: '',
+    neighborhood: '',
     city: '',
     state: '',
     zip_code: '',
@@ -98,9 +99,9 @@ export default function ClienteCreate(props: ClienteCreatePageProps) {
     }
     if (api.logradouro) {
       const numero = api.numero ? `, ${api.numero}` : '';
-      const bairro = api.bairro ? ` — ${api.bairro}` : '';
-      setData('address_line_1', `${api.logradouro}${numero}${bairro}`);
+      setData('address_line_1', `${api.logradouro}${numero}`);
     }
+    if (api.bairro) setData('neighborhood', api.bairro);
     if (api.municipio) setData('city', api.municipio);
     if (api.uf) setData('state', api.uf);
     if (api.cep) setData('zip_code', api.cep);

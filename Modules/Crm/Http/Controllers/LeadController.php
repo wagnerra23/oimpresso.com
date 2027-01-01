@@ -367,7 +367,7 @@ class LeadController extends Controller
         $repetido = \Modules\Crm\Rules\ContatoNaoRepetido::aviso($request);
 
         try {
-            $input = $request->only(['type', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'landmark', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'crm_source', 'crm_life_stage', 'dob', 'address_line_1', 'address_line_2', 'zip_code', 'supplier_business_name', 'shipping_custom_field_details']);
+            $input = $request->only(['type', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'landmark', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'crm_source', 'crm_life_stage', 'dob', 'address_line_1', 'address_line_2', 'neighborhood', 'zip_code', 'supplier_business_name', 'shipping_custom_field_details']);
 
             // As partes do nome não são colunas de `contacts` (saíram do schema; o
             // ContactController@store já faz o mesmo): montam o `name` e saem do insert. Sem isso
@@ -516,6 +516,7 @@ class LeadController extends Controller
                 'landline' => $contact->landline ?? null,
                 'email' => $contact->email ?? null,
                 'address_line_1' => $contact->address_line_1 ?? null,
+                'neighborhood' => $contact->neighborhood ?? null,
                 'city' => $contact->city ?? null,
                 'state' => $contact->state ?? null,
                 'zip_code' => $contact->zip_code ?? null,
@@ -561,7 +562,7 @@ class LeadController extends Controller
         $this->leadQuery($business_id)->findOrFail($id);
 
         try {
-            $input = $request->only(['type', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'landmark', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'crm_source', 'crm_life_stage', 'dob', 'address_line_1', 'address_line_2', 'zip_code', 'supplier_business_name', 'shipping_custom_field_details', 'export_custom_field_1', 'export_custom_field_2', 'export_custom_field_3', 'export_custom_field_4', 'export_custom_field_5', 'export_custom_field_6']);
+            $input = $request->only(['type', 'prefix', 'first_name', 'middle_name', 'last_name', 'tax_number', 'mobile', 'landline', 'alternate_number', 'city', 'state', 'country', 'landmark', 'contact_id', 'custom_field1', 'custom_field2', 'custom_field3', 'custom_field4', 'custom_field5', 'custom_field6', 'custom_field7', 'custom_field8', 'custom_field9', 'custom_field10', 'email', 'crm_source', 'crm_life_stage', 'dob', 'address_line_1', 'address_line_2', 'neighborhood', 'zip_code', 'supplier_business_name', 'shipping_custom_field_details', 'export_custom_field_1', 'export_custom_field_2', 'export_custom_field_3', 'export_custom_field_4', 'export_custom_field_5', 'export_custom_field_6']);
 
             // As partes do nome não são colunas de `contacts` (o mesmo conserto do store, thread
             // Crm/06): montam o `name` e saem do update. Sem isso caía em "Unknown column 'prefix'".

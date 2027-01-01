@@ -81,7 +81,7 @@ import {
 // Wave C-FE — 5 tabs cadastrais com autosave on blur (ADR 0179).
 import IdentificacaoTab from './_drawer/IdentificacaoTab';
 import ContatoTab from './_drawer/ContatoTab';
-import EnderecoTab from './_drawer/EnderecoTab';
+import EnderecoTab, { CAMPOS_DO_ENDERECO, type CampoDoEndereco } from './_drawer/EnderecoTab';
 import ComercialTab, { type PriceGroupOption } from './_drawer/ComercialTab';
 import ClassificacaoTab from './_drawer/ClassificacaoTab';
 // Wave D/E/F — OSs wrapper, IA 4 cards, Auditoria timeline LGPD (ADR 0179).
@@ -2079,6 +2079,12 @@ function abaDoLink(): DrawerTab {
   return ABAS_DO_LINK.find((a) => a === pedida) ?? 'identificacao';
 }
 
+/** O campo do endereço pedido em `?campo=`, só para o cliente do link. */
+function campoDoLink(id: number): CampoDoEndereco | null {
+  const pedido = new URLSearchParams(window.location.search);
+  return pedido.get('contact_id') === String(id) ? CAMPOS_DO_ENDERECO.find((c) => c === pedido.get('campo')) ?? null : null;
+}
+
 type DrawerTab =
   | 'identificacao'
   | 'contato'
@@ -2524,6 +2530,7 @@ function ClienteSheet({
                   contact={contact}
                   onContactUpdated={onContactUpdated}
                   onSaved={onGravado}
+                  focar={campoDoLink(contact.id)}
                 />
               </div>
               <div hidden={activeTab !== 'comercial'}>

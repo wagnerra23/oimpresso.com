@@ -112,3 +112,21 @@ it('UC-CIMP-03 · linha com erro desfaz tudo e diz a linha, em português', func
     expect(DB::table('contacts')->where('business_id', 98)->count())->toBe($n);
     expect(json_encode(session('notification') ?? session('status'), JSON_UNESCAPED_UNICODE))->toContain('Linha 2');
 });
+
+it('UC-CIMP-04 · o modelo que a tela baixa tem a coluna Bairro, e ele chega ao cadastro; a planilha antiga, sem ela, também entra', function () {
+    $tela = (string) file_get_contents(base_path('resources/js/Pages/Cliente/Import.tsx'));
+    expect(preg_match('~href="(/files/[\w-]+\.xlsx)"~', $tela, $m))->toBe(1);
+    $titulos = \Maatwebsite\Excel\Facades\Excel::toArray([], public_path($m[1]))[0][0];
+    expect($titulos)->toHaveCount(28)->and($titulos[27])->toBe('Bairro')->and($titulos[19])->toBe('Rua e número');
+
+    $linha = array_fill(0, 28, '');
+    [$linha[0], $linha[2], $linha[13], $linha[16], $linha[17], $linha[19], $linha[27]] = [1, 'Com Bairro', '48999990003', 'Tubarao', 'SC', 'Rua D', 'Vila Nova'];
+    $csv = UploadedFile::fake()->createWithContent('c.csv', str_repeat('h,', 27)."h\n".implode(',', $linha)."\n");
+    $u = vdPessoa('ana', ['customer.create', 'customer.view']);
+    $this->actingAs($u)->post('/contacts/import', ['contacts_csv' => $csv]);
+    $this->actingAs($u)->post('/contacts/import', ['contacts_csv' => enPlanilha([['Planilha Antiga', '', '48999990004']])]);
+
+    $c = fn (string $nome) => DB::table('contacts')->where('business_id', 98)->whereRaw('trim(name) = ?', [$nome])->first();
+    expect($c('Com Bairro')->neighborhood)->toBe('Vila Nova')->and($c('Com Bairro')->address_line_1)->toBe('Rua D')
+        ->and($c('Planilha Antiga'))->not->toBeNull()->and($c('Planilha Antiga')->neighborhood)->toBeNull();
+});

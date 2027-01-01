@@ -160,10 +160,7 @@ class NfeService
         }
 
         $ufOrigem = $this->resolverUF($business);
-        $ufDestino = strtoupper((string) ($contact->state ?? '')) ?: $ufOrigem;
-        if (! preg_match('/^[A-Z]{2}$/', $ufDestino)) {
-            $ufDestino = $ufOrigem;
-        }
+        $ufDestino = ClienteDaNfe::uf($contact->state ?? null) ?? $ufOrigem;
 
         // MotorTributarioService cascade — ADR ARQ-0006
         $motor = $this->motor ?? app(MotorTributarioService::class);
@@ -816,10 +813,7 @@ class NfeService
         if (! in_array($ind, ['1', '2', '9'], true)) {
             $ind = $ie !== '' ? '1' : '9';
         }
-        $uf = strtoupper(trim((string) ($c->state ?? '')));
-        if (! preg_match('/^[A-Z]{2}$/', $uf)) {
-            $uf = $ufOrigem;
-        }
+        $uf = ClienteDaNfe::uf($c->state ?? null) ?? $ufOrigem;
         $codMun = preg_replace('/\D/', '', (string) ($c->city_code ?? ''));
         $nome = (string) (($c->supplier_business_name ?? '') ?: ($c->name ?? ''));
 
