@@ -95,3 +95,12 @@ Status: 🧪 — verde em MySQL local em 2027-01-01; o veredito do CI entra no m
 - **Regressão que defende:** a planilha gravava qualquer texto como estado, e a nota recusava depois.
 
 Status: 🧪 — verde em MySQL local em 2027-01-01; o veredito do CI entra no manifesto quando a lane rodar no PR.
+
+## UC-CIMP-06 · Arquivo que não abre: a tela diz o que fazer, e nunca mostra texto do programa · `must`
+
+Arquivo estragado, vazio, só com o cabeçalho ou que não chegou tem frase própria. Erro inesperado tem uma frase só, e o detalhe fica no registro. Em todos, nada entra.
+
+- **Teste:** `tests/Feature/Cliente/EstadoDoClienteTest.php` — `UC-CIMP-06`.
+- **Regressão que defende:** a mensagem da biblioteca, em inglês e com o caminho da pasta do servidor, ia para a tela.
+
+Status: 🧪 — verde em MySQL local em 2027-01-01; o veredito do CI entra no manifesto quando a lane rodar no PR.

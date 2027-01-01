@@ -78,10 +78,17 @@ it('UC-FCKP-32 · dois serviços de mesmo valor na venda: o que saiu não escond
     'tudo igual, de outro mês' => [['competencia' => '2026-11-01'], ['competencia' => '2026-12-01']],
 ]);
 
-it('UC-FCKP-32 · reenviada com outro texto ou valor, a recusa sai da conta quando a venda está toda em nota', function () {
+it('UC-FCKP-32 · reenviada com outro código, texto ou valor, a recusa sai da conta quando a venda está toda em nota', function () {
     $venda = ['transaction_id' => ($this->venda)(90)];
     $a = ($this->nota)('erro', '2026-12-31 15:00:00', ['lc116_codigo' => '07.10'] + $venda);
     ($this->nota)('emitida', '2026-12-31 16:00:00', ['lc116_codigo' => '7.10', 'descricao' => 'Placa com o texto corrigido', 'valor_servicos' => 90] + $venda);
+    expect(($this->abertas)())->toBe([]);
+
+    // Com o código corrigido também: não sobrou serviço sem nota.
+    $venda2 = ['transaction_id' => ($this->venda)(100)];
+    $c = ($this->nota)('erro', '2026-12-31 15:00:00', ['lc116_codigo' => '1.01'] + $venda2);
+    expect(($this->abertas)())->toBe([$c]);
+    ($this->nota)('emitida', '2026-12-31 16:00:00', $venda2);
     expect(($this->abertas)())->toBe([]);
 
     // O total de venda de outra empresa não serve de medida.

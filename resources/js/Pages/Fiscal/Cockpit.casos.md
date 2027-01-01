@@ -460,7 +460,7 @@ Até 2026-12-24 a gaveta mostrava 5 eventos inventados, com o selo "demonstraç�
 
 ## UC-FCKP-32 — A nota de serviço recusada conta em "Pra resolver hoje" e em "requerem ação" `[must]` `[T0]`
 
-**Dado** uma NFS-e recusada nos últimos 90 dias **Quando** abro o Fiscal **Então** ela entra na conta do topo e na visão "Pra resolver hoje", com o rótulo "Recusada". **E** sai quando outra nota do mesmo serviço da mesma venda saiu ou está saindo: mesmo código da LC 116 e mesma descrição, valor e mês, ou mesmo código com a venda já toda em nota. **E** na venda com dois serviços, a que saiu não encerra a outra, nem com o mesmo valor, nem com o mesmo código. **E** não conta a de outra empresa.
+**Dado** uma NFS-e recusada nos últimos 90 dias **Quando** abro o Fiscal **Então** ela entra na conta do topo e na visão "Pra resolver hoje", com o rótulo "Recusada". **E** sai quando outra nota do mesmo serviço da mesma venda saiu ou está saindo: mesmo código da LC 116, descrição, valor e mês, ou a venda já toda em nota, também com o código corrigido. **E** na venda com dois serviços, a que saiu não encerra a outra, nem com o mesmo valor, nem com o mesmo código. **E** não conta a de outra empresa.
 
 - **Por quê:** com três recusadas na tela, o contador dizia zero.
 - **Contrato:** `NfseEmissao::scopeRecusadaEmAberto`

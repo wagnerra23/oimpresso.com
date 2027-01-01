@@ -118,6 +118,29 @@ it('UC-CIMP-05 · com várias linhas erradas, a mensagem traz todas de uma vez, 
         ->assertJsonPath('props.notification.success', 0)->assertJsonPath('props.notification.msg', 'Nada foi importado. Não reconheci o estado: "Sa" nas linhas 2, 5; "Xis" na linha 4. Use a sigla, como SC.');
 });
 
+it('UC-CIMP-06 · arquivo estragado, vazio ou erro inesperado: a tela diz o que fazer, sem texto do programa', function () {
+    $antes = DB::table('contacts')->where('business_id', $this->biz)->count();
+    $enviar = function (string $nome, string $conteudo): string {
+        $this->post('/contacts/import', ['contacts_csv' => UploadedFile::fake()->createWithContent($nome, $conteudo)])->assertRedirect(route('contacts.import'));
+
+        return session('notification.msg');
+    };
+    expect($enviar('ruim.xlsx', 'isto não é uma planilha'))->toBe('Não consegui abrir o arquivo. Salve de novo em .xlsx ou .csv e envie outra vez.')
+        ->and($enviar('ruim.xls', "\xD0\xCF\x11\xE0 cortado"))->toBe('Não consegui abrir o arquivo. Salve de novo em .xlsx ou .csv e envie outra vez.')
+        ->and($enviar('foto.pdf', '%PDF-1.4'))->toBe('Não consegui abrir o arquivo. Salve de novo em .xlsx ou .csv e envie outra vez.')
+        ->and($enviar('vazio.csv', ''))->toStartWith('Não consegui abrir o arquivo.')
+        ->and($enviar('so-cabecalho.csv', str_repeat('h,', 27)."h\n"))->toStartWith('A planilha não tem nenhum cliente.');
+    $this->post('/contacts/import')->assertRedirect(route('contacts.import'));
+    expect(session('notification.msg'))->toStartWith('O arquivo não chegou.');
+
+    app()->bind(\Modules\Crm\Services\ContatoRepetido::class, fn () => throw new \TypeError('Argument #1 in /var/www/app/X.php'));
+    $linha = [1, '', 'Cliente Inesperado'] + array_fill(0, 28, '');
+    $linha[13] = '48999990001';
+    ksort($linha);
+    expect($enviar('certa.csv', str_repeat('h,', 27)."h\n".implode(',', $linha)."\n"))->toStartWith('Não consegui importar a planilha, e nada foi importado.')
+        ->and(DB::table('contacts')->where('business_id', $this->biz)->count())->toBe($antes);
+});
+
 it('UC-CEDI-10 · o aplicativo grava a sigla, recusa o que não é estado e deixa passar o que já estava', function () {
     TokenPassport::chaves();
     Passport::actingAs($this->pessoa, [], 'api');

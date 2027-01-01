@@ -3285,6 +3285,7 @@ class ContactController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $nivel = DB::transactionLevel(); // recusa antes de abrir a transação não desfaz nada de fora
         try {
             $notAllowed = $this->commonUtil->notAllowedInDemo();
             if (! empty($notAllowed)) {
@@ -3296,9 +3297,18 @@ class ContactController extends Controller
 
             if ($request->hasFile('contacts_csv')) {
                 $file = $request->file('contacts_csv');
-                $parsed_array = Excel::toArray([], $file);
+                try {
+                    $parsed_array = Excel::toArray([], $file);
+                } catch (\Throwable $e) {
+                    \Log::warning('Planilha de clientes que não abriu: '.$e->getMessage());
+                    throw new \DomainException('Não consegui abrir o arquivo. Salve de novo em .xlsx ou .csv e envie outra vez.');
+                }
                 //Remove header row
-                $imported_data = array_splice($parsed_array[0], 1);
+                $linhas = $parsed_array[0] ?? [];
+                $imported_data = array_splice($linhas, 1);
+                if ($imported_data === []) {
+                    throw new \DomainException('A planilha não tem nenhum cliente. Preencha a partir da segunda linha do modelo e envie outra vez.');
+                }
 
                 $business_id = $request->session()->get('user.business_id');
                 $user_id = $request->session()->get('user.id');
@@ -3321,7 +3331,7 @@ class ContactController extends Controller
                 DB::beginTransaction();
                 if ($estadosErrados !== []) {
                     $lista = array_map(fn ($texto, array $linhas): string => '"'.$texto.'" '.(count($linhas) === 1 ? 'na linha ' : 'nas linhas ').implode(', ', $linhas), array_keys($estadosErrados), $estadosErrados);
-                    throw new \Exception('Nada foi importado. Não reconheci o estado: '.implode('; ', $lista).'. Use a sigla, como SC.');
+                    throw new \DomainException('Nada foi importado. Não reconheci o estado: '.implode('; ', $lista).'. Use a sigla, como SC.');
                 }
                 foreach ($imported_data as $key => $value) {
                     // 28 colunas desde 2027-01-01, com o bairro na última; a planilha antiga, de 27, continua entrando.
@@ -3488,7 +3498,7 @@ class ContactController extends Controller
                     $formated_data[] = $contact_array;
                 }
                 if (! $is_valid) {
-                    throw new \Exception($error_msg);
+                    throw new \DomainException($error_msg);
                 }
 
                 if (! empty($formated_data)) {
@@ -3532,14 +3542,22 @@ class ContactController extends Controller
                 ];
 
                 DB::commit();
+            } else {
+                throw new \DomainException('O arquivo não chegou. Escolha a planilha de novo, com até 10 MB.');
             }
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
+            if (DB::transactionLevel() > $nivel) {
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            // Erro do banco nunca vai para a tela: traz o comando SQL e os dados da linha.
+            // Só a frase escrita aqui (DomainException) vai para a tela; a do programa ou do banco traz pasta do servidor, SQL e dados da linha.
             $output = ['success' => 0,
-                'msg' => $e instanceof \PDOException ? 'Não foi possível gravar a planilha, e nada foi importado. Confira se há documento ou código repetido no arquivo.' : $e->getMessage(),
+                'msg' => match (true) {
+                    get_class($e) === \DomainException::class => $e->getMessage(),
+                    $e instanceof \PDOException => 'Não foi possível gravar a planilha, e nada foi importado. Confira se há documento ou código repetido no arquivo.',
+                    default => 'Não consegui importar a planilha, e nada foi importado. Confira se ela segue o modelo e envie outra vez. Se continuar, fale com o suporte.',
+                },
             ];
 
             return redirect()->route('contacts.import')->with('notification', $output);
