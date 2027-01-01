@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto entrou em cada caixa; total diferente da Blade, ou caixa de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — Caixa (registro)
@@ -66,5 +66,13 @@ last_run: "2026-12-31"
 ## UC-RCX-06 · "Fechar caixa" no caixa aberto · `must`
 - **Aceite:** Dado um caixa aberto · Quando tenho `close_cash_register` · Então a linha leva à clássica, onde o caixa se fecha ·
   E sem a permissão, ou com o caixa fechado, o link não aparece.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RCX-08 · Uma data só também filtra · `must` `[valor]`
+- **Medido antes:** com só uma das datas preenchida, a tela mostrava a data e a lista vinha inteira, sem aviso.
+- **Aceite:** Dado movimento em junho e em julho · Quando preencho só "De" 01/07 · Então vejo de julho em diante · E só "Até" 30/06 · Então vejo até junho, com o dia 30 inteiro ·
+  E cada metade dá os números do período fechado.
+- **Origem:** teste dos filtros em produção pedido pelo [W] em 2027-01-01, e o sim dele ao conserto.
 - **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.

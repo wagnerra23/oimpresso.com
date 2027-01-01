@@ -393,3 +393,27 @@ test('UC-RLP-05 · filtro em lista no endereço é ignorado, não derruba o rela
     $this->flushHeaders()->get("/reports/{$rota}{$lista}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('filtros'));
     $this->flushHeaders()->withHeaders($this->inertia)->get("/reports/{$rota}{$lista}")->assertOk();
 })->with(['profit-loss', 'stock-report', 'tax-report', 'customer-supplier', 'product-purchase-report', 'purchase-payment-report', 'sell-payment-report', 'register-report']);
+
+test('uma data só também filtra: "de" é dali em diante, "até" é até ali, e as duas metades somam o todo', function (string $rota, Closure $numeros, ?array $aMao) {
+    $a = rtnLoja($this, 10, rtnImposto($this));
+    $caixas = DB::table('cash_registers')->where('location_id', $a->loja)->pluck('id')->all();
+    // O caixa não tem filtro de loja: ficam só os dois do cenário.
+    $ver = fn (array $datas) => array_values(array_filter(rtnLinhasDaNova($this, $rota, $datas + ['location_id' => $a->loja], $numeros),
+        fn (array $l) => $rota !== 'register-report' || in_array((int) $l[0], $caixas, true)));
+
+    $ate = $ver(['end_date' => '2031-06-30']);
+    $de = $ver(['start_date' => '2031-07-01']);
+    expect($ate)->toHaveCount(1)->and($de)->toHaveCount(1)
+        // O mesmo que o período fechado, que já era conferido com a clássica.
+        ->and($ate)->toEqual($ver(RTN_PERIODO))
+        ->and($de)->toEqual($ver(['start_date' => '2031-07-01', 'end_date' => '2031-07-31']))
+        ->and(rtnOrdenadas([...$ate, ...$de]))->toEqual($ver([]));
+    if ($aMao !== null) {
+        expect([$ate, $de])->toEqual($aMao);
+    }
+})->with([
+    'UC-RCP-06 compras por produto' => ['product-purchase-report', fn (array $l) => [$l['quantidade'], $l['subtotal']], null],
+    'UC-RPC-10 pagamentos de compra' => ['purchase-payment-report', fn (array $l) => [$l['valor']], [[[10.0]], [[1000.0]]]],
+    'UC-RPV-11 pagamentos de venda' => ['sell-payment-report', fn (array $l) => [$l['valor']], [[[30.0]], [[3000.0]]]],
+    'UC-RCX-08 caixa' => ['register-report', fn (array $l) => [$l['id'], $l['total']], null],
+]);
