@@ -591,6 +591,28 @@ it('UC-CXU-100 · a lista filtrada volta com os filtros que valeram', function (
         ->and($p['accountFilter'])->toBe($this->suporte->id)->and($p['statusFilter'])->toBe('all');
 });
 
+it('UC-CXU-102 · o número do menu é o mesmo da Caixa: sem o celular do dono e só os canais da pessoa', function (array $permissoes, int $esperado) {
+    $u = ($this->entrar)($permissoes, $this->suporte->id);
+    $outroCanal = ($this->canal)($this->biz->id);
+    $numero = '+5547988'.random_int(100000, 999999);
+    \Modules\Whatsapp\Services\Notify\NumerosInternos::reservar($this->biz->id, $u->id, $numero);
+    DB::table('conversations')->where('business_id', $this->biz->id)->update(['unread_count' => 0]);
+    ($this->conversa)(['unread_count' => 2]);
+    ($this->conversa)(['unread_count' => 4, 'phone_e164' => $numero]); // avisos do motor: a Caixa não mostra
+    ($this->conversa)(['unread_count' => 8, 'channel_id' => $outroCanal->id]);
+    ($this->conversa)(['unread_count' => 16, 'business_id' => $this->outra->id, 'channel_id' => ($this->canal)($this->outra->id)->id]);
+
+    $p = ($this->props)(['tab' => 'unread'], ['conversations', 'stats', 'shell.sidebar_counts']);
+
+    expect($p['shell']['sidebar_counts']['atendimento'])->toBe($esperado)
+        ->and((int) $p['stats']['unread'])->toBe($esperado)
+        ->and((int) collect($p['conversations']['data'])->sum('unread_count'))->toBe($esperado)
+        ->and(app(\App\Http\Middleware\HandleInertiaRequests::class)->numerosDoMenu(request(), $this->biz->id)['atendimento'])->toBe($esperado);
+})->with([
+    'vê todos os canais' => [ATD_TUDO, 10],
+    'só o canal dele' => [['whatsapp.access'], 2],
+]);
+
 it('UC-CXU-55 · por espera: quem escreveu há mais tempo e não teve resposta vem primeiro', function () {
     ($this->entrar)(ATD_TUDO);
     $nova = ($this->conversa)(['last_inbound_at' => now()->subHour()]);

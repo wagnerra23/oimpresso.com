@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
-last_run: "2026-12-31"
-last_run_ci: "2026-12-31: lista de impostos enviada ao contador pela tela e natureza dos produtos (UC-NFTR-106 a 110).  Anterior: 2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), local. Anterior: 2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run: "2027-01-01"
+last_run_ci: "2027-01-01: proposta de impostos da IA, aprovada pelo contador (UC-NFTR-111 a 116); Vitest local 16 de 16, Pest na lane do PR. Anterior: 2026-12-31: lista de impostos enviada ao contador pela tela e natureza dos produtos (UC-NFTR-106 a 110).  Anterior: 2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), local. Anterior: 2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -465,7 +465,7 @@ last_run_ci: "2026-12-31: lista de impostos enviada ao contador pela tela e natu
 
 - **Persona:** contador revisando pelo link.
 - **Aceite:** Dado versões pendentes · Então cada item mostra NCM/UF ou o nome do produto, se é mercadoria ou serviço, o código do serviço,
-  o campo que mudou (de → para), autor, data e origem. Toda consulta das rotas do link fica em regra fiscal, revisão, o próprio link e o nome do
+  o campo que mudou (de → para), autor, data e origem. Toda consulta das rotas do link fica em regra fiscal, revisão, a proposta da IA enviada a ele (UC-NFTR-112), o próprio link e o nome do
   autor e da empresa — nenhuma lê cliente, venda, preço, custo ou nota. "Baixar regras (CSV)" sai com as 10 colunas do
   Import, só do business do link. Pedir ajuste sem comentário → 422; com comentário → "ajuste pedido".
   Controle positivo: o CSV baixado passa pelo `parse` do Import sem erro.
@@ -1198,6 +1198,60 @@ o CST conferido. **E** quem cadastra CST em CRT 2 não recebe aviso para usar CS
 - **Por quê:** sem isso não se sabe se a venda sai em NF-e ou em NFS-e. [W] 2026-12-31: "Mais nois já vamos deixar tudo pronto. E dar a lista pro contador acessar e aprovar"
 - **Teste:** `EnvioAoContadorTest` · `tributacao-contador-e-natureza`
 - **Status:** 🧪 local, 2026-12-31
+
+## UC-NFTR-111 · A IA propõe os impostos dos produtos, e nada muda até o contador aprovar must `[T0]` `[fiscal]`
+
+- **Dado** produtos ativos com NCM, empresa com Jana Pro e a Configuração padrão preenchida
+- **Quando** clico em "Configurar com a IA"
+- **Então** até 20 NCMs por vez ganham proposta (CFOP, ICMS, PIS, Cofins, IPI, IBS e CBS), com o que muda em relação a hoje; a regra e a nota continuam iguais. A IA só classifica: a alíquota vem da regra de hoje, da tabela do estado, da configuração ou do regime
+- **Por quê:** [W] 2027-01-01: "deveria ter um botão para configurar os impostos pela ia PRO, e ser conferido pela contador"
+- **Teste:** `PropostaDeImpostosTest` · `tributacao-impostos-pela-ia`
+- **Status:** ⬜ aguarda a lane MySQL do PR
+
+## UC-NFTR-112 · O aceite do contador grava a regra, uma vez só must `[T0]` `[fiscal]`
+
+- **Dado** uma proposta na lista do contador
+- **Quando** ele aceita, inclusive com clique duplo
+- **Então** a regra passa a valer com uma versão só; se a regra do NCM mudou depois da proposta, o aceite é recusado e nada é gravado; pedir ajuste não grava regra e vira chamado
+- **Por quê:** proposta aprovada sobre regra que já mudou apagaria a correção de alguém
+- **Teste:** `PropostaDeImpostosTest`
+- **Status:** ⬜ aguarda a lane MySQL do PR
+
+## UC-NFTR-113 · A proposta cobre todas as notas que o sistema tira must `[T0]` `[fiscal]`
+
+- **Dado** uma proposta aberta
+- **Quando** eu ou o contador olhamos
+- **Então** a venda aparece por tipo de cliente e por alíquota interestadual, calculada pelo código da emissão; devolução, entrada, bonificação, remessas e retornos, importação e as demais operações aparecem com a origem do imposto. Depois do aceite, a venda para outro estado troca CFOP e ICMS (R-NFE-054); regra que não veio da proposta sai como sempre saiu
+- **Por quê:** [W] 2027-01-01: "considerar todos os casos que o sistema tira nota de entrada devolução para os clientes da pessoa e tipo de vendas"
+- **Teste:** `PropostaDeImpostosTest` · `tributacao-impostos-pela-ia`
+- **Status:** ⬜ aguarda a lane MySQL do PR
+
+## UC-NFTR-114 · Na dúvida, a IA pergunta must `[T0]` `[fiscal]`
+
+- **Dado** um NCM em que falta a MVA, a alíquota interna ou a certeza do ICMS-ST
+- **Quando** a proposta é montada
+- **Então** vira pergunta, sem regra, e o contador só pode responder; resposta da IA fora das opções, alíquota inventada e NCM que não foi perguntado são descartados
+- **Por quê:** número fiscal sem fonte não entra em nota
+- **Teste:** `PropostaDeImpostosTest` · `tributacao-impostos-pela-ia`
+- **Status:** ⬜ aguarda a lane MySQL do PR
+
+## UC-NFTR-115 · Pedir à IA é do Jana Pro e de quem gere a tributação must `[T0]`
+
+- **Dado** empresa sem o plano, usuário sem `nfe.tributacao.manage` ou limite de IA atingido
+- **Quando** o pedido chega à rota
+- **Então** é recusado na rota (403 ou 429) e a IA não é chamada; sem o plano, a tela mostra onde conhecer
+- **Por quê:** o botão escondido não basta
+- **Teste:** `PropostaDeImpostosTest` · `tributacao-impostos-pela-ia`
+- **Status:** ⬜ aguarda a lane MySQL do PR
+
+## UC-NFTR-116 · A empresa tira uma linha da proposta, e cada empresa só alcança a sua must `[T0]`
+
+- **Dado** uma proposta aberta
+- **Quando** tiro a linha
+- **Então** ela sai também da lista do contador, e o NCM só volta quando não houver outro para olhar; a vizinha recebe 404; a fila antiga de sugestões não aceita a proposta
+- **Por quê:** ADR 0093
+- **Teste:** `PropostaDeImpostosTest` · `tributacao-impostos-pela-ia`
+- **Status:** ⬜ aguarda a lane MySQL do PR
 
 ## Backlog — sem UC até ganhar teste
 

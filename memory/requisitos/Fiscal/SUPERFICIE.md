@@ -45,6 +45,7 @@ module: Fiscal
 ## Services
 
 - [AvisoDeNota.php](../../../Modules/Fiscal/Services/AvisoDeNota.php)
+- [ClienteDaNota.php](../../../Modules/Fiscal/Services/ClienteDaNota.php)
 - [ConferenciaDoMesService.php](../../../Modules/Fiscal/Services/ConferenciaDoMesService.php)
 - [ConferenciaSpedService.php](../../../Modules/Fiscal/Services/ConferenciaSpedService.php)
 - [DifalDaCompra.php](../../../Modules/Fiscal/Services/DifalDaCompra.php)

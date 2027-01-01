@@ -70,13 +70,14 @@ function Escolha<T extends string>({
   onChange: (v: T) => void;
   options: readonly { value: string; label: string }[];
 }) {
+  const cockpit = useCockpit();
   return (
     <Campo label={label}>
       <Select value={value} onValueChange={(v) => onChange(v as T)}>
         <SelectTrigger className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent container={cockpit}>
           {options.map((o) => (
             <SafeSelectItem key={o.value} value={o.value} className="text-[12.5px]">
               {o.label}

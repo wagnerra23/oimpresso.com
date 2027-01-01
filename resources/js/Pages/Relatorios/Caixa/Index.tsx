@@ -26,7 +26,7 @@ type Linha = {
   comprovantes_cartao: number; cheques: number; valores: Record<string, number>; total: number;
   /** null = sem a permissão de ver o caixa. */
   fechamento_url: string | null;
-  /** Só no caixa aberto e para quem pode fechar: a janela de fechar é da versão clássica. */
+  /** Só no caixa aberto e para quem pode fechar: abre a contagem deste caixa. */
   fechar_url?: string | null;
 };
 type Props = {
@@ -130,7 +130,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                     ) : null}
                     {l.fechar_url ? (
                       <a href={l.fechar_url} data-contract="fechar-caixa"
-                        className="ml-3 text-primary underline-offset-2 hover:underline" title="Fechar este caixa na versão clássica do relatório">
+                        className="ml-3 text-primary underline-offset-2 hover:underline" title={`Contar e fechar o caixa aberto em ${l.aberto_em}`}>
                         Fechar caixa
                       </a>
                     ) : null}

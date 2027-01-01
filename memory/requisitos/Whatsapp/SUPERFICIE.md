@@ -81,6 +81,7 @@ module: Whatsapp
 - [HorarioDeTrabalho.php](../../../Modules/Whatsapp/Services/Atendimento/HorarioDeTrabalho.php)
 - [IaDoAtendimento.php](../../../Modules/Whatsapp/Services/Atendimento/IaDoAtendimento.php)
 - [LadoDaConversa.php](../../../Modules/Whatsapp/Services/Atendimento/LadoDaConversa.php)
+- [NaoLidasDaCaixa.php](../../../Modules/Whatsapp/Services/Atendimento/NaoLidasDaCaixa.php)
 - [NotaBaixa.php](../../../Modules/Whatsapp/Services/Atendimento/NotaBaixa.php)
 - [NumerosDoAtendimento.php](../../../Modules/Whatsapp/Services/Atendimento/NumerosDoAtendimento.php)
 - [RegistroDeAtendimento.php](../../../Modules/Whatsapp/Services/Atendimento/RegistroDeAtendimento.php)

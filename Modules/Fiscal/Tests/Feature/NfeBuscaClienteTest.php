@@ -121,6 +121,29 @@ it('UC-FNFE-92 · a coluna mostra o cliente da venda: razão social, documento e
     expect($linhas[6620003])->toMatchArray(['dest' => '—', 'cnpj' => null, 'cpf' => null]);
 });
 
+it('UC-FCKP-34 · o Painel mostra o mesmo cliente da lista de NF-e: o da venda, só da empresa', function () {
+    $empresa = ($this->venda)($this->biz, $this->local, [
+        'name' => 'Contato Gráfica', 'supplier_business_name' => 'Gráfica Exemplo Ltda',
+        'tax_number' => '11.222.333/0001-81', 'state' => 'sc', // pii-allowlist: documento sintético de teste
+    ]);
+    $pessoa = ($this->venda)($this->biz, $this->local, ['name' => 'Maria Exemplo', 'cpf_cnpj' => '123.456.789-09']); // pii-allowlist: documento sintético de teste
+    $vizinha = ($this->venda)($this->vizinha, $this->localVizinha, ['name' => 'Cliente da Vizinha']);
+    ($this->nota)($this->biz, 6620001, $empresa);
+    ($this->nota)($this->biz, 6620002, $pessoa);
+    ($this->nota)($this->biz, 6620003, null);
+    ($this->nota)($this->biz, 6620005, $vizinha); // nota minha apontando para venda alheia: o nome não vaza
+    ($this->nota)($this->biz, 6620006, $empresa, ['dest_name' => 'Nome Gravado na Nota']);
+    \Modules\NfeBrasil\Models\NfeEmissao::query()->where('business_id', $this->biz)->where('serie', '946')->update(['emitido_em' => now()->addYears(5)]); // dentro das 50 do Painel
+
+    $linhas = collect(app(\Modules\Fiscal\Services\NotasUnifiedService::class)->listar())->where('serie', '946')->keyBy('num');
+
+    expect($linhas['6620001'])->toMatchArray(['cliente' => 'Gráfica Exemplo Ltda', 'doc' => '11222333000181', 'uf' => 'SC'])
+        ->and($linhas['6620002'])->toMatchArray(['cliente' => 'Maria Exemplo', 'doc' => '12345678909', 'cnpj' => null, 'cpf' => '12345678909'])
+        ->and($linhas['6620003'])->toMatchArray(['cliente' => '—', 'doc' => '—'])
+        ->and($linhas['6620005']['cliente'])->toBe('—')
+        ->and($linhas['6620006']['cliente'])->toBe('Nome Gravado na Nota');
+});
+
 it('UC-FNFE-93 · clicar no cliente filtra pelo nome que a coluna mostra, exato, só da empresa', function () {
     $razao = ($this->venda)($this->biz, $this->local, ['name' => 'Contato Gráfica', 'supplier_business_name' => 'Gráfica Exemplo Ltda']);
     $parecido = ($this->venda)($this->biz, $this->local, ['name' => 'Gráfica Exemplo Ltda ME']);

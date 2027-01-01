@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: roteiro fora da regra vira OS com etapas que ninguém treina; roteiro de outra empresa visível é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-21"
+last_run: "2026-12-31"
 last_run_ci: "2026-11-15 — Status por UC lido do manifesto scripts/casos-test-results.json (#10900, JUnit das lanes). UC sem entrada lá segue 🧪."
 ---
 
@@ -205,6 +205,16 @@ Teste: `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php` (`UC
 
 Status: 🧪 — sem run ainda; a tela (botão e selo) se confere no smoke pós-deploy.
 
+## UC-PCROT-18 · A OS não leva medida que não é mais a do item · `V0` · `must`
+
+**Dado** um item vendido por medida cuja quantidade mudou na tela de edição de sempre, que não conhece as medidas
+**Quando** a OS nasce **Então** ela leva a quantidade vendida, o tipo de impressão, o local e as instruções, sem peças,
+altura, largura e área. Antes a OS mandava fazer a peça antiga. Um centésimo de diferença (a casa decimal da empresa) não conta.
+Teste: `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php` (`UC-PCROT-18`, lane Verticais).
+
+Status: 🧪 — sem run ainda.
+
+- 2026-12-31 · [M+C] UC-PCROT-18 — medida velha não vai para a OS.
 - 2026-12-23 · [M+C] UC-PCROT-17 — desativar e reativar roteiro; inativo não gera OS nem entra no prazo.
 - 2026-12-22 · [M+C] UC-PCROT-16 — instruções de produção do item na OS e na Ficha.
 - 2026-12-21 · [CC] UC-PCROT-15 — acabamentos do item na OS (US-SELL-087).

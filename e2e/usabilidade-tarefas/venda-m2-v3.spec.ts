@@ -43,7 +43,7 @@ test('T21 · Gráfica · vendedor · orçamento por m² na Venda V3: medidas, il
 
   await m.passo('escolher a lona', async () => {
     await m.teclar(busca, 'busca de produto', 'UX-0021');
-    const opcao = page.getByRole('button', { name: /Lona impressa UX98/ }).first();
+    const opcao = page.getByRole('option', { name: /Lona impressa UX98/ }).first();
     await expect(opcao).toBeVisible({ timeout: 20_000 });
     await m.clicar(opcao);
   });
@@ -56,7 +56,7 @@ test('T21 · Gráfica · vendedor · orçamento por m² na Venda V3: medidas, il
     await m.digitar(lancar.getByLabel('Largura'), 'largura', '1');
     await m.clicar(lancar.getByRole('checkbox', { name: /Ilhós/ }));
     await m.digitar(lancar.getByLabel('Quantidade de Ilhós'), 'quantidade de ilhós', '8');
-    await expect(lancar.getByText('2,625 m²')).toBeVisible({ timeout: 20_000 });
+    await expect(lancar.getByText('2,625 m²').first()).toBeVisible({ timeout: 20_000 });
     await expect(lancar.getByText(/143,25/).first()).toBeVisible({ timeout: 20_000 });
   });
 

@@ -84,6 +84,10 @@ class SugestaoFiscalService
             ]);
         }
 
+        if ($s->tipo === PropostaDeImpostos::TIPO) {
+            throw ValidationException::withMessages(['status' => 'Quem aprova esta proposta é o contador.']);
+        }
+
         return DB::transaction(function () use ($s, $autor, $confirmouLeitura): NfeSugestaoFiscal {
             $alterado = null;
 
@@ -132,6 +136,12 @@ class SugestaoFiscalService
     {
         if ($s->status !== 'pendente') {
             throw ValidationException::withMessages(['status' => 'Esta sugestão já foi decidida.']);
+        }
+
+        if ($s->tipo === PropostaDeImpostos::TIPO) {
+            app(PropostaDeImpostos::class)->tirar((int) $s->business_id, (int) $s->id, $autor); // sai também da lista do contador
+
+            return $s->refresh();
         }
 
         $s->forceFill(['status' => 'descartada', 'decidido_por' => $autor->id, 'decidido_em' => now()])->save();

@@ -44,11 +44,11 @@ it('UC-FCKP-32 · "Pra resolver hoje" mostra a recusada em aberto, e o topo a co
 it('UC-FCKP-33 · a NF-e recusada há pouco não conta duas vezes no topo', () => {
   const recusada = (id: string) => ({ level: 'crit', icon: 'audit', title: `NF-e ${id} rejeitada`, sub: '', action: 'Abrir nota', goto: 'nfe', focus: id, contada: true });
   render(<Cockpit {...({
-    kpis: { mes: '2027-01', emitidas: 1, autorizadas: 0, autorizadasPct: 0, rejeitadas: 1, faturamentoFiscal: 0, dfeAguardando: 0, certificadoValidadeDias: -2 }, nfseEmAberto: 1, rejeitadasDeAntes: 3,
+    kpis: { mes: '2027-01', emitidas: 1, autorizadas: 0, autorizadasPct: 0, rejeitadas: 1, faturamentoFiscal: 0, dfeAguardando: 0, certificadoValidadeDias: -2 }, nfseEmAberto: 1, nfeEmAberto: 4,
     sparklines: { emitidas: [1], autorizadas: [0], rejeitadas: [1], faturamento: [0] }, notas: [], alerts: [recusada('1'), recusada('2'), { level: 'crit', icon: 'shield', title: 'Certificado A1 vencido há 2 dias', sub: '', action: 'Abrir configuração', goto: 'fiscal_config' }],
     savedViewCounts: { todas: 0, resolver: 0, janela24: 0, processando: 0, nfse: 0, nfce: 0 }, sefazStatus: { uf: 'SC', operacional: true, label: 'SEFAZ-SC' },
   } as unknown as ComponentProps<typeof Cockpit>)} />);
-  expect(document.body.textContent).toContain('6 requerem ação'); // 1 do mês + 3 de antes + 1 NFS-e + o certificado
+  expect(document.body.textContent).toContain('6 requerem ação'); // 4 NF-e + 1 NFS-e + o certificado; os dois alertas de NF-e não somam
 });
 
 const tela = (x: object) => render(<Nfse {...({

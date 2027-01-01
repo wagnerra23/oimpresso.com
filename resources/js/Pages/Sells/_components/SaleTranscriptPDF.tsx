@@ -12,12 +12,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { X, Printer, Download } from 'lucide-react';
 import FolhaParaImprimir from './FolhaParaImprimir';
-import { contaDoPapel, pagamentosDoPapel } from './papel-da-venda';
+import { contaDoPapel, faltaDaVenda, ficaAPagar, pagamentosDoPapel, type CobrancaDaVenda } from './papel-da-venda';
 
 interface TranscriptLine {
   id: number;
   product_name: string | null;
   product_sku: string | null;
+  medida?: string | null;
   quantity: number;
   unit_price: number;
   subtotal: number;
@@ -32,7 +33,7 @@ interface TranscriptPayment {
   troco?: boolean;
 }
 
-interface TranscriptVenda {
+interface TranscriptVenda extends CobrancaDaVenda {
   id: number;
   invoice_no: string;
   transaction_date: string;
@@ -105,7 +106,8 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
 
   const conta = contaDoPapel(venda.lines.map((l) => ({ total: l.subtotal })), venda.final_total, venda.frete);
   const formas = pagamentosDoPapel(venda.payments).map((p) => p.forma);
-  const status = STATUS_LABEL[venda.payment_status] ?? venda.payment_status.toUpperCase();
+  const status = venda.sem_cobranca ? 'BONIFICAÇÃO' : (STATUS_LABEL[venda.payment_status] ?? venda.payment_status.toUpperCase());
+  const falta = faltaDaVenda(venda);
   const pdfUrl = `/sells/${venda.id}/transcript.pdf`;
 
   const folha = (
@@ -142,8 +144,15 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
         )}
         <div>
           <small>PAGAMENTO</small>
-          <b>{formas.join(' + ') || '—'}</b>
-          <span>{fmt(venda.total_paid)} pago</span>
+          <b>{venda.sem_cobranca ? 'Sem cobrança' : formas.join(' + ') || '—'}</b>
+          {!venda.sem_cobranca && <span>{fmt(venda.total_paid)} pago</span>}
+          {falta >= 0.005 && <span>{fmt(falta)} a pagar</span>}
+          {(venda.a_descontar ?? 0) > 0 && (
+            <>
+              <span>{fmt(venda.a_descontar ?? 0)} de devolução a descontar</span>
+              <span>Fica a pagar {fmt(ficaAPagar(venda))}</span>
+            </>
+          )}
         </div>
         <div>
           <small>TOTAL</small>
@@ -166,6 +175,7 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
             <tr key={l.id}>
               <td>
                 <div>{l.product_name ?? '—'}</div>
+                {l.medida && <small>{l.medida}</small>}
                 {l.product_sku && <small>{l.product_sku}</small>}
               </td>
               <td className="num">{l.quantity.toLocaleString('pt-BR')}</td>

@@ -12,9 +12,33 @@ export interface EmpresaNoPapel {
   site: string | null;
 }
 
+/** O que a venda ainda cobra (servidor: App\Services\Sells\CobrancaDaVenda, UC-VSHOW-49). */
+export interface CobrancaDaVenda {
+  /** Bonificação: entrega sem cobrança. */
+  sem_cobranca?: boolean;
+  devolvido?: number;
+  /** Crédito da devolução ainda por acertar: a dívida da venda não muda, e o papel mostra os dois. */
+  a_descontar?: number;
+  falta?: number;
+}
+
+/** Quanto falta receber. Pago a mais segue negativo, como sempre; sem a resposta do servidor, é total menos pago. */
+export function faltaDaVenda(v: CobrancaDaVenda & { final_total: number; total_paid: number }): number {
+  if (v.sem_cobranca) return 0;
+  const conta = v.final_total - v.total_paid;
+  return conta > 0 ? Math.min(conta, v.falta ?? conta) : conta;
+}
+
+/** Com devolução por acertar, a conta do papel fecha aqui: a falta menos o que se desconta. A dívida não muda. */
+export function ficaAPagar(v: CobrancaDaVenda & { final_total: number; total_paid: number }): number {
+  return Math.max(0, Math.round((faltaDaVenda(v) - (v.a_descontar ?? 0)) * 100) / 100);
+}
+
 export interface LinhaDoPapel {
   id: number | string;
   nome: string;
+  /** "3 peças de 0,73 × 2,37 m", na venda por medida (UC-VSHOW-50). */
+  medida?: string | null;
   codigo?: string | null;
   quantidade: number;
   unidade?: string | null;
@@ -87,7 +111,7 @@ export function contaDoPapel(itens: { total: number }[], total: number, frete = 
 }
 
 interface DetalheDaVenda {
-  lines: { id: number; product_name: string; variacao?: string | null; product_sku: string; quantity: number; subtotal: number; unit: string }[];
+  lines: { id: number; product_name: string; variacao?: string | null; product_sku: string; quantity: number; subtotal: number; unit: string; medida?: string | null }[];
   itens_texto?: { id: number; codigo: string | null; descricao: string; quantidade: number; unidade: string | null; valor_unitario: number | null }[];
   valores_a_parte?: { nome: string; valor: number }[];
 }
@@ -99,6 +123,7 @@ export function linhasDoPapel(d: DetalheDaVenda): LinhaDoPapel[] {
       id: l.id,
       nome: l.variacao ? `${l.product_name} · ${l.variacao}` : l.product_name,
       codigo: l.product_sku || null,
+      medida: l.medida ?? null,
       quantidade: l.quantity,
       unidade: l.unit || null,
       unitario: l.quantity ? l.subtotal / l.quantity : 0,

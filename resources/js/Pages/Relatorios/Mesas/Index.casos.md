@@ -50,7 +50,7 @@ last_run: "2026-12-31"
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
 
 ## UC-RME-06 · O endereço abre a tela nova · `must` `[T0]`
-- **Aceite:** Quando abro `/reports/table-report` pelo menu ou por favorito com filtros · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão clássica", recebo a Blade · E sem `purchase_n_sell_report.view` é 403 nas duas e no arquivo.
+- **Aceite:** Quando abro `/reports/table-report` pelo menu ou por favorito com filtros · Então recebo esta Page, já filtrada · E com `?classico=1`, que nenhuma tela oferece mais ([W] 2027-01-01), recebo a Blade · E sem `purchase_n_sell_report.view` é 403 nas duas e no arquivo.
 - **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
 - **Teste:** `tests/Feature/Relatorios/ItensAjustesEAtendentesTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.

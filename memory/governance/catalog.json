@@ -7279,6 +7279,13 @@
       "desc": "endpoint JSON polling + Page Inertia (US-NFE-002 fase 2C)"
     },
     {
+      "id": "component:NfeBrasil/PropostaDeImpostosController",
+      "type": "component",
+      "module": "NfeBrasil",
+      "name": "PropostaDeImpostosController",
+      "desc": "proposta de impostos da IA por NCM, na Tributação; só vira regra no aceite do contador (UC-NFTR-111 a 116)"
+    },
+    {
       "id": "component:NfeBrasil/RevisaoContadorController",
       "type": "component",
       "module": "NfeBrasil",
@@ -21910,6 +21917,12 @@
     {
       "from": "module:NfeBrasil",
       "to": "component:NfeBrasil/NfeStatusController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "component:NfeBrasil/PropostaDeImpostosController",
       "type": "hasComponent",
       "source": "contains"
     },

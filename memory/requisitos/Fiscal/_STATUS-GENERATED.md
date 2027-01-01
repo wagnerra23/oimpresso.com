@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 10 |
 | Telas com `casos.md` | 12 |
-| UC declarados | 386 |
-| UC com teste que os cita | 380 |
+| UC declarados | 395 |
+| UC com teste que os cita | 389 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -151,6 +151,8 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FCKP-31 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-32 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FCKP-33 | Cockpit | 🧪 aguarda veredito da lane |
+| UC-FCKP-34 | Cockpit | 🧪 aguarda veredito da lane |
+| UC-FCKP-35 | Cockpit | 🧪 aguarda veredito da lane |
 | UC-FDAS-01 | Das | 🧪 aguarda veredito da lane |
 | UC-FDAS-02 | Das | 🧪 aguarda veredito da lane |
 | UC-FDAS-03 | Das | 🧪 aguarda veredito da lane |
@@ -259,11 +261,18 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FNFE-148 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-149 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-15 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-150 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-151 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-152 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-153 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-154 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-155 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-156 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-157 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-158 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-159 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-16 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-160 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-17 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-18 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-19 | Nfe | 🧪 aguarda veredito da lane |

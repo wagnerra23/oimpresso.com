@@ -11,6 +11,7 @@ use DOMElement;
 use Illuminate\Support\Facades\DB;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\Devolucao\EmissaoSemRepetir;
+use Modules\NfeBrasil\Services\Devolucao\IcmsDaOrigemEmCst;
 use Modules\NfeBrasil\Services\Devolucao\LeituraDaNotaDeOrigem;
 use Modules\NfeBrasil\Services\Tributacao\IbsCbsDoItem;
 use Modules\NfeBrasil\Services\Venda\KitNaNota;
@@ -198,6 +199,15 @@ class DevolucaoService
         }
 
         $emitente = $this->emitenteDaOrigem($businessId, $origem, $montado['origem']['cnpj_emit']);
+        if ($this->crtDeHoje($businessId, (array) ($emitente['emit'] ?? [])) === 2) {
+            $emCst = IcmsDaOrigemEmCst::trocar($montado['dets']);
+            $montado['dets'] = $emCst['dets'];
+            if ($emCst['trocou']) {
+                $contexto['inf_cpl_extra'] = trim('Venda emitida pelo Simples Nacional, com CSOSN; ICMS informado com CST pelo regime atual do emitente.'
+                    . ($emCst['credito'] > 0 ? ' Credito de ICMS do Simples informado na venda, parte devolvida: ' . number_format($emCst['credito'] / 100, 2, ',', '.') . '.' : '')
+                    . ' ' . ($contexto['inf_cpl_extra'] ?? ''));
+            }
+        }
 
         $metadata = [
             'origem_id'    => (int) $origem->id,
@@ -1429,6 +1439,14 @@ class DevolucaoService
         }
 
         return $dados;
+    }
+
+    /** @param array<string,mixed> $emit emitente do local; vazio = o da empresa */
+    private function crtDeHoje(int $businessId, array $emit): int
+    {
+        $business = DB::table('business')->where('id', $businessId)->first();
+
+        return $business === null ? 0 : $this->nfeService->crtDaNota($business, $emit);
     }
 
     /**

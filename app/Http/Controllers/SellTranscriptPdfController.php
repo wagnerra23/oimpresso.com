@@ -129,7 +129,8 @@ class SellTranscriptPdfController extends Controller
         $pago = $financeiro->pagoNaTela($businessId, (int) $sale->id,
             (float) collect($sale->payment_lines ?? [])->sum(fn ($p) => ($p->is_return ? -1 : 1) * (float) $p->amount), (float) $sale->final_total);
 
-        $lines = collect($sale->sell_lines ?? [])->map(function ($line) {
+        $medidas = \App\Services\Sells\MedidasDaLinhaV3::textosDaVenda($businessId, (int) $sale->id); // UC-VSHOW-50
+        $lines = collect($sale->sell_lines ?? [])->map(function ($line) use ($medidas) {
             $unit = (float) ($line->unit_price_inc_tax ?? $line->unit_price ?? 0);
             $qty = (float) ($line->quantity ?? 0);
 
@@ -137,6 +138,7 @@ class SellTranscriptPdfController extends Controller
                 'id' => (int) $line->id,
                 'product_name' => optional($line->product)->name,
                 'product_sku' => optional($line->product)->sku,
+                'medida' => $medidas[(int) $line->id] ?? null,
                 'quantity' => $qty,
                 'unit_price' => $unit,
                 'subtotal' => round($unit * $qty, 2),
@@ -158,6 +160,7 @@ class SellTranscriptPdfController extends Controller
             'transaction_date' => (string) $sale->transaction_date,
             'final_total' => (float) $sale->final_total,
             'total_paid' => $pago,
+            ...app(\App\Services\Sells\CobrancaDaVenda::class)->de($sale), // UC-VSHOW-49
             'forma_pagamento' => $forma->formas($sale->getRelationValue('payment_lines') ?? [], $recebimentos, $nomes),
             'payment_status' => (string) ($sale->payment_status ?? 'due'),
             'customer_name' => optional($contact)->name,

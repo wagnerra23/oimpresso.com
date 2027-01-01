@@ -12,7 +12,7 @@
 // `numeros.ts` = LOCALE (texto pt-BR ↔ número). Aqui = REGRA DE NEGÓCIO do
 // item. Quem lê `parseBR`/`submitSafe` lá; quem lê área/preço lê aqui.
 
-import { submitSafe } from './numeros';
+import { meioParaCima, num, submitSafe } from './numeros';
 
 /**
  * Unidade do cadastro na forma que o cálculo entende.
@@ -61,27 +61,39 @@ export function areaUnitaria(un: string, altura: number, largura: number, esp: n
   return 1;
 }
 
-/**
- * Casas decimais de MEDIDA (≠ casas de dinheiro).
- *
- * Dinheiro tem 2 (`submitSafe`); medida precisa de mais. Uma placa de 2 mm
- * numa peça de 0,50 × 0,004 m dá 0,002 m² — com 2 casas isso é ZERO, e item
- * com quantidade zero não entra na venda. 4 casas cobre o caso real de
- * recorte fino e de m³, e ainda arredonda o suficiente pra não propagar ruído
- * de float. O DISPLAY continua em 2 casas: precisão de cálculo e precisão de
- * exibição são decisões diferentes.
- */
-const CASAS_DE_MEDIDA = 4;
+/** Metro e área como se fala: 2 casas, e 3 só quando a terceira não é zero (0,73 · 0,155 · 5,19). */
+export const medidaCurta = (n: number): string => num(n, Math.round(n * 1000) % 10 === 0 ? 2 : 3);
 
-function arredondarMedida(n: number): number {
-  const f = 10 ** CASAS_DE_MEDIDA;
-  return Math.round((n + Number.EPSILON) * f) / f;
+/** "3 peças de 0,73 × 2,37 m": a medida da linha por extenso. O servidor escreve igual ao reabrir (`MedidasDaLinhaV3::porExtenso`). */
+export function medidaPorExtenso(pecas: number, lados: number[]): string {
+  return `${num(pecas, 0)} ${pecas === 1 ? 'peça' : 'peças'} de ${lados.map(medidaCurta).join(' × ')} m`;
+}
+
+/**
+ * Casas da quantidade que sai das medidas (≠ casas de dinheiro).
+ *
+ * m² tem 3: é o que o orçamento da gráfica cobra (`OrcamentoCalculator`, meio para cima) e o que sai no
+ * papel. Com 4, a mesma peça custava mais na venda digitada do que no orçamento: 3 × 0,73 × 2,37 a
+ * R$ 50,00 dava 259,52 aqui e 259,50 lá (UC-V464). m³ e metro linear seguem com 4, o que o banco guarda:
+ * o orçamento não os calcula, e em m³ a terceira casa já é um litro.
+ */
+export function casasDaMedida(un: string): number {
+  return unidadeDeMedida(un) === 'm²' ? 3 : 4;
+}
+
+/**
+ * Casas para escrever a quantidade que saiu das medidas: as da empresa, ou mais quando a medida usa mais.
+ * Quem escolheu 2 casas para vender peça não pode perder o milímetro da chapa: 1,234 m² gravaria 1,23.
+ */
+export function casasDaQuantidadeMedida(qtd: number, un: string, casasDaEmpresa: number): number {
+  const decimais = (meioParaCima(qtd, casasDaMedida(un)).toFixed(casasDaMedida(un)).split('.')[1] ?? '').replace(/0+$/, '');
+  return Math.max(casasDaEmpresa, decimais.length);
 }
 
 /**
  * Quantidade FATURADA do item.
  *
- * Dimensional: peças × área da peça. Não-dimensional: o que foi digitado.
+ * Dimensional: peças × área da peça, nas casas da unidade. Não-dimensional: o que foi digitado, até 4 casas.
  * `pecas` negativo é tratado como 0 — quantidade negativa viraria total
  * negativo e, no dia em que isto gravar, estoque somando em vez de baixar.
  *
@@ -94,9 +106,10 @@ export function quantidadeFaturada(
   pecas: number,
   areaPorPeca: number,
   qtdDigitada: number,
+  un = '',
 ): number {
-  if (!ehDimensional) return arredondarMedida(qtdDigitada);
-  return arredondarMedida(Math.max(pecas, 0) * areaPorPeca);
+  if (!ehDimensional) return meioParaCima(qtdDigitada, 4);
+  return meioParaCima(Math.max(pecas, 0) * areaPorPeca, casasDaMedida(un));
 }
 
 /**
@@ -120,9 +133,15 @@ export function precoComDescontoDaLinha(preco: number, desc: number, tipo: TipoD
   return tipo === 'fixo' ? preco - desc : preco * (1 - desc / 100);
 }
 
-/** Total da linha — a única multiplicação que fecha o item. */
-export function totalDoItem(qtd: number, unitario: number): number {
-  return submitSafe(qtd * unitario);
+/**
+ * Total da linha da venda, em centavos fechados: é a MESMA conta no lançamento, na tabela, no total que
+ * grava e na nota (que arredonda item a item). A soma das linhas que a pessoa vê é o total da venda (UC-V465).
+ * O desconto incide sobre o preço cheio, sem arredondar o unitário no meio; em R$ é por unidade (UC-V441).
+ */
+export function totalDaLinha(qtd: number, preco: number, desc: number, tipo: TipoDescontoLinha = 'percentual', acrPct = 0): number {
+  const bruto = qtd * preco;
+  const liquido = tipo === 'fixo' ? bruto - qtd * desc : bruto - (bruto * desc) / 100;
+  return meioParaCima(Math.max(liquido * (1 + acrPct / 100), 0), 2);
 }
 
 /**

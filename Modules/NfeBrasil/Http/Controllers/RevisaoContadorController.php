@@ -27,7 +27,7 @@ class RevisaoContadorController extends Controller
 
         $revisoes = NfeRevisaoContador::query()->where('business_id', $biz)
             ->whereIn('status', ['pendente', 'ajuste_pedido'])->orderByDesc('id')
-            ->get(['id', 'regra_id', 'regra_anterior_id', 'origem', 'autor_id', 'diff', 'status', 'comentario', 'created_at']);
+            ->get(['id', 'regra_id', 'sugestao_id', 'regra_anterior_id', 'origem', 'autor_id', 'diff', 'status', 'comentario', 'created_at']);
 
         return response()->json([
             'revisoes'   => $revisoes,

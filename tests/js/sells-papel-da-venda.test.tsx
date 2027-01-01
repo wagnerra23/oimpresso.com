@@ -1,6 +1,6 @@
 // Os papéis da venda: a folha é filha direta do <body>, com os dados da empresa, e a conta fecha com o total gravado.
 //
-// Cobre UC-VSHOW-42 e UC-VSHOW-43 (resources/js/Pages/Sells/Show.casos.md). O papel de verdade é provado no navegador por
+// Cobre UC-VSHOW-42, 43, 45 e 46 (resources/js/Pages/Sells/Show.casos.md). O papel de verdade é provado no navegador por
 // `e2e/sells-venda-impressa.spec.ts`; aqui se prova a condição de que a regra de impressão depende.
 
 import { describe, it, expect, afterEach } from 'vitest';
@@ -8,7 +8,7 @@ import { render, cleanup, within } from '@testing-library/react';
 import SaleReciboPrint80mm from '@/Pages/Sells/_components/SaleReciboPrint80mm';
 import SaleOrcamentoA4 from '@/Pages/Sells/_components/SaleOrcamentoA4';
 import SaleTranscriptPDF from '@/Pages/Sells/_components/SaleTranscriptPDF';
-import { contaDoPapel, linhasDoPapel, pagamentosDoPapel } from '@/Pages/Sells/_components/papel-da-venda';
+import { contaDoPapel, faltaDaVenda, ficaAPagar, linhasDoPapel, pagamentosDoPapel } from '@/Pages/Sells/_components/papel-da-venda';
 
 afterEach(cleanup);
 
@@ -103,5 +103,68 @@ describe('UC-VSHOW-43 · o papel diz o que está gravado, e a conta fecha', () =
 
   it('forma repetida soma numa linha só', () => {
     expect(pagamentosDoPapel([{ amount: 10, method: 'cash' }, { amount: 5, method: 'cash' }])).toEqual([{ forma: 'Dinheiro', valor: 15 }]);
+  });
+});
+
+describe('UC-VSHOW-49 · o papel não cobra bonificação, e a devolução aparece para descontar', () => {
+  const abrir = (mais: object) => {
+    const v = { ...venda, final_total: 259.5, total_paid: 0, payment_status: 'due', ...mais };
+    const recibo = render(<SaleReciboPrint80mm headline={v} empresa={empresa} onClose={semFazerNada} detail={{ linhas, payments: [], frete: 0 }} />);
+    const doRecibo = (folha().querySelector('.vd-rcp-pgto')?.textContent ?? '').replace(/R\$\s/g, '=');
+    recibo.unmount();
+    render(<SaleTranscriptPDF venda={{ ...v, customer_name: 'Cliente Fictício', payments: [], lines: [] }} open onClose={semFazerNada} />);
+    return [doRecibo, (folha().textContent ?? '').replace(/R\$\s/g, '=')] as const;
+  };
+
+  it('bonificação: sem pago, sem falta, sem "pendente"', () => {
+    const [recibo, resumo] = abrir({ sem_cobranca: true, falta: 0, devolvido: 0, a_descontar: 0 });
+    expect(recibo).toBe('BONIFICAÇÃOSEM COBRANÇA');
+    expect(resumo).toContain('BONIFICAÇÃO');
+    expect(resumo).toContain('Sem cobrança');
+    expect(resumo).not.toMatch(/PENDENTE|a pagar|pago/);
+  });
+
+  it('devolução: a falta é a do Financeiro, com o que há para descontar, e a conta fecha em 173,00', () => {
+    const [recibo, resumo] = abrir({ sem_cobranca: false, falta: 259.5, devolvido: 86.5, a_descontar: 86.5 });
+    expect(recibo).toBe('PAGO=0,00FALTA PAGAR=259,50DEVOLUÇÃO A DESCONTAR=86,50FICA A PAGAR=173,00');
+    expect(resumo).toContain('=259,50 a pagar=86,50 de devolução a descontarFica a pagar =173,00');
+  });
+
+  it('com 100,00 pagos na hora ficam 73,00; devolvido inteiro, fica zero, nunca menos', () => {
+    // CONTA À MÃO: 259,50 − 100,00 = 159,50; − 86,50 = 73,00.
+    const [recibo, resumo] = abrir({ total_paid: 100, falta: 159.5, devolvido: 86.5, a_descontar: 86.5 });
+    expect(recibo).toContain('FALTA PAGAR=159,50DEVOLUÇÃO A DESCONTAR=86,50FICA A PAGAR=73,00');
+    expect(resumo).toContain('Fica a pagar =73,00');
+    expect(ficaAPagar({ final_total: 259.5, total_paid: 0, falta: 259.5, a_descontar: 259.5 })).toBe(0);
+    expect(ficaAPagar({ final_total: 259.5, total_paid: 200, falta: 259.5, a_descontar: 86.5 })).toBe(0);
+    cleanup();
+    expect(abrir({ falta: 259.5, a_descontar: 0 })[0]).not.toContain('FICA A PAGAR');
+  });
+
+  it('devolução antiga, que já abateu a conta: o papel cobra só o que resta', () => {
+    expect(abrir({ sem_cobranca: false, falta: 173, devolvido: 86.5, a_descontar: 0 })[0]).toBe('PAGO=0,00FALTA PAGAR=173,00');
+  });
+
+  it('a falta nunca passa de total menos pago, e pago a mais segue como sempre', () => {
+    expect(faltaDaVenda({ final_total: 100, total_paid: 40 })).toBe(60);
+    expect(faltaDaVenda({ final_total: 100, total_paid: 40, falta: 90 })).toBe(60);
+    expect(faltaDaVenda({ final_total: 100, total_paid: 120, falta: 0 })).toBe(-20);
+    expect(faltaDaVenda({ final_total: 100, total_paid: 0, falta: 100, sem_cobranca: true })).toBe(0);
+  });
+});
+
+describe('UC-VSHOW-50 · a medida do item sai nos três papéis', () => {
+  const medida = '3 peças de 0,73 × 2,37 m';
+  it('no recibo, no orçamento e no resumo; item sem medida não ganha linha', () => {
+    const itens = linhasDoPapel({ lines: [{ id: 1, product_name: 'Lona', product_sku: 'L', quantity: 5.19, subtotal: 259.5, unit: 'm²', medida }, { id: 2, product_name: 'Cola', product_sku: 'C', quantity: 1, subtotal: 5, unit: 'un' }] });
+    const vezes = () => (folha().textContent ?? '').split(medida).length - 1;
+    const recibo = render(<SaleReciboPrint80mm headline={venda} empresa={empresa} onClose={semFazerNada} detail={{ linhas: itens, payments: [], frete: 0 }} />);
+    expect(vezes()).toBe(1);
+    recibo.unmount();
+    const a4 = render(<SaleOrcamentoA4 headline={venda} empresa={empresa} onClose={semFazerNada} detail={{ linhas: itens, frete: 0, notes: null }} />);
+    expect(vezes()).toBe(1);
+    a4.unmount();
+    render(<SaleTranscriptPDF open onClose={semFazerNada} venda={{ ...venda, customer_name: null, payments: [], lines: itens.map((l) => ({ id: Number(l.id), product_name: l.nome, product_sku: null, medida: l.medida, quantity: l.quantidade, unit_price: l.unitario, subtotal: l.total })) }} />);
+    expect(vezes()).toBe(1);
   });
 });
