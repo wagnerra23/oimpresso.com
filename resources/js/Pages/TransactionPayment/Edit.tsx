@@ -99,10 +99,8 @@ function Edit({ payment_line, transaction, payment_types, accounts }: Props) {
     // POST PUT reusa endpoint legacy update($id) — sem duplicar lógica
     form.put(`/payments/${payment_line.id}`, {
       preserveScroll: false,
-      onSuccess: () => {
-        toast.success('Pagamento atualizado.');
-        router.visit('/payments/v2');
-      },
+      // Quem diz que gravou é o servidor (`flash`, mostrado pelo app.tsx); a recusa vem em `errors` e cai no onError.
+      onSuccess: () => router.visit('/payments/v2'),
       onError: (errs) => {
         const firstError = Object.values(errs)[0];
         toast.error(typeof firstError === 'string' ? firstError : 'Erro ao salvar pagamento.');

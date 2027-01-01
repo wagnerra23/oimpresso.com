@@ -51,6 +51,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Regressão que defende:** motivo gravado que ninguém vê
 - **Status: ⬜** (contrato nasce neste PR)
 
+## UC-AJIDX-06 · Excluir o ajuste volta para a lista com o aviso, e o estoque volta uma vez `[V0]` `[must]`
+- **Persona:** quem lançou o ajuste errado e o desfaz.
+- **Aceite:** Dado um produto com 10 peças e um ajuste de 3 (saldo 7) · Quando excluo o ajuste pela lista · Então volto para a mesma lista com o aviso e o saldo é 10 · E pedir a exclusão de novo responde 404 e o saldo continua 10 · E a tela antiga segue recebendo o JSON, com os mesmos números.
+- **Teste:** `tests/Feature/Estoque/ExcluirPelaTelaReactTest.php` — `UC-AJIDX-06`.
+- **Regressão que defende:** a resposta era o JSON da tela antiga: o ajuste sumia, abria a janela de erro do sistema e a linha continuava na lista.
+- **Status: 🧪**
+
 ## Backlog
 - [BACKLOG] O filtro de filial/período não volta a página: `index()` testa `request()->ajax()` antes de `X-Inertia`, e o Inertia 3.6.1 manda `X-Requested-With` em toda visita XHR — o `router.get(..., { only: ['rows','filters'] })` recebe o JSON do DataTables. Achado por leitura em 2026-10-06; conserto é só de leitura, fora desta thread. **Consertado em 2026-10-09** no cutover pelo menu · thread 04: a decisão React/Blade passou pra antes do ramo `ajax()`; a visita Inertia com `X-Requested-With` recebe a Page (`tests/Feature/CutoverMenu/EstoqueSemXInertiaTest.php`). Vira UC quando um caso citar o filtro.
 - [BACKLOG] `[T0]` `destroy()` busca o ajuste por `id` + `type`, sem `business_id`: quem tem `purchase.delete` num business exclui ajuste de outro e devolve a quantidade ao estoque dele (`updateProductQuantity`). Achado por leitura em 2026-10-06; grava quantidade, decisão [W].

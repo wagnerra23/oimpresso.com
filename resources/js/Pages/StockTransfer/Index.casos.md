@@ -57,6 +57,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Teste:** `tests/js/estoque-compras-usabilidade.test.tsx` (vitest, job Frontend / Vite build) — `describe('UC-TRIDX-05 · …')`.
 - **Status: 🧪**
 
+## UC-TRIDX-06 · Excluir a transferência volta para a lista com o aviso, e as duas lojas voltam uma vez `[V0]` `[must]`
+- **Persona:** quem transferiu a peça errada e desfaz.
+- **Aceite:** Dado 10 peças na origem e uma transferência de 4 (6 na origem, 4 no destino) · Quando excluo pela lista · Então volto para a mesma lista com o aviso, com 10 na origem e 0 no destino · E pedir a exclusão de novo responde 404 e nada muda · E, se o destino já usou uma peça, a transferência fica, com o motivo · E a tela antiga segue recebendo o JSON, com os mesmos números.
+- **Teste:** `tests/Feature/Estoque/ExcluirPelaTelaReactTest.php` — `UC-TRIDX-06`.
+- **Regressão que defende:** a resposta era o JSON da tela antiga: a transferência sumia, abria a janela de erro do sistema e a linha continuava na lista.
+- **Status: 🧪**
+
 ## Backlog
 - [BACKLOG] O filtro não volta a página: mesmo defeito de ordem `ajax()` × `X-Inertia` do `index()` de ajustes (ver `StockAdjustment/Index.casos.md`). **Consertado em 2026-10-09** no cutover pelo menu · thread 04: a decisão React/Blade passou pra antes do ramo `ajax()`; a visita Inertia com `X-Requested-With` recebe a Page (`tests/Feature/CutoverMenu/EstoqueSemXInertiaTest.php`). Vira UC quando um caso citar o filtro.
 - [BACKLOG] `destroy()` busca a transferência só por `id` + `type`, sem `business_id` (mesmo achado do `destroy()` de ajuste). Grava quantidade: decisão [W].
