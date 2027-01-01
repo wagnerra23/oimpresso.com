@@ -391,6 +391,90 @@ def cancelar_fora_do_delphi(con, business_id: int, legacy_ids, stats: dict) -> N
                 stats["antigos_cancelados"] += 1
 
 
+def campos_do_update(data: dict, gravado: dict) -> dict:
+    """O que o re-run grava num título que já existe.
+
+    O Delphi manda no que ele sabe (valor, status, datas). Campo que a linha montada traz vazio não apaga o que está
+    gravado: plano de contas, categoria, ligação com a fatura (`origem_id`), título pai e cliente ou vieram de outra
+    carga ou foram postos no app. O plano só é preenchido quando está vazio, e o metadata é somado: as chaves de fora
+    do importador (ex.: `migrado_da_empresa`, que segura o lembrete de conta antiga) continuam.
+    Medido na WR2 (23/12/2026): os 38 mil títulos da carga de 06/2026 perderiam o plano de contas no re-run."""
+    fora = {"business_id", "legacy_id", "numero", "tipo", "origem", "created_by"}
+    campos = {k: v for k, v in data.items() if k not in fora and v is not None}
+    if gravado.get("plano_conta_id") is not None:
+        campos.pop("plano_conta_id", None)
+    campos["metadata"] = json.dumps({**_metadata(gravado.get("metadata")), **_metadata(data["metadata"])}, ensure_ascii=False)
+    return campos
+
+
+# Mensalidades que o `wr2:backfill-recurring-2026` criou à frente, sem linha no Delphi (legacy_id rb-auto-<contrato>-<mês>).
+PREFIXO_GERADA = "rb-auto-"
+MARCA_REPETIDA = "mensalidade_repetida_de"
+
+
+def casar_geradas(geradas: list[dict], do_delphi: list[dict]) -> tuple[list[tuple[dict, dict]], list[dict]]:
+    """Cada mensalidade gerada no oimpresso com a do Delphi, uma para uma: mesmo cliente e mesmo mês de vencimento.
+    Primeiro as de valor igual, depois as que sobram. Devolve (pares, geradas sem par)."""
+    livres: dict[tuple, list[dict]] = {}
+    for d in do_delphi:
+        if d["cliente_id"] is not None:
+            livres.setdefault((int(d["cliente_id"]), str(d["vencimento"])[:7]), []).append(d)
+    pares, sobra = [], sorted(geradas, key=lambda g: int(g["id"]))
+    for so_valor_igual in (True, False):
+        resto = []
+        for g in sobra:
+            fila = livres.get((int(g["cliente_id"] or 0), str(g["vencimento"])[:7]), [])
+            par = next((d for d in fila if not so_valor_igual or mesmo_valor(g, d)), None)
+            if par is None:
+                resto.append(g)
+                continue
+            fila.remove(par)
+            pares.append((g, par))
+        sobra = resto
+    return pares, sobra
+
+
+def mesmo_valor(a: dict, b: dict) -> bool:
+    return abs(float(a["valor_total"]) - float(b["valor_total"])) < 0.005
+
+
+def cancelar_mensalidade_gerada(con, business_id: int, legacy_ids, stats: dict) -> None:
+    """A mensalidade que o oimpresso gerou à frente e o Delphi também tem fica cancelada: vale a do Delphi, que tem o
+    pagamento. Não apaga (fica em Arquivados) e guarda em metadata qual título a substitui; no re-run esse título não
+    casa de novo. Gerada com pagamento ativo não é cancelada, e gerada sem par fica como está: as duas saem contadas."""
+    total = {"canceladas": 0, "valor_diferente": 0, "com_pagamento": 0, "sem_par": []}
+    with con.cursor() as c:
+        c.execute(
+            "SELECT t.id, t.cliente_id, t.vencimento, t.valor_total, t.status, t.metadata, EXISTS (SELECT 1 FROM "
+            "fin_titulo_baixas b WHERE b.titulo_id=t.id AND b.business_id=t.business_id AND b.estorno_de_id IS NULL AND "
+            "NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.estorno_de_id=b.id)) pago FROM fin_titulos t "
+            "WHERE t.business_id=%s AND t.origem='recurring' AND t.tipo='receber' AND t.deleted_at IS NULL "
+            "AND t.legacy_id LIKE %s", (business_id, PREFIXO_GERADA + "%"))
+        geradas = c.fetchall()
+        usados = {_metadata(g["metadata"]).get(MARCA_REPETIDA) for g in geradas}
+        do_delphi, ids = [], sorted(set(legacy_ids) - usados)
+        for i in range(0, len(ids), 500):
+            lote = ids[i:i + 500]
+            c.execute("SELECT id, legacy_id, cliente_id, vencimento, valor_total FROM fin_titulos WHERE business_id=%s "
+                      "AND tipo='receber' AND status<>'cancelado' AND deleted_at IS NULL "
+                      f"AND legacy_id IN ({', '.join(['%s'] * len(lote))}) ORDER BY id", (business_id, *lote))
+            do_delphi += c.fetchall()
+        vivas = [g for g in geradas if g["status"] != "cancelado"]
+        pares, sem_par = casar_geradas(vivas, do_delphi)
+        for g, d in pares:
+            if g["pago"] or g["status"] != "aberto":
+                total["com_pagamento"] += 1
+                continue
+            meta = {**_metadata(g["metadata"]), MARCA_REPETIDA: d["legacy_id"]}
+            c.execute("UPDATE fin_titulos SET status='cancelado', metadata=%s, updated_at=NOW() "
+                      "WHERE id=%s AND business_id=%s AND status='aberto'",
+                      (json.dumps(meta, ensure_ascii=False), int(g["id"]), business_id))
+            total["canceladas"] += c.rowcount
+            total["valor_diferente"] += 0 if mesmo_valor(g, d) else 1
+        total["sem_par"] = [int(g["id"]) for g in sem_par]
+    stats["geradas"] = total
+
+
 def nome_da_trava(business_id: int) -> str:
     """Nome do GET_LOCK do importador por empresa (o mesmo para carga normal e separação)."""
     return f"oimpresso-import-financeiro-{int(business_id)}"
@@ -1768,6 +1852,8 @@ def erro_de_flags(args) -> str | None:
         # Recortar a leitura deixaria um grupo com parte das linhas: o grupo seria gravado pela metade e
         # o re-run completo não conseguiria mais separá-lo.
         return f"--separar-colisao lê a empresa inteira; tire {', '.join(recorte)}"
+    if args.cancelar_mensalidade_gerada and not carga_normal_grava_baixa(args):
+        return "--cancelar-mensalidade-gerada só vale na carga normal, com --target prod|local"
     if args.separar_colisao and args.confirm != args.gravar_separacao:
         return ("--separar-colisao simula sem --confirm; para gravar use --gravar-separacao --confirm "
                 "(os dois juntos, depois do sim do [W])")
@@ -1923,6 +2009,13 @@ def main() -> int:
                              "com ela a --separar-colisao roda num banco de várias empresas")
     parser.add_argument("--lojas", type=mapa_de_lojas,
                         help=AJUDA_LOJAS + ". O título não tem coluna de loja: a empresa fica no começo do legacy_id")
+    parser.add_argument("--plano-por-codigo", action="store_true",
+                        help="Preenche o plano de contas vazio pelo CODPLANOCONTAS do Delphi, quando a empresa tem conta com "
+                             "o mesmo código. Só para empresa cujo plano veio do Delphi: num plano padrão o mesmo código "
+                             "pode ser outra conta")
+    parser.add_argument("--cancelar-mensalidade-gerada", action="store_true",
+                        help="Cancela a mensalidade que o oimpresso gerou à frente (legacy_id rb-auto-...) quando o Delphi "
+                             "tem a do mesmo cliente e mês, para ela não valer em dobro")
     parser.add_argument("--so-chave", action="store_true",
                         help="Só migra a chave da carga antiga (legacy_id CODIGO -> PK e a idempotency_key "
                              "da baixa) quando o CODIGO é único. Não insere, não atualiza valor, status "
@@ -1986,7 +2079,7 @@ def main() -> int:
         "is_agrupador_pai": 0, "is_em_espera": 0, "is_previsao_cheque": 0,
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
-        "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
+        "planos_mantidos": 0, "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
         "baixas_de_outra_carga": 0, "baixas_de_outra_carga_diferentes": 0,
         "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_ja_estornadas": 0, "baixas_puladas_perda": 0, "baixas_na_conta_padrao": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
@@ -2028,6 +2121,7 @@ def main() -> int:
         conta_legacy_map: dict[str, int] = {}
         conta_default = 1  # fallback: primeira conta bancária biz alvo
         conta_da_empresa = False  # a separação só grava baixa com conta desta empresa (Tier 0)
+        plano_por_codigo: dict[str, int] = {}  # CODPLANOCONTAS Delphi → fin_planos_conta.id (--plano-por-codigo)
         conta_por_codconta: dict[str, int] = {}  # CONTAS.CODIGO Delphi → fin_contas_bancarias.id
 
         if args.target in ("local", "prod"):
@@ -2095,6 +2189,11 @@ def main() -> int:
                     )
                     for r in cur.fetchall():
                         conta_por_codconta[str(r["legacy_id"]).strip()] = int(r["id"])
+                    if args.plano_por_codigo:
+                        cur.execute("SELECT id, codigo FROM fin_planos_conta WHERE business_id=%s AND deleted_at IS NULL",
+                                    (args.target_business,))
+                        plano_por_codigo = {str(r["codigo"]).strip(): int(r["id"]) for r in cur.fetchall()}
+                        print(f"[Plano de contas] {len(plano_por_codigo)} contas com código nesta empresa")
             finally:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
@@ -2161,8 +2260,9 @@ def main() -> int:
             print(f"[BOLETOS] {len(boleto_banco)} boletos com banco")
 
         chaves_mens: set[tuple[str, str]] = set()
+        mensalidades_lidas: set[str] = set()  # legacy_id das que entram, para --cancelar-mensalidade-gerada
         agregado_fb: dict[str, tuple[int, float]] = {}
-        if args.so_mensalidade:
+        if args.so_mensalidade or args.cancelar_mensalidade_gerada:
             mcur = fb_con.cursor()
             mcur.execute("SELECT DOCUMENTO, PESSOA_RESPONSAVEL_CODIGO FROM MENSALIDADE_FINANCEIRO")
             for doc, pes in mcur.fetchall():
@@ -2171,6 +2271,7 @@ def main() -> int:
                     chaves_mens.add(chave)
             mcur.close()
             print(f"[MENSALIDADE_FINANCEIRO] {len(chaves_mens)} pares (documento, pessoa)")
+        if args.so_mensalidade:
             contatos = _modulo_contatos()
             pcur = fb_con.cursor()
             pcur.execute("SELECT CODIGO, IS_MEN FROM PESSOAS")
@@ -2316,6 +2417,11 @@ def main() -> int:
                     boleto_banco,
                 )
 
+                data["plano_conta_id"] = plano_por_codigo.get(str(fin.get("CODPLANOCONTAS") or "").strip())
+                if (args.cancelar_mensalidade_gerada and data["status"] != "cancelado"
+                        and e_titulo_de_mensalidade(fin, chaves_mens)):
+                    mensalidades_lidas.add(data["legacy_id"])
+
                 if args.so_mensalidade:
                     meta = json.loads(data["metadata"])
                     meta["delphi_mensalidade"] = True
@@ -2394,7 +2500,8 @@ def main() -> int:
                 else:
                     assert con is not None
                     with con.cursor() as wcur:
-                        sel_titulo = "SELECT id FROM fin_titulos WHERE business_id=%s AND legacy_id=%s LIMIT 1"
+                        sel_titulo = ("SELECT id, plano_conta_id, metadata FROM fin_titulos "
+                                      "WHERE business_id=%s AND legacy_id=%s LIMIT 1")
                         wcur.execute(sel_titulo, (args.target_business, data["legacy_id"]))
                         existing = wcur.fetchone()
                         antigo = None
@@ -2432,10 +2539,9 @@ def main() -> int:
                                 stats["so_cliente_sem_alvo"] += 1
                         elif existing:
                             titulo_id = int(existing["id"])
-                            update_fields = {
-                                k: v for k, v in data.items()
-                                if k not in ("business_id", "legacy_id", "numero", "tipo", "origem", "created_by")
-                            }
+                            update_fields = campos_do_update(data, existing)
+                            if existing.get("plano_conta_id") is not None:
+                                stats["planos_mantidos"] += 1
                             if titulo_id in com_perda:
                                 # Lançado como perda (decisão [W] 2026-12-18): no Delphi segue em aberto,
                                 # mas o re-run não pode reabrir o título nem devolver o valor em aberto.
@@ -2571,6 +2677,8 @@ def main() -> int:
             if (con and carga_normal_grava_baixa(args) and not args.so_mensalidade
                     and not stats.get("errors")):
                 cancelar_fora_do_delphi(con, args.target_business, fora_no_delphi - validas_no_delphi, stats)
+                if args.cancelar_mensalidade_gerada:
+                    cancelar_mensalidade_gerada(con, args.target_business, mensalidades_lidas, stats)
                 batch_count += 1
             if con and batch_count > 0:
                 con.commit()
@@ -2620,6 +2728,14 @@ def main() -> int:
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
     print(f"    sem conta do Delphi (foram para a conta padrão): {stats['baixas_na_conta_padrao']}")
+    print(f"  Plano de contas que já estava gravado e continua: {stats['planos_mantidos']}")
+    if "geradas" in stats:
+        g = stats["geradas"]
+        print(f"  Mensalidades geradas à frente e canceladas (o Delphi tem a mesma): {g['canceladas']}")
+        print(f"    com valor diferente do Delphi: {g['valor_diferente']}")
+        print(f"    com pagamento ativo, não canceladas: {g['com_pagamento']}")
+        print(f"    sem par no Delphi, ficam como estão: {len(g['sem_par'])}"
+              + (f" (títulos {', '.join(map(str, g['sem_par'][:50]))}{' …' if len(g['sem_par']) > 50 else ''})" if g["sem_par"] else ""))
     if "antigos_cancelados" in stats:
         print(f"  Títulos antigos cancelados (zerados, agrupados ou excluídos no Delphi): {stats['antigos_cancelados']}")
         print(f"    com pagamento ativo, não cancelados: {stats['antigos_com_pagamento']}")
