@@ -4,7 +4,7 @@ irmaos: Alocacoes.charter.md (lei) · memory/requisitos/AssetManagement/RUNBOOK-
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-22"
+last_run: "2026-12-31"
 ---
 
 # Casos de Uso & Aceite — Patrimonio/Alocacoes
@@ -157,6 +157,20 @@ last_run: "2026-12-22"
 
 ---
 
+## UC-ALOC-10 · Cada ação sobre a alocação pede a permissão dela
+
+- **Persona:** quem responde pelo patrimônio e não quer qualquer usuário mexendo na posse dos bens.
+- **Aceite:** Dado um usuário da empresa com o módulo assinado · Quando ele abre ou grava pela rota ·
+  Então ver a lista pede `asset.view`; alocar, `asset.create`; editar e devolver, `asset.update`; excluir
+  alocação ou devolução, `asset.delete` · E sem a permissão recebe **403** e nada muda no banco · E o
+  botão e a aba somem para quem não pode · E administrador faz tudo · E alocação de outra empresa dá 404.
+- **Teste:** `Modules/AssetManagement/Tests/Feature/AlocacoesPermissaoTest.php` (rota) +
+  `tests/js/patrimonio-alocacoes-envio.test.tsx` (Excluir devolução some).
+- **Regressão que defende:** até 2026-12-31 só excluir alocação pedia permissão; o resto bastava a assinatura.
+- **Status: 🧪**
+
+---
+
 ## Dívida declarada — "Devolvido" não é número auditado
 
 ⚠️ Não é UC porque **não é comportamento que esta onda defende** — é defeito herdado que ela
@@ -183,8 +197,5 @@ a chegar ao drawer como erro do campo (UC-ALOC-06). **O que segue sem trava:** o
 - [BACKLOG] O rodapé soma as unidades alocadas do recorte, com a prova dupla que a REGRA
   MESTRE exige para quantidade.
 - [BACKLOG] As pílulas de situação trazem a contagem do **conjunto** (não da página corrente).
-- [BACKLOG] A tela exige uma permissão `asset.*` própria, como a irmã Bens passou a exigir
-  `asset.view` na thread 03. Hoje este controller tem só o gate de assinatura do módulo —
-  a assimetria está declarada no §9 do RUNBOOK e é decisão [W].
 - [BACKLOG] Ordenar por coluna (hoje a ordem é fixa: alocação mais recente primeiro, que é o
   default que o Blade já usava).

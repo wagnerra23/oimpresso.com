@@ -244,7 +244,7 @@ export function AlocarDrawer({ formulario, formatoData, hora12, onClose }: Forma
 
 /* ─── Devolver ────────────────────────────────────────────────────────────────── */
 
-export function DevolverDrawer({ formulario, formatoData, hora12, onClose }: Formato & { formulario: FormularioDevolver }) {
+export function DevolverDrawer({ formulario, formatoData, hora12, onClose, podeExcluir }: Formato & { formulario: FormularioDevolver; podeExcluir: boolean }) {
   const a = formulario.alocacao;
   const [f, setF] = useState<FormDevolucao>(() => ({
     quantidade: a.restante, devolvidoEm: agoraLocal(), motivo: '', refNo: '',
@@ -333,10 +333,12 @@ export function DevolverDrawer({ formulario, formatoData, hora12, onClose }: For
                             </small>
                             {d.motivo ? <small className="break-words">{d.motivo}</small> : null}
                           </Stack>
-                          <Button size="sm" variant="ghost" className="text-destructive"
-                            aria-label={`Excluir devolução ${d.ref_no}`} onClick={() => excluir(d)}>
-                            <Trash2 size={14} aria-hidden="true" /> Excluir
-                          </Button>
+                          {podeExcluir ? (
+                            <Button size="sm" variant="ghost" className="text-destructive"
+                              aria-label={`Excluir devolução ${d.ref_no}`} onClick={() => excluir(d)}>
+                              <Trash2 size={14} aria-hidden="true" /> Excluir
+                            </Button>
+                          ) : null}
                         </Inline>
                       </li>
                     ))}
