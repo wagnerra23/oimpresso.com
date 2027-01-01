@@ -40,8 +40,8 @@ cel c8-formulario-da-nfse: /nfse/emitir?transaction_id=17; notas antes e depois 
    botão: Escolha qual destes serviços foi prestado 308 x 30 -> null
    botão:  32 x 18 -> null
    botão:  32 x 18 -> null
-   botão: Cancelar 91 x 36 -> null
-   botão: Emitir NFSe 129 x 36 -> null
+   botão: Cancelar 91 x 44 -> null
+   botão: Emitir NFSe 129 x 44 -> null
 cel c9-previa-tentar-de-novo: /sells?aba=fiscal&open=11; notas antes e depois 2/3 2/3; sobra 0
    em foco: radix-_r_6_; bairro: -
    texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 Confirmar e emitir Cancelar
