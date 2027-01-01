@@ -65,6 +65,7 @@ module: NfeBrasil
 - [ContingenciaService.php](../../../Modules/NfeBrasil/Services/ContingenciaService.php)
 - [DanfeService.php](../../../Modules/NfeBrasil/Services/DanfeService.php)
 - [EmissaoSemRepetir.php](../../../Modules/NfeBrasil/Services/Devolucao/EmissaoSemRepetir.php)
+- [IcmsDaOrigemEmCst.php](../../../Modules/NfeBrasil/Services/Devolucao/IcmsDaOrigemEmCst.php)
 - [LeituraDaNotaDeOrigem.php](../../../Modules/NfeBrasil/Services/Devolucao/LeituraDaNotaDeOrigem.php)
 - [DevolucaoCompraService.php](../../../Modules/NfeBrasil/Services/DevolucaoCompraService.php)
 - [DevolucaoService.php](../../../Modules/NfeBrasil/Services/DevolucaoService.php)

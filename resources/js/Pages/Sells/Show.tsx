@@ -622,7 +622,9 @@ export default function SellsShow(props: SellsShowPageProps) {
           </div>
 
           {/* COLUNA DIREITA — Próxima ação hero + Pipeline FSM completo + Atalhos */}
-          <aside className="lg:col-span-4 space-y-4">
+          {/* self-start: esticada pela grade, a coluna fazia o `min-height: 100%` do painel de
+              próxima ação abrir um vão antes de "Todas as transições". */}
+          <aside className="lg:col-span-4 space-y-4 self-start">
             {/* VdNextActionPanel — KB-9.75 Cowork 2026-05-26 P0 gap #1.
                 Próxima ação contextual + gates fiscais ("emita NF antes de faturar").
                 Glossário BR corrigido: Faturar (emit NF + título) ≠ Receber (baixa título).

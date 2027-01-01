@@ -65,66 +65,23 @@ for (const [larg, alt] of [[1280, 720], [1440, 900], [390, 844]] as const) {
       await page.getByRole('button', { name: 'Impostos' }).first().click(); await page.waitForTimeout(900); await tira('item-de-servico'); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
       await finalizar(); vendaPaga = await idDaGravada(); await tira('gravada-e-na-producao');
     });
-    await tenta('acrescimo', async () => {
-      await abrir(DONA, '/sells/create-v3'); await cliente(); await doisItens();
-      await page.getByRole('button', { name: '+ Acréscimo' }).click(); await page.waitForTimeout(300);
-      await page.getByRole('textbox', { name: /cr.scimo/ }).first().fill('20,00'); await page.getByLabel('O que é o acréscimo').fill('Urgência'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
-      await tira('acrescimo');
-    });
-    await tenta('item-por-dentro', async () => {
-      await page.getByRole('button', { name: /^Detalhes do item/ }).first().click(); await page.waitForTimeout(700); await tira('item-por-dentro'); await page.keyboard.press('Escape');
-    });
     await tenta('parcelada', async () => {
       await abrir(DONA, '/sells/create-v3'); await cliente(); await doisItens();
       await page.getByRole('button', { name: 'Parcelar…' }).click(); await page.getByRole('button', { name: 'Gerar parcelas' }).click(); await page.waitForTimeout(400); await tira('parcelas');
       await page.getByRole('button', { name: 'Confirmar parcelas' }).click(); await page.waitForTimeout(400); await tira('a-prazo-em-parcelas');
       await finalizar(); vendaPrazo = await idDaGravada();
     });
-    await tenta('editar-fechada', async () => {
-      await abrir(DONA, `/sells/${vendaPrazo}/edit-v3`); await tira('editar-venda-fechada');
-    });
-    await tenta('bonificacao', async () => {
-      await abrir(DONA, '/sells/create-v3'); await cliente(); await lancar('ADES-01', /Adesivo vinil/, '1', '1,00', '1,00');
-      await page.getByRole('checkbox', { name: 'Bonificação' }).click(); await tira('bonificacao');
-    });
-    await tenta('loja', async () => {
-      await page.getByRole('combobox', { name: 'Loja' }).click(); await tira('escolher-a-loja');
-      await page.getByRole('option', { name: 'Loja Norte' }).click(); await page.waitForTimeout(1500); await tira('loja-norte-itens-ficam');
-    });
-    await tenta('bonificacao-gravada', async () => {
-      await abrir(DONA, '/sells/create-v3'); await cliente(); await lancar('ADES-01', /Adesivo vinil/, '1', '1,00', '1,00');
-      await page.getByRole('checkbox', { name: 'Bonificação' }).click(); await finalizar(); const id = await idDaGravada();
-      const r = await page.request.get(`/sells/${id}/ordem-de-entrega.pdf`); if (larg === 1280 && r.ok()) writeFileSync(`${PASTA}/ordem-bonificacao.pdf`, await r.body());
-      await abrir(DONA, `/sells?open=${id}`); await page.waitForTimeout(1500); await tira('gaveta-bonificacao');
-    });
-    await tenta('vendedora', async () => { await abrir(VENDEDORA, '/sells/create-v3'); await doisItens(); await tira('vendedora-sem-preco-nem-desconto'); });
-    await tenta('lista', async () => {
-      await abrir(DONA, '/sells'); await tira('lista');
-      const acoes = page.getByRole('button', { name: 'Ações da venda' }).first(); await acoes.scrollIntoViewIfNeeded(); await acoes.click(); await tira('lista-menu');
-      await page.getByRole('menuitem', { name: 'Cancelar venda…' }).click(); await page.waitForTimeout(700); await tira('cancelar-confirma');
-      await page.keyboard.press('Escape');
-    });
-    await tenta('gaveta', async () => { await abrir(DONA, `/sells?open=${vendaPaga}`); await page.waitForTimeout(1500); if (await janela().count() === 0) { await page.locator('table tbody tr').first().click(); await page.waitForTimeout(1500); } await tira('gaveta');
-      await cabe('gaveta', [['abas', janela().getByRole('tab', { name: /Itens/ })], ['primeiro item', janela().getByText('Lona 440 g impressa')], ['rodapé', janela().getByRole('button', { name: 'Mais ações da venda' })]]);
-      const p = janela().getByRole('button', { name: /^Produção/ }); await p.click(); await page.waitForTimeout(400); await tira('gaveta-producao-aberta'); await p.click();
-      await janela().getByRole('button', { name: 'Mais ações da venda' }).click(); await page.waitForTimeout(300); await tira('gaveta-mais'); await page.keyboard.press('Escape');
-      await janela().getByRole('tab', { name: /Pagamento/ }).click(); await page.waitForTimeout(500); await tira('gaveta-pagamento'); });
-    await tenta('ver', async () => { await abrir(DONA, `/sells/${vendaPaga}`); await page.waitForTimeout(800); await tira('ver-a-venda'); await abrir(DONA, `/sells/${vendaPrazo}`); await page.waitForTimeout(800); await tira('ver-a-prazo'); await inteira(page, `${PASTA}/${larg}-inteira-ver.png`); });
-    await tenta('duplicar', async () => {
-      await abrir(DONA, `/sells/duplicate/${vendaPaga}`); await page.waitForTimeout(800); await tira('duplicada');
-    });
-    await tenta('papel', async () => {
-      const r = await page.request.get(`/sells/${vendaPaga}/ordem-de-entrega.pdf`); diz(`PAPEL ${r.status()} ${r.headers()['content-type']}`);
-      if (larg === 1280 && r.ok()) writeFileSync(`${PASTA}/ordem-de-entrega.pdf`, await r.body());
-    });
-    await tenta('papel-parcelado', async () => {
-      const r = await page.request.get(`/sells/${vendaPrazo}/ordem-de-entrega.pdf`); if (larg === 1280 && r.ok()) writeFileSync(`${PASTA}/ordem-parcelada.pdf`, await r.body());
-      await abrir(DONA, `/sells/${vendaPrazo}`); await page.getByRole('button', { name: /^Imprimir/ }).first().click(); await page.getByRole('menuitem', { name: 'Recibo térmico (80mm)' }).click(); await page.waitForTimeout(700); await tira('recibo-80');
-    });
-    await tenta('caixa', async () => { await abrir(DONA, '/vendas/caixa'); await page.waitForTimeout(800); await tira('caixa-com-o-sinal'); await inteira(page, `${PASTA}/${larg}-inteira-caixa.png`); });
-    await tenta('escuro', async () => {
-      await page.addInitScript(() => localStorage.setItem('oi.theme', 'dark')); await abrir(DONA, '/sells/create-v3'); await cliente(); await doisItens(); await tira('escuro');
-      await abrir(DONA, `/sells?open=${vendaPaga}`); await page.waitForTimeout(1500); await tira('escuro-gaveta');
-    });
+    /** Espaço entre o painel da etapa e "Todas as transições". */
+    const ver = async (nome: string, id: string) => {
+      await abrir(DONA, `/sells/${id}`); await page.getByRole('heading', { name: 'Todas as transições' }).waitFor(); await page.locator('.vd-next').first().waitFor(); await page.waitForTimeout(800);
+      const em = async (onde: string) => { const a = await page.locator('.vd-next').first().boundingBox(); const b = await page.getByRole('heading', { name: 'Todas as transições' }).locator('..').boundingBox(); diz(`VAO ${larg} ${nome} ${onde}: ${a && b ? Math.round(b.y - a.y - a.height) : 'sem caixa'}`); };
+      await em('na janela'); await tira(nome);
+      await page.getByRole('heading', { name: 'Todas as transições' }).scrollIntoViewIfNeeded(); await tira(`${nome}-etapas`);
+      const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); diz(`SOBRA ${larg} ${nome}: ${sobra}`);
+      await inteira(page, `${PASTA}/${larg}-inteira-${nome}.png`);
+    };
+    await tenta('ver a prazo', () => ver('ver-a-prazo', vendaPrazo));
+    await tenta('ver paga', () => ver('ver-paga', vendaPaga));
+    await tenta('ver sem etapa', async () => { await page.route(/fsm-actions/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ transaction_id: 0, in_pipeline: false, current_stage: null, actions: [] }) })); await ver('ver-sem-etapa', vendaPrazo); });
   });
 }
