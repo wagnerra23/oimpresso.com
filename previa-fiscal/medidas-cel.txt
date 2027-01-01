@@ -4,7 +4,9 @@ cel d1-editar-cliente-de-fora: /contacts/23/edit; notas antes e depois 2/4 2/4; 
 cel d2-ficha-cliente-de-fora: /cliente?campo=uf&contact_id=23&tab=endereco; notas antes e depois 2/4 2/4; sobra 0
    em foco: ed-uf; bairro: -
    texto: 
-FALHOU cel d3-planilha-com-estados-errados: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('text=Falha na importação').first() to be visible[22m | 
+cel d3-planilha-com-estados-errados: /contacts/import; notas antes e depois 2/4 2/4; sobra 0
+   em foco: ; bairro: -
+   texto: Falha na importação
 cel d4-dois-servicos-de-mesmo-valor: /fiscal; notas antes e depois 2/4 2/5; sobra 0
    em foco: ; bairro: -
    texto:  TIPO NÚMERO CLIENTE / CHAVE STATUS PRAZO VALOR NF-e 501 série 1 — — · · V-11 NCM inexistente ↳ Rejeição: Informado NCM inexistente ação ↻ R$ 180,00 NF-e 502 série 1 — — · · V-13 NCM inexistente ↳ Rejeição: Informado NCM inexistente ação ↻ R$ 90,00 NFS-e 701 série 1 Padaria Fictícia 52998224725 · · OS #18 cód. 24.01 · 3% ISS Recusada ↳ A empresa estava sem certificado digital válido quando a nota foi enviada. Envie o certificado A1 e emita de novo. ação R$ 250,00 NFS-e 702 série 1 Cliente Fictíc
