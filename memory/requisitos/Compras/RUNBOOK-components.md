@@ -23,7 +23,7 @@ este arquivo. É o mesmo caso de [Jana/RUNBOOK-components.md](../Jana/RUNBOOK-co
 
 | Arquivo | Quem usa (import real, 2026-12-29) | Cuidado ao mexer |
 |---|---|---|
-| `AcoesDropdown.tsx` | `Compras/Index.tsx`, uma vez por linha | exclui compra e leva à devolução; Editar usa `router.visit` (charter, Anti-hooks); `visibility` vem das permissões do servidor e é obrigatória |
+| `AcoesDropdown.tsx` | `Compras/Index.tsx`, uma vez por linha | exclui compra e leva à devolução; Editar usa `router.visit` (charter, Anti-hooks); `visibility` vem das permissões do servidor e é obrigatória; `edicaoBloqueada` é o motivo do servidor, e bloqueio novo em `PurchaseController@edit` entra também em `ComprasService::comMotivoDoBloqueio` |
 | `Drawer.tsx` | `Compras/Index.tsx` e `tests/js/producao-passagem-material.test.tsx` | o tipo `CompraDetalhe` sai daqui |
 | `VisibilidadeColunas.tsx` | `Compras/Index.tsx` | a escolha fica guardada na chave `compras-cols-v1` |
 

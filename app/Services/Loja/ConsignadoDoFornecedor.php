@@ -163,9 +163,9 @@ final class ConsignadoDoFornecedor
         if ($compra?->sub_type !== self::ENTRADA) {
             return null;
         }
-        $mexida = DB::table('purchase_lines')->where('transaction_id', $compra->id)->whereRaw('quantity_sold + quantity_adjusted + quantity_returned > 0')->exists();
+        $livre = $excluir && ! DB::table('purchase_lines')->where('transaction_id', $compra->id)->whereRaw('quantity_sold + quantity_adjusted + quantity_returned > 0')->exists();
 
-        return $excluir && ! $mexida ? null : 'Esta mercadoria é consignada: acerte ou devolva em Consignado do fornecedor.';
+        return $livre ? null : 'Esta mercadoria é consignada: acerte ou devolva em Consignado do fornecedor.';
     }
 
     /** Entradas com peça na loja ou conta por acertar: são o que segura a chave (UC-VLOJ-545). */
