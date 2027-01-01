@@ -5,8 +5,11 @@ irmaos: Sped.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2027-01-01"
 ---
+
+> **Revalidação `last_run` 2027-01-01 — texto da gaveta:** a frase da prévia dizia "perfil A" e passou a dizer "no perfil
+> escolhido em Certificado", porque o perfil agora é da empresa (UC-FCFG-41). Nenhum UC desta tela cita essa frase.
 
 > **Revalidação `last_run` 2026-12-02 — régua sem texto vermelho (#11771):** a régua deixou a variante
 > `destructive` do Alert e ganhou `data-regua` (fundo `--fx-bg-2`, borda laranja quando bloqueada). Os UCs da

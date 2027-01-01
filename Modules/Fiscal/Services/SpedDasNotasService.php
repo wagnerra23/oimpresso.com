@@ -482,7 +482,7 @@ class SpedDasNotasService extends SpedIcmsIpiGeneratorService
         return $this->linha('0000', [
             EfdIcmsIpiLeiaute::codVer($ini->year), '0', $ini->format('dmY'), $fim->format('dmY'), self::texto((string) ($business->razao_social ?: $business->name), 100),
             preg_replace('/\D/', '', (string) $business->tax_number), '', $this->uf, (string) $business->inscricao_estadual, $this->codigoIbgeMunicipio($business), '', '',
-            'A', $this->ajustes['sped_atividade'] === 'industria' ? '0' : '1',
+            self::perfil($business), $this->ajustes['sped_atividade'] === 'industria' ? '0' : '1',
         ]);
     }
 

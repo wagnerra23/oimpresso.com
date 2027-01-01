@@ -14,6 +14,7 @@ use Modules\NfeBrasil\Exceptions\NcmObrigatorioException;
 use Modules\NfeBrasil\Exceptions\TributacaoNaoConfiguradaException;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Services\Concerns\ResolveUfEmitente;
+use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
@@ -291,6 +292,7 @@ class SpedIcmsIpiGeneratorService
         $business->city = $local->city ?? null;
         $business->mobile = $local->mobile ?? null;
         $business->email = $local->email ?? null;
+        $business->sped_perfil = FuncoesDoFiscal::ajustes($businessId)['sped_perfil'];
 
         return $business;
     }
@@ -458,6 +460,16 @@ class SpedIcmsIpiGeneratorService
         $this->contadores[$reg] = ($this->contadores[$reg] ?? 0) + 1;
     }
 
+    /**
+     * IND_PERFIL da empresa. Os registros são os mesmos nos dois: nos modelos 55 e 65, os únicos que este gerador
+     * escreve, a NT EFD 2026.001 (tabela 2.6.1.2) pede C100, C101, C170 e C190 igual em A e B. O perfil B só muda
+     * o talão modelo 02, o cupom de ECF e as contas de consumo; quem passar a escrever um deles tem de olhar o perfil.
+     */
+    protected static function perfil(object $business): string
+    {
+        return ($business->sped_perfil ?? 'A') === 'B' ? 'B' : 'A';
+    }
+
     protected function registro0000(object $business, CarbonImmutable $ini, CarbonImmutable $fim): string
     {
         return $this->linha('0000', [
@@ -473,7 +485,7 @@ class SpedIcmsIpiGeneratorService
             $this->codigoIbgeMunicipio($business),
             '',
             (string) ($business->state ?? 'SP'),
-            'A',
+            self::perfil($business),
             '1',
         ]);
     }
