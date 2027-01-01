@@ -1,6 +1,6 @@
 // @covers-us US-SELL-084
 // O que a venda diz na tela: a forma pelo nome, o que entrou pelo Financeiro (também no papel) e o que é serviço.
-// Cobre UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34, 35, 45 e 46 (Show.casos.md). Tudo fictício. As folhas em si: sells-papel-da-venda.
+// Cobre UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34, 35, 45, 46 e 52 (Show.casos.md). Tudo fictício. As folhas em si: sells-papel-da-venda.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
@@ -80,6 +80,38 @@ describe('UC-VSHOW-34 · a venda mostra o que entrou pelo Financeiro numa lista 
     pagina({}, { total_paid: 0, payment_status: 'due' });
     expect(screen.queryByTestId('recebimentos-financeiro')).toBeNull();
     expect(texto()).toContain('Nenhum pagamento registrado');
+  });
+});
+
+describe('UC-VSHOW-52 · no celular, o subtotal de cada item aparece', () => {
+  const linhas = () => {
+    pagina({
+      lines: [linha, { ...linha, id: 2, product_name: 'Lona', unit_price: 50, discount: 5, subtotal: 45 }],
+      itens_texto: [{ id: 3, descricao: 'Item antigo', codigo: null, quantidade: 2, unidade: 'un', valor_unitario: 10 }],
+      valores_a_parte: [{ nome: 'Arte', valor: 30 }],
+    });
+    return screen.getAllByRole('row').slice(1);
+  };
+
+  it('UC-VSHOW-52 toda linha quebra, com o produto na linha inteira e o subtotal à direita', () => {
+    const todas = linhas();
+    expect(todas).toHaveLength(4);
+    todas.forEach((tr) => {
+      expect(tr.className).toContain('max-sm:flex-wrap');
+      expect(tr.lastElementChild?.className).toContain('max-sm:ml-auto');
+    });
+    todas.slice(0, 3).forEach((tr) => expect(tr.firstElementChild?.className).toContain('max-sm:w-full'));
+    expect(todas.map((tr) => tr.lastElementChild?.textContent?.replace(/\s/g, ' '))).toEqual(['R$ 60,00', 'R$ 45,00', 'R$ 20,00', 'R$ 30,00']);
+  });
+
+  it('UC-VSHOW-52 o desconto só aparece no item que tem; o computador segue com as cinco colunas', () => {
+    const [sem, com, antigo] = linhas();
+    expect(sem.children[3].className).toContain('max-sm:hidden');
+    expect(antigo.children[3].className).toContain('max-sm:hidden');
+    expect(com.children[3].className).not.toContain('max-sm:hidden');
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Produto', 'Qtd', 'Unit', 'Desc.', 'Subtotal']);
+    // Nada sem `max-sm:` mexe na grade do computador.
+    expect(sem.className.split(' ').filter((c) => /flex|grid|gap/.test(c)).every((c) => c.startsWith('max-sm:'))).toBe(true);
   });
 });
 

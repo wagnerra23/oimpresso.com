@@ -46,6 +46,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
+import { cn } from '@/Lib/utils';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
 import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './_components/VendaNoCrediario';
 import ExcluirPagamento from './_components/ExcluirPagamento';
@@ -969,6 +970,10 @@ interface ShowDetailSectionsProps {
   timelineRefreshKey?: number;
 }
 
+/** No celular as cinco colunas não cabem: o produto ocupa a linha inteira e, embaixo, a conta com o subtotal à direita (UC-VSHOW-52). */
+const LINHA_NO_CELULAR = 'max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-2 max-sm:gap-y-1 max-sm:px-5 max-sm:py-3 max-sm:[&>td]:p-0';
+const UNITARIO_NO_CELULAR = "max-sm:before:content-['×_']";
+
 function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDetailSectionsProps) {
   if (!detail) return <DetailSkeleton />;
   const itensTexto = detail.itens_texto ?? [];
@@ -996,8 +1001,8 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
             description="Esta venda não tem produtos."
           />
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground uppercase tracking-wide">
+          <table className="w-full text-sm max-sm:block">
+            <thead className="max-sm:hidden text-xs text-muted-foreground uppercase tracking-wide">
               <tr className="border-b border-border">
                 <th className="text-left px-5 py-2 font-medium">Produto</th>
                 <th className="text-right px-3 py-2 font-medium">Qtd</th>
@@ -1006,13 +1011,13 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                 <th className="text-right px-5 py-2 font-medium">Subtotal</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-sm:block">
               {detail.lines.map((line, idx) => (
                 <tr
                   key={line.id}
-                  className={idx % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'}
+                  className={cn(LINHA_NO_CELULAR, idx % 2 === 0 ? 'bg-transparent' : 'bg-muted/20')}
                 >
-                  <td className="px-5 py-3">
+                  <td className="px-5 py-3 max-sm:w-full">
                     <div className="font-medium">{line.product_name}{line.variacao && <span className="font-normal"> · {line.variacao}</span>}</div>
                     {line.product_sku && (
                       <div className="text-xs text-muted-foreground">{line.product_sku}</div>
@@ -1024,20 +1029,20 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   <td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">
                     {Number(line.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {unidadeDeMedida(line.unit ?? '')}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className={cn(UNITARIO_NO_CELULAR, 'px-3 py-3 text-right tabular-nums')}>
                     {formatBRL(line.unit_price)}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
+                  <td className={cn('px-3 py-3 text-right tabular-nums text-muted-foreground', line.discount > 0 ? "max-sm:before:content-['desc._']" : 'max-sm:hidden')}>
                     {line.discount > 0 ? formatBRL(line.discount) : '—'}
                   </td>
-                  <td className="px-5 py-3 text-right tabular-nums font-semibold">
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold max-sm:ml-auto">
                     {formatBRL(line.subtotal)}
                   </td>
                 </tr>
               ))}
               {itensTexto.map((item) => (
-                <tr key={`texto-${item.id}`} className="border-t border-border" data-item-so-texto>
-                  <td className="px-5 py-3">
+                <tr key={`texto-${item.id}`} className={cn(LINHA_NO_CELULAR, 'border-t border-border')} data-item-so-texto>
+                  <td className="px-5 py-3 max-sm:w-full">
                     <div className="font-medium">{item.descricao}</div>
                     <div className="text-xs text-muted-foreground">
                       {item.codigo ? `${item.codigo} · ` : ''}produto não cadastrado
@@ -1046,19 +1051,19 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   <td className="px-3 py-3 text-right tabular-nums">
                     {item.quantidade} {item.unidade ?? ''}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className={cn(UNITARIO_NO_CELULAR, 'px-3 py-3 text-right tabular-nums')}>
                     {item.valor_unitario !== null ? formatBRL(item.valor_unitario) : '—'}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">—</td>
-                  <td className="px-5 py-3 text-right tabular-nums font-semibold">
+                  <td className="px-3 py-3 text-right tabular-nums text-muted-foreground max-sm:hidden">—</td>
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold max-sm:ml-auto">
                     {item.valor_unitario !== null ? formatBRL(item.valor_unitario * item.quantidade) : '—'}
                   </td>
                 </tr>
               ))}
               {aParte.map((v, i) => (
-                <tr key={`a-parte-${i}`} className="border-t border-border" data-valor-a-parte>
+                <tr key={`a-parte-${i}`} className={cn(LINHA_NO_CELULAR, 'border-t border-border')} data-valor-a-parte>
                   <td className="px-5 py-3 font-medium" colSpan={4}>{v.nome}</td>
-                  <td className="px-5 py-3 text-right tabular-nums font-semibold">{formatBRL(v.valor)}</td>
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold max-sm:ml-auto">{formatBRL(v.valor)}</td>
                 </tr>
               ))}
             </tbody>

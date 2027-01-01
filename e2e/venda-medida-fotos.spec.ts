@@ -13,7 +13,7 @@ test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 const linhas: string[] = [];
 const diz = (t: string) => { linhas.push(t); console.log(t); writeFileSync(`${PASTA}/medidas-${process.env.TEST_PARALLEL_INDEX ?? 0}.txt`, linhas.join('\n')); };
 
-for (const [larg, alt] of [[1280, 720], [1440, 900], [390, 844]] as const) {
+for (const [larg, alt] of [[1280, 720], [390, 844], [360, 740]] as const) {
   test(`venda por medida em ${larg}`, async ({ page }) => {
     let passo = 0;
     page.setDefaultTimeout(12_000); page.setDefaultNavigationTimeout(60_000);
@@ -75,6 +75,9 @@ for (const [larg, alt] of [[1280, 720], [1440, 900], [390, 844]] as const) {
     const ver = async (nome: string, id: string) => {
       await abrir(DONA, `/sells/${id}`); await page.getByRole('heading', { name: 'Todas as transições' }).waitFor(); await page.locator('.vd-next').first().waitFor(); await page.waitForTimeout(800);
       const em = async (onde: string) => { const a = await page.locator('.vd-next').first().boundingBox(); const b = await page.getByRole('heading', { name: 'Todas as transições' }).locator('..').boundingBox(); diz(`VAO ${larg} ${nome} ${onde}: ${a && b ? Math.round(b.y - a.y - a.height) : 'sem caixa'}`); };
+      /** O subtotal de cada linha inteiro dentro do cartão dos itens. */
+      const itens = async (onde: string) => { const d = await page.evaluate(() => { const s = [...document.querySelectorAll('section')].find((x) => x.querySelector('h2')?.textContent === 'Itens da venda') as HTMLElement; const c = s.getBoundingClientRect(); return [...s.querySelectorAll('tbody tr')].map((tr) => { const u = tr.lastElementChild as HTMLElement; const r = u.getBoundingClientRect(); return `${u.textContent} ${Math.round(r.left - c.left)} a ${Math.round(r.right - c.left)} de ${Math.round(c.width)} ${r.right <= c.right ? 'sim' : 'NÃO'}`; }); }); d.forEach((l) => diz(`ITEM ${larg} ${onde}: ${l}`)); };
+      await itens(nome); await page.getByRole('heading', { name: 'Itens da venda' }).evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.evaluate(() => document.querySelector('.main-body')?.scrollBy(0, -80)); await tira(`${nome}-itens`);
       await em('na janela'); await tira(nome);
       await page.getByRole('heading', { name: 'Todas as transições' }).scrollIntoViewIfNeeded(); await tira(`${nome}-etapas`);
       const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); diz(`SOBRA ${larg} ${nome}: ${sobra}`);
@@ -82,6 +85,15 @@ for (const [larg, alt] of [[1280, 720], [1440, 900], [390, 844]] as const) {
     };
     await tenta('ver a prazo', () => ver('ver-a-prazo', vendaPrazo));
     await tenta('ver paga', () => ver('ver-paga', vendaPaga));
-    await tenta('ver sem etapa', async () => { await page.route(/fsm-actions/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ transaction_id: 0, in_pipeline: false, current_stage: null, actions: [] }) })); await ver('ver-sem-etapa', vendaPrazo); });
+    // Resposta do servidor com linhas a mais, só para a foto: desconto, valores grandes, item não cadastrado e valor à parte.
+    await tenta('ver cheia', async () => {
+      await page.route(new RegExp(`/sells/${vendaPrazo}(\\?|$)`), async (r) => {
+        if (!r.request().headers()['x-inertia-partial-data']?.includes('detail')) { await r.continue(); return; }
+        const res = await r.fetch(); const j = await res.json(); const d = j.props?.detail;
+        if (d) { Object.assign(d.lines[0], { quantity: 1234.56, unit_price: 1250, discount: 1500, subtotal: 1541700 }); d.itens_texto = [{ id: 1, descricao: 'Placa antiga de acrílico com nome comprido para ver como quebra', codigo: 'AC-9', quantidade: 2, unidade: 'un', valor_unitario: 75.5 }]; d.valores_a_parte = [{ nome: 'Taxa de urgência', valor: 20 }]; }
+        await r.fulfill({ response: res, json: j });
+      });
+      await ver('ver-cheia', vendaPrazo);
+    });
   });
 }

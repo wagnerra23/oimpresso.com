@@ -8,6 +8,8 @@ owner: wagner
 last_run: "2027-01-01"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): no celular o item da venda ocupa a linha inteira (UC-VSHOW-52, novo) e a coluna da direita não abre vão antes das transições. Os testes de tela da venda foram
+     reexecutados e passam. No computador os itens ficam iguais; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-31 (G-6): bonificação e devolução na página e nos papéis (UC-VSHOW-49, novo) e a medida do item (UC-VSHOW-50, novo). Os testes de tela da venda e dos papéis
      foram reexecutados e passam. Venda comum, sem bonificação, devolução nem medida, fica igual; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6), por leitura do diff do .tsx: a tela deixou de mandar código de serviço e ISS fixos para a janela da NFS-e, que é o UC-VSHOW-44. Os outros UCs não mudam de texto nem foram reexecutados. -->
@@ -617,6 +619,17 @@ Status: 🧪
 **E** paga e na última etapa segue "Ciclo concluído".
 
 - **Teste:** `tests/js/sells-gaveta-itens-a-vista.test.tsx` — `UC-VSHOW-51 …`.
+
+Status: 🧪
+
+## UC-VSHOW-52 · No celular, o subtotal de cada item aparece · `should`
+
+**Dado** uma venda aberta no celular
+**Quando** olho os itens
+**Então** o produto ocupa a linha inteira e, embaixo, vem a conta, "5,19 m² × R$ 50,00", com o subtotal à direita. Antes a tabela cortava o subtotal e não rolava.
+**E** o desconto só aparece no item que tem; item não cadastrado e valor à parte seguem a mesma linha. No computador, as cinco colunas de sempre.
+
+- **Teste:** `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-52 …`.
 
 Status: 🧪
 
