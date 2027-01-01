@@ -37,6 +37,8 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 - Pré-voo da NFC-e automática (2026-10-26, [W] 2026-10-26): nenhuma empresa foi ligada. A biz=4 e a biz=164 emitiam pelo Delphi (WR Comercial/OfficeImpresso), que está sendo migrado — ligar aqui duplicaria a nota; virou cutover por empresa (US-NFE-074 do NfeBrasil). A biz=1 estava ligada, mas com o certificado A1 vencido em 2026-08-06 e sem credenciamento NFC-e na SEFAZ-SC (rejeição 781).
 
 ## Última mudança
+Em 2027-01-01 (alíquotas da DAS): em Fiscal › Certificado, a empresa do Simples guarda por competência a alíquota de mercadoria e a de serviço, e a tela avisa quando falta o mês (UC-FCFG-42). Nenhum preço muda: quem vai usar é a formação de preço (US-PROD-032), que não existe.
+
 Em 2027-01-01 (perfil do SPED): cada empresa escolhe o perfil A ou B em Fiscal › Certificado › Funções da nota, e o arquivo sai com ele (UC-FCFG-41). Sem escolha, segue A. Com NF-e e NFC-e os registros são os mesmos nos dois perfis.
 
 Em 2026-12-23 (pacote do contador): nota de teste (homologação) deixou de entrar no pacote mensal de XML ao contador, no ZIP, no e-mail e na contagem. A gaveta "Enviar p/ contabilidade" avisa quantas ficaram fora (UC-FNFE-98).

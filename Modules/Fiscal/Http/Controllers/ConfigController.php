@@ -22,6 +22,7 @@ use Modules\NfeBrasil\Models\NfeCertificado;
 use Modules\NfeBrasil\Services\ModoContingencia;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\Nfse\ListaServicoNacional;
+use Modules\NfeBrasil\Services\Tributacao\AliquotasDaDas;
 use Modules\NfeBrasil\Services\Tributacao\ContadorService;
 use Modules\NFSe\Models\NfseProviderConfig;
 
@@ -147,6 +148,8 @@ class ConfigController extends Controller
                 'temConfig'    => (bool) $config,
             ],
             'funcoes' => $this->funcoesPayload($businessId),
+            // Alíquotas da DAS por competência (UC-FCFG-42). Só a aba do certificado mostra.
+            'aliquotasDaDas' => $activeTab === 'cert' ? app(AliquotasDaDas::class)->quadro($businessId) : null,
             'emitente' => CadastroDoEmitente::ler($businessId),
             // Lojas que emitem com CNPJ próprio (UC-FCFG-39). Só a aba do ambiente mostra.
             'lojasEmissoras' => $activeTab === 'ambiente' ? app(CadastroDaLojaEmissora::class)->listar($businessId) : null,

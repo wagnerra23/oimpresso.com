@@ -5186,6 +5186,13 @@
       "desc": "thin delegate: cancelar (só a nota, ou a venda junto via FSM — R-NFE-044) · CC-e · inutilizar · retransmitir · devolução (DevolucaoService, R-NFE-039) · manifestar DF-e (4 ações, por linha e em lote)"
     },
     {
+      "id": "component:Fiscal/AliquotaDaDasController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "AliquotaDaDasController",
+      "desc": "POST /config/aliquota-das: alíquotas do Simples da DAS por competência, sobre o AliquotasDaDas do NfeBrasil (UC-FCFG-42)"
+    },
+    {
       "id": "component:Fiscal/CockpitController",
       "type": "component",
       "module": "Fiscal",
@@ -12080,6 +12087,17 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:nfe_aliquotas_simples",
+      "type": "table",
+      "name": "nfe_aliquotas_simples",
+      "owners": [
+        "NfeBrasil"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:nfe_business_configs",
       "type": "table",
       "name": "nfe_business_configs",
@@ -17765,6 +17783,12 @@
     },
     {
       "from": "module:Fiscal",
+      "to": "component:Fiscal/AliquotaDaDasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
       "to": "component:Fiscal/CockpitController",
       "type": "hasComponent",
       "source": "contains"
@@ -21912,6 +21936,12 @@
       "to": "component:NfeBrasil/TributacaoController",
       "type": "hasComponent",
       "source": "contains"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "table:nfe_aliquotas_simples",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
     },
     {
       "from": "module:NfeBrasil",

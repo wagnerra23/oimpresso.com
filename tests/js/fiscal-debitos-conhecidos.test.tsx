@@ -163,6 +163,8 @@ describe('UC-FDFE-06 · a tela avisa quando depende de decisão [W]', () => {
       titulo: 'EXEMPLO-DECISAO-DFE-2', texto: 'item plantado pelo teste' },
     { tela: 'fiscal_config', tom: 'warning', decisao: true, ancora: 'Config.casos.md', rotulo: 'sem campo',
       titulo: 'EXEMPLO-DECISAO-CONFIG', texto: 'item plantado pelo teste' },
+    { tela: 'fiscal_config', tom: 'warning', decisao: false, ancora: 'Config.casos.md', rotulo: 'sem teste',
+      titulo: 'EXEMPLO-DIVIDA-CONFIG', texto: 'item plantado pelo teste' },
   ];
   const lista = DEBITOS_CONHECIDOS as DebitoConhecido[];
   beforeEach(() => {
@@ -195,7 +197,7 @@ describe('UC-FDFE-06 · a tela avisa quando depende de decisão [W]', () => {
   });
 
   it('UC-FDFE-06 · item de decisão aparece em UM bloco só — nunca nos dois', () => {
-    // O Config tem itens dos dois tipos (o de decisão é plantado acima). Se o filtro
+    // O Config recebe um item de cada tipo, plantados acima. Se o filtro
     // `!decisao` do bloco de dívida cair, os de decisão aparecem duas vezes na mesma tela.
     // Os números são DERIVADOS, nunca fixos: o contrato é a PARTIÇÃO.
     renderTela('fiscal_config');
