@@ -162,13 +162,13 @@ it('UC-FNFSE-14 · a busca acha por número, código de verificação, nome e do
 
 it('UC-FNFSE-14 · o documento acha a nota com ou sem pontuação, dos dois lados', function () {
     nfseSemear();
-    nfseLinha(98, '9771008', 'emitida', '2026-10-11 10:00:00', ['tomador_cnpj' => '11.222.333/0001-81']);
-    nfseLinha(98, '9771009', 'emitida', '2026-10-12 10:00:00', ['tomador_cpf' => '123.456.789-09']);
+    nfseLinha(98, '9771008', 'emitida', '2026-10-11 10:00:00', ['tomador_cnpj' => '11.222.333/0001-81']); // pii-allowlist (documento fictício)
+    nfseLinha(98, '9771009', 'emitida', '2026-10-12 10:00:00', ['tomador_cpf' => '123.456.789-09']); // pii-allowlist (documento fictício)
 
     expect(nfseNumeros(['search' => '11222333000181']))->toBe(['9771008', '9771001']);
-    expect(nfseNumeros(['search' => '11.222.333/0001-81']))->toBe(['9771008', '9771001']);
+    expect(nfseNumeros(['search' => '11.222.333/0001-81']))->toBe(['9771008', '9771001']); // pii-allowlist (documento fictício)
     expect(nfseNumeros(['search' => '12345678909']))->toBe(['9771009', '9771004']);
-    expect(nfseNumeros(['search' => '123.456.789-09']))->toBe(['9771009', '9771004']);
+    expect(nfseNumeros(['search' => '123.456.789-09']))->toBe(['9771009', '9771004']); // pii-allowlist (documento fictício)
     expect(nfseNumeros(['search' => './-']))->toBe([]);          // só pontuação não traz tudo
     expect(nfseNumeros(['search' => 'sala 11222']))->toBe([]);   // texto com número não vira documento
 });
