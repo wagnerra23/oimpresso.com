@@ -34,7 +34,7 @@ const CASOS: Caso[] = [
       await p.getByText('Jurídica').first().click({ timeout: 30_000 }).catch(() => undefined);
       await p.getByPlaceholder('00.000.000/0000-00').first().fill('11222333000181').catch(() => undefined); // pii-allowlist (documento fictício)
       await foto('a-topo');
-      await p.getByRole('button', { name: /consultar|buscar/i }).first().click({ timeout: 8000 }).catch(() => undefined);
+      await p.locator('button[title*="BrasilAPI"]').first().click({ timeout: 8000 }).catch(() => undefined);
       await p.waitForTimeout(1500);
     } },
   { nome: 'b2-editar-cliente', situacao: 'pronta', url: () => `/contacts/${cliente('CLI-0101')}/edit`, alvo: 'input[aria-label="Bairro"]', fazer: async () => undefined },
@@ -42,7 +42,9 @@ const CASOS: Caso[] = [
   { nome: 'b4-botao-abre-na-rua', situacao: 'pronta', url: () => `/sells?open=${venda('F-106')}&aba=fiscal`, alvo: '#ed-endereco', fazer: abrirCadastro },
   { nome: 'b5-escuro-botao-abre-no-bairro', situacao: 'pronta', escuro: true, url: () => `/sells?open=${venda('F-109')}&aba=fiscal`, alvo: '#ed-bairro', fazer: abrirCadastro },
   { nome: 'b6-planilha', situacao: 'pronta', url: () => '/contacts/import', alvo: 'main', fazer: async () => undefined },
-  { nome: 'b7-pronto-para-faturar', situacao: 'pronta', url: () => `/sells?open=${venda('F-109')}&aba=fiscal`, alvo: 'text=Pronto para faturar', fazer: async () => undefined },
+  { nome: 'b7-delphi-editar', situacao: 'pronta', url: () => `/contacts/${cliente('CLI-0110')}/edit`, alvo: 'input[aria-label="Bairro"]', fazer: async () => undefined },
+  { nome: 'b8-delphi-ficha', situacao: 'pronta', url: () => `/contacts/${cliente('CLI-0110')}?tab=endereco`, alvo: '[data-testid="endereco-principal"]', fazer: async () => undefined },
+  { nome: 'b9-delphi-previa', situacao: 'pronta', url: () => `/sells?open=${venda('F-110')}&aba=fiscal`, alvo: '[data-contract="fiscal-previa"]', fazer: emitir },
 ];
 
 for (const [onde, width, height] of [['pc', 1440, 900], ['cel', 390, 844]] as const) {
@@ -64,7 +66,7 @@ for (const [onde, width, height] of [['pc', 1440, 900], ['cel', 390, 844]] as co
         const q = page.locator(alvo).first();
         await q.waitFor({ timeout: 30_000 });
         await page.waitForTimeout(1500);
-        await q.scrollIntoViewIfNeeded();
+        await q.scrollIntoViewIfNeeded({ timeout: 10_000 });
         await page.screenshot({ path: `${PASTA}/${onde}-${nome}.png` });
         diz(`${onde} ${nome}: ${page.url().replace(/^https?:\/\/[^/]+/, '')}; notas antes e depois ${antes} ${notas()}; sobra ${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}`);
         diz(`   em foco: ${await page.evaluate(() => document.activeElement?.id ?? '')}; bairro: ${await page.locator('input[aria-label="Bairro"]').first().inputValue({ timeout: 500 }).catch(() => '-')}`);

@@ -93,6 +93,10 @@ class PreviaFiscalSeeder extends Seeder
         $semBairro = (int) DB::table('contacts')->insertGetId(['business_id' => self::BIZ, 'created_by' => self::DONO, 'type' => 'customer', 'name' => 'Cliente Fictício sem bairro', 'contact_id' => 'CLI-0109',
             'tax_number' => '390.533.447-05', 'state' => 'Santa Catarina', 'city' => 'Tubarao', 'city_code' => '4218707', 'address_line_1' => 'Rua D', 'numero' => '7', 'address_line_2' => 'Vila Moema', 'zip_code' => '88701000', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]); // pii-allowlist (documento fictício)
         $this->venda('F-109', 130, $semBairro, $produto, 'due');
+        // Como a carga do Delphi grava: rua, número, bairro e CEP em outras colunas.
+        $delphi = (int) DB::table('contacts')->insertGetId(['business_id' => self::BIZ, 'created_by' => self::DONO, 'type' => 'customer', 'name' => 'Cliente Fictício do Delphi', 'contact_id' => 'CLI-0110',
+            'cpf_cnpj' => '153.509.460-56', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', 'rua' => 'Rua do Cadastro Antigo', 'numero' => '77', 'bairro' => 'Oficinas', 'cep' => '88701000', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]); // pii-allowlist (documento fictício)
+        $this->venda('F-110', 140, $delphi, $produto, 'due');
 
         // Venda só de serviço, e a NFS-e de outra que voltou recusada.
         $instalacao = $this->produto('Instalação de fachada', 'INS-01');
