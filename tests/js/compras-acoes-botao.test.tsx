@@ -1,38 +1,99 @@
-// Botão "Ações" da lista de Compras: toda cor `primary` que ele pede precisa existir no tema.
-// Defende: um tom numerado do primary não existe, a classe some sem erro e o botão ficava branco sobre branco.
-// O que NÃO prova: o contraste na tela (tests/js/ds-contraste-botoes.test.ts cuida dos botões do DS).
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// Ações da linha em /compras (UC-CMP-20): três botões de ícone à vista e o resto no menu "⋮".
+// Defende: 1. o menu oferecia Editar e Excluir a quem não tem a permissão (o Index não repassava o que o back manda);
+//          2. o menu abria dentro da caixa da tabela, que corta o que passa da borda: nas últimas linhas ele sumia;
+//          3. excluir sem confirmar.
+// O que NÃO prova: que a rota recusa quem não pode (isso é do back) nem o contraste na tela.
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@inertiajs/react', () => ({ router: { visit: vi.fn(), delete: vi.fn(), reload: vi.fn() } }));
+const { router } = vi.hoisted(() => ({ router: { visit: vi.fn(), delete: vi.fn(), reload: vi.fn() } }));
+vi.mock('@inertiajs/react', () => ({ router }));
 
 import AcoesDropdown from '@/Pages/Compras/components/AcoesDropdown';
 
-const tema = readFileSync(resolve(process.cwd(), 'resources/css/tokens/_generated-inertia-theme.css'), 'utf8');
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = vi.fn(() => false) as never;
+  Element.prototype.scrollIntoView = vi.fn() as never;
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+});
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
-describe('Compras · botão Ações da linha', () => {
-  it('só usa cor primary que o tema define, e branco fixo não entra', () => {
-    render(<AcoesDropdown compraId={98} status="recebido" onOpenDrawer={vi.fn()} />);
-    const classes = screen.getByRole('button', { name: 'Ações' }).className.split(/\s+/);
-    const semDefinicao = classes
-      .map((c) => c.match(/(?:^|:)(?:bg|text|border|ring)-(primary(?:-[a-z0-9]+)*)(?:\/\d+)?$/)?.[1])
-      .filter((cor): cor is string => !!cor && !tema.includes(`--color-${cor}:`));
+const TUDO = { canEdit: true, canDelete: true };
+const NADA = { canEdit: false, canDelete: false };
 
-    expect(semDefinicao).toEqual([]);
-    expect(classes).not.toContain('text-white');
+function montar(props: Partial<Parameters<typeof AcoesDropdown>[0]> = {}) {
+  const onOpenDrawer = vi.fn();
+  render(
+    <div className="cockpit">
+      <div data-testid="tabela">
+        <AcoesDropdown compraId={98} visibility={TUDO} onOpenDrawer={onOpenDrawer} {...props} />
+      </div>
+    </div>,
+  );
+  return onOpenDrawer;
+}
+
+const abrirMenu = () => {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações — compra #98' }), { key: 'Enter' });
+  return screen.getByRole('menu');
+};
+const itens = () => within(abrirMenu()).getAllByRole('menuitem').map((i) => i.textContent);
+
+describe('Compras · ações da linha', () => {
+  it('UC-CMP-20 · Ver, Imprimir e Imprimir etiquetas ficam à vista', () => {
+    const abrirGaveta = montar();
+    const abrirAba = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver — compra #98' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir — compra #98' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir etiquetas — compra #98' }));
+
+    expect(abrirGaveta).toHaveBeenCalledWith(98, 'resumo');
+    expect(abrirAba.mock.calls.map((c) => c[0])).toEqual(['/purchases/print/98', '/labels/show?purchase_id=98']);
   });
 
-  it('abre o menu e "Ver" chama a gaveta da compra', () => {
-    const abrir = vi.fn();
-    render(<AcoesDropdown compraId={98} status="recebido" onOpenDrawer={abrir} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ações' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Ver' }));
+  it('UC-CMP-20 · o menu traz as demais ações, com Excluir por último', () => {
+    montar({ podeDevolver: true });
+    expect(itens()).toEqual([
+      'Editar',
+      'Atualizar status',
+      'Elementos pendentes de notificação',
+      'Ver pagamentos',
+      'Devolver ao fornecedor',
+      'Excluir',
+    ]);
+  });
 
-    expect(abrir).toHaveBeenCalledWith(98, 'resumo');
-    expect(screen.queryByRole('menu')).toBeNull();
+  it('UC-CMP-20 · sem permissão, o menu não oferece editar nem excluir, e não sobra traço solto', () => {
+    montar({ visibility: NADA });
+    expect(itens()).toEqual(['Ver pagamentos']);
+    expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  it('UC-CMP-20 · o menu abre fora da caixa da tabela, que cortaria as últimas linhas', () => {
+    montar();
+    const menu = abrirMenu();
+    expect(screen.getByTestId('tabela').contains(menu)).toBe(false);
+    expect(document.querySelector('.cockpit')?.contains(menu)).toBe(true);
+  });
+
+  it('UC-CMP-20 · Excluir só apaga depois da confirmação, e uma vez', () => {
+    montar();
+    const pedirExclusao = () => {
+      fireEvent.click(within(abrirMenu()).getByRole('menuitem', { name: 'Excluir' }));
+      return within(screen.getByRole('alertdialog'));
+    };
+
+    fireEvent.click(pedirExclusao().getByRole('button', { name: 'Cancelar' }));
+    expect(router.delete).not.toHaveBeenCalled();
+
+    fireEvent.click(pedirExclusao().getByRole('button', { name: 'Excluir' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(router.delete).toHaveBeenCalledTimes(1);
+    expect(router.delete.mock.calls[0][0]).toBe('/purchases/98');
   });
 });
