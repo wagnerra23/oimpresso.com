@@ -138,7 +138,7 @@ it('UC-FCKP-34 · o Painel mostra o mesmo cliente da lista de NF-e: o da venda, 
     ($this->nota)($this->biz, 6620002, $pessoa);
     ($this->nota)($this->biz, 6620003, null);
     ($this->nota)($this->biz, 6620005, $vizinha); // nota minha apontando para venda alheia: o nome não vaza
-    ($this->nota)($this->biz, 6620006, $empresa, ['dest_name' => 'Nome Gravado na Nota']);
+    ($this->nota)($this->biz, 6620006, ($this->venda)($this->biz, $this->local, ['name' => 'Outro Cadastro']), ['dest_name' => 'Nome Gravado na Nota']);
     \Modules\NfeBrasil\Models\NfeEmissao::query()->where('business_id', $this->biz)->where('serie', '946')->update(['emitido_em' => now()->addYears(5)]); // dentro das 50 do Painel
 
     $linhas = collect(app(\Modules\Fiscal\Services\NotasUnifiedService::class)->listar())->where('serie', '946')->keyBy('num');
