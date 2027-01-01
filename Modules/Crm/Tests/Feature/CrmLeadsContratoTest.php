@@ -501,9 +501,12 @@ it('UC-CRMLD-26 · a ficha e a edição do lead falam português: "Lead", não "
     $lead = leadContato(LEAD_BIZ, 'Lead dos textos', $user);
 
     $this->actingAs($user)->get(LEAD_ROTA.'/'.$lead)->assertOk()
-        ->assertSee('>Leads</a>', false)
-        ->assertSee('Categoria de acompanhamento')->assertSee('Comissões')->assertSee('Documentos e notas')
+        ->assertSee('<h3>Exibir lead</h3>', false)->assertSee('Documentos e notas')
         ->assertDontSee('Conduz')->assertDontSee('Followup Category')->assertDontSee('Commissions')->assertDontSee('Documents & Note');
+    // As abas do módulo saíram da ficha (#13848): a tradução destes textos é conferida na fonte.
+    expect(__('crm::lang.leads', [], 'pt'))->toBe('Leads')
+        ->and(__('crm::lang.followup_category', [], 'pt'))->toBe('Categoria de acompanhamento')
+        ->and(__('crm::lang.commissions', [], 'pt'))->toBe('Comissões');
 
     $this->actingAs($user)->get(LEAD_ROTA.'/'.$lead.'/edit')->assertOk()
         ->assertInertia(fn (AssertableInertia $p) => $p->component('Cliente/Edit', false)->where('types.lead', 'Lead'));
