@@ -189,7 +189,7 @@ it('UC-NFTR-23 · só regras fiscais, com de → para e CSV do Import', function
     $this->get($url)->assertOk();
     $this->post($url, ['codigo' => lnkCodigo('diff@contador.test')])->assertStatus(303);
 
-    // Toda consulta feita pelas rotas do link: só regra fiscal, revisão, o link, o nome do autor e da empresa.
+    // Toda consulta feita pelas rotas do link: só regra fiscal, revisão, proposta da IA enviada a ele (UC-NFTR-112), o link, o nome do autor e da empresa.
     $tabelas = [];
     DB::listen(function ($q) use (&$tabelas) {
         preg_match_all('/\b(?:from|join|into|update)\s+`?([a-z0-9_]+)`?/i', $q->sql, $m);
@@ -218,7 +218,7 @@ it('UC-NFTR-23 · só regras fiscais, com de → para e CSV do Import', function
         ->assertOk()->assertJsonPath('status', 'ajuste_pedido');
 
     // information_schema = Schema::hasTable/hasColumn (metadado do banco, não dado de negócio).
-    $permitidas = ['nfe_contador_links', 'nfe_revisoes_contador', 'nfe_fiscal_rules', 'users', 'business', 'activity_log',
+    $permitidas = ['nfe_contador_links', 'nfe_revisoes_contador', 'nfe_fiscal_rules', 'nfe_sugestoes_fiscais', 'users', 'business', 'activity_log',
         'information_schema'];
     expect(array_values(array_diff(array_keys($tabelas), $permitidas)))->toBe([]);
 });

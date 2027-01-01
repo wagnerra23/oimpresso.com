@@ -19,6 +19,7 @@ use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\Operacoes\CatalogoDeOperacoes;
+use Modules\NfeBrasil\Services\Tributacao\EnvioAoContador;
 use Modules\NfeBrasil\Services\Tributacao\RevisaoContadorService;
 
 uses(Tests\TestCase::class);
@@ -66,15 +67,17 @@ function piaRegime(string $regime, array $padrao): void
 
 function piaPro(bool $pro): void
 {
+    test()->pro = $pro; // a rota guarda o controller entre pedidos do mesmo teste: o dublê lê o valor na hora
     $plano = Mockery::mock(PlanoDaJana::class);
-    $plano->shouldReceive('ehPro')->andReturn($pro);
+    $plano->shouldReceive('ehPro')->andReturnUsing(fn () => test()->pro);
     app()->instance(PlanoDaJana::class, $plano);
 }
 
 function piaLimite(?Throwable $erro = null): void
 {
+    test()->erroDaIa = $erro;
     $limite = Mockery::mock(LimiteDeIa::class);
-    $limite->shouldReceive('usar')->andReturnUsing(fn ($b, $o, $fn) => $erro === null ? $fn() : throw $erro);
+    $limite->shouldReceive('usar')->andReturnUsing(fn ($b, $o, $fn) => test()->erroDaIa === null ? $fn() : throw test()->erroDaIa);
     app()->instance(LimiteDeIa::class, $limite);
 }
 
@@ -152,8 +155,11 @@ it('UC-NFTR-112 · o aceite do contador grava a regra uma vez, e a nota passa a 
     piaIa();
     $dono = piaEntrar();
     $this->postJson(PIA_ROTA)->assertOk();
+    // Sugestão da fila antiga não foi enviada ao contador: a página dele não a mostra.
+    DB::table('nfe_sugestoes_fiscais')->insert(['business_id' => $this->a, 'tipo' => 'regra', 'alvo_tipo' => 'regra', 'alvo_id' => 77180002, 'confianca' => 0.5, 'motivo' => 'Motivo da fila antiga',
+        'risco' => 'alto', 'status' => 'pendente', 'valor_sugerido' => '{}', 'created_at' => now(), 'updated_at' => now()]);
     $link = piaContador();
-    $this->get(test()->pagina)->assertOk()->assertSee('Proposta da IA. Ainda não vale')->assertSee('NCM ' . PIA_NCM)->assertSee('Devolução de venda')->assertSee('17%');
+    $this->get(test()->pagina)->assertOk()->assertDontSee('Motivo da fila antiga')->assertSee('Proposta da IA. Ainda não vale')->assertSee('NCM ' . PIA_NCM)->assertSee('Devolução de venda')->assertSee('17%');
     $aceitar = "/nfe-brasil/contador/link/{$link->id}/revisoes/{$link->revisao_ids[0]}/aceitar";
     $this->postJson($aceitar)->assertOk();
     $this->postJson($aceitar)->assertStatus(422);
@@ -162,7 +168,7 @@ it('UC-NFTR-112 · o aceite do contador grava a regra uma vez, e a nota passa a 
     $revisoes = DB::table('nfe_revisoes_contador')->where('business_id', $this->a)->get();
     expect($regras)->toHaveCount(1)->and($revisoes)->toHaveCount(1)
         ->and((int) $revisoes[0]->regra_id)->toBe((int) $regras[0]['id'])->and($revisoes[0]->status)->toBe('aceita')->and($revisoes[0]->aceito_por_nome)->toBe('Contadora Teste')
-        ->and(DB::table('nfe_sugestoes_fiscais')->where('business_id', $this->a)->value('status'))->toBe('aceita');
+        ->and(DB::table('nfe_sugestoes_fiscais')->where('business_id', $this->a)->where('tipo', 'proposta')->value('status'))->toBe('aceita');
 
     // Duas contas: a da emissão e a feita à mão. 1.000,00 × 17% = 170,00; PIS 0,65% = 6,50; Cofins 3% = 30,00.
     $item = piaItem('SC', true);
@@ -194,7 +200,10 @@ it('UC-NFTR-112 · o aceite sobre uma regra que já existe cria a versão nova, 
     piaEntrar();
     $this->postJson(PIA_ROTA)->assertOk()->assertJsonPath('propostas.0.mudancas.cst_pis', [null, '01']);
     $link = piaContador();
-    $aceitar = "/nfe-brasil/contador/link/{$link->id}/revisoes/{$link->revisao_ids[0]}/aceitar";
+    // O envio também põe na lista a regra de hoje, que ainda não tinha revisão.
+    $revisao = (int) DB::table('nfe_revisoes_contador')->where('business_id', $this->a)->whereNotNull('sugestao_id')->value('id');
+    expect($link->revisao_ids)->toHaveCount(2)->toContain($revisao);
+    $aceitar = "/nfe-brasil/contador/link/{$link->id}/revisoes/{$revisao}/aceitar";
 
     DB::table('nfe_fiscal_rules')->where('id', $velha)->update(['aliquota_icms' => 0.07]);
     $this->postJson($aceitar)->assertStatus(422);
@@ -203,7 +212,9 @@ it('UC-NFTR-112 · o aceite sobre uma regra que já existe cria a versão nova, 
 
     $item = piaItem('SC', true);
     expect(piaRegras())->toHaveCount(2)->and($item['icms']['vicms'])->toBe(120.0)->and($item['pis']['cst'])->toBe('01')
-        ->and(DB::table('nfe_revisoes_contador')->where('business_id', $this->a)->count())->toBe(1);
+        // O aceite não abre revisão nova, e a da regra antiga sai da lista junto com ela.
+        ->and(DB::table('nfe_revisoes_contador')->where('business_id', $this->a)->count())->toBe(2)
+        ->and(EnvioAoContador::aConferir($this->a)->count())->toBe(0);
 });
 
 it('UC-NFTR-112 · pedir ajuste não grava regra e vira chamado', function () {

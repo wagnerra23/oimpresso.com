@@ -465,7 +465,7 @@ last_run_ci: "2027-01-01: proposta de impostos da IA, aprovada pelo contador (UC
 
 - **Persona:** contador revisando pelo link.
 - **Aceite:** Dado versões pendentes · Então cada item mostra NCM/UF ou o nome do produto, se é mercadoria ou serviço, o código do serviço,
-  o campo que mudou (de → para), autor, data e origem. Toda consulta das rotas do link fica em regra fiscal, revisão, o próprio link e o nome do
+  o campo que mudou (de → para), autor, data e origem. Toda consulta das rotas do link fica em regra fiscal, revisão, a proposta da IA enviada a ele (UC-NFTR-112), o próprio link e o nome do
   autor e da empresa — nenhuma lê cliente, venda, preço, custo ou nota. "Baixar regras (CSV)" sai com as 10 colunas do
   Import, só do business do link. Pedir ajuste sem comentário → 422; com comentário → "ajuste pedido".
   Controle positivo: o CSV baixado passa pelo `parse` do Import sem erro.

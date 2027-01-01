@@ -251,7 +251,7 @@ final class PropostaDeImpostos
     private function gravar(int $biz, array $n, array $r, array $empresa, User $quem): bool
     {
         $atual = self::regraAtual($biz, $n['ncm'], $empresa['uf']);
-        $perguntas = array_values(array_filter([$r['pergunta']]));
+        $perguntas = $r['pergunta'] === '' ? [] : [$r['pergunta']];
         $regra = $this->montar($biz, $n['ncm'], $atual, $r, $empresa, $perguntas);
         $porEstado = NfeFiscalRule::query()->where('business_id', $biz)->where('ncm', $n['ncm'])->where('uf_origem', $empresa['uf'])->whereNotNull('uf_destino')->vigenteEm(now()->toDateString())->count();
         if ($porEstado > 0) {
