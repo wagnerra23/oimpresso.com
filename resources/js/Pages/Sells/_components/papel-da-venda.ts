@@ -37,7 +37,7 @@ export function ficaAPagar(v: CobrancaDaVenda & { final_total: number; total_pai
 export interface LinhaDoPapel {
   id: number | string;
   nome: string;
-  /** "3 peças de 0,730 × 2,370 m", na venda por medida (UC-VSHOW-50). */
+  /** "3 peças de 0,73 × 2,37 m", na venda por medida (UC-VSHOW-50). */
   medida?: string | null;
   codigo?: string | null;
   quantidade: number;

@@ -64,7 +64,7 @@ export function areaUnitaria(un: string, altura: number, largura: number, esp: n
 /** Metro e área como se fala: 2 casas, e 3 só quando a terceira não é zero (0,73 · 0,155 · 5,19). */
 export const medidaCurta = (n: number): string => num(n, Math.round(n * 1000) % 10 === 0 ? 2 : 3);
 
-/** "3 peças de 0,73 × 2,37 m": a medida da linha por extenso. O servidor escreve igual ao reabrir (`SellsV3Controller::medidaPorExtenso`). */
+/** "3 peças de 0,73 × 2,37 m": a medida da linha por extenso. O servidor escreve igual ao reabrir (`MedidasDaLinhaV3::porExtenso`). */
 export function medidaPorExtenso(pecas: number, lados: number[]): string {
   return `${num(pecas, 0)} ${pecas === 1 ? 'peça' : 'peças'} de ${lados.map(medidaCurta).join(' × ')} m`;
 }

@@ -46,6 +46,7 @@ import {
 import { toast } from 'sonner';
 import MultaEJuros from '@/Components/shared/MultaEJuros';
 import ExcluirPagamento from './ExcluirPagamento';
+import { unidadeDeMedida } from './v3/calculo-item';
 import { useCockpit } from '@/Hooks/useCockpit';
 import useDevidoDaVenda from './useDevidoDaVenda';
 import { hojeLocal } from './visaoSalva';
@@ -93,8 +94,10 @@ interface Line {
   product_name: string | null;
   /** Tamanho e cor da peça; nulo sem grade. */
   variacao?: string | null;
-  /** "3 peças de 2,370 × 0,730 m"; nulo quando o item não foi vendido por medida. */
+  /** "3 peças de 2,37 × 0,73 m"; nulo quando o item não foi vendido por medida. */
   medida?: string | null;
+  /** Sigla da unidade do item vendido por medida: "5,19 m²" no lugar de "5,19×". */
+  unidade?: string | null;
   product_sku: string | null;
   quantity: number;
   unit_price: number;
@@ -576,7 +579,7 @@ export default function SaleSheet({
                           {data.lines.map((l, idx) => (
                             <div
                               key={l.id}
-                              className="grid grid-cols-[minmax(0,1fr)_44px_84px_96px_auto] items-center gap-3 border-b border-border/60 px-3.5 py-2.5 text-[12.5px] last:border-b-0"
+                              className="grid grid-cols-[minmax(0,1fr)_60px_76px_92px_auto] items-center gap-3 border-b max-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-sm:gap-y-1 max-sm:[&>:first-child]:col-span-full border-border/60 px-3.5 py-2.5 text-[12.5px] last:border-b-0"
                             >
                               <div className="min-w-0">
                                 <b className="block font-semibold text-foreground">{l.product_name ?? '—'}{l.variacao && <span className="font-normal"> · {l.variacao}</span>}</b>
@@ -588,7 +591,7 @@ export default function SaleSheet({
                                 {l.medida && <small className="block text-[11px] text-muted-foreground">{l.medida}</small>}
                               </div>
                               <span className="text-right font-mono tabular-nums text-muted-foreground">
-                                {formatQtd(l.quantity)}×
+                                {formatQtd(l.quantity)}{l.medida && l.unidade ? ` ${unidadeDeMedida(l.unidade)}` : '×'}
                               </span>
                               <span className="text-right font-mono tabular-nums text-muted-foreground">
                                 {formatBRL(l.unit_price)}
@@ -1026,7 +1029,7 @@ export default function SaleSheet({
                     {isPrinting ? 'Gerando…' : 'Imprimir'}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" container={cockpit}>
                   {(['invoice', 'packing_slip', 'delivery_note'] as PrintSaleMode[]).map((mode) => (
                     <DropdownMenuItem
                       key={mode}
@@ -1088,9 +1091,10 @@ export default function SaleSheet({
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" aria-label="Mais ações da venda" title="Mais ações">
                     <MoreHorizontal size={14} aria-hidden="true" />
+                    <span className="sm:hidden">Mais</span>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" container={cockpit}>
                   <DropdownMenuItem onSelect={() => setTranscriptOpen(true)}>
                     <FileText size={14} className="mr-1.5" />
                     Resumo em A4

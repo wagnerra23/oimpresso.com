@@ -407,14 +407,14 @@ function ConfirmarTransicao({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
         <Inline justify="between">
-          <h3 className="font-semibold text-sm">Confirmar: {action.label}</h3>
+          <h3 className="font-semibold text-sm">{oCancelarFaz ? 'Cancelar esta venda?' : `Confirmar: ${action.label}`}</h3>
           <Button variant="ghost" size="sm" onClick={onCancel} disabled={executing} aria-label="Fechar">
             <X size={16} />
           </Button>
         </Inline>
 
         <div className="text-xs text-muted-foreground space-y-1">
-          {action.is_critical && (
+          {action.is_critical && !oCancelarFaz && (
             <p className="text-warning flex items-center gap-1">
               <AlertTriangle size={12} />
               Ação crítica — requer autorização explícita
@@ -427,9 +427,9 @@ function ConfirmarTransicao({
               Esta ação dispara efeitos colaterais (estoque, NFe, boletos, notificação)
             </p>
           )}
-          {action.target_stage && (
+          {action.target_stage && !oCancelarFaz && (
             <p>
-              Move estágio pra: <strong>{action.target_stage.name}</strong>
+              Vai para a etapa: <strong>{action.target_stage.name}</strong>
             </p>
           )}
         </div>
@@ -451,7 +451,7 @@ function ConfirmarTransicao({
 
         <Inline justify="end" gap={2} className="pt-1">
           <Button variant="outline" size="sm" onClick={onCancel} disabled={executing}>
-            Cancelar
+            Voltar
           </Button>
           <Button
             variant={action.is_critical ? 'destructive' : 'default'}
@@ -467,7 +467,7 @@ function ConfirmarTransicao({
             ) : (
               <>
                 <Check size={12} className="mr-1" />
-                Confirmar
+                {oCancelarFaz ? 'Cancelar a venda' : 'Confirmar'}
               </>
             )}
           </Button>

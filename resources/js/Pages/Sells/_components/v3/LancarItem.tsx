@@ -515,7 +515,7 @@ export function LancarItem({
                     <SelectTrigger id="v3-exec" className="h-9 w-full text-[13px]">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent container={cockpit}>
                       {executantes.map((e) => (
                         <SafeSelectItem key={e.id} value={e.id}>
                           {e.nome} · {e.papel}
@@ -600,7 +600,7 @@ export function LancarItem({
                         <SelectTrigger id="v3-local" className="h-9 w-full text-[13px]">
                           <SelectValue placeholder="—" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent container={cockpit}>
                           {LOCAIS.map((l) => (
                             <SafeSelectItem key={l} value={l}>
                               {l}
@@ -617,7 +617,7 @@ export function LancarItem({
                         <SelectTrigger id="v3-impr" className="h-9 w-full text-[13px]">
                           <SelectValue placeholder="—" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent container={cockpit}>
                           {IMPRESSOES.map((i) => (
                             <SafeSelectItem key={i} value={i}>
                               {i}
@@ -642,7 +642,7 @@ export function LancarItem({
           <div className="text-left">
             <Lbl className="mb-0">Total do item</Lbl>
             <b className="font-mono text-[18px] font-semibold leading-none tabular-nums">{brl(total)}</b>
-            <span className="ml-2 text-[11.5px] text-muted-foreground">{fmtQtd(qtd, casasQtd)} {unMedida}</span>
+            <span className="ml-2 text-[11.5px] text-muted-foreground">{dims ? medidaCurta(qtd) : fmtQtd(qtd, casasQtd)} {unMedida}</span>
           </div>
           <Inline gap={2}>
             <Button variant="outline" onClick={onFechar}>

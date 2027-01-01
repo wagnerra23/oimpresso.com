@@ -359,7 +359,7 @@ it('UC-V462 [T0] desligada, de outra empresa ou orçamento: não há papel nem o
     gvmLigarOrdem($this, false);
     $this->get($url)->assertNotFound();
     $gaveta = $this->getJson("/sells/{$venda}/sheet-data")->assertOk();
-    expect($gaveta->json('ordem_de_entrega'))->toBeNull()->and($gaveta->json('lines.0.medida'))->toBe('3 peças de 0,730 × 2,370 m');
+    expect($gaveta->json('ordem_de_entrega'))->toBeNull()->and($gaveta->json('lines.0.medida'))->toBe('3 peças de 0,73 × 2,37 m');
 
     gvmLigarOrdem($this);
     expect($this->getJson("/sells/{$venda}/sheet-data")->json('ordem_de_entrega'))->toBe($url);
@@ -377,7 +377,7 @@ it('UC-V462 [V0] a edição de sempre trocou a quantidade: a medida antiga some 
     DB::table('transaction_sell_lines')->where('transaction_id', $venda)->where('product_id', $this->lona->productId)->update(['quantity' => 8]);
 
     $medidas = array_column($this->getJson("/sells/{$venda}/sheet-data")->json('lines'), 'medida');
-    expect($medidas)->toBe([null, '2 peças de 0,500 × 1,000 m']);
+    expect($medidas)->toBe([null, '2 peças de 0,50 × 1,00 m']);
     expect(gvmPapel($venda))->not->toContain('0,730 × 2,370 m')->toContain('0,500 × 1,000 m');
 });
 
@@ -518,15 +518,16 @@ it('UC-VSHOW-50 a página da venda e o recibo dizem a mesma medida da gaveta, e 
     $venda = gvmVender($this, [gvmLinha($this->lona, 5.19, 50), gvmLinha($this->adesivo, 1, 80)], [GVM_LONA, null], 339.50, 339.50);
     $detalhe = $this->flushHeaders()->get("/sells/{$venda}", ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Sells/Show', 'X-Inertia-Partial-Data' => 'detail', 'X-Requested-With' => 'XMLHttpRequest',
         'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertOk()->json('props.detail');
-    expect(array_column($detalhe['lines'], 'medida'))->toBe(['3 peças de 0,730 × 2,370 m', null])
-        ->and(array_column($this->flushHeaders()->getJson("/sells/{$venda}/sheet-data")->json('lines'), 'medida'))->toBe(['3 peças de 0,730 × 2,370 m', null]);
+    expect(array_column($detalhe['lines'], 'medida'))->toBe(['3 peças de 0,73 × 2,37 m', null])
+        ->and($detalhe['lines'][0]['unit'])->not->toBe('') // por medida diz a unidade, também no serviço
+        ->and(array_column($this->flushHeaders()->getJson("/sells/{$venda}/sheet-data")->json('lines'), 'medida'))->toBe(['3 peças de 0,73 × 2,37 m', null]);
 
     // O recibo de sempre e a segunda via levam a medida, imprima a empresa a observação do item ou não; o item sem medida não ganha nada.
     DB::table('transaction_sell_lines')->where('transaction_id', $venda)->where('product_id', $this->lona->productId)->update(['sell_line_note' => 'Ilhós <b>dourado</b>']);
     foreach ([0, 1] as $observacao) {
         DB::table('invoice_layouts')->where('business_id', $this->biz)->update(['show_sale_description' => $observacao]);
         $recibo = (string) $this->getJson("/sells/{$venda}/print", ['X-Requested-With' => 'XMLHttpRequest'])->json('receipt.html_content');
-        expect(substr_count($recibo, ' × '))->toBe(1)->and($recibo)->toContain('3 peças de 0,730 × 2,370 m')->and(str_contains($recibo, 'm<br>Ilhós &lt;b&gt;dourado'))->toBe($observacao === 1);
+        expect(substr_count($recibo, ' × '))->toBe(1)->and($recibo)->toContain('3 peças de 0,73 × 2,37 m')->and(str_contains($recibo, 'm<br>Ilhós &lt;b&gt;dourado'))->toBe($observacao === 1);
     }
 });
 

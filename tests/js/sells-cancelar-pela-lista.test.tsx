@@ -63,15 +63,15 @@ describe('UC-SIDX-43 · cancelar a venda pelo menu da linha', () => {
     expect(screen.getByRole('menuitem', { name: /Excluir/ })).toBeTruthy();
   });
 
-  it('abre já perguntando, com a ação de cancelar da venda, e só executa depois do Confirmar', async () => {
+  it('abre já perguntando, com a ação de cancelar da venda, e só executa depois de "Cancelar a venda"', async () => {
     const f = servidor([acao('faturar', 'Faturar', 'faturado'), acao('marcar_perdido', 'Marcar perdido', 'perdido'), acao('cancelar_venda', 'Cancelar venda', 'cancelada')]);
     render(<FsmActionPanel saleId={42} enabled variante="etapa" cancelarAoAbrir />);
-    expect(await screen.findByText('Confirmar: Cancelar venda')).toBeTruthy();
+    expect(await screen.findByText('Cancelar esta venda?')).toBeTruthy();
     expect(document.body.textContent).toContain('O estoque volta e a conta a receber é cancelada.');
     expect(f.mock.calls.filter(([, i]) => i?.method === 'POST')).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'Cliente desistiu' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar a venda' }));
     await waitFor(() => expect(f.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true));
     const [url, init] = f.mock.calls.find(([, i]) => i?.method === 'POST')!;
     expect(url).toBe('/sells/42/fsm-action');
@@ -81,16 +81,16 @@ describe('UC-SIDX-43 · cancelar a venda pelo menu da linha', () => {
   it('com dinheiro recebido, o motivo do servidor aparece e a pergunta continua aberta', async () => {
     servidor([acao('cancelar_venda', 'Cancelar venda', 'cancelada')], { status: 422, corpo: { error: 'A venda tem R$ 100,00 recebidos.' } });
     render(<FsmActionPanel saleId={42} enabled variante="etapa" cancelarAoAbrir />);
-    fireEvent.click(within((await screen.findByText('Confirmar: Cancelar venda')).closest('.max-w-md') as HTMLElement).getByRole('button', { name: 'Confirmar' }));
+    fireEvent.click(within((await screen.findByText('Cancelar esta venda?')).closest('.max-w-md') as HTMLElement).getByRole('button', { name: 'Cancelar a venda' }));
     await waitFor(() => expect(avisos.error).toHaveBeenCalledWith('A venda tem R$ 100,00 recebidos.'));
-    expect(screen.getByText('Confirmar: Cancelar venda')).toBeTruthy();
+    expect(screen.getByText('Cancelar esta venda?')).toBeTruthy();
   });
 
   it('sem permissão ou sem essa ação na etapa, avisa e não pergunta', async () => {
     servidor([acao('cancelar_venda', 'Cancelar venda', 'cancelada', false)]);
     render(<FsmActionPanel saleId={42} enabled variante="etapa" cancelarAoAbrir />);
     await waitFor(() => expect(avisos.error).toHaveBeenCalledWith('Você não tem permissão para cancelar esta venda.'));
-    expect(screen.queryByText(/Confirmar:/)).toBeNull();
+    expect(screen.queryByText('Cancelar esta venda?')).toBeNull();
     cleanup();
     servidor([acao('faturar', 'Faturar', 'faturado')]);
     render(<FsmActionPanel saleId={42} enabled variante="etapa" cancelarAoAbrir />);

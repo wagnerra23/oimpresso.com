@@ -583,14 +583,6 @@ class SellsV3Controller extends Controller
         return null;
     }
 
-    /** "3 peças de 0,73 × 2,37 m", como a tela escreve ao lançar (`calculo-item.ts`). A terceira casa aparece quando não é zero. */
-    private static function medidaPorExtenso(int $pecas, ?float $altura, float $largura): string
-    {
-        $m = fn (float $v): string => number_format($v, (int) round($v * 1000) % 10 === 0 ? 2 : 3, ',', '.');
-
-        return $pecas.($pecas === 1 ? ' peça' : ' peças').' de '.($altura !== null ? $m($altura).' × ' : '').$m($largura).' m';
-    }
-
     /**
      * Linha gravada → linha da tela, no formato do lançamento: textos pt-BR sem passar por float
      * (o DECIMAL cru vira vírgula, como no BaseEdicaoVendaV3), ids do cadastro para regravar e as
@@ -610,7 +602,7 @@ class SellsV3Controller extends Controller
         if ($medida !== null && ($medida['largura'] !== null || $medida['altura'] !== null || $medida['area'] !== null)) {
             $dimensoes = ['pecas' => $medida['pecas'], 'altura' => $medida['altura'], 'largura' => $medida['largura'], 'area' => $medida['area']];
             if ($medida['largura'] !== null) {
-                $resumo = self::medidaPorExtenso((int) $medida['pecas'], $medida['altura'], (float) $medida['largura']);
+                $resumo = \App\Services\Sells\MedidasDaLinhaV3::porExtenso((int) $medida['pecas'], $medida['altura'], (float) $medida['largura']);
             }
         }
         $funcionario = $medida['funcionario_id'] ?? null;
@@ -622,7 +614,7 @@ class SellsV3Controller extends Controller
             'nome' => $nome,
             'un' => (string) ($produto->unidade ?? ''),
             'medidas' => $resumo,
-            'qtd' => self::decimalBR($l->getRawOriginal('quantity'), 0),
+            'qtd' => self::decimalBR($l->getRawOriginal('quantity'), $dimensoes === null ? 0 : 2),
             'preco' => self::decimalBR($l->getRawOriginal('unit_price_before_discount') ?? $l->getRawOriginal('unit_price'), 2),
             // UC-V441: em R$ o desconto é dinheiro (2 casas, como o preço); em %, como antes.
             'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), self::tipoDoDescontoDaLinha($l) === 'fixo' ? 2 : 0),

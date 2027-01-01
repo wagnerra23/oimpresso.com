@@ -2195,6 +2195,7 @@ class SellController extends Controller
                 'product_sku' => $this->skuParaMostrar($this->variacaoDaLinha($l) === null ? $l->product?->sku : (string) $l->getRelationValue('variations')?->getAttribute('sub_sku')),
                 'quantity' => (float) $l->quantity,
                 'medida' => $medidas[(int) $l->id] ?? null,
+                'unidade' => isset($medidas[(int) $l->id]) ? $l->product?->unit?->short_name : null,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
                 'subtotal' => round((float) $l->quantity * (float) $l->unit_price_inc_tax * ($pagoDaLinha[(int) $l->id] ?? 1.0), 2),
@@ -3167,8 +3168,8 @@ class SellController extends Controller
                             'discount' => (float) ($line->line_discount_amount ?? 0),
                             'subtotal' => (float) ($line->unit_price_inc_tax * $line->quantity),
                             'tax_amount' => (float) ($line->item_tax * $line->quantity),
-                            // Serviço não se conta em peças: "1 Pc(s)" de mão de obra não diz nada.
-                            'unit' => isset($servicos[(int) $line->product_id]) ? '' : (optional(optional($line->product)->unit)->short_name ?? ''),
+                            // Serviço não se conta em peças: "1 Pc(s)" de mão de obra não diz nada. Vendido por medida, conta em m².
+                            'unit' => isset($servicos[(int) $line->product_id]) && ! isset($medidas[(int) $line->id]) ? '' : (optional(optional($line->product)->unit)->short_name ?? ''),
                             // UC-VSHOW-31: a venda da OS tem um produto só; a nota da linha diz as peças.
                             'note' => trim((string) $line->sell_line_note) ?: null,
                             'medida' => $medidas[(int) $line->id] ?? null,

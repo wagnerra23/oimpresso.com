@@ -600,10 +600,10 @@ Status: 🧪
 
 ## UC-VSHOW-50 · A medida do item aparece onde a venda aparece · `should`
 
-**Dado** 3 peças de 0,730 × 2,370 m vendidas por medida
+**Dado** 3 peças de 0,73 × 2,37 m vendidas por medida
 **Quando** abro a página da venda, o recibo de 80 mm, o orçamento A4, o resumo ou o recibo de sempre
-**Então** o item diz "3 peças de 0,730 × 2,370 m", como a gaveta já dizia. Antes, só a área: 5,19.
-**E** item sem medida fica como sempre, e a observação do item segue saindo só se a empresa escolheu.
+**Então** o item diz "3 peças de 0,73 × 2,37 m", como a gaveta já dizia. Antes, só a área: 5,19.
+**E** a quantidade diz a unidade ("5,19 m²"), também no serviço; item sem medida fica como sempre, e a observação do item segue saindo só se a empresa escolheu.
 
 - **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php`, `tests/js/sells-papel-da-venda.test.tsx` e `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-50 …`.
 
