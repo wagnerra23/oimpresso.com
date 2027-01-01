@@ -296,7 +296,7 @@ Status: 🧪 — 2026-12-29; o veredito do CI entra no manifesto quando a lane r
 
 **Dado** quem usa o sistema em português
 **Quando** abre a ficha ou a edição de um lead
-**Então** lê "Lead" e "Leads" (não "Conduzir" e "Conduz"), "Categoria de acompanhamento", "Comissões" e "Documentos e notas".
+**Então** lê "Exibir lead" e "Documentos e notas" na ficha e "Lead" na edição, nunca "Conduzir", "Conduz" ou texto em inglês; "Leads", "Categoria de acompanhamento" e "Comissões" seguem traduzidos, embora as abas do módulo não apareçam mais na ficha (#13848).
 
 - **Teste:** `Modules/Crm/Tests/Feature/CrmLeadsContratoTest.php` — `UC-CRMLD-26 · a ficha e a edição do lead falam português: "Lead", não "Conduzir", e nada em inglês no menu`.
 
