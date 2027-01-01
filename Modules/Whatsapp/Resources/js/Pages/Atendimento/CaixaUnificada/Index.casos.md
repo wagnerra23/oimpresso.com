@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2027-01-01"
 ---
+
+> ⚠️ **2027-01-01 (G-6) — mudou comportamento.** Filtro aplicado fica marcado e soma com o seguinte (UC-CXU-100, novo), e "Mostrar mais"
+> chega ao fim da caixa (UC-CXU-101, novo). Executado: vitest local dos dois; o Pest roda no CI. Os outros UCs não foram reexecutados.
 
 > ⚠️ **2026-12-31 (G-6) — mudou comportamento.** Pedido que não traz a conversa nem as mensagens deixa de marcá-la como lida
 > (UC-CXU-99, novo). O `.tsx` não mudou. Rodou no CT 100 só o que é Pest em MySQL; os outros UCs não foram reexecutados.
@@ -760,6 +763,20 @@ last_run: "2026-12-30"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — os 3 casos `UC-CXU-99 · …`.
 - **Regressão que defende:** até 2026-12-31 todo pedido com `?thread=` refazia essas consultas, e um pedido só de avisos marcava a conversa como lida e mandava o tique azul.
 - **Status: 🧪** — MySQL (CT 100) 2026-12-31.
+
+## UC-CXU-100 · O filtro escolhido fica valendo, e um soma com o outro
+- **Persona:** atendente que separa a caixa por status, canal, fila ou tag.
+- **Aceite:** Quando escolho um filtro · Então a lista, o botão e a opção marcada mostram o filtro; Quando escolho outro, mesmo antes de a lista chegar · Então os dois valem juntos; Quando a tela se atualiza sozinha · Então o filtro continua; Dado uma conversa aberta · Quando filtro · Então ela segue aberta; Quando peço "Mostrar mais" · Então o filtro continua.
+- **Teste:** `tests/js/caixa-unificada-filtros-e-lista.test.tsx` — os casos `UC-CXU-100 · …`; `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-100 · …`.
+- **Regressão que defende:** a tela pedia só a lista e os totais, e os filtros ficavam com o valor da abertura. Medido em produção 2027-01-01: "Sem CRM vinculado" e depois "Janela 24h" deixavam só a janela no endereço.
+- **Status: 🧪** — vitest local 2027-01-01; o Pest roda no CI do PR.
+
+## UC-CXU-101 · "Mostrar mais" chega à última conversa
+- **Persona:** atendente que procura conversa antiga rolando a lista.
+- **Aceite:** Dado uma caixa com mais de 500 conversas · Quando peço "Mostrar mais" · Então o que aparece dobra a cada clique, até a última; Dado uma caixa acima de 2.000 · Então, no limite, o botão dá lugar a um aviso para usar a busca ou os filtros.
+- **Teste:** `tests/js/caixa-unificada-filtros-e-lista.test.tsx` — os casos `UC-CXU-101 · …`; `Modules/Whatsapp/Tests/Feature/CasosDoAtendimentoTest.php` — `UC-CXU-101 · …`.
+- **Regressão que defende:** o servidor parava em 500 e o botão continuava lá sem fazer nada (medido em produção 2027-01-01: 500 de 781).
+- **Status: 🧪** — vitest local 2027-01-01; o Pest roda no CI do PR.
 
 ---
 
