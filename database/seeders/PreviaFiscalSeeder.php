@@ -87,7 +87,7 @@ class PreviaFiscalSeeder extends Seeder
 
         // Cliente sem rua e sem bairro: a NF-e é recusada antes do número (UC-FNFE-154).
         $semRua = (int) DB::table('contacts')->insertGetId(['business_id' => self::BIZ, 'created_by' => self::DONO, 'type' => 'customer', 'name' => 'Cliente Fictício sem rua', 'contact_id' => 'CLI-0106',
-            'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', 'zip_code' => '88701000', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]); // pii-allowlist (documento fictício)
+            'tax_number' => '111.444.777-35', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', 'zip_code' => '88701000', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]); // pii-allowlist (documento fictício)
         $this->venda('F-106', 120, $semRua, $produto, 'due');
 
         // Venda só de serviço, e a NFS-e de outra que voltou recusada.
