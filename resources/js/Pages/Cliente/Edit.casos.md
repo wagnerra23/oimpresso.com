@@ -80,6 +80,15 @@ last_run_nota: "2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão d
 
 ---
 
+## UC-CEDI-08 · Só altera o cadastro quem pode alterar, e só o que ele pode ver · `[T0]`
+- **Persona:** vendedor que só vê os próprios clientes.
+- **Aceite:** Dado um cliente de outro vendedor · Quando abro `/contacts/{id}/edit` ou salvo pelo número · Então recebo **403** e nada muda · E quem só tem "ver os próprios", sem "alterar", recebe 403 até no próprio cadastro · E quem altera só fornecedor não altera cliente · E quem tem a permissão altera o próprio, o compartilhado com ele e, se vê todos, o de qualquer um · E cadastro de outra empresa dá 404.
+- **Teste:** `tests/Feature/Cliente/ClienteEditarPermissaoTest.php`.
+- **Regressão que defende:** `edit()` e `update()` aceitavam "ver os próprios" como permissão de gravar e buscavam o contato só pela empresa; o documento saía sem máscara.
+- **Status: 🧪**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] `opening_balance` exibido já descontado do pago** (via `getTotalAmountPaid`) — anchor em teste de payload dedicado.
@@ -95,6 +104,7 @@ last_run_nota: "2026-12-25: +UC-CEDI-06, salvar sem mexer não grava o padrão d
 | UC-CEDI-04 | CU-CLI-03 | — |
 | UC-CEDI-05 | CU-CLI-02 | — |
 | UC-CEDI-06 | CU-CLI-02 | — |
+| UC-CEDI-08 | CU-CLI-02 | — |
 
 > Coluna US **vazia de propósito**: nenhuma das 22 US do SPEC declara estes dois testes no seu `**Testado em:**` (a US-CRM-073, a mais próxima, aponta pra `tests/br-inputs.test.tsx`). Declarar vínculo por semelhança de tema tiraria a US do backlog sem prova — é a gamificação que o `citadoComoAncora` foi endurecido pra impedir.
 
