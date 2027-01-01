@@ -77,6 +77,8 @@ related_us: [US-FISCAL-002, US-FISCAL-019]
 | UC-FCKP-29 | a gaveta de eventos do topo mostra os eventos reais da semana, só da empresa | `[must]` `[T0]` | CU-FISC-16 | `SituacaoDaSefazTest` | 🧪 |
 | UC-FCKP-30 | A mudança de regra oficial aparece nos avisos do Fiscal só com a função ligada | `[must]` | função `mudancas_de_regra` | `MudancasDeRegraTest` | 🧪 |
 | UC-FCKP-31 | Filtro repetido na URL é ignorado, e a tela abre em vez de dar erro 500 | `[must]` | `FiltroDeUmValorSo` | `FiltroRepetidoTest` | 🧪 |
+| UC-FCKP-34 | O Painel mostra o cliente da venda e a busca acha por nome, CPF ou CNPJ | `[must]` `[T0]` | `ClienteDaNota` | `NfeBuscaClienteTest` · `fiscal-filtros-e-tabela` | 🧪 |
+| UC-FCKP-35 | "Requerem ação" bate com o chip "Pra resolver hoje" | `[must]` `[T0]` | `nfeEmAberto` | `NfseRecusadaEmAbertoTest` · `fiscal-filtros-e-tabela` | 🧪 |
 
 ---
 
@@ -469,12 +471,32 @@ Até 2026-12-24 a gaveta mostrava 5 eventos inventados, com o selo "demonstraç�
 
 ## UC-FCKP-33 — "Requerem ação" conta cada nota uma vez `[must]`
 
-**Dado** uma NF-e recusada nos últimos 7 dias **Quando** abro o Fiscal **Então** o topo a conta uma vez, e o alerta dela não soma de novo. **E** a recusada no mês passado, mas nos últimos 7 dias, também conta, mesmo quando os alertas só mostram duas.
+**Dado** uma NF-e recusada nos últimos 7 dias **Quando** abro o Fiscal **Então** o topo a conta uma vez, e o alerta dela não soma de novo. **E** a recusada em mês anterior também conta (UC-FCKP-35), mesmo quando os alertas só mostram duas.
 
 - **Por quê:** a mesma nota entrava no número do mês e no alerta, e o topo dizia o dobro.
-- **Contrato:** `CockpitController` (`rejeitadasDeAntes` e `contada`) e `Cockpit.tsx` (`totalRej`)
+- **Contrato:** `CockpitController` (`nfeEmAberto` e `contada`) e `Cockpit.tsx` (`totalRej`)
 - **Teste:** `NfseRecusadaEmAbertoTest` e `tests/js/fiscal-nfse-recusada-em-aberto.test.tsx` — `UC-FCKP-33 · …`.
 - **Status:** 🧪 local, 2027-01-01
+
+## UC-FCKP-34 — O Painel mostra o cliente da venda e a busca acha por ele `[must]` `[T0]`
+
+**Dado** uma nota sem o nome gravado nela, mas com venda **Quando** abro o Painel **Então** a linha mostra nome, documento e UF do cliente da venda, igual à
+lista de NF-e. **E** a busca acha por nome, CPF ou CNPJ, com ou sem pontuação. **E** venda de outra empresa não empresta o nome: sai "—".
+
+- **Por quê:** o nome vinha só da nota, que quase nunca o grava: a coluna saía "—" e buscar pelo cliente achava zero.
+- **Contrato:** `Modules/Fiscal/Services/ClienteDaNota`, a regra única das duas listas
+- **Teste:** `NfeBuscaClienteTest` e `tests/js/fiscal-filtros-e-tabela.test.tsx`
+- **Status:** 🧪 a busca, local, 2027-01-01; o servidor, na lane do CI
+
+## UC-FCKP-35 — "Requerem ação" bate com "Pra resolver hoje" `[must]` `[T0]`
+
+**Dado** NF-e recusada, denegada ou com erro de envio em qualquer data **Quando** abro o Painel **Então** o topo a conta, no mesmo conjunto do chip "Pra
+resolver hoje", só da empresa. **E** a recusada antiga segue na lista mesmo com mais de 50 notas mais novas. Alertas que não são nota, como o certificado vencido, somam à parte. A faixa do mês continua contando só o mês.
+
+- **Por quê:** o topo dizia "0 requerem ação" ao lado do chip com 8: contava o mês e os últimos 7 dias.
+- **Contrato:** `CockpitController` (`nfeEmAberto`), `NotasUnifiedService::listar` e `NfeCockpitController::STATUS_REQUER_ACAO`
+- **Teste:** `NfseRecusadaEmAbertoTest` e `tests/js/fiscal-filtros-e-tabela.test.tsx`
+- **Status:** 🧪 a tela, local, 2027-01-01; o servidor, na lane do CI
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 
@@ -493,6 +515,7 @@ Até 2026-12-24 a gaveta mostrava 5 eventos inventados, com o selo "demonstraç�
 
 ## Trilha do tempo
 
+- 2027-01-01 · [C] **+2 UC (34 e 35)** e o `UC-FCKP-33` reescrito: a conta do topo deixa de ter janela de 7 dias. Pedido do [W], das falhas do teste em produção.
 - 2026-11-05 · [C] `UC-FCKP-16` — o cockpit recusa sem empresa na sessão e filtra a empresa explicitamente nas consultas (D15 da auditoria do Fiscal). Totais conferidos por dois caminhos (controller × SQL cru) e em produção (contagem antes × depois por empresa, igual).
 - 2026-11-05 · [C] `UC-FCKP-15` — o cache dos indicadores passa a cair em cancelamento, inutilização, DF-e e certificado (D14 da auditoria do Fiscal). O teste do listener do `UC-FCKP-06` deixou de fazer o próprio `Cache::forget`: agora chama o listener.
 - 2026-07-03 · [CC] stub criado no Passo 3 do programa de ondas — **0 UC**.

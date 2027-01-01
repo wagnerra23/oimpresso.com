@@ -5,8 +5,12 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
+
+> **Revalidação `last_run` 2027-01-01: filtros e tabela (UC-FNFE-155 a 160):** o UC-FNFE-10 segue verde: o atalho só deixa de agir dentro de
+> um controle de filtro. O UC-FNFE-90 segue verde: o chip passa a limpar também o cliente. O UC-FNFE-92 segue verde: a regra do cliente virou
+> `ClienteDaNota`, a mesma para esta lista e para o Painel.
 
 > **Revalidação `last_run` 2026-12-25: código da cidade na nota (UC-FNFE-141 a 143):** muda só o servidor; a prévia ganha um aviso.
 
@@ -282,6 +286,12 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-134 | Outro sistema lista, consulta e baixa o XML só das notas da empresa do token | `[must]` `[T0]` | função `api_notas` · ADR 0093 | `OutroSistemaTest` | 🧪 |
 | UC-FNFE-135 | Pedir a nota pela API usa a mesma emissão da tela, e pedir de novo devolve a mesma | `[must]` `[T0]` | função `api_notas` | `OutroSistemaTest` | 🧪 |
 | UC-FNFE-148 | A recusa da SEFAZ vem com o que aconteceu, o que fazer e o botão que resolve | `[must]` `[fiscal]` | [W] 2026-12-31: "Cliente não vai me ligar para ajudar ele a emitir né." | `RecusaDaNotaTest` · `fiscal-recusa-explicada` | 🧪 |
+| UC-FNFE-155 | Enter num filtro aciona o filtro e não abre a nota | `[must]` | — | `fiscal-filtros-e-tabela` | 🧪 |
+| UC-FNFE-156 | Trocar o filtro limpa a seleção do lote | `[must]` | — | `fiscal-filtros-e-tabela` | 🧪 |
+| UC-FNFE-157 | A visão salva limpa também o cliente filtrado | `[must]` | — | `fiscal-filtros-e-tabela` | 🧪 |
+| UC-FNFE-158 | A lista acompanha a busca enquanto se digita e volta ao apagar | `[must]` | — | `fiscal-filtros-e-tabela` | 🧪 |
+| UC-FNFE-159 | Cancelada, substituída e inutilizada têm opção na caixa de situação | `[must]` `[T0]` | — | `OndaETelasFiscaisTest` · `fiscal-filtros-e-tabela` | 🧪 |
+| UC-FNFE-160 | Em tela estreita a tabela rola em vez de cortar colunas | `[must]` | — | `fiscal-filtros-e-tabela` | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
 > provados por teste desde 2026-07-27 — nenhum deles declarava, porém, **qual CU do SDD §6 atende**.
@@ -1726,6 +1736,59 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fisca
 - **Teste:** `RecusaDaNotaTest` · `tests/js/fiscal-recusa-explicada.test.tsx`
 - **Status:** 🧪 local, 2026-12-31
 
+## UC-FNFE-155 · Enter num filtro aciona o filtro e não abre a nota `[must]`
+
+**Dado** o foco num chip ou numa caixa de filtro **Quando** aperto Enter **Então** o filtro responde e nenhuma nota abre. Com a caixa aberta, as setas
+escolhem a opção e não andam na lista. **E** fora dos filtros, J, K, setas e Enter seguem como no UC-FNFE-10.
+
+- **Por quê:** o atalho da lista ouvia a página inteira e engolia o Enter: pelo teclado não dava para filtrar.
+- **Teste:** `tests/js/fiscal-filtros-e-tabela.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
+
+## UC-FNFE-156 · Trocar o filtro limpa a seleção do lote `[must]`
+
+**Dado** notas marcadas **Quando** troco a visão, a caixa, o cliente ou a busca **Então** a seleção zera: o lote nunca leva nota que não está à vista.
+
+- **Por quê:** com 21 marcadas, a lista caía para 8 e a barra seguia oferecendo ação para 21. O Painel já limpava (UC-FCKP-20).
+- **Teste:** `tests/js/fiscal-filtros-e-tabela.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
+
+## UC-FNFE-157 · A visão salva limpa também o cliente filtrado `[must]`
+
+**Dado** a lista filtrada por um cliente **Quando** escolho uma visão salva **Então** o cliente e a busca saem, e a lista tem o tamanho que o chip diz.
+
+- **Por quê:** "Todas 21" mostrava só as duas do cliente. O protótipo limpa os dois (`aplicaView`).
+- **Teste:** `tests/js/fiscal-filtros-e-tabela.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
+
+## UC-FNFE-158 · A lista acompanha a busca enquanto se digita e volta ao apagar `[must]`
+
+**Dado** a lista **Quando** digito na busca **Então** ela se filtra sozinha depois de uma pausa curta, com um pedido só. **E** apagar o texto traz tudo de
+volta, sem Enter. **E** Enter pede na hora, sem repetir. **E** o Voltar do navegador não passa por cada pedaço de palavra.
+
+- **Por quê:** apagar a busca deixava a lista presa no resultado antigo.
+- **Teste:** `tests/js/fiscal-filtros-e-tabela.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
+
+## UC-FNFE-159 · Cancelada, substituída e inutilizada têm opção na caixa de situação `[must]` `[T0]`
+
+**Dado** notas canceladas, substituídas por outra ou com o número inutilizado **Quando** abro a caixa de situação **Então** há "Canceladas" e "Substituídas e
+inutilizadas", cada uma com a conta e a lista certas, só da empresa. As duas últimas dividem a opção porque o status gravado é o mesmo (`inutilizada`).
+
+- **Por quê:** 12 das 21 notas da empresa não tinham filtro que as mostrasse.
+- **Contrato:** `NfeCockpitController::computeCounts` e `buildRowsPayload`
+- **Teste:** `OndaETelasFiscaisTest` e `tests/js/fiscal-filtros-e-tabela.test.tsx`
+- **Status:** 🧪 a tela, local, 2027-01-01; o servidor, na lane do CI
+
+## UC-FNFE-160 · Em tela estreita a tabela rola em vez de cortar colunas `[must]`
+
+**Dado** uma tela mais estreita que a tabela **Quando** abro a NF-e ou as Notas fiscais **Então** a tabela rola para o lado e nenhuma coluna fica inalcançável.
+
+- **Por quê:** Status, Prazo e Valor saíam cortados abaixo de 1280 px, sem rolagem. O protótipo já rola (`fiscal-page.css`, `overflow-x:auto`).
+- **Limite:** o teste prova a regra que chega à tabela; os pixels dependem de navegador.
+- **Teste:** `tests/js/fiscal-filtros-e-tabela.test.tsx`
+- **Status:** 🧪 local, 2027-01-01
+
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 
 - **[~~BACKLOG~~ · 🧪 tem teste, NÃO executa · Tier 0] Gate de permissão `fiscal.nfe.view` bloqueia a leitura da lista** — Dado usuário sem `fiscal.nfe.view` nem `superadmin` · Quando faz `GET /fiscal/nfe` · Então 403. **Corrigido em 2026-09-01:** a redação anterior dizia *"nenhum teste o exercita"* e isso era **falso** — o caso existe em [`GatesPermissaoFiscalTest.php:72`](../../../../Modules/Fiscal/Tests/Feature/GatesPermissaoFiscalTest.php), **com controle negativo** em `:79` (superadmin não recebe 403), e ancora `UC-FNFE-08`. O que é verdade é outra coisa, e a distinção importa: o arquivo inteiro **pula** (`:49-55`) em SQLite e sem `nfe_emissoes`, então o caso **não executa** em nenhuma lane de hoje. *Teste ausente* e *teste que não roda* pedem trabalhos diferentes — o primeiro é escrever, o segundo é dar lane ao módulo (o item de maior alavancagem do plano: 15 de 21 arquivos de teste do Fiscal chamam `markTestSkipped`).
@@ -1787,6 +1850,7 @@ Status: 🧪 (`CorrecaoDaRecusaTest` — `UC-FNFE-125 · …` · `tests/js/fisca
 
 ## Trilha do tempo
 
+- 2027-01-01 · [C] Filtros e tabela: **+6 UC (155 a 160)**, das falhas achadas no teste da tela em produção, pedido do [W].
 - 2026-12-18 · [F+C] Topo da lista: **+1 UC (94)**. Botões "Eventos" e "Enviar p/ contabilidade" do
   protótipo; a gaveta usa o pacote mensal ao contador (US-NFE-073) por três rotas novas e substitui a de
   exemplo do Cockpit. Os UC anteriores não mudam.

@@ -85,9 +85,9 @@ class CockpitController extends Controller
             'kpis'       => $kpis,
             // Fora do número guardado, que só conta nfe_emissoes: a nota de serviço recusada também "requer ação" (UC-FCKP-32).
             'nfseEmAberto' => \Modules\NFSe\Models\NfseEmissao::query()->recusadaEmAberto()->count(),
-            // As do mês já estão em kpis.rejeitadas; estas só aparecem nos alertas, que mostram no máximo duas.
-            'rejeitadasDeAntes' => $this->daEmpresa(NfeEmissao::query())->whereIn('status', ['rejeitada', 'denegada'])
-                ->where('emitido_em', '>=', now()->subDays(7))->where('emitido_em', '<', now()->startOfMonth())->count(),
+            // De qualquer data e sem cache, com o mesmo conjunto de "Pra resolver hoje" (UC-FCKP-35). Contando só o mês
+            // e os últimos 7 dias, o topo dizia 0 ao lado do chip com 8.
+            'nfeEmAberto' => $this->daEmpresa(NfeEmissao::query())->whereIn('status', NfeCockpitController::STATUS_REQUER_ACAO)->count(),
             'sparklines' => $this->computeSparklines(),
             'alerts'     => $this->computeAlerts($contexto),
             // CU-FISC-16 (2026-09-02) — DADO REAL. O TODO[CL] daqui pedia exatamente
@@ -405,7 +405,7 @@ class CockpitController extends Controller
                 'action' => 'Abrir nota',
                 'goto'   => 'nfe',
                 'focus'  => (string) $rej->id,
-                'contada' => true, // já está em kpis.rejeitadas ou em rejeitadasDeAntes: o topo não soma de novo (UC-FCKP-33)
+                'contada' => true, // já está em nfeEmAberto: o topo não soma de novo (UC-FCKP-33)
             ];
         }
 
