@@ -22,7 +22,7 @@ vi.mock('@/Pages/Cliente/_form/DadosFiscaisBRSection', () => ({ default: () => n
 import ClienteCreate from '@/Pages/Cliente/Create';
 import ClienteEdit from '@/Pages/Cliente/Edit';
 import { EstadoSelect } from '@/Pages/Cliente/_form/EstadoSelect';
-import { siglaDoEstado } from '@/Pages/Cliente/_form/estados';
+import { foraDoBrasil, siglaDoEstado } from '@/Pages/Cliente/_form/estados';
 
 afterEach(cleanup);
 
@@ -49,6 +49,16 @@ describe('UC-CEDI-10 · o estado do cliente', () => {
     cleanup();
     render(tela('Sa'));
     expect(uf().textContent).toBe('"Sa" não é um estado');
+  });
+
+  it('UC-CEDI-10 · cliente de outro país: o estado é digitado, e a tela não diz que "Florida" não é um estado', () => {
+    render(<ClienteEdit {...({ contact: { id: 5, type: 'customer', name: 'Cliente', state: 'Florida', country: 'Estados Unidos' }, types: { customer: 'Cliente' }, customer_groups: [], permissions: {}, opening_balance: '0' } as never)} />);
+    const campo = screen.getByRole('textbox', { name: 'Estado' }) as HTMLInputElement;
+    expect(campo.value).toBe('Florida');
+    expect(document.body.textContent).not.toContain('não é um estado');
+    fireEvent.change(campo, { target: { value: 'Georgia' } });
+    expect(campo.value).toBe('Georgia');
+    expect(['', null, 'Brasil', ' brazil', 'BR'].map(foraDoBrasil)).toEqual([false, false, false, false, false]);
   });
 
   it('UC-CEDI-10 · mostrar não muda o que está gravado, e "Sem estado" limpa', () => {

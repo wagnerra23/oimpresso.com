@@ -70,7 +70,9 @@ class NfseEmissao extends Model
 
     /**
      * Recusada que ainda pede alguém: dos últimos 90 dias, e sem outra nota do mesmo serviço da venda que tenha saído ou esteja saindo
-     * depois dela. A venda com dois códigos de serviço tem duas notas: a que saiu não encerra a outra.
+     * depois dela. Mesmo serviço é o mesmo código da LC 116 e mais um destes dois: a mesma descrição, valor e mês, ou a recusada já
+     * não caber na venda, porque o que saiu cobre o total (quem reenviou mudou o texto ou o valor). Dois serviços da mesma venda com
+     * código e valor iguais são duas notas: a que saiu não esconde a outra. Na dúvida a recusada continua à vista.
      *
      * @param  Builder<NfseEmissao>  $query
      */
@@ -84,8 +86,13 @@ class NfseEmissao extends Model
                 ->whereColumn('depois.id', '>', 'nfse_emissoes.id')
                 ->whereIn('depois.status', ['emitida', 'processando'])
                 ->whereNull('depois.deleted_at')
-                ->where(fn ($s) => $s->whereColumn('depois.lc116_codigo', 'nfse_emissoes.lc116_codigo')
-                    ->orWhereColumn('depois.valor_servicos', 'nfse_emissoes.valor_servicos')));
+                ->whereRaw("trim(leading '0' from depois.lc116_codigo) = trim(leading '0' from nfse_emissoes.lc116_codigo)") // 07.10 e 7.10
+                ->where(fn ($s) => $s->where(fn ($m) => $m->whereColumn('depois.descricao', 'nfse_emissoes.descricao')
+                    ->whereColumn('depois.valor_servicos', 'nfse_emissoes.valor_servicos')->whereColumn('depois.competencia', 'nfse_emissoes.competencia'))
+                    ->orWhereRaw("nfse_emissoes.valor_servicos + (select sum(v.valor_servicos) from nfse_emissoes v
+                        where v.business_id = nfse_emissoes.business_id and v.transaction_id = nfse_emissoes.transaction_id
+                            and v.status in ('emitida', 'processando') and v.deleted_at is null)
+                        > (select t.final_total from transactions t where t.id = nfse_emissoes.transaction_id and t.business_id = nfse_emissoes.business_id) + 0.004")));
     }
 
     public function statusLabel(): string

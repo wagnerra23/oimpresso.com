@@ -41,6 +41,16 @@ it('UC-FCKP-32 · "Pra resolver hoje" mostra a recusada em aberto, e o topo a co
   expect([...document.querySelectorAll('.fx-table tbody tr')].map((tr) => /Cliente (\d+)/.exec(tr.textContent ?? '')?.[1])).toEqual(['701']);
 });
 
+it('UC-FCKP-33 · a NF-e recusada há pouco não conta duas vezes no topo', () => {
+  const recusada = (id: string) => ({ level: 'crit', icon: 'audit', title: `NF-e ${id} rejeitada`, sub: '', action: 'Abrir nota', goto: 'nfe', focus: id, contada: true });
+  render(<Cockpit {...({
+    kpis: { mes: '2027-01', emitidas: 1, autorizadas: 0, autorizadasPct: 0, rejeitadas: 1, faturamentoFiscal: 0, dfeAguardando: 0, certificadoValidadeDias: -2 }, nfseEmAberto: 1, rejeitadasDeAntes: 3,
+    sparklines: { emitidas: [1], autorizadas: [0], rejeitadas: [1], faturamento: [0] }, notas: [], alerts: [recusada('1'), recusada('2'), { level: 'crit', icon: 'shield', title: 'Certificado A1 vencido há 2 dias', sub: '', action: 'Abrir configuração', goto: 'fiscal_config' }],
+    savedViewCounts: { todas: 0, resolver: 0, janela24: 0, processando: 0, nfse: 0, nfce: 0 }, sefazStatus: { uf: 'SC', operacional: true, label: 'SEFAZ-SC' },
+  } as unknown as ComponentProps<typeof Cockpit>)} />);
+  expect(document.body.textContent).toContain('6 requerem ação'); // 1 do mês + 3 de antes + 1 NFS-e + o certificado
+});
+
 const tela = (x: object) => render(<Nfse {...({
   filters: { search: '', status: 'todas', mes: '2027-01' }, counts: { total: 0, autorizadas: 0, rejeitadas: 0, processando: 0, canceladas: 0, faturamento: 0 },
   rows: { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 50 } }, ...x,

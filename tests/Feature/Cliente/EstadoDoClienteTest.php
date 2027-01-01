@@ -65,6 +65,8 @@ it('UC-CEDI-10 · Editar cliente grava a sigla, recusa o que não é estado e de
     $deFora = ($this->cliente)(['state' => 'Florida', 'country' => 'Estados Unidos']);
     $this->put("/contacts/{$deFora}", ($this->dados)(['state' => 'Georgia']))->assertSessionHasNoErrors();
     expect(($this->estado)($deFora))->toBe('Georgia');
+    $this->patchJson("/cliente/{$deFora}/endereco", ['state' => 'Florida'])->assertOk();
+    expect(($this->estado)($deFora))->toBe('Florida');
 });
 
 it('UC-CEDI-10 · o estado gravado em outra empresa não conta como "já estava assim"', function () {
@@ -96,7 +98,24 @@ it('UC-CIMP-05 · a planilha grava a sigla, e o estado que não existe aponta a 
     $this->post('/contacts/import', ['contacts_csv' => $planilha('Planilha Errada', 'Sa')]);
     $achar = fn (string $nome) => DB::table('contacts')->where('business_id', $this->biz)->whereRaw('trim(name) = ?', [$nome])->first();
     expect($achar('Planilha Certa')?->state)->toBe('SC')->and($achar('Planilha Errada'))->toBeNull();
-    expect(json_encode(session()->all(), JSON_UNESCAPED_UNICODE))->toContain('Linha 1: não reconheci o estado');
+    expect(session('notification.msg'))->toBe('Nada foi importado. Não reconheci o estado: "Sa" na linha 1. Use a sigla, como SC.');
+});
+
+it('UC-CIMP-05 · com várias linhas erradas, a mensagem traz todas de uma vez, e nenhuma linha entra', function () {
+    $linhas = array_map(function (string $estado, int $i): string {
+        $l = array_fill(0, 28, '');
+        [$l[0], $l[2], $l[13], $l[17], $l[18]] = [1, "Planilha Mista {$i}", '489999'.random_int(10000, 99999), $estado, $estado === 'Florida' ? 'Estados Unidos' : ''];
+
+        return implode(',', $l);
+    }, ['SC', 'Sa', 'Parana', 'Xis', 'Sa', 'Florida'], range(1, 6));
+    $this->post('/contacts/import', ['contacts_csv' => UploadedFile::fake()->createWithContent('c.csv', str_repeat('h,', 27)."h\n".implode("\n", $linhas)."\n")]);
+    expect(session('notification.msg'))->toBe('Nada foi importado. Não reconheci o estado: "Sa" nas linhas 2, 5; "Xis" na linha 4. Use a sigla, como SC.')
+        ->and(DB::table('contacts')->where('business_id', $this->biz)->where('name', 'like', '%Planilha Mista%')->exists())->toBeFalse();
+
+    // E a tela mostra: até 2027-01-01 o motivo ficava na sessão e a pessoa não via nada.
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $versao])->get('/contacts/import')->assertOk()
+        ->assertJsonPath('props.notification.success', 0)->assertJsonPath('props.notification.msg', 'Nada foi importado. Não reconheci o estado: "Sa" nas linhas 2, 5; "Xis" na linha 4. Use a sigla, como SC.');
 });
 
 it('UC-CEDI-10 · o aplicativo grava a sigla, recusa o que não é estado e deixa passar o que já estava', function () {

@@ -9,6 +9,9 @@ export const ESTADOS: Record<string, string> = {
 
 const igualar = (v: string) => v.normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ").toLowerCase()
 
+/** O estado do cliente de outro país não está na lista: ele é digitado. A mesma leitura de país de Uf::doCadastro. */
+export const foraDoBrasil = (pais?: string | null) => !["", "brasil", "brazil", "br", "bra"].includes(igualar(pais ?? ""))
+
 /** "santa catarina" e "sc" viram "SC"; o que não é estado volta como veio, para a pessoa ver o que está gravado. */
 export function siglaDoEstado(texto: string): string {
   const v = igualar(texto)
