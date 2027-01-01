@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -210,6 +210,13 @@ last_run: "2026-12-31"
 
 > **UC-SHELL-24 retirado em 2026-12-31** ([ADR 0517](../../../memory/decisions/0517-menu-anterior-sai-do-codigo-emenda-0515.md)): devolver a empresa ao
 > menu anterior. O menu anterior saiu do código; o botão e a rota dele também (UC-SHELL-18 prova que a rota não existe).
+
+## UC-SHELL-44 · O que espera a pessoa no Fiscal 🧪
+- **Aceite:** Dado uma nota recusada ou uma nota recebida sem manifestação · Quando abro qualquer tela do Fiscal · Então a aba das notas
+  e a das notas recebidas trazem em vermelho quantas são · E o número é o mesmo da tela dona (recusadas de qualquer data; recebidas em
+  "Aguardando ciência") · E só conta a empresa aberta e o que a pessoa pode abrir · E sem nada esperando não há número · E fora do
+  Fiscal nada é consultado ([W] 2027-01-01).
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasEsperandoNoMenuTest.php` e `tests/js/fiscal-numero-no-menu.test.tsx` — `UC-SHELL-44`.
 
 ## UC-SHELL-25 · Barra fixa no celular 🧪
 - **Aceite:** Dado uma tela de até 768px · Então uma barra no alto traz o menu, o nome da empresa e a busca, no lugar do

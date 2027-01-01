@@ -24,6 +24,7 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 - Geração do SPED EFD-ICMS/IPI com os 10 blocos obrigatórios e o COD_VER do ano, atrás da trava; "Gerar TXT" e "Ver prévia" no topo, para a competência selecionada na tabela.
 - Bloco K dos saldos: K200 do fim do mês e K280 do mês já entregue, com a função `sped_saldos` (desligada por empresa, para indústria e atacado obrigados). Sem certeza (arquivo entregue faltando no meio, volta de terceiro sem data, participante sem documento), avisa em vez de corrigir. A produção (K210 a K275) não sai.
 - Prévia da apuração do DAS pelo Anexo (só leitura, flag por empresa `useV2FiscalDas`).
+- Número em vermelho no menu, em toda tela do Fiscal: notas recusadas e notas recebidas sem manifestação, só do que a pessoa pode abrir (UC-SHELL-44).
 - Busca ⌘K de notas e DF-e, cada uma só para quem tem a permissão da tela dona.
 - Alerta diário de certificado A1 a vencer (`fiscal:cert-health-check`).
 - Atalho para as Naturezas de operação da Tributação, só com a flag `useV2NfeNaturezas` e a permissão `nfe.tributacao.manage` (UC-FCKP-17).
