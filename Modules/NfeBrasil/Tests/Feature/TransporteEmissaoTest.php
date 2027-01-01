@@ -51,7 +51,7 @@ function txeMdfe(int $biz, array $notas, array $extra = []): NfeMdfe
 function txeContato(int $biz, string $uf, string $cidade, string $doc, string $ie): int
 {
     DB::table('contacts')->updateOrInsert(['business_id' => $biz, 'tax_number' => $doc], ['type' => 'customer', 'name' => 'Parte ' . $uf, 'ie' => $ie, 'state' => $uf, 'city' => $cidade,
-        'address_line_1' => 'RUA B', 'zip_code' => '80010000', 'created_by' => EstoqueFixture::userId($biz), 'created_at' => now(), 'updated_at' => now()]);
+        'address_line_1' => 'RUA B', 'neighborhood' => 'CENTRO', 'zip_code' => '80010000', 'created_by' => EstoqueFixture::userId($biz), 'created_at' => now(), 'updated_at' => now()]);
 
     return (int) DB::table('contacts')->where('business_id', $biz)->where('tax_number', $doc)->value('id');
 }
@@ -213,6 +213,11 @@ it('UC-FTX-27 · o CT-e recusa antes de enviar o que a SEFAZ recusaria, e diz o 
         $doc = txeCte($this->biz, $extra);
         expect(fn () => $svc->transmitir($this->biz, $doc->id))->toThrow(RuntimeException::class, $motivo);
     }
+    // Sem o bairro o frete também não sai: o sistema não preenche endereço (UC-FNFE-154).
+    $semBairro = txeCte($this->biz);
+    DB::table('contacts')->where('business_id', $this->biz)->where('name', 'like', 'Parte %')->update(['neighborhood' => null]);
+    expect(fn () => $svc->transmitir($this->biz, $semBairro->id))->toThrow(RuntimeException::class, 'falta o bairro no cadastro');
+    DB::table('contacts')->where('business_id', $this->biz)->where('name', 'like', 'Parte %')->update(['neighborhood' => 'CENTRO']);
     DB::table('business')->where('id', $this->biz)->update(['regime' => 3]);
     $semCst = txeCte($this->biz, ['cst_icms' => null]);
     expect(fn () => $svc->transmitir($this->biz, $semCst->id))->toThrow(RuntimeException::class, 'situação do ICMS');

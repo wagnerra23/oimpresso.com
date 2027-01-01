@@ -634,6 +634,15 @@ Status: 🧪
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php`
 - **Status:** 🧪 local, 2026-12-31
 
+## UC-VSHOW-47 · "Abrir a venda" abre onde se emite `[must]`
+
+- **Dado** uma nota recusada cujo conserto é na venda (tem serviço, total zerado, sem cliente, nota cancelada)
+- **Quando** toco em "Abrir a venda"
+- **Então** a venda abre na gaveta, na aba Fiscal, com os botões de emitir
+- **Por quê:** o botão levava à ficha `/sells/ID`, que não tem nenhum botão de emitir
+- **Teste:** `Modules/NfeBrasil/Tests/Feature/RecusaDaNotaTest.php` · `tests/js/sells-sale-sheet-abas.test.tsx` (a aba pelo link)
+- **Status:** 🧪 local, 2026-12-31
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão (e o `casos-gate` é required com

@@ -7,6 +7,7 @@ namespace Modules\NfeBrasil\Services\Rascunho;
 use App\Contracts\Fiscal\RascunhosDeNota;
 use App\Domain\Produto\CodigoDeBarras;
 use App\Support\BR\Cnpj;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -103,7 +104,7 @@ final class MontadorDeRascunho
 
         $dest = $r->tipo === RascunhosDeNota::TRANSFERENCIA
             ? $this->lojaDeDestino($biz, $business, (int) ($pedido['destino_location_id'] ?? 0), $pendencias)
-            : $this->cliente($biz, (int) ($pedido['contact_id'] ?? 0), $emitente['uf'], $pendencias, $avisos);
+            : $this->cliente($biz, (int) ($pedido['contact_id'] ?? 0), $emitente['uf'], $pendencias);
         $fora = ($dest['uf'] ?? $emitente['uf']) !== $emitente['uf'];
         $cfop = ($entrada ? ($fora ? '2' : '1') : ($fora ? '6' : '5')).self::CFOP[$r->tipo];
 
@@ -218,10 +219,9 @@ final class MontadorDeRascunho
 
     /**
      * @param  list<string>  $pendencias
-     * @param  list<string>  $avisos
      * @return array<string, mixed>|null
      */
-    private function cliente(int $biz, int $contato, string $uf, array &$pendencias, array &$avisos): ?array
+    private function cliente(int $biz, int $contato, string $uf, array &$pendencias): ?array
     {
         $c = DB::table('contacts')->where('business_id', $biz)->where('id', $contato)->first();
         $dest = $c === null ? null : $this->nfe->destinatarioDoContato($c, $uf);
@@ -230,8 +230,8 @@ final class MontadorDeRascunho
 
             return null;
         }
-        if (trim((string) ($c->address_line_1 ?? '')) === '' || trim((string) ($c->city ?? '')) === '') {
-            $avisos[] = 'O endereço do cliente está incompleto. A SEFAZ pode recusar: complete o cadastro antes de transmitir.';
+        if (($dest['falta_no_endereco'] ?? null) !== null) {
+            $pendencias[] = 'Complete o cadastro do cliente: falta '.Arr::join($dest['falta_no_endereco'], ', ', ' e ').'.';
         }
 
         return $dest;

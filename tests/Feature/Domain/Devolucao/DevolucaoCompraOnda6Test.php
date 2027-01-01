@@ -121,6 +121,7 @@ function dc6dCompra(int $bizId, int $localId, int $userId, $produto, float $qtd,
     $fornecedor = DB::table('contacts')->where('business_id', $bizId)->where('tax_number', $cnpj)->value('id')
         ?? DB::table('contacts')->insertGetId([
             'business_id' => $bizId, 'type' => 'supplier', 'name' => 'Fornecedor DC6', 'mobile' => '',
+            'address_line_1' => 'Rua F', 'neighborhood' => 'Centro', 'city' => 'Tubarao', 'city_code' => '4218707', 'state' => 'SC',
             'tax_number' => $cnpj, 'contact_id' => 'DC6-'.uniqid(), 'created_by' => $userId,
             'created_at' => now(), 'updated_at' => now(),
         ]);

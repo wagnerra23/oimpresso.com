@@ -239,7 +239,8 @@ final class ProntidaoDaVendaParaFaturar
         $contribuinte = (string) ($c->ind_ie_dest ?? $c->indicador_ie ?? '') === '1';
         $faltam = array_keys(array_filter([
             'CPF/CNPJ' => ! in_array(strlen($doc), [11, 14], true),
-            'endereço' => trim((string) ($c->address_line_1 ?? '')) === '',
+            'rua' => trim((string) ($c->address_line_1 ?? '')) === '',
+            'bairro' => trim((string) (($c->neighborhood ?? '') ?: ($c->bairro ?? ''))) === '',
             'cidade' => trim((string) ($c->city ?? '')) === '',
             'UF' => ! preg_match('/^[A-Z]{2}$/', strtoupper(trim((string) ($c->state ?? '')))),
             'CEP' => strlen((string) preg_replace('/\D/', '', (string) ($c->zip_code ?? ''))) !== 8,

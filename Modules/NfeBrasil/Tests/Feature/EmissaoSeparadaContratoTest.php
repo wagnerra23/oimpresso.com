@@ -18,6 +18,7 @@ use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\NfeBrasil\Services\Tributacao\ProdutoFiscalContext;
 use Modules\NfeBrasil\Services\Tributacao\TributoCalculado;
+use Tests\Support\CertificadoDeTeste;
 use Tests\Support\EstoqueFixture;
 
 /**
@@ -101,6 +102,7 @@ function sep2Request(int $biz, array $dados = []): Request
 }
 
 beforeEach(function () {
+    CertificadoDeTeste::usar();
     if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('nfe_naturezas_produto') || ! Schema::hasTable('nfse_provider_configs')) {
         $this->markTestSkipped('MySQL com nfe_naturezas_produto e nfse_provider_configs.');
     }
@@ -126,7 +128,8 @@ beforeEach(function () {
     $this->venda = function (int $biz, array $linhas, float $final, float $frete): int {
         // A NF-e pede o CPF ou CNPJ do cliente (UC-FNFE-145).
         DB::table('contacts')->updateOrInsert(['business_id' => $biz, 'tax_number' => '529.982.247-25'], // pii-allowlist (documento fictício)
-            ['created_by' => EstoqueFixture::userId($biz), 'type' => 'customer', 'name' => 'Cliente de Teste', 'created_at' => now(), 'updated_at' => now()]);
+            ['created_by' => EstoqueFixture::userId($biz), 'type' => 'customer', 'name' => 'Cliente de Teste',
+                'address_line_1' => 'Rua A', 'numero' => '1', 'neighborhood' => 'Centro', 'city' => 'Tubarao', 'state' => 'SC', 'city_code' => '4218707', 'created_at' => now(), 'updated_at' => now()]);
         $tx = (int) DB::table('transactions')->insertGetId([
             'business_id' => $biz, 'location_id' => EstoqueFixture::locationId($biz), 'type' => 'sell',
             'contact_id' => DB::table('contacts')->where('business_id', $biz)->where('tax_number', '529.982.247-25')->value('id'), // pii-allowlist (documento fictício)

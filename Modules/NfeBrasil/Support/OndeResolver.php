@@ -80,10 +80,10 @@ final class OndeResolver
         return ['label' => 'Abrir o cadastro do cliente', 'url' => "/contacts/{$id}"];
     }
 
-    /** @return array{label:string,url:string} */
+    /** @return array{label:string,url:string} a venda na aba Fiscal da gaveta, onde ficam os botões de emitir; /sells/ID não tem nenhum (UC-VSHOW-47) */
     public static function venda(int $id): array
     {
-        return ['label' => 'Abrir a venda', 'url' => "/sells/{$id}"];
+        return ['label' => 'Abrir a venda', 'url' => "/sells?open={$id}&aba=fiscal"];
     }
 
     /** @return array{label:string,url:string} a nota na lista, com o passo a passo da recusa */

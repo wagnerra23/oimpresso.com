@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\NFSe\Jobs\EmitirNfseJob;
+use Tests\Support\CertificadoDeTeste;
 use Tests\Support\EstoqueFixture;
 
 // `Tests\TestCase` vem do tests/Pest.php — repetir aqui derruba a lane.
@@ -24,6 +25,7 @@ beforeEach(function () {
     if (DB::getDriverName() !== 'mysql' || ! Schema::hasTable('nfse_emissoes') || ! Schema::hasTable('nfe_naturezas_produto')) {
         $this->markTestSkipped('Requer MySQL com nfse_emissoes e nfe_naturezas_produto (lane nfse-pest).');
     }
+    CertificadoDeTeste::usar();
     $b98 = $this->seededTenant();
     $this->b98 = (int) $b98->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;

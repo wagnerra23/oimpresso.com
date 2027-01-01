@@ -16,6 +16,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Switch } from '@/Components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Inline } from '@/Components/layout';
+import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 
@@ -49,7 +50,7 @@ interface Venda {
 interface Props {
   config: Config | null;
   venda?: Venda | null;
-  flash?: { success: boolean; msg: string } | null;
+  flash?: { success: boolean; msg: string; acao?: Acao } | null;
   /** R-NFSE-006: subitens LC 116 ("7.10") com mais de um desdobro nacional — Anexo B oficial. */
   desdobrosNacionais?: Record<string, { codigo: string; descricao: string }[]>;
   /** Pacote Fiscal + `fiscal.nfse.view`: a tela entra na moldura do Fiscal, com as abas. */
@@ -172,7 +173,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, a
               ? 'bg-[color:var(--accent-soft)] border-[color:var(--accent-2)] text-[color:var(--text)]'
               : 'bg-destructive/10 border-destructive/30 text-destructive'
           }`}>
-            {flash.msg}
+            {flash.msg} <AcaoDaRecusa acao={flash.acao} />
           </div>
         )}
 

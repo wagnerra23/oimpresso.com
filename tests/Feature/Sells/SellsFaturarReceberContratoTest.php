@@ -73,7 +73,7 @@ function sfrCliente(int $bizId, int $userId, array $sobrescreve = []): int
 {
     return (int) DB::table('contacts')->insertGetId(array_merge([
         'business_id' => $bizId, 'type' => 'customer', 'name' => 'Cliente SFR '.uniqid(), 'contact_id' => 'SFR-'.uniqid(),
-        'mobile' => '', 'tax_number' => sfrDocumento(11), 'address_line_1' => 'Rua de Teste', 'city' => 'Cidade Teste',
+        'mobile' => '', 'tax_number' => sfrDocumento(11), 'address_line_1' => 'Rua de Teste', 'neighborhood' => 'Centro', 'city' => 'Cidade Teste',
         'state' => 'SC', 'zip_code' => '88000000', 'is_default' => 0, 'created_by' => $userId,
         'created_at' => now(), 'updated_at' => now(),
     ], $sobrescreve));

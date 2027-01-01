@@ -187,15 +187,10 @@ class NfeService
                 'nome'         => substr((string) ($contact->supplier_business_name ?: $contact->name), 0, 60),
                 strlen($documentoDest) === 14 ? 'cnpj' : 'cpf' => $documentoDest,
                 'ind_ie_dest'  => '9', // 9 = não contribuinte (default seguro pra recorrência B2C/B2B sem IE)
-                'logradouro'   => substr((string) ($contact->address_line_1 ?? 'NAO INFORMADO'), 0, 60),
-                'numero'       => 'SN',
-                'bairro'       => substr((string) ($contact->address_line_2 ?? 'CENTRO'), 0, 60),
-                'municipio'    => substr((string) ($contact->city ?? 'NAO INFORMADO'), 0, 60),
-                'cod_municipio' => '9999999', // UPos não tem código IBGE — placeholder; SEFAZ rejeita em prod, fix futuro
                 'uf'           => $ufDestino,
-                'cep'          => preg_replace('/\D/', '', (string) ($contact->zip_code ?? '00000000')),
                 'email'        => $contact->email ?? null,
-            ],
+                // O endereço é o do cadastro, lido como na nota da venda (UC-FNFE-154).
+            ] + array_intersect_key((array) $this->destinatarioDoContato($contact, $ufOrigem), array_flip(['logradouro', 'numero', 'bairro', 'municipio', 'cod_municipio', 'cep', 'falta_no_endereco'])),
             'dets' => [[
                 'cprod'   => 'INV-' . $invoice->id,
                 'xprod'   => substr((string) "Cobranca recorrente {$invoice->numero_documento}", 0, 120),
@@ -833,10 +828,12 @@ class NfeService
             'nome'          => substr($nome !== '' ? $nome : 'CLIENTE', 0, 60),
             'ind_ie_dest'   => $ind,
             'ie'            => $ind === '1' && $ie !== '' ? $ie : null,
-            'logradouro'    => substr((string) (($c->address_line_1 ?? '') ?: 'NAO INFORMADO'), 0, 60),
+            // Sem preencher por conta própria (UC-FNFE-154): quem emite recusa antes do número; quem só calcula imposto não usa.
+            'falta_no_endereco' => ClienteDaNfe::faltaNoEndereco($c) ?: null,
+            'logradouro'    => mb_substr(trim((string) ($c->address_line_1 ?? '')), 0, 60),
             'numero'        => substr((string) (($c->numero ?? '') ?: 'SN'), 0, 60),
-            'bairro'        => substr((string) (($c->neighborhood ?? '') ?: (($c->bairro ?? '') ?: 'CENTRO')), 0, 60),
-            'municipio'     => substr((string) (($c->city ?? '') ?: 'NAO INFORMADO'), 0, 60),
+            'bairro'        => mb_substr(trim((string) (($c->neighborhood ?? '') ?: ($c->bairro ?? ''))), 0, 60),
+            'municipio'     => mb_substr(trim((string) ($c->city ?? '')), 0, 60),
             // 9999999 = o buildXml procura o código pela UF + nome da cidade, como já fazia.
             'cod_municipio' => strlen($codMun) === 7 ? $codMun : '9999999',
             'uf'            => $uf,
@@ -1601,6 +1598,7 @@ class NfeService
         $ufDaEmpresa = $emitOverride['uf'] ?? $this->resolverUF($business);
         [$codigoDaEmpresa] = $this->cidadeDaEmpresa($business, $emitOverride, $ufDaEmpresa);
         if ((string) $modelo !== '65') {
+            ClienteDaNfe::exigirNoDestinatario((array) $dadosNfe['dest']);
             CidadesDaNota::doCliente((array) $dadosNfe['dest'], $ufDaEmpresa, $codigoDaEmpresa);
         }
         $serie  = $dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo);
@@ -3989,6 +3987,9 @@ class NfeService
             throw new RuntimeException("Business {$businessId} não encontrado.");
         }
         $modelo = (string) ($dadosNfe['modelo'] ?? '55');
+        if ($modelo !== '65') {
+            ClienteDaNfe::exigirNoDestinatario((array) $dadosNfe['dest']);
+        }
         $serie  = (string) ($dadosNfe['serie'] ?? self::serieDoNegocio($business, $modelo));
         $ultimo = (int) NfeEmissao::withoutGlobalScope(NotasDaLoja::class)->where('business_id', $businessId)
             ->where('modelo', $modelo)

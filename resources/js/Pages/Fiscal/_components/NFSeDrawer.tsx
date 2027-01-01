@@ -14,11 +14,25 @@
 // "Cancelar", que eram botões desabilitados ("Em breve") e não existem no protótipo da NFS-e.
 // Os downloads são os mesmos da linha da lista (UC-FCKP-26 / aba NFS-e).
 
-import { brl, formatDoc } from '../_lib/fiscal-helpers';
+import AcaoDaRecusa, { type Acao } from '@/Components/NfeBrasil/AcaoDaRecusa';
+
+import { brl, formatDoc, percentual } from '../_lib/fiscal-helpers';
 import { btnProps } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
+import { Inline } from '@/Components/layout';
 
 import DrawerBase from './_shared/DrawerBase';
+
+/** Alto o bastante para o dedo no celular. */
+const LINK = 'inline-block py-3 font-semibold underline';
+
+/** O que fazer com a nota recusada (UC-FNFSE-22): vem pronto do servidor, `SaidaDaNfseRecusada`. */
+export interface RecusaDaNfse {
+  texto: string;
+  acao: Acao | null;
+  /** Onde emitir de novo; null na nota que não veio de uma venda. */
+  deNovo: { label: string; url: string } | null;
+}
 
 export type NFSeStatus = 'autorizada' | 'processando' | 'rejeitada' | 'cancelada';
 
@@ -36,6 +50,7 @@ export interface NFSeDrawerData {
   when: string;
   status: NFSeStatus;
   rejMsg?: string | null;
+  recusa?: RecusaDaNfse | null;
   value: number;
   /** Download do XML da nota; null quando não há XML ou sem `nfse.view`. */
   xmlUrl?: string | null;
@@ -103,7 +118,17 @@ export default function NFSeDrawer({ nota, onClose }: NFSeDrawerProps) {
             <span className="lbl">{STATUS_LABEL[nota.status]}</span>
           </span>
         </div>
-        {nota.rejMsg && <div className="fx-drawer-rej">↳ {nota.rejMsg}</div>}
+        {nota.recusa ? (
+          <div className="fx-drawer-rej" data-contract="nfse-recusa">
+            ↳ {nota.recusa.texto}
+            <Inline gap={4} wrap>
+              <AcaoDaRecusa acao={nota.recusa.acao} className={LINK} />
+              {nota.recusa.deNovo && <a href={nota.recusa.deNovo.url} className={LINK}>{nota.recusa.deNovo.label}</a>}
+            </Inline>
+          </div>
+        ) : (
+          nota.rejMsg && <div className="fx-drawer-rej">↳ {nota.rejMsg}</div>
+        )}
       </section>
 
       <section className="fx-drawer-sec">
@@ -118,7 +143,7 @@ export default function NFSeDrawer({ nota, onClose }: NFSeDrawerProps) {
             </>
           )}
           <dt>Cód. serviço</dt><dd>{nota.codServ ? `${nota.codServ} · LC 116` : '—'}</dd>
-          <dt>ISS</dt><dd>{nota.iss}%</dd>
+          <dt>ISS</dt><dd>{percentual(nota.iss)}</dd>
           {nota.competencia && (
             <>
               <dt>Competência</dt><dd>{nota.competencia}</dd>

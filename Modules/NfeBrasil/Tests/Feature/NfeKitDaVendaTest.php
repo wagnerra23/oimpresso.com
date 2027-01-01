@@ -196,7 +196,8 @@ beforeEach(function () {
     $this->venda = function (array $produtos, float $final, float $frete = 0.0): int {
         // A NF-e pede o CPF ou CNPJ do cliente (UC-FNFE-145).
         DB::table('contacts')->updateOrInsert(['business_id' => $this->biz, 'tax_number' => '529.982.247-25'], // pii-allowlist (documento fictício)
-            ['created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer', 'name' => 'Cliente de Teste', 'created_at' => now(), 'updated_at' => now()]);
+            ['created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer', 'name' => 'Cliente de Teste',
+                'address_line_1' => 'Rua A', 'numero' => '1', 'neighborhood' => 'Centro', 'city' => 'Tubarao', 'state' => 'SC', 'city_code' => '4218707', 'created_at' => now(), 'updated_at' => now()]);
         $cliente = (int) DB::table('contacts')->where('business_id', $this->biz)->where('tax_number', '529.982.247-25')->value('id'); // pii-allowlist (documento fictício)
         $tx = (int) DB::table('transactions')->insertGetId([
             'business_id' => $this->biz, 'location_id' => $this->loc, 'contact_id' => $cliente, 'type' => 'sell', 'status' => 'final',
