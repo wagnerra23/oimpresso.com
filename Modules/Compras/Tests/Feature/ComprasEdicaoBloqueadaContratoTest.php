@@ -25,6 +25,7 @@ beforeEach(function () {
     if (! EstoqueFixture::schemaReady()) {
         $this->markTestSkipped('Exige o schema MySQL do UltimatePOS (lane compras-pest).');
     }
+    app()->setLocale('pt'); // o motivo do prazo vem da tradução, e a suíte roda em inglês
     S::entrar($this, ['compras.view', 'purchase.view', 'purchase.update', 'view_purchase_price']);
     $this->local = S::local();
     $this->fornecedor = S::fornecedor();
