@@ -191,7 +191,6 @@ module: _Geral
 - [module_form_part.blade.php](../../../resources/views/layouts/partials/module_form_part.blade.php)
 - [notification_list.blade.php](../../../resources/views/layouts/partials/notification_list.blade.php)
 - [search_settings.blade.php](../../../resources/views/layouts/partials/search_settings.blade.php)
-- [sidebar.blade.php](../../../resources/views/layouts/partials/sidebar.blade.php)
 
 ## Templates de construção (Design System)
 
