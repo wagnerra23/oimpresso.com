@@ -1,13 +1,11 @@
-cel c1-editar-lista-de-estados: /contacts/21/edit; notas antes e depois 2/3 2/3; sobra 0
+cel d1-editar-cliente-de-fora: /contacts/23/edit; notas antes e depois 2/4 2/4; sobra 0
    em foco: ; bairro: 
-   texto: Sem estado AC · Acre AL · Alagoas AM · Amazonas AP · Amapá BA · Bahia CE · Ceará DF · Distrito Federal ES · Espírito Santo GO · Goiás MA · Maranhão MG · Minas Gerais MS · Mato Grosso do Sul MT · Mato Grosso PA · Pará PB · Paraíba PE · Pernambuco PI · Piauí PR · Paraná RJ · Rio de Janeiro RN · Rio Grande do Norte RO · Rondônia RR · Roraima RS · Rio Grande do Sul SC · Santa Catarina SE · Sergipe SP · São Paulo TO · Tocantins EX · Fora do Brasil
-cel c2-editar-estado-cortado: /contacts/23/edit; notas antes e depois 2/3 2/3; sobra 0
-   em foco: ; bairro: 
-   texto: "Sa" não é um estado
-cel c3-ficha-lista-de-estados: /cliente?campo=uf&contact_id=21&tab=endereco; notas antes e depois 2/3 2/3; sobra 0
-   em foco: ; bairro: -
-   texto: AC · Acre AL · Alagoas AM · Amazonas AP · Amapá BA · Bahia CE · Ceará DF · Distrito Federal ES · Espírito Santo GO · Goiás MA · Maranhão MG · Minas Gerais MS · Mato Grosso do Sul MT · Mato Grosso PA · Pará PB · Paraíba PE · Pernambuco PI · Piauí PR · Paraná RJ · Rio de Janeiro RN · Rio Grande do Norte RO · Rondônia RR · Roraima RS · Rio Grande do Sul SC · Santa Catarina SE · Sergipe SP · São Paulo TO · Tocantins EX · Fora do Brasil
-cel c4-pra-resolver-hoje: /fiscal; notas antes e depois 2/3 2/3; sobra 0
+   texto: 
+cel d2-ficha-cliente-de-fora: /cliente?campo=uf&contact_id=23&tab=endereco; notas antes e depois 2/4 2/4; sobra 0
+   em foco: ed-uf; bairro: -
+   texto: 
+FALHOU cel d3-planilha-com-estados-errados: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('text=Falha na importação').first() to be visible[22m | 
+cel d4-dois-servicos-de-mesmo-valor: /fiscal; notas antes e depois 2/4 2/5; sobra 0
    em foco: ; bairro: -
    texto:  TIPO NÚMERO CLIENTE / CHAVE STATUS PRAZO VALOR NF-e 501 série 1 — — · · V-11 NCM inexistente ↳ Rejeição: Informado NCM inexistente ação ↻ R$ 180,00 NF-e 502 série 1 — — · · V-13 NCM inexistente ↳ Rejeição: Informado NCM inexistente ação ↻ R$ 90,00 NFS-e 701 série 1 Padaria Fictícia 52998224725 · · OS #18 cód. 24.01 · 3% ISS Recusada ↳ A empresa estava sem certificado digital válido quando a nota foi enviada. Envie o certificado A1 e emita de novo. ação R$ 250,00 NFS-e 702 série 1 Cliente Fictíc
    botão:  16 x 16 -> null
@@ -23,27 +21,3 @@ cel c4-pra-resolver-hoje: /fiscal; notas antes e depois 2/3 2/3; sobra 0
    botão: Cliente Fictício Dois 101 x 39 -> null
    botão:  16 x 16 -> null
    botão: Cliente Fictício Três 101 x 39 -> null
-cel c5-nfse-na-virada-do-mes: /fiscal/nfse; notas antes e depois 2/3 2/3; sobra 0
-   em foco: ; bairro: -
-   texto: 3 notas de serviço recusadas antes deste mês ainda não saíram. Ver as de dezembro de 2026
-   botão: Ver as de dezembro de 2026 206 x 44 -> null
-cel c6-nfse-ver-as-do-mes: /fiscal/nfse?mes=2026-12&search=&status=rejeitadas; notas antes e depois 2/3 2/3; sobra 0
-   em foco: ; bairro: -
-   texto: NÚMERO TOMADOR MUNICÍPIO CÓD. SERVIÇO STATUS VALOR EMISSÃO — Padaria Fictícia 52998224725 — 24.01 Rejeitada ISS 3% R$ 250,00 ISS R$ 7,50 31/12 15:00 — Cliente Fictício Dois 52998224725 — 24.01 Rejeitada ISS 3% R$ 250,00 ISS R$ 7,50 31/12 15:00 — Cliente Fictício Três 52998224725 — 24.01 Rejeitada ISS 3% R$ 250,00 ISS R$ 7,50 31/12 15:00
-cel c7-escuro-nfse-na-virada: /fiscal/nfse; notas antes e depois 2/3 2/3; sobra 0
-   em foco: ; bairro: -
-   texto: 3 notas de serviço recusadas antes deste mês ainda não saíram. Ver as de dezembro de 2026
-   botão: Ver as de dezembro de 2026 206 x 44 -> null
-cel c8-formulario-da-nfse: /nfse/emitir?transaction_id=17; notas antes e depois 2/3 2/3; sobra 0
-   em foco: ; bairro: -
-   texto: Competência Tomador do serviço Nome / Razão Social * CNPJ CPF E-mail Serviço prestado Descrição * 33/2000 Código LC 116/2003 * Ex.: 1.05 licenciamento software · 1.07 suporte técnico Desdobro nacional do serviço * Escolha qual destes serviços foi prestado 240101 · Serviços de chaveiros, confecção de carimbos e congêneres. 240102 · Serviços de placas, sinalização visual, banners, adesivos e congêneres. Este item da LC 116 tem 2 códigos na lista de serviços nacional. Valores e tributação Valor dos
-   botão: Escolha qual destes serviços foi prestado 308 x 30 -> null
-   botão:  32 x 18 -> null
-   botão:  32 x 18 -> null
-   botão: Cancelar 91 x 44 -> null
-   botão: Emitir NFSe 129 x 44 -> null
-cel c9-previa-tentar-de-novo: /sells?aba=fiscal&open=11; notas antes e depois 2/3 2/3; sobra 0
-   em foco: radix-_r_6_; bairro: -
-   texto: Confira a NF-e antes de enviar Para Padaria Fictícia, total de R$ 180,00 Nota de teste, sem valor fiscal. Dinheiro R$ 180,00 Confirmar e emitir Cancelar
-   botão: Confirmar e emitir 152 x 44 -> null
-   botão: Cancelar 86 x 44 -> null
