@@ -562,6 +562,35 @@ it('UC-CXU-54 · acha a conversa por uma palavra de qualquer mensagem e chega al
         ->and($mais['data'])->toHaveCount(61)->and(collect($mais['data'])->last()['id'])->toBe($c);
 });
 
+it('UC-CXU-101 · a caixa com mais de 500 conversas abre até a última', function () {
+    ($this->entrar)(ATD_TUDO);
+    $antiga = ($this->conversa)(['last_message_at' => now()->subYear()]);
+    $linhas = [];
+    foreach (range(1, 549) as $i) {
+        $linhas[] = ['business_id' => $this->biz->id, 'channel_id' => $this->suporte->id, 'customer_external_id' => "9800000000{$i}@lid",
+            'contact_name' => 'Fulano', 'status' => 'open', 'is_blocked' => false, 'last_message_at' => now(), 'created_at' => now(), 'updated_at' => now()];
+    }
+    DB::table('conversations')->insert($linhas);
+
+    $lista = ($this->props)(['account_id' => $this->suporte->id, 'mais' => 16], ['conversations'])['conversations'];
+
+    expect($lista['total'])->toBe(550)->and($lista['data'])->toHaveCount(550)
+        ->and(collect($lista['data'])->last()['id'])->toBe($antiga)->and($lista['limite'])->toBe(2000);
+});
+
+it('UC-CXU-100 · a lista filtrada volta com os filtros que valeram', function () {
+    ($this->entrar)(ATD_TUDO);
+    $semCliente = ($this->conversa)(['last_inbound_at' => now()->subHour()]);
+    ($this->conversa)(['last_inbound_at' => now()->subDays(3)]);
+
+    $p = ($this->props)(['tab' => 'all', 'account_id' => $this->suporte->id, 'unlinked' => '1', 'within24h' => '1'],
+        ['conversations', 'statusFilter', 'accountFilter', 'unlinked', 'within24h']);
+
+    expect(collect($p['conversations']['data'])->pluck('id')->all())->toBe([$semCliente])
+        ->and($p['unlinked'])->toBeTrue()->and($p['within24h'])->toBeTrue()
+        ->and($p['accountFilter'])->toBe($this->suporte->id)->and($p['statusFilter'])->toBe('all');
+});
+
 it('UC-CXU-55 · por espera: quem escreveu há mais tempo e não teve resposta vem primeiro', function () {
     ($this->entrar)(ATD_TUDO);
     $nova = ($this->conversa)(['last_inbound_at' => now()->subHour()]);

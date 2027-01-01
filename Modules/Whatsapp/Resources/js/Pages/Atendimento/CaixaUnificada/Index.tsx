@@ -526,6 +526,7 @@ export default function CaixaUnificadaIndex({
             activeTagIds={activeTagIds ?? []}
             unhealthyChannels={unhealthyChannels ?? []}
             canManageChannels={canManageQueues ?? false}
+            guarda={guardaTroca}
           />
         </Deferred>
         </div>

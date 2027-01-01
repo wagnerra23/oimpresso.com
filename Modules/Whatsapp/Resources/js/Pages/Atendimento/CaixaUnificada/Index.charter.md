@@ -283,6 +283,9 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
   da troca; chegava depois e devolvia a tela à conversa anterior (medido em
   produção 2026-12-10: abriu em 1296ms, voltou em 1374ms). A troca cancela as
   recargas em voo e o polling/Centrifugo esperam ela terminar (UC-CXU-24).
+- ❌ **Filtrar ou paginar pedindo só `conversations`+`stats`** — as props dos filtros ficam com o valor da
+  abertura e o filtro seguinte apaga o anterior. Todo pedido de lista passa por `pedirLista`, que traz os
+  filtros de volta e segura a recarga automática (UC-CXU-100, 101).
 - ❌ **Eager `paginate()` no Controller** — `Inertia::defer()` em TODAS
   props caras (Tier 0 IRREVOGÁVEL ADR 2026-05-15).
 - ❌ **Substituir `/atendimento/inbox`** antes de Wagner aprovar SCREENSHOT

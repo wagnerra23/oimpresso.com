@@ -62,6 +62,9 @@ use Modules\Whatsapp\Services\Privacidade\DadosSensiveis;
  */
 class CaixaUnificadaController extends Controller
 {
+    /** Quantas conversas a lista abre ao todo. Acima disso a tela manda usar a busca ou os filtros (UC-CXU-101). */
+    private const LIMITE_DA_LISTA = 2000;
+
     public function index(Request $request, CentrifugoTokenIssuer $tokenIssuer): Response
     {
         $businessId = (int) session('user.business_id');
@@ -463,7 +466,7 @@ class CaixaUnificadaController extends Controller
     /**
      * Conversations paginadas + filtros + ACL + queue derivation.
      *
-     * @return array{data: array, current_page: int, last_page: int, total: int}
+     * @return array{data: array, current_page: int, last_page: int, total: int, limite: int}
      */
     protected function buildConversationsPayload(
         int $businessId,
@@ -593,7 +596,7 @@ class CaixaUnificadaController extends Controller
         }
 
         // `mais`: a tela pede mais 50 e recebe a lista inteira até ali, então a atualização a cada 5 s não perde o que já abriu.
-        $porTela = min(500, 50 * max(1, (int) request()->input('mais', 1)));
+        $porTela = min(self::LIMITE_DA_LISTA, 50 * max(1, (int) request()->input('mais', 1)));
         $paginated = $convQuery->paginate($porTela, ['*'], 'page', 1);
 
         $data = $paginated->getCollection()
@@ -605,6 +608,7 @@ class CaixaUnificadaController extends Controller
             'current_page' => $paginated->currentPage(),
             'last_page' => $paginated->lastPage(),
             'total' => $paginated->total(),
+            'limite' => self::LIMITE_DA_LISTA,
         ];
     }
 
