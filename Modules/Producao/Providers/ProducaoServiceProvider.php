@@ -112,6 +112,9 @@ class ProducaoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Producao\ProducaoDaVenda::class, \Modules\Producao\Services\ProducaoDaVendaService::class);
         // US-ESS-024: a tarefa aponta para uma OS; a Produção diz quais OS a pessoa vê, nas quatro origens.
         $this->app->bind(\App\Contracts\Producao\OrdemDaTarefa::class, \Modules\Producao\Services\OrdemDaTarefaService::class);
+
+        // UC-V467: editar na V3 a venda que já tem OS leva a medida nova à OS, ou recusa se ela já começou.
+        $this->app->bind(\App\Contracts\Producao\OrdensDaVendaEditada::class, \Modules\Producao\Services\OrdensDaVendaEditadaService::class);
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê a arte parada e o refugo por contrato do núcleo.
         // ADR 0501: a OS por item abre ao lado da conversa da Jana.
         $this->app->tag([\Modules\Producao\Services\Jana\OrdemAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);

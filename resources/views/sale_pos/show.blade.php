@@ -14,6 +14,7 @@
     <div class="row">
       @php
         $custom_labels = json_decode(session('business.custom_labels'), true);
+        $sem_cobranca = \App\Services\Sells\CobrancaDaVenda::semCobranca($sell); // UC-VSHOW-49: bonificação é entrega sem cobrança
         $export_custom_fields = [];
         if (!empty($sell->is_export) && !empty($sell->export_custom_fields_info)) {
             $export_custom_fields = $sell->export_custom_fields_info;
@@ -29,7 +30,7 @@
           @endif
         <br>
         @if($sell->type != 'sales_order')
-          <b>{{ __('sale.payment_status') }}:</b> @if(!empty($sell->payment_status)){{ __('lang_v1.' . $sell->payment_status) }}
+          <b>{{ __('sale.payment_status') }}:</b> @if($sem_cobranca)Bonificação, sem cobrança @elseif(!empty($sell->payment_status)){{ __('lang_v1.' . $sell->payment_status) }}
           @endif
         @endif
         @if(!empty($custom_labels['sell']['custom_field_1']))
@@ -375,7 +376,7 @@
                 @php
                   $total_paid = (string) $total_paid;
                 @endphp
-                <span class="display_currency pull-right" data-currency_symbol="true" >{{ $sell->final_total - $total_paid }}</span></td>
+                <span class="display_currency pull-right" data-currency_symbol="true" >{{ $sem_cobranca ? 0 : $sell->final_total - $total_paid }}</span></td>
             </tr>
             @endif
           </table>

@@ -122,6 +122,7 @@ function Escolha({
   /** Texto simples, ou par quando o valor é um id (nomes podem repetir). */
   options: (string | Opcao)[];
 }) {
+  const cockpit = useCockpit();
   const pares = options.map((o) => (typeof o === 'string' ? { valor: o, rotulo: o } : o));
   return (
     <Campo label={label}>
@@ -129,7 +130,7 @@ function Escolha({
         <SelectTrigger className="w-full" aria-label={label}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent container={cockpit}>
           {pares.map((o) => (
             <SafeSelectItem key={o.valor} value={o.valor} className="text-[12.5px]">
               {o.rotulo}

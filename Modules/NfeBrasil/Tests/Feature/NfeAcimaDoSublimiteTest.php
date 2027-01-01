@@ -6,10 +6,12 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeOperacaoFiscal;
 use Modules\NfeBrasil\Services\CertificadoService;
 use Modules\NfeBrasil\Services\DevolucaoCompraService;
+use Modules\NfeBrasil\Services\DevolucaoService;
 use Modules\NfeBrasil\Services\Funcoes\FuncoesDoFiscal;
 use Modules\NfeBrasil\Services\MotorTributarioService;
 use Modules\NfeBrasil\Services\NfeService;
@@ -142,4 +144,106 @@ it('UC-FNFE-139 · natureza com base reduzida calcula sobre a base reduzida', fu
         ->and($itens['total']['v_bc_icms'])->toBe(2000.0)
         ->and($itens['total']['v_icms'])->toBe(240.0)
         ->and($itens['total']['v_nf'])->toBe(10000.0);
+});
+
+/** Nota de venda da própria empresa, do tempo em que saía com CSOSN: um item por grupo, cada um com 2 × 50,00. @param list<string> $grupos */
+function nasVendaDoSimples(int $biz, array $grupos, string $cfop = '5102'): NfeEmissao
+{
+    Storage::fake();
+    Storage::fake('nfe_fiscal');
+    $chave = '42' . '2612' . '11222333000181' . '55' . '001' . '000000123' . '1' . '00000123' . '0'; // pii-allowlist (documento fictício)
+    $itens = '';
+    foreach ($grupos as $i => $grupo) {
+        $n = $i + 1;
+        $itens .= "<det nItem=\"{$n}\"><prod><cProd>V{$n}</cProd><cEAN>SEM GTIN</cEAN><xProd>BANNER {$n}</xProd><NCM>49111090</NCM><CFOP>{$cfop}</CFOP><uCom>UN</uCom><qCom>2.0000</qCom>"
+            . "<vUnCom>50.0000000000</vUnCom><vProd>100.00</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>UN</uTrib><qTrib>2.0000</qTrib><vUnTrib>50.0000000000</vUnTrib><indTot>1</indTot></prod>"
+            . "<imposto><ICMS>{$grupo}</ICMS><PIS><PISOutr><CST>49</CST><vBC>0.00</vBC><pPIS>0.0000</pPIS><vPIS>0.00</vPIS></PISOutr></PIS>"
+            . '<COFINS><COFINSOutr><CST>49</CST><vBC>0.00</vBC><pCOFINS>0.0000</pCOFINS><vCOFINS>0.00</vCOFINS></COFINSOutr></COFINS></imposto></det>';
+    }
+    Storage::put('nfe-brasil/nas/origem.xml', '<?xml version="1.0" encoding="UTF-8"?><NFe xmlns="http://www.portalfiscal.inf.br/nfe"><infNFe Id="NFe' . $chave . '" versao="4.00">'
+        . '<ide><mod>55</mod><serie>1</serie><nNF>123</nNF><dhEmi>2026-12-10T10:00:00-03:00</dhEmi></ide>'
+        . '<emit><CNPJ>11222333000181</CNPJ><xNome>EMPRESA DE TESTE LTDA</xNome><enderEmit><UF>SC</UF></enderEmit><CRT>1</CRT></emit>' // pii-allowlist (documento fictício)
+        . '<dest><CNPJ>99888777000199</CNPJ><xNome>CLIENTE TESTE</xNome><enderDest><xLgr>RUA C</xLgr><nro>3</nro><xBairro>CENTRO</xBairro><cMun>4218707</cMun><xMun>TUBARAO</xMun><UF>SC</UF>' // pii-allowlist (documento fictício)
+        . '<CEP>88701000</CEP></enderDest><indIEDest>9</indIEDest></dest>' . $itens . '<total><ICMSTot><vNF>' . number_format(100 * count($grupos), 2, '.', '') . '</vNF></ICMSTot></total></infNFe></NFe>');
+
+    return NfeEmissao::create(['business_id' => $biz, 'modelo' => '55', 'serie' => '1', 'numero' => 993001, 'chave_44' => $chave, 'status' => 'autorizada',
+        'xml_path' => 'nfe-brasil/nas/origem.xml', 'valor_total' => 100 * count($grupos)]);
+}
+
+/** @param array<int,float> $quantidades @return array{0:SimpleXMLElement,1:list<string>} */
+function nasDevolucaoDoCliente(int $biz, NfeEmissao $origem, array $quantidades): array
+{
+    $nfe = new NfeService(\Mockery::mock(CertificadoService::class));
+
+    return nasLer($nfe->previaXml($biz, (new DevolucaoService($nfe))->dadosDaDevolucao($biz, (int) $origem->id, $quantidades)));
+}
+
+const NAS_SN102 = '<ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102>';
+
+it('UC-FNFE-150 · o cliente devolve venda de antes do sublimite: sai com CST, sem ICMS que a venda não teve', function () {
+    $origem = nasVendaDoSimples($this->biz, [
+        NAS_SN102,
+        '<ICMSSN102><orig>0</orig><CSOSN>400</CSOSN></ICMSSN102>',
+        '<ICMSSN102><orig>0</orig><CSOSN>103</CSOSN></ICMSSN102>',
+        '<ICMSSN101><orig>0</orig><CSOSN>101</CSOSN><pCredSN>2.5000</pCredSN><vCredICMSSN>2.50</vCredICMSSN></ICMSSN101>',
+    ]);
+    [$n, $erros] = nasDevolucaoDoCliente($this->biz, $origem, [1 => 1.0, 2 => 2.0, 3 => 2.0, 4 => 1.0]);
+
+    expect($erros)->toBe([])
+        ->and((string) $n->emit->CRT)->toBe('2')
+        ->and($n->xpath('//CSOSN'))->toBe([])
+        ->and((string) $n->det[0]->imposto->ICMS->ICMS90->CST)->toBe('90')
+        ->and((float) $n->det[0]->imposto->ICMS->ICMS90->vICMS)->toBe(0.0)
+        ->and((string) $n->det[1]->imposto->ICMS->ICMS40->CST)->toBe('41')
+        ->and((string) $n->det[2]->imposto->ICMS->ICMS40->CST)->toBe('40')
+        ->and((string) $n->det[3]->imposto->ICMS->ICMS90->CST)->toBe('90')
+        // 50 + 100 + 100 + 50, sem imposto somado
+        ->and((string) $n->total->ICMSTot->vBC)->toBe('0.00')
+        ->and((string) $n->total->ICMSTot->vICMS)->toBe('0.00')
+        ->and((string) $n->total->ICMSTot->vNF)->toBe('300.00')
+        // metade dos 2,50 de crédito que a venda informou ao cliente
+        ->and((string) $n->infAdic->infCpl)->toContain('CSOSN; ICMS informado com CST')->toContain('parte devolvida: 1,25.');
+});
+
+it('UC-FNFE-150 · o que a venda destacou volta pela fração: ST, ST retido e CSOSN 900, em duas devoluções que fecham a venda', function () {
+    // Item 1, CSOSN 202: ST 13,61. Item 2, CSOSN 500: retido 7,01. Item 3, CSOSN 900: 100,00 × 17% = 17,00.
+    $origem = nasVendaDoSimples($this->biz, [
+        '<ICMSSN202><orig>0</orig><CSOSN>202</CSOSN><modBCST>4</modBCST><pMVAST>40.0000</pMVAST><vBCST>140.00</vBCST><pICMSST>17.0000</pICMSST><vICMSST>13.61</vICMSST></ICMSSN202>',
+        '<ICMSSN500><orig>0</orig><CSOSN>500</CSOSN><vBCSTRet>140.00</vBCSTRet><pST>17.0000</pST><vICMSSubstituto>10.00</vICMSSubstituto><vICMSSTRet>7.01</vICMSSTRet></ICMSSN500>',
+        '<ICMSSN900><orig>0</orig><CSOSN>900</CSOSN><modBC>3</modBC><vBC>100.00</vBC><pICMS>17.0000</pICMS><vICMS>17.00</vICMS></ICMSSN900>',
+    ], '5403');
+    $nfe = new NfeService(\Mockery::mock(CertificadoService::class));
+    $svc = new DevolucaoService($nfe);
+
+    [$a, $erros] = nasDevolucaoDoCliente($this->biz, $origem, [1 => 1.0, 2 => 1.0, 3 => 1.0]);
+    NfeEmissao::create(['business_id' => $this->biz, 'modelo' => '55', 'serie' => '1', 'numero' => 993002, 'chave_44' => str_repeat('4', 44), 'status' => 'autorizada', 'valor_total' => 1,
+        'metadata' => ['devolucao' => ['origem_id' => $origem->id, 'itens' => [1 => 1.0, 2 => 1.0, 3 => 1.0]]]]);
+    [$b, $erros2] = nasLer($nfe->previaXml($this->biz, $svc->dadosDaDevolucao($this->biz, (int) $origem->id, [1 => 1.0, 2 => 1.0, 3 => 1.0])));
+
+    expect([$erros, $erros2])->toBe([[], []])
+        ->and((string) $a->det[1]->imposto->ICMS->ICMS60->CST)->toBe('60')
+        ->and((string) $a->det[2]->imposto->ICMS->ICMS90->vICMS)->toBe('8.50')
+        // 50 + 50 + 50 + ST 6,81 (metade de 13,61, arredondada)
+        ->and((string) $a->total->ICMSTot->vST)->toBe('6.81')
+        ->and((string) $a->total->ICMSTot->vNF)->toBe('156.81');
+
+    // Segundo caminho: a soma das duas notas é a venda, centavo por centavo.
+    $soma = fn (callable $campo) => round((float) $campo($a) + (float) $campo($b), 2);
+    expect($soma(fn ($n) => $n->det[0]->imposto->ICMS->ICMS90->vICMSST))->toBe(13.61)
+        ->and($soma(fn ($n) => $n->det[1]->imposto->ICMS->ICMS60->vICMSSTRet))->toBe(7.01)
+        ->and($soma(fn ($n) => $n->total->ICMSTot->vICMS))->toBe(17.00)
+        ->and($soma(fn ($n) => $n->total->ICMSTot->vNF))->toBe(313.61);
+});
+
+it('UC-FNFE-150 · no Simples comum e no regime normal nada muda', function () {
+    $origem = nasVendaDoSimples($this->biz, [NAS_SN102]);
+
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 1]);
+    [$n, $erros] = nasDevolucaoDoCliente($this->biz, $origem, [1 => 1.0]);
+    expect($erros)->toBe([])
+        ->and((string) $n->det->imposto->ICMS->ICMSSN102->CSOSN)->toBe('102')
+        ->and((string) $n->infAdic->infCpl)->not->toContain('CSOSN');
+
+    DB::table('business')->where('id', $this->biz)->update(['regime' => 3]);
+    expect(fn () => nasDevolucaoDoCliente($this->biz, $origem, [1 => 1.0]))->toThrow(RuntimeException::class, 'o regime mudou');
 });

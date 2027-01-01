@@ -6,6 +6,7 @@ namespace App\Services\Loja;
 
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Services\FinanceiroDaDevolucao;
+use App\Services\Sells\PagamentoDaVendaPeloFinanceiro;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * caixa, venda nem estoque. Venda lançada, cancelada ou devolvida depois aparece como mudança.
  *
  *   vendido  = vendas finalizadas do dia − devoluções lançadas no dia, a mesma conta do Resumo e do Comparar (UC-VLOJ-742);
- *   recebido = pagamentos dessas vendas − o que voltou à cliente nas devoluções do dia, em dinheiro ou em crédito (o crédito conta
+ *   recebido = pagamentos dessas vendas + o que delas foi recebido só em Lançamentos (UC-VLOJ-822) − o que voltou à cliente nas devoluções do dia, em dinheiro ou em crédito (o crédito conta
  *              como recebido na venda em que ela o gasta). Devolução que só abate conta a receber não devolve nada.
  *
  * Tier 0: empresa e lojas sempre recebidas.
@@ -45,6 +46,9 @@ final class FechamentoDaRede
         $pendencias = $this->pendencias($biz, $ids, $inicio, $fim);
         $recebido = $doDia('sell')->join('transaction_payments as p', 'p.transaction_id', '=', 't.id')
             ->selectRaw('t.location_id, SUM(IF(p.is_return = 1, -1 * p.amount, p.amount)) as total')->pluck('total', 'location_id');
+        // Recebida na tela do Financeiro, a venda não ganha pagamento. A mesma regra do Caixa do dia, que não conta duas vezes a que tem os dois.
+        $emLancamentos = array_map(fn (int $loja): float => app(PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro($biz, DB::table('transactions')->where('transactions.type', 'sell')
+            ->where('transactions.status', 'final')->where('transactions.location_id', $loja)->whereBetween('transactions.transaction_date', [$inicio, $fim])), array_combine($ids, $ids));
         $soAbate = array_map(fn (string $opcao) => FinanceiroDaDevolucao::PREFIXOS[$opcao].'%', [DevolucaoOcorrencia::FIN_PARCELA, DevolucaoOcorrencia::FIN_COBRAR]);
         $voltou = $doDia('sell_return')->join('transaction_payments as p', 'p.transaction_id', '=', 't.id')
             ->whereRaw("NOT (p.method = 'other' AND (COALESCE(p.transaction_no, '') LIKE ? OR COALESCE(p.transaction_no, '') LIKE ?))", $soAbate)
@@ -57,7 +61,7 @@ final class FechamentoDaRede
             $voltaram = round((float) ($devolvido[$id] ?? 0), 2);
             $v = ['vendas' => (int) ($vendas[$id]->n ?? 0), 'total' => round((float) ($vendas[$id]->total ?? 0) - $voltaram, 2)];
             $f = $fechados[$id] ?? null;
-            $entrou = round((float) ($recebido[$id] ?? 0) - (float) ($voltou[$id] ?? 0), 2);
+            $entrou = round((float) ($recebido[$id] ?? 0) + $emLancamentos[$id] - (float) ($voltou[$id] ?? 0), 2);
             $saida[] = ['id' => $id, 'loja' => $nome, 'vendas' => $v['vendas'], 'total' => $v['total'], 'devolvido' => $voltaram,
                 'recebido' => $entrou,
                 'devolvido_sem_dinheiro' => max(0.0, round($voltaram - (float) ($voltou[$id] ?? 0), 2)), // abatida ou acertada à parte: por isso vendido − recebido não é o que falta
@@ -131,12 +135,16 @@ final class FechamentoDaRede
             $por((int) $s->loja_sai, 'separacao', $s->n.' pedidos para separar ou entregar', null, '/loja/separacao');
         }
         // Venda do dia que ficou sem receber (o crediário também: a gerente confere se era para ser a prazo).
-        foreach (DB::table('transactions as t')->leftJoinSub(DB::table('transaction_payments')->groupBy('transaction_id')
+        $abertas = DB::table('transactions as t')->leftJoinSub(DB::table('transaction_payments')->groupBy('transaction_id')
             ->selectRaw('transaction_id, SUM(IF(is_return = 1, -1 * amount, amount)) as pago'), 'p', 'p.transaction_id', '=', 't.id')
             ->where('t.business_id', $biz)->where('t.type', 'sell')->where('t.status', 'final')->whereIn('t.location_id', $ids)
             ->whereBetween('t.transaction_date', [$inicio, $fim])->where('t.payment_status', '<>', 'paid')->orderBy('t.id')
-            ->get(['t.id', 't.location_id', 't.invoice_no', DB::raw('t.final_total - COALESCE(p.pago, 0) as falta')]) as $v) {
-            if ((float) $v->falta > self::EPS) {
+            ->get(['t.id', 't.location_id', 't.invoice_no', 't.final_total', DB::raw('t.final_total - COALESCE(p.pago, 0) as falta')])->keyBy('id');
+        $centavos = fn (string $campo): array => $abertas->map(fn ($v): int => (int) round((float) $v->{$campo} * 100))->all();
+        foreach (app(PagamentoDaVendaPeloFinanceiro::class)->dividas($biz, $centavos('falta'), $centavos('final_total')) as $id => $falta) {
+            if ($falta > 0) {
+                $v = $abertas[$id];
+                $v->falta = $falta / 100;
                 $soma[(int) $v->location_id][] = $v;
             }
         }

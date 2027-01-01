@@ -5,11 +5,13 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa da operadora + critério de aceite verificável (Dado/Quando/Então)
 por_que: quem tem mais de uma loja abre uma tela só no fim do dia.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 last_run_ci: "nasce neste PR; veredito pendente do Vitest do ci.yml"
 ---
 
 # Casos de Uso & Aceite — Fechamento do dia
+
+> 2026-12-31: recebido também com o que entrou em Lançamentos (UC-VLOJ-822). Muda só o servidor.
 
 > 2026-12-25: vendido e recebido já sem o devolvido do dia, como no Resumo e no Comparar (UC-VLOJ-742).
 

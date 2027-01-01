@@ -44,7 +44,7 @@ import SubNav from '@/Components/shared/SubNav';
 
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
-import { areaUnitaria, totalDoItem, unitarioLiquido } from './calculo-item';
+import { areaUnitaria, totalDaLinha, unidadeDeMedida, unitarioLiquido } from './calculo-item';
 import { BASES, TIPOS_BENEFICIARIO } from './comissao-dominio';
 import { brl, fmtBR, fmtQtd, parseBR } from './numeros';
 import {
@@ -216,13 +216,14 @@ function Escolha({
   /** Nome do controle para leitor de tela; o `Lbl` é só visual. */
   nomeAcessivel?: string;
 }) {
+  const cockpit = useCockpit();
   return (
     <Campo label={label}>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger className="w-full" aria-label={nomeAcessivel}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent container={cockpit}>
           {options.map((o) => (
             <SafeSelectItem key={o} value={o} className="text-[12.5px]">
               {o}
@@ -433,12 +434,18 @@ export default function ItemDetalhe({
     parseBR(linha?.acr ?? '0'),
     linha?.descTipo ?? 'percentual',
   );
-  const totalDaLinha = totalDoItem(parseBR(linha?.qtd ?? '0'), unitLiquido);
+  const totalDesteItem = totalDaLinha(
+    parseBR(linha?.qtd ?? '0'),
+    parseBR(linha?.preco ?? '0'),
+    parseBR(linha?.desc ?? '0'),
+    linha?.descTipo ?? 'percentual',
+    parseBR(linha?.acr ?? '0'),
+  );
   /* O desconto em VALOR é a diferença entre o bruto e o líquido — não um campo
      próprio. Assim ele nunca discorda do percentual que o operador digitou. */
   const descontoEmValor =
-    parseBR(linha?.qtd ?? '0') * parseBR(linha?.preco ?? '0') - totalDaLinha;
-  const comissaoDoItem = comissiona ? (totalDaLinha * parseBR(percentual)) / 100 : 0;
+    parseBR(linha?.qtd ?? '0') * parseBR(linha?.preco ?? '0') - totalDesteItem;
+  const comissaoDoItem = comissiona ? (totalDesteItem * parseBR(percentual)) / 100 : 0;
 
   /* Alteração não confirmada — o slot que a âncora tem no rodapé
      (`sells-item-detail.jsx:199`). Guardo os valores de PARTIDA num ref e comparo
@@ -491,7 +498,7 @@ export default function ItemDetalhe({
             Item {indice + 1} · {linha.nome}
           </SheetTitle>
           <SheetDescription className="text-[12px] text-muted-foreground">
-            {linha.sku} · {linha.un}
+            {linha.sku} · {unidadeDeMedida(linha.un)}
             {linha.medidas ? ` · ${linha.medidas}` : ''} · {brl(baseDeCalculo)}
           </SheetDescription>
         </SheetHeader>
@@ -538,7 +545,7 @@ export default function ItemDetalhe({
                 <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
                   <Texto label="Código do produto" value={linha.sku} />
                   <Texto label="Descrição na venda" value={linha.nome} />
-                  <Texto label="Unidade" value={linha.un} />
+                  <Texto label="Unidade" value={unidadeDeMedida(linha.un)} />
                   {linha.dimensoes && (
                     <>
                       <Texto label="Peças" value={String(linha.dimensoes.pecas)} />
@@ -557,7 +564,7 @@ export default function ItemDetalhe({
                   {/* Em reais, e o resíduo de ponto flutuante (0,0000…) lido como zero. */}
                   <Texto label="Desconto R$" value={brl(Math.abs(descontoEmValor) < 0.005 ? 0 : descontoEmValor)} />
                   <Texto label="% acréscimo" value={linha.acr} />
-                  <Texto label="Total deste item" value={brl(totalDaLinha)} />
+                  <Texto label="Total deste item" value={brl(totalDesteItem)} />
                 </Grid>
               </Sec>
               {linha.composicao && (
@@ -626,7 +633,7 @@ export default function ItemDetalhe({
                       <SelectTrigger className="w-full" aria-label="Requisitar do estoque">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent container={cockpit}>
                         {[NAO_REQUISITA, ...locaisEstoque.map((l) => l.nome)].map((o) => (
                           <SafeSelectItem key={o} value={o} className="text-[12.5px]">
                             {o}
@@ -747,9 +754,9 @@ export default function ItemDetalhe({
                   <Texto label="Desconto R$" value={fmtQtd(descontoEmValor)} />
                   <Texto label="% acréscimo" value={linha.acr} />
                   <Campo label="Total deste item">
-                    {/* Derivado de `unitarioLiquido` + `totalDoItem` — as MESMAS
-                        funções que a linha da tabela usa. Nenhuma conta nova. */}
-                    <Input readOnly value={brl(totalDaLinha)} className="bg-muted/40" />
+                    {/* Derivado de `totalDaLinha` — a MESMA
+                        função que a linha da tabela usa. Nenhuma conta nova. */}
+                    <Input readOnly value={brl(totalDesteItem)} className="bg-muted/40" />
                     <span className="mt-0.5 block text-[11px] text-muted-foreground">
                       quantidade × valor unitário, com desconto e acréscimo
                     </span>
@@ -797,7 +804,7 @@ export default function ItemDetalhe({
                     <Inline gap={4} align="center" className="flex-wrap">
                       <div>
                         <Lbl className="mb-0">Base do item</Lbl>
-                        <b className="text-[14px] tabular-nums">{brl(totalDaLinha)}</b>
+                        <b className="text-[14px] tabular-nums">{brl(totalDesteItem)}</b>
                       </div>
                       <div>
                         <Lbl className="mb-0">Comissão do item</Lbl>
@@ -833,7 +840,7 @@ export default function ItemDetalhe({
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent container={cockpit}>
                         {LOCAIS_ESTOQUE.map((o) => (
                           <SafeSelectItem key={o} value={o} className="text-[12.5px]">
                             {o}

@@ -33,17 +33,20 @@ export default function ColunasModal({
   onFechar,
   ativas,
   onAtivasChange,
+  semUso = [],
 }: {
   aberto: boolean;
   onFechar: () => void;
   ativas: string[];
   onAtivasChange: (c: string[]) => void;
+  /** Colunas que esta tela não usa: não aparecem nem para ligar. */
+  semUso?: readonly string[];
 }) {
   const cockpit = useCockpit();
   const arrastando = useRef<number | null>(null);
 
   const noGrid = ativas.map((k) => definicaoDe(k)).filter((d): d is NonNullable<typeof d> => !!d);
-  const fora = COLUNAS.filter((c) => !ativas.includes(c.k));
+  const fora = COLUNAS.filter((c) => !ativas.includes(c.k) && !semUso.includes(c.k));
 
   /* Coluna fixa não sai do lugar nem cede o lugar (`moverColuna` garante o mesmo no domínio). */
   const podeMover = (de: number, para: number) =>
@@ -181,7 +184,7 @@ export default function ColunasModal({
 
         <DialogFooter className="sm:justify-between">
           <span className="text-[11.5px] leading-[1.4] text-muted-foreground">
-            {ativas.length} de {COLUNAS.length} colunas · ordem e escolha ficam salvas neste navegador
+            {ativas.length} de {COLUNAS.length - semUso.length} colunas · ordem e escolha ficam salvas neste navegador
           </span>
           <Inline gap={2} align="center">
             <Button type="button" variant="outline" onClick={() => onAtivasChange(colunasPadraoDoGrid())}>

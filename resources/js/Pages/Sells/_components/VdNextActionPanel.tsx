@@ -249,6 +249,8 @@ export default function VdNextActionPanel({
     return null;
   }
 
+  /* Paga, mas com etapa pela frente (produção, entrega): o dinheiro fechou, o trabalho não. */
+  const faltaEtapa = !!data?.in_pipeline && !data.current_stage?.is_terminal && data.actions.length > 0;
   if (isCycleDone) {
     return (
       <div className="sells-cowork">
@@ -257,9 +259,9 @@ export default function VdNextActionPanel({
             <div className="vd-next-h">
               <span className="vd-next-ic">✓</span>
               <div>
-                <b>Ciclo concluído</b>
+                <b>{faltaEtapa ? 'Pagamento recebido' : 'Ciclo concluído'}</b>
                 <small>
-                  Venda finalizada{data.current_stage ? ` · ${data.current_stage.name}` : ''}
+                  {faltaEtapa ? 'Etapa atual' : 'Venda finalizada'}{data.current_stage ? ` · ${data.current_stage.name}` : ''}
                 </small>
               </div>
             </div>

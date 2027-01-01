@@ -574,3 +574,41 @@ expect($um('instalacao:1')->titulo)->toBe('Confirmar a instalação: era para 24
 ->and($um('instalacao:2')->titulo)->toBe('Confirmar outra: atrasada há 1 dia, R$ 501,00')
 const forma = { key: 'bank_transfer', label: 'Transferência', icon: 'transfer', clearing: 'D+0', count: 1, total: 13293 };
 expect(miudos.slice(0, 3)).toEqual([['D+0'], ['Despesas R$ 48,50 · Devoluções R$ 34,90', 'Despesas R$ 48,50'], ['Dinheiro']]);
+- **Então** a tela volta limpa e mostra "Venda 0034 gravada, R$ 339,52", com "Ordem de entrega" (se a empresa usa, UC-V462) e "Abrir a venda". A faixa some no primeiro item da venda seguinte.
+- **Quando** o operador digita 3 peças de 0,73 × 2,37 m a R$ 50,00,
+- **Então** a quantidade é 5,190 m² e a linha R$ 259,50, como no orçamento da gráfica: área em 3 casas, meio para cima. Antes a venda usava 4 casas e dava R$ 259,52.
+- **Dado** três linhas de 0,155 m² a R$ 45,00 (6,975 cada),
+**Então** o produto ocupa a linha inteira e, embaixo, vem a conta, "5,19 m² × R$ 50,00", com o subtotal à direita. Antes a tabela cortava o subtotal e não rolava.
+* R$ 50,00 dava 259,52 aqui e 259,50 lá (UC-V464). m³ e metro linear seguem com 4, o que o banco guarda:
+*   lona    3 peças de 2,37 × 0,73 m = 3 × 1,7301 = 5,1903 → 5,190 m² (3 casas, como o orçamento: UC-V464); a R$ 50,00 = 259,50
+*   adesivo 2 peças de 1,00 × 0,50 m = 1,0000 m²; a R$ 80,00 = 80,00 · as duas = 339,50
+// À mão: 0,31 × 0,50 = 0,155 m² a R$ 45,00 = 6,975 → 6,98 em cada linha; 3 × 6,98 = 20,94.
+expect(gvmPapel($venda))->toContain('R$ 6,98')->toContain('Total R$ 20,94')->toContain('Falta receber R$ 20,94')->not->toContain('Outros valores');
+it('UC-V465 [V0] linha com 10% de desconto e linha com R$ 1,00 por m²: papel, nota e venda fecham no centavo', function () {
+expect(gvmPapel($venda))->toContain('R$ 221,87')->toContain('R$ 6,82')->toContain('Total R$ 228,69')->not->toContain('Outros valores');
+foreach (['Lona 440 g', '0,730 × 2,370 m', '3 peças', '5,190 m²', 'R$ 259,50', '0,500 × 1,000 m', 'R$ 80,00', 'Total R$ 339,50', 'Rua da Entrega, 10', 'Cliente Fictícia GVM',
+'Dinheiro R$ 100,00', '1/3 10/02/2027 · Boleto R$ 79,84', '3/3 10/04/2027 · Boleto R$ 79,83', 'Falta receber R$ 239,50', 'Recebi os itens desta ordem'] as $trecho) {
+expect(gvmPapel($prazo))->toContain('Nada recebido até agora.')->toContain("1/1 {$vence} R$ 80,00")->toContain('Falta receber R$ 80,00');
+expect(gvmPapel($paga))->toContain('Dinheiro R$ 80,00')->toContain('Venda quitada.')->not->toContain('Falta receber');
+expect(gvmPapel($venda))->toContain('1/3 10/02/2027')->toContain('Falta receber R$ 259,50');
+expect(gvmPapel($venda))->not->toContain('1/3')->toContain('2/3 10/03/2027 · Boleto R$ 86,50')->toContain('3/3 10/04/2027 · Boleto R$ 86,50')
+->toContain('R$ 86,50 Parcelas a receber')->toContain('Falta receber R$ 173,00');
+expect(gvmPapel($venda))->not->toContain('1/3')->toContain('2/3 10/03/2027 · Boleto (resto) R$ 46,50')->toContain('3/3 10/04/2027 · Boleto R$ 86,50')
+->toContain('Recebido R$ 126,50')->toContain('Falta receber R$ 133,00');
+->and($papel)->toContain('Dinheiro R$ 86,50')->toContain('Falta receber R$ 173,00');
+expect(gvmPapel($venda))->toContain('Total R$ 259,50')->toContain('Entrega sem cobrança.')->not->toContain('Falta receber')->not->toContain('Parcelas a receber')->not->toContain('quitada');
+foreach ([[0.0, 259.5, 'R$ 259,50', 'R$ 173,00'], [100.0, 159.5, 'R$ 159,50', 'R$ 73,00']] as [$naHora, $falta, $textoFalta, $fica]) {
+expect(gvmPapel($venda))->toContain('Total R$ 259,50 Já devolvido pelo cliente R$ 86,50')->toContain('devolvido: 1,73 m²')
+->toContain("Falta receber {$textoFalta} Devolução a descontar R$ 86,50 Fica a pagar {$fica}");
+expect($resumo)->toContain("{$textoFalta} a pagar R$ 86,50 de devolução a descontar Fica a pagar {$fica}");
+expect(gvmPapel($venda))->toContain('Urgência R$ 20,00')->toContain('Total R$ 359,50')->not->toContain('Outros valores');
+servidor([acao('cancelar_venda', 'Cancelar venda', 'cancelada')], { status: 422, corpo: { error: 'A venda tem R$ 100,00 recebidos.' } });
+await waitFor(() => expect(avisos.error).toHaveBeenCalledWith('A venda tem R$ 100,00 recebidos.'));
+expect(todas.map((tr) => tr.lastElementChild?.textContent?.replace(/\s/g, ' '))).toEqual(['R$ 60,00', 'R$ 45,00', 'R$ 20,00', 'R$ 30,00']);
+expect(espacos()).toContain('Falta receber R$ 259,50. Há R$ 86,50 de devolução a descontar no acerto.');
+expect(espacos()).toContain('R$ 86,50 a descontar no acerto');
+*   3 × 0,73 × 2,37 = 5,1903 m² → 5,190 (3 casas); a R$ 50,00 = 259,50. Com 4 casas dava 259,52.
+*   3 linhas de 0,155 m² a R$ 45,00 = 6,975 cada → 6,98 na linha; 3 × 6,98 = 20,94. Somar antes dava 20,93.
+it('3 peças de 0,73 × 2,37 m a R$ 50,00: 5,19 m² e R$ 259,50', () => {
+expect(screen.getAllByText('R$ 259,50').length).toBeGreaterThan(0);
+expect(document.body.textContent!.replace(/\s/g, '')).toContain('R$159,50');

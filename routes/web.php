@@ -1163,6 +1163,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/{id}/orcamento.pdf', \App\Http\Controllers\Sells\OrcamentoPdfController::class)
         ->whereNumber('id')
         ->name('sells.orcamento-pdf')->middleware('confere.leitura:vendas');
+    // US-SELL-081 — ordem de entrega com parcelas e caixa (função `ordem_de_entrega`, desligada por padrão). Só leitura.
+    Route::get('/sells/{id}/ordem-de-entrega.pdf', \App\Http\Controllers\Sells\OrdemDeEntregaPdfController::class)
+        ->whereNumber('id')
+        ->name('sells.ordem-de-entrega-pdf')->middleware('confere.leitura:vendas');
     // ADR 0192 Onda 2 follow-up — Editor UI do split de comissão (mecânico/balcão).
     // Endpoint dedicado pra preservar SoC (não cruza com SellPosController::update).
     Route::patch('/sells/{id}/commission-split', [\App\Http\Controllers\SellCommissionSplitController::class, 'update'])

@@ -158,6 +158,23 @@ describe('UC-V433 · gravando, o detalhe do item mostra só o que a venda grava'
     }
   });
 
+  it('UC-V474 · item que o Fiscal decidiu como serviço diz que sai na NFS-e, sem ICMS nem NCM na aba', async () => {
+    const fetchOriginal = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (url: RequestInfo | URL) => {
+      const corpo = String(url).includes('/impostos') ? { natureza: 'servico', codigo_servico: '24.01' } : {};
+      return new Response(JSON.stringify(corpo), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Impostos' })[0]!);
+      expect(await drawer().findByText(/nota de serviço \(NFS-e\), item 24\.01 da lista/)).toBeTruthy();
+      expect(drawer().queryByRole('table', { name: 'Impostos do item' })).toBeNull();
+      expect(drawer().queryByText('CFOP')).toBeNull();
+    } finally {
+      globalThis.fetch = fetchOriginal;
+    }
+  });
+
   it('controle: com NCM no cadastro, a Tributação não acusa falta de NCM', async () => {
     const fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(async (url: RequestInfo | URL) => {
