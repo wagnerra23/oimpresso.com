@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: as listas classificam leads, acompanhamentos e colaboradores. Errar o escopo mostra a lista de outra empresa; excluir item em uso deixa registros apontando para nada; abrir a tela sem a permissão do módulo vira atalho para o que o módulo esconde.
 owner: felipe
-last_run: "2026-11-27"
+last_run: "2026-12-31"
 last_run_ci: "_pendente_ — o trio nasce na Onda 1 do RUNBOOK-taxonomias. O veredito por UC entra quando a lane rodar; até lá o Status é 🧪."
 ---
 
