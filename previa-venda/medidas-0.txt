@@ -7,22 +7,12 @@ CABE 1280x720 com 2 itens · finalizar: 599 a 635 sim
 SOBRA 1280 com 2 itens: 0
 TELA 1280 98 /sells/create-v3 -> /sells/create-v3 200
 TELA 1280 98 /sells/12 -> /sells/12 200
-ITEM 1280 ver-a-prazo: R$ 259,50 613 a 775 de 776 sim
-ITEM 1280 ver-a-prazo: R$ 80,00 613 a 775 de 776 sim
-VAO 1280 ver-a-prazo na janela: 16
-SOBRA 1280 ver-a-prazo: 0
-TELA 1280 98 /sells/11 -> /sells/11 200
-ITEM 1280 ver-paga: R$ 259,50 613 a 775 de 776 sim
-ITEM 1280 ver-paga: R$ 80,00 613 a 775 de 776 sim
-VAO 1280 ver-paga na janela: 16
-SOBRA 1280 ver-paga: 0
+ITEM 1280 ver-desconto: R$ 233,55 620 a 775 de 776 sim
+ITEM 1280 ver-desconto: R$ 80,00 620 a 775 de 776 sim
+VAO 1280 ver-desconto na janela: 16
+SOBRA 1280 ver-desconto: 0
 TELA 1280 98 /sells/12 -> /sells/12 200
-ITEM 1280 ver-cheia: R$ 1.541.700,00 631 a 775 de 776 sim
-ITEM 1280 ver-cheia: R$ 80,00 631 a 775 de 776 sim
-ITEM 1280 ver-cheia: R$ 151,00 631 a 775 de 776 sim
-ITEM 1280 ver-cheia: R$ 20,00 631 a 775 de 776 sim
-VAO 1280 ver-cheia na janela: 16
-SOBRA 1280 ver-cheia: 0
+TELA 1280 98 /sells?open=12 -> /sells?open=12 200
 TELA 390 98 /sells/create-v3 -> /sells/create-v3 200
 CABE 390x844 com 2 itens · desconto: 490 a 508 sim
 CABE 390x844 com 2 itens · dinheiro: 654 a 672 sim
@@ -32,22 +22,12 @@ CABE 390x844 com 2 itens · finalizar: 783 a 819 sim
 SOBRA 390 com 2 itens: 0
 TELA 390 98 /sells/create-v3 -> /sells/create-v3 200
 TELA 390 98 /sells/14 -> /sells/14 200
-ITEM 390 ver-a-prazo: R$ 259,50 273 a 337 de 358 sim
-ITEM 390 ver-a-prazo: R$ 80,00 281 a 337 de 358 sim
-VAO 390 ver-a-prazo na janela: 16
-SOBRA 390 ver-a-prazo: 0
-TELA 390 98 /sells/13 -> /sells/13 200
-ITEM 390 ver-paga: R$ 259,50 273 a 337 de 358 sim
-ITEM 390 ver-paga: R$ 80,00 281 a 337 de 358 sim
-VAO 390 ver-paga na janela: 16
-SOBRA 390 ver-paga: 0
+ITEM 390 ver-desconto: R$ 233,55 273 a 337 de 358 sim
+ITEM 390 ver-desconto: R$ 80,00 281 a 337 de 358 sim
+VAO 390 ver-desconto na janela: 16
+SOBRA 390 ver-desconto: 0
 TELA 390 98 /sells/14 -> /sells/14 200
-ITEM 390 ver-cheia: R$ 1.541.700,00 233 a 337 de 358 sim
-ITEM 390 ver-cheia: R$ 80,00 281 a 337 de 358 sim
-ITEM 390 ver-cheia: R$ 151,00 273 a 337 de 358 sim
-ITEM 390 ver-cheia: R$ 20,00 281 a 337 de 358 sim
-VAO 390 ver-cheia na janela: 16
-SOBRA 390 ver-cheia: 0
+TELA 390 98 /sells?open=14 -> /sells?open=14 200
 TELA 360 98 /sells/create-v3 -> /sells/create-v3 200
 CABE 360x740 com 2 itens · desconto: 438 a 456 sim
 CABE 360x740 com 2 itens · dinheiro: 602 a 620 sim
@@ -57,19 +37,9 @@ CABE 360x740 com 2 itens · finalizar: 679 a 715 sim
 SOBRA 360 com 2 itens: 0
 TELA 360 98 /sells/create-v3 -> /sells/create-v3 200
 TELA 360 98 /sells/16 -> /sells/16 200
-ITEM 360 ver-a-prazo: R$ 259,50 243 a 307 de 328 sim
-ITEM 360 ver-a-prazo: R$ 80,00 251 a 307 de 328 sim
-VAO 360 ver-a-prazo na janela: 16
-SOBRA 360 ver-a-prazo: 0
-TELA 360 98 /sells/15 -> /sells/15 200
-ITEM 360 ver-paga: R$ 259,50 243 a 307 de 328 sim
-ITEM 360 ver-paga: R$ 80,00 251 a 307 de 328 sim
-VAO 360 ver-paga na janela: 16
-SOBRA 360 ver-paga: 0
+ITEM 360 ver-desconto: R$ 233,55 243 a 307 de 328 sim
+ITEM 360 ver-desconto: R$ 80,00 251 a 307 de 328 sim
+VAO 360 ver-desconto na janela: 16
+SOBRA 360 ver-desconto: 0
 TELA 360 98 /sells/16 -> /sells/16 200
-ITEM 360 ver-cheia: R$ 1.541.700,00 203 a 307 de 328 sim
-ITEM 360 ver-cheia: R$ 80,00 251 a 307 de 328 sim
-ITEM 360 ver-cheia: R$ 151,00 243 a 307 de 328 sim
-ITEM 360 ver-cheia: R$ 20,00 251 a 307 de 328 sim
-VAO 360 ver-cheia na janela: 16
-SOBRA 360 ver-cheia: 0
+TELA 360 98 /sells?open=16 -> /sells?open=16 200
