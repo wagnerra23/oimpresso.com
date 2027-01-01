@@ -65,7 +65,7 @@ const SEM_COBRANCA: Template[] = [
   {
     id: 'pickup',
     label: 'Retirada / Entrega',
-    body: `Oi {{cliente}}, seu pedido #{{id}} já está disponível pra retirada/entrega 🎉. É uma bonificação, sem cobrança. Qualquer ajuste fala comigo.`,
+    body: `Oi {{cliente}}, seu pedido #{{id}} já está disponível pra retirada/entrega. É uma bonificação, sem cobrança. Qualquer ajuste fala comigo.`,
   },
 ];
 

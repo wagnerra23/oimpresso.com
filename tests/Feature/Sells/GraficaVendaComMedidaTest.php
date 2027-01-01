@@ -276,7 +276,10 @@ it('UC-V464 [V0] a mesma medida custa o mesmo no orçamento da gráfica e na ven
     };
     for ($i = 0; $i < 300; $i++) {
         [$p, $a, $l] = [$sorteia(40), $sorteia(6000), $sorteia(6000)]; // peças e milímetros
-        expect((float) $conta($p, $a / 1000, $l / 1000, 50)['area_m2'])->toBe((float) (intdiv($p * $a * $l + 500, 1000) / 1000), "{$p} × {$a} × {$l} mm");
+        $milesimos = intdiv($p * $a * $l + 500, 1000);
+        $item = $conta($p, $a / 1000, $l / 1000, 12.50);
+        expect((float) $item['area_m2'])->toBe((float) ($milesimos / 1000), "{$p} × {$a} × {$l} mm")
+            ->and((float) $item['subtotal'])->toBe((float) (intdiv($milesimos * 1250 + 500, 1000) / 100), "{$p} × {$a} × {$l} mm a 12,50");
     }
 });
 
