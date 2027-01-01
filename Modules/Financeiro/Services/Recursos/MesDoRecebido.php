@@ -47,7 +47,9 @@ final class MesDoRecebido
     /** @return array<int, string> baixa => vencimento em que ela conta; quase sempre vazio */
     public static function mudaram(int $businessId): array
     {
-        return Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)->whereNotNull('metadata->'.self::CHAVE)->pluck('metadata')
+        // A procura por texto vem antes de propósito: quase nenhuma conta tem a chave, e abrir o JSON de todas custa cinco vezes mais.
+        return Titulo::withoutGlobalScope(BusinessScopeImpl::class)->where('business_id', $businessId)
+            ->whereRaw("INSTR(metadata, BINARY '".self::CHAVE."') > 0")->whereNotNull('metadata->'.self::CHAVE)->pluck('metadata')
             ->reduce(fn (array $tudo, $meta) => $tudo + (array) ($meta[self::CHAVE] ?? []), []);
     }
 
@@ -57,15 +59,27 @@ final class MesDoRecebido
      * @param  \Illuminate\Database\Eloquent\Builder<TituloBaixa>  $baixas
      * @param  array<int, string>  $mudaram
      * @param  \Closure  $doTitulo  recebe a consulta do título e põe o filtro de vencimento
+     * @param  \Closure|null  $sempre  o que vale para o título de toda baixa (tipo, situação, alcance). Vai na mesma
+     *   subconsulta do vencimento: separado, o banco lê todas as baixas da empresa em vez de usar o índice.
      */
-    public static function filtrar($baixas, array $mudaram, string $de, string $ate, \Closure $doTitulo): void
+    public static function filtrar($baixas, array $mudaram, string $de, string $ate, \Closure $doTitulo, ?\Closure $sempre = null): void
     {
+        $sempre ??= fn ($t) => $t;
         if ($mudaram === []) {
-            $baixas->whereHas('titulo', $doTitulo);
+            $baixas->whereHas('titulo', function ($t) use ($sempre, $doTitulo): void {
+                $sempre($t);
+                $doTitulo($t);
+            });
 
             return;
         }
         $dentro = array_keys(array_filter($mudaram, fn (string $dia) => $dia >= $de && $dia <= $ate));
+        // Primeiro só as contas que podem entrar (vencem no período ou têm baixa guardada nele); depois, baixa por baixa.
+        $contas = $dentro === [] ? [] : TituloBaixa::whereIn('id', $dentro)->distinct()->pluck('titulo_id')->all();
+        $baixas->whereHas('titulo', function ($t) use ($sempre, $doTitulo, $contas): void {
+            $sempre($t);
+            $t->where(fn ($w) => $w->where(fn ($p) => $doTitulo($p))->orWhereIn('fin_titulos.id', $contas));
+        });
         $baixas->where(fn ($q) => $q
             ->where(fn ($a) => $a->whereNotIn('fin_titulo_baixas.id', array_keys($mudaram))->whereHas('titulo', $doTitulo))
             ->orWhereIn('fin_titulo_baixas.id', $dentro));
