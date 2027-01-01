@@ -243,6 +243,7 @@ on:
       - 'app/Jobs/ImportarVendasJob.php'
       # Sob teste em VendasMwartCutoverTest (flags de cutover por empresa das telas de Vendas).
       - 'config/mwart.php'
+      - 'app/Support/VoltaDaRecusa.php'  # UC-SEDIT-54
       - 'app/Support/Mwart.php'
       - 'resources/js/Pages/Sells/**'
       - 'database/schema/mysql-schema.sql'
@@ -378,6 +379,7 @@ jobs:
               - 'Modules/NFSe/Services/NotaDaVendaNfse.php'
               - 'app/Jobs/ImportarVendasJob.php'
               - 'config/mwart.php'
+              - 'app/Support/VoltaDaRecusa.php'  # UC-SEDIT-54
               - 'app/Support/Mwart.php'
               - 'app/Http/Controllers/Api/App/PedidosController.php'
               - 'app/Services/AppLojas/EtiquetaProducao.php'  # QR da OS/etapa (AppProducaoApontamentoContratoTest)

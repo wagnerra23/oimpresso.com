@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-30"
+last_run: "2027-01-01"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): o alerta do cliente diz "Dívida total do cliente" no lugar de "Cliente vencido" (UC-SEDIT-10, texto ampliado). O valor e o envio não mudam. -->
@@ -474,7 +474,17 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** o formulário levava as configurações do PDV inteiras na prop `posSettings`, que nenhuma tela usava.
 - **Status: 🧪**
 
+## UC-SEDIT-54 · A venda que não pode mais ser editada leva à lista, com o motivo `[must]`
+- **Persona:** quem abre a edição por endereço digitado, favorito ou F5.
+- **Aceite:** Dado uma venda fora do prazo, cancelada ou com devolução · Quando abro `/sells/{id}/edit`, `/sells/{id}/edit-v3` ou `/pos/{id}/edit` direto · Então caio na lista de vendas com o motivo escrito em português, com o número de dias. Se vim de outra tela, volto para ela com os filtros.
+- **Regressão que defende:** a recusa voltava para a página anterior, que era a própria edição, e o navegador parava com erro de redirecionamento (visto em produção em 2027-01-01). O aviso do prazo saía como "após: days days".
+- **Teste:** `tests/Feature/Sells/SellsEditContratoTest.php` — `UC-SEDIT-54`.
+- **Status: 🧪**
+
+---
+
 ## Trilha do tempo
+- 2027-01-01 · [W+C] +UC-SEDIT-54: a recusa de abrir a edição vai para a lista em vez de voltar para si mesma. O 422 do caminho Inertia (UC-SEDIT-03 e 04) não muda.
 - 2026-12-31 · [W+C] +UC-SEDIT-53: a prop `posSettings` saiu do formulário e do tipo da tela. Nenhum outro UC muda.
 - 2026-12-30 (UTC) · [W+C] revalidação G-6: #13526 passou à busca de produto o nome dos campos da empresa (UC-V459); nenhum UC da edição muda. Prova: lane sells-pest do #13662.
 - 2026-12-28 · [CC] +UC-SEDIT-52: os segundos da data e o par do prazo ficam ao salvar.
