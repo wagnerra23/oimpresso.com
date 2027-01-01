@@ -89,7 +89,7 @@ Status: 🧪 — verde em MySQL local em 2027-01-01; o veredito do CI entra no m
 
 ## UC-CIMP-05 · O estado da planilha vira sigla, e o que não existe aponta a linha · `must`
 
-"Santa Catarina" entra como SC. O que não é estado para a importação, e nada entra: a mensagem traz de uma vez todos os valores errados e as linhas de cada um, contadas sem o cabeçalho. Linha com outro país guarda o estado de lá.
+"Santa Catarina" entra como SC. O que não é estado para a importação, e nada entra: a mensagem traz de uma vez todos os valores errados e as linhas de cada um, contadas sem o cabeçalho, e aparece na própria tela de importar. Linha com outro país guarda o estado de lá.
 
 - **Teste:** `tests/Feature/Cliente/EstadoDoClienteTest.php` — `UC-CIMP-05`.
 - **Regressão que defende:** a planilha gravava qualquer texto como estado, e a nota recusava depois.

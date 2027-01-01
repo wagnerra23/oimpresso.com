@@ -3258,7 +3258,8 @@ class ContactController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         // Cutover F5 (2026-10-27): só React (chave cliente_import ligada para todas as empresas desde 2026-08-26).
-        $notification = null;
+        // O motivo da planilha recusada vem do envio, guardado na sessão por postImportContacts.
+        $notification = session('notification');
         if ($zip_loaded === false) {
             $notification = [
                 'success' => 0,

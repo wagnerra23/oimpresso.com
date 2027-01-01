@@ -111,6 +111,11 @@ it('UC-CIMP-05 · com várias linhas erradas, a mensagem traz todas de uma vez, 
     $this->post('/contacts/import', ['contacts_csv' => UploadedFile::fake()->createWithContent('c.csv', str_repeat('h,', 27)."h\n".implode("\n", $linhas)."\n")]);
     expect(session('notification.msg'))->toBe('Nada foi importado. Não reconheci o estado: "Sa" nas linhas 2, 5; "Xis" na linha 4. Use a sigla, como SC.')
         ->and(DB::table('contacts')->where('business_id', $this->biz)->where('name', 'like', '%Planilha Mista%')->exists())->toBeFalse();
+
+    // E a tela mostra: até 2027-01-01 o motivo ficava na sessão e a pessoa não via nada.
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $versao])->get('/contacts/import')->assertOk()
+        ->assertJsonPath('props.notification.success', 0)->assertJsonPath('props.notification.msg', 'Nada foi importado. Não reconheci o estado: "Sa" nas linhas 2, 5; "Xis" na linha 4. Use a sigla, como SC.');
 });
 
 it('UC-CEDI-10 · o aplicativo grava a sigla, recusa o que não é estado e deixa passar o que já estava', function () {
