@@ -128,7 +128,7 @@ function FechamentoCaixaIndex({ caixa, contagem, fechar_url, historico_url, moed
       </div>
       <Stack gap={4} className="px-6 pt-4 pb-6">
         <Inline justify="end">
-          <RelatoriosAcoes url={`/cash-register/${caixa.id}`} classica={null}>
+          <RelatoriosAcoes url={`/cash-register/${caixa.id}`}>
             {fechar_url ? <Button asChild size="sm"><a href={fechar_url} data-contract="fechar-caixa">Fechar este caixa</a></Button> : null}
             {historico_url ? <Button asChild size="sm" variant="outline"><a href={historico_url}>Histórico de caixas</a></Button> : null}
           </RelatoriosAcoes>

@@ -378,7 +378,11 @@ test('UC-RES-11 estoque — compra e venda pelas telas: resumo e tabela batem; c
 test('UC-RCX-06 caixa — "Fechar caixa" só no caixa aberto e só para quem pode fechar', function () {
     $a = rtnLoja($this, 10, rtnImposto($this));
     $linha = fn () => collect(rtnNova($this, 'register-report', RTN_PERIODO)['linhas'])->firstWhere('id', $a->caixa);
-    expect($linha()['fechar_url'])->toBe('/reports/register-report?classico=1');
+    expect($linha()['fechar_url'])->toBe("/cash-register/close-register/{$a->caixa}");
+    $contagem = $linha()['fechar_url'];
+    CenarioDeLojas::entrar($this, $this->user);   // a contagem lê os módulos da empresa na sessão, como no login
+    $this->flushHeaders()->get($contagem)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->component('Relatorios/FechamentoCaixa/Index')->where('caixa.id', (int) $a->caixa)->whereNot('contagem', null));
     DB::table('cash_registers')->where('id', $a->caixa)->update(['status' => 'close', 'closed_at' => '2031-06-30 20:00:00']);
     expect($linha()['fechar_url'])->toBeNull();
 
