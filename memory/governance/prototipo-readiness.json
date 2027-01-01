@@ -624,6 +624,46 @@
       ]
     },
     {
+      "tela": "Relatorios/Ajustes/Index",
+      "arquivo": "resources/js/Pages/Relatorios/Ajustes/Index.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/relatorios-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Relatorios/Atendentes/Index",
+      "arquivo": "resources/js/Pages/Relatorios/Atendentes/Index.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/relatorios-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Relatorios/FechamentoCaixa/Index",
+      "arquivo": "resources/js/Pages/Relatorios/FechamentoCaixa/Index.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/relatorios-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Relatorios/Itens/Index",
+      "arquivo": "resources/js/Pages/Relatorios/Itens/Index.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/relatorios-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Relatorios/VendasPorGrupo/Index",
       "arquivo": "resources/js/Pages/Relatorios/VendasPorGrupo/Index.tsx",
       "modulo": "core",
@@ -794,6 +834,26 @@
       ]
     },
     {
+      "tela": "Producao/Pessoas/Index",
+      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Pessoas/Index.tsx",
+      "modulo": "Producao",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Producao/Tarefas/Index",
+      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Tarefas/Index.tsx",
+      "modulo": "Producao",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/producao-cv-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Woocommerce/Configuracao/Index",
       "arquivo": "Modules/Woocommerce/Resources/js/Pages/Woocommerce/Configuracao/Index.tsx",
       "modulo": "Woocommerce",
@@ -824,5 +884,5 @@
       ]
     }
   ],
-  "total": 286
+  "total": 292
 }
