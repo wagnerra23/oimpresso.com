@@ -99,8 +99,8 @@ describe('UC-V461 · venda por medida sem tocar no mouse', () => {
     await lancar('lona', 0, ['1', '1,125', '2']);
 
     // 5,1903 → 5,19 com 2 casas; 1,00; 2,25. O que o servidor recebe sai da mesma linha.
-    expect(screen.getByText(/3× 2,37×0,73m/)).toBeTruthy();
-    expect(screen.getByText(/1× 1,125×2,00m/)).toBeTruthy();
+    expect(screen.getByText('3 peças de 2,37 × 0,73 m')).toBeTruthy();
+    expect(screen.getByText('1 peça de 1,125 × 2,00 m')).toBeTruthy();
     expect(campoDaBusca().value).toBe('');
     expect(router.post).not.toHaveBeenCalled();
     tecla('Enter', { ctrlKey: true });

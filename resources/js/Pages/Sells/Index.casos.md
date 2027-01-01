@@ -1077,6 +1077,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/sells-cancelar-pela-lista.test.tsx` — os `UC-SIDX-43 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-47 · A gaveta abre com os itens da venda à vista `[must]`
+- **Persona:** quem atende o telefone e precisa dizer o que tem na venda sem rolar a tela.
+- **Aceite:** Dado uma venda com ordens de serviço, num monitor de 720 px de altura · Quando abro a gaveta · Então a produção vem numa linha ("Produção (2 OS) · 0 de 2 prontas", e "Entregue" travado quando está), um clique abre as OS, e o primeiro item aparece sem rolar · E se o cliente pediu ajuste na arte, ou o link venceu, ela já abre sozinha · E no rodapé ficam cobrança, Imprimir, Ver tela e Devolução; Resumo em A4 e Apresentar em tela cheia ficam em "Mais ações" · E o botão da etapa não repete o destino: "Ir para Faturado", e não "Ir para Faturado → Faturado".
+- **Vale para todas as empresas** que abrem a gaveta da venda; a linha da produção, só para quem usa a Produção.
+- **Teste:** `tests/js/sells-gaveta-itens-a-vista.test.tsx` — os `UC-SIDX-47 …` (Vitest do `Frontend / Vite build`); a altura, na foto de 1280 × 720.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SH-34 · A gaveta mostra o total de cada linha como o cliente pagou `[V0]` `[must]`
 - **Persona:** quem confere a venda com o cliente ao telefone.
 - **Aceite:** Dado uma linha de 259,50 com 10% e outra de 4 × 80,00 com 5,00 a menos por peça · Quando abro a gaveta · Então leio 233,55 e 300,00, e a soma é o total da venda.

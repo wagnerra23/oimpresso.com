@@ -609,6 +609,17 @@ Status: 🧪
 
 Status: 🧪
 
+## UC-VSHOW-51 · Venda paga, com etapa pela frente, não diz que o ciclo acabou · `should`
+
+**Dado** uma venda paga que ainda está em Aprovado, com a produção por fazer
+**Quando** abro a página da venda
+**Então** o cartão diz "Pagamento recebido · Etapa atual · Aprovado". Antes dizia "Ciclo concluído · Venda finalizada · Aprovado".
+**E** paga e na última etapa segue "Ciclo concluído".
+
+- **Teste:** `tests/js/sells-gaveta-itens-a-vista.test.tsx` — `UC-VSHOW-51 …`.
+
+Status: 🧪
+
 ## UC-VSHOW-36 · O histórico não repete a mesma gravação · `should`
 
 **Dado** uma gravação que deixou três registros iguais da mesma pessoa em poucos segundos

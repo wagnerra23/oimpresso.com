@@ -477,6 +477,12 @@ function ConfirmarTransicao({
   );
 }
 
+/** "Ir para Faturado" e "Cancelar" (para Cancelado) já dizem onde a venda vai parar: a seta repetiria a palavra. */
+function jaDizOndeVai(acao: string, etapa: string): boolean {
+  const raiz = etapa.trim().toLowerCase();
+  return acao.toLowerCase().includes(raiz.length > 6 ? raiz.slice(0, -2) : raiz);
+}
+
 /**
  * Painel "Etapa" da gaveta da venda — porte do `OiEtapaPainel` do protótipo
  * (`prototipo-ui/cowork/Wagner/fsm-etapa.jsx` + `fsm-etapa.css`), com dado real do motor FSM:
@@ -608,7 +614,7 @@ function EtapaPainel({
                 }
               >
                 {a.label}
-                {a.target_stage ? ` → ${a.target_stage.name}` : ''}
+                {a.target_stage && !jaDizOndeVai(a.label, a.target_stage.name) ? ` → ${a.target_stage.name}` : ''}
                 {a.has_side_effect && <Zap size={11} className="opacity-70" aria-label="dispara efeitos" />}
               </button>
             ))}

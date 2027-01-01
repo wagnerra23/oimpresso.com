@@ -43,6 +43,8 @@ import {
   areaUnitaria,
   casasDaMedida,
   casasDaQuantidadeMedida,
+  medidaCurta,
+  medidaPorExtenso,
   precoComDescontoDaLinha,
   quantidadeFaturada,
   totalDaLinha,
@@ -119,7 +121,6 @@ const DIMENSIONAL: Record<string, readonly string[]> = {
 };
 
 /** Medida em metros com 2 casas, ou 3 quando há milímetro: 2,375 não vira 2,38. */
-const medidaEmMetros = (m: number): string => num(m, Math.round(m * 1000) % 10 === 0 ? 2 : 3);
 
 /** "Informações adicionais do produto/serviço" do legado — o que a maioria preenche. */
 const LOCAIS = ['Fachada', 'Interno', 'Veículo', 'Painel', 'Vitrine', 'Totem', 'Obra'];
@@ -257,7 +258,7 @@ export function LancarItem({
   );
 
   const medidasResumo = dims
-    ? `${num(nPecas, 0)}× ${medidaEmMetros(parseBR(altura))}×${medidaEmMetros(parseBR(largura))}${unMedida === 'm³' ? `×${medidaEmMetros(parseBR(esp))}` : ''}m`
+    ? medidaPorExtenso(nPecas, [parseBR(altura), parseBR(largura), ...(unMedida === 'm³' ? [parseBR(esp)] : [])])
     : null;
 
   const confirmar = () => {
@@ -354,10 +355,10 @@ export function LancarItem({
           <Inline gap={2} wrap>
             <Pill mono>{produto.sku}</Pill>
             <Pill tom={servico ? 'info' : 'primary'}>{servico ? 'serviço' : 'produto'}</Pill>
-            <Pill mono>unidade {produto.un}</Pill>
+            <Pill mono>unidade {unMedida}</Pill>
             {produto.estoque !== null ? (
               <Pill tom={semEstoque ? 'destructive' : 'success'} mono>
-                estoque {num(produto.estoque, 2)} {produto.un}
+                estoque {num(produto.estoque, 2)} {unMedida}
               </Pill>
             ) : (
               <Pill mono>não controla estoque</Pill>
@@ -376,31 +377,26 @@ export function LancarItem({
                   <MoneyInput label="Espessura" prefix="m" value={esp} onChange={setEsp} />
                 ) : (
                   <div>
-                    <Lbl>Medida da peça</Lbl>
-                    <b className="block font-mono text-[13.5px] font-semibold leading-[1.4]">
-                      {medidaEmMetros(parseBR(altura))} × {medidaEmMetros(parseBR(largura))} m
+                    <Lbl>{unMedida === 'm²' ? 'Área das peças' : 'Quantidade'}</Lbl>
+                    <b className="block font-mono text-[15px] font-semibold leading-[1.4] tabular-nums">
+                      {medidaCurta(areaDasPecas)} {unMedida}
                     </b>
                     <span className="block text-[11.5px] leading-[1.35] text-muted-foreground">
-                      {num(areaUn, 3)} {produto.un} por peça
+                      {medidaCurta(areaUn)} {unMedida} por peça
                     </span>
                   </div>
                 )}
               </Grid>
-              <Inline gap={3} wrap className="mt-3 rounded-lg border border-border bg-muted p-3">
-                <span className="text-[12.5px] leading-[1.4] text-muted-foreground">
-                  {num(nPecas, 0)} peça(s) de {medidaEmMetros(parseBR(altura))} × {medidaEmMetros(parseBR(largura))} m
-                </span>
-                <Inline gap={2} align="baseline" className="ml-auto">
-                  <Lbl className="mb-0">Quantidade faturada</Lbl>
-                  <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">
-                    {fmtQtd(qtd, casasQtd)} {produto.un}
-                  </b>
-                </Inline>
-              </Inline>
+              {/* O volume não tem coluna própria: as três medidas ocupam a linha. */}
+              {unMedida === 'm³' && (
+                <p className="mt-2 text-[12.5px] leading-[1.4] text-muted-foreground">
+                  {medidasResumo}: <b className="font-mono tabular-nums text-foreground">{fmtQtd(qtd, casasQtd)} {unMedida}</b>
+                </p>
+              )}
               {pequenaDemais && (
                 <div className="mt-2">
                   <Aviso tom="destructive" titulo="Peça pequena demais para cobrar por área">
-                    A área das peças não chega a {num(10 ** -casasDaMedida(unMedida), casasDaMedida(unMedida))} {produto.un}, e o total sairia zero. Confira se a medida está em
+                    A área das peças não chega a {num(10 ** -casasDaMedida(unMedida), casasDaMedida(unMedida))} {unMedida}, e o total sairia zero. Confira se a medida está em
                     metros, aumente as peças ou venda este item por unidade.
                   </Aviso>
                 </div>
@@ -454,25 +450,12 @@ export function LancarItem({
               {!gravando && <MoneyInput label="Acréscimo" prefix="%" value={acr} onChange={setAcr} readOnly={!podeEditarPreco} />}
             </Grid>
 
-            {/* Resumo em `bg-muted`, não no plate escuro: o plate é o total da
-                VENDA na coluna direita, e ter dois blocos escuros competindo
-                confunde qual número manda (handoff usa `--bg-2` aqui). */}
-            <Inline gap={4} wrap align="baseline" className="mt-3 rounded-lg border border-border bg-muted p-3">
-              <div>
-                <Lbl className="mb-0">Unitário líquido</Lbl>
-                <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">{`R$ ${fmtUnit(unitario, casasUnit)}`}</b>
-              </div>
-              <div>
-                <Lbl className="mb-0">Quantidade</Lbl>
-                <b className="font-mono text-[15px] font-semibold leading-none tabular-nums">
-                  {fmtQtd(qtd, casasQtd)} {produto.un}
-                </b>
-              </div>
-              <div className="ml-auto text-right">
-                <Lbl className="mb-0 text-primary">Total do item</Lbl>
-                <b className="font-mono text-[17px] font-semibold leading-none tabular-nums">{brl(total)}</b>
-              </div>
-            </Inline>
+            {/* O total e a quantidade já estão à vista; aqui só o que muda com desconto ou acréscimo. */}
+            {(parseBR(desc) > 0 || parseBR(acr) > 0) && (
+              <p className="mt-2 text-[12.5px] leading-[1.4] text-muted-foreground">
+                Sai a <b className="font-mono tabular-nums text-foreground">{`R$ ${fmtUnit(unitario, casasUnit)}`}</b> por {unMedida}.
+              </p>
+            )}
 
             {!podeEditarPreco && (
               <div className="mt-2">
@@ -500,7 +483,7 @@ export function LancarItem({
             {semEstoque && (
               <div className="mt-2">
                 <Aviso tom="destructive" titulo="Quantidade acima do estoque">
-                  Pedido de {fmtQtd(qtd, casasQtd)} {produto.un} com {num(produto.estoque ?? 0, 2)} em estoque —{' '}
+                  Pedido de {fmtQtd(qtd, casasQtd)} {unMedida} com {num(produto.estoque ?? 0, 2)} em estoque —{' '}
                   {estoqueBloqueia
                     ? 'esta empresa não vende sem estoque, e a venda não grava assim.'
                     : 'vai gerar saldo negativo ou pedido de compra.'}
@@ -659,6 +642,7 @@ export function LancarItem({
           <div className="text-left">
             <Lbl className="mb-0">Total do item</Lbl>
             <b className="font-mono text-[18px] font-semibold leading-none tabular-nums">{brl(total)}</b>
+            <span className="ml-2 text-[11.5px] text-muted-foreground">{fmtQtd(qtd, casasQtd)} {unMedida}</span>
           </div>
           <Inline gap={2}>
             <Button variant="outline" onClick={onFechar}>

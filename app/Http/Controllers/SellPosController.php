@@ -1201,7 +1201,8 @@ class SellPosController extends Controller
                 if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM && auth()->user()->can('sell.create')) {
                     return redirect()
                         ->action([\App\Http\Controllers\SellsV3Controller::class, 'create'])
-                        ->with('status', $output)
+                        // A faixa da tela já diz que gravou, com o número; o aviso solto só vem quando traz outra coisa.
+                        ->with('status', $output['msg'] === trans('sale.pos_sale_added') ? ['success' => 1] : $output)
                         ->with('venda_salva', (int) $transaction->id);
                 }
 

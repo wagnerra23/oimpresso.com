@@ -2284,3 +2284,14 @@ Valor, à mão: 3 × 1,7301 = 5,190 m² × 50,00 = 259,50; com 2 peças, 3,460 �
 - **E** acréscimo negativo não grava: para baixar o valor existe o desconto.
 - **Fora, de propósito:** imposto do pedido em venda nova. A tela de venda de sempre também não tem; na nota ele entraria como outras despesas, em cima do preço. O já gravado segue no total (UC-V457).
 
+## UC-V478 · A tela diz cada número uma vez, e a venda vazia não cobra nada `[should]`
+
+**Status:** 🧪 — `tests/js/sells-v3-tela-baixa.test.tsx`, `tests/js/sells-v3-balcao-sem-mouse.test.tsx`, `tests/js/sells-v3-linha-da-grafica.test.tsx` e `tests/Feature/Sells/GraficaVendaComMedidaTest.php`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** a venda sem item, **Então** o Fechamento diz "Sem itens": nem "A receber", nem "Pagamento exato 0,00".
+- **Dado** 3 peças de 0,73 × 2,37 m, **Então** a linha diz "3 peças de 0,73 × 2,37 m" embaixo do código, ao lançar e ao reabrir, com a terceira casa só quando ela não é zero.
+- **Quando** lança por medida, **Então** a área aparece ao lado das medidas e o total no rodapé, uma vez cada; a área das peças só se repete quando a cobrada é outra (perda, mínimo ou emenda).
+- **E** no computador o "Falta receber" fica na faixa do recebimento; em coluna única, também junto do botão.
+- **Quando** a venda grava, **Então** só a faixa verde com o número avisa: o aviso solto "Venda adicionada com sucesso" não repete. Aviso com outra informação continua aparecendo.
+- **E** o cliente padrão que nasceu "Walk-In Customer" aparece como "Consumidor final". O cadastro não muda.
+

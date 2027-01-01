@@ -533,7 +533,8 @@ it('UC-VSHOW-50 a página da venda e o recibo dizem a mesma medida da gaveta, e 
 it('UC-V463 [T0] gravou no balcão: volta à venda nova com a que saiu e o papel dela; outra origem segue indo à lista', function () {
     gvmLigarOrdem($this);
     $venda = gvmVender($this, [gvmLinha($this->adesivo, 1, 80)], [GVM_ADESIVO], 80, 80);
-    expect(session('venda_salva'))->toBe($venda);
+    expect(session('venda_salva'))->toBe($venda)
+        ->and(session('status'))->toBe(['success' => 1]); // UC-V478: a faixa já diz; o aviso solto não repete
     $props = fn () => $this->get('/sells/create-v3')->assertOk()->viewData('page')['props'];
     $salva = $props()['vendaSalva'];
     expect($salva)->toMatchArray(['id' => $venda, 'ordemDeEntrega' => "/sells/{$venda}/ordem-de-entrega.pdf", 'recibo' => "/sells/{$venda}/print"])->and((float) $salva['total'])->toBe(80.0);
@@ -546,7 +547,18 @@ it('UC-V463 [T0] gravou no balcão: volta à venda nova com a que saiu e o papel
 
     session()->forget('venda_salva');
     gvmVender($this, [gvmLinha($this->adesivo, 1, 80)], [], 80, 80, ['origem_tela' => null]);
-    expect(session('venda_salva'))->toBeNull();
+    expect(session('venda_salva'))->toBeNull()
+        ->and(session('status')['msg'] ?? null)->toBe(trans('sale.pos_sale_added')); // na lista o aviso continua
+});
+
+it('UC-V478 o cliente padrão que nasceu "Walk-In Customer" aparece como "Consumidor final"; o renomeado e o cadastro não mudam', function () {
+    $padrao = DB::table('contacts')->where('business_id', $this->biz)->where('is_default', 1)->value('id');
+    expect($padrao)->not->toBeNull();
+    $nome = fn () => $this->get('/sells/create-v3')->assertOk()->viewData('page')['props']['cena']['cliente']['nome'];
+    DB::table('contacts')->where('id', $padrao)->update(['name' => 'Walk-In Customer']);
+    expect($nome())->toBe('Consumidor final')->and(DB::table('contacts')->where('id', $padrao)->value('name'))->toBe('Walk-In Customer');
+    DB::table('contacts')->where('id', $padrao)->update(['name' => 'Balcão da loja']);
+    expect($nome())->toBe('Balcão da loja');
 });
 
 /** O PUT que a V3 manda ao salvar a venda fechada (gravacao-dominio.ts::montarPayloadEdicaoVenda, `fechada`). */

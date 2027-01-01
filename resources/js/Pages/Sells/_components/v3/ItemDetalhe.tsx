@@ -44,7 +44,7 @@ import SubNav from '@/Components/shared/SubNav';
 
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
-import { areaUnitaria, totalDaLinha, unitarioLiquido } from './calculo-item';
+import { areaUnitaria, totalDaLinha, unidadeDeMedida, unitarioLiquido } from './calculo-item';
 import { BASES, TIPOS_BENEFICIARIO } from './comissao-dominio';
 import { brl, fmtBR, fmtQtd, parseBR } from './numeros';
 import {
@@ -497,7 +497,7 @@ export default function ItemDetalhe({
             Item {indice + 1} · {linha.nome}
           </SheetTitle>
           <SheetDescription className="text-[12px] text-muted-foreground">
-            {linha.sku} · {linha.un}
+            {linha.sku} · {unidadeDeMedida(linha.un)}
             {linha.medidas ? ` · ${linha.medidas}` : ''} · {brl(baseDeCalculo)}
           </SheetDescription>
         </SheetHeader>

@@ -17,6 +17,7 @@ import {
   Pencil,
   Phone,
   Plus,
+  MoreHorizontal,
   Printer,
   Receipt,
   Undo2,
@@ -1001,7 +1002,7 @@ export default function SaleSheet({
 
             {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
             {/* No celular, botão com altura de dedo; sem os ícones eles cabem em duas linhas, e não em três. */}
-            <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
+            <div className="border-t border-border px-5 py-2.5 bg-background flex items-center justify-end gap-1.5 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
               {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
               {data.cobranca && !(data.cobranca.kind === 'none' && (data.payment_status === 'paid' || data.sem_cobranca)) && (
@@ -1015,25 +1016,6 @@ export default function SaleSheet({
                   state={data.cobranca}
                 />
               )}
-              {/* US-SELL-COWORK-R4-DISTRIBUICAO — Transcript A4 + Apresentar fullscreen */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setTranscriptOpen(true)}
-                title="Abrir o resumo da venda em A4, para imprimir"
-              >
-                <FileText size={14} className="mr-1.5" />
-                Resumo
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPresentationOpen(true)}
-                title="Apresentar venda em tela cheia"
-              >
-                <MonitorPlay size={14} className="mr-1.5" />
-                Apresentar
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" disabled={isPrinting}>
@@ -1097,6 +1079,25 @@ export default function SaleSheet({
                   <Link href={data.urls.editar_v3}>Abrir na V3</Link>
                 </Button>
               )}
+              {/* US-SELL-COWORK-R4-DISTRIBUICAO — Transcript A4 + Apresentar fullscreen. Ficam no menu para o
+                  rodapé caber numa linha e sobrar altura para os itens da venda. */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" aria-label="Mais ações da venda" title="Mais ações">
+                    <MoreHorizontal size={14} aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setTranscriptOpen(true)}>
+                    <FileText size={14} className="mr-1.5" />
+                    Resumo em A4
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setPresentationOpen(true)}>
+                    <MonitorPlay size={14} className="mr-1.5" />
+                    Apresentar em tela cheia
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {/* US-SELL-COWORK-R4-DISTRIBUICAO — overlays escopados em .sells-cowork-distribuicao */}

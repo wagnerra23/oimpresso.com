@@ -84,7 +84,7 @@ describe('UC-V443 · lançar item pelo cadastro de materiais', () => {
       product_id: 11, pecas: 2, altura_m: 1.25, largura_m: 1, preco_m2: 50, acabamentos: [{ acabamento_id: 7, quantidade: 8 }],
     });
     const resumo = screen.getByTestId('v3-conta-da-grafica').textContent ?? '';
-    for (const texto of ['2,500 m²', 'Área cobrada (perda de 5%)', '2,625 m²', 'R$ 131,25', 'Ilhós 8 un', 'R$ 12,00']) expect(resumo).toContain(texto);
+    for (const texto of ['Área das peças2,50 m²', 'Área cobrada (perda de 5%)', '2,625 m²', 'R$ 131,25', 'Ilhós 8 un', 'R$ 12,00']) expect(resumo).toContain(texto);
     expect(screen.getAllByText('R$ 143,25').length).toBeGreaterThan(0);
 
     fireEvent.click(adicionar());

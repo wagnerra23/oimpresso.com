@@ -28,7 +28,7 @@ const cliente = {
   contato: '—', endereco: '—', cidade: 'Cidade de teste', uf: 'SC', grupo: '—', prazo: 'À vista', tabela: null,
 };
 const lona = {
-  k: 51, sku: 'LONA', nome: 'Lona 440 g', un: 'm²', medidas: '3× 0,73×2,37m', qtd: '5,19', preco: '50,00', desc: '0', descTipo: 'percentual' as const, acr: '0',
+  k: 51, sku: 'LONA', nome: 'Lona 440 g', un: 'm²', medidas: '3 peças de 0,73 × 2,37 m', qtd: '5,19', preco: '50,00', desc: '0', descTipo: 'percentual' as const, acr: '0',
   estoque: null, sellLineId: 51, dimensoes: { pecas: 3, altura: 0.73, largura: 2.37, area: 5.19 },
   ids: { productId: 7, variationId: 8, enableStock: true, tipoProduto: 'single', precoVenda: 60, termo: 'LONA' },
   gravado: { unitarioComImposto: 50, garantiaId: null, atendenteId: null, quantidadeSecundaria: 0 },

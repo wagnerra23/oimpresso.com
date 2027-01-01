@@ -236,12 +236,13 @@ describe('UC-SH-26 · a apresentação e a mensagem dizem a empresa e a forma pe
   const abrir = async (mais: object = {}, aba: 'itens' | 'pagamento' = 'itens') => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('sheet-data') ? { ...VENDA, ...mais } : {}), { status: String(url).includes('sheet-data') ? 200 : 404 })));
     render(<SaleSheet saleId={42} open onOpenChange={() => {}} initialAba={aba} />);
-    await screen.findByRole('button', { name: /Resumo/ });
+    await screen.findByRole('button', { name: 'Mais ações da venda' });
   };
 
   it('UC-VSHOW-34 · o resumo impresso traz a forma recebida pelo Financeiro, e não o desconto da baixa', async () => {
     await abrir({ recebimentos_financeiro: [{ ...recebimentos[0], forma: 'Boleto', valor: 38, forma_de_pagar: true }, { ...recebimentos[0], id: 91, forma: 'Desconto', valor: 2, forma_de_pagar: false }] });
-    screen.getByRole('button', { name: /Resumo/ }).click();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações da venda' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Resumo em A4/ }));
     const folha = await waitFor(() => { const f = document.querySelector('.vd-folha .vd-transcript-page'); expect(f).not.toBeNull(); return f as HTMLElement; });
     expect(within(folha).getByText('Pix da loja + Boleto')).toBeTruthy();
     expect(folha.textContent).not.toMatch(/custom_pay|Desconto/);

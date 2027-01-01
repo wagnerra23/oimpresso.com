@@ -67,7 +67,7 @@ import AvisoPecaReservada from '@/Components/shared/AvisoPecaReservada';
 import { usePecasReservadas } from '@/Components/shared/usePecasReservadas';
 import ColunasModal from './_components/v3/ColunasModal';
 import ItemDetalhe from './_components/v3/ItemDetalhe';
-import { casasDaQuantidadeMedida, totalDaLinha, type TipoDescontoLinha } from './_components/v3/calculo-item';
+import { casasDaQuantidadeMedida, totalDaLinha, unidadeDeMedida, type TipoDescontoLinha } from './_components/v3/calculo-item';
 import ParcelasDrawer from './_components/v3/ParcelasDrawer';
 import ResumoParcelas from './_components/v3/ResumoParcelas';
 import ResumoComissao from './_components/v3/ResumoComissao';
@@ -585,6 +585,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
   const fechada = edicao?.fechada;
   const pago = fechada ? fechada.recebido : submitSafe(pags.reduce((s, p) => s + parseBR(p.v), 0));
   const saldo = submitSafe(total - pago);
+  /* Venda sem item não tem o que cobrar: nem "A receber", nem "Pagamento exato" de zero. */
+  const semCobrar = itens.length === 0 && Math.abs(saldo) <= 0.005;
   const payStatus = pago <= 0 ? 'due' : saldo > 0.005 ? 'partial' : 'paid';
   /* Gravando, a alçada é o teto do usuário (users.max_sales_discount_percent), como no Create;
      na cena segue o 10% de exemplo. */
@@ -1217,7 +1219,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
           Detalhes do destinatário
           {!destAberto && (
             <span className="font-normal text-muted-foreground">
-              {cli.doc} · {cli.cidade}/{cli.uf}
+              {[cli.doc, [cli.cidade, cli.uf].filter((t) => t && t !== '—').join('/')].filter((t) => t && t !== '—').join(' · ')}
             </span>
           )}
         </button>
@@ -1402,9 +1404,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                           <td key={c.k} className="border-b border-border/60 px-3 py-2">
                             <b className="font-semibold">{l.nome}</b>
                             <span className="block font-mono text-[11.5px] text-muted-foreground">
-                              {l.sku} · {l.un}
-                              {l.medidas ? ` · ${l.medidas}` : ''}
+                              {l.sku} · {unidadeDeMedida(l.un)}
                             </span>
+                            {l.medidas && <span className="block text-[11.5px] text-muted-foreground">{l.medidas}</span>}
                             <AvisoPecaReservada reserva={reservadas[String(l.ids?.variationId)]} pedida={naVenda(l.ids?.variationId)} />
                           </td>
                         );
@@ -1684,8 +1686,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
               </button>
             )}
             <span className={cn(!(gravacao && mudaAcrescimo && !acrAberto && !travada) && 'ml-auto')}>
-              <Pill tom={bonificacao || payStatus === 'paid' ? 'success' : payStatus === 'partial' ? 'warning' : 'destructive'}>
-                {bonificacao ? 'Bonificação' : payStatus === 'paid' ? 'Pago' : payStatus === 'partial' ? 'Parcial' : 'A receber'}
+              <Pill tom={semCobrar ? 'neutro' : bonificacao || payStatus === 'paid' ? 'success' : payStatus === 'partial' ? 'warning' : 'destructive'}>
+                {semCobrar ? 'Sem itens' : bonificacao ? 'Bonificação' : payStatus === 'paid' ? 'Pago' : payStatus === 'partial' ? 'Parcial' : 'A receber'}
               </Pill>
             </span>
           </Inline>
@@ -1796,7 +1798,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
             /* UC-V467: o que já entrou não muda por aqui. Receber é na venda ou em Lançamentos, onde o caixa e o título acompanham. */
             <Stack gap={2}>
               <Res l="Já recebido" v={fmtBR(fechada.recebido)} />
-              <FaixaSaldo saldo={saldo} />
+              {!semCobrar && <FaixaSaldo saldo={saldo} />}
               {refazParcelas && (
                 <div className="rounded-md border border-warning/35 bg-warning-soft p-3">
                   <p className="mb-2 text-[12.5px] leading-[1.45]">
@@ -1889,7 +1891,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
             </Stack>
           )}
 
-          <FaixaSaldo saldo={saldo} />
+          {!semCobrar && <FaixaSaldo saldo={saldo} />}
           </>
           )}
         </div>
@@ -1909,8 +1911,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
               </span>
             </Inline>
 
+            {/* No computador a faixa do recebimento está logo acima; em coluna única ela fica longe do botão. */}
             {!bonificacao && saldo > 0.005 && (
-              <Inline gap={1} align="baseline" className="text-[11.5px] leading-[1.3] text-warning-fg">
+              <Inline gap={1} align="baseline" className="text-[11.5px] leading-[1.3] text-warning-fg lg:hidden">
                 <span>Falta receber</span>
                 <b className="font-mono">{brl(saldo)}</b>
               </Inline>

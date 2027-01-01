@@ -104,7 +104,7 @@ describe('Venda V3 gravando · sem dados de cena', () => {
   it('UC-V404 · o cartão do cliente mostra o cliente padrão do cadastro, sem a cidade de demonstração', () => {
     render(<SellsCreateV3 businessId={1} cena={cenaGravando} gravacao={gravacao} />);
 
-    expect(screen.getByText('— · Cidade do Cadastro/PR')).toBeTruthy();
+    expect(screen.getByText('Cidade do Cadastro/PR')).toBeTruthy();
     expect(screen.getByText('Venda nova começa em Cliente do balcão — é o padrão do balcão.')).toBeTruthy();
     expect(document.body.textContent).not.toContain('Termas do Gravatal');
   });

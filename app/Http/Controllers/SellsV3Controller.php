@@ -583,6 +583,14 @@ class SellsV3Controller extends Controller
         return null;
     }
 
+    /** "3 peças de 0,73 × 2,37 m", como a tela escreve ao lançar (`calculo-item.ts`). A terceira casa aparece quando não é zero. */
+    private static function medidaPorExtenso(int $pecas, ?float $altura, float $largura): string
+    {
+        $m = fn (float $v): string => number_format($v, (int) round($v * 1000) % 10 === 0 ? 2 : 3, ',', '.');
+
+        return $pecas.($pecas === 1 ? ' peça' : ' peças').' de '.($altura !== null ? $m($altura).' × ' : '').$m($largura).' m';
+    }
+
     /**
      * Linha gravada → linha da tela, no formato do lançamento: textos pt-BR sem passar por float
      * (o DECIMAL cru vira vírgula, como no BaseEdicaoVendaV3), ids do cadastro para regravar e as
@@ -597,14 +605,12 @@ class SellsV3Controller extends Controller
         $nomeVariacao = trim((string) ($variacao->name ?? ''));
         $nome = (string) $produto->name.($nomeVariacao !== '' && $nomeVariacao !== 'DUMMY' ? ' — '.$nomeVariacao : '');
         $sku = (string) ($variacao->sub_sku ?? '');
-        $br = fn (?float $v): string => number_format((float) $v, 2, ',', '.');
-
         $dimensoes = null;
         $resumo = null;
         if ($medida !== null && ($medida['largura'] !== null || $medida['altura'] !== null || $medida['area'] !== null)) {
             $dimensoes = ['pecas' => $medida['pecas'], 'altura' => $medida['altura'], 'largura' => $medida['largura'], 'area' => $medida['area']];
             if ($medida['largura'] !== null) {
-                $resumo = $medida['pecas'].'× '.($medida['altura'] !== null ? $br($medida['altura']).'×' : '').$br($medida['largura']).'m';
+                $resumo = self::medidaPorExtenso((int) $medida['pecas'], $medida['altura'], (float) $medida['largura']);
             }
         }
         $funcionario = $medida['funcionario_id'] ?? null;
@@ -904,7 +910,9 @@ class SellsV3Controller extends Controller
     public static function clientePadrao(array $contato): array
     {
         $texto = fn ($v): ?string => $v === null || trim((string) $v) === '' ? null : trim((string) $v);
+        // O cadastro padrão nasce em inglês ("Walk-In Customer"); quem não o renomeou lê em português.
         $nome = $texto($contato['name'] ?? null) ?? 'Consumidor final';
+        $nome = strcasecmp($nome, 'Walk-In Customer') === 0 ? 'Consumidor final' : $nome;
         $tipo = in_array($contato['pay_term_type'] ?? null, ['days', 'months'], true) ? $contato['pay_term_type'] : null;
         $prazo = $texto($contato['pay_term_number'] ?? null);
         $endereco = implode(' · ', array_filter([$texto($contato['address_line_1'] ?? null), $texto($contato['zip_code'] ?? null)]));
@@ -1131,7 +1139,7 @@ class SellsV3Controller extends Controller
                     'sku' => 'LON-440-BR',
                     'nome' => 'Lona 440g branca fosca',
                     'un' => 'm²',
-                    'medidas' => '5× 0,50×5,00m',
+                    'medidas' => '5 peças de 0,50 × 5,00 m',
                     'qtd' => '12,50',
                     'preco' => '68,90',
                     'desc' => '0',

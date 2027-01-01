@@ -32,7 +32,7 @@ const cliente = {
   contato: '—', endereco: '—', cidade: 'Cidade de teste', uf: 'SC', grupo: '—', prazo: 'À vista', tabela: null,
 };
 const lona = {
-  k: 51, sku: 'LONA', nome: 'Lona 440 g', un: 'm²', medidas: '3× 0,73×2,37m', qtd: '5,19', preco: '48,00', desc: '0', descTipo: 'percentual' as const, acr: '0',
+  k: 51, sku: 'LONA', nome: 'Lona 440 g', un: 'm²', medidas: '3 peças de 0,73 × 2,37 m', qtd: '5,19', preco: '48,00', desc: '0', descTipo: 'percentual' as const, acr: '0',
   estoque: 90, dimensoes: { pecas: 3, altura: 0.73, largura: 2.37, area: 5.19 },
   ids: { productId: 7, variationId: 8, enableStock: true, tipoProduto: 'single', precoVenda: 50, termo: 'LONA' },
 };
@@ -96,6 +96,20 @@ describe('UC-V475 · os itens e o botão da vez à vista', () => {
     expect(screen.getAllByText('Falta receber').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('checkbox', { name: /Bonificação/ }));
     expect(screen.queryByText('Falta receber')).toBeNull();
+  });
+
+  it('UC-V478 venda sem item não diz "A receber" nem "Pagamento exato"; com item, diz uma vez só no computador', () => {
+    const vazia = render(<SellsCreateV3 businessId={98} cena={{ ...cena, itens: [] }} gravacao={base} />);
+    expect(screen.getByText('Sem itens')).toBeTruthy();
+    for (const t of ['A receber', 'Pagamento exato', 'Falta receber']) expect(screen.queryByText(t)).toBeNull();
+    vazia.unmount();
+
+    render(tela());
+    expect(screen.getByText('A receber')).toBeTruthy();
+    // A do botão fica para a coluna única, onde a faixa do recebimento está longe.
+    const repetida = screen.getAllByText('Falta receber').filter((n) => !n.closest('.lg\\:hidden'));
+    expect(repetida).toHaveLength(1);
+    expect(screen.getByText('3 peças de 0,73 × 2,37 m')).toBeTruthy();
   });
 
   it('lançando um item, o Adicionar fica preso à base da janela', async () => {

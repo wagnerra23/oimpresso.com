@@ -284,7 +284,7 @@ it('UC-V419 · reaberto na V3, o orçamento volta com as medidas e a produção 
     expect($a['preco'])->toBe('10,00');
     // toEqual: o número pode chegar como 3 ou 3.0 conforme a serialização da prop.
     expect($a['dimensoes'])->toEqual(['pecas' => 2, 'altura' => 3.0, 'largura' => 2.0, 'area' => 12.0]);
-    expect($a['medidas'])->toBe('2× 3,00×2,00m');
+    expect($a['medidas'])->toBe('2 peças de 3,00 × 2,00 m');
     expect($a['impressao'])->toBe('Digital — UV');
     expect($a['local'])->toBe('Fachada');
     expect($a['executanteId'])->toBe((string) $this->user->id);
