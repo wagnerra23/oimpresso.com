@@ -1166,8 +1166,6 @@ class SellController extends Controller
         // pro futuro porque mantem o shift histórico — pra "agora" e errado.
         $default_datetime = $this->businessUtil->format_now_local(true);
 
-        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
-
         $invoice_schemes = InvoiceScheme::forDropdown($business_id);
         $default_invoice_schemes = InvoiceScheme::getDefault($business_id);
         if (! empty($default_location) && !empty($default_location->sale_invoice_scheme_id)) {
@@ -1295,7 +1293,6 @@ class SellController extends Controller
                 // Mesma regra de StoreContactRequest::authorize para cliente: sem ela, a busca não oferece "Cadastrar".
                 'criarCliente' => auth()->user()->can('customer.create') || auth()->user()->can('customer.view_own'),
             ],
-            'posSettings'          => $pos_settings,
             'subType'              => $sale_type ?: null,
             'statuses'             => $statuses,
             'isOrderRequestEnabled' => $is_order_request_enabled,
@@ -3646,7 +3643,7 @@ class SellController extends Controller
                 'precos_da_tabela' => $this->precosQueMudaramNaCopia((int) $business_id, (int) $transaction->id),
             ];
 
-            $formPayload = function () use ($transaction, $business_details, $taxes, $sell_details, $commission_agent, $types, $customer_groups, $pos_settings, $waiters, $invoice_schemes, $default_invoice_schemes, $redeem_details, $edit_discount, $edit_price, $shipping_statuses, $warranties, $statuses, $sales_orders, $payment_types, $formasEmUso, $accounts, $payment_lines, $change_return, $is_order_request_enabled, $customer_due, $customer_due_raw, $users) {
+            $formPayload = function () use ($transaction, $business_details, $taxes, $sell_details, $commission_agent, $types, $customer_groups, $waiters, $invoice_schemes, $default_invoice_schemes, $redeem_details, $edit_discount, $edit_price, $shipping_statuses, $warranties, $statuses, $sales_orders, $payment_types, $formasEmUso, $accounts, $payment_lines, $change_return, $is_order_request_enabled, $customer_due, $customer_due_raw, $users) {
                 return [
                     'transaction' => [
                         'id' => (int) $transaction->id,
@@ -3693,7 +3690,6 @@ class SellController extends Controller
                     'commissionAgents' => $commission_agent,
                     'types' => $types,
                     'customerGroups' => $customer_groups,
-                    'posSettings' => $pos_settings,
                     'waiters' => $waiters,
                     'invoiceSchemes' => $invoice_schemes,
                     'defaultInvoiceScheme' => $default_invoice_schemes,

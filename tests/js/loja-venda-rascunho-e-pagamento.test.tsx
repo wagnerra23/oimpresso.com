@@ -28,7 +28,7 @@ const peca = (id: number, nome: string, preco: number) => ({ product_id: id, var
 const props = {
   businessLocations: { 1: 'Loja 1' }, blAttributes: {}, defaultLocation: { id: 1, name: 'Loja 1', selling_price_group_id: null }, walkInCustomer: { id: 3, name: 'Consumidor' },
   paymentTypes: { cash: 'Dinheiro', card: 'Cartão' }, invoiceSchemes: {}, defaultInvoiceScheme: null, taxes: {}, priceGroups: {}, defaultPriceGroupId: null, shippingStatuses: {},
-  defaultDatetime: '25/12/2026 12:24', commissionAgents: {}, customerGroups: {}, accounts: {}, typesOfService: {}, users: [], permissions: { editDiscount: true, editPrice: true }, posSettings: {}, subType: null,
+  defaultDatetime: '25/12/2026 12:24', commissionAgents: {}, customerGroups: {}, accounts: {}, typesOfService: {}, users: [], permissions: { editDiscount: true, editPrice: true }, subType: null,
 } as unknown as SellsCreatePageProps;
 const guardado = () => JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as { data: { products: unknown[]; payments: { amount: number }[] } } | null;
 const guardar = (minutos: number, products: unknown[], mais: Record<string, unknown> = {}) => {

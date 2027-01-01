@@ -193,7 +193,6 @@ export interface SellsCreatePageProps {
     /** false = a busca de cliente não oferece "Cadastrar"; ausente (balcão) = oferece, e o servidor decide. */
     criarCliente?: boolean;
   };
-  posSettings: Record<string, unknown>;
   subType: string | null;
   /** Opções da seção Reparo (UC-S05) — só vem na venda aberta como reparo. */
   repairPos?: RepairPosProps | null;
