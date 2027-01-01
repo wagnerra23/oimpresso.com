@@ -37,6 +37,8 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 - Pré-voo da NFC-e automática (2026-10-26, [W] 2026-10-26): nenhuma empresa foi ligada. A biz=4 e a biz=164 emitiam pelo Delphi (WR Comercial/OfficeImpresso), que está sendo migrado — ligar aqui duplicaria a nota; virou cutover por empresa (US-NFE-074 do NfeBrasil). A biz=1 estava ligada, mas com o certificado A1 vencido em 2026-08-06 e sem credenciamento NFC-e na SEFAZ-SC (rejeição 781).
 
 ## Última mudança
+Em 2027-01-01 (perfil do SPED): cada empresa escolhe o perfil A ou B em Fiscal › Certificado › Funções da nota, e o arquivo sai com ele (UC-FCFG-41). Sem escolha, segue A. Com NF-e e NFC-e os registros são os mesmos nos dois perfis.
+
 Em 2027-01-01 (filtros e tabela da NF-e e das Notas fiscais): o Painel mostra o cliente da venda e a busca acha por nome, CPF ou CNPJ; "requerem ação" bate com "Pra resolver hoje"; na NF-e, Enter aciona o filtro, trocar o filtro limpa a seleção, a visão salva limpa o cliente, a busca acompanha a digitação e há opção para canceladas, substituídas e inutilizadas; em tela estreita a tabela rola (UC-FNFE-155 a 160, UC-FCKP-34 e 35).
 
 Em 2026-12-23 (pacote do contador): nota de teste (homologação) deixou de entrar no pacote mensal de XML ao contador, no ZIP, no e-mail e na contagem. A gaveta "Enviar p/ contabilidade" avisa quantas ficaram fora (UC-FNFE-98).

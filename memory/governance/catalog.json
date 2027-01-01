@@ -5407,7 +5407,7 @@
       "type": "component",
       "module": "Fiscal",
       "name": "Services/SpedIcmsIpiGeneratorService",
-      "desc": "gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS (esse vai na EFD-Contribuições)"
+      "desc": "gerador TXT EFD-ICMS/IPI no perfil da empresa (A ou B): os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS (esse vai na EFD-Contribuições)"
     },
     {
       "id": "component:Fiscal/Services/SpedReferenciaArquivoService",

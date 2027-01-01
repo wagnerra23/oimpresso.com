@@ -55,6 +55,7 @@ final class FuncoesDoFiscal
         'autorizados' => [],            // CNPJ ou CPF, até 10 (leiaute 4.00, grupo GA)
         'simples_anexo' => 'I',         // I = comércio, II = indústria: quem diz é o contador
         'sped_atividade' => 'revenda',  // revenda ou industria: decide o CFOP da compra
+        'sped_perfil' => 'A',           // A ou B: o enquadramento no estado, do contador. Sem enquadramento, A (NT EFD 2026.001, 2.6.1, j)
         'sped_cod_receita' => '',       // código da guia do ICMS no estado, do contador
         'sped_saldo_credor' => 0.0,     // crédito que sobrou do mês anterior ao arquivo
         'difal_compra_base' => 'dupla', // dupla (LC 87, art. 13, § 6º) ou unica, no estado que cobra só a diferença
@@ -85,7 +86,7 @@ final class FuncoesDoFiscal
         return array_values(array_intersect(array_keys(self::disponiveis()), (array) (self::ler($businessId)['ligadas'] ?? [])));
     }
 
-    /** @return array{tributos_pct:float,pedido_campo:string,autorizados:list<string>,simples_anexo:string,simples_rbt12:float,difal_compra_base:string,sped_atividade:string,sped_cod_receita:string,sped_saldo_credor:float} */
+    /** @return array{tributos_pct:float,pedido_campo:string,autorizados:list<string>,simples_anexo:string,simples_rbt12:float,difal_compra_base:string,sped_atividade:string,sped_perfil:string,sped_cod_receita:string,sped_saldo_credor:float} */
     public static function ajustes(int $businessId): array
     {
         return array_intersect_key((array) (self::ler($businessId)['ajustes'] ?? []), self::AJUSTES) + self::AJUSTES;
@@ -114,6 +115,9 @@ final class FuncoesDoFiscal
         }
         if (isset($ajustes['sped_atividade']) && ! in_array($ajustes['sped_atividade'], ['revenda', 'industria'], true)) {
             throw new InvalidArgumentException('Atividade do SPED: revenda ou indústria.');
+        }
+        if (isset($ajustes['sped_perfil']) && ! in_array($ajustes['sped_perfil'], ['A', 'B'], true)) {
+            throw new InvalidArgumentException('Perfil do SPED: A ou B.');
         }
         if (isset($ajustes['difal_compra_base']) && ! in_array($ajustes['difal_compra_base'], ['dupla', 'unica'], true)) {
             throw new InvalidArgumentException('Base da diferença de ICMS: dupla ou única.');

@@ -11,7 +11,7 @@ last_validated: "2026-11-06"
 
 ## 1. Objetivo
 
-Gera **arquivo TXT EFD-ICMS/IPI** (perfil A) para importação no PVA-EFD.
+Gera **arquivo TXT EFD-ICMS/IPI** (perfil A, ou B para a empresa que escolher em Fiscal › Certificado) para importação no PVA-EFD.
 
 > **Atualizado em 2026-11-06.** O texto original (v3.0) dizia *"23 registros canônicos, Blocos 0 + C + E + H + 9"*.
 > Desde a US-FISCAL-028 fatia 1 (2026-10-27) o arquivo tem **os 10 blocos obrigatórios** na ordem do Guia Prático

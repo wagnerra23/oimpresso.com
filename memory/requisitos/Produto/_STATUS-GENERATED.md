@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 312 |
-| UC com teste que os cita | 296 |
+| UC declarados | 313 |
+| UC com teste que os cita | 297 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -69,6 +69,7 @@ authority: generated
 | UC-CAD-12 | Cadastros/Index | 📝 sem_teste |
 | UC-CAD-13 | Cadastros/Index | 📝 sem_teste |
 | UC-CAD-14 | Cadastros/Index | 📝 sem_teste |
+| UC-EST-92 | BulkEdit | 🧪 aguarda veredito da lane |
 | UC-ETQ-01 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-ETQ-02 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-ETQ-03 | Etiquetas/Index | 🧪 aguarda veredito da lane |
