@@ -5,9 +5,12 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento é durável — o escopo de quem-vê-o-quê e o contrato de filtro não mudam quando o cockpit ganhar abas novas.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria de Compras (#10580) trocou so o comentario da linha 3 do Index.tsx (fato datado no lugar de Waves 6+); nenhum UC nem teste cita esse comentario, nenhum UC muda. Antes: revalidado em 2026-11-04 sem reexecucao: o #10355 (FORJA-138) trocou so a borda inline #c9d6e8 do chip N / M da paginacao por color-mix(in oklch, var(--accent) 25%, transparent), valor do prototipo (.cmp-pager-cur); nenhum UC nem teste cita essa borda, nenhum UC muda. Antes: revalidado em 2026-10-14 sem reexecucao: o #9321 (tema escuro) trocou so as cores inline #fff/#fbf9f3 da barra e do rodape por var(--cmp-paper)/var(--cmp-bg-2), nenhum UC muda. Antes: revalidado em 2026-10-13 pela lane PHP / Pest (Compras · MySQL) — run 38328490401, 47 passed, 134 assertions, 0 skipped, no commit 0d8350c91 que mudou o endereço do Exportar (UC-CMP-11, 5 assertions). Bump exigido pelo G-6 (a tela mudou). Historico: em 2026-09-05 o run 33941351234 (125 assertions) revalidou as ancoras data-contract; UC-CMP-06/07 reconciliados em 2026-08-11."
 ---
+
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): nasce o UC-CMP-20. As ações da linha seguem o protótipo (três ícones à vista e o
+     menu "⋮") e passam a obedecer às permissões que o servidor já mandava. Os UC-CMP-01..19 não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-31 (G-6, ADR 0511): a mudança na tela é só o recuo do título e dos blocos, para alinhar com o menu por ramo. Nenhum caso muda. -->
 
@@ -78,6 +81,7 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 | UC-CMP-17 | O rodapé soma as compras que a busca lista, e a busca acha a nota | must `[V0]` `[T0]` | `CU-COM-04` item 5 | `ComprasBuscaRodapeContratoTest` | 🧪 veredito na lane |
 | UC-CMP-18 | Os filtros valem na lista inteira e no rodapé | must `[V0]` `[T0]` | `CU-COM-01` item 4 | `ComprasFiltrosDaListaContratoTest` · `compras-filtros-da-lista.test.tsx` | 🧪 veredito na lane |
 | UC-CMP-19 | Excluir a compra pelo painel volta para o painel | must `[V0]` | menu de ações da linha (`AcoesDropdown`) | `ExcluirPelaTelaReactTest` | 🧪 veredito na lane |
+| UC-CMP-20 | As ações da linha: o mais usado à vista, o resto no menu, conforme a permissão | should `[reg]` | `CU-COM-06` itens 2 e 3 | `compras-acoes-botao.test.tsx` | 🧪 veredito na lane |
 
 > 🧪 **Nenhum status aqui é afirmação de verde.** Este PR não executou teste algum (CT 100/CI —
 > [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)). "Vermelho
@@ -428,11 +432,18 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 - **Teste:** `tests/Feature/Estoque/ExcluirPelaTelaReactTest.php` — `UC-CMP-19`.
 - **Status: 🧪** — veredito na lane.
 
-## Por que `CU-COM-06` e `CU-COM-09` do SDD ficaram **sem UC**
+## UC-CMP-20 · As ações da linha: o mais usado à vista, o resto no menu, conforme a permissão · `should` `[reg]`
+
+- **Aceite:** Dado uma linha da lista · Quando olho a coluna Ações · Então Ver, Imprimir e Imprimir etiquetas estão à vista, e o "⋮" abre o resto por inteiro, também na última linha · E sem `purchase.update` ou `purchase.delete` o menu não oferece o que eu não posso fazer · E Excluir só apaga depois da confirmação.
+- **Regressão que defende:** a caixa da tabela cortava o menu nas últimas linhas; Editar e Excluir apareciam para quem não tem a permissão.
+- **Teste:** `tests/js/compras-acoes-botao.test.tsx` — `UC-CMP-20`. Não prova a recusa na rota, que é do servidor.
+- **Status: 🧪** — veredito na lane.
+
+## Por que `CU-COM-06` (item 1) e `CU-COM-09` do SDD ficaram **sem UC**
 
 Não é esquecimento — é o critério de parada ([ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md) Fase 2.2):
 
-- **`CU-COM-06` (menu Ações)** — o contrato existe em 2 fontes (a Blade e o `AcoesDropdown`), mas
+- **`CU-COM-06` item 1 (paridade das ações com a Blade)** — os itens 2 e 3 viraram o UC-CMP-20 em 2027-01-01. O contrato existe em 2 fontes (a Blade e o `AcoesDropdown`), mas
   exercitá-lo exige **e2e de browser**, e o Compras **não tem spec Playwright** (`npm run screen:files -- Compras/Index`
   resolve o e2e só pelo `PixelBaselineTest`, que é regressão visual, não comportamento). UC com id sem
   teste que o cite é **órfão**, e o `casos-gate` G-2 (required) bloqueia o merge de quem for atendê-lo.
@@ -455,9 +466,7 @@ Não é esquecimento — é o critério de parada ([ADR 0351](../../../../memory
   usuário tem `view_own_purchase` sem `purchase.view`). A premissa — alguém com `compras.view` **e**
   `view_own_purchase` **sem** `purchase.view` — não está estabelecida em documento nenhum do módulo.
   Precisa de [W] antes de virar UC. SDD §5.4.1 · D3.
-- `[BACKLOG]` `AcoesDropdown` recebe `visibility` com defaults `{canEdit:true, canDelete:true, canRefund:true}`
-  e o `Index.tsx` **não passa** as `permissions` que o backend já resolve — o menu mostra Editar/Excluir
-  para quem não pode. SDD D4.
+- ~~`AcoesDropdown` mostra Editar/Excluir para quem não pode~~ — resolvido em 2027-01-01 (UC-CMP-20). SDD D4.
 - `[BACKLOG]` Três ações da Blade não existem no cockpit: **baixar documento**, **ver documento
   (imagem)** e **adicionar pagamento**. SDD `CU-COM-06` item 1 · D5.
 - `[BACKLOG]` Estágios `conferido` e `pago` são **inalcançáveis** — nenhum valor de

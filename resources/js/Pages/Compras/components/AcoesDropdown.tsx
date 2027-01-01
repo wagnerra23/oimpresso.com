@@ -1,243 +1,206 @@
-// AcoesDropdown.tsx — paridade Blade /purchases dropdown "Ações" (9 opções).
+// AcoesDropdown.tsx — ações da linha em /compras, no desenho do protótipo (`AcoesLinha`, compras-page.jsx):
+// Ver, Imprimir e Imprimir etiquetas à vista, em botões de ícone; o resto no menu "⋮" do DS.
 // US-COM-001 — Wave 5b + C1 convergência (ADR compras-purchase-convergencia-c1).
 //
-// Bridge mode evoluído (2026-05-25):
-//   - Editar / Atualizar status / Notif. pendente → router.visit Inertia
-//     (dispara X-Inertia header em PurchaseController:928 → Purchase/Edit.tsx
-//     React, NÃO Blade legacy)
-//   - Ver / Ver pagamentos / Excluir → nativo Inertia desde Wave 5b
-//   - Impressão / Rótulos → seguem Blade legacy (não migrados)
+// Para onde cada ação leva:
+//   - Ver / Ver pagamentos → gaveta da compra, nesta tela
+//   - Editar / Atualizar status / Notificação → router.visit (Purchase/Edit.tsx, com X-Inertia)
+//   - Impressão / Etiquetas → nova aba
 //   - Devolver ao fornecedor → /purchase-return/add/{id}, que leva à tela nova (onda 5 do roteiro
 //     Devolução V3.2) quando a flag useV2ComprasDevolucoes está ligada; desligada, à tela antiga.
+//
+// O menu monta no `.cockpit` (portal), fora da caixa da tabela: ela corta o que passa da borda e
+// escondia o menu das últimas linhas.
 
 import { router } from '@inertiajs/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Eye, Printer, Trash2, Tag, Wallet } from 'lucide-react';
+import { Fragment, useLayoutEffect, useState } from 'react';
+import {
+  Barcode,
+  Eye,
+  Mail,
+  MoreVertical,
+  Pencil,
+  Printer,
+  RefreshCw,
+  Trash2,
+  Undo2,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 
 import { Button } from '@/Components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 
 export interface AcaoVisibility {
+  /** `purchase.update` — editar, atualizar status e notificação abrem a edição da compra. */
   canEdit: boolean;
+  /** `purchase.delete` */
   canDelete: boolean;
-  canEmitirNotaFiscal?: boolean;
 }
 
 interface AcoesDropdownProps {
   compraId: number;
-  status: string;
-  /** Status pagamento (paid/partial/due) — reservado pra mostrar "Reembolso" só em paid */
-  paymentStatus?: string;
   /**
    * Onda 5 (Devolução V3.2): mostra "Devolver ao fornecedor" só com `purchase.update`, compra
    * recebida e algum item com saldo (comprado − vendido − ajustado − já devolvido). Uma compra
    * aceita várias devoluções parciais: ter devolução não esconde o item; não ter saldo, sim.
    */
   podeDevolver?: boolean;
-  visibility?: AcaoVisibility;
+  visibility: AcaoVisibility;
   onOpenDrawer: (compraId: number, tab?: 'resumo' | 'pagamentos') => void;
 }
 
-interface ActionItem {
+interface Acao {
   id: string;
   label: string;
-  icon: ReactNode;
-  onClick: () => void;
-  divider?: 'before' | 'after';
-  variant?: 'default' | 'danger';
+  icone: LucideIcon;
+  onSelect: () => void;
+  perigo?: boolean;
   hidden?: boolean;
 }
 
+const novaAba = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
+
 export default function AcoesDropdown({
   compraId,
-  status: _status,
-  paymentStatus: _paymentStatus,
   podeDevolver = false,
-  visibility = { canEdit: true, canDelete: true },
+  visibility,
   onOpenDrawer,
 }: AcoesDropdownProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const { pedir, dialogo } = useConfirmarAcao();
+  const [cockpit, setCockpit] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setCockpit(document.querySelector<HTMLElement>('.cockpit')), []);
 
-  // Click-outside fecha o menu
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onClick);
-    document.addEventListener('keydown', onEsc);
-    return () => {
-      document.removeEventListener('mousedown', onClick);
-      document.removeEventListener('keydown', onEsc);
-    };
-  }, [open]);
+  const excluir = () =>
+    pedir({
+      titulo: `Excluir a compra #${compraId}?`,
+      descricao: 'Esta ação não pode ser desfeita. O estoque será revertido.',
+      rotuloConfirmar: 'Excluir',
+      perigo: true,
+      onConfirmar: () =>
+        router.delete(`/purchases/${compraId}`, {
+          onSuccess: () => router.reload({ only: ['rows', 'kpis'] }),
+        }),
+    });
 
-  const handleDelete = () => {
-    if (
-      window.confirm(
-        `Excluir compra #${compraId}? Esta ação não pode ser desfeita. O estoque será revertido.`
-      )
-    ) {
-      router.delete(`/purchases/${compraId}`, {
-        onSuccess: () => {
-          router.reload({ only: ['rows', 'kpis'] });
-        },
-      });
-    }
-    setOpen(false);
-  };
-
-  const openBladeNewTab = (url: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer');
-    setOpen(false);
-  };
-
-  const navigateBlade = (url: string) => {
-    window.location.href = url;
-    setOpen(false);
-  };
-
-  const actions: ActionItem[] = [
-    {
-      id: 'ver',
-      label: 'Ver',
-      icon: <Eye className="h-4 w-4" />,
-      onClick: () => {
-        onOpenDrawer(compraId, 'resumo');
-        setOpen(false);
-      },
-    },
-    {
-      id: 'impressao',
-      label: 'Impressão',
-      icon: <Printer className="h-4 w-4" />,
-      onClick: () => openBladeNewTab(`/purchases/print/${compraId}`),
-    },
-    {
-      id: 'editar',
-      label: 'Editar',
-      icon: '✎',
-      hidden: !visibility.canEdit,
-      // C1 convergência — router.visit injeta X-Inertia automaticamente,
-      // dispara dual-path em PurchaseController:928 → Purchase/Edit.tsx React.
-      onClick: () => {
-        router.visit(`/purchases/${compraId}/edit`);
-        setOpen(false);
-      },
-    },
-    {
-      id: 'excluir',
-      label: 'Excluir',
-      icon: <Trash2 className="h-4 w-4" />,
-      variant: 'danger',
-      hidden: !visibility.canDelete,
-      onClick: handleDelete,
-    },
+  const aVista: Acao[] = [
+    { id: 'ver', label: 'Ver', icone: Eye, onSelect: () => onOpenDrawer(compraId, 'resumo') },
+    { id: 'impressao', label: 'Imprimir', icone: Printer, onSelect: () => novaAba(`/purchases/print/${compraId}`) },
     {
       id: 'rotulos',
-      label: 'Rótulos',
-      icon: <Tag className="h-4 w-4" />,
-      divider: 'after',
-      onClick: () => openBladeNewTab(`/labels/show?purchase_id=${compraId}`),
-    },
-    {
-      id: 'pagamentos',
-      label: 'Ver pagamentos',
-      icon: <Wallet className="h-4 w-4" />,
-      onClick: () => {
-        onOpenDrawer(compraId, 'pagamentos');
-        setOpen(false);
-      },
-    },
-    {
-      id: 'reembolso',
-      label: 'Devolver ao fornecedor',
-      icon: '↩',
-      hidden: !podeDevolver,
-      onClick: () => navigateBlade(`/purchase-return/add/${compraId}`),
-    },
-    {
-      id: 'status',
-      label: 'Atualizar status',
-      icon: '↻',
-      onClick: () => {
-        // C1 convergência — Inertia Purchase/Edit.tsx React (hash #status
-        // serve como anchor pro scroll inicial). Wave 8 prometia modal
-        // separado, cancelada via ADR compras-purchase-convergencia-c1.
-        router.visit(`/purchases/${compraId}/edit#status`);
-        setOpen(false);
-      },
-    },
-    {
-      id: 'notify',
-      label: 'Elementos pendentes de notificação',
-      icon: '✉',
-      // C1 convergência — Inertia Purchase/Edit.tsx React.
-      onClick: () => {
-        router.visit(`/purchases/${compraId}/edit#notify-pending`);
-        setOpen(false);
-      },
+      label: 'Imprimir etiquetas',
+      icone: Barcode,
+      onSelect: () => novaAba(`/labels/show?purchase_id=${compraId}`),
     },
   ];
 
-  const visibleActions = actions.filter((a) => !a.hidden);
+  // Cada lista é um grupo do menu. Grupo sem item some junto com o traço que o separaria.
+  const grupos: Acao[][] = [
+    [
+      {
+        id: 'editar',
+        label: 'Editar',
+        icone: Pencil,
+        hidden: !visibility.canEdit,
+        onSelect: () => router.visit(`/purchases/${compraId}/edit`),
+      },
+      {
+        id: 'status',
+        label: 'Atualizar status',
+        icone: RefreshCw,
+        hidden: !visibility.canEdit,
+        onSelect: () => router.visit(`/purchases/${compraId}/edit#status`),
+      },
+      {
+        id: 'notify',
+        label: 'Elementos pendentes de notificação',
+        icone: Mail,
+        hidden: !visibility.canEdit,
+        onSelect: () => router.visit(`/purchases/${compraId}/edit#notify-pending`),
+      },
+    ],
+    [
+      {
+        id: 'pagamentos',
+        label: 'Ver pagamentos',
+        icone: Wallet,
+        onSelect: () => onOpenDrawer(compraId, 'pagamentos'),
+      },
+      {
+        id: 'reembolso',
+        label: 'Devolver ao fornecedor',
+        icone: Undo2,
+        hidden: !podeDevolver,
+        onSelect: () => {
+          window.location.href = `/purchase-return/add/${compraId}`;
+        },
+      },
+    ],
+    [
+      {
+        id: 'excluir',
+        label: 'Excluir',
+        icone: Trash2,
+        perigo: true,
+        hidden: !visibility.canDelete,
+        onSelect: excluir,
+      },
+    ],
+  ]
+    .map((grupo) => grupo.filter((a) => !a.hidden))
+    .filter((grupo) => grupo.length > 0);
 
   return (
-    <div className="relative inline-block" ref={ref}>
-      {/* Botão neutro do DS, como o protótipo desenha a ação da linha: a cor vem do tema claro ou escuro. */}
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((v) => !v);
-        }}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        Ações
-        <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-        </svg>
-      </Button>
-
-      {open && (
-        <div
-          role="menu"
-          className="absolute left-0 z-50 mt-1 w-56 rounded-md border border-stone-200 bg-white py-1 text-sm shadow-lg ring-1 ring-black/5 focus:outline-none"
+    <div className="inline-flex items-center gap-0.5">
+      {aVista.map(({ id, label, icone: Icone, onSelect }) => (
+        <Button
+          key={id}
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          title={label}
+          aria-label={`${label} — compra #${compraId}`}
+          onClick={onSelect}
         >
-          {visibleActions.map((action, i) => (
-            <div key={action.id}>
-              {action.divider === 'before' && i > 0 && (
-                <div className="my-1 h-px bg-stone-200" />
-              )}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  action.onClick();
-                }}
-                className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-stone-50 focus:bg-stone-50 focus:outline-none ${
-                  action.variant === 'danger' ? 'text-destructive-fg hover:bg-destructive-soft' : 'text-stone-700'
-                }`}
-              >
-                <span className="w-4 text-center text-base">{action.icon}</span>
-                <span className="flex-1 truncate">{action.label}</span>
-              </button>
-              {action.divider === 'after' && (
-                <div className="my-1 h-px bg-stone-200" />
-              )}
-            </div>
+          <Icone className="size-3.5" aria-hidden="true" />
+        </Button>
+      ))}
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            title="Mais ações"
+            aria-label={`Mais ações — compra #${compraId}`}
+          >
+            <MoreVertical className="size-3.5" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="min-w-60" container={cockpit}>
+          {grupos.map((grupo, i) => (
+            <Fragment key={i}>
+              {i > 0 && <DropdownMenuSeparator />}
+              {grupo.map(({ id, label, icone: Icone, perigo, onSelect }) => (
+                <DropdownMenuItem key={id} variant={perigo ? 'destructive' : 'default'} onSelect={onSelect}>
+                  <Icone aria-hidden="true" />
+                  {label}
+                </DropdownMenuItem>
+              ))}
+            </Fragment>
           ))}
-        </div>
-      )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {dialogo}
     </div>
   );
 }

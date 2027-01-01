@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto entrou de cada venda; valor ou sinal diferente da Blade, ou pagamento de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — Pagamentos de venda
@@ -69,8 +69,7 @@ last_run: "2026-12-31"
 
 ## UC-RPV-08 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
 - **Aceite:** Dado duas lojas com movimento dentro e fora do período · Quando abro `/reports/sell-payment-report` pelo menu, por favorito com
-  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
-  clássica", recebo a Blade · E as duas dão os mesmos números por período, por loja e para quem só tem uma loja, que não vê a outra ·
+  filtros ou por link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, que nenhuma tela oferece mais ([W] 2027-01-01), recebo a Blade · E as duas dão os mesmos números por período, por loja e para quem só tem uma loja, que não vê a outra ·
   E sem `purchase_n_sell_report.view` é 403 nas duas.
 - **Só na clássica:** a janela com o recibo do pagamento.
 - **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
@@ -82,3 +81,19 @@ last_run: "2026-12-31"
   período é o dele · E a forma diz o número do cheque, do cartão ou da conta.
 - **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RPV-11 · Uma data só também filtra · `must` `[valor]`
+- **Medido antes:** com só uma das datas preenchida, a tela mostrava a data e a lista vinha inteira, sem aviso.
+- **Aceite:** Dado movimento em junho e em julho · Quando preencho só "De" 01/07 · Então vejo de julho em diante · E só "Até" 30/06 · Então vejo até junho, com o dia 30 inteiro ·
+  E cada metade dá os números do período fechado.
+- **Origem:** teste dos filtros em produção pedido pelo [W] em 2027-01-01, e o sim dele ao conserto.
+- **Teste:** `tests/Feature/Relatorios/TelaNovaPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RPV-12 · Cliente com busca · `should`
+- **Medido antes:** em Itens, abrir o filtro com 12.885 clientes travava a página por 6 segundos, e só dava para achar rolando.
+- **Aceite:** Quando abro o filtro · Então vejo os 50 primeiros, quantos há no total e um campo de busca · E a busca vale na lista inteira, sem acento, por qualquer parte do nome ·
+  E escolher filtra, "Todos" limpa e quem não existe recebe "Nada encontrado".
+- **Origem:** teste dos filtros em produção pedido pelo [W] em 2027-01-01, e o sim dele ao conserto.
+- **Teste:** `tests/js/relatorios-seletor-com-busca.test.tsx`.
+- **Status: 🧪**

@@ -173,10 +173,10 @@ describe('Validade, Caixa, Mesas, Despesas e Estoque', () => {
 });
 
 describe('Tela nova por padrão (2026-12-25)', () => {
-  it('UC-RLP-05 · UC-RPV-08 · a versão clássica, a impressão e o CSV ficam à vista', () => {
+  it('UC-RLP-05 · UC-RPV-08 · a impressão e o CSV ficam à vista, sem link para a versão antiga', () => {
     const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
-    render(<RelatoriosAcoes url="/reports/tax-details" classica="/reports/tax-report" filtros={{ tipo: 'sell' }} />);
-    expect(screen.getByRole('link', { name: 'Abrir a versão clássica' }).getAttribute('href')).toBe('/reports/tax-report?classico=1');
+    render(<RelatoriosAcoes url="/reports/tax-details" filtros={{ tipo: 'sell' }} />);
+    expect(document.querySelector('a[href*="classico"]')).toBeNull();
     expect(screen.getByRole('link', { name: /exportar csv/i }).getAttribute('href')).toContain('tipo=sell');
     fireEvent.click(screen.getByRole('button', { name: 'Imprimir' }));
     expect(imprimir).toHaveBeenCalledOnce();

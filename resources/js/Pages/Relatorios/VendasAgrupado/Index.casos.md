@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela soma o que saiu de cada produto por dia; número diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2027-01-01"
+last_run_nota: "2027-01-01: saiu o link para a versão antiga ([W]); casos relidos, nenhum muda."
 ---
 
 # Casos de Uso & Aceite — Vendas por produto, Agrupado
@@ -55,6 +56,14 @@ last_run: "2026-12-28"
   categoria, marca, cliente e para quem só tem uma loja, que não vê a outra · E sem `purchase_n_sell_report.view` é 403 nas duas.
 - **Só na clássica:** ordenar clicando em qualquer coluna.
 - **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RVA-07 · Uma data só também filtra · `must` `[valor]`
+- **Medido antes:** com só uma das datas preenchida, a tela mostrava a data e a lista vinha inteira, sem aviso.
+- **Aceite:** Dado movimento em junho e em julho · Quando preencho só "De" 01/07 · Então vejo de julho em diante · E só "Até" 30/06 · Então vejo até junho, com o dia 30 inteiro ·
+  E cada metade dá os números do período fechado.
+- **Origem:** teste dos filtros em produção pedido pelo [W] em 2027-01-01, e o sim dele ao conserto.
 - **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 

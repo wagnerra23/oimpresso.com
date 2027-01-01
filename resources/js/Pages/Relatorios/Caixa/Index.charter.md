@@ -15,7 +15,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/relatorios-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Relatorios/Caixa]
-  divergence_from_blueprint: "sem as ações da linha (ver caixa, fechar caixa) — ficam para antes do cutover"
+  divergence_from_blueprint: "ver caixa e fechar caixa são links da linha para a tela de Fechamento (UC-RCX-04, UC-RCX-06)"
 related_runbook: memory/requisitos/Relatorios/RUNBOOK-caixa.md
 ---
 
@@ -37,7 +37,7 @@ Listar cada abertura de caixa com operador, local, status e quanto entrou em cad
 
 - ❌ Calcular, somar ou arredondar valor na tela: tudo chega pronto do controller.
 - ❌ Formatar data no navegador: a hora vem do `format_date` da Blade, que carrega o deslocamento legado (ADR 0066).
-- ❌ Fechar caixa por esta tela. É ação de escrita; fica na Blade até o cutover.
+- ❌ Fechar caixa por esta tela. É ação de escrita: o link da linha leva à contagem daquele caixa (`/cash-register/close-register/{id}`, tela de Fechamento), sem passar pela versão antiga ([W] 2027-01-01, UC-RCX-06).
 
 ## Regras
 

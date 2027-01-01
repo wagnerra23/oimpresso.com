@@ -39,19 +39,19 @@ describe('Vendas por categoria e por marca', () => {
     expect(screen.getByText('Aqui entram só as suas vendas e as da sua equipe.')).toBeTruthy();
   });
 
-  it('UC-RVG-05 · mostra o que o servidor mandou, exporta com o mesmo agrupamento e volta para a clássica', () => {
+  it('UC-RVG-05 · mostra o que o servidor mandou, exporta com o mesmo agrupamento e não oferece a versão antiga', () => {
     render(<VendasPorGrupoIndex por="marca" linhas={[{ id: 3, nome: 'Marca 1', estoque: 17, quantidade: 7, subtotal: 205, no_rodape: true }]} rodape={{ estoque: 17, quantidade: 7, subtotal: 205 }} paginacao={paginacao} filtros={filtros} moeda={moeda} {...opcoes} />);
     expect(screen.getByRole('tab', { name: 'Por marca' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByTestId('vpg-rodape-subtotal').textContent).toContain('205,00');
     const csv = document.querySelector('[data-contract="exportar-csv"]')!.getAttribute('href')!;
     expect(csv).toContain('group_by=brand');
     expect(csv).toContain('formato=csv');
-    expect(screen.getByText('Abrir a versão clássica').getAttribute('href')).toBe('/reports/product-sell-report?classico=1');
+    expect(document.querySelector('a[href*="classico"]')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Por categoria' }));
     expect(router.get).toHaveBeenCalledWith('/reports/product-sell-grouped-by', expect.objectContaining({ group_by: 'category', start_date: '2026-12-01' }));
   });
 
-  it('UC-RVP-07 · o horário vai para a consulta ao sair do campo e fica desligado sem as datas', () => {
+  it('UC-RVP-07 · UC-RVP-10 · o horário vai para a consulta ao sair do campo e fica desligado sem as datas', () => {
     const { unmount } = render(<VendasProdutoIndex linhas={[]} rodape={{ subtotal: 0, por_unidade: [], por_imposto: [] }} paginacao={paginacao} filtros={filtros} moeda={moeda} {...opcoes} />);
     const das = screen.getByLabelText('Das');
     fireEvent.change(das, { target: { value: '08:00' } });
@@ -59,8 +59,11 @@ describe('Vendas por categoria e por marca', () => {
     fireEvent.blur(das);
     expect(router.get).toHaveBeenCalledWith('/reports/product-sell-report', expect.objectContaining({ start_time: '08:00', end_time: '23:59', page: 1 }), expect.anything());
     unmount();
-    render(<VendasProdutoIndex linhas={[]} rodape={{ subtotal: 0, por_unidade: [], por_imposto: [] }} paginacao={paginacao} filtros={{ ...filtros, start_date: '', end_date: '' }} moeda={moeda} {...opcoes} />);
-    expect((screen.getByLabelText('Das') as HTMLInputElement).disabled).toBe(true);
+    const so = render(<VendasProdutoIndex linhas={[]} rodape={{ subtotal: 0, por_unidade: [], por_imposto: [] }} paginacao={paginacao} filtros={{ ...filtros, start_date: '', end_date: '' }} moeda={moeda} {...opcoes} />);
+    const ligados = () => ['Das', 'Às'].map(r => !(screen.getByLabelText(r) as HTMLInputElement).disabled);
+    expect(ligados()).toEqual([false, false]);
+    so.rerender(<VendasProdutoIndex linhas={[]} rodape={{ subtotal: 0, por_unidade: [], por_imposto: [] }} paginacao={paginacao} filtros={{ ...filtros, start_date: '2026-12-01', end_date: '' }} moeda={moeda} {...opcoes} />);
+    expect(ligados()).toEqual([true, false]);
   });
 });
 

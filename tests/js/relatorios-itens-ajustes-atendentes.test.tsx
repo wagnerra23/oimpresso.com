@@ -43,7 +43,7 @@ describe('Itens', () => {
     expect(screen.getByText('ajuste de estoque')).toBeTruthy();
     expect(screen.getByText('1,00 un devolvido')).toBeTruthy();
     expect(screen.getByText('R$ 1.234,50')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Abrir a versão clássica' }).getAttribute('href')).toBe('/reports/items-report?classico=1');
+    expect(document.querySelector('a[href*="classico"]')).toBeNull();
     fireEvent.change(screen.getByLabelText('Compra, início'), { target: { value: '2031-05-01' } });
     expect(get.mock.calls.at(-1)![1]).toMatchObject({ purchase_start: '2031-05-01', sale_start: '2031-06-01', page: 1 });
   });

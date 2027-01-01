@@ -49,4 +49,10 @@ só com `view_cash_register`. Peças em `app/Http/Controllers/Relatorios/ApoioDa
 `resources/js/Pages/Relatorios/_shared/Relatorios*.tsx`; testes nos `*ReportPageTest.php` de cada tela (UCs novos) e em
 `tests/js/relatorios-onda-f-backend.test.tsx`.
 
+**Sem link para a versão antiga (2027-01-01, [W]):** "Abrir a versão clássica" saiu de todos os relatórios, e "Fechar caixa"
+abre a contagem na tela nova. A Blade ainda responde a `?classico=1` digitado, até a F5 de cada um.
+
+**Filtros (2027-01-01, [W]):** uma data só também filtra ("De" é dali em diante, "Até" é até ali). Cliente, contato e
+fornecedor têm busca e montam só 50 opções por vez (`_shared/SeletorComBusca`); use-o em lista grande.
+
 **Falta:** o hub com os grupos e os demais relatórios; a F5 (Blade sai) de cada um é decisão [W].

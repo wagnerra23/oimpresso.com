@@ -45,6 +45,9 @@ Servir como **cockpit operacional de Compras** entregando 4 KPIs (a pagar / em t
 - Filtros da lista, no desenho do protótipo (`CmpFiltros`): Filial (só com mais de uma), Fornecedor, Etapa, Pagamento, De e
   Até, com um chip removível para cada filtro ligado. Filtram no servidor e ficam na query string; a lista, o contador e o
   rodapé contam as mesmas compras (UC-CMP-18). Até 2026-12-29 eram 4 abas que filtravam só a página aberta <!-- reconciliação factual 2026-12-29 -->
+- Ações da linha, no desenho do protótipo (`AcoesLinha`): Ver, Imprimir e Imprimir etiquetas em ícones à vista; o resto no
+  menu "⋮", com Excluir por último e confirmação no diálogo do sistema. Editar, Atualizar status e Notificação pedem
+  `purchase.update`; Excluir pede `purchase.delete` (UC-CMP-20) <!-- reconciliação factual 2027-01-01 -->
 - Search input header (placeholder Wave 5+ — sem ação MVP)
 - Drawer simples ao clicar linha — mostra ref, fornecedor, data, status, total, due (sem 5 tabs detalhadas — Wave 6+)
 - Botão "+ Nova compra" aparece quando o usuário tem `purchase.create` → `router.visit('/purchases/create')` (C1 · delega ao trilho Purchase Inertia, conforme Non-Goal abaixo) <!-- reconciliação factual 2026-07-31 — ver §Reconciliação -->

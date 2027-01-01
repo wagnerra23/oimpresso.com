@@ -48,7 +48,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, ...opco
         <FiltrosVendas filtros={filtros} navegar={navegar} dica="Produto, SKU, venda, compra ou lote" {...opcoes} />
 
         <Inline justify="end">
-          <RelatoriosAcoes url={URL} classica="/reports/product-sell-report" filtros={filtros} />
+          <RelatoriosAcoes url={URL} filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />

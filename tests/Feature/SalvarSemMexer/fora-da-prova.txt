@@ -85,7 +85,6 @@ POST loja/regras
 POST manufacturing/production/{id}/trocar-insumo
 POST manufacturing/settings
 POST manufacturing/update-product-prices
-POST menu-por-ramo
 POST modules/product-modifiers/{id}/update
 POST nfe-brasil/configuracao/certificado/ambiente
 POST nfse/configuracao

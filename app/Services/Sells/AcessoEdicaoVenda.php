@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Support\VoltaDaRecusa;
 use App\Transaction;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -47,9 +48,8 @@ final class AcessoEdicaoVenda
 
     private function recusar(string $mensagem): never
     {
-        $status = ['success' => 0, 'msg' => $mensagem];
         throw new HttpResponseException(request()->header('X-Inertia')
-            ? response()->json($status, 422)
-            : back()->with('status', $status));
+            ? response()->json(['success' => 0, 'msg' => $mensagem], 422)
+            : VoltaDaRecusa::com($mensagem, '/sells'));
     }
 }

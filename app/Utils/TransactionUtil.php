@@ -7680,9 +7680,12 @@ class TransactionUtil extends Util
         if (! empty(request()->input('status'))) {
             $registers->where('cash_registers.status', request()->input('status'));
         }
-        if (! empty($start_date) && ! empty($end_date)) {
-            $registers->whereDate('cash_registers.created_at', '>=', $start_date)
-                    ->whereDate('cash_registers.created_at', '<=', $end_date);
+        // Uma data só também filtra: "de" sozinho é dali em diante, "até" sozinho é até ali.
+        if (! empty($start_date)) {
+            $registers->whereDate('cash_registers.created_at', '>=', $start_date);
+        }
+        if (! empty($end_date)) {
+            $registers->whereDate('cash_registers.created_at', '<=', $end_date);
         }
 
         return $registers;

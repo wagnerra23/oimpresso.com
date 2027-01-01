@@ -128,3 +128,13 @@ test('UC-RTE-04 cutover — o GET comum abre a Page; a Blade só com ?classico=1
     $blade->assertOk()->assertViewIs('report.trending_products');
     expect($blade->getContent())->toMatch('/<input[^>]*name="classico"[^>]*value="1"/');
 });
+
+test('UC-RTE-05 — uma data só também filtra: "de" é dali em diante, "até" é até ali', function () {
+    rteCenario($this->business->id, $this->local, $this->user->id);   // vendas em 2099-07-10: 11 de A e 5 de B
+    $vendido = fn (array $datas) => collect($this->withHeaders($this->inertia)->get('/reports/trending-products?'.http_build_query($datas + ['location_id' => $this->local, 'limit' => 50]))
+        ->assertOk()->json('props.linhas'))->map(fn ($l) => (float) $l['vendido'])->all();
+    expect($vendido(['start_date' => '2099-07-10']))->toBe([11.0, 5.0])
+        ->and($vendido(['end_date' => '2099-07-10']))->toBe([11.0, 5.0])
+        ->and($vendido(['start_date' => '2099-07-11']))->toBe([])
+        ->and($vendido(['end_date' => '2099-07-09']))->toBe([]);
+});
