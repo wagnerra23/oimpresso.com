@@ -174,6 +174,10 @@ O que o job completo faz, em ordem (todos com gate, nenhum com `--force` cego):
 10. Com o site aberto: reset de OPcache obrigatório → smoke `/login` + hash do bundle.
 11. Failsafe: só fica no ar se bootar. Senão volta a 503 gracioso (melhor que 500).
 
+> **O `config:cache` também renova o mapa de rotas do JavaScript** (`@routes`, `App\Support\Rapidez\MapaDeRotasPronto`):
+> a hora do `bootstrap/cache/config.php` faz parte da chave. Sem esse arquivo o mapa é montado a cada página, mais
+> devagar e com o mesmo conteúdo. Publicou código fora do pipeline? Rode `php artisan config:cache`.
+
 ### 5.2 Disparo manual (redeploy do tip, ou com `extra_artisan`)
 
 ```bash

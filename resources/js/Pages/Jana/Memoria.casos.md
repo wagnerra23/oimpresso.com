@@ -370,6 +370,14 @@ corretamente** — memória da Jana é por titular, não por empresa. O 19 é um
 que ignora `user_id` e `deleted_at`; o denominador da tela é outro (§5 2026-07-27: denominador
 inventado). Nada a corrigir no controller.
 
+## UC-MEM-15 — só o titular corrige e apaga o próprio fato
+Status: 🧪 (`Modules/Jana/Tests/Feature/Http/MemoriaPermissaoTest.php`)
+A lista já mostrava só os fatos de quem está logado, mas corrigir e apagar aceitavam o número de qualquer
+fato da empresa, e a trilha dizia "corrigido pelo titular".
+**Pronto quando:** fato de colega, de outra empresa ou inexistente responde 404 nos dois verbos, nada muda e
+nenhuma trilha nasce; no próprio fato as duas ações passam e a trilha aponta para o fato, inclusive o apagado.
+Vale para todos, administrador incluído: é direito de quem é o dono do dado.
+
 ## UC-MEM-11 — a Jana lê o que o dono disse, antes do que ela deduziu
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php`)
 Na conversa do dono, as regras, pessoas, pendências e preferências que ele disse entram na frente e

@@ -77,6 +77,7 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 | UC-CMP-16 | Os atalhos do rodapé ("/" e Esc) funcionam | should `[reg]` | US-COM-020 | `compras-atalhos-do-rodape` | ⬜ |
 | UC-CMP-17 | O rodapé soma as compras que a busca lista, e a busca acha a nota | must `[V0]` `[T0]` | `CU-COM-04` item 5 | `ComprasBuscaRodapeContratoTest` | 🧪 veredito na lane |
 | UC-CMP-18 | Os filtros valem na lista inteira e no rodapé | must `[V0]` `[T0]` | `CU-COM-01` item 4 | `ComprasFiltrosDaListaContratoTest` · `compras-filtros-da-lista.test.tsx` | 🧪 veredito na lane |
+| UC-CMP-19 | Excluir a compra pelo painel volta para o painel | must `[V0]` | menu de ações da linha (`AcoesDropdown`) | `ExcluirPelaTelaReactTest` | 🧪 veredito na lane |
 
 > 🧪 **Nenhum status aqui é afirmação de verde.** Este PR não executou teste algum (CT 100/CI —
 > [ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)). "Vermelho
@@ -419,6 +420,13 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
 - **Status: 🧪** — veredito vem das lanes `PHP / Pest (Compras · MySQL)` e `Frontend / Vite build`.
 
 ---
+
+## UC-CMP-19 · Excluir a compra pelo painel volta para o painel · `must` `[V0]`
+
+- **Aceite:** Dado o painel com uma busca · Quando excluo uma compra pelo menu dela · Então continuo no painel, com a busca e o aviso, e o estoque sai uma vez.
+- **Regressão que defende:** a resposta era o JSON da tela antiga: a compra sumia, abria a janela de erro do sistema e a lista não era relida.
+- **Teste:** `tests/Feature/Estoque/ExcluirPelaTelaReactTest.php` — `UC-CMP-19`.
+- **Status: 🧪** — veredito na lane.
 
 ## Por que `CU-COM-06` e `CU-COM-09` do SDD ficaram **sem UC**
 

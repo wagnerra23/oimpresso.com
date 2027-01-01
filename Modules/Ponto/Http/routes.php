@@ -81,7 +81,10 @@ Route::group(
         // 5. Banco de Horas
         Route::get('/banco-horas', 'BancoHorasController@index')->name('ponto.banco-horas.index');
         Route::get('/banco-horas/{colaborador}', 'BancoHorasController@show')->whereNumber('colaborador')->name('ponto.banco-horas.show');
-        Route::post('/banco-horas/{colaborador}/ajuste', 'BancoHorasController@ajustarManual')->name('ponto.banco-horas.ajuste');
+        // Creditar ou debitar horas muda o que a empresa deve ao colaborador: exige a permissão de quem
+        // gerencia colaboradores. Ver os saldos segue com `ponto.access` (UC-BHSHOW-06).
+        Route::post('/banco-horas/{colaborador}/ajuste', 'BancoHorasController@ajustarManual')
+            ->middleware('can:ponto.colaboradores.manage')->name('ponto.banco-horas.ajuste');
 
         // 6. Escalas
         // Sem `show`: o EscalaController nunca teve o método e não existe tela de detalhe

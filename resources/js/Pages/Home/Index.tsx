@@ -391,8 +391,8 @@ function HomeIndex({
       ) : (
         <EmptyState
           icon="lock"
-          title="Você não tem acesso aos dados do painel"
-          description="A permissão dashboard.data não está atribuída ao seu papel. A tela abre sem erro — nenhum indicador é carregado."
+          title="O painel de números não faz parte do seu acesso"
+          description="As outras telas do menu funcionam normalmente. Para ver o painel, fale com quem cuida dos acessos da empresa."
         />
       )}
     </Stack>

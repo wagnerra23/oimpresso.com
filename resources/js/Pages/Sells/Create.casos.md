@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-30 (G-6, data UTC): o número da venda e o saldo com dois caixas juntos (UC-VNUM-03 e 04, novos), já com as mudanças de #13648 e #13572 na tela. Prova: lanes sells-pest e simultaneas-mariadb-pest do #13662. -->
@@ -1037,6 +1037,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2026-12-31 · [W+C] +UC-S21: a prop `posSettings` saiu da resposta e do tipo da tela, que não a usava. Nenhum outro UC muda.
 - 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
 - 2026-12-30 · [W+C] Revalidado (G-6), por leitura do diff: a tela abre sem internet com a regra ligada (UC-VLOJ-821) e a busca escolhe os campos (UC-V459 da Venda V3). Nenhum UC desta tela muda de texto nem foi reexecutado; last_run 2026-12-29 → 2026-12-30.
 - 2026-12-29 · [W+C] Revalidado (G-6): só o nome de uma função do pedido a entregar mudou, porque a Venda V3 já tinha outra com o mesmo nome. Nenhum UC muda; last_run 2026-12-28 → 2026-12-29.
@@ -1138,6 +1139,13 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php`, `tests/Feature/Domain/Loja/DevolverNaHoraTest.php`, `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php`, `tests/Feature/Domain/Loja/ValePresenteTest.php`, `tests/Feature/Estoque/BalcaoDePecasTest.php`, `Modules/Essentials/Tests/Feature/PayrollPermissaoFolhaTest.php` — `UC-S19`.
 - **Regressão que defende:** venda a prazo gravada como paga; ou, ao tirar a opção também de quem já a usa, a tela antiga marcar outra forma e gravar por cima.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S21 · A chave secreta de cartão da empresa não vai para o navegador `[T0]` `[must]`
+- **Fonte:** revisão das respostas das telas, 31/12/2026.
+- **Aceite:** Dado uma empresa com a chave secreta do Stripe e a do Razorpay gravadas · Quando um vendedor abre a venda nova, o pedido de venda ou o PDV · Então nenhuma das duas aparece em lugar nenhum da resposta, nem na página inteira nem na troca de tela.
+- **Teste:** `tests/Feature/Sells/ChaveSecretaForaDaVendaTest.php` — `UC-S21`.
+- **Regressão que defende:** a prop `posSettings` levava as configurações do PDV inteiras, com as chaves, e nenhuma tela a usava.
+- **Status: 🧪**
 
 ## UC-S20 · A edição antiga do PDV abre em empresa sem configuração de PDV salva `[must]`
 - **Fonte:** teste do UC-S19, 30/12/2026.

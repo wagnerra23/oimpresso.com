@@ -157,3 +157,33 @@ it('UC-MEM-08 · LIMITE MEDIDO: hoje `jana.access` sozinho JÁ APAGA — quando 
         'Se este assert falhou, a trava de escrita PASSOU A EXISTIR — atualize o charter e troque este caso pelo UC-JPERM-07.'
     );
 })->group('tier0');
+
+it('UC-MEM-15 · só o titular corrige e apaga o fato: o de um colega é 404, nada muda e nenhuma trilha nasce', function () {
+    $colega = $this->usuarioComPermissoes(['jana.access'], Business::find(MEMPERM_BIZ));
+    $dele = memPermFato(MEMPERM_BIZ, (int) $colega->id, 'fato do colega');
+    $alheio = memPermFato(MEMPERM_BIZ_ALHEIO, (int) $this->user->id, 'fato de outra empresa');
+    $trilha = fn (): int => DB::table('activity_log')->whereIn('log_name', ['jana_memoria_fato_editado', 'jana_memoria_fato_esquecido'])->count();
+    $antes = $trilha();
+    $corpo = ['fato' => 'texto trocado', 'motivo' => 'motivo qualquer'];
+
+    foreach ([$dele, $alheio] as $id) {
+        $this->patch(route('jana.memoria.update', ['id' => $id]), $corpo)->assertNotFound();
+        $this->delete(route('jana.memoria.destroy', ['id' => $id]))->assertNotFound();
+        $linha = DB::table('jana_memoria_facts')->where('id', $id)->first();
+        expect($linha->deleted_at)->toBeNull()->and($linha->valid_until)->toBeNull();
+    }
+    expect(DB::table('jana_memoria_facts')->where('fato', 'texto trocado')->count())->toBe(0)
+        ->and($trilha())->toBe($antes);
+
+    // O próprio fato: corrige, apaga, e a trilha aponta para o fato e para quem mexeu.
+    $meu = memPermFato(MEMPERM_BIZ, (int) $this->user->id, 'fato meu');
+    $this->patch(route('jana.memoria.update', ['id' => $meu]), $corpo)->assertRedirect();
+    $novo = (int) DB::table('jana_memoria_facts')->where('fato', 'texto trocado')->where('user_id', $this->user->id)->value('id');
+    $this->delete(route('jana.memoria.destroy', ['id' => $novo]))->assertRedirect();
+    expect(memPermApagado($novo))->toBeTrue()->and($trilha())->toBe($antes + 2);
+
+    foreach (['jana_memoria_fato_editado' => $meu, 'jana_memoria_fato_esquecido' => $novo] as $log => $fato) {
+        $l = DB::table('activity_log')->where('log_name', $log)->orderByDesc('id')->first();
+        expect([(int) $l->subject_id, (int) $l->causer_id])->toBe([$fato, (int) $this->user->id]);
+    }
+})->group('tier0');

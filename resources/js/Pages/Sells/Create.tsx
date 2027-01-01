@@ -193,7 +193,6 @@ export interface SellsCreatePageProps {
     /** false = a busca de cliente não oferece "Cadastrar"; ausente (balcão) = oferece, e o servidor decide. */
     criarCliente?: boolean;
   };
-  posSettings: Record<string, unknown>;
   subType: string | null;
   /** Opções da seção Reparo (UC-S05) — só vem na venda aberta como reparo. */
   repairPos?: RepairPosProps | null;
@@ -1518,7 +1517,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
           </div>
           <div
             className={
-              'text-2xl font-semibold tabular-nums mt-3 ' +
+              'text-2xl max-sm:text-lg font-semibold tabular-nums mt-3 ' +
               (totalGeral === 0
                 ? 'text-foreground/70'
                 : pagamentoStatus === 'falta'
@@ -2515,7 +2514,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
 
       {/* Footer sticky — pattern Office/OS: ações principais sempre acessíveis no fim do form longo */}
       <div className="sticky bottom-0 z-30 bg-background/95 backdrop-blur border-t border-border shadow-[0_-1px_3px_rgba(0,0,0,0.04)]">
-        <div className="container mx-auto px-8 py-3 max-w-7xl flex items-center justify-between gap-3">
+        <div className="container mx-auto px-8 py-3 max-w-7xl flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-stretch max-sm:gap-2 max-sm:px-4">
           {/* Validação inline — diz por que botão tá desabilitado, sem precisar adivinhar */}
           <div className="text-xs text-muted-foreground flex-1 min-w-0">
             {Object.keys(errors).length > 0 ? (
@@ -2542,7 +2541,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               <span className="hidden md:inline">Atalho: Ctrl+Enter pra salvar</span>
             )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 max-sm:flex-wrap max-sm:[&>button]:flex-auto max-sm:[&>button:last-child]:basis-full">
             <Button variant="outline" onClick={handleCancelClick}>
               Cancelar
             </Button>

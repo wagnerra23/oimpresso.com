@@ -2654,7 +2654,7 @@ class ContactController extends Controller
      */
     public function edit($id)
     {
-        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update') && ! auth()->user()->can('customer.view_own') && ! auth()->user()->can('supplier.view_own')) {
+        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update')) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -2662,6 +2662,7 @@ class ContactController extends Controller
         // mais quem o abrisse, e a chave cliente_edit estava ligada para todas as empresas.
         $business_id = request()->session()->get('user.business_id');
         $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+        $this->exigirAcaoNoContato($contact, 'update');
 
         $types = [];
         if (auth()->user()->can('supplier.create')) {
@@ -2750,9 +2751,14 @@ class ContactController extends Controller
      */
     public function update(UpdateContactRequest $request, $id)
     {
-        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update') && ! auth()->user()->can('customer.view_own') && ! auth()->user()->can('supplier.view_own')) {
+        if (! auth()->user()->can('supplier.update') && ! auth()->user()->can('customer.update')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // UC-CEDI-08: a permissão tem de ser do papel do contato, e quem vê só os próprios não
+        // grava no cadastro de outro pelo número. Outra empresa (ou id inexistente) é 404.
+        $contact = Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id);
+        $this->exigirAcaoNoContato($contact, 'update');
 
         // Bug fix 2026-05-26 — pré-fix, TODO o corpo do update() vivia dentro de
         // `if ($this->isLegacyAjax()) { ... }`. Quando o Edit.tsx mandava PUT via
@@ -2766,7 +2772,7 @@ class ContactController extends Controller
         // espelhando o pattern de store() linhas 1291-1301).
         if ($request->filled('_versao')) {
             // UC-CEDI-07: outra pessoa pode ter mudado o cadastro com esta tela aberta.
-            MesmaVersao::conferir($request, Contact::where('business_id', $request->session()->get('user.business_id'))->findOrFail($id));
+            MesmaVersao::conferir($request, $contact);
         }
         if ($this->isLegacyAjax()) {
             return $this->processContactUpdate($request, $id);
@@ -2996,7 +3002,7 @@ class ContactController extends Controller
     }
 
     /**
-     * Excluir, restaurar e ativar/desativar: a permissão tem de ser do papel do contato
+     * Editar, excluir, restaurar e ativar/desativar: a permissão tem de ser do papel do contato
      * (`customer.update` não mexe em fornecedor) e quem vê só os próprios não age no
      * cadastro de outro vendedor pelo número.
      */

@@ -32,6 +32,8 @@ use Inertia\Inertia;
 
 class PurchaseController extends Controller
 {
+    use Concerns\RespondeExclusao;
+
     /** Valores do item que nunca são negativos (US-ESTOQUE-006). */
     private const CUSTOS_DO_ITEM = ['pp_without_discount', 'purchase_price', 'purchase_price_inc_tax', 'item_tax'];
 
@@ -1539,9 +1541,18 @@ class PurchaseController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>|\Illuminate\Http\RedirectResponse
      */
     public function destroy($id)
+    {
+        return $this->respostaDaExclusao($this->excluir($id), 'purchases', (int) $id);
+    }
+
+    /**
+     * @param  int|string  $id
+     * @return array<string, mixed>
+     */
+    private function excluir($id)
     {
         if (! auth()->user()->can('purchase.delete')) {
             abort(403, 'Unauthorized action.');
@@ -1555,7 +1566,7 @@ class PurchaseController extends Controller
         $this->semDespesaNoCusto($business_id, (int) $compra->id);
         if (app(RegrasDeSuprimentos::class)->ligada($business_id, 'compra_paga_nao_exclui')
             && \App\TransactionPayment::where('transaction_id', $compra->id)->whereNull('parent_id')->exists()) {
-            return ['success' => false, 'msg' => 'Esta compra tem pagamento lançado. Exclua o pagamento antes de excluir a compra.']; // @phpstan-ignore return.type (mesmo formato das outras respostas desta ação)
+            return ['success' => false, 'msg' => 'Esta compra tem pagamento lançado. Exclua o pagamento antes de excluir a compra.'];
         }
 
         try {
@@ -1580,7 +1591,7 @@ class PurchaseController extends Controller
                 // Consignado que já vendeu, devolveu ou foi acertado não some por aqui.
                 $trava = \App\Services\Loja\ConsignadoDoFornecedor::trava($transaction, true);
                 if ($trava !== null) {
-                    return ['success' => false, 'msg' => $trava]; // @phpstan-ignore return.type (o destroy devolve lista ao JSON desde sempre)
+                    return ['success' => false, 'msg' => $trava];
                 }
 
                 //Check if lot numbers from the purchase is selected in sale

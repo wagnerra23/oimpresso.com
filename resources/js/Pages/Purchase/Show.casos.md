@@ -138,6 +138,7 @@ comprovadamente verde e crescer daí — o caminho é converter, um UC por vez.
 | UC-PURSHW-12 | Aprovar a proposta de preço deixa registro no `activity_log`, com o preço de antes e o de depois | must `[V0]` | SPEC US-COM-028 · auditoria Compras 2026-11-05 D4 | `PropostasDePrecoContratoTest` | 🧪 sem veredito |
 | UC-PURSHW-14 | Item da compra importada sem produto aparece como texto e entra no subtotal; o total segue o do banco | must `[T0]` `[V0]` | decisão [W] 2026-12-15 (2A) · `CASOS-DE-USO.md` UC-MIG-CMP-02 | `PurchaseShowItensTextoContratoTest` | 🧪 sem veredito |
 | UC-PURSHW-15 | Compra sem alíquota mostra "Impostos da nota" e as despesas adicionais; o total segue o do banco | must `[V0]` | decisões 2 e 3 de 2026-12-17 · UC-PURSHW-05 | `PurchaseShowItensTextoContratoTest` | 🧪 sem veredito |
+| UC-PURSHW-16 | Excluir pelo detalhe leva para a lista; recusado, fica no detalhe | must `[V0]` | charter Anti-hooks | `ExcluirPelaTelaReactTest` | 🧪 veredito na lane |
 
 ---
 
@@ -370,6 +371,12 @@ comprovadamente verde e crescer daí — o caminho é converter, um UC por vez.
 - **Âncora:** decisões 2 e 3 de [`2026-12-16-compra-importada-impostos-no-total-decisao-w.md`](../../../../memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md) · UC-PURSHW-05 (a tela não recalcula o total).
 - **Teste:** `tests/Feature/Purchase/PurchaseShowItensTextoContratoTest.php` — `UC-PURSHW-15`.
 - **Status: 🧪** — roda na lane `purchase-pest`.
+
+## UC-PURSHW-16 · Excluir pelo detalhe leva para a lista; recusado, fica no detalhe · `must` `[V0]`
+- **Aceite:** Dado o detalhe de uma compra recebida · Quando excluo · Então vou para a lista com o aviso, porque o detalhe deixou de existir, e o estoque sai uma vez · E, se a compra não pode ser excluída, continuo no detalhe com o motivo e o saldo não muda.
+- **Regressão que defende:** a resposta era o JSON da tela antiga: a compra sumia e a pessoa ficava no detalhe dela, com a janela de erro do sistema.
+- **Teste:** `tests/Feature/Estoque/ExcluirPelaTelaReactTest.php` — `UC-PURSHW-16`.
+- **Status: 🧪** — veredito na lane.
 
 ## `[BACKLOG]` — achados sem contrato em 2 fontes, ou sem teste que os defenda
 

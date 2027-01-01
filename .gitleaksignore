@@ -143,3 +143,5 @@ b5d3e31009c89231d4ecbb72b68ed22fee698daa:app/Services/Compras/EdicaoDaCompra.php
 9c0938018c21c78a1a7a1fa024314b1c9a1e16c8:tests/Browser/Connector/PainelApiBrowserTest.php:generic-api-key:42
 # PR #13526 (documentação da API, já no main pelo #13518): exemplo de curl com o texto SEU_TOKEN no lugar do token. Nada a rotacionar.
 a284d65f7e586e84106f111b62af1c7a143bb060:Modules/Connector/Resources/js/Pages/Api/Documentacao.tsx:curl-auth-header:35
+# PR #13858 (chave secreta fora da venda): chave inventada do teste ('rz_ficticia_razorpay_98'), que existe para provar que ela não sai na resposta. Nada a rotacionar.
+80c543e99ec122e5e762d3b87781193351aa56f3:tests/Feature/Sells/ChaveSecretaForaDaVendaTest.php:generic-api-key:19

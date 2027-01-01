@@ -266,6 +266,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente; o estado por extenso não pede troca | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
+| UC-FNFE-152 | A nota recusada só sai da venda quando a nova pode sair | `[must]` | US-FISCAL-014 | `RetransmitirSemPerderANotaTest` | 🧪 |
+| UC-FNFE-153 | Retransmitir recusado diz o motivo e leva a quem resolve, como a gaveta da venda | `[must]` | US-FISCAL-014 · UC-VSHOW-45 | `RetransmitirSemPerderANotaTest` · `fiscal-retransmitir-recusado.test.tsx` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
 | UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -876,6 +878,25 @@ número, porque a assinatura recusaria. Venda no nome do consumidor: pede para e
 Estado por extenso ("Paraná") não é aviso nem recusa: a nota leva a sigla (UC-FNFE-154).
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-152 · A venda não fica sem nota quando a nova é recusada · `must`
+
+Dada uma venda com nota rejeitada, denegada ou sem resposta, quando a pessoa retransmite ou emite de novo e a nova não pode
+sair, então a recusa vem antes e a antiga continua na venda, sem gastar número. Vale para venda não fechada ou zerada, falta do
+NCM padrão, item de serviço, cliente sem documento ou com CEP incompleto, cidade que não é do estado, certificado que falta ou
+venceu, dados da empresa que faltam e outra emissão da mesma venda em andamento. A pergunta à SEFAZ vem primeiro: a nota que
+ela já autorizou é reconhecida, qualquer que seja o cadastro de hoje. Quando nada impede, a antiga sai e a nova entra.
+
+Status: 🧪 (`RetransmitirSemPerderANotaTest`)
+
+## UC-FNFE-153 · A recusa do Retransmitir diz o motivo e o que fazer · `must`
+
+Dada uma nota recusada, quando a pessoa confirma o Retransmitir e o sistema não deixa a nota sair, então a janela troca a
+pergunta pelo mesmo motivo e pelo mesmo botão que o Emitir mostra na gaveta da venda, e a nota continua aberta. Vale nas duas
+gavetas da nota, no ↻ da linha do Painel e no "Corrigir o cliente e enviar". Quando ninguém previu o erro, o botão avisa a
+equipe. A frase sem motivo fica só para a nota sem venda.
+
+Status: 🧪 (`RetransmitirSemPerderANotaTest`, `fiscal-retransmitir-recusado.test.tsx`)
 
 ## UC-FNFE-146 · O mês certo no painel e no SPED · `should`
 

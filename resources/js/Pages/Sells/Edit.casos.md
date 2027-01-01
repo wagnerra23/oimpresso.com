@@ -467,7 +467,15 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** cada salvamento zerava os segundos e contava como mudança de data.
 - **Status: 🧪**
 
+## UC-SEDIT-53 · A chave secreta de cartão da empresa não vai para o navegador `[T0]` `[must]`
+- **Persona:** a vendedora que só abre uma venda para corrigir.
+- **Aceite:** Dado uma empresa com a chave secreta do Stripe e a do Razorpay gravadas · Quando abro a edição ou o detalhe da venda · Então nenhuma das duas aparece na resposta, nem no formulário que chega depois, nem na edição antiga.
+- **Teste:** `tests/Feature/Sells/ChaveSecretaForaDaVendaTest.php` — `UC-SEDIT-53`.
+- **Regressão que defende:** o formulário levava as configurações do PDV inteiras na prop `posSettings`, que nenhuma tela usava.
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-31 · [W+C] +UC-SEDIT-53: a prop `posSettings` saiu do formulário e do tipo da tela. Nenhum outro UC muda.
 - 2026-12-30 (UTC) · [W+C] revalidação G-6: #13526 passou à busca de produto o nome dos campos da empresa (UC-V459); nenhum UC da edição muda. Prova: lane sells-pest do #13662.
 - 2026-12-28 · [CC] +UC-SEDIT-52: os segundos da data e o par do prazo ficam ao salvar.
 - 2026-12-29 · [W+C] +UC-SEDIT-51: "Descartar rascunho" devolve a venda gravada, e só a venda mexida guarda rascunho.

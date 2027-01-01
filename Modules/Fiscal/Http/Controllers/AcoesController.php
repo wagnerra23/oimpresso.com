@@ -2,6 +2,7 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use App\Transaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -15,6 +16,7 @@ use Modules\NfeBrasil\Services\Manifestacao\ManifestacaoService;
 use Modules\NfeBrasil\Services\NfeCartaCorrecaoService;
 use Modules\NfeBrasil\Services\NfeInutilizacaoService;
 use Modules\NfeBrasil\Services\NfeService;
+use Modules\NfeBrasil\Support\RecusaDaNota;
 
 /**
  * Ações de mutação fiscal (Wave 4) — thin delegate.
@@ -655,9 +657,16 @@ class AcoesController extends Controller
                 'error'          => $e->getMessage(),
             ]);
 
-            report($e);
+            // O mesmo motivo e o mesmo botão que a gaveta da venda mostra ao Emitir (UC-FNFE-153). Sem venda, não há o que explicar.
+            $venda = Transaction::where('business_id', $businessId)->find($nfeEmissao->transaction_id);
+            $recusa = $venda === null ? null : RecusaDaNota::de($e, $venda);
+            if ($recusa === null || $recusa['error'] === 'emissao_falhou') {
+                report($e);
+            }
 
-            return back()->with('error', self::falhaGenerica('retransmitir a NF-e'));
+            return $recusa === null
+                ? back()->with('error', self::falhaGenerica('retransmitir a NF-e'))
+                : back()->with('recusa_da_nota', ['message' => $recusa['message'], 'acao' => $recusa['acao'] ?? null]);
         }
     }
 

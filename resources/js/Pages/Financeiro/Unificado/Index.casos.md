@@ -1502,6 +1502,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-50 · Recebido e Pago mais rápidos, com o mesmo número `[valor]`
+- **Aceite:** Dado contas de todas as situações, com recebimento desfeito, parcial, perda e prazo mudado · Quando abro a Visão unificada · Então Recebido e Pago são iguais, em valor e quantidade, à consulta de antes e à soma feita linha a linha · E isso vale nos quatro campos de data e para quem só vê o próprio centro de custo · E tipo, situação e vencimento vão na mesma condição, para o banco usar o índice.
+- **Teste:** `Modules/Financeiro/Tests/Feature/ConsultaRapidaDoRecebidoContratoTest.php` — `UC-FUNI-50`.
+- **Regressão que defende:** os cartões lendo todas as baixas da empresa a cada abertura; uma situação nova da conta ficar fora da soma sem ninguém decidir.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-FUNI-49 · Achar pelo número da compra, e o cancelamento em lote sem somar os dois lados
 - **Aceite:** Dado uma compra lançada com número próprio · Quando filtro a lista por esse número · Então a conta dela aparece, só a da empresa · E, cancelando em lote contas a receber e a pagar juntas, a confirmação diz quanto é de cada lado · E a tecla R não abre o pagamento de conta que espera aprovação.
 - **Teste:** `Modules/Financeiro/Tests/Feature/HistoricoEAlcadaContratoTest.php` e `tests/js/financeiro-cancelar-com-pagamento.test.tsx` — `UC-FUNI-49`.

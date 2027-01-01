@@ -84,6 +84,7 @@ Cadastrar venda completa (cliente + produtos + pagamento + frete + impostos) num
 - ❌ KPIs custom inline (canon = pattern V2 grandes 4-col)
 - ❌ Cor crua `bg-(gray|red|...)-N`
 - ❌ `font-bold` em h1
+- ❌ Mandar `pos_settings` inteiro nas props: guarda as chaves secretas de cartão (UC-S21). Precisou de um ajuste, mande só ele
 - ❌ `sessionStorage` em vez de localStorage prefixed
 - ❌ `Object.entries` direto em props UltimatePOS forDropdowns (use helper `dropdownEntries()` — auto-mem GOTCHAS)
 

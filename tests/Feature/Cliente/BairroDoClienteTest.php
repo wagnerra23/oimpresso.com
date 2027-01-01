@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Contrato: Create.casos.md (UC-CCRE-06), Edit.casos.md (UC-CEDI-08) e Index.casos.md (UC-CIDX-57).
+// Contrato: Create.casos.md (UC-CCRE-06), Edit.casos.md (UC-CEDI-09) e Index.casos.md (UC-CIDX-57).
 
 use App\Support\BR\EnderecoDoContato;
 use App\Utils\ModuleUtil;
@@ -40,14 +40,14 @@ it('UC-CCRE-06 · o cadastro novo grava o bairro, e sem ele também salva', func
     $this->post('/contacts', ($this->dados)(['neighborhood' => str_repeat('a', 121)]))->assertSessionHasErrors('neighborhood');
 });
 
-it('UC-CEDI-08 · a edição mostra o bairro gravado e salva o que a pessoa escreve', function () {
+it('UC-CEDI-09 · a edição mostra o bairro gravado e salva o que a pessoa escreve', function () {
     $id = ($this->cliente)(['neighborhood' => 'Vila Nova']);
     expect($this->get("/contacts/{$id}/edit")->json('props.contact.neighborhood'))->toBe('Vila Nova');
     $this->put("/contacts/{$id}", ($this->dados)(['neighborhood' => 'Oficinas']))->assertSessionHasNoErrors();
     expect(($this->ler)($id)->neighborhood)->toBe('Oficinas');
 });
 
-it('UC-CEDI-08 · o bairro da coluna antiga aparece; salvar sem mexer não o copia, e apagar apaga de verdade', function () {
+it('UC-CEDI-09 · o bairro da coluna antiga aparece; salvar sem mexer não o copia, e apagar apaga de verdade', function () {
     $id = ($this->cliente)(['bairro' => 'Humaita']);
     expect($this->get("/contacts/{$id}/edit")->json('props.contact.neighborhood'))->toBe('Humaita');
 
@@ -58,7 +58,7 @@ it('UC-CEDI-08 · o bairro da coluna antiga aparece; salvar sem mexer não o cop
     expect($this->get("/contacts/{$id}/edit")->json('props.contact.neighborhood'))->toBeNull();
 });
 
-it('UC-CEDI-08 · o endereço que veio do Delphi aparece na edição e na gaveta, e salvar sem mexer não o copia', function () {
+it('UC-CEDI-09 · o endereço que veio do Delphi aparece na edição e na gaveta, e salvar sem mexer não o copia', function () {
     $id = ($this->cliente)(['rua' => 'Rua do Cadastro Antigo', 'numero' => '77', 'bairro' => 'Oficinas', 'cep' => '88701-000', 'city' => 'Tubarao', 'state' => 'SC']);
     $tela = $this->get("/contacts/{$id}/edit")->json('props.contact');
     expect($tela)->toMatchArray(['address_line_1' => 'Rua do Cadastro Antigo', 'numero' => '77', 'neighborhood' => 'Oficinas', 'zip_code' => '88701-000']);
@@ -89,7 +89,7 @@ dataset('formatos', [
     'os dois, com a mesma rua' => [['address_line_1' => 'RUA VELHA', 'neighborhood' => 'Oficinas', 'zip_code' => '88701000']],
 ]);
 
-it('UC-CEDI-08 · salvar sem mexer, na ficha ou em Editar cliente, não grava nada do endereço', function (array $hoje) {
+it('UC-CEDI-09 · salvar sem mexer, na ficha ou em Editar cliente, não grava nada do endereço', function (array $hoje) {
     $id = ($this->cliente)($hoje + DA_CARGA);
     $so = fn () => array_intersect_key((array) ($this->ler)($id), array_flip(['address_line_1', 'neighborhood', 'zip_code', 'rua', 'numero', 'bairro', 'cep']));
     $antes = $so();
@@ -101,7 +101,7 @@ it('UC-CEDI-08 · salvar sem mexer, na ficha ou em Editar cliente, não grava na
     expect($so())->toBe($antes);
 })->with('formatos');
 
-it('UC-CEDI-08 · o campo apagado na ficha não volta da carga, e os outros ficam', function (array $hoje, string $campo, string $some) {
+it('UC-CEDI-09 · o campo apagado na ficha não volta da carga, e os outros ficam', function (array $hoje, string $campo, string $some) {
     $id = ($this->cliente)($hoje + DA_CARGA);
     $antes = enderecoQueVale($this, $id);
     $r = $this->patchJson("/cliente/{$id}/endereco", [$campo => ''])->assertOk();
@@ -110,7 +110,7 @@ it('UC-CEDI-08 · o campo apagado na ficha não volta da carga, e os outros fica
     expect(enderecoQueVale($this, $id))->toBe(array_replace($antes, [$some => ''], $some === 'rua' ? ['numero' => ''] : []));
 })->with('formatos')->with([['address_line_1', 'rua'], ['numero', 'numero'], ['neighborhood', 'bairro'], ['zip_code', 'cep']]);
 
-it('UC-CEDI-08 · o campo apagado em Editar cliente não volta da carga, e os outros ficam', function (array $hoje, string $campo, string $some) {
+it('UC-CEDI-09 · o campo apagado em Editar cliente não volta da carga, e os outros ficam', function (array $hoje, string $campo, string $some) {
     $id = ($this->cliente)($hoje + DA_CARGA);
     $antes = enderecoQueVale($this, $id);
     $t = $this->get("/contacts/{$id}/edit")->json('props.contact');
@@ -118,7 +118,7 @@ it('UC-CEDI-08 · o campo apagado em Editar cliente não volta da carga, e os ou
     expect(enderecoQueVale($this, $id))->toBe(array_replace($antes, [$some => ''], $some === 'rua' ? ['numero' => ''] : []));
 })->with('formatos')->with([['address_line_1', 'rua'], ['neighborhood', 'bairro'], ['zip_code', 'cep']]);
 
-it('UC-CEDI-08 · trocado um campo, vale o novo, e apagado depois o antigo não volta', function (string $campo, string $novo, string $chave, string $vale) {
+it('UC-CEDI-09 · trocado um campo, vale o novo, e apagado depois o antigo não volta', function (string $campo, string $novo, string $chave, string $vale) {
     $id = ($this->cliente)(DA_CARGA);
     $this->patchJson("/cliente/{$id}/endereco", [$campo => $novo])->assertOk();
     expect(enderecoQueVale($this, $id))->toBe(array_replace(VALE_A_CARGA, [$chave => $vale]));
@@ -126,7 +126,7 @@ it('UC-CEDI-08 · trocado um campo, vale o novo, e apagado depois o antigo não 
     expect(enderecoQueVale($this, $id))->toBe(array_replace(VALE_A_CARGA, [$chave => '']));
 })->with([['numero', '78', 'numero', '78'], ['neighborhood', 'Humaita', 'bairro', 'Humaita'], ['zip_code', '88702-000', 'cep', '88702000']]);
 
-it('UC-CEDI-08 · trocada a rua, o número, o bairro e o CEP da rua antiga saem da tela e da nota, nas duas telas', function () {
+it('UC-CEDI-09 · trocada a rua, o número, o bairro e o CEP da rua antiga saem da tela e da nota, nas duas telas', function () {
     $so = ['rua' => 'Av. Nova, 500', 'numero' => '', 'bairro' => '', 'cep' => ''];
 
     $ficha = ($this->cliente)(DA_CARGA);
@@ -145,7 +145,7 @@ it('UC-CEDI-08 · trocada a rua, o número, o bairro e o CEP da rua antiga saem 
     expect(enderecoQueVale($this, $edicao))->toBe($so);
 });
 
-it('UC-CEDI-08 · a consulta do CNPJ ou do CEP grava o endereço que trouxe, e cliente sem a carga não perde nada ao trocar a rua', function () {
+it('UC-CEDI-09 · a consulta do CNPJ ou do CEP grava o endereço que trouxe, e cliente sem a carga não perde nada ao trocar a rua', function () {
     $id = ($this->cliente)(DA_CARGA);
     $this->patchJson("/cliente/{$id}/endereco", ['address_line_1' => 'Rua Nova', 'neighborhood' => 'Oficinas', 'zip_code' => '88701-000', 'city' => 'Tubarao'])->assertOk();
     expect(enderecoQueVale($this, $id))->toBe(['rua' => 'Rua Nova', 'numero' => '', 'bairro' => 'Oficinas', 'cep' => '88701000']);

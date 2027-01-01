@@ -38,12 +38,17 @@ beforeEach(function () {
 
 function alocFormUsuario(int $businessId): User
 {
+    $permissoes = ['asset.view', 'asset.create', 'asset.update', 'asset.delete'];
+    foreach ($permissoes as $p) {
+        \Spatie\Permission\Models\Permission::findOrCreate($p, 'web');
+    }
+
     return User::factory()->create([
         'business_id' => $businessId,
         'username' => 'aloc_form_'.uniqid(),
         'user_type' => 'user',
         'allow_login' => 1,
-    ]);
+    ])->givePermissionTo($permissoes);
 }
 
 function alocFormBem(int $businessId, int $ownerId, float $quantidade = 10): Asset
@@ -75,7 +80,7 @@ function alocFormTransacao(int $businessId, int $assetId, int $userId, string $t
     ]);
 }
 
-/** A assinatura do modulo e o unico gate destes controllers — sem neutraliza-la, tudo e 403. */
+/** A assinatura do modulo e o primeiro gate destes controllers — sem neutraliza-la, tudo e 403. */
 function alocFormAssinatura(): void
 {
     $moduleUtil = Mockery::mock(ModuleUtil::class)->makePartial();

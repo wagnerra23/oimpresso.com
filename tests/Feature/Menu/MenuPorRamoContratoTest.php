@@ -297,6 +297,8 @@ it('UC-SHELL-22 · a tela aberta de dentro de uma ficha marca o lugar dela: cont
     foreach (['/contacts' => 'clientes', '/opening-stock' => 'produtos', '/sell-return' => 'vendas', '/purchases' => 'compras', '/nfse' => 'fiscal', '/account' => 'banco', '/cash-register' => 'caixa'] as $comeco => $lugar) {
         expect($tambem[$comeco] ?? [])->toContain($lugar);
     }
+    // O fechamento é do turno, e não do dia.
+    expect(collect(config('menu_novo.lugares.caixa.telas'))->firstWhere(0, 'Caixa do turno')['tambem'])->toContain('/cash-register/register-details', '/cash-register/close-register');
 });
 
 it('UC-SHELL-20 · as regras de compra e estoque por empresa ficam no Super Admin, só para o superadmin', function () {
@@ -533,6 +535,22 @@ it('UC-SHELL-21 · o aviso de "salvo" ou de erro atravessa a tela antiga e apare
     'erro' => [['success' => 0, 'msg' => 'Algo deu errado'], 'error'],
     'salvo' => [['success' => 1, 'msg' => 'Garantia salva'], 'success'],
 ]);
+
+it('UC-SHELL-21 · quem salva a compra chega à lista sem recarregar a página; a atual que não está na lista do React recarrega', function () {
+    ramoEntrar($this);
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $visita = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao, 'X-Requested-With' => 'XMLHttpRequest'];
+    Route::middleware('web')->post('/teste-compra', fn () => redirect('/purchases')->with('status', ['success' => 1, 'msg' => 'Compra salva']));
+
+    $this->post('/teste-compra', [], $visita)->assertRedirect('/purchases');
+    $this->get('/purchases', $visita)->assertRedirect('/compras');
+    $lista = $this->get('/compras', $visita)->assertOk();
+    expect($lista->json('component'))->toBe('Compras/Index')->and($lista->json('props.flash.success'))->toBe('Compra salva');
+
+    expect($this->get('/warranties?x=1', $visita)->assertStatus(409)->headers->get('X-Inertia-Location'))->toContain('/units?aba=garantias&x=1');
+    // Toda a que está na lista é destino de verdade.
+    expect(array_diff(config('menu_novo.antigas_em_react'), config('menu_novo.antigas')))->toBe([]);
+});
 
 it('UC-SHELL-26 · a tela antiga abre com o mesmo menu das novas, e com os links dele para quem não roda o arquivo do menu', function () {
     ramoEntrar($this);

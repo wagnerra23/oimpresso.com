@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // Cobre UC-TPEDT-01, UC-TPEDT-02, UC-TPEDT-03, UC-TPEDT-04, UC-TPEDT-05, UC-TPEDT-06,
-// UC-TPEDT-07, UC-TPEDT-09 (resources/js/Pages/TransactionPayment/Edit.casos.md) — G-2 rastreabilidade caso↔teste.
+// UC-TPEDT-07, UC-TPEDT-09, UC-TPEDT-10 (resources/js/Pages/TransactionPayment/Edit.casos.md) — G-2 rastreabilidade caso↔teste.
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -416,3 +416,28 @@ it('UC-TPEDT-09 · salvar o pagamento sem mudar nada não gera baixa nem movimen
     $salva('40,00');
     expect($financeiro()[0])->toBe([30.25, -30.25, 40.0]);
 })->with(['pela tela do pagamento', 'pela edição da venda']);
+
+// UC-TPEDT-10 — sem `errors` na página, o Inertia trata a recusa como sucesso: a tela dizia "Pagamento atualizado." e ia
+//   para a lista. A janela antiga (sem X-Inertia) segue lendo o `status`.
+it('UC-TPEDT-10 · a recusa volta como erro para a tela React, e como aviso para a janela antiga', function (bool $react) {
+    $meu = tpEdtVendaPaga($this->bizId);
+    $volta = "/payments/v2/{$meu['payment_id']}/edit";
+    $salvar = fn (string $valor) => $this->flushHeaders()->from(url($volta))->put("/payments/{$meu['payment_id']}",
+        ['amount' => $valor, 'method' => 'cash', 'paid_on' => '2026-10-01T08:00', 'note' => 'mudei'], $react ? tpEdtInertiaHeaders() : []);
+
+    $r = $salvar('100,01')->assertRedirect(url($volta)); // um centavo acima do que a venda vale
+    if ($react) {
+        $r->assertSessionHasErrors('msg')->assertSessionMissing('status');
+        expect(session('errors')->first('msg'))->not->toBe('')->not->toBe(__('messages.something_went_wrong'));
+    } else {
+        $r->assertSessionHasNoErrors();
+        expect(session('status.success'))->toBeFalse()->and((string) session('status.msg'))->not->toBe('');
+    }
+    $depois = tpEdtPagamento($meu['payment_id']);
+    expect(round((float) $depois->amount, 2))->toBe(100.0)->and($depois->note)->toBeNull()
+        ->and(DB::table('transactions')->where('id', $meu['tx_id'])->value('payment_status'))->toBe('paid');
+
+    // Controle: dentro do valor, as duas gravam e avisam pelo `status`.
+    $salvar('60,50')->assertSessionHasNoErrors()->assertSessionHas('status.success', true);
+    expect(round((float) tpEdtPagamento($meu['payment_id'])->amount, 2))->toBe(60.5);
+})->with(['tela React' => true, 'janela antiga' => false]);

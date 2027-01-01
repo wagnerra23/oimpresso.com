@@ -440,7 +440,7 @@ export default function Alocacoes({ alocacoes, filtros, permissoes, formulario, 
 
       {formulario?.modo === 'devolver' ? (
         // `key`: trocar de alocação, ou a lista mudar depois de um Excluir, recomeça o form.
-        <DevolverDrawer key={`dv-${formulario.alocacao.id}-${formulario.devolucoes.length}`} formulario={formulario} formatoData={formato_data} hora12={hora_12} onClose={fecharDrawer} />
+        <DevolverDrawer key={`dv-${formulario.alocacao.id}-${formulario.devolucoes.length}`} formulario={formulario} formatoData={formato_data} hora12={hora_12} onClose={fecharDrawer} podeExcluir={permissoes.excluir} />
       ) : formulario ? (
         <AlocarDrawer key={`al-${formulario.alocacao?.id ?? 'novo'}`} formulario={formulario} formatoData={formato_data} hora12={hora_12} onClose={fecharDrawer} />
       ) : null}
