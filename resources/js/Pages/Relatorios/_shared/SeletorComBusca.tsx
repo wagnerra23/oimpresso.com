@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { LETRA_DO_SISTEMA, semAcento } from '@/Components/cockpit/menu-por-ramo/menu';
+import { Inline } from '@/Components/layout';
 import { Command, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
 import { CampoFiltro } from './CampoFiltro';
@@ -41,10 +42,12 @@ export function SeletorComBusca({ rotulo, todos, opcoes, valor, escolher }: Prop
   return (
     <CampoFiltro rotulo={rotulo} largura={valor ? 'w-52' : 'w-52 print:hidden'}>
       <Popover open={aberto} onOpenChange={abrir}>
-        <PopoverTrigger role="combobox" aria-label={rotulo} aria-expanded={aberto} title={valor ? escolhido : undefined} className="cw-input flex items-center justify-between gap-2 text-left">
-          <span className="truncate">{escolhido}</span>
-          <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden />
-        </PopoverTrigger>
+        <Inline asChild justify="between" className="cw-input text-left">
+          <PopoverTrigger role="combobox" aria-label={rotulo} aria-expanded={aberto} title={valor ? escolhido : undefined}>
+            <span className="truncate">{escolhido}</span>
+            <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden />
+          </PopoverTrigger>
+        </Inline>
         <PopoverContent align="start" className={`w-80 max-w-[calc(100vw-2rem)] p-0 ${LETRA_DO_SISTEMA}`}>
           <Command shouldFilter={false} label={rotulo}>
             <CommandInput value={termo} onValueChange={setTermo} placeholder="Digite para buscar" aria-label={`Buscar em ${rotulo}`} />
