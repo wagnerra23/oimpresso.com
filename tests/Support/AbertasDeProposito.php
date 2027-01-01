@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Modules\Crm\Http\Controllers\LeadController;
 use Modules\Forja\Http\Controllers\Desenvolvimento\LadoDoClienteController;
 use Modules\VozDoCliente\Http\Controllers\DecisaoController;
 use Modules\VozDoCliente\Http\Controllers\SinalController;
@@ -35,6 +36,7 @@ final class AbertasDeProposito
         DecisaoController::class.'@decidir' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => false, 'porque' => 'Só o superadmin decide, e decide por todas as empresas (ADR 0507). Quem só tria não decide nem na própria.'],
         SinalController::class.'@esquecer' => ['achado' => '{id}', 'com' => 'vozdocliente.triar', 'na_propria' => false, 'porque' => 'Pedido de quem relatou, pela LGPD: só o superadmin apaga, e em todas as empresas. Quem só tria não apaga nem na própria.'],
         LadoDoClienteController::class.'@lidas' => ['achado' => self::SEM_PERMISSAO, 'porque' => 'Ler as Novidades é de todo usuário logado da empresa com a função ligada (US-FORJA-030). Grava só que a própria pessoa leu.'],
+        LeadController::class.'@store' => ['achado' => self::SEM_PERMISSAO, 'porque' => 'Criar lead só pede a permissão quando a empresa liga a função permissao_de_vendas. A recusa com ela ligada está em ContatoNovoTest. A empresa vem da sessão.'],
     ];
 
     /**

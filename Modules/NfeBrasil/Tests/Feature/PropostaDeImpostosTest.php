@@ -90,8 +90,9 @@ function piaProduto(int $biz, string $ncm, string $nome = 'Produto de teste PIA'
 /** @param array<string,mixed> $mudar */
 function piaIa(array $mudar = [], string $ncm = PIA_NCM): void
 {
-    ImpostosPorNcmAgent::fake([['itens' => [$mudar + ['ncm' => $ncm, 'icms_st' => 'sem_st', 'pis_cofins' => 'normal', 'reforma' => 'integral', 'confianca' => 0.9,
-        'motivo' => 'Revenda comum.', 'base_legal' => 'Norma de teste', 'pergunta' => '']]]]);
+    // Função, e não lista: a lista acaba no primeiro pedido, e a fila testes-que-avisam repete o pedido antes do teste.
+    ImpostosPorNcmAgent::fake(fn (): array => ['itens' => [$mudar + ['ncm' => $ncm, 'icms_st' => 'sem_st', 'pis_cofins' => 'normal', 'reforma' => 'integral', 'confianca' => 0.9,
+        'motivo' => 'Revenda comum.', 'base_legal' => 'Norma de teste', 'pergunta' => '']]]);
 }
 
 /** @param list<string> $permissoes */
