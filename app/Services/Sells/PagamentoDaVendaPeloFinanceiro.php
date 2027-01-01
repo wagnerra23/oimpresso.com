@@ -239,6 +239,14 @@ final class PagamentoDaVendaPeloFinanceiro
             : max($pagoNoNucleo, min($finalTotal, $this->pago($businessId, $transactionId, $pagoNoNucleo)));
     }
 
+    /** Quanto do pago que a tela mostra é devolução abatida da conta, em reais: o cliente não pagou essa parte (UC-VSHOW-55). */
+    public function porDevolucao(int $businessId, int $transactionId): float
+    {
+        $p = $this->partesRecebidas($businessId, [$transactionId])[$transactionId] ?? null;
+
+        return $p === null ? 0.0 : max(0, $p['por_devolucao']) / 100;
+    }
+
     /**
      * `completarPago()` numa lista antiga (DataTables), que lê a página dentro dela: a consulta já devolve as linhas com
      * o pago certo, em poucas consultas por página, e nenhuma por linha.

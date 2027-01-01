@@ -1959,7 +1959,7 @@ class SellPosController extends Controller
                 }
 
                 //Check Customer credit limit
-                $is_credit_limit_exeeded = $transaction_before->type == 'sell' ? $this->transactionUtil->isCustomerCreditLimitExeeded($input, $id) : false;
+                $is_credit_limit_exeeded = $transaction_before->type == 'sell' ? $this->transactionUtil->isCustomerCreditLimitExeeded(['sub_type' => $transaction_before->getRawOriginal('sub_type')] + $input, $id) : false;
 
                 if ($is_credit_limit_exeeded !== false) {
                     $credit_limit_amount = app(\App\Services\Acesso\CamposSensiveis::class)->limiteNoAviso($this->transactionUtil->num_f($is_credit_limit_exeeded, true));
@@ -2323,7 +2323,16 @@ class SellPosController extends Controller
                 // (a mesma do botão, pelo mesmo motor), na mesma transação. Só com a marca da V3; o
                 // serviço não muda nada quando a venda não era orçamento ou não está em "orcamento".
                 if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
-                    app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class)->aprovarSeConvertido($transaction_before, $transaction, auth()->user());
+                    $aprovar = app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class);
+                    // UC-V481: a cópia nasce fora das etapas (`duplicateSell`) e, sem isto, a venda repetida nunca chegava à produção.
+                    // Salva antes como rascunho, ela já está na etapa de orçamento (`iniciar` não repete) e ainda falta aprovar.
+                    $copiaEmRascunho = $transaction_before->status === 'draft' && (int) $transaction_before->getRawOriginal('duplicated_from_id') > 0;
+                    if ($copiaEmRascunho) {
+                        app(\App\Services\Sells\IniciarPipelineVendaV3::class)->iniciar($transaction, (int) $request->session()->get('user.id'));
+                        $aprovar->aprovarSeNasceuFechada($transaction, auth()->user());
+                    } else {
+                        $aprovar->aprovarSeConvertido($transaction_before, $transaction, auth()->user());
+                    }
                 }
 
                 // UC-JUNICA-36: salvou a venda que a Jana preencheu; fecha só o rascunho desta pessoa, desta venda.
@@ -3839,6 +3848,7 @@ class SellPosController extends Controller
                 'final_total' => $transaction->final_total,
                 'contact_id' => $transaction->contact_id,
                 'status' => 'final',
+                'sub_type' => $transaction->getRawOriginal('sub_type'),
             ];
             $is_credit_limit_exeeded = $this->transactionUtil->isCustomerCreditLimitExeeded($data, $id);
 

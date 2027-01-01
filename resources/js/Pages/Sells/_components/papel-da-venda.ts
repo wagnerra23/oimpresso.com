@@ -19,7 +19,16 @@ export interface CobrancaDaVenda {
   devolvido?: number;
   /** Crédito da devolução ainda por acertar: a dívida da venda não muda, e o papel mostra os dois. */
   a_descontar?: number;
+  /** Parte do "pago" que foi devolução abatida da conta: ninguém entregou esse dinheiro (UC-VSHOW-55). */
+  por_devolucao?: number;
   falta?: number;
+}
+
+/** O que se diz ao lado do "Pago" quando uma parte dele é devolução abatida; nulo quando tudo entrou em dinheiro. */
+export function pagoPorDevolucao(v: CobrancaDaVenda & { total_paid: number }, emReais: (n: number) => string): string | null {
+  const parte = Math.min(v.por_devolucao ?? 0, v.total_paid);
+  if (parte < 0.005) return null;
+  return parte >= v.total_paid - 0.005 ? 'É devolução abatida da conta, não entrou dinheiro' : `${emReais(parte)} são de devolução abatida da conta`;
 }
 
 /** Quanto falta receber. Pago a mais segue negativo, como sempre; sem a resposta do servidor, é total menos pago. */

@@ -217,6 +217,8 @@ export default function ConsultaCliente({
   const [novoAberto, setNovoAberto] = useState(false);
   const [doBanco, setDoBanco] = useState<ClienteDaGravacao[]>([]);
   const [erroNovo, setErroNovo] = useState<string | null>(null);
+  /* O termo da última resposta: antes dela, a lista vazia é espera, e não "nenhum cliente" (UC-V479). */
+  const [respondido, setRespondido] = useState('');
 
   const buscar = remoto?.buscar;
   useEffect(() => {
@@ -230,6 +232,9 @@ export default function ConsultaCliente({
         .then(setDoBanco)
         .catch(() => {
           /* busca cancelada ou rede fora: fica a lista anterior */
+        })
+        .finally(() => {
+          if (!ctrl.signal.aborted) setRespondido(busca.trim());
         });
     }, 250);
     return () => {
@@ -324,7 +329,7 @@ export default function ConsultaCliente({
                 {encontrados.length === 0 && (!remoto || busca.trim().length >= 2) && (
                   <tr>
                     <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">
-                      Nenhum cliente encontrado para “{busca}”.
+                      {remoto && respondido !== busca.trim() ? 'Buscando…' : `Nenhum cliente encontrado para “${busca}”.`}
                     </td>
                   </tr>
                 )}

@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2027-01-01"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): a lista diz a quantidade na unidade do item, e a bonificação sai como "Bonificação", sem pendência (UC-SIDX-48, novo); a gaveta explica o desconto do item (UC-SH-36, novo). Os testes da lista e da gaveta foram reexecutados e passam. -->
 <!-- REVALIDAÇÃO 2026-12-31 (G-6): na gaveta, a bonificação deixa de aparecer como "A receber" e a devolução por acertar aparece junto do saldo (UC-VSHOW-49, em `Show.casos.md`). Lista, filtros e totais não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: vencer hoje deixa de contar como vencida (UC-SIDX-24, novo). Na gaveta, a venda só de serviço oferece só NFS-e (UC-VSHOW-35, em `Show.casos.md`). Os outros UCs não mudam de texto. -->
@@ -1090,6 +1091,22 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Regressão que defende:** a gaveta tirava o número do desconto como se fosse sempre reais da linha inteira (249,50 no lugar de 233,55).
 - **Âncora de contrato:** `PrecoPagoDaLinha::daPropriaLinha()`, a mesma conta do orçamento em PDF e da ordem de entrega (UC-V465). Só leitura.
 - **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-SH-34 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-36 · A gaveta explica o desconto do item `[should]`
+- **Persona:** quem confere a venda com o cliente ao telefone.
+- **Aceite:** Dado 5,19 m² a 50,00 com 20% no item · Quando abro a gaveta · Então leio 50,00, "desconto de R$ 51,90" e 207,60. Antes, 50,00 × 5,19 = 207,60, sem explicação. Item sem desconto, ou com o preço já líquido, fica como sempre.
+- **E** com o acesso de suporte aberto, a gaveta começa embaixo da faixa vermelha.
+- **Teste:** `tests/js/sells-tela-da-venda.test.tsx` — `UC-SH-36 …` · `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-VSHOW-54 …` (o valor).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-48 · A lista diz a unidade certa, e bonificação não é pendência `[V0]` `[must]`
+- **Persona:** quem acompanha as vendas do dia numa gráfica.
+- **Aceite:** Dado uma venda de 5,19 m² e uma bonificação a prazo · Quando abro a lista · Então leio "Lona · 5,19 m²" (antes, "5un"), e a bonificação diz "Bonificação" e "Sem cobrança", sem botão de receber, fora de Pendentes e de Atrasadas, como o número das abas já contava. Quem vende por unidade segue lendo "2un".
+- **E** o cliente padrão que nasceu "Walk-In Customer" aparece como "Consumidor final", na lista, na gaveta e na página da venda. O cadastro não muda.
+- **E** "Cancelar venda…" só aparece no menu da linha para quem a gaveta deixa cancelar.
+- **Âncora de contrato:** `QuantidadeNaLista`, `Transaction::filtrarSemBonificacao()`, `StageActionPolicy`.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-SIDX-48 …` e `UC-VCAN-20 …` (a permissão) · `tests/js/sells-cancelar-pela-lista.test.tsx` — `UC-SIDX-48 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SIDX-44 · Os cartões do dia não mudam com o filtro da lista `[V0]` `[must]`

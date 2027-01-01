@@ -88,6 +88,8 @@ interface SaleRow {
   final_total: number;
   total_paid: number;
   payment_status: PaymentStatus;
+  /** Entrega sem cobrança (UC-SIDX-48). */
+  bonificacao?: boolean;
   /** 'final' | 'draft' — rascunho entra pela pílula Rascunhos. */
   status?: string;
   shipping_status: string | null;
@@ -452,8 +454,8 @@ interface SavedView {
 // 2026-05-17; esse par passou para o id 'pendentes-pgto'.
 const SAVED_VIEWS: SavedView[] = [
   { id: 'hoje',                    label: 'Hoje',                    filter: (r) => r.transaction_date?.slice(0, 10) === hojeLocal() },
-  { id: 'pendentes-pgto',          label: 'Pendentes pgto.',         filter: (r) => r.payment_status !== 'paid' },
-  { id: 'pendentes',               label: 'Pendentes',               filter: (r) => r.payment_status === 'due' || r.payment_status === 'partial' },
+  { id: 'pendentes-pgto',          label: 'Pendentes pgto.',         filter: (r) => r.payment_status !== 'paid' && !r.bonificacao },
+  { id: 'pendentes',               label: 'Pendentes',               filter: (r) => (r.payment_status === 'due' || r.payment_status === 'partial') && !r.bonificacao },
   { id: 'aguardando-faturamento',  label: 'Aguardando faturamento',  filter: (r) => r.payment_status !== 'paid' && (r.fiscal_status === null || r.fiscal_status === undefined) },
   { id: 'atrasadas',               label: 'Atrasadas',               filter: (r) => r.sla_kind === 'overdue' },
   { id: 'rejeitadas',              label: 'NF-e rejeitadas',         filter: (r) => r.fiscal_status === 'rejeitada' },
@@ -905,7 +907,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
     }
     let ok = 0, w = 0, b = 0;
     rows.forEach((r) => {
-      if (r.payment_status === 'paid' || r.days_to_due == null) return;
+      if (r.payment_status === 'paid' || r.bonificacao || r.days_to_due == null) return;
       const overdueDays = Math.max(0, -(r.days_to_due ?? 0));
       if (overdueDays <= 30) ok += r.final_total;
       else if (overdueDays <= 60) w += r.final_total;
@@ -922,7 +924,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   const totalDoDia = props.coworkAggregates?.faturadoHojeTotal ?? 0;
   const kpiToday = useMemo(() => {
     if (doDia) return { total: totalDoDia, count: doDia.vendas, ticket: doDia.vendas ? totalDoDia / doDia.vendas : 0 };
-    const today = rows.filter((r) => r.transaction_date?.slice(0, 10) === todayIso);
+    const today = rows.filter((r) => r.transaction_date?.slice(0, 10) === todayIso && !r.bonificacao);
     const total = today.reduce((s, r) => s + r.final_total, 0);
     const ticket = today.length ? total / today.length : 0;
     return { total, count: today.length, ticket };
@@ -941,7 +943,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
     if (doDia) return doDia.porOrigem;
     const acc = { balcao: 0, oficina: 0, online: 0 };
     rows.forEach((r) => {
-      if (r.transaction_date?.slice(0, 10) !== todayIso) return;
+      if (r.transaction_date?.slice(0, 10) !== todayIso || r.bonificacao) return;
       const k = (r.source ?? 'balcao') as 'balcao' | 'oficina' | 'online';
       if (k === 'oficina' || k === 'online' || k === 'balcao') acc[k] += r.final_total;
     });
@@ -950,7 +952,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
 
   // A receber — o mesmo "a receber" do rodapé da lista; sem o servidor, a soma das linhas não pagas.
   const kpiAReceber = useMemo(
-    () => totaisDasVendas?.sum_due ?? rows.reduce((s, r) => s + (r.payment_status !== 'paid' ? r.final_total - r.total_paid : 0), 0),
+    () => totaisDasVendas?.sum_due ?? rows.reduce((s, r) => s + (r.payment_status !== 'paid' && !r.bonificacao ? r.final_total - r.total_paid : 0), 0),
     [rows, totaisDasVendas]
   );
 

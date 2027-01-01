@@ -231,6 +231,9 @@
             <b>{{ $semCobranca ? 'Sem cobrança' : ($venda['forma_pagamento'] ?? '—') }}</b>
             @if (! $semCobranca)
                 <span>{{ $fmt($venda['total_paid'] ?? 0) }} pago</span>
+                @if (($venda['por_devolucao'] ?? 0) > 0)
+                    <span>{{ $fmt(min($venda['por_devolucao'], $venda['total_paid'] ?? 0)) }} de devolução abatida da conta</span>
+                @endif
             @endif
             @if (($venda['falta'] ?? 0) > 0)
                 <span>{{ $fmt($venda['falta']) }} a pagar</span>
