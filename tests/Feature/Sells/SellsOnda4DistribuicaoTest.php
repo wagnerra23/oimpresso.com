@@ -191,13 +191,13 @@ it('SaleSheet tem state transcriptOpen + presentationOpen', function () {
         ->toContain('const [presentationOpen, setPresentationOpen] = useState(false)');
 });
 
-it('SaleSheet renderiza botões Resumo + Apresentar no footer', function () {
+it('SaleSheet oferece Resumo + Apresentar em "Mais ações", no footer', function () {
     $source = r4Read(R4_SHEET_PATH);
     expect($source)
-        ->toContain('onClick={() => setTranscriptOpen(true)}')
-        ->toContain('onClick={() => setPresentationOpen(true)}')
-        ->toContain("                Resumo\n")
-        ->toContain('Apresentar');
+        ->toContain('onSelect={() => setTranscriptOpen(true)}')
+        ->toContain('onSelect={() => setPresentationOpen(true)}')
+        ->toContain('Resumo em A4')
+        ->toContain('Apresentar em tela cheia');
 });
 
 it('SaleSheet renderiza SaleMessagePreview dentro do drawer (Section Mensagem WhatsApp)', function () {
