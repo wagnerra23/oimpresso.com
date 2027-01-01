@@ -32,6 +32,7 @@ module: NfeBrasil
 - [NfeInutilizacaoController.php](../../../Modules/NfeBrasil/Http/Controllers/NfeInutilizacaoController.php)
 - [NfeLoteController.php](../../../Modules/NfeBrasil/Http/Controllers/NfeLoteController.php)
 - [NfeStatusController.php](../../../Modules/NfeBrasil/Http/Controllers/NfeStatusController.php)
+- [PropostaDeImpostosController.php](../../../Modules/NfeBrasil/Http/Controllers/PropostaDeImpostosController.php)
 - [RevisaoContadorController.php](../../../Modules/NfeBrasil/Http/Controllers/RevisaoContadorController.php)
 - [RevisaoContadorLinkController.php](../../../Modules/NfeBrasil/Http/Controllers/RevisaoContadorLinkController.php)
 - [SugestaoFiscalController.php](../../../Modules/NfeBrasil/Http/Controllers/SugestaoFiscalController.php)
@@ -124,10 +125,12 @@ module: NfeBrasil
 - [PrecoNaReforma.php](../../../Modules/NfeBrasil/Services/Tributacao/PrecoNaReforma.php)
 - [PreviaTributariaDoItem.php](../../../Modules/NfeBrasil/Services/Tributacao/PreviaTributariaDoItem.php)
 - [ProdutoFiscalContext.php](../../../Modules/NfeBrasil/Services/Tributacao/ProdutoFiscalContext.php)
+- [PropostaDeImpostos.php](../../../Modules/NfeBrasil/Services/Tributacao/PropostaDeImpostos.php)
 - [RegimesQueEmitem.php](../../../Modules/NfeBrasil/Services/Tributacao/RegimesQueEmitem.php)
 - [RevisaoContadorService.php](../../../Modules/NfeBrasil/Services/Tributacao/RevisaoContadorService.php)
 - [SaudeFiscalService.php](../../../Modules/NfeBrasil/Services/Tributacao/SaudeFiscalService.php)
 - [SimplesNaReforma.php](../../../Modules/NfeBrasil/Services/Tributacao/SimplesNaReforma.php)
+- [SituacoesDeNota.php](../../../Modules/NfeBrasil/Services/Tributacao/SituacoesDeNota.php)
 - [SugestaoFiscalService.php](../../../Modules/NfeBrasil/Services/Tributacao/SugestaoFiscalService.php)
 - [TributacaoTemplateService.php](../../../Modules/NfeBrasil/Services/Tributacao/TributacaoTemplateService.php)
 - [TributoCalculado.php](../../../Modules/NfeBrasil/Services/Tributacao/TributoCalculado.php)
@@ -277,6 +280,7 @@ module: NfeBrasil
 - [2026_12_25_110101_create_nfe_rascunhos_table.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_25_110101_create_nfe_rascunhos_table.php)
 - [2026_12_31_000001_certificado_da_loja.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_31_000001_certificado_da_loja.php)
 - [2026_12_31_100000_envio_ao_contador.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_31_100000_envio_ao_contador.php)
+- [2027_01_01_100000_proposta_da_ia_na_revisao_do_contador.php](../../../Modules/NfeBrasil/Database/Migrations/2027_01_01_100000_proposta_da_ia_na_revisao_do_contador.php)
 
 ## Seeders
 
@@ -309,6 +313,7 @@ module: NfeBrasil
 - [LinkedHistorico.tsx](../../../resources/js/Pages/NfeBrasil/Manifestacao/_components/LinkedHistorico.tsx)
 - [LinkedItens.tsx](../../../resources/js/Pages/NfeBrasil/Manifestacao/_components/LinkedItens.tsx)
 - [ConfigurarPeloCertificado.tsx](../../../resources/js/Pages/NfeBrasil/Tributacao/_components/ConfigurarPeloCertificado.tsx)
+- [ImpostosPelaIa.tsx](../../../resources/js/Pages/NfeBrasil/Tributacao/_components/ImpostosPelaIa.tsx)
 - [NaturezaDosProdutos.tsx](../../../resources/js/Pages/NfeBrasil/Tributacao/_components/NaturezaDosProdutos.tsx)
 - [ComoFicaNoLancamento.tsx](../../../resources/js/Pages/NfeBrasil/Tributacao/_components/Naturezas/ComoFicaNoLancamento.tsx)
 - [EditorCampos.tsx](../../../resources/js/Pages/NfeBrasil/Tributacao/_components/Naturezas/EditorCampos.tsx)
