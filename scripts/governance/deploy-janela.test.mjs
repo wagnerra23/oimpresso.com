@@ -18,6 +18,12 @@ const check = (nome, ok, extra = '') => { console.log(`${ok ? '✓' : '✗'} ${n
 const grava = (base, arq, txt) => { mkdirSync(join(base, arq, '..'), { recursive: true }); writeFileSync(join(base, arq), txt); };
 const mapa = (classes) => `<?php return [${classes.map((c) => `'${c}' => 'x',`).join('')}];`;
 
+// A Hostinger não tem /dev/fd: `<(...)` e `>(...)` morrem lá e passam no runner (run 53067991425).
+const semComentario = (arq) => readFileSync(join(DEPLOY, arq), 'utf8').split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
+const usaDevFd = (txt) => /[<>]\(|\/dev\/fd/.test(txt);
+for (const arq of ['autoload-prepara-remoto.sh', 'janela-remota.sh', 'bundles-remoto.sh']) check(`${arq}: não usa /dev/fd, que o servidor não tem`, !usaDevFd(semComentario(arq)));
+check('MUTANTE: um `< <(...)` seria pego', usaDevFd('done < <(php x)'));
+
 async function cenario({ kernel = 'App\\\\Velha', lockMuda, mutante } = {}) {
   const raiz = mkdtempSync(join(tmpdir(), 'janela-'));
   const origem = join(raiz, 'origem.git'); const dev = join(raiz, 'dev'); const srv = join(raiz, 'servidor'); const casa = join(raiz, 'home');

@@ -30,13 +30,16 @@ main() {
   git show "$SHA:composer.json" > "$AO_LADO/composer.json"
   git show "$SHA:composer.lock" > "$AO_LADO/composer.lock"
   # Só as pastas que o composer.json DESTE commit manda varrer.
+  # Sem `< <(...)`: a Hostinger não tem /dev/fd, e o preparo morria aqui (run 53067991425).
   local -a RAIZES=()
-  while IFS= read -r p; do
-    if git cat-file -e "$SHA:$p" 2>/dev/null; then RAIZES+=("$p"); fi
-  done < <(php -r '
+  local LISTA
+  LISTA=$(php -r '
     $c = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR); $r = [];
     foreach (["autoload", "autoload-dev"] as $b) { array_walk_recursive($c[$b], function ($p) use (&$r) { $r[] = rtrim($p, "/"); }); }
     echo implode("\n", array_unique(array_filter($r))), "\n";' "$AO_LADO/composer.json")
+  while IFS= read -r p; do
+    if [ -n "$p" ] && git cat-file -e "$SHA:$p" 2>/dev/null; then RAIZES+=("$p"); fi
+  done <<< "$LISTA"
   [ "${#RAIZES[@]}" -gt 0 ] || { echo "nenhuma pasta de autoload no composer.json"; exit 1; }
   git archive "$SHA" -- "${RAIZES[@]}" | tar -x -C "$AO_LADO"
 

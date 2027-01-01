@@ -63,6 +63,15 @@ class DashboardController extends Controller
      */
     private function buildKpis(int $businessId, string $hoje): array
     {
+        // Competência = mês corrente DESTE ano, derivada do mesmo `$hoje` (fuso da
+        // aplicação) dos KPIs do dia. Até 2026-12-31 era `whereMonth` sem ano: somava o
+        // mesmo mês dos anos anteriores. Faixa em vez de YEAR()/MONTH() para usar o
+        // índice (business_id, data, estado). UC-PAINEL-09.
+        $competencia = [
+            Carbon::parse($hoje)->startOfMonth()->toDateString(),
+            Carbon::parse($hoje)->endOfMonth()->toDateString(),
+        ];
+
         return [
             'colaboradores_ativos' => Colaborador::where('business_id', $businessId)
                 ->noPonto()
@@ -81,7 +90,7 @@ class DashboardController extends Controller
                 ->where('falta_minutos', '>', 0)
                 ->count(),
             'he_mes_minutos' => (int) ApuracaoDia::where('business_id', $businessId)
-                ->whereMonth('data', now()->month)
+                ->whereBetween('data', $competencia)
                 ->sum(\DB::raw('he_diurna_minutos + he_noturna_minutos')),
             'aprovacoes_pendentes' => Intercorrencia::where('business_id', $businessId)
                 ->pendentes()
@@ -100,10 +109,9 @@ class DashboardController extends Controller
             // fechamento" (contrato ponto-painel, secao painel-nota-fechamento).
             // Dia divergente impede a apuracao de consolidar e faz o AFD sair com a
             // jornada errada, entao o painel avisa antes de o mes fechar.
-            // A janela usa whereMonth como os KPIs vizinhos (he_mes_minutos) —
-            // mesma semantica de competencia, deliberadamente NAO divergente deles.
+            // Mesma janela de competencia do he_mes_minutos, de proposito.
             'divergencias_mes' => ApuracaoDia::where('business_id', $businessId)
-                ->whereMonth('data', now()->month)
+                ->whereBetween('data', $competencia)
                 ->where('estado', ApuracaoDia::ESTADO_DIVERGENCIA)
                 ->count(),
         ];

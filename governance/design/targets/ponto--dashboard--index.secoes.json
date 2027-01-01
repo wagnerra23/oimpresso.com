@@ -11,7 +11,7 @@
   },
   "nota": {
     "seletor": "[data-contract=\"painel-nota-fechamento\"]",
-    "dado": "kpis.aprovacoes_pendentes + kpis.divergencias_mes (ApuracaoDia ESTADO_DIVERGENCIA, whereMonth)"
+    "dado": "kpis.aprovacoes_pendentes + kpis.divergencias_mes (ApuracaoDia ESTADO_DIVERGENCIA, mês corrente)"
   },
   "kpis": {
     "seletor": "[data-contract=\"painel-kpis\"]",

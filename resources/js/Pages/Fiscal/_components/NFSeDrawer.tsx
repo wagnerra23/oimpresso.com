@@ -24,7 +24,7 @@ import { Inline } from '@/Components/layout';
 import DrawerBase from './_shared/DrawerBase';
 
 /** Alto o bastante para o dedo no celular. */
-const LINK = 'inline-block py-3 font-semibold underline';
+const LINK = 'inline-block py-3.5 font-semibold underline';
 
 /** O que fazer com a nota recusada (UC-FNFSE-22): vem pronto do servidor, `SaidaDaNfseRecusada`. */
 export interface RecusaDaNfse {

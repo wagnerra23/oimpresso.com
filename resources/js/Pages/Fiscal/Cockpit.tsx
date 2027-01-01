@@ -223,7 +223,7 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
     tomador: n.cliente,
     cnpj: n.cnpj ?? null,
     cpf: n.cpf ?? null,
-    municipio: `${n.uf}`, // simplificado; backend real virá com cidade/UF
+    municipio: n.uf ? String(n.uf) : '',
     iss: n.iss ?? 0,
     codServ: n.codServ ?? n.keyOrCode,
     ref: n.ref,

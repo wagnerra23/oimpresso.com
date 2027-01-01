@@ -442,7 +442,7 @@ function NotaDeServico({ saleId, total, emitida }: { saleId: number; total: numb
   return (
     <div className="text-xs" data-contract="fiscal-nota-de-servico">
       {msg && <p role="status" className={'mb-2 ' + (msg.ok ? 'text-success-fg' : 'text-destructive-fg')}>{msg.texto}</p>}
-      {msg?.acao && <p className="mb-2"><AcaoDaRecusa acao={msg.acao} /></p>}
+      {msg?.acao && <p><AcaoDaRecusa acao={msg.acao} className="inline-block py-3.5 font-semibold underline" /></p>}
       {!msg?.ok && !confirmar && (
         <>
           <Button variant="outline" size="sm" className={TOQUE} onClick={() => setConfirmar(true)}>

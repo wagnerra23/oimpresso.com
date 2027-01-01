@@ -128,7 +128,7 @@ it('UC-FNFE-122 · o relatório do mês traz o imposto de cada nota, só da empr
 it('UC-VSHOW-41 · antes de emitir, a prévia é o XML de verdade e avisa nota repetida e preço fora do comum', function () {
     $contato = (int) DB::table('contacts')->insertGetId(['business_id' => $this->biz, 'created_by' => EstoqueFixture::userId($this->biz), 'type' => 'customer', 'name' => 'Cliente de Teste',
         'tax_number' => '529.982.247-25', 'state' => 'SC', 'city' => 'Tubarao', 'city_code' => '4218707', // pii-allowlist (documento fictício)
-        'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        'address_line_1' => 'Rua D', 'neighborhood' => 'Centro', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]);
     $antiga = cdnVenda($this, 100, ['contact_id' => $contato]);
     $nova = cdnVenda($this, 100, ['contact_id' => $contato, 'invoice_no' => 'CDN-2']);
     expect(AvisosAntesDeEmitir::de($nova))->toBe([]);
@@ -296,7 +296,7 @@ it('UC-SH-35 · a lista "Pronto para faturar" e os botões Emitir dizem a mesma 
     'venda não entregue e produto sem natureza dita' => [fn () => null, true, true, true, 'Tudo certo para emitir a nota.'],
     'sem certificado' => [fn () => null, false, false, false, 'Falta 1 item para emitir a nota.'],
     'cliente sem CPF' => [fn ($v, $c) => DB::table('contacts')->where('id', $c)->update(['tax_number' => null]), true, false, true, 'Tudo certo para a NFC-e. Para a NF-e, falta 1 item.'],
-    'cliente sem a rua: a nota sai' => [fn ($v, $c) => DB::table('contacts')->where('id', $c)->update(['address_line_1' => null]), true, true, true, 'Tudo certo para emitir a nota.'],
+    'cliente sem a rua: a NF-e não sai (UC-FNFE-154)' => [fn ($v, $c) => DB::table('contacts')->where('id', $c)->update(['address_line_1' => null]), true, false, true, 'Tudo certo para a NFC-e. Para a NF-e, falta 1 item.'],
     'venda no nome do consumidor' => [fn ($v, $c) => DB::table('contacts')->where('id', $c)->update(['tax_number' => null, 'is_default' => 1]), true, false, true, 'Tudo certo para a NFC-e. Para a NF-e, falta 1 item.'],
     'sem NCM padrão e sem certificado: as duas de uma vez' => [function ($v, $c, $biz) {
         DB::table('nfe_business_configs')->where('business_id', $biz)->update(['tributacao_default' => json_encode(['cfop' => '5102', 'csosn' => '102'])]);
