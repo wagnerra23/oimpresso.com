@@ -851,7 +851,8 @@ class ChatController extends Controller
             }
         }, 3);
 
-        return response()->json(['ok' => true]);
+        // A tela React rejeita com `router.post`: JSON aqui abria a janela de erro e a proposta seguia na tela.
+        return $request->hasHeader('X-Inertia') ? redirect()->back() : response()->json(['ok' => true]);
     }
 
     /** Meta, período e fonte nascem juntos. A fonte é um nome do catálogo: SQL que venha na sugestão é ignorado. */

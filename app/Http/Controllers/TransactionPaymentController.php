@@ -470,7 +470,12 @@ class TransactionPaymentController extends Controller
             ];
         }
 
-        return redirect()->back()->with(['status' => $output]);
+        // Sem `errors` na página, a tela React lê a volta como "salvo", sai para a lista e perde o que a pessoa digitou.
+        $recusaNaTela = ! $output['success'] && $request->hasHeader('X-Inertia');
+
+        return $recusaNaTela
+            ? redirect()->back()->withErrors(['msg' => \App\Support\MotivoDaRecusa::noLugarDe($output['msg']) ?? $output['msg']])
+            : redirect()->back()->with(['status' => $output]);
     }
 
     /**

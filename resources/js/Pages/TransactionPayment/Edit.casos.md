@@ -5,10 +5,11 @@ irmaos: Edit.charter.md (lei) · tests/Feature/TransactionPayment/TransactionPay
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2026-12-31"
 last_run_ci: "PR de 2026-12-28 (salvar sem mudar nada não refaz a baixa, UC-TPEDT-09): local, os testes do TransactionPaymentEditContratoTest passaram, os dois do UC-TPEDT-09 vermelhos antes da correção; os outros UCs não mudaram de texto. O CI deste PR é a prova que vale. Antes: 0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-31: nasce o UC-TPEDT-10. Rodados no CT 100 e no Vitest: UC-TPEDT-01 a 08 e 10 verdes. Os dois do UC-TPEDT-09 ficaram vermelhos na base de teste, e iguais com o código de antes; quem decide por eles é a lane do CI. -->
 <!-- REVALIDAÇÃO 2026-12-29: a lista de formas segue o UC-S16 e o UC-S19 da venda nova (`../Sells/Create.casos.md`). Nenhum UC daqui muda. -->
 
 # Casos de Uso & Aceite — Editar pagamento
@@ -132,11 +133,17 @@ last_run_ci: "PR de 2026-12-28 (salvar sem mudar nada não refaz a baixa, UC-TPE
 - **Regressão que defende:** "30,25" da tela e "30.2500" do banco contavam como valores diferentes, e cada salvamento lançava um estorno e uma baixa iguais.
 - **Status: 🧪**
 
+## UC-TPEDT-10 · A recusa aparece como recusa, e a pessoa fica na tela `[V0]` `[must]`
+- **Persona:** quem corrige o valor e digita mais do que a venda vale.
+- **Aceite:** Dado uma venda de 100,00 com um pagamento de 100,00 · Quando salvo 100,01 pela tela · Então leio o motivo, continuo na tela com o que digitei, e o pagamento segue 100,00 · E, salvando 60,50, ele é gravado, o aviso de certo aparece uma vez e vou para a lista · E a janela antiga segue recebendo o aviso dela.
+- **Teste:** `tests/Feature/TransactionPayment/TransactionPaymentEditContratoTest.php` (servidor) e `tests/js/transaction-payment-edit.test.tsx` (tela) — `UC-TPEDT-10`.
+- **Regressão que defende:** a recusa voltava sem erro na página; a tela dizia "Pagamento atualizado.", ia para a lista e o digitado se perdia.
+- **Status: 🧪**
+
 ---
 
 ## Backlog — achados sem teste ainda (prosa honesta, sem id)
 
-- **[BACKLOG]** Depois de salvar, a tela mostra "Pagamento atualizado." mesmo quando o `update()` não gravou: ele responde `redirect()->back()` com `status.success = false`, e o `onSuccess` do `form.put` dispara em qualquer redirect sem erro de validação. Fonte única (leitura do `.tsx`); vira UC quando houver contrato de feedback.
 - **[BACKLOG]** O GET da tela aceita 2 permissões (`edit_sell_payment`, `edit_purchase_payment`); o PUT aceita 4 (mais `all_expense.access` e `view_own_expense`). Quem tem só as de despesa salva por PUT sem conseguir abrir a tela. Decisão de produto: alinhar ou não.
 - **[BACKLOG]** Pagamento com método `advance` não abre na edição (o `editInertia` e o `edit()` legado filtram `method != 'advance'`). O charter não fala disso.
 - **[BACKLOG]** O charter cita `custom_pay_1/2/3`; o `update()` só lê `transaction_no_1..3`, e as formas de pagamento podem ir além do 3.
