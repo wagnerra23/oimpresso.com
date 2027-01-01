@@ -313,3 +313,39 @@ test('UC-COM-07 valor — as quatro listas do vendedor batem com a conta direta 
     expect(array_map(fn ($l) => vppNumero($l['amount']), $pagamentos))->toBe([40.0]);
     expect((int) $pagamentos[0]['transaction_id'])->toBeGreaterThan(0);
 });
+
+test('UC-RVP-10 · UC-RVC-07 · UC-RVA-07 · UC-RVG-07 — uma data só também filtra, nas cinco leituras', function () {
+    $c = vppCenario($this);
+    // A leitura com a compra só mostra item ligado a uma compra: liga uma de junho e a de julho.
+    foreach (['2031-06-30 18:30:00' => 1, '2031-07-02 10:00:00' => 90] as $quando => $qtd) {
+        $linha = DB::table('transaction_sell_lines as l')->join('transactions as t', 't.id', '=', 'l.transaction_id')->where('t.contact_id', $c->cliente)->where('t.transaction_date', $quando)->value('l.id');
+        $compra = DB::table('transactions')->insertGetId(['business_id' => $this->business->id, 'location_id' => $c->a, 'type' => 'purchase', 'status' => 'received', 'payment_status' => 'paid',
+            'contact_id' => $c->cliente, 'transaction_date' => '2031-05-01 08:00:00', 'final_total' => 1, 'total_before_tax' => 1, 'created_by' => $this->user->id, 'essentials_duration' => 0,
+            'ref_no' => 'VPP-C-'.uniqid(), 'created_at' => now(), 'updated_at' => now()]);
+        $lc = DB::table('purchase_lines')->insertGetId(['transaction_id' => $compra, 'product_id' => $c->p1[0], 'variation_id' => $c->p1[1], 'quantity' => 100, 'purchase_price' => 1,
+            'purchase_price_inc_tax' => 1, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('transaction_sell_lines_purchase_lines')->insert(['sell_line_id' => $linha, 'purchase_line_id' => $lc, 'quantity' => $qtd, 'qty_returned' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $ver = function (array $datas) use ($c): array {
+        $por = [];
+        foreach (['product-sell-report' => [], 'product-sell-grouped-report' => [], 'product-sell-report-with-purchase' => [], 'categoria' => ['group_by' => 'category'], 'marca' => ['group_by' => 'brand']] as $nome => $mais) {
+            $linhas = vppNova($this, $mais === [] ? $nome : 'product-sell-grouped-by', $datas + $mais + ['customer_id' => $c->cliente])['linhas'];
+            $por[$nome] = vppOrdem(array_map(fn ($l) => [round((float) $l['quantidade'], 4), round((float) ($l['subtotal'] ?? 0), 4)], $linhas));
+        }
+
+        return $por;
+    };
+
+    $de = $ver(['start_date' => '2031-07-01']);
+    $ate = $ver(['end_date' => '2031-06-30']);
+    expect($de)->toBe($ver(['start_date' => '2031-07-01', 'end_date' => '2031-07-31']))->and($ate)->toBe($ver(VPP_PERIODO));
+    // À mão: julho é 90 × 100; junho, por categoria, 185 + 120 + 30.
+    foreach (['product-sell-report', 'product-sell-grouped-report', 'categoria', 'marca'] as $nome) {
+        expect($de[$nome])->toBe([[90.0, 9000.0]], $nome);
+        expect(array_sum(array_column($ate[$nome], 1)))->toBe(335.0, $nome);
+    }
+    expect(array_column($de['product-sell-report-with-purchase'], 0))->toBe([90.0])->and(array_column($ate['product-sell-report-with-purchase'], 0))->toBe([1.0]);
+    // O horário acompanha a data do seu lado: a venda de 02/07 é das 10h, a última de junho é das 18h30.
+    expect($ver(['start_date' => '2031-07-02', 'start_time' => '12:00'])['categoria'])->toBe([])
+        ->and(array_sum(array_column($ver(['end_date' => '2031-06-30', 'end_time' => '18:00'])['categoria'], 1)))->toBe(310.0);
+});

@@ -300,3 +300,19 @@ it('UC-RME-07 · UC-RIA-06 · mesas e itens por atendente: os números da cláss
     'mesas' => ['/reports/table-report', ['total_sell'], ['total'], '80,00'],
     'itens' => ['/reports/service-staff-line-orders', ['quantity', 'total'], ['quantidade', 'total'], '80,00'],
 ]);
+
+it('UC-RIT-08 · uma data só também filtra, na saída e na compra, com o total do período e o arquivo', function () {
+    $a = riaLoja($this, 10);
+    $ver = fn (array $datas) => riaNumeros(riaNova($this, '/reports/items-report', $datas + ['location_id' => $a->loja])['linhas'], RIA_ITENS[1]);
+    $total = fn (array $datas) => (float) riaNova($this, '/reports/items-report', $datas + ['location_id' => $a->loja], 'total_periodo', 'Relatorios/Itens/Index')['total_periodo'];
+    foreach (['sale', 'purchase'] as $lado) {
+        $ate = [$lado.'_end' => '2031-06-30'];
+        $de = [$lado.'_start' => '2031-07-01'];
+        expect($ver($ate))->toHaveCount(2)->toEqual($ver($ate + [$lado.'_start' => '2031-06-01']))
+            ->and($ver($de))->toHaveCount(2)->toEqual($ver($de + [$lado.'_end' => '2031-07-31']))
+            // À mão: 4 vendidos a 20 e 2 baixados a 10; julho tem os preços vezes 100.
+            ->and($total($ate))->toBe(100.0)->and($total($de))->toBe(10000.0)->and($total([]))->toBe(10100.0);
+    }
+    $csv = $this->flushHeaders()->get('/reports/items-report?'.http_build_query(['location_id' => $a->loja, 'sale_start' => '2031-07-01', 'formato' => 'csv']))->assertOk()->streamedContent();
+    expect(array_filter(explode("\n", trim($csv))))->toHaveCount(3);
+});

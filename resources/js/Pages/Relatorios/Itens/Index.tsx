@@ -13,6 +13,7 @@ import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { RelatoriosTotalDoPeriodo } from '../_shared/RelatoriosTotalDoPeriodo';
+import { SeletorComBusca } from '../_shared/SeletorComBusca';
 import { SeletorDeFabricacao, SeletorDoFiltro } from '../_shared/SeletorDoFiltro';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
@@ -77,8 +78,8 @@ function ItensIndex({ linhas, rodape, total_periodo, ve_custo, mostra_lote, most
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           <PeriodoRelatorio rotulo="Saída" inicio={filtros.sale_start} fim={filtros.sale_end} onChange={(sale_start, sale_end) => navegar({ sale_start, sale_end })} aceitaVazio />
           <PeriodoRelatorio rotulo="Compra" semAtalhos inicio={filtros.purchase_start} fim={filtros.purchase_end} onChange={(purchase_start, purchase_end) => navegar({ purchase_start, purchase_end })} aceitaVazio />
-          <SeletorDoFiltro rotulo="Fornecedor" todos="Todos os fornecedores" opcoes={fornecedores} valor={filtros.supplier_id} escolher={supplier_id => navegar({ supplier_id })} />
-          <SeletorDoFiltro rotulo="Cliente" todos="Todos os clientes" opcoes={clientes} valor={filtros.customer_id} escolher={customer_id => navegar({ customer_id })} />
+          <SeletorComBusca rotulo="Fornecedor" todos="Todos os fornecedores" opcoes={fornecedores} valor={filtros.supplier_id} escolher={supplier_id => navegar({ supplier_id })} />
+          <SeletorComBusca rotulo="Cliente" todos="Todos os clientes" opcoes={clientes} valor={filtros.customer_id} escolher={customer_id => navegar({ customer_id })} />
           <SeletorDoFiltro rotulo="Loja" todos="Todas as lojas" opcoes={locais} valor={filtros.location_id} escolher={location_id => navegar({ location_id })} />
           {mostra_fabricacao ? <SeletorDeFabricacao valor={filtros.only_mfg_products} escolher={only_mfg_products => navegar({ only_mfg_products })} /> : null}
           <RelatoriosBusca rotulo="Buscar" dica="Produto, SKU, lote, compra ou venda" valor={filtros.q} buscar={q => navegar({ q })} />

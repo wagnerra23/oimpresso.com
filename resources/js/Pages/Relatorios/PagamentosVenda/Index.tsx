@@ -20,13 +20,14 @@ import { RelatoriosColunaOrdenavel, type DirecaoDaOrdem } from '../_shared/Relat
 import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { RelatoriosTotalDoPeriodo } from '../_shared/RelatoriosTotalDoPeriodo';
+import { SeletorComBusca } from '../_shared/SeletorComBusca';
 
 type Opcao = { id: number | string; nome: string };
 type Filtros = {
   supplier_id: string; location_id: string; customer_group_id: string; payment_types: string; start_date: string; end_date: string;
   ordem: string; direcao: DirecaoDaOrdem; q?: string;
 };
-type CampoSelect = 'supplier_id' | 'location_id' | 'customer_group_id' | 'payment_types';
+type CampoSelect = 'location_id' | 'customer_group_id' | 'payment_types';
 type Linha = {
   id: number; ref: string; pago_em: string; valor: number; cliente: string; grupo: string | null;
   forma: string; forma_detalhe?: string; documento_url?: string | null; troco: boolean; venda: string | null; venda_id: number | null;
@@ -90,7 +91,7 @@ function PagamentosVendaIndex({ linhas, total_pagina, total_periodo, paginacao, 
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <AvisoSoAsProprias ligado={so_as_proprias} />
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
-          {filtro('Cliente', 'Todos os clientes', clientes, 'supplier_id')}
+          <SeletorComBusca rotulo="Cliente" todos="Todos os clientes" opcoes={clientes} valor={filtros.supplier_id} escolher={supplier_id => navegar({ supplier_id })} />
           {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
           {filtro('Forma de pagamento', 'Todas as formas', formas, 'payment_types')}

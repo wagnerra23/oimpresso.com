@@ -84,14 +84,16 @@ trait TelaDeItens
         if ($permitted_locations != 'all') {
             $query->whereIn('purchase.location_id', $permitted_locations);
         }
-        if (! empty($de('purchase_start')) && ! empty($de('purchase_end'))) {
-            $query->whereDate('purchase.transaction_date', '>=', $de('purchase_start'))->whereDate('purchase.transaction_date', '<=', $de('purchase_end'));
+        // Uma data só também filtra: "de" sozinho é dali em diante, "até" sozinho é até ali.
+        $noPeriodo = fn (string $coluna, mixed $inicio, mixed $fim) => fn ($q) => $q
+            ->when(! empty($inicio), fn ($qr) => $qr->whereDate($coluna, '>=', $inicio))
+            ->when(! empty($fim), fn ($qr) => $qr->whereDate($coluna, '<=', $fim));
+        if (! empty($de('purchase_start')) || ! empty($de('purchase_end'))) {
+            $query->where($noPeriodo('purchase.transaction_date', $de('purchase_start'), $de('purchase_end')));
         }
-        if (! empty($de('sale_start')) && ! empty($de('sale_end'))) {
-            $query->where(function ($q) use ($de) {
-                $q->where(fn ($qr) => $qr->whereDate('sale.transaction_date', '>=', $de('sale_start'))->whereDate('sale.transaction_date', '<=', $de('sale_end')))
-                    ->orWhere(fn ($qr) => $qr->whereDate('stock_adjustment.transaction_date', '>=', $de('sale_start'))->whereDate('stock_adjustment.transaction_date', '<=', $de('sale_end')));
-            });
+        if (! empty($de('sale_start')) || ! empty($de('sale_end'))) {
+            $query->where(fn ($q) => $q->where($noPeriodo('sale.transaction_date', $de('sale_start'), $de('sale_end')))
+                ->orWhere($noPeriodo('stock_adjustment.transaction_date', $de('sale_start'), $de('sale_end'))));
         }
         if (! empty($de('supplier_id'))) {
             $query->where('suppliers.id', $de('supplier_id'));

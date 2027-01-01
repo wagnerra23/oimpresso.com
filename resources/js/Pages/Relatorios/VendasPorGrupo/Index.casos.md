@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela soma o que saiu de cada categoria ou marca; número diferente da clássica, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — Vendas por categoria e por marca
@@ -52,6 +52,14 @@ last_run: "2026-12-28"
 ## UC-RVG-06 · A tela diz quais produtos entram no estoque · `should`
 - **Aceite:** Dado a leitura por categoria ou marca · Então a tela diz que o estoque soma só os produtos vendidos com os filtros escolhidos, não todos os do grupo.
 - **Teste:** `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RVG-07 · Uma data só também filtra · `must` `[valor]`
+- **Medido antes:** com só uma das datas preenchida, a tela mostrava a data e a lista vinha inteira, sem aviso.
+- **Aceite:** Dado movimento em junho e em julho · Quando preencho só "De" 01/07 · Então vejo de julho em diante · E só "Até" 30/06 · Então vejo até junho, com o dia 30 inteiro ·
+  E cada metade dá os números do período fechado.
+- **Origem:** teste dos filtros em produção pedido pelo [W] em 2027-01-01, e o sim dele ao conserto.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
 ## Backlog

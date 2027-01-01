@@ -16,10 +16,11 @@ import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { SeletorComBusca } from '../_shared/SeletorComBusca';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { supplier_id: string; location_id: string; brand_id: string; start_date: string; end_date: string; q?: string };
-type CampoSelect = 'supplier_id' | 'location_id' | 'brand_id';
+type CampoSelect = 'location_id' | 'brand_id';
 type Linha = {
   produto: string; sku: string; fornecedor: string; compra: string; compra_id?: number; data: string;
   quantidade: number; ajustado: number; preco_unitario: number | null; subtotal: number | null; unidade: string;
@@ -72,7 +73,7 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
-          {filtro('Fornecedor', 'Todos os fornecedores', fornecedores, 'supplier_id')}
+          <SeletorComBusca rotulo="Fornecedor" todos="Todos os fornecedores" opcoes={fornecedores} valor={filtros.supplier_id} escolher={supplier_id => navegar({ supplier_id })} />
           {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
