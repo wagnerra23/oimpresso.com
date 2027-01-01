@@ -719,6 +719,46 @@ it('UC-SH-34 [V0] a gaveta mostra o total de cada linha como a cliente pagou, em
     expect((float) $this->getJson("/sells/{$semDesconto}/sheet-data")->json('lines.0.subtotal'))->toBe(80.0);
 });
 
+/** As linhas de Ver a venda: [unitário, desconto da linha, subtotal]. */
+function gvmContaNaPagina(object $t, int $venda): array
+{
+    $linhas = $t->flushHeaders()->get("/sells/{$venda}", ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Sells/Show', 'X-Inertia-Partial-Data' => 'detail', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertOk()->json('props.detail.lines');
+
+    return array_map(function (array $l): array {
+        expect(round(round($l['quantity'] * $l['unit_price'], 2) - $l['discount'], 2))->toBe((float) $l['subtotal'], 'a conta da linha não fecha');
+
+        return [(float) $l['unit_price'], (float) $l['discount'], (float) $l['subtotal']];
+    }, $linhas);
+}
+
+// CONTA À MÃO: 5,19 m² × 50,00 = 259,50. 10% = 25,95 → 233,55. 5,00 por m² = 25,95 → 233,55. Ao lado, 1 × 80,00 sem desconto.
+it('UC-VSHOW-53 [V0] em Ver a venda a linha com desconto fecha, em % e em reais por m², com a quantidade quebrada, e a sem desconto não muda', function (array $desconto) {
+    $venda = gvmVender($this, [gvmLinha($this->lona, 5.19, 50, $desconto), gvmLinha($this->adesivo, 1, 80)], [GVM_LONA, null], 313.55, 313.55);
+    expect(gvmContaNaPagina($this, $venda))->toBe([[50.0, 25.95, 233.55], [80.0, 0.0, 80.0]])
+        ->and(array_map('floatval', array_column($this->flushHeaders()->getJson("/sells/{$venda}/sheet-data")->json('lines'), 'subtotal')))->toBe([233.55, 80.0]);
+})->with([
+    'em %' => [['line_discount_type' => 'percentage', 'line_discount_amount' => 10, 'discount' => 10]],
+    'em reais' => [['line_discount_type' => 'fixed', 'line_discount_amount' => 5, 'discount' => 5, 'discount_type' => 'fixed']],
+]);
+
+it('UC-VSHOW-53 [V0] desconto em reais da linha inteira, como na venda de sempre, e preço gravado já líquido, como no PDV antigo: a mesma conta', function () {
+    // 4 × 80,00 = 320,00 menos 5,00 na linha = 315,00.
+    $daLinha = gvmVender($this, [gvmLinha($this->adesivo, 4, 80, ['line_discount_type' => 'fixed', 'line_discount_amount' => 5, 'discount' => 5, 'discount_type' => 'fixed'])],
+        [], 315, 315, ['origem_tela' => null]);
+    expect(gvmContaNaPagina($this, $daLinha))->toBe([[80.0, 5.0, 315.0]]);
+
+    $liquido = gvmVender($this, [gvmLinha($this->lona, 5.19, 50, ['line_discount_type' => 'percentage', 'line_discount_amount' => 10, 'discount' => 10])], [GVM_LONA], 233.55, 233.55);
+    DB::table('transaction_sell_lines')->where('transaction_id', $liquido)->update(['unit_price_inc_tax' => 45, 'unit_price' => 45]);
+    expect(gvmContaNaPagina($this, $liquido))->toBe([[50.0, 25.95, 233.55]]);
+});
+
+it('UC-VSHOW-53 [V0] na bonificação a linha também mostra o que vale depois do desconto', function () {
+    $venda = gvmVender($this, [gvmLinha($this->lona, 5.19, 50, ['line_discount_type' => 'percentage', 'line_discount_amount' => 10, 'discount' => 10]), gvmLinha($this->adesivo, 1, 80)],
+        [GVM_LONA, null], 313.55, 0, ['sub_type' => 'bonificacao', 'pay_term_number' => 30]);
+    expect(gvmContaNaPagina($this, $venda))->toBe([[50.0, 25.95, 233.55], [80.0, 0.0, 80.0]]);
+});
+
 /** A Venda V3 como a pessoa abre: a loja, as lojas oferecidas e as permissões. */
 function gvmAbrir(object $t, string $query = ''): array
 {

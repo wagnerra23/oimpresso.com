@@ -8,7 +8,7 @@ owner: wagner
 last_run: "2027-01-01"
 ---
 
-<!-- REVALIDAÇÃO 2027-01-01 (G-6): no celular o item da venda ocupa a linha inteira (UC-VSHOW-52, novo) e a coluna da direita não abre vão antes das transições. Os testes de tela da venda foram
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): no celular o item da venda ocupa a linha inteira (UC-VSHOW-52, novo), o item com desconto mostra o que foi pago por ele (UC-VSHOW-53, novo) e a coluna da direita não abre vão antes das transições. Os testes de tela da venda foram
      reexecutados e passam. No computador os itens ficam iguais; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-31 (G-6): bonificação e devolução na página e nos papéis (UC-VSHOW-49, novo) e a medida do item (UC-VSHOW-50, novo). Os testes de tela da venda e dos papéis
      foram reexecutados e passam. Venda comum, sem bonificação, devolução nem medida, fica igual; nenhum UC anterior muda de texto. -->
@@ -630,6 +630,19 @@ Status: 🧪
 **E** o desconto só aparece no item que tem; item não cadastrado e valor à parte seguem a mesma linha. No computador, as cinco colunas de sempre.
 
 - **Teste:** `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-52 …`.
+
+Status: 🧪
+
+## UC-VSHOW-53 · Em Ver a venda, o item com desconto mostra o que foi pago por ele · `must` `[V0]`
+
+**Dado** 5,19 m² a 50,00 com 10% de desconto no item (ou 5,00 por m²)
+**Quando** abro a página da venda
+**Então** leio 50,00 no unitário, 25,95 no desconto e 233,55 no subtotal: a conta fecha, e é o mesmo subtotal da gaveta. Antes lia 45,00, "10,00" e 259,50.
+**E** o desconto é sempre o da linha inteira, em reais; item sem desconto fica como sempre; na bonificação é igual.
+**E** se nenhuma leitura do desconto fecha com o total da venda, o subtotal fica o gravado, como na gaveta, e o desconto anotado aparece ao lado.
+
+- **Âncora:** `PrecoPagoDaLinha::daPropriaLinha()`, a mesma da gaveta (UC-SH-34). Só leitura: nada gravado muda.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-VSHOW-53 …`.
 
 Status: 🧪
 

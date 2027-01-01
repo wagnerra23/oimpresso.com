@@ -816,6 +816,34 @@ class SellController extends Controller
         ]);
     }
 
+    /**
+     * UC-VSHOW-53: unitário sem o desconto, desconto da linha inteira em reais e subtotal, numa conta que fecha:
+     * quantidade × unitário − desconto = subtotal (mais o imposto da linha, quando há). Só leitura.
+     *
+     * @param  float|null  $fator  de `PrecoPagoDaLinha::daPropriaLinha`; nulo = o preço gravado já é o que se pagou
+     * @return array{unit_price: float, discount: float, subtotal: float}
+     */
+    private function contaDaLinha(\App\TransactionSellLine $linha, ?float $fator): array
+    {
+        $quantidade = (float) $linha->quantity;
+        $gravado = (float) $linha->unit_price_inc_tax;
+        $subtotal = round($quantidade * $gravado * ($fator ?? 1.0), 2);
+        $cheio = (float) $linha->unit_price_before_discount;
+        if ((float) $linha->line_discount_amount <= 0 || $cheio <= 0) {
+            return ['unit_price' => (float) $linha->unit_price, 'discount' => 0.0, 'subtotal' => $subtotal];
+        }
+        $semDesconto = $fator !== null ? $gravado : $cheio;
+        $comDesconto = $fator !== null ? $subtotal : round($quantidade * ($gravado - (float) $linha->item_tax), 2);
+        $desconto = round(round($quantidade * $semDesconto, 2) - $comDesconto, 2);
+        if ($desconto <= 0) {
+            // Nenhuma leitura fecha com a venda: o subtotal fica o gravado, como na gaveta, e o desconto anotado não some.
+            $anotado = (float) $linha->line_discount_amount;
+            $desconto = $linha->line_discount_type === 'percentage' ? round($quantidade * $cheio * $anotado / 100, 2) : $anotado;
+        }
+
+        return ['unit_price' => $semDesconto, 'discount' => $desconto, 'subtotal' => $subtotal];
+    }
+
     /** Os dois produtos que só servem para faturar a OS da comunicação visual têm código interno: some da venda. */
     /** O tamanho e a cor da peça vendida ("P/Preto"); nulo no produto sem grade (UC-VLOJ-791). */
     private function variacaoDaLinha(\App\TransactionSellLine $linha): ?string
@@ -3156,20 +3184,20 @@ class SellController extends Controller
                 $servicos = app(\App\Services\Sells\ServicoNaVenda::class)->produtos((int) $sell->business_id, collect($sell->sell_lines)->pluck('product_id')->all());
                 // UC-VSHOW-50: a mesma medida da gaveta; vazio em venda que não é por medida.
                 $medidas = \App\Services\Sells\MedidasDaLinhaV3::textosDaVenda((int) $sell->business_id, (int) $sell->id);
+                // UC-VSHOW-53: a mesma leitura do desconto que a gaveta usa (UC-SH-34).
+                $pagoDaLinha = app(\App\Services\Loja\PrecoPagoDaLinha::class)->daPropriaLinha($sell);
 
                 return [
                     // Lista própria: estas baixas não são pagamento da venda, e somar as duas contaria em dobro.
                     'recebimentos_financeiro' => $pagamento['recebimentos_financeiro'],
-                    'lines' => collect($sell->sell_lines)->map(function ($line) use ($servicos, $medidas) {
+                    'lines' => collect($sell->sell_lines)->map(function ($line) use ($servicos, $medidas, $pagoDaLinha) {
                         return [
                             'id' => (int) $line->id,
                             'product_name' => optional($line->product)->name ?? '',
                             'variacao' => $this->variacaoDaLinha($line),
                             'product_sku' => $this->skuParaMostrar(optional($line->variations)->sub_sku),
                             'quantity' => (float) $line->quantity,
-                            'unit_price' => (float) $line->unit_price,
-                            'discount' => (float) ($line->line_discount_amount ?? 0),
-                            'subtotal' => (float) ($line->unit_price_inc_tax * $line->quantity),
+                            ...$this->contaDaLinha($line, $pagoDaLinha[(int) $line->id] ?? null),
                             'tax_amount' => (float) ($line->item_tax * $line->quantity),
                             // Serviço não se conta em peças: "1 Pc(s)" de mão de obra não diz nada. Vendido por medida, conta em m².
                             'unit' => isset($servicos[(int) $line->product_id]) && ! isset($medidas[(int) $line->id]) ? '' : (optional(optional($line->product)->unit)->short_name ?? ''),
