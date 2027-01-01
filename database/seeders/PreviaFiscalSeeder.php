@@ -91,7 +91,7 @@ class PreviaFiscalSeeder extends Seeder
         $this->venda('F-106', 120, $semRua, $produto, 'due');
         // Só o bairro falta, e está escrito no complemento; o estado está por extenso.
         $semBairro = (int) DB::table('contacts')->insertGetId(['business_id' => self::BIZ, 'created_by' => self::DONO, 'type' => 'customer', 'name' => 'Cliente Fictício sem bairro', 'contact_id' => 'CLI-0109',
-            'tax_number' => '111.444.777-35', 'state' => 'Santa Catarina', 'city' => 'Tubarao', 'city_code' => '4218707', 'address_line_1' => 'Rua D', 'numero' => '7', 'address_line_2' => 'Vila Moema', 'zip_code' => '88701000', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]); // pii-allowlist (documento fictício)
+            'tax_number' => '390.533.447-05', 'state' => 'Santa Catarina', 'city' => 'Tubarao', 'city_code' => '4218707', 'address_line_1' => 'Rua D', 'numero' => '7', 'address_line_2' => 'Vila Moema', 'zip_code' => '88701000', 'is_default' => 0, 'created_at' => now(), 'updated_at' => now()]); // pii-allowlist (documento fictício)
         $this->venda('F-109', 130, $semBairro, $produto, 'due');
 
         // Venda só de serviço, e a NFS-e de outra que voltou recusada.
