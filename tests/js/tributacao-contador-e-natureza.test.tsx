@@ -67,7 +67,8 @@ describe('Enviar para o contador aprovar', () => {
   it('erro do servidor aparece em português, e sem permissão o quadro some', async () => {
     servidor((_u, post) => (post ? resposta({ errors: { email: ['O e-mail não saiu.'] } }, 422) : resposta({ contador, envios: [] })));
     render(<EnvioAoContador />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Enviar para o contador aprovar' }));
+    await screen.findByDisplayValue('c@contador.test'); // o botão nasce desabilitado; clicar antes de carregar não envia
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar para o contador aprovar' }));
     expect((await screen.findByRole('alert')).textContent).toBe('O e-mail não saiu.');
     cleanup();
     servidor(() => resposta({}, 403));

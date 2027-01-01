@@ -360,3 +360,6 @@ tests/js/tributacao-contador-e-natureza.test.tsx
 tests/js/visao-geral-recarga-por-loja.test.tsx
 # Comportamento React — Menu: só desce quando muda e a tela vem antes do clique (UC-SHELL-39, UC-SHELL-40)
 tests/js/shell-adiantar.test.tsx
+# Comportamento React — Fiscal, perfil do SPED e alíquotas da DAS (UC-FCFG-37, 41 e 42)
+tests/js/fiscal-config-simples.test.tsx
+tests/js/fiscal-aliquota-das.test.tsx
