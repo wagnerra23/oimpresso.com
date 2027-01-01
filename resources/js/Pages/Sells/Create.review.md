@@ -11,3 +11,13 @@
 - **veredito:** LIMITADO
 - **screenshots:** 1440 + 1280 no artifact `screen-smoke-48160833723`
 - **decisão Wagner:** _aguardando — edite para `approved` | `rejected` | `iterate`_
+
+## Round 2 — 2027-01-01T04:46:28.979Z
+
+- **status:** pending-wagner
+- **run:** 53090141714 · rota `/sells/create`
+- **determinístico (4 sinais):** titulo=true conteudo=true shell=true · console-errors=0
+- **openai (gpt-4o-mini):** ok — Tela renderizou corretamente, mas sem dados.
+- **veredito:** OK
+- **screenshots:** 1440 + 1280 no artifact `screen-smoke-53090141714`
+- **decisão Wagner:** _aguardando — edite para `approved` | `rejected` | `iterate`_
