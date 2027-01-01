@@ -71,7 +71,10 @@ interface RowsPayload {
 
 interface NfseProps {
   filters: Filters;
+  /** O mês inteiro, sem a busca: é o que o cabeçalho resume. */
   counts: Counts;
+  /** O que a busca acha em cada situação: é o número dos chips (UC-FNFSE-28). */
+  chips?: Counts;
   /** Recusadas de meses anteriores que ainda pedem alguém, do mês mais novo para o mais antigo (UC-FNFSE-24). */
   recusadasAntes?: { mes: string; total: number }[];
   rows?: RowsPayload;
@@ -121,7 +124,7 @@ function nomeDoMes(mes: string, anoDaTela: string): string {
   return String(ano) === anoDaTela ? nome : `${nome} de ${ano}`;
 }
 
-export default function Nfse({ filters: initialFilters, counts, recusadasAntes = [], rows }: NfseProps) {
+export default function Nfse({ filters: initialFilters, counts, chips = counts, recusadasAntes = [], rows }: NfseProps) {
   const deAntes = recusadasAntes.reduce((soma, r) => soma + r.total, 0);
   const [anoDaTela = ''] = initialFilters.mes.split('-');
   const situacao = counts.rejeitadas > 0
@@ -139,10 +142,25 @@ export default function Nfse({ filters: initialFilters, counts, recusadasAntes =
     setFilters(merged);
     router.visit('/fiscal/nfse', {
       data: merged as unknown as Record<string, string>,
-      only: ['rows', 'counts', 'filters', 'recusadasAntes'],
+      only: ['rows', 'counts', 'chips', 'filters', 'recusadasAntes'],
       preserveState: true,
       preserveScroll: true,
     });
+  };
+
+  // Só a lista volta, com os filtros já aplicados (os da URL): texto digitado na busca sem Enter não
+  // entra na troca de página. Trocar filtro (`apply`) não manda `page` e volta para a primeira.
+  const irParaPagina = (page: number) =>
+    router.visit('/fiscal/nfse', {
+      data: { ...initialFilters, page } as unknown as Record<string, string | number>,
+      only: ['rows'],
+      preserveState: true,
+    });
+
+  // Campo vazio vale na hora (apagar tudo ou o "x" do campo); texto novo espera o Enter.
+  const mudarBusca = (search: string) => {
+    if (search === '') apply({ search });
+    else setFilters((f) => ({ ...f, search }));
   };
 
   return (
@@ -197,7 +215,7 @@ export default function Nfse({ filters: initialFilters, counts, recusadasAntes =
               placeholder="Buscar nº NFS-e, código verificação, ou documento tomador…"
               aria-label="Buscar NFS-e por número, código de verificação ou documento do tomador"
               value={filters.search}
-              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+              onChange={(e) => mudarBusca(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && apply({ search: filters.search })}
             />
         </div>
@@ -208,7 +226,7 @@ export default function Nfse({ filters: initialFilters, counts, recusadasAntes =
             aria-pressed={filters.status === 'todas'}
             onClick={() => apply({ status: 'todas' })}
           >
-            Todas <span className={chipCount(filters.status === 'todas')}>{counts.total}</span>
+            Todas <span className={chipCount(filters.status === 'todas')}>{chips.total}</span>
           </Button>
           <Button
             type="button"
@@ -216,7 +234,7 @@ export default function Nfse({ filters: initialFilters, counts, recusadasAntes =
             aria-pressed={filters.status === 'autorizadas'}
             onClick={() => apply({ status: 'autorizadas' })}
           >
-            Autorizadas <span className={chipCount(filters.status === 'autorizadas')}>{counts.autorizadas}</span>
+            Autorizadas <span className={chipCount(filters.status === 'autorizadas')}>{chips.autorizadas}</span>
           </Button>
           <Button
             type="button"
@@ -224,7 +242,7 @@ export default function Nfse({ filters: initialFilters, counts, recusadasAntes =
             aria-pressed={filters.status === 'rejeitadas'}
             onClick={() => apply({ status: 'rejeitadas' })}
           >
-            Rejeitadas <span className={chipCount(filters.status === 'rejeitadas')}>{counts.rejeitadas}</span>
+            Rejeitadas <span className={chipCount(filters.status === 'rejeitadas')}>{chips.rejeitadas}</span>
           </Button>
           <Button
             type="button"
@@ -232,7 +250,7 @@ export default function Nfse({ filters: initialFilters, counts, recusadasAntes =
             aria-pressed={filters.status === 'processando'}
             onClick={() => apply({ status: 'processando' })}
           >
-            Processando <span className={chipCount(filters.status === 'processando')}>{counts.processando}</span>
+            Processando <span className={chipCount(filters.status === 'processando')}>{chips.processando}</span>
           </Button>
           <Button
             type="button"
@@ -240,7 +258,7 @@ export default function Nfse({ filters: initialFilters, counts, recusadasAntes =
             aria-pressed={filters.status === 'canceladas'}
             onClick={() => apply({ status: 'canceladas' })}
           >
-            Canceladas <span className={chipCount(filters.status === 'canceladas')}>{counts.canceladas}</span>
+            Canceladas <span className={chipCount(filters.status === 'canceladas')}>{chips.canceladas}</span>
           </Button>
 
           <DensidadeToggle value={density} onChange={setDensity} />
@@ -336,6 +354,28 @@ export default function Nfse({ filters: initialFilters, counts, recusadasAntes =
                 </tbody>
               </table>
             </div>
+            {/* Mesmo rodapé e mesma copy da NF-e (Nfe.tsx), sem a escolha de tamanho: aqui são sempre 50. */}
+            {rows && rows.meta.last_page > 1 && (
+              <div className="fx-pager mt-3" data-contract="paginacao-nfse">
+                <span>
+                  {(rows.meta.current_page - 1) * rows.meta.per_page + 1}–{Math.min(rows.meta.current_page * rows.meta.per_page, rows.meta.total)}
+                  {' de '}{rows.meta.total}
+                </span>
+                <Button
+                  type="button"
+                  variant="cowork-ghost"
+                  disabled={rows.meta.current_page <= 1}
+                  onClick={() => irParaPagina(rows.meta.current_page - 1)}
+                >Anterior</Button>
+                <span className="fx-pager-n">{rows.meta.current_page} / {rows.meta.last_page}</span>
+                <Button
+                  type="button"
+                  variant="cowork-ghost"
+                  disabled={rows.meta.current_page >= rows.meta.last_page}
+                  onClick={() => irParaPagina(rows.meta.current_page + 1)}
+                >Próxima</Button>
+              </div>
+            )}
             </div>
           )}
         </Deferred>

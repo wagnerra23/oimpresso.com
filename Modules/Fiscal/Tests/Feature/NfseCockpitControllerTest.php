@@ -160,6 +160,61 @@ it('UC-FNFSE-14 · a busca acha por número, código de verificação, nome e do
     expect(nfseNumeros(['search' => '12345678909']))->toBe(['9771004']);
 });
 
+it('UC-FNFSE-14 · o documento acha a nota com ou sem pontuação, dos dois lados', function () {
+    nfseSemear();
+    nfseLinha(98, '9771008', 'emitida', '2026-10-11 10:00:00', ['tomador_cnpj' => '11.222.333/0001-81']);
+    nfseLinha(98, '9771009', 'emitida', '2026-10-12 10:00:00', ['tomador_cpf' => '123.456.789-09']);
+
+    expect(nfseNumeros(['search' => '11222333000181']))->toBe(['9771008', '9771001']);
+    expect(nfseNumeros(['search' => '11.222.333/0001-81']))->toBe(['9771008', '9771001']);
+    expect(nfseNumeros(['search' => '12345678909']))->toBe(['9771009', '9771004']);
+    expect(nfseNumeros(['search' => '123.456.789-09']))->toBe(['9771009', '9771004']);
+    expect(nfseNumeros(['search' => './-']))->toBe([]);          // só pontuação não traz tudo
+    expect(nfseNumeros(['search' => 'sala 11222']))->toBe([]);   // texto com número não vira documento
+});
+
+it('UC-FNFSE-26 · a segunda página traz as notas que faltam, sem repetir, mesmo com a mesma hora', function () {
+    nfseSemear();
+    foreach (range(1, 55) as $i) {
+        nfseLinha(98, (string) (9771100 + $i), 'emitida', '2026-08-05 10:00:00');
+    }
+
+    $pagina = function (int $n): array {
+        \Illuminate\Pagination\Paginator::currentPageResolver(fn () => $n);
+
+        return nfseNumeros(['mes' => '2026-08']);
+    };
+
+    try {
+        [$primeira, $segunda] = [$pagina(1), $pagina(2)];
+    } finally {
+        \Illuminate\Pagination\Paginator::currentPageResolver(fn () => 1);
+    }
+
+    expect($primeira)->toHaveCount(50);
+    expect([...$primeira, ...$segunda])->toBe(array_map('strval', range(9771155, 9771101))); // da mais nova para a mais antiga
+});
+
+it('UC-FNFSE-28 · os chips contam o que a busca acha; o cabeçalho segue com o mês inteiro', function () {
+    nfseSemear();
+    nfseLinha(98, '9771010', 'cancelada', '2026-10-13 10:00:00', ['tomador_nome' => 'Grafica Alfa']);
+    auth()->user()->givePermissionTo('superadmin');
+
+    $props = function (string $url): array {
+        $resposta = test()->get($url)->assertOk();
+
+        return $resposta->viewData('page')['props'];
+    };
+
+    $com = $props('/fiscal/nfse?mes=2026-10&search=Grafica+Alfa');
+    expect(collect($com['chips'])->except('faturamento')->all())
+        ->toBe(['total' => 2, 'autorizadas' => 0, 'rejeitadas' => 1, 'processando' => 0, 'canceladas' => 1]); // sem a da vizinha
+
+    $sem = $props('/fiscal/nfse?mes=2026-10');
+    expect($sem['chips'])->toBe($sem['counts']);
+    expect($com['counts'])->toBe($sem['counts']);
+});
+
 it('UC-FNFSE-15 · a competência escolhida restringe as linhas ao mês', function () {
     nfseSemear();
 
