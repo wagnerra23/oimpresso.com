@@ -289,8 +289,10 @@ it('UC-SHELL-22 · a tela aberta de dentro de uma ficha marca o lugar dela: cont
     $tambem = [];
     foreach (config('menu_novo.lugares') as $chave => $lugar) {
         foreach ($lugar['telas'] as $t) {
-            foreach ($t['tambem'] ?? [] as $x) {
-                $tambem[$x][] = $chave;
+            foreach ([$t, ...($t['dentro'] ?? [])] as $tela) {
+                foreach ($tela['tambem'] ?? [] as $x) {
+                    $tambem[$x][] = $chave;
+                }
             }
         }
     }
@@ -405,6 +407,35 @@ it('UC-SHELL-38 · tarefa não tem segundo lugar no menu: as telas do Essenciais
     $telas = collect(collect($menu['topo'])->keyBy('chave')['visao_geral']['telas']);
     expect($telas->reject(fn (array $t) => $t['fora'] ?? false)->pluck('nome')->values()->all())->toBe(['Visão geral', 'Calendário'])
         ->and($telas->where('fora', true)->pluck('href')->values()->all())->toEqualCanonicalizing($doEssenciais);
+});
+
+/** As abas do Fiscal para o que o módulo publicaria. @param  list<string>  $publicadas  @return array<string, list<string>> assunto => endereços da segunda linha */
+function ramoFiscal(object $test, User $pessoa, array $publicadas): array
+{
+    $menu = ramoMontar($test, $pessoa, [['label' => 'Fiscal', 'href' => '/fiscal', 'inertia' => true, 'ghosts' => array_map(fn (string $h) => ['label' => $h, 'href' => $h], $publicadas)]]);
+    $lugar = collect(array_merge(...array_column($menu['grupos'], 'lugares')))->firstWhere('chave', 'fiscal');
+
+    return collect($lugar['telas'])->mapWithKeys(fn (array $t) => [$t['nome'] => [$t['href'], ...array_column($t['dentro'] ?? [], 'href')]])->all();
+}
+
+it('UC-SHELL-43 · o Fiscal tem quatro assuntos, sem nada em Mais, e as telas de cada um na segunda linha', function () {
+    $pessoa = ramoEntrar($this);
+    $todas = ['/fiscal/nfe', '/fiscal/nfse', '/fiscal/transporte', '/fiscal/rascunhos', '/fiscal/eventos', '/fiscal/dfe', '/fiscal/config', '/nfe-brasil/tributacao', '/fiscal/sped', '/fiscal/das'];
+    expect(ramoFiscal($this, $pessoa, $todas))->toBe([
+        'Notas emitidas' => ['/fiscal', '/fiscal/nfe', '/fiscal/nfse', '/fiscal/transporte', '/fiscal/rascunhos', '/fiscal/eventos'],
+        'Notas recebidas' => ['/fiscal/dfe', '/fiscal/dfe?tab=historico'],
+        'Fechamento do mês' => ['/fiscal/sped', '/fiscal/sped', '/fiscal/das'],
+        'Configuração' => ['/nfe-brasil/tributacao', '/nfe-brasil/tributacao', '/fiscal/config', '/fiscal/config?tab=series', '/fiscal/config?tab=ambiente', '/fiscal/config?tab=sped'],
+    ]);
+    expect(collect(config('menu_novo.lugares.fiscal.telas'))->filter(fn (array $t) => ! empty($t['mais'])))->toBeEmpty();
+});
+
+it('UC-SHELL-43 · o assunto só traz a tela que o módulo publica para a pessoa, e some quando não sobra nenhuma', function () {
+    $pessoa = ramoEntrar($this, ['fiscal.access']);
+    // Sem SPED, DAS, recebidas nem configuração: o endereço com `?tab=` não aparece sem a tela dele.
+    expect(ramoFiscal($this, $pessoa, ['/fiscal/nfe']))->toBe(['Notas emitidas' => ['/fiscal', '/fiscal/nfe']]);
+    // Uma tela só no assunto: ele abre nela, sem segunda linha.
+    expect(ramoFiscal($this, $pessoa, ['/fiscal/sped']))->toBe(['Notas emitidas' => ['/fiscal'], 'Fechamento do mês' => ['/fiscal/sped']]);
 });
 
 it('UC-CXU-97 · o Atendimento tem três abas: Conversas, Relatórios e Configurar', function () {

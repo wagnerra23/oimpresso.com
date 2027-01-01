@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -202,6 +202,13 @@ last_run: "2026-12-31"
   E a ficha aberta a partir de uma tela marca a tela de onde ela veio (o negócio é do Funil) · E o lugar aberto nunca fica escondido
   embaixo da seta de rolar.
 - **Teste:** `tests/js/menu-por-ramo.test.tsx`, `tests/js/abas-repetidas-dos-modulos.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-22`.
+
+## UC-SHELL-43 · O Fiscal por assunto 🧪
+- **Aceite:** Dado o módulo Fiscal · Quando abro qualquer tela dele · Então a barra no alto traz até quatro assuntos (Notas emitidas,
+  Notas recebidas, Fechamento do mês e Configuração), sem "Mais", e a segunda linha traz as telas do assunto aberto · E só aparece a
+  tela que a pessoa já podia abrir · E as abas que Notas recebidas e Certificado desenhavam na própria tela não se repetem · E os
+  endereços não mudam ([W] 2027-01-01).
+- **Teste:** `tests/Feature/Menu/MenuPorRamoContratoTest.php` e `tests/js/fiscal-menu-por-assunto.test.tsx` — `UC-SHELL-43`.
 
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
 - **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento, hífen ou plural, ou a sigla ("nfe", "OS") · Então a tela ou a ação aparece com o

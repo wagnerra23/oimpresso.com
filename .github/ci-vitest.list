@@ -360,3 +360,5 @@ tests/js/tributacao-contador-e-natureza.test.tsx
 tests/js/visao-geral-recarga-por-loja.test.tsx
 # Comportamento React — Menu: só desce quando muda e a tela vem antes do clique (UC-SHELL-39, UC-SHELL-40)
 tests/js/shell-adiantar.test.tsx
+# Comportamento React — Fiscal por assunto no menu: marca, título, busca e abas repetidas (UC-SHELL-43)
+tests/js/fiscal-menu-por-assunto.test.tsx
