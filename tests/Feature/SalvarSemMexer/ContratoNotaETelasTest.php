@@ -42,5 +42,14 @@ it('conta, cobrança, regra de imposto e cadastro em React: salvar sem mexer nã
                 'customer_group_id' => $this->cheia('customer_groups', ['price_calculation_type' => 'percentage'])])),
         'grupo de clientes' => (fn ($id) => ['rota' => 'customer-group/{customer_group}', 'url' => "/customer-group/{$id}", 'tela' => '/customer-group', 'roteiro' => 'editar no menu da linha', 'dados' => ['nome' => 'SSM Grupo']])(
             $this->cheia('customer_groups', ['name' => 'SSM Grupo', 'price_calculation_type' => 'percentage', 'amount' => 7.25])),
+        'pessoa da Produção' => (function () {
+            config(['constants.administrator_usernames' => $this->eu->username]); // o pacote da empresa não é o assunto daqui
+            DB::table('users')->where('id', $this->eu->id)->update(['first_name' => 'SSM', 'last_name' => 'Pessoa']);
+            $posto = $this->nova('pcp_postos', ['codigo' => 'SSM-'.uniqid(), 'nome' => 'SSM Posto', 'setor' => 'SSM Impressão', 'tipo_custo' => 'maquina', 'custo_hora' => 30, 'horas_por_dia' => 8]);
+            $this->nova('pcp_posto_operadores', ['posto_id' => $posto, 'user_id' => $this->eu->id]);
+            $this->nova('pcp_pessoas', ['user_id' => $this->eu->id, 'setor' => 'SSM Acabamento', 'inicio' => '07:15:00', 'fim' => '12:45:00', 'updated_by' => $this->eu->id]);
+
+            return ['rota' => 'producao/pessoas/{userId}', 'url' => "/producao/pessoas/{$this->eu->id}", 'tela' => '/producao/pessoas', 'roteiro' => 'editar na lista', 'dados' => ['nome' => 'SSM Pessoa']];
+        })(),
     });
-})->with(['conta no Financeiro', 'categoria do Financeiro', 'plano de cobrança', 'cobrança recorrente', 'regra de imposto', 'desconto', 'cliente', 'grupo de clientes']);
+})->with(['conta no Financeiro', 'categoria do Financeiro', 'plano de cobrança', 'cobrança recorrente', 'regra de imposto', 'desconto', 'cliente', 'grupo de clientes', 'pessoa da Produção']);

@@ -42,6 +42,7 @@ const SALVAR = [
     'desconto' => '/DiscountController|Pages/Discount|views/discount/|\bDiscountController\b',
     'cliente' => '/ContactController|Pages/Cliente/|views/contact/|\bContactController\b',
     'grupo de clientes' => '/CustomerGroupController|Pages/Cliente/Grupos|\bCustomerGroupController\b',
+    'pessoa da Produção' => 'Producao/.*/(PessoasController|Pessoas/)|\bPessoasController\b',
 ];
 
 /** Caso de DinheiroEEstoqueJuntosTest => o que ele protege. */
