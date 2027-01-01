@@ -135,6 +135,7 @@ afterEach(function () {
 // UC-NFTR-08 · O simulador devolve o mesmo cálculo da emissão e não grava nada  [fiscal]
 // ---------------------------------------------------------------------------------------
 it('UC-NFTR-08 · simulador = emissão e zero escrita', function () {
+    $this->travelTo('2026-12-15 10:00:00'); // a conta à mão usa a CBS de 2026; 2027 está em IbsCbsDaNota2027Test
     $uf    = simUfOrigem();
     $outra = $uf === 'RJ' ? 'MG' : 'RJ';
     $pid   = simProduto(simBiz(), 'SIM08-A', '77080001', $this->usuario->id);
