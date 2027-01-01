@@ -53,7 +53,7 @@ export default function AliquotasDaDas({ quadro }: { quadro: QuadroDaDas }) {
       </h3>
       <p className="lead">
         Digite as alíquotas efetivas da DAS do mês: uma para venda de produto (NF-e) e outra para serviço (NFS-e).
-        Cada mês fica guardado. Elas vão servir à formação de preço, que ainda não existe; nota, DAS e preços não mudam.
+        Cada mês fica guardado. Por enquanto é só registro: nota, DAS e preços não mudam.
       </p>
       <Stack gap={3} className="max-w-xl">
         {atrasada && ultima && (
