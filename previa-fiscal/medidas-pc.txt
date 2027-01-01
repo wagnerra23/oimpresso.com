@@ -1,12 +1,29 @@
 pc b1-novo-cliente-pelo-cnpj: /contacts/create?type=customer; notas antes e depois 2/1 2/1; sobra 0
-   em foco: radix-_r_1i_; bairro: 
+   em foco: ; bairro: VILA NOVA
    texto: 
 pc b2-editar-cliente: /contacts/18/edit; notas antes e depois 2/1 2/1; sobra 0
    em foco: ; bairro: Centro
    texto: 
-FALHOU pc b3-botao-abre-no-bairro: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#ed-bairro').first() to be visible[22m | 
-FALHOU pc b4-botao-abre-na-rua: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#ed-endereco').first() to be visible[22m | 
-FALHOU pc b5-escuro-botao-abre-no-bairro: locator.waitFor: Timeout 30000ms exceeded. | Call log: | [2m  - waiting for locator('#ed-bairro').first() to be visible[22m | 
+pc b3-botao-abre-no-bairro: /cliente?campo=bairro&contact_id=21&tab=endereco; notas antes e depois 2/1 2/1; sobra 0
+   em foco: ed-bairro; bairro: -
+   texto: 
+pc b4-botao-abre-na-rua: /cliente?campo=endereco&contact_id=20&tab=endereco; notas antes e depois 2/1 2/1; sobra 0
+   em foco: ed-endereco; bairro: -
+   texto: 
+pc b5-escuro-botao-abre-no-bairro: /cliente?campo=bairro&contact_id=21&tab=endereco; notas antes e depois 2/1 2/1; sobra 0
+   em foco: ed-bairro; bairro: -
+   texto: 
 pc b6-planilha: /contacts/import; notas antes e depois 2/1 2/1; sobra 0
    em foco: ; bairro: -
-FALHOU pc b7-pronto-para-faturar: locator.scrollIntoViewIfNeeded: Test timeout of 900000ms exceeded. | Call log: | [2m  - waiting for locator('text=Pronto para faturar').first()[22m | 
+pc b7-delphi-editar: /contacts/22/edit; notas antes e depois 2/1 2/1; sobra 0
+   em foco: ; bairro: Oficinas
+   texto: 
+pc b8-delphi-ficha: /cliente?contact_id=22&tab=endereco; notas antes e depois 2/1 2/1; sobra 0
+   em foco: ; bairro: -
+   texto: Endereço do cadastro Principal Nota fiscal Rua do Cadastro Antigo, 77 Oficinas · Tubarao/SC · CEP 88701-000
+   botão:  24 x 24 -> null
+pc b9-delphi-previa: /sells?aba=fiscal&open=16; notas antes e depois 2/1 2/1; sobra 0
+   em foco: radix-_r_6_; bairro: -
+   texto: Confira a NF-e antes de enviar Para Cliente Fictício do Delphi, total de R$ 140,00 Nota de teste, sem valor fiscal. A prazo R$ 140,00 Vence em 01/01/2027 R$ 140,00 Confirmar e emitir Cancelar
+   botão: Confirmar e emitir 152 x 32 -> null
+   botão: Cancelar 86 x 32 -> null
