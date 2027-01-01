@@ -819,9 +819,12 @@ class ProductUtil extends Util
             $query->where('p.type', $filters['product_type']);
         }
 
-        if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
-            $query->whereBetween(DB::raw('date(transaction_date)'), [$filters['start_date'],
-                $filters['end_date'], ]);
+        // Uma data só também filtra: "de" sozinho é dali em diante, "até" sozinho é até ali.
+        if (! empty($filters['start_date'])) {
+            $query->where(DB::raw('date(transaction_date)'), '>=', $filters['start_date']);
+        }
+        if (! empty($filters['end_date'])) {
+            $query->where(DB::raw('date(transaction_date)'), '<=', $filters['end_date']);
         }
 
         // $sell_return_query = "(SELECT SUM(TPL.quantity) FROM transactions AS T JOIN purchase_lines AS TPL ON T.id=TPL.transaction_id WHERE TPL.product_id=tsl.product_id AND T.type='sell_return'";

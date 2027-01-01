@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto o negócio comprou, vendeu e deve; número diferente da Blade ou de outro negócio é incidente.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — Compras e vendas
@@ -44,6 +44,14 @@ last_run: "2026-12-31"
 - **Aceite:** Dado local e período escolhidos · Então a URL guarda `location_id`, `start_date` e `end_date` · Quando recarrego ou abro o link · Então a tela volta com o mesmo recorte e busca com ele.
 - **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RCV-04`.
 - **Status: 🧪**
+
+## UC-RCV-05 · Uma data só também filtra · `must` `[valor]`
+- **Antes (lido no código, não medido):** com só "De" preenchido, os totais vinham de todo o período, sem aviso.
+- **Aceite:** Dado movimento em junho e em julho · Quando preencho só "De" 01/07 · Então vejo de julho em diante · E só "Até" 30/06 · Então vejo até junho, com o dia 30 inteiro ·
+  E cada metade dá os números do período fechado · E só "Até" já valia antes.
+- **Origem:** teste dos filtros em produção pedido pelo [W] em 2027-01-01, e o sim dele ao conserto.
+- **Teste:** `tests/Feature/Relatorios/CompraVendaReportPageTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
 
 ## Backlog
 - [BACKLOG] Filtro por cliente, como no protótipo — exige o endpoint filtrar por cliente.

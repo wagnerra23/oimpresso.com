@@ -155,3 +155,15 @@ test('UC-RCV-02 Tier 0 — o negócio 99 não entra nos totais nem nos locais, e
     $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/reports/purchase-sell')->assertForbidden();
     $this->get('/reports/purchase-sell')->assertForbidden();
 });
+
+test('UC-RCV-05 valor — só o início vale dali em diante, com os mesmos totais do período fechado', function () {
+    rcvCenario($this->business->id, $this->user->id);   // tudo em 2099-03-10
+    $totais = function (array $datas): array {
+        $r = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])->get('/reports/purchase-sell?'.http_build_query($datas + ['location_id' => '']))->assertOk();
+
+        return array_map(fn (string $k) => (float) $r->json($k), ['purchase.total_purchase_inc_tax', 'purchase.purchase_due', 'sell.total_sell_inc_tax', 'sell.invoice_due', 'total_purchase_return', 'total_sell_return']);
+    };
+    expect($totais(['start_date' => RCV_INICIO, 'end_date' => '']))->toEqual($totais(['start_date' => RCV_INICIO, 'end_date' => RCV_FIM]))
+        ->toEqual([1000.0, 600.0, 1500.0, 1200.0, 100.0, 200.0])
+        ->and($totais(['start_date' => '2099-03-11', 'end_date' => '']))->toEqual([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+});

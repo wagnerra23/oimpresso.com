@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto saiu de cada produto e por quanto; número diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — Vendas por produto
@@ -59,7 +59,7 @@ last_run: "2026-12-28"
 
 ## UC-RVP-07 · Horário dentro do período · `must` `[valor]`
 - **Aceite:** Dado uma venda às 18h30 do último dia · Quando escolho "Das 08:00 às 18:00" · Então ela não entra, nesta e nas outras
-  quatro leituras, com os mesmos números da clássica · E sem as duas datas o horário fica desligado.
+  quatro leituras, com os mesmos números da clássica · E cada horário fica desligado sem a data do seu lado.
 - **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php` e `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
 
@@ -77,6 +77,22 @@ last_run: "2026-12-28"
 - **Origem:** achado do avaliador na leitura do segundo pacote dos relatórios (2026-12-28). Nasce desligada: ligar é decisão de cada empresa, com o sim de [W].
 - **Teste:** `tests/Feature/Relatorios/SoAsPropriasNosRelatoriosTest.php` e `tests/js/relatorios-vendas-e-vendedores.test.tsx`.
 - **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RVP-10 · Uma data só também filtra · `must` `[valor]`
+- **Medido antes:** com só uma das datas preenchida, a tela mostrava a data e a lista vinha inteira, sem aviso.
+- **Aceite:** Dado movimento em junho e em julho · Quando preencho só "De" 01/07 · Então vejo de julho em diante · E só "Até" 30/06 · Então vejo até junho, com o dia 30 inteiro ·
+  E cada metade dá os números do período fechado · E cada horário vale com a data do seu lado.
+- **Origem:** teste dos filtros em produção pedido pelo [W] em 2027-01-01, e o sim dele ao conserto.
+- **Teste:** `tests/Feature/Relatorios/VendasEVendedoresPorPadraoTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-RVP-11 · Cliente, nas cinco leituras, com busca · `should`
+- **Medido antes:** em Itens, abrir o filtro com 12.885 clientes travava a página por 6 segundos, e só dava para achar rolando.
+- **Aceite:** Quando abro o filtro · Então vejo os 50 primeiros, quantos há no total e um campo de busca · E a busca vale na lista inteira, sem acento, por qualquer parte do nome ·
+  E escolher filtra, "Todos" limpa e quem não existe recebe "Nada encontrado".
+- **Origem:** teste dos filtros em produção pedido pelo [W] em 2027-01-01, e o sim dele ao conserto.
+- **Teste:** `tests/js/relatorios-seletor-com-busca.test.tsx`.
+- **Status: 🧪**
 
 ## Backlog
 - [BACKLOG] Ordenar clicando em qualquer coluna, como a Blade.

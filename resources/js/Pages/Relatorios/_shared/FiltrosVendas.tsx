@@ -8,6 +8,7 @@ import { AvisoSoAsProprias } from './AvisoSoAsProprias';
 import { CampoFiltro } from './CampoFiltro';
 import { PeriodoRelatorio } from './PeriodoRelatorio';
 import { RelatoriosBusca } from './RelatoriosBusca';
+import { SeletorComBusca } from './SeletorComBusca';
 
 export type OpcaoVendas = { id: number; nome: string };
 export type FiltrosDasVendas = {
@@ -18,7 +19,7 @@ export type OpcoesDasVendas = {
   clientes: OpcaoVendas[]; grupos: OpcaoVendas[]; locais: OpcaoVendas[]; categorias: OpcaoVendas[]; marcas: OpcaoVendas[];
   so_as_proprias?: boolean;
 };
-type CampoSelect = 'customer_id' | 'customer_group_id' | 'location_id' | 'category_id' | 'brand_id';
+type CampoSelect = 'customer_group_id' | 'location_id' | 'category_id' | 'brand_id';
 type Props = OpcoesDasVendas & {
   filtros: FiltrosDasVendas;
   navegar: (mudanca: Partial<FiltrosDasVendas>) => void;
@@ -42,13 +43,13 @@ export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais
     </CampoFiltro>
   );
 
-  const semPeriodo = !filtros.start_date || !filtros.end_date;
-  /** O horário só vale com as duas datas, como na clássica: aplica ao sair do campo. */
-  const horario = (rotulo: string, campo: 'start_time' | 'end_time', padrao: string) => (
+  const semPeriodo = !filtros.start_date && !filtros.end_date;
+  /** Cada horário vale com a data do seu lado: aplica ao sair do campo. */
+  const horario = (rotulo: string, campo: 'start_time' | 'end_time', dia: 'start_date' | 'end_date', padrao: string) => (
     <CampoFiltro rotulo={rotulo} largura="w-28">
       <Input
-        key={filtros[campo] ?? padrao} type="time" aria-label={rotulo} defaultValue={filtros[campo] || padrao} disabled={semPeriodo}
-        title={semPeriodo ? 'Escolha as datas para usar o horário' : undefined}
+        key={filtros[campo] ?? padrao} type="time" aria-label={rotulo} defaultValue={filtros[campo] || padrao} disabled={!filtros[dia]}
+        title={filtros[dia] ? undefined : 'Escolha a data para usar o horário'}
         onBlur={e => { const v = e.target.value || padrao; if (v !== (filtros[campo] || padrao)) navegar({ [campo]: v }); }}
       />
     </CampoFiltro>
@@ -59,7 +60,7 @@ export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais
     <AvisoSoAsProprias ligado={so_as_proprias} />
     {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
     <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
-      {filtro('Cliente', 'Todos os clientes', clientes, 'customer_id')}
+      <SeletorComBusca rotulo="Cliente" todos="Todos os clientes" opcoes={clientes} valor={filtros.customer_id} escolher={customer_id => navegar({ customer_id })} />
       {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
       {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
       {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
@@ -67,8 +68,8 @@ export function FiltrosVendas({ filtros, navegar, dica, clientes, grupos, locais
       <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
       {/* No celular as duas horas dividem a linha; na folha só saem quando valem para o filtro. */}
       <Inline gap={2} className={semPeriodo ? 'max-sm:w-full print:hidden' : 'max-sm:w-full'}>
-        {horario('Das', 'start_time', '00:00')}
-        {horario('Às', 'end_time', '23:59')}
+        {horario('Das', 'start_time', 'start_date', '00:00')}
+        {horario('Às', 'end_time', 'end_date', '23:59')}
       </Inline>
       <RelatoriosBusca rotulo="Buscar produto" dica={dica} valor={filtros.q} buscar={q => navegar({ q })} />
     </Inline>

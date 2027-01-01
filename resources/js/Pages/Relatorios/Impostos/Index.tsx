@@ -16,6 +16,7 @@ import { RelatoriosAcoes } from '../_shared/RelatoriosAcoes';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { SeletorComBusca } from '../_shared/SeletorComBusca';
 
 type Tipo = 'nota_saida' | 'nota_entrada' | 'purchase' | 'sell' | 'expense';
 type Opcao = { id: number; nome: string };
@@ -62,7 +63,7 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
       preserveState: true, preserveScroll: true, replace: true,
     });
 
-  const seletor = (rotulo: string, todos: string, opcoes: Opcao[], campo: 'location_id' | 'contact_id') => (
+  const seletor = (rotulo: string, todos: string, opcoes: Opcao[], campo: 'location_id') => (
     <CampoFiltro rotulo={rotulo} largura={filtros[campo] ? 'w-52' : 'w-52 print:hidden'}>
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
@@ -94,7 +95,7 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={null} align="start" className="gap-x-2 gap-y-3">
           {seletor('Loja', 'Todas as lojas', locais, 'location_id')}
-          {seletor('Contato', 'Todos os contatos', contatos, 'contact_id')}
+          <SeletorComBusca rotulo="Contato" todos="Todos os contatos" opcoes={contatos} valor={filtros.contact_id} escolher={contact_id => navegar({ contact_id })} />
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 

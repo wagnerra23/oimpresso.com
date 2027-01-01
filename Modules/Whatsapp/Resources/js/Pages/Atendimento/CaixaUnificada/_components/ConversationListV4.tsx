@@ -12,7 +12,7 @@
 // (channel polimórfico + queue derivada + preview_only) e visual Cowork ≠
 // Cockpit V2. Reuso fica em payload backend.
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { useConfirmarAcao } from '../../_components/useConfirmarAcao';
@@ -52,7 +52,16 @@ import {
   telefoneDe,
 } from './helpers';
 import { useInboxFavs } from './useInboxFavs';
+import type { GuardaDeTroca } from './trocaDeConversa';
 import ChannelHealthBanner from './ChannelHealthBanner';
+
+// Os filtros ativos voltam do servidor junto com a lista. Pedir só `conversations` deixava estas props com o
+// valor da abertura: o botão não marcava o filtro e o filtro seguinte apagava o anterior (UC-CXU-100).
+const FILTROS_ATIVOS = [
+  'statusFilter', 'channelTypeFilter', 'accountFilter', 'queueFilter', 'q', 'within24h', 'unlinked',
+  'mediaInbound24h', 'inboundAging', 'orderBy', 'activeTagIds',
+];
+const LEVA = 50;
 
 type InboundAging = '6h' | '12h' | '24h' | '48h' | '7d' | null;
 type OrderBy = 'last_message' | 'inbound' | 'espera';
@@ -86,6 +95,8 @@ interface Props {
   unhealthyChannels?: UnhealthyChannel[];
   /** whatsapp.settings.manage — habilita o QR de re-pareamento in-place no banner de saúde. */
   canManageChannels?: boolean;
+  /** Segura a atualização automática enquanto a lista muda de filtro ou de tamanho. */
+  guarda?: GuardaDeTroca;
 }
 
 const TABS: { id: CaixaUnifTab; label: string; statKey?: keyof CaixaUnifStats; title?: string }[] = [
@@ -107,6 +118,7 @@ export default function ConversationListV4({
   availableTags = [], activeTagIds = [],
   unhealthyChannels = [],
   canManageChannels = false,
+  guarda,
 }: Props) {
   const [searchInput, setSearchInput] = useState(q);
   const [confirmar, dialogoConfirmacao] = useConfirmarAcao();
@@ -139,32 +151,52 @@ export default function ConversationListV4({
       inbound_aging: inboundAging ?? undefined,
       order_by: orderBy !== 'last_message' ? orderBy : undefined,
       tags: activeTagIds.length > 0 ? activeTagIds : undefined,
+      // Filtrar não fecha a conversa aberta.
+      thread: selectedId ?? undefined,
       ...overrides,
     };
   }
 
+  // Filtro clicado e ainda sem resposta: as props só mudam quando ela chega, e o clique seguinte soma a este.
+  const emVoo = useRef<Record<string, unknown>>({});
+  function pedirLista(mudanca: Record<string, unknown>, opcoes: { replace?: boolean; onFinish?: () => void } = {}) {
+    const pedido = { ...emVoo.current, ...mudanca };
+    emVoo.current = pedido;
+    // Recarga automática que já saiu levaria a lista antiga de volta (mesma corrida do UC-CXU-24).
+    const troca = guarda?.iniciar();
+    router.get(
+      route('atendimento.caixa-unificada.index'),
+      buildQuery(pedido),
+      {
+        preserveScroll: true,
+        preserveState: true,
+        replace: opcoes.replace ?? false,
+        only: ['conversations', 'stats', ...FILTROS_ATIVOS],
+        // Roda também quando outro clique interrompe esta visita: só a última limpa.
+        onFinish: () => {
+          if (emVoo.current === pedido) emVoo.current = {};
+          if (troca !== undefined) guarda?.terminar(troca);
+          opcoes.onFinish?.();
+        },
+      },
+    );
+  }
+
   // Wave 5-B F1 — toggle tag no filtro
   function toggleTagFilter(tagId: number) {
-    const next = activeTagIds.includes(tagId)
-      ? activeTagIds.filter(id => id !== tagId)
-      : [...activeTagIds, tagId];
+    const atuais = 'tags' in emVoo.current ? ((emVoo.current.tags as number[] | undefined) ?? []) : activeTagIds;
+    const next = atuais.includes(tagId)
+      ? atuais.filter(id => id !== tagId)
+      : [...atuais, tagId];
     applyFilter({ tags: next.length > 0 ? next : undefined });
   }
 
   function applyTab(next: CaixaUnifTab) {
-    router.get(
-      route('atendimento.caixa-unificada.index'),
-      buildQuery({ tab: next }),
-      { preserveScroll: true, preserveState: true, only: ['conversations', 'stats'] },
-    );
+    applyFilter({ tab: next });
   }
 
   function applySearch(value: string) {
-    router.get(
-      route('atendimento.caixa-unificada.index'),
-      buildQuery({ q: value || undefined }),
-      { preserveScroll: true, preserveState: true, only: ['conversations', 'stats'], replace: true },
-    );
+    pedirLista({ q: value || undefined, mais: undefined }, { replace: true });
   }
 
   // [W] 2026-09-25 — zera o "não lida" de todas as conversas que o usuário vê.
@@ -196,26 +228,23 @@ export default function ConversationListV4({
     }
   }
 
+  // Filtro novo começa da primeira leva.
   function applyFilter(overrides: Record<string, unknown>) {
-    router.get(
-      route('atendimento.caixa-unificada.index'),
-      buildQuery(overrides),
-      { preserveScroll: true, preserveState: true, only: ['conversations', 'stats'] },
-    );
+    pedirLista({ ...overrides, mais: undefined });
+  }
+
+  // Pede a lista até ali, não só a leva nova: a atualização de 5 em 5 segundos mantém o que já abriu.
+  // Cada clique dobra o que aparece, para chegar ao fim de uma caixa grande em poucos cliques.
+  const [abrindoMais, setAbrindoMais] = useState(false);
+  const limite = conversations.limite ?? Infinity;
+  const noLimite = conversations.data.length >= limite;
+  function mostrarMais() {
+    setAbrindoMais(true);
+    const levas = Math.max(1, Math.floor(conversations.data.length / LEVA));
+    pedirLista({ mais: Math.min(levas * 2, limite / LEVA) }, { replace: true, onFinish: () => setAbrindoMais(false) });
   }
 
   // Tri-estado within24h: null → true → false → null
-  // Pede a lista até a próxima leva inteira: a atualização de 5 em 5 segundos mantém o que já abriu.
-  const [abrindoMais, setAbrindoMais] = useState(false);
-  function mostrarMais() {
-    setAbrindoMais(true);
-    router.get(
-      route('atendimento.caixa-unificada.index'),
-      buildQuery({ mais: Math.floor(conversations.data.length / 50) + 1, thread: selectedId ?? undefined }),
-      { preserveScroll: true, preserveState: true, only: ['conversations'], replace: true, onFinish: () => setAbrindoMais(false) },
-    );
-  }
-
   function cycleWithin24h() {
     const next = within24h === null ? true : within24h === true ? false : null;
     applyFilter({ within24h: next === null ? undefined : next ? '1' : '0' });
@@ -700,9 +729,15 @@ export default function ConversationListV4({
           })}
           {conversations.total > conversations.data.length && (
             <li className="p-1.5 text-center">
+              {noLimite ? (
+                <span className="text-[11.5px] text-muted-foreground" data-testid="caixa-unif-limite">
+                  Mostrando {conversations.data.length} de {conversations.total}. Use a busca ou os filtros para achar as outras.
+                </span>
+              ) : (
               <button type="button" onClick={mostrarMais} disabled={abrindoMais} className="rounded border bg-card px-3 py-1.5 text-[11.5px] text-muted-foreground hover:text-foreground disabled:opacity-45" data-testid="caixa-unif-mostrar-mais">
                 {abrindoMais ? 'Buscando…' : `Mostrar mais (${conversations.data.length} de ${conversations.total})`}
               </button>
+              )}
             </li>
           )}
         </ul>

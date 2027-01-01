@@ -1336,9 +1336,7 @@ class SellPosController extends Controller
         //Check if the transaction can be edited or not.
         $edit_days = request()->session()->get('business.transaction_edit_days');
         if (!$this->transactionUtil->canBeEdited($id, $edit_days)) {
-            return back()
-                ->with('status', ['success' => 0,
-                    'msg' => __('messages.transaction_edit_not_allowed', ['days' => $edit_days])]);
+            return \App\Support\VoltaDaRecusa::com(__('messages.transaction_edit_not_allowed', ['days' => $edit_days]), '/sells');
         }
 
         //Check if there is a open register, if no then redirect to Create Register screen.
@@ -1348,8 +1346,7 @@ class SellPosController extends Controller
 
         //Check if return exist then not allowed
         if ($this->transactionUtil->isReturnExist($id)) {
-            return back()->with('status', ['success' => 0,
-                'msg' => __('lang_v1.return_exist')]);
+            return \App\Support\VoltaDaRecusa::com(__('lang_v1.return_exist'), '/sells');
         }
 
         $walk_in_customer = $this->contactUtil->getWalkInCustomer($business_id);

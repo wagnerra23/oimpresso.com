@@ -255,7 +255,8 @@ class ReportController extends Controller
         // X-Inertia). A visita Inertia também manda X-Requested-With: por isso a perna `! X-Inertia`.
         if ($request->query('tela') !== 'nova' && $request->ajax() && ! $request->header('X-Inertia')) {
             $start_date = $request->get('start_date');
-            $end_date = $request->get('end_date');
+            // Só o início = dali em diante: os três utils ignoram o início que vem sem fim.
+            $end_date = $request->get('end_date') ?: (empty($start_date) ? null : '9999-12-31');
 
             $location_id = $request->get('location_id');
 
@@ -2839,8 +2840,11 @@ class ReportController extends Controller
         }
         $start_date = ($filtros['start_date'] ?? null);
         $end_date = ($filtros['end_date'] ?? null);
-        if (! empty($start_date) && ! empty($end_date)) {
-            $query->whereBetween(DB::raw('date(transaction_date)'), [$start_date, $end_date]);
+        if (! empty($start_date)) {
+            $query->where(DB::raw('date(transaction_date)'), '>=', $start_date);
+        }
+        if (! empty($end_date)) {
+            $query->where(DB::raw('date(transaction_date)'), '<=', $end_date);
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -3116,9 +3120,11 @@ class ReportController extends Controller
         }
         $start_date = ($filtros['start_date'] ?? null);
         $end_date = ($filtros['end_date'] ?? null);
-        if (! empty($start_date) && ! empty($end_date)) {
-            $query->where('t.transaction_date', '>=', $start_date)
-                ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
+        if (! empty($start_date)) {
+            $query->where('t.transaction_date', '>=', $start_date);
+        }
+        if (! empty($end_date)) {
+            $query->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -3411,9 +3417,11 @@ class ReportController extends Controller
         }
         $start_date = ($filtros['start_date'] ?? null);
         $end_date = ($filtros['end_date'] ?? null);
-        if (! empty($start_date) && ! empty($end_date)) {
-            $query->where('t.transaction_date', '>=', $start_date)
-                ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
+        if (! empty($start_date)) {
+            $query->where('t.transaction_date', '>=', $start_date);
+        }
+        if (! empty($end_date)) {
+            $query->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -3826,8 +3834,11 @@ class ReportController extends Controller
 
         $start_date = ($filtros['start_date'] ?? null);
         $end_date = ($filtros['end_date'] ?? null);
-        if (! empty($start_date) && ! empty($end_date)) {
-            $query->whereBetween(DB::raw('date(paid_on)'), [$start_date, $end_date]);
+        if (! empty($start_date)) {
+            $query->where(DB::raw('date(paid_on)'), '>=', $start_date);
+        }
+        if (! empty($end_date)) {
+            $query->where(DB::raw('date(paid_on)'), '<=', $end_date);
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -4058,8 +4069,11 @@ class ReportController extends Controller
 
         $start_date = ($filtros['start_date'] ?? null);
         $end_date = ($filtros['end_date'] ?? null);
-        if (! empty($start_date) && ! empty($end_date)) {
-            $query->whereBetween(DB::raw('date(paid_on)'), [$start_date, $end_date]);
+        if (! empty($start_date)) {
+            $query->where(DB::raw('date(paid_on)'), '>=', $start_date);
+        }
+        if (! empty($end_date)) {
+            $query->where(DB::raw('date(paid_on)'), '<=', $end_date);
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -4467,9 +4481,11 @@ class ReportController extends Controller
         }
         $start_date = ($filtros['start_date'] ?? null);
         $end_date = ($filtros['end_date'] ?? null);
-        if (! empty($start_date) && ! empty($end_date)) {
-            $query->where('t.transaction_date', '>=', $start_date)
-                ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
+        if (! empty($start_date)) {
+            $query->where('t.transaction_date', '>=', $start_date);
+        }
+        if (! empty($end_date)) {
+            $query->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
         }
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -4631,9 +4647,11 @@ class ReportController extends Controller
 
         $start_date = ($filtros['start_date'] ?? null);
         $end_date = ($filtros['end_date'] ?? null);
-        if (! empty($start_date) && ! empty($end_date)) {
-            $query->where('t.transaction_date', '>=', $start_date)
-                ->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
+        if (! empty($start_date)) {
+            $query->where('t.transaction_date', '>=', $start_date);
+        }
+        if (! empty($end_date)) {
+            $query->where('t.transaction_date', '<=', $this->fimDoPeriodo((string) $end_date));
         }
 
         $permitted_locations = auth()->user()->permitted_locations();

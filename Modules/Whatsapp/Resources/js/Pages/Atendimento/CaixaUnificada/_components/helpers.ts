@@ -224,6 +224,8 @@ export interface Paginated<T> {
   current_page: number;
   last_page: number;
   total: number;
+  /** Quantas linhas a tela consegue abrir; acima disso, busca e filtros. */
+  limite?: number;
 }
 
 export interface CaixaUnifStats {

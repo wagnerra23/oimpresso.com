@@ -16,10 +16,11 @@ import { RelatoriosBusca } from '../_shared/RelatoriosBusca';
 import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 import { classeCarregando, useCarregando } from '../_shared/useCarregando';
 import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { SeletorComBusca } from '../_shared/SeletorComBusca';
 
 type Opcao = { id: number | string; nome: string };
 type Filtros = { customer_group_id: string; contact_type: string; location_id: string; contact_id: string; start_date: string; end_date: string; q?: string };
-type CampoSelect = 'customer_group_id' | 'contact_type' | 'location_id' | 'contact_id';
+type CampoSelect = 'customer_group_id' | 'contact_type' | 'location_id';
 type Coluna = 'compras' | 'devolucoes_compra' | 'vendas' | 'devolucoes_venda' | 'saldo_inicial_devido' | 'devido';
 type Linha = { id: number; nome: string } & Record<Coluna, number>;
 type Props = {
@@ -73,7 +74,7 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
           {filtro('Grupo de clientes', 'Todos os grupos', grupos, 'customer_group_id')}
           {filtro('Tipo de contato', 'Todos', TIPOS, 'contact_type')}
           {filtro('Loja', 'Todas as lojas', locais, 'location_id')}
-          {filtro('Contato', 'Todos os contatos', contatos, 'contact_id')}
+          <SeletorComBusca rotulo="Contato" todos="Todos os contatos" opcoes={contatos} valor={filtros.contact_id} escolher={contact_id => navegar({ contact_id })} />
           <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} />
           <RelatoriosBusca rotulo="Buscar contato" dica="Nome ou razão social" valor={filtros.q} buscar={q => navegar({ q })} />
         </Inline>

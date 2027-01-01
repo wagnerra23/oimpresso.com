@@ -152,8 +152,8 @@ export default function SellsEdit(props: EditPageProps) {
 | Estado | Trigger | Comportamento |
 |---|---|---|
 | `loading form` | aguarda defer | `<Deferred fallback={<FormSkeleton/>}>` |
-| `bloqueado edit_days` | controller back() | toast erro + redirect /sells |
-| `bloqueado return_exist` | idem | toast erro + redirect /sells/{id} |
+| `bloqueado edit_days` | `VoltaDaRecusa` | toast erro + volta à tela anterior; se ela era a própria edição, `/sells` (UC-SEDIT-54) |
+| `bloqueado return_exist` | idem | idem |
 | `submitting` | put em curso | spinner footer + `aria-busy` |
 
 ## 6. Responsividade — idem Create

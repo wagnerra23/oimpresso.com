@@ -4,7 +4,7 @@
 
 declare(strict_types=1);
 // Cobre UC-SEDIT-01, UC-SEDIT-02, UC-SEDIT-03, UC-SEDIT-04, UC-SEDIT-05, UC-SEDIT-06,
-// UC-SEDIT-07, UC-SEDIT-10, UC-SEDIT-11 (resources/js/Pages/Sells/Edit.casos.md) — G-2 rastreabilidade caso↔teste.
+// UC-SEDIT-07, UC-SEDIT-10, UC-SEDIT-11, UC-SEDIT-54 (resources/js/Pages/Sells/Edit.casos.md) — G-2 rastreabilidade caso↔teste.
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -1037,3 +1037,28 @@ it('UC-SEDIT-31 · abrir a edição com o usuário em inglês traz os mesmos dad
     expect((int) data_get(session('status'), 'success', 0))->toBe(1, json_encode(session('status')));
     expect([$linhas('transactions'), $linhas('transaction_sell_lines'), $linhas('transaction_payments')])->toBe($antes);
 });
+
+// UC-SEDIT-54 — com o endereço digitado ou o F5, a página anterior é a própria edição: back() voltava para ela sem parar.
+it('UC-SEDIT-54 · a venda que não pode ser editada leva à lista com o motivo, sem ficar voltando para si mesma', function (string $endereco, string $causa) {
+    sedit9Sessao($this);
+    session(['business.transaction_edit_days' => 30, 'user.language' => 'pt']);
+    $id = sellsEditVenda($this->bizId)['transaction_id'];
+    if ($causa === 'prazo') {
+        DB::table('transactions')->where('id', $id)->update(['transaction_date' => now()->subDays(90)]);
+    } else {
+        DB::table('transactions')->where('id', $id)->update(['status' => 'cancelled']);
+    }
+    $edicao = url(str_replace('{id}', (string) $id, $endereco));
+
+    $this->flushHeaders()->from($edicao)->get($edicao)->assertRedirect(url('/sells'));
+    expect((int) session('status.success'))->toBe(0)
+        ->and((string) session('status.msg'))->toContain($causa === 'prazo' ? 'prazo de 30 dias' : 'cancelada');
+
+    // Quem veio de outra tela volta para ela, com os filtros.
+    $this->flushHeaders()->from(url('/sells?status=paid'))->get($edicao)->assertRedirect(url('/sells?status=paid'));
+})->with([
+    'editor atual, fora do prazo' => ['/sells/{id}/edit', 'prazo'],
+    'editor atual, cancelada' => ['/sells/{id}/edit', 'cancelada'],
+    'editor novo, fora do prazo' => ['/sells/{id}/edit-v3', 'prazo'],
+    'PDV, fora do prazo' => ['/pos/{id}/edit', 'prazo'],
+]);
