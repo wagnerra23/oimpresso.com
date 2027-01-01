@@ -194,7 +194,7 @@ class OrcamentoCalculator
         }
 
         // area_m2 = largura × altura × quantidade (3 casas decimais)
-        $areaMeta = round($largura * $altura * $qtd, 3, PHP_ROUND_HALF_UP);
+        $areaMeta = self::meioParaCima($largura * $altura * $qtd, 3);
 
         // Resolução de preco_unitario_m2: input override > material > throw
         // US-COMVIS-032: `preco_automatico` = ninguém digitou o preço; valem contrato, faixa e tabela.
@@ -235,7 +235,7 @@ class OrcamentoCalculator
         }
 
         // subtotal = area_cobrada_m2 × preco_unitario_m2 (2 casas decimais)
-        $subtotalItem = round($areaCobrada * $precoUnitario, 2, PHP_ROUND_HALF_UP);
+        $subtotalItem = self::meioParaCima($areaCobrada * $precoUnitario, 2);
         if (($daRegra['subtotal'] ?? null) !== null) { // preço por peça: o do m² fica só como referência
             $subtotalItem = $daRegra['subtotal'];
             $precoUnitario = round($subtotalItem / $areaCobrada, 2, PHP_ROUND_HALF_UP);
@@ -286,6 +286,15 @@ class OrcamentoCalculator
             'chapas'              => $chapas,
             'sobra_m2'            => $chapas === null ? null : round($areaCobrada - $areaMeta, 3, PHP_ROUND_HALF_UP),
         ]);
+    }
+
+    /**
+     * Meio para cima, como a tela da venda (UC-V464). O PHP 8.4 não corrige mais o resto do ponto flutuante: 29 × 3,55 × 4,35
+     * chega como 447,83249999999998 e sairia 447,832. Arredondar antes em 6 casas devolve o meio exato: 447,833.
+     */
+    private static function meioParaCima(float $valor, int $casas): float
+    {
+        return round(round($valor, 6), $casas, PHP_ROUND_HALF_UP);
     }
 
     private static function comPerda(float $m2DaPeca, ?float $perda, int $qtd): float

@@ -85,7 +85,7 @@ final class CarneImpresso
      *
      * @return array<int, array{situacao: string, falta: int}>
      */
-    private function situacoes(int $businessId, int $transactionId): array
+    public function situacoes(int $businessId, int $transactionId): array
     {
         if (! Schema::hasTable('fin_titulos')) {
             return [];

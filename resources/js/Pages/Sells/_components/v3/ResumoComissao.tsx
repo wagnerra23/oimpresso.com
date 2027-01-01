@@ -97,7 +97,7 @@ export default function ResumoComissao({
         )}
       </Inline>
 
-      <Inline gap={2} align="center" className="ml-auto">
+      <Inline gap={2} align="center" wrap className="ml-auto justify-end">
         {porParcela && (
           <Pill mono tom={liberada > 0 ? 'success' : 'neutro'} title="Comissão já devida pelas parcelas baixadas">
             {brl(liberada)} devida · {recebidas}/{parcelas.length} parcelas

@@ -85,11 +85,18 @@ describe('UC-V380 · a V3 monta o payload do Create', () => {
 });
 
 describe('UC-V381 · o que o store não sabe gravar é recusado, não descartado', () => {
-  it('UC-V381 · acréscimo na linha ou na venda recusa', () => {
+  it('UC-V381 · acréscimo na linha recusa; na venda, só o negativo', () => {
     const linha = montarPayloadVenda({ ...fixture.entrada, itens: [{ ...fixture.entrada.itens[0], acr: '5' }] });
-    const venda = montarPayloadVenda({ ...fixture.entrada, acr: '2,00' });
-    expect(linha).toEqual({ ok: false, motivo: 'Acréscimo ainda não é gravado — zere o acréscimo para salvar.' });
+    const venda = montarPayloadVenda({ ...fixture.entrada, acr: '-2,00' });
+    expect(linha).toEqual({ ok: false, motivo: 'Acréscimo na linha ainda não é gravado — use o acréscimo da venda.' });
     expect(venda.ok).toBe(false);
+  });
+
+  it('UC-V460 · com as formas da empresa, o Pix vai com o código que o store grava; boleto segue recusado', () => {
+    const formas = [{ codigo: 'bank_transfer', nome: 'Transferência' }, { codigo: 'custom_pay_1', nome: 'Pix' }];
+    const r = montarPayloadVenda({ ...fixture.entrada, formas, pagamentos: [{ m: 'PIX', v: '100,00' }, { m: 'Transferência', v: '56,23' }] });
+    expect(r.ok && (r.payload.payment as { method: string; amount: number }[]).map((p) => [p.method, p.amount])).toEqual([['custom_pay_1', 100], ['bank_transfer', 56.23]]);
+    expect(montarPayloadVenda({ ...fixture.entrada, formas, pagamentos: [{ m: 'Boleto', v: '1,00' }] })).toEqual({ ok: false, motivo: 'Boleto ainda não é gravado — use Dinheiro ou Cartão.' });
   });
 
   it('UC-V381 · PIX recusa com o nome do método; item sem id do cadastro recusa', () => {

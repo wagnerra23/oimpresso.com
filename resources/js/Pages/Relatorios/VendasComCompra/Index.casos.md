@@ -6,6 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: a tela diz de qual compra saiu cada item vendido; quantidade diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
 last_run: "2027-01-01"
+last_run_nota: "2027-01-01: saiu o link para a versão antiga ([W]); casos relidos, nenhum muda."
 ---
 
 # Casos de Uso & Aceite — Vendas por produto, Detalhado com compra

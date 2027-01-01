@@ -106,8 +106,38 @@ it('UC-FCKP-33 · a NF-e recusada há pouco conta uma vez só, também na virada
     \Illuminate\Support\Facades\Cache::flush();
     $tela = $this->get('/fiscal')->assertOk();
     $rejeicoes = collect($tela->json('props.alerts'))->where('goto', 'nfe');
-    expect($tela->json('props.kpis.rejeitadas'))->toBe(1)->and($tela->json('props.rejeitadasDeAntes'))->toBe(3)
+    expect($tela->json('props.kpis.rejeitadas'))->toBe(1)->and($tela->json('props.nfeEmAberto'))->toBe(5)
         ->and($rejeicoes)->toHaveCount(2)->and($rejeicoes->every(fn ($a) => $a['contada'] ?? false))->toBeTrue();
+});
+
+it('UC-FCKP-35 · o topo conta a NF-e que pede ação de qualquer data, igual ao chip, e só da empresa', function () {
+    DB::table('nfe_emissoes')->where('business_id', $this->biz)->delete();
+    $vizinha = (int) $this->seededSupportClientTenant()->id;
+    $nfe = fn (string $status, string $quando, ?int $biz = null) => DB::table('nfe_emissoes')->insert(['business_id' => $biz ?? $this->biz, 'modelo' => '55', 'serie' => '987', 'numero' => random_int(100000, 999999),
+        'status' => $status, 'valor_total' => 10, 'emitido_em' => $quando, 'created_at' => $quando, 'updated_at' => $quando]);
+    $nfe('rejeitada', '2026-08-10 10:00:00');
+    $nfe('denegada', '2026-09-10 10:00:00');
+    $nfe('erro_envio', '2027-01-01 07:00:00');
+    $nfe('autorizada', '2026-08-10 10:00:00');
+    $nfe('inutilizada', '2026-08-10 10:00:00');
+    $nfe('rejeitada', '2026-08-10 10:00:00', $vizinha);
+    \Illuminate\Support\Facades\Cache::flush();
+    $tela = $this->get('/fiscal')->assertOk();
+    expect($tela->json('props.nfeEmAberto'))->toBe(3)->and($tela->json('props.savedViewCounts.resolver'))->toBe(3);
+});
+
+it('UC-FCKP-35 · a recusada antiga segue na lista quando há mais de 50 notas mais novas', function () {
+    DB::table('nfe_emissoes')->where('business_id', $this->biz)->delete();
+    $linha = fn (int $numero, string $status, string $quando) => ['business_id' => $this->biz, 'modelo' => '55', 'serie' => '986', 'numero' => $numero,
+        'status' => $status, 'valor_total' => 10, 'emitido_em' => $quando, 'created_at' => $quando, 'updated_at' => $quando];
+    DB::table('nfe_emissoes')->insert(array_map(fn ($i) => $linha(860000 + $i, 'autorizada', '2026-12-31 10:00:00'), range(1, 55)));
+    DB::table('nfe_emissoes')->insert($linha(860100, 'rejeitada', '2026-08-10 10:00:00'));
+    ($this->nota)('erro', '2026-11-10 10:00:00');
+    \Illuminate\Support\Facades\Cache::flush();
+    $tela = $this->get('/fiscal')->assertOk();
+    expect($tela->json('props.notas'))->toHaveCount(52) // as 50 mais novas, a NF-e e a NFS-e que pedem ação
+        ->and(collect($tela->json('props.notas'))->pluck('num'))->toContain('860100')
+        ->and($tela->json('props.savedViewCounts.resolver'))->toBe($tela->json('props.nfeEmAberto') + $tela->json('props.nfseEmAberto'))->toBe(2);
 });
 
 it('UC-FCKP-32 · não conta a recusada de outra empresa', function () {

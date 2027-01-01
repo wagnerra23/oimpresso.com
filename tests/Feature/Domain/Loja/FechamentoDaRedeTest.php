@@ -103,3 +103,59 @@ it('UC-VLOJ-422 · [T0] cada uma vê e fecha só as suas lojas; empresa vizinha 
     Lojas::entrar($this, $this->dona);
     $this->get('/loja/fechamento')->assertNotFound();
 });
+
+/**
+ * Como a tela do Financeiro grava: título da venda e baixa sem pagamento na venda. `$parte` abaixo do total é a baixa em partes, que
+ * guarda o recebido num título filho.
+ */
+function fechEmLancamentos(int $biz, int $venda, float $total, float $parte, int $quem): int
+{
+    $titulo = fn (array $mais): int => (int) DB::table('fin_titulos')->insertGetId($mais + ['business_id' => $biz, 'numero' => 'FEC-'.uniqid(), 'tipo' => 'receber', 'moeda' => 'BRL', 'emissao' => FECH_DIA,
+        'vencimento' => FECH_DIA, 'competencia_mes' => '2031-05', 'cliente_descricao' => 'Cliente Fictício', 'created_by' => $quem, 'created_at' => now(), 'updated_at' => now()]);
+    $dono = $pai = $titulo(['origem' => 'venda', 'origem_id' => $venda, 'status' => $parte < $total ? 'aberto' : 'quitado', 'valor_total' => $total, 'valor_aberto' => $total - $parte]);
+    if ($parte < $total) {
+        $dono = $titulo(['origem' => 'manual', 'titulo_pai_id' => $pai, 'status' => 'quitado', 'valor_total' => $parte, 'valor_aberto' => 0]);
+    }
+    $baixa = (int) DB::table('fin_titulo_baixas')->insertGetId(['business_id' => $biz, 'titulo_id' => $dono, 'valor_baixa' => $parte, 'data_baixa' => FECH_DIA, 'meio_pagamento' => 'pix',
+        'idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'created_by' => $quem, 'created_at' => now()]);
+    app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->sincronizar($biz, $venda);
+
+    return $baixa;
+}
+
+/** CONTA À MÃO: a B vende 352,95 e recebe tudo em Lançamentos → vendido 352,95, recebido 352,95, nada sem receber. Desfeita a baixa: recebido 0,00, falta 352,95. */
+it('UC-VLOJ-822 · venda recebida em Lançamentos conta no recebido do dia, e desfazer depois da assinatura aparece como mudança', function () {
+    $venda = ($this->vender)($this->biz, $this->b, 352.95, 0);
+    DB::table('transaction_payments')->where('transaction_id', $venda)->delete();
+    $baixa = fechEmLancamentos($this->biz, $venda, 352.95, 352.95, $this->dona->id);
+
+    $b = ($this->ver)($this->dona)[$this->b];
+    expect([(float) $b['total'], (float) $b['recebido']])->toBe([352.95, 352.95])->and(array_column($b['pendencias'], 'tipo'))->not->toContain('sem_receber');
+
+    $this->postJson('/loja/fechamento', ['loja' => $this->b, 'dia' => FECH_DIA, 'observacao' => 'Transferência chega amanhã'])->assertOk();
+    expect((float) DB::table('loja_fechamentos')->where('business_id', $this->biz)->where('location_id', $this->b)->value('recebido'))->toBe(352.95)
+        ->and(($this->ver)($this->dona)[$this->b]['fechado']['mudou'])->toBeFalse();
+
+    DB::table('fin_titulo_baixas')->insert(['estorno_de_id' => $baixa, 'valor_baixa' => -352.95, 'idempotency_key' => (string) \Illuminate\Support\Str::uuid()]
+        + (array) DB::table('fin_titulo_baixas')->where('id', $baixa)->first(['business_id', 'titulo_id', 'data_baixa', 'meio_pagamento', 'created_by', 'created_at']));
+    app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->sincronizar($this->biz, $venda);
+    $b = ($this->ver)($this->dona)[$this->b];
+    expect((float) $b['recebido'])->toBe(0.0)->and($b['fechado']['mudou'])->toBeTrue()
+        ->and((float) array_column($b['pendencias'], 'valor', 'tipo')['sem_receber'])->toBe(352.95);
+});
+
+/** CONTA À MÃO: 80,00 com 30,00 em Lançamentos → falta 50,00. 40,00 pagos no caixa, com a baixa que o próprio pagamento gera → 40,00, e não 80,00. */
+it('UC-VLOJ-822 · em parte, mostra só o que falta; com pagamento e baixa da mesma venda, conta uma vez', function () {
+    $parte = ($this->vender)($this->biz, $this->b, 80, 0);
+    DB::table('transaction_payments')->where('transaction_id', $parte)->delete();
+    fechEmLancamentos($this->biz, $parte, 80, 30, $this->dona->id);
+    $noCaixa = ($this->vender)($this->biz, $this->b, 40, 40);
+    $baixa = fechEmLancamentos($this->biz, $noCaixa, 40, 40, $this->dona->id);
+    DB::table('fin_titulo_baixas')->where('id', $baixa)->update(['transaction_payment_id' => DB::table('transaction_payments')->where('transaction_id', $noCaixa)->value('id')]);
+
+    $b = ($this->ver)($this->dona)[$this->b];
+    $falta = (float) array_column($b['pendencias'], 'valor', 'tipo')['sem_receber'];
+    expect([(float) $b['total'], (float) $b['recebido'], $falta])->toBe([120.0, 70.0, 50.0])
+        // Segundo caminho: o que falta é o vendido menos o recebido.
+        ->and(round((float) $b['total'] - (float) $b['recebido'], 2))->toBe($falta);
+});

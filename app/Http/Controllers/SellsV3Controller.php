@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\Fiscal\NaturezaDoProduto;
 use App\Business;
 use App\Category;
 use App\Contact;
@@ -17,6 +18,7 @@ use App\Services\Sells\ValoresGravadosV3;
 use App\BusinessLocation;
 use App\SellingPriceGroup;
 use App\Support\BR\CasasDecimais;
+use App\Transaction;
 use App\TransactionSellLine;
 use App\Transportadora;
 use App\Services\FeatureFlagService;
@@ -74,17 +76,51 @@ class SellsV3Controller extends Controller
 
         $props = ['businessId' => $businessId, 'cena' => $this->dadosDeCena()];
 
-        $gravacao = app(FeatureFlagService::class)->isOn(self::FLAG_GRAVAR, ['business_id' => $businessId])
-            ? $this->dadosDeGravacao((int) $businessId)
-            : null;
+        $grava = app(FeatureFlagService::class)->isOn(self::FLAG_GRAVAR, ['business_id' => $businessId]);
+        $gravacao = $grava ? $this->dadosDeGravacao((int) $businessId, $this->lojaEscolhida()) : null;
+        // A empresa grava por aqui e a pessoa não tem loja: a tela diz o que pedir, em vez de parecer demonstração (UC-V385).
+        $props['semLoja'] = $grava && $gravacao === null && collect(BusinessLocation::forDropdown($businessId))->isEmpty();
         if ($gravacao !== null) {
             $cliente = $gravacao['cliente'];
             unset($gravacao['cliente']);
             $props['gravacao'] = $gravacao;
             $props['cena'] = $this->cenaGravando($cliente, (int) $businessId, (bool) $gravacao['permissoes']['editarPreco'], []);
+            $props['vendaSalva'] = $this->vendaSalva((int) $businessId, (int) session('venda_salva'));
         }
 
         return Inertia::render('Sells/CreateV3', $props);
+    }
+
+    /** A loja trocada na tela (UC-V470) vale para as próximas vendas da sessão. Quem confere se a pessoa vende nela é `dadosDeGravacao`. */
+    private function lojaEscolhida(): ?int
+    {
+        if (request()->filled('loja')) {
+            session(['venda_v3_loja' => (int) request()->input('loja')]);
+        }
+
+        return session('venda_v3_loja') !== null ? (int) session('venda_v3_loja') : null;
+    }
+
+    /**
+     * A venda que acabou de ser gravada, para a tela oferecer o papel e já receber a próxima (UC-V463).
+     *
+     * `producao` (UC-V466): 'aprovada' = as OS dos itens abrem em seguida; 'aguarda' = quem gravou não pode aprovar, e a
+     * produção só começa quando alguém aprovar; null = a empresa não produz por OS.
+     *
+     * @return array{id: int, numero: string, total: float, ordemDeEntrega: string|null, recibo: string|null, producao: string|null}|null
+     */
+    private function vendaSalva(int $businessId, int $id): ?array
+    {
+        $venda = $id > 0 ? DB::table('transactions')->where('business_id', $businessId)->where('type', 'sell')->where('id', $id)->first(['id', 'invoice_no', 'final_total', 'status', 'current_stage_id']) : null;
+
+        return $venda === null ? null : [
+            'id' => $id,
+            'numero' => (string) $venda->invoice_no,
+            'total' => (float) $venda->final_total,
+            'ordemDeEntrega' => \App\Services\Sells\OrdemDeEntregaDaVendaEmPdf::endereco($businessId, $id, (string) $venda->status),
+            'recibo' => (string) $venda->status === 'final' ? "/sells/{$id}/print" : null, // UC-V476
+            'producao' => (string) $venda->status === 'final' ? app(IniciarPipelineVendaV3::class)->situacaoNaProducao($businessId, (int) $venda->current_stage_id) : null,
+        ];
     }
 
     /**
@@ -148,7 +184,8 @@ class SellsV3Controller extends Controller
      *
      * Entrada: `quantidade`, `valor_unitario`, `uf_destino` (opcional; sem ela, operação interna),
      * `location_id` e `contact_id` (opcionais; com o cliente, a conta é a da NF-e para ele).
-     * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão).
+     * Saída: a prévia, ou `{ bloqueio }` 422 quando a emissão recusaria o item (ex. sem NCM padrão). Produto
+     * decidido como serviço sai na NFS-e: `{ natureza: 'servico', codigo_servico }`, sem ICMS (UC-V474).
      */
     public function impostosDoItem(int $id)
     {
@@ -166,6 +203,13 @@ class SellsV3Controller extends Controller
 
         $businessId = (int) request()->session()->get('user.business_id');
         abort_if($businessId <= 0, 404);
+
+        if (isset(app(\App\Services\Sells\ServicoNaVenda::class)->produtos($businessId, [$id])[$id])) {
+            abort_unless(DB::table('products')->where('business_id', $businessId)->where('id', $id)->exists(), 404);
+            $natureza = app()->bound(NaturezaDoProduto::class) ? (app(NaturezaDoProduto::class)->dosProdutos($businessId, [$id])[$id] ?? null) : null;
+
+            return response()->json(['natureza' => 'servico', 'codigo_servico' => $natureza['codigo_servico'] ?? null]);
+        }
 
         try {
             $previa = app(PreviaTributariaDoItem::class)->calcular(
@@ -244,8 +288,9 @@ class SellsV3Controller extends Controller
      *
      * Sem flag: [W] 2026-12-13 ligou o núcleo da gráfica para todas as empresas. As pré-condições são as do editor atual
      * (`AcessoEdicaoVenda`: tenant, `direct_sell.update`/`so.update`, prazo de edição, devolução).
-     * O que a V3 ainda não edita vai para o editor atual: venda já finalizada, pedido de venda,
-     * subunidade, combo e modificador. Desconto da linha em R$ já abre aqui (UC-V441).
+     * O que a V3 ainda não edita vai para o editor atual: pedido de venda, subunidade, combo e modificador. Desconto
+     * da linha em R$ já abre aqui (UC-V441), e a venda fechada também, quando é por medida (UC-V467, `editaFechada`):
+     * as travas de nota, recebimento e outra loja são as do editor atual (`TravaDaVenda`), que o update confere de novo.
      */
     public function editar(int $id)
     {
@@ -264,8 +309,9 @@ class SellsV3Controller extends Controller
         $recemSalvo = (int) session('orcamento_salvo') === (int) $venda->id;
         $editorAtual = $recemSalvo && (string) $venda->getRawOriginal('status') === 'draft'
             ? redirect()->action([SellController::class, 'getQuotations'])->with('status', session('status'))
-            : redirect()->action([SellController::class, 'edit'], [$id]);
-        if ((string) $venda->getRawOriginal('type') !== 'sell' || (string) $venda->getRawOriginal('status') !== 'draft'
+            : redirect()->action([SellController::class, 'edit'], [$id, 'editor' => 'atual']);
+        $fechada = self::editaFechada($businessId, $venda);
+        if ((string) $venda->getRawOriginal('type') !== 'sell' || ((string) $venda->getRawOriginal('status') !== 'draft' && ! $fechada)
             || $temFilhas || $linhas->isEmpty()
             || $linhas->contains(fn (TransactionSellLine $l) => ! self::linhaSimples($l, $produtos[(int) $l->product_id] ?? null, $variacoes[(int) $l->variation_id] ?? null))) {
             return $editorAtual;
@@ -291,6 +337,8 @@ class SellsV3Controller extends Controller
         $grupo = (int) ($venda->selling_price_group_id ?? 0);
 
         $gravacao['locationId'] = $locationId;
+        // A loja da venda gravada não muda por aqui: só aparece.
+        $gravacao['lojas'] = array_values(array_filter($gravacao['locaisEstoque'], fn (array $l): bool => $l['id'] === $locationId || count($gravacao['lojas']) > 1));
         $gravacao['contactId'] = (int) $venda->contact_id;
         $gravacao['clienteNome'] = (string) $cliente['nome'];
         $gravacao['prazo'] = ['numero' => $venda->pay_term_number, 'tipo' => $venda->pay_term_type];
@@ -318,15 +366,20 @@ class SellsV3Controller extends Controller
                 // Virar venda é criar venda: a alçada do store (SellPosController@store).
                 'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
                 'base' => $base,
+                'bonificacao' => $venda->getRawOriginal('sub_type') === 'bonificacao', // UC-V472
+                'duplicadaDe' => $this->duplicadaDe($businessId, $venda), // UC-V473
                 // UC-V457: embalagem, despesas, imposto, pontos e arredondamento entram no total e aparecem nele.
                 'valores' => $valores,
                 // UC-V448: acabou de gravar, e o que vai ao cliente (o link do PDF e o texto).
                 'recemSalvo' => $recemSalvo,
                 'envio' => $base['status'] === 'quotation' ? EnvioDoOrcamento::dados($venda, $contato) : null,
+                // UC-V467: a venda fechada abre com as travas, o que já entrou, as parcelas e a impressão do que foi lido.
+                ...($fechada ? ['fechada' => $this->vendaFechada($venda)] : []),
                 'inicio' => [
                     'descTipo' => $venda->discount_type === 'percentage' ? 'percentual' : 'fixo',
                     'descVal' => self::decimalBR($venda->getRawOriginal('discount_amount'), 2),
                     'frete' => self::decimalBR($venda->getRawOriginal('shipping_charges'), 2),
+                    'acrescimo' => ValoresGravadosV3::acrescimoEditavel($venda), // UC-V477
                     'notaVenda' => (string) ($venda->additional_notes ?? ''),
                     'notaInterna' => (string) ($venda->staff_note ?? ''),
                     'comissionadoId' => $venda->commission_agent ? (int) $venda->commission_agent : null,
@@ -337,6 +390,52 @@ class SellsV3Controller extends Controller
                 ],
             ],
         ]);
+    }
+
+    /** @return array{id: int, numero: string}|null a venda de onde esta foi copiada, da mesma empresa */
+    private function duplicadaDe(int $businessId, Transaction $venda): ?array
+    {
+        $origem = $venda->getRawOriginal('duplicated_from_id');
+        $de = empty($origem) ? null : DB::table('transactions')->where('business_id', $businessId)->where('id', $origem)->first(['id', 'invoice_no']);
+
+        return $de === null ? null : ['id' => (int) $de->id, 'numero' => (string) $de->invoice_no];
+    }
+
+    /** A cópia abre na V3? Só onde a V3 grava, e só a que tem medidas: o editor atual não as conhece (UC-V473). */
+    public static function abreACopia(int $businessId, Transaction $copia): bool
+    {
+        return app(FeatureFlagService::class)->isOn(self::FLAG_GRAVAR, ['business_id' => $businessId])
+            && MedidasDaLinhaV3::daVenda($businessId, (int) $copia->id) !== [];
+    }
+
+    /**
+     * A V3 edita esta venda já fechada? Só a que tem medidas gravadas e só onde a V3 grava venda: o editor atual não
+     * conhece as medidas, e mudar a quantidade por lá as deixava velhas (UC-V462). O resto segue no editor atual.
+     */
+    public static function editaFechada(int $businessId, Transaction $venda): bool
+    {
+        return (int) $venda->business_id === $businessId
+            && (string) $venda->getRawOriginal('type') === 'sell' && (string) $venda->getRawOriginal('status') === 'final'
+            && in_array((string) $venda->getRawOriginal('sub_type'), ['', 'bonificacao'], true)
+            && app(FeatureFlagService::class)->isOn(self::FLAG_GRAVAR, ['business_id' => $businessId])
+            && MedidasDaLinhaV3::daVenda($businessId, (int) $venda->id) !== [];
+    }
+
+    /** @return array{trava: array{itensValores: bool, tudo: bool, motivo: ?string}, recebido: float, carne: array<string, mixed>|null, versao: string} */
+    private function vendaFechada(Transaction $venda): array
+    {
+        $biz = (int) $venda->business_id;
+        $trava = app(\App\Services\Sells\TravaDaVenda::class)->estado($venda);
+        $pago = (float) DB::table('transaction_payments')->where('business_id', $biz)->where('transaction_id', $venda->id)
+            ->selectRaw('SUM(IF(is_return = 1, -1 * amount, amount)) AS pago')->value('pago');
+
+        return [
+            // `tudo`: com nota ou acerto o servidor grava só os textos livres (`TravaDaVenda::CAMPOS_LIVRES`).
+            'trava' => ['itensValores' => $trava['itens_valores'], 'tudo' => $trava['cliente'], 'motivo' => $trava['motivo']],
+            'recebido' => app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->pago($biz, (int) $venda->id, $pago),
+            'carne' => app(\App\Services\Sells\RefazerParcelasDaVenda::class)->paraTela($venda, true),
+            'versao' => \App\Support\MesmaVersao::doLancamento($biz, (int) $venda->id),
+        ];
     }
 
     /**
@@ -498,14 +597,12 @@ class SellsV3Controller extends Controller
         $nomeVariacao = trim((string) ($variacao->name ?? ''));
         $nome = (string) $produto->name.($nomeVariacao !== '' && $nomeVariacao !== 'DUMMY' ? ' — '.$nomeVariacao : '');
         $sku = (string) ($variacao->sub_sku ?? '');
-        $br = fn (?float $v): string => number_format((float) $v, 2, ',', '.');
-
         $dimensoes = null;
         $resumo = null;
         if ($medida !== null && ($medida['largura'] !== null || $medida['altura'] !== null || $medida['area'] !== null)) {
             $dimensoes = ['pecas' => $medida['pecas'], 'altura' => $medida['altura'], 'largura' => $medida['largura'], 'area' => $medida['area']];
             if ($medida['largura'] !== null) {
-                $resumo = $medida['pecas'].'× '.($medida['altura'] !== null ? $br($medida['altura']).'×' : '').$br($medida['largura']).'m';
+                $resumo = \App\Services\Sells\MedidasDaLinhaV3::porExtenso((int) $medida['pecas'], $medida['altura'], (float) $medida['largura']);
             }
         }
         $funcionario = $medida['funcionario_id'] ?? null;
@@ -517,7 +614,7 @@ class SellsV3Controller extends Controller
             'nome' => $nome,
             'un' => (string) ($produto->unidade ?? ''),
             'medidas' => $resumo,
-            'qtd' => self::decimalBR($l->getRawOriginal('quantity'), 0),
+            'qtd' => self::decimalBR($l->getRawOriginal('quantity'), $dimensoes === null ? 0 : 2),
             'preco' => self::decimalBR($l->getRawOriginal('unit_price_before_discount') ?? $l->getRawOriginal('unit_price'), 2),
             // UC-V441: em R$ o desconto é dinheiro (2 casas, como o preço); em %, como antes.
             'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), self::tipoDoDescontoDaLinha($l) === 'fixo' ? 2 : 0),
@@ -631,12 +728,34 @@ class SellsV3Controller extends Controller
             ->all();
     }
 
-    private function dadosDeGravacao(int $businessId): ?array
+    /**
+     * As formas que quitam na hora, com o código que o store grava (UC-V460). Boleto e crediário ficam de fora: são a prazo,
+     * e aqui marcariam a venda como paga; entram por "Parcelar". Cheque e "outro" pedem dados que esta tela não tem.
+     *
+     * @return list<array{codigo: string, nome: string}>
+     */
+    private static function formasDePagamento(int $businessId): array
+    {
+        $formas = app(\App\Services\Sells\FormaDePagamento::class);
+        $nomeadas = array_filter($formas->nomesDaEmpresa($businessId), fn (string $nome): bool => trim($nome) !== '');
+        $lista = [];
+        foreach ($formas->nomesParaEscolher(app(\App\Utils\Util::class)->payment_types(null, false, $businessId), $businessId) as $codigo => $nome) {
+            $livre = str_starts_with((string) $codigo, 'custom_pay_') && (isset($nomeadas[$codigo]) || $nome === 'PIX');
+            if (($codigo === 'bank_transfer' || $livre) && ! preg_match('/boleto|credi[áa]rio/iu', (string) $nome)) {
+                $lista[] = ['codigo' => (string) $codigo, 'nome' => $codigo === 'bank_transfer' ? 'Transferência' : (string) $nome];
+            }
+        }
+
+        return $lista;
+    }
+
+    private function dadosDeGravacao(int $businessId, ?int $loja = null): ?array
     {
         $user = auth()->user();
         $locais = collect(BusinessLocation::forDropdown($businessId));
         // US-ESTOQUE-020: abre num local que vende; sem nenhum, a tela abre como antes e o servidor recusa ao salvar.
-        $locationId = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem($businessId, $locais)->keys()->first() ?? $locais->keys()->first();
+        $queVendem = app(\App\Services\Suprimentos\LocalForaDaVenda::class)->soOsQueVendem($businessId, $locais);
+        $locationId = $loja !== null && $queVendem->has($loja) ? $loja : ($queVendem->keys()->first() ?? $locais->keys()->first());
         $cliente = app(ContactUtil::class)->getWalkInCustomer($businessId);
         if (empty($locationId) || empty($cliente['id'])) {
             return null;
@@ -644,6 +763,8 @@ class SellsV3Controller extends Controller
 
         return [
             'locationId' => (int) $locationId,
+            // UC-V470: as lojas em que a pessoa vende; com uma só, a tela não pergunta.
+            'lojas' => $queVendem->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             'contactId' => (int) $cliente['id'],
             'clienteNome' => (string) ($cliente['name'] ?? 'Consumidor final'),
             'cliente' => self::clientePadrao($cliente),
@@ -655,6 +776,8 @@ class SellsV3Controller extends Controller
                 'criarCliente' => (bool) $user->can('customer.create'),
                 // Seção de pagamento: o Blade só a mostra com sell.payments (sell/create.blade.php:775).
                 'registrarPagamento' => (bool) $user->can('sell.payments'),
+                // UC-V471: sem ela o campo do número não aparece e o servidor recusa.
+                'numeroDaVenda' => (bool) $user->can(\App\Services\Sells\NumeroDaVendaV3::PERMISSAO),
             ],
             // Material da gráfica ligado ao produto (US-SELL-087); null = a linha de m² segue como era.
             'porMedida' => app(\App\Contracts\Grafica\PrecoPorMedida::class)->catalogo($businessId),
@@ -676,6 +799,8 @@ class SellsV3Controller extends Controller
                 ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all(),
             // Conta de destino das parcelas (UC-V436): as contas do Financeiro desta empresa.
             'contas' => self::contasDoFinanceiro($businessId),
+            // Formas de receber na hora além de dinheiro e cartão (UC-V460): Pix, transferência e as que a empresa nomeou.
+            'formasDePagamento' => self::formasDePagamento($businessId),
             // Filtro por categoria do "Consultar produto… F3" (UC-V455): as principais, como na coluna.
             'categorias' => Category::where('business_id', $businessId)->where('category_type', 'product')->onlyParent()->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Category $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values()->all(),
@@ -777,7 +902,9 @@ class SellsV3Controller extends Controller
     public static function clientePadrao(array $contato): array
     {
         $texto = fn ($v): ?string => $v === null || trim((string) $v) === '' ? null : trim((string) $v);
+        // O cadastro padrão nasce em inglês ("Walk-In Customer"); quem não o renomeou lê em português.
         $nome = $texto($contato['name'] ?? null) ?? 'Consumidor final';
+        $nome = strcasecmp($nome, 'Walk-In Customer') === 0 ? 'Consumidor final' : $nome;
         $tipo = in_array($contato['pay_term_type'] ?? null, ['days', 'months'], true) ? $contato['pay_term_type'] : null;
         $prazo = $texto($contato['pay_term_number'] ?? null);
         $endereco = implode(' · ', array_filter([$texto($contato['address_line_1'] ?? null), $texto($contato['zip_code'] ?? null)]));
@@ -1004,7 +1131,7 @@ class SellsV3Controller extends Controller
                     'sku' => 'LON-440-BR',
                     'nome' => 'Lona 440g branca fosca',
                     'un' => 'm²',
-                    'medidas' => '5× 0,50×5,00m',
+                    'medidas' => '5 peças de 0,50 × 5,00 m',
                     'qtd' => '12,50',
                     'preco' => '68,90',
                     'desc' => '0',

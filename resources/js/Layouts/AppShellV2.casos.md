@@ -4,7 +4,7 @@ irmaos: AppShellV2.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o shell é a moldura de TODA tela — regressão aqui aparece em 144 telas de uma vez.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — `AppShellV2` · largura do sidebar
@@ -239,6 +239,12 @@ last_run: "2026-12-31"
 - **Então** o servidor lê as pastas dos módulos uma vez por pedido e acha cada permissão pelo nome, e o menu tem os mesmos itens de antes. Permissão dada, tirada ou apagada vale na pergunta seguinte, e a de uma pessoa não passa para outra.
 - **Teste:** `tests/Feature/Menu/ListaDoMenuRapidaTest.php` — `UC-SHELL-41`.
 - **Regressão que defende:** ganhar tempo guardando a resposta de "esta pessoa pode". Só o catálogo fica guardado, nunca a resposta.
+
+## UC-SHELL-42 · O aviso aparece também quando a página abre pelo endereço 🧪
+- **Quando** abro uma página pelo endereço, com F5 ou depois de um redirecionamento de página inteira, e o servidor deixou um aviso,
+- **Então** o aviso aparece no alto, uma vez, como na troca de tela dentro do sistema.
+- **Teste:** `tests/js/aviso-da-abertura.test.tsx` — `UC-SHELL-42`.
+- **Regressão que defende:** o aviso era dado antes de o componente que o desenha estar montado e se perdia. A venda fora do prazo de edição voltava para a lista sem dizer o motivo (visto em produção em 2027-01-01).
 
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)
 

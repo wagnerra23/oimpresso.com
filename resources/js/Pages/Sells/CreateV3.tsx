@@ -33,14 +33,17 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import { ChevronDown, Search, Settings, SlidersHorizontal } from 'lucide-react';
 import { router } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { ehGtin } from '@/Lib/gtin';
 import type { NomesDosCampos } from '@/Lib/campos-da-busca';
+import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
 import { useCamposDaBusca } from '@/Hooks/useCamposDaBusca';
+import { useTecladoDaBusca } from './_components/v3/useTecladoDaBusca';
 import { useCockpit } from '@/Hooks/useCockpit';
 import CamposDaBusca from '@/Components/shared/CamposDaBusca';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -64,7 +67,7 @@ import AvisoPecaReservada from '@/Components/shared/AvisoPecaReservada';
 import { usePecasReservadas } from '@/Components/shared/usePecasReservadas';
 import ColunasModal from './_components/v3/ColunasModal';
 import ItemDetalhe from './_components/v3/ItemDetalhe';
-import { precoComDescontoDaLinha, type TipoDescontoLinha } from './_components/v3/calculo-item';
+import { casasDaQuantidadeMedida, totalDaLinha, unidadeDeMedida, type TipoDescontoLinha } from './_components/v3/calculo-item';
 import ParcelasDrawer from './_components/v3/ParcelasDrawer';
 import ResumoParcelas from './_components/v3/ResumoParcelas';
 import ResumoComissao from './_components/v3/ResumoComissao';
@@ -86,19 +89,22 @@ import {
   salvarColunas,
   textoDaColuna,
 } from './_components/v3/colunas-dominio';
-import { type Transportadora, type TransporteDaVenda } from './_components/v3/entrega-dominio';
-import { brl, CASAS_PADRAO, fmtBR, fmtQtd, fmtUnit, num, parseBR, submitSafe } from './_components/v3/numeros';
+import { camposDoTransporte, type Transportadora, type TransporteDaVenda } from './_components/v3/entrega-dominio';
+import { brl, CASAS_PADRAO, fmtBR, fmtQtd, fmtUnit, meioParaCima, num, parseBR, submitSafe } from './_components/v3/numeros';
 import {
   descontoAcimaDoTeto,
   METODO_CREDITO,
+  type FormaDaEmpresa,
   montarPayloadEdicaoVenda,
   montarPayloadVenda,
+  mudouForaDosTextos,
   producaoDaTela,
   totalDoFechamento,
   type ContaDaParcela,
   type Dimensoes,
   type InstrucoesDoItem,
 } from './_components/v3/gravacao-dominio';
+import VendaGravada, { type VendaSalva } from './_components/v3/VendaGravada';
 import { comSinal, type LinhaGravada, type ValoresGravados } from './_components/v3/valores-gravados-dominio';
 import { descontoInicial, linhaParaSomar, temSelectDeComissionado, textoDoPrazo, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
 import { type ClienteDaGravacao } from './_components/v3/cliente-gravacao-dominio';
@@ -123,7 +129,6 @@ import {
   MoneyInput,
   Passo,
   Pill,
-  Plate,
   Res,
   Sec,
 } from './_components/v3/primitivos';
@@ -200,13 +205,19 @@ const SEM_PIPELINE: Estagio = {
 
 type Props = {
   businessId: number;
+  /** A venda que acabou de ser gravada (UC-V463); null ou ausente = tela aberta do zero. */
+  vendaSalva?: VendaSalva | null;
+  /** A empresa grava por aqui, mas esta pessoa não tem loja liberada (UC-V385). */
+  semLoja?: boolean;
   /* Flag useV3SellsGravar ligada: a venda grava em /pos pelo payload do Create (UC-V380). */
   gravacao?: {
     locationId: number;
+    /** As lojas em que a pessoa vende (UC-V470). Com uma só, a tela não pergunta. Opcional: servidor antigo não manda. */
+    lojas?: { id: number; nome: string }[];
     contactId: number;
     clienteNome: string;
     /* Do usuário, não da cena (UC-V384). descontoMaximo null = sem teto. */
-    permissoes: { editarPreco: boolean; editarDesconto: boolean; descontoMaximo: number | null; criarCliente: boolean; registrarPagamento: boolean };
+    permissoes: { editarPreco: boolean; editarDesconto: boolean; descontoMaximo: number | null; criarCliente: boolean; registrarPagamento: boolean; numeroDaVenda?: boolean };
     /** Materiais da gráfica ligados a produtos (UC-V443); null ou ausente = m² como sempre foi. */
     porMedida?: CatalogoPorMedida | null;
     /* Prazo do cliente padrão e configurações do business (UC-V386..V388). */
@@ -223,6 +234,8 @@ type Props = {
     funcionarios?: Executante[];
     /** Contas do Financeiro (UC-V436): a conta de destino da parcela. Ausente = conta escondida. */
     contas?: ContaDaParcela[];
+    /** Formas da empresa que quitam na hora (UC-V460). Opcional: servidor antigo não manda, e os atalhos ficam os de sempre. */
+    formasDePagamento?: FormaDaEmpresa[];
     /** Nomes que a empresa deu aos campos personalizados do produto (UC-V459). Opcional: servidor antigo não manda. */
     nomesDosCampos?: NomesDosCampos;
     /** Filtro por categoria do "Consultar produto… F3" (UC-V455). */
@@ -238,19 +251,31 @@ type Props = {
   edicao?: {
     saleId: number;
     numero: string;
-    status: 'quotation' | 'draft' | 'proforma';
+    status: 'quotation' | 'draft' | 'proforma' | 'final';
     /* Transformar em venda exige a alçada de criar venda (a do store). */
     podeConverter: boolean;
     base: Record<string, unknown>;
+    /* Entrega sem cobrança (UC-V472) e a venda de onde esta foi copiada (UC-V473). */
+    bonificacao?: boolean;
+    duplicadaDe?: { id: number; numero: string } | null;
     /* Embalagem, despesas, imposto, pontos e arredondamento já gravados (UC-V457). Opcional: servidor antigo não manda. */
     valores?: ValoresGravados;
     /* Acabou de gravar, e o que vai ao cliente (UC-V448). Opcionais: servidor antigo não manda. */
     recemSalvo?: boolean;
     envio?: EnvioDoOrcamento | null;
+    /* UC-V467: a venda já fechada, com as travas do servidor, o que entrou e as parcelas dela. */
+    fechada?: {
+      trava: { itensValores: boolean; tudo: boolean; motivo: string | null };
+      recebido: number;
+      carne: { parcelas: { numero: number; valor: number; vencimento: string; recebida: boolean }[]; maxParcelas: number } | null;
+      versao: string;
+    };
     inicio: {
       descTipo: 'percentual' | 'fixo';
       descVal: string;
       frete: string;
+      /* O acréscimo gravado, quando a tela pode mudá-lo (UC-V477). Ausente = o primeiro valor à parte é de outro uso. */
+      acrescimo?: { valor: string; motivo: string } | null;
       notaVenda: string;
       notaInterna: string;
       comissionadoId: number | null;
@@ -287,6 +312,10 @@ const METODOS_RAPIDOS = ['Dinheiro', 'PIX', 'Cartão de crédito', 'Boleto'];
  * para o `hue` — o DS manda cor por token ou color-mix SOBRE token, nunca hex.
  */
 const SOMBRA_COLUNA_FIXA = '-4px 0 6px -4px color-mix(in oklch, var(--color-foreground) 18%, transparent)';
+
+/** Gravando, o acréscimo é da venda, não da linha (UC-V477). */
+const COLUNAS_SEM_USO: readonly string[] = ['acr'];
+const NENHUMA_COLUNA: readonly string[] = [];
 
 /**
  * Colunas cujo conteúdo é número: alinham à direita e recebem `tabular-nums`.
@@ -340,18 +369,18 @@ function paraGravar(l: Item) {
   };
 }
 
-/** Total da linha — mesma fórmula do handoff, com o parse pt-BR em cada fator. */
-function linhaTotal(l: Item): number {
-  if (l.descTipo === 'fixo') {
-    // UC-V441: R$ por unidade, a conta do servidor e do gravacao-dominio.
-    return submitSafe(parseBR(l.qtd) * precoComDescontoDaLinha(parseBR(l.preco), parseBR(l.desc), 'fixo') * (1 + parseBR(l.acr || '0') / 100));
-  }
-  return submitSafe(
-    parseBR(l.qtd) * parseBR(l.preco) * (1 - parseBR(l.desc) / 100) * (1 + parseBR(l.acr || '0') / 100),
-  );
+/** O motivo com que o servidor recusou a gravação (`flash.error`), ou null. */
+function recusaDoServidor(page: { props: unknown }): string | null {
+  const erro = (page.props as { flash?: { error?: unknown } }).flash?.error;
+  return typeof erro === 'string' && erro !== '' ? erro : null;
 }
 
-export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
+/** Total da linha, a mesma conta do lançamento e da gravação (UC-V465). */
+function linhaTotal(l: Item): number {
+  return totalDaLinha(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc), l.descTipo, parseBR(l.acr || '0'));
+}
+
+export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semLoja = false }: Props) {
   const { catalogo, tabelas, fsm, papeisDoUsuario, executantes, permissoes } = cena;
 
   /* O cliente virou ESTADO na onda extra (consulta de clientes). Antes era const
@@ -408,6 +437,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const prazoEfetivo: PrazoDoCliente = prazoVenda ?? cliGravacao?.prazo ?? gravacao?.prazo ?? { numero: null, tipo: null };
   const [comissionadoId, setComissionadoId] = useState<number | null>(edicao?.inicio.comissionadoId ?? null);
   const semPagamento = !!gravacao && !gravacao.permissoes.registrarPagamento;
+  /* UC-V471: vazio = o sistema numera. UC-V472: entrega sem cobrança; na venda já gravada o tipo não muda. */
+  const [numero, setNumero] = useState(edicao?.fechada ? edicao.numero : '');
+  const [bonificacao, setBonificacao] = useState(edicao?.bonificacao ?? false);
   /* Tabela de preço da venda gravando (UC-V397): começa na do local, como o Create. */
   const [tabelaId, setTabelaId] = useState<number | null>(gravacao?.tabelaPadraoId ?? null);
   const [reprecificando, setReprecificando] = useState(false);
@@ -419,10 +451,16 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     edicao?.valores
       ? {
           /* Com o ICMS-ST calculado na tela (US-SELL-078), o gravado sai daqui: ele entra uma vez só. */
-          valores: gravacao?.icmsStNaVenda === true
-            ? { ...edicao.valores, total: submitSafe(edicao.valores.total - edicao.valores.icmsSt), icmsSt: 0 }
-            : edicao.valores,
-          inicial: { itens: cena.itens.map(paraGravar), descTipo: edicao.inicio.descTipo, descVal: edicao.inicio.descVal, frete: edicao.inicio.frete },
+          valores: {
+            ...edicao.valores,
+            ...(gravacao?.icmsStNaVenda === true ? { total: submitSafe(edicao.valores.total - edicao.valores.icmsSt), icmsSt: 0 } : {}),
+            /* O acréscimo editável é o primeiro valor à parte: aqui ele sai da lista para não somar duas vezes (UC-V477). */
+            ...(parseBR(edicao.inicio.acrescimo?.valor ?? '0') > 0 ? { despesas: edicao.valores.despesas.slice(1) } : {}),
+          },
+          inicial: {
+            itens: cena.itens.map(paraGravar), descTipo: edicao.inicio.descTipo, descVal: edicao.inicio.descVal, frete: edicao.inicio.frete,
+            ...(edicao.inicio.acrescimo ? { acr: edicao.inicio.acrescimo.valor, acrMotivo: edicao.inicio.acrescimo.motivo } : {}),
+          },
         }
       : undefined,
   );
@@ -436,7 +474,11 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   /* Gravando, a venda nasce com o desconto padrão do business (UC-V389). */
   /* Reaberto, o desconto, o frete e as notas são os do orçamento (UC-V419). */
   const [descVal, setDescVal] = useState(() => edicao?.inicio.descVal ?? (gravacao ? descontoInicial(gravacao.config) : '0,00'));
-  const [acr, setAcr] = useState('0,00');
+  const [acr, setAcr] = useState(edicao?.inicio.acrescimo?.valor ?? '0,00');
+  const [acrMotivo, setAcrMotivo] = useState(edicao?.inicio.acrescimo?.motivo ?? '');
+  const [acrAberto, setAcrAberto] = useState(parseBR(edicao?.inicio.acrescimo?.valor ?? '0') > 0);
+  /* Reaberta sem `acrescimo`: o servidor é antigo ou o primeiro valor à parte é o da OS. A tela só mostra. */
+  const mudaAcrescimo = !edicao || !!edicao.inicio.acrescimo;
   const [frete, setFrete] = useState(edicao?.inicio.frete ?? '0,00');
   const [pags, setPags] = useState<{ k: number; m: string; v: string }[]>([]);
   /* onda 3 — parcelas. Ficam em state da Page (e nao do drawer) porque o
@@ -471,7 +513,10 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const [colunasAberto, setColunasAberto] = useState(false);
   /* A preferência vira cabeçalho e célula. Antes parava aqui: o modal gravava, o
      grid renderizava seis colunas literais, e escolher não mudava nada na tela. */
-  const visiveis = useMemo(() => colunasVisiveis(colunas), [colunas]);
+  /* Gravando, a linha não tem acréscimo (o da venda grava, UC-V477): a coluna sai. */
+  const semUso = gravacao ? COLUNAS_SEM_USO : NENHUMA_COLUNA;
+  const doGrid = useMemo(() => colunas.filter((c) => !semUso.includes(c)), [colunas, semUso]);
+  const visiveis = useMemo(() => colunasVisiveis(doGrid), [doGrid]);
   /* Índice por SKU — as colunas de catálogo (EAN, fábrica, categoria) leem daqui.
      Map em vez de `.find()` por linha: com 30 colunas ligadas e a lista cheia, o
      find aninhado vira O(itens × colunas × catálogo). */
@@ -504,7 +549,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
 
   const subtotal = useMemo(() => submitSafe(itens.reduce((s, l) => s + linhaTotal(l), 0)), [itens]);
   const descAplicado =
-    descTipo === 'percentual' ? submitSafe((subtotal * parseBR(descVal)) / 100) : submitSafe(parseBR(descVal));
+    descTipo === 'percentual' ? meioParaCima((subtotal * parseBR(descVal)) / 100, 2) : submitSafe(parseBR(descVal));
   const baseTrib = submitSafe(subtotal - descAplicado);
   /* Bases da comissão — as mesmas da gaveta e do resumo do fechamento. A margem da cena é
      30% fixos da base; gravando não há custo dos produtos na tela, então a margem fica
@@ -517,7 +562,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const vFrete = submitSafe(parseBR(frete));
   const vAcr = submitSafe(parseBR(acr));
   const fechado = gravacao
-    ? totalDoFechamento({ itens: itens.map(paraGravar), descTipo, descVal, frete, config: gravacao.config, reaberta })
+    ? totalDoFechamento({ itens: itens.map(paraGravar), descTipo, descVal, frete, acr, config: gravacao.config, reaberta })
     : null;
   const totalSemSt = fechado ? fechado.total : submitSafe(baseTrib + vImposto + vFrete + vAcr);
   /* O que o arredondamento da empresa somou ao total (UC-V392) — vira linha no resumo. */
@@ -537,8 +582,11 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   );
   const icmsSt = useIcmsSt(stNaVenda, consultaSt);
   const total = submitSafe(totalSemSt + icmsSt.valor);
-  const pago = submitSafe(pags.reduce((s, p) => s + parseBR(p.v), 0));
+  const fechada = edicao?.fechada;
+  const pago = fechada ? fechada.recebido : submitSafe(pags.reduce((s, p) => s + parseBR(p.v), 0));
   const saldo = submitSafe(total - pago);
+  /* Venda sem item não tem o que cobrar: nem "A receber", nem "Pagamento exato" de zero. */
+  const semCobrar = itens.length === 0 && Math.abs(saldo) <= 0.005;
   const payStatus = pago <= 0 ? 'due' : saldo > 0.005 ? 'partial' : 'paid';
   /* Gravando, a alçada é o teto do usuário (users.max_sales_discount_percent), como no Create;
      na cena segue o 10% de exemplo. */
@@ -565,7 +613,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const prox = idxAtual >= 0 && idxAtual < fsm.length - 1 ? fsm[idxAtual + 1] : null;
   /* Fail-secure: papel ausente NEGA, e a tela diz qual falta (handoff §6 regra 2). */
   const temPapel = !atual.role || papeisDoUsuario.includes(atual.role);
-  const travada = ['producao', 'faturada', 'entregue'].includes(estagio);
+  const travada = ['producao', 'faturada', 'entregue'].includes(estagio) || !!fechada?.trava.itensValores;
   const cancelada = estagio === 'cancelada';
 
   /* F3 abre a consulta de produto (UC-V412). O navegador também usa F3 (procurar na página):
@@ -638,7 +686,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               un: l.unit ?? 'un',
               preco,
               estoque: Number(l.enable_stock) === 1 ? Number(l.qty_available ?? 0) : null,
-              tipo: Number(l.enable_stock) === 1 ? 'produto' : 'servico',
+              // Material por m² que não controla estoque é produto: "serviço" pediria um funcionário e confundiria quem vende (UC-V469).
+              tipo: Number(l.enable_stock) === 1 || gravacao.porMedida?.materiais[l.product_id] ? 'produto' : 'servico',
               // Em branco no cadastro, o SKU que já é um EAN faz as vezes dele, como na nota fiscal.
               ean: l.ean || (ehGtin(l.sub_sku) ? l.sub_sku : null),
               fabrica: null,
@@ -691,20 +740,20 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   }, [busca, gravacao, tabelaId, categoriaDaConsulta, camposDaBusca]);
 
   /* Trocou a tabela (no cartão ou pelo cliente): refaz a busca de cada linha com o grupo novo e
-     troca o preço — o `handlePriceGroupChange` do Create (UC-V398). A primeira passada é a
-     montagem: nada a reprecificar. */
-  const tabelaMontada = useRef(false);
+     troca o preço — o `handlePriceGroupChange` do Create (UC-V398). Trocou a loja (UC-V470): o saldo
+     passa a ser o dela, e o preço só muda se a tabela mudar. A primeira passada é a montagem. */
+  const lojaId = gravacao?.locationId ?? null;
+  const aplicada = useRef({ tabelaId, lojaId });
   useEffect(() => {
-    if (!gravacao) return;
-    if (!tabelaMontada.current) {
-      tabelaMontada.current = true;
-      return;
-    }
+    if (!gravacao || (aplicada.current.tabelaId === tabelaId && aplicada.current.lojaId === lojaId)) return;
+    const mudouTabela = aplicada.current.tabelaId !== tabelaId;
+    const mudouLoja = aplicada.current.lojaId !== lojaId;
     /* A linha da gráfica não troca de preço sozinha: o unitário dela leva perda e acabamento (UC-V443). */
-    const daGrafica = itens.filter((l) => l.composicao).length;
+    const daGrafica = mudouTabela ? itens.filter((l) => l.composicao).length : 0;
     const avisoDaGrafica = daGrafica > 0 ? `${daGrafica} linha(s) de material mantiveram o preço: para usar a tabela nova, lance de novo.` : null;
-    const linhas = itens.filter((l) => l.ids && !l.composicao);
+    const linhas = itens.filter((l) => l.ids && (mudouLoja || !l.composicao));
     if (linhas.length === 0) {
+      aplicada.current = { tabelaId, lojaId };
       setAvisoPreco(avisoDaGrafica);
       return;
     }
@@ -719,16 +768,25 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             credentials: 'same-origin',
           });
           const achada = res.ok ? ((await res.json()) as LinhaDaBusca[]).find((r) => r.variation_id === ids.variationId) : undefined;
-          return achada ? ([ids.variationId, precoDaBusca(achada)] as const) : null;
+          return achada ? ([ids.variationId, achada] as const) : null;
         } catch {
           return null;
         }
       }),
     ).then((pares) => {
       if (!vivo) return;
-      const novos = new Map(pares.filter((x): x is readonly [number, number] => x !== null));
-      const mantidas = linhas.filter((l) => !novos.has((l.ids as IdsDoCadastro).variationId)).length;
-      setAvisoPreco(mantidas > 0 ? `${mantidas} linha(s) mantiveram o preço anterior: a busca não devolveu o preço da tabela.` : avisoDaGrafica);
+      aplicada.current = { tabelaId, lojaId };
+      const achadas = new Map(pares.filter((x): x is readonly [number, LinhaDaBusca] => x !== null));
+      const novos = new Map(mudouTabela ? [...achadas].map(([id, a]) => [id, precoDaBusca(a)] as const) : []);
+      const faltam = linhas.filter((l) => !achadas.has((l.ids as IdsDoCadastro).variationId));
+      const mantidas = faltam.filter((l) => !l.composicao).length;
+      setAvisoPreco(
+        mudouLoja && faltam.length > 0
+          ? `${faltam.length} item(ns) não apareceram na busca desta loja: confira antes de salvar.`
+          : mudouTabela && mantidas > 0
+            ? `${mantidas} linha(s) mantiveram o preço anterior: a busca não devolveu o preço da tabela.`
+            : avisoDaGrafica,
+      );
       setItens((s) => {
         const r = aplicarPrecos(
           s.map((l) => ({ ...l, variationId: l.composicao ? null : (l.ids?.variationId ?? null) })),
@@ -737,7 +795,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         );
         return r.itens.map(({ variationId, ...l }) => {
           const preco = variationId && !l.composicao ? novos.get(variationId) : undefined;
-          return preco !== undefined && l.ids ? { ...l, ids: { ...l.ids, precoVenda: preco } } : l;
+          const naLoja = mudouLoja && l.ids ? achadas.get(l.ids.variationId) : undefined;
+          return {
+            ...l,
+            ...(preco !== undefined && l.ids ? { ids: { ...l.ids, precoVenda: preco } } : {}),
+            ...(naLoja ? { estoque: Number(naLoja.enable_stock) === 1 ? Number(naLoja.qty_available ?? 0) : null } : {}),
+          };
         });
       });
       setReprecificando(false);
@@ -746,15 +809,45 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       vivo = false;
       setReprecificando(false);
     };
-    // Só a troca de tabela dispara; os itens são lidos no momento da troca, como no Create.
+    // Só a troca de tabela ou de loja dispara; os itens são lidos no momento da troca, como no Create.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabelaId]);
+  }, [tabelaId, lojaId]);
+
+  /* UC-V470: a loja nova traz as tabelas e o saldo dela; cliente, itens e o que foi digitado ficam. */
+  const lojas = gravacao?.lojas ?? [];
+  const trocarLoja = (id: string) =>
+    router.get('/sells/create-v3', { loja: id }, {
+      only: ['gravacao'],
+      preserveState: true,
+      preserveScroll: true,
+      replace: true,
+      onStart: () => setReprecificando(true),
+      onSuccess: (page) => {
+        const nova = (page.props as unknown as Props).gravacao;
+        if (nova) setTabelaId(cliGravacao?.grupoPrecoId ?? nova.tabelaPadraoId);
+      },
+      onFinish: () => setReprecificando(false),
+    });
 
   const achados = gravacao
     ? daBusca
     : busca
       ? catalogo.filter((p) => (p.nome + p.sku + (p.ean ?? '') + (p.fabrica ?? '')).toLowerCase().includes(busca.toLowerCase()))
       : [];
+  /* Balcão sem mouse (UC-V461). Com a consulta F3 aberta, o Enter é dela. */
+  const buscaRef = useRef<HTMLInputElement>(null);
+  useAtalhoBusca(buscaRef);
+  const listaDaBusca = achados.slice(0, 12);
+  const { destacado, aoTeclar: teclarNaBusca } = useTecladoDaBusca({
+    busca,
+    achados: listaDaBusca,
+    buscando: buscando && !consultaProdAberta,
+    aoEscolher: setLancando,
+    aoLimpar: () => setBusca(''),
+  });
+  useEffect(() => {
+    document.getElementById(`v3-achado-${destacado}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [destacado]);
   /* Filtro da consulta F3 (UC-V455): gravando, as categorias do cadastro; sem gravar, as da cena. */
   const categoriasDaConsulta: OpcaoDeCategoria[] = gravacao
     ? (gravacao.categorias ?? []).map((c) => ({ id: String(c.id), nome: c.nome }))
@@ -767,12 +860,20 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const [erroGravar, setErroGravar] = useState<string | null>(null);
   /* Transporte da gaveta "Entrega e frete", gravando (UC-V409). */
   const [transporte, setTransporte] = useState<TransporteDaVenda | undefined>(undefined);
+  /* UC-V467: a venda fechada como a tela a abriu, para saber o que a pessoa mudou quando há nota. */
+  const pedidoAoAbrir = useRef<Record<string, unknown> | null>(null);
+  /* Mudou o total de uma venda em parcelas: elas são refeitas, na mesma quantidade e a partir do primeiro vencimento em aberto. */
+  const parcelasDaVenda = fechada?.carne?.parcelas ?? [];
+  const totalMudou = !!edicao?.valores && Math.abs(total - edicao.valores.total) > 0.004;
+  const refazParcelas = parcelasDaVenda.length > 0 && totalMudou;
+  const [quantasParcelas, setQuantasParcelas] = useState(String(parcelasDaVenda.length || 1));
+  const [primeiroVencimento, setPrimeiroVencimento] = useState(parcelasDaVenda[0]?.vencimento ?? '');
   /* `orcamento`: "Salvar como orçamento" grava pelo mesmo /pos com status de orçamento (UC-V401). */
-  const gravar = (orcamento = false) => {
-    if (!gravacao) return;
+  const vendaDaTela = (orcamento: boolean) => {
+    if (!gravacao) return null;
     const agora = new Date();
     const dois = (n: number) => String(n).padStart(2, '0');
-    const venda = {
+    return {
       locationId: gravacao.locationId,
       contactId: cliGravacao?.id ?? gravacao.contactId,
       transactionDate: `${dois(agora.getDate())}/${dois(agora.getMonth() + 1)}/${agora.getFullYear()} ${dois(agora.getHours())}:${dois(agora.getMinutes())}`,
@@ -780,12 +881,16 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       descTipo,
       descVal,
       acr,
+      acrMotivo,
       frete,
       // Sem sell.payments o Blade não mostra a seção de pagamento: a venda vai a prazo (UC-V396).
-      pagamentos: semPagamento ? [] : pags.map((p) => ({ m: p.m, v: p.v })),
+      pagamentos: semPagamento || bonificacao ? [] : pags.map((p) => ({ m: p.m, v: p.v })),
       descontoMaximo: gravacao.permissoes.descontoMaximo,
       prazo: prazoEfetivo,
-      config: gravacao.config,
+      // Sem cobrança não há prazo a exigir.
+      config: bonificacao ? { ...gravacao.config, prazoObrigatorio: false } : gravacao.config,
+      numero,
+      bonificacao: bonificacao && !edicao,
       comissionadoId,
       sinal: cliGravacao?.sinal ?? '',
       tabelaId,
@@ -793,30 +898,75 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       notas: { venda: notaVenda, interna: notaInterna },
       transporte,
       reaberta,
-      parcelas: parcelas.length,
+      parcelas: bonificacao ? 0 : parcelas.length,
       // UC-V436: com as contas do Financeiro na tela, o plano grava; sem elas, recusa como antes.
-      ...(gravacao.contas ? { planoDeParcelas: parcelas, contas: gravacao.contas } : {}),
+      ...(gravacao.contas ? { planoDeParcelas: bonificacao ? [] : parcelas, contas: gravacao.contas } : {}),
+      formas: gravacao.formasDePagamento ?? [],
       beneficiarios: beneficiarios.length,
       creditoCliente: cliGravacao?.credito ?? 0,
       ...(stNaVenda ? { icmsSt: icmsSt.valor } : {}),
     };
+  };
+  const pedidoDaEdicao = (orcamento: boolean) => {
+    const venda = vendaDaTela(orcamento);
+    if (!venda || !edicao) return null;
+    return montarPayloadEdicaoVenda(venda, {
+      saleId: edicao.saleId,
+      base: edicao.base,
+      converter: !orcamento && !fechada,
+      ...(fechada
+        ? {
+            fechada: true,
+            versao: fechada.versao,
+            refazerParcelas: refazParcelas ? { quantidade: Math.max(1, Number(quantasParcelas) || 1), primeiro: primeiroVencimento } : null,
+          }
+        : {}),
+    });
+  };
+  useEffect(() => {
+    if (!fechada?.trava.tudo) return;
+    const e = pedidoDaEdicao(false);
+    if (e?.ok) pedidoAoAbrir.current = e.payload;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /* A gaveta de entrega só manda o transporte quando abre: o que ela manda primeiro é o que estava gravado. */
+  const receberTransporte = useCallback((t: TransporteDaVenda) => {
+    setTransporte((antes) => {
+      if (antes === undefined && pedidoAoAbrir.current) Object.assign(pedidoAoAbrir.current, camposDoTransporte(t));
+      return t;
+    });
+  }, []);
+  const gravar = (orcamento = false) => {
+    if (!gravacao) return;
     /* Orçamento reaberto (UC-V419/V420): o mesmo update de sempre, PUT /pos/{id}. "Salvar como
        orçamento" mantém o status; "Transformar em venda" (orcamento=false) muda para final. */
     if (edicao) {
-      const e = montarPayloadEdicaoVenda(venda, { saleId: edicao.saleId, base: edicao.base, converter: !orcamento });
+      const e = pedidoDaEdicao(orcamento);
+      if (!e) return;
       if (!e.ok) {
         setErroGravar(e.motivo);
+        return;
+      }
+      if (pedidoAoAbrir.current && mudouForaDosTextos(e.payload, pedidoAoAbrir.current)) {
+        setErroGravar(`${fechada?.trava.motivo ?? ''} Por enquanto só mudam as observações, o endereço de entrega, o rastreio e quem recebeu.`.trim());
         return;
       }
       setErroGravar(null);
       router.put(e.url, e.payload as never, {
         onStart: () => setGravando(true),
         onFinish: () => setGravando(false),
-        onError: (errs) => setErroGravar(Object.values(errs)[0] ?? 'O orçamento não foi gravado.'),
-        preserveState: 'errors',
+        onError: (errs) => setErroGravar(Object.values(errs)[0] ?? (fechada ? 'A venda não foi gravada.' : 'O orçamento não foi gravado.')),
+        /* A recusa do update volta como aviso, não como erro de campo: o motivo aparece aqui e o que a pessoa digitou fica. */
+        onSuccess: (page) => {
+          const recusa = recusaDoServidor(page);
+          if (recusa) setErroGravar(recusa);
+        },
+        preserveState: (page) => recusaDoServidor(page) !== null || Object.keys(page.props.errors ?? {}).length > 0,
       });
       return;
     }
+    const venda = vendaDaTela(orcamento);
+    if (!venda) return;
     const r = montarPayloadVenda(venda);
     if (!r.ok) {
       setErroGravar(r.motivo);
@@ -839,10 +989,14 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
      mostra é o que grava: o total da linha e o da venda usam este mesmo texto. */
   const casas = gravacao?.config.casas ?? CASAS_PADRAO;
   const ajustarCasas = (k: number, campo: 'qtd' | 'preco' | 'desc' | 'acr', v: string) => {
-    if (campo === 'qtd') setLinha(k, campo, fmtQtd(parseBR(v), casas.quantidade));
+    const linha = itens.find((l) => l.k === k);
+    if (campo === 'qtd') {
+      /* A quantidade que saiu das medidas não perde a terceira casa por passar o cursor nela (UC-V464). */
+      setLinha(k, campo, fmtQtd(parseBR(v), linha?.dimensoes ? casasDaQuantidadeMedida(parseBR(v), linha.un, casas.quantidade) : casas.quantidade));
+    }
     if (campo === 'preco') setLinha(k, campo, fmtUnit(parseBR(v), casas.unitario));
     /* UC-V441: desconto em R$ é dinheiro, sai com 2 casas como o valor unitário do PDV. */
-    if (campo === 'desc' && itens.find((l) => l.k === k)?.descTipo === 'fixo') setLinha(k, campo, fmtBR(parseBR(v)));
+    if (campo === 'desc' && linha?.descTipo === 'fixo') setLinha(k, campo, fmtBR(parseBR(v)));
   };
   /* UC-V441: trocar entre % e R$ zera o desconto da linha — o mesmo número não quer dizer o
      mesmo nas duas unidades, e converter arredondaria um valor que o operador não digitou. */
@@ -948,6 +1102,21 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     return productId && material ? { productId, material, acabamentos: gravacao?.porMedida?.acabamentos ?? [] } : null;
   }, [lancando, gravacao]);
 
+  const podeFinalizar = itens.length > 0 && !temInvalida && !gravando && !reprecificando && !icmsSt.calculando;
+  /* Ctrl/⌘+Enter finaliza, como na venda de hoje; com janela aberta a tecla é da janela.
+     Sem lista de dependências de propósito: a gravação lê a venda do último render. */
+  useEffect(() => {
+    if (!gravacao || (edicao && !fechada && !edicao.podeConverter)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.repeat || e.defaultPrevented) return;
+      if (!podeFinalizar || document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      gravar();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   /* ─── COLUNA DE TRABALHO ───────────────────────────────────────────────── */
   const esquerda = (
     <Stack gap={3} className="min-w-0">
@@ -958,12 +1127,17 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           faturado, lance uma <b>devolução</b>.
         </Aviso>
       ) : (
-        travada && (
+        travada && (fechada ? (
+          <Aviso tom="warning" titulo={fechada.trava.tudo ? 'Só os textos podem mudar' : 'Itens e valores travados'}>
+            {fechada.trava.motivo}
+            {!fechada.trava.tudo && ' Observações, entrega e instruções de produção seguem livres.'}
+          </Aviso>
+        ) : (
           <Aviso tom="warning" titulo={`Venda ${atual.label.toLowerCase()} — itens e valores travados`}>
             De <b>Em produção</b> em diante o estoque já está comprometido: mudar quantidade ou preço aqui
             adulteraria venda em curso. O caminho é <b>Reabrir para correção</b>, que entra no histórico.
           </Aviso>
-        )
+        ))
       )}
 
       {/* ─── Passo 1 · Cliente ───────────────────────────────────────────── */}
@@ -979,7 +1153,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         right={
           /* Gravando, a consulta busca no cadastro de verdade e o cliente escolhido vai no
              payload (UC-V393); sem gravar, a lista é a da cena. */
-          <Button type="button" variant="outline" size="sm" onClick={() => setConsultaAberta(true)}>
+          <Button type="button" variant="outline" size="sm" disabled={!!fechada?.trava.tudo} onClick={() => setConsultaAberta(true)}>
             Consultar cadastro… F2
           </Button>
         }
@@ -1000,6 +1174,39 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             </Label>
             <Input id="v3-cli" readOnly value={cli.nome} />
           </div>
+          {lojas.length > 1 && (
+            <div className="w-[170px] flex-none">
+              <Label htmlFor="v3-loja" className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[.04em] text-muted-foreground">
+                Loja
+              </Label>
+              <Select value={String(gravacao?.locationId ?? '')} disabled={!!edicao || gravando || reprecificando} onValueChange={trocarLoja}>
+                <SelectTrigger id="v3-loja" className="w-full [&>[data-slot=select-value]]:truncate">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent container={cockpit}>
+                  {lojas.map((l) => (
+                    <SafeSelectItem key={l.id} value={String(l.id)}>{l.nome}</SafeSelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {gravacao?.permissoes.numeroDaVenda && (
+            <div className="w-[120px] flex-none">
+              <Label htmlFor="v3-numero" className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[.04em] text-muted-foreground">
+                Nº da venda
+              </Label>
+              <Input
+                id="v3-numero"
+                value={numero}
+                maxLength={50}
+                disabled={!!fechada?.trava.tudo}
+                placeholder="Automático"
+                onChange={(e) => setNumero(e.target.value)}
+                className="w-full font-mono"
+              />
+            </div>
+          )}
         </Inline>
 
         <button
@@ -1012,7 +1219,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           Detalhes do destinatário
           {!destAberto && (
             <span className="font-normal text-muted-foreground">
-              {cli.doc} · {cli.cidade}/{cli.uf}
+              {[cli.doc, [cli.cidade, cli.uf].filter((t) => t && t !== '—').join('/')].filter((t) => t && t !== '—').join(' · ')}
             </span>
           )}
         </button>
@@ -1084,7 +1291,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           <Inline gap={2} align="center">
             {/* Ordem e forma da âncora: "Colunas (n)" e "Consultar produto… F3", os dois botões pequenos. */}
             <Button type="button" variant="outline" size="sm" onClick={() => setColunasAberto(true)}>
-              {`Colunas (${colunas.length})`}
+              {`Colunas (${doGrid.length})`}
             </Button>
             {!travada && !cancelada && (
               <Button type="button" variant="outline" size="sm" onClick={() => setConsultaProdAberta(true)}>
@@ -1098,8 +1305,15 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           <div className="relative border-b border-border bg-muted/40 p-3">
             <Inline gap={2} align="center">
               <Input
+                ref={buscaRef}
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
+                onKeyDown={teclarNaBusca}
+                role="combobox"
+                aria-label="Buscar produto"
+                aria-expanded={listaDaBusca.length > 0 && !consultaProdAberta}
+                aria-controls="v3-achados"
+                aria-activedescendant={listaDaBusca.length > 0 && !consultaProdAberta ? `v3-achado-${destacado}` : undefined}
                 placeholder="Buscar produto por nome, SKU, lote ou código de barras…"
               />
               {gravacao && (
@@ -1110,14 +1324,22 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 </CamposDaBusca>
               )}
             </Inline>
-            {achados.length > 0 && !consultaProdAberta && (
-              <div className="absolute inset-x-3 z-10 mt-1 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
-                {achados.slice(0, 12).map((p) => (
+            {listaDaBusca.length > 0 && !consultaProdAberta && (
+              /* Em fluxo, não flutuando: o cartão corta o que passa dele, e a lista ficava escondida. */
+              <div id="v3-achados" role="listbox" aria-label="Produtos encontrados" className="mt-2 max-h-80 overflow-y-auto rounded-lg border border-border bg-popover shadow-sm">
+                {listaDaBusca.map((p, i) => (
                   <button
                     key={p.sku}
+                    id={`v3-achado-${i}`}
                     type="button"
+                    role="option"
+                    aria-selected={i === destacado}
+                    tabIndex={-1}
                     onClick={() => setLancando(p)}
-                    className="inline-flex w-full cursor-pointer items-center gap-3 border-b border-border/60 px-3 py-2 text-left text-[13.5px] leading-[1.3] last:border-b-0 hover:bg-muted"
+                    className={cn(
+                      'inline-flex w-full cursor-pointer items-center gap-3 border-b border-border/60 px-3 py-2 text-left text-[13.5px] leading-[1.3] last:border-b-0 hover:bg-muted',
+                      i === destacado && 'bg-muted',
+                    )}
                   >
                     <b className="font-semibold">{p.nome}</b>
                     <span className="font-mono text-[11.5px] leading-none text-muted-foreground">{p.sku}</span>
@@ -1129,7 +1351,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                         {num(p.estoque, 1)} {p.un}
                       </Pill>
                     ) : (
-                      <Pill mono>serviço</Pill>
+                      <Pill mono>{p.tipo === 'servico' ? 'serviço' : 'sem controle de estoque'}</Pill>
                     )}
                   </button>
                 ))}
@@ -1163,7 +1385,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                     acompanha o tema escuro). */}
                 <th
                   style={{ boxShadow: SOMBRA_COLUNA_FIXA }}
-                  className="sticky right-0 whitespace-nowrap border-b border-border bg-card px-3 py-2 text-center text-[10.5px] font-semibold uppercase leading-none tracking-[.05em] text-muted-foreground"
+                  className="right-0 whitespace-nowrap border-b border-border bg-card px-3 sm:sticky py-2 text-center text-[10.5px] font-semibold uppercase leading-none tracking-[.05em] text-muted-foreground"
                 >
                   Ações
                 </th>
@@ -1179,12 +1401,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                          o segundo é dinheiro derivado — e dinheiro não sai do domínio de colunas. */
                       if (c.k === 'produto') {
                         return (
-                          <td key={c.k} className="border-b border-border/60 px-3 py-2">
+                          <td key={c.k} className="min-w-[184px] border-b border-border/60 px-3 py-2 sm:min-w-[206px]">
                             <b className="font-semibold">{l.nome}</b>
                             <span className="block font-mono text-[11.5px] text-muted-foreground">
-                              {l.sku} · {l.un}
-                              {l.medidas ? ` · ${l.medidas}` : ''}
+                              {l.sku} · {unidadeDeMedida(l.un)}
                             </span>
+                            {l.medidas && <span className="block text-[11.5px] text-muted-foreground">{l.medidas}</span>}
                             <AvisoPecaReservada reserva={reservadas[String(l.ids?.variationId)]} pedida={naVenda(l.ids?.variationId)} />
                           </td>
                         );
@@ -1203,7 +1425,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                         const campo = c.k as 'qtd' | 'preco' | 'desc' | 'acr';
                         const bloqueada = travada || cancelada || linhaSemPermissao(campo) || linhaDaConta(l, campo);
                         return (
-                          <td key={c.k} className="border-b border-border/60 px-2 py-1">
+                          <td key={c.k} className="min-w-[92px] border-b border-border/60 px-2 py-1">
                             <Inline gap={1} align="center">
                             {/* UC-V441: gravando, o desconto da linha escolhe % ou R$ por unidade. */}
                             {campo === 'desc' && gravacao && (
@@ -1260,7 +1482,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                     })}
                     <td
                       style={{ boxShadow: SOMBRA_COLUNA_FIXA }}
-                      className="sticky right-0 whitespace-nowrap border-b border-border/60 bg-card px-2 py-2 text-center"
+                      className="right-0 whitespace-nowrap border-b border-border/60 bg-card px-2 sm:sticky py-2 text-center"
                     >
                       {/* Três ações, na ordem da âncora (`sells-create.jsx:295-305`):
                           Impostos (rótulo + ícone) · detalhe (só ícone, cor de
@@ -1350,8 +1572,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           transportadoras={cena.transportadoras ?? []}
           entregadores={gravacao ? (gravacao.funcionarios ?? []) : executantes.filter((x) => x.papel === 'funcionario')}
           gravando={!!gravacao}
-          onTransporteChange={setTransporte}
-          inicial={edicao?.inicio.transporte}
+          onTransporteChange={receberTransporte}
+          /* Fechou a gaveta e abriu de novo: volta o que a pessoa tinha escolhido, não o que veio do banco. */
+          inicial={transporte ?? edicao?.inicio.transporte}
         />
       </Sec>
 
@@ -1419,7 +1642,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 <SelectTrigger aria-label="Prazo em dias ou meses" className="h-9 w-[110px] text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent container={cockpit}>
                   <SelectItem value="days">dias</SelectItem>
                   <SelectItem value="months">meses</SelectItem>
                 </SelectContent>
@@ -1440,76 +1663,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const direita = (
     <Stack gap={3} className="min-w-0 self-stretch" asChild>
       <aside>
-        {/* Tabela de preço */}
-        <div
-          className={cn(
-            'overflow-hidden rounded-lg border bg-card shadow-sm',
-            tabelaTrocada ? 'border-warning/35' : 'border-border',
-          )}
-        >
-          <Inline
-            gap={2}
-            align="center"
-            className={cn('border-b border-border px-3 py-2', tabelaTrocada ? 'bg-warning-soft' : 'bg-muted')}
-          >
-            <Lbl className={cn('mb-0', tabelaTrocada && 'text-warning-fg')}>Tabela de preço</Lbl>
-            <span className="ml-auto">
-              {cli.tabela ? <Pill tom="primary">do cadastro</Pill> : <Pill>padrão do balcão</Pill>}
-            </span>
-          </Inline>
-          <div className="p-3">
-            <b className="mb-2 block text-[12.5px] font-semibold leading-[1.4]">{tabelaAtiva}</b>
-            <Lbl>Tabela aplicada nesta venda</Lbl>
-            {/*
-             * SafeSelectItem, não SelectItem: as opções vêm de DADO. Item com
-             * value vazio derruba o render INTEIRO do Radix — tela branca, não
-             * degradação (proibicoes §5 2026-06-29 · PRs 3405 e 3411).
-             *
-             * O número do PR vai SEM `#` de propósito: o R1 do `ui:lint` casa
-             * `#` + 3-8 dígitos hex, e `#3405` é hex válido. Ele só pula linha
-             * que COMEÇA com `//`, `*` ou `/*` — daí o bloco estrelado aqui.
-             */}
-            <Select value={tabelaAtiva} onValueChange={escolherTabela}>
-              <SelectTrigger className="h-9 w-full text-[13px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {opcoesTabela.map((t) => (
-                  <SafeSelectItem key={t} value={t}>
-                    {t}
-                  </SafeSelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {tabelaTrocada ? (
-              <Inline gap={2} align="center" className="mt-2 flex-wrap">
-                <span className="text-[11.5px] leading-[1.35] text-warning-fg">
-                  Trocada nesta venda — o cadastro indica <b>{tabelaCadastro}</b>.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => escolherTabela(null)}
-                  className="flex-none cursor-pointer text-[11.5px] font-semibold leading-none text-primary"
-                >
-                  Voltar
-                </button>
-              </Inline>
-            ) : (
-              <span className="mt-2 block text-[11.5px] leading-[1.35] text-muted-foreground">
-                {cli.tabela
-                  ? `Veio do cadastro de ${cli.nome}.`
-                  : 'Este cliente não tem tabela indicada; vale o preço padrão do balcão.'}
-              </span>
-            )}
-          </div>
-        </div>
-
         {/* Fechamento — o bloco de peso visual */}
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
           <Inline
             gap={2}
             align="center"
-            className="border-b border-border px-4 py-3"
+            className="border-b border-border px-4 py-2"
             style={{ background: 'color-mix(in oklch, var(--color-success) 5%, var(--color-card))' }}
           >
             {/* Protótipo: 1 Cliente · 2 Itens · 3 Fechamento (`<Passo n="3" />Fechamento`). */}
@@ -1517,24 +1676,29 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               <Passo n={3} />
               Fechamento
             </h3>
-            <span className="ml-auto">
-              <Pill tom={payStatus === 'paid' ? 'success' : payStatus === 'partial' ? 'warning' : 'destructive'}>
-                {payStatus === 'paid' ? 'Pago' : payStatus === 'partial' ? 'Parcial' : 'A receber'}
+            {gravacao && mudaAcrescimo && !acrAberto && !travada && (
+              <button
+                type="button"
+                onClick={() => setAcrAberto(true)}
+                className="ml-auto cursor-pointer rounded text-[12px] font-semibold text-primary hover:underline"
+              >
+                + Acréscimo
+              </button>
+            )}
+            <span className={cn(!(gravacao && mudaAcrescimo && !acrAberto && !travada) && 'ml-auto')}>
+              <Pill tom={semCobrar ? 'neutro' : bonificacao || payStatus === 'paid' ? 'success' : payStatus === 'partial' ? 'warning' : 'destructive'}>
+                {semCobrar ? 'Sem itens' : bonificacao ? 'Bonificação' : payStatus === 'paid' ? 'Pago' : payStatus === 'partial' ? 'Parcial' : 'A receber'}
               </Pill>
             </span>
           </Inline>
-          <div className="p-4">
-            <Plate label="Total da venda" valor={brl(total)} />
-            <div className="mt-3">
+          <div className="px-4 py-3">
+            {/* UC-V468: o total fica no finalizador, logo abaixo; aqui só entra a linha que tem valor. */}
+            <div>
               <Res l="Subtotal" v={fmtBR(subtotal)} />
-              <Res
-                l="Desconto"
-                v={descAplicado ? `− ${fmtBR(descAplicado)}` : fmtBR(0)}
-                tom={descAplicado ? 'destructive' : undefined}
-              />
-              <Res l="Imposto" v={fmtBR(fechado?.imposto || vImposto)} />
-              <Res l="Acréscimo" v={vAcr ? `+ ${fmtBR(vAcr)}` : fmtBR(0)} tom={vAcr ? 'warning' : undefined} />
-              <Res l="Frete" v={fmtBR(vFrete)} />
+              {!!descAplicado && <Res l="Desconto" v={`− ${fmtBR(descAplicado)}`} tom="destructive" />}
+              {!!(fechado?.imposto || vImposto) && <Res l="Imposto" v={fmtBR(fechado?.imposto || vImposto)} />}
+              {!!vAcr && <Res l={(gravacao && acrMotivo.trim()) || 'Acréscimo'} v={`+ ${fmtBR(vAcr)}`} tom="warning" />}
+              {!!vFrete && <Res l="Frete" v={`+ ${fmtBR(vFrete)}`} />}
               {fechado?.linhas.map((l, i) => (
                 <Res key={i} l={l.rotulo} v={comSinal(l.valor)} />
               ))}
@@ -1549,41 +1713,60 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               )}
             </div>
 
-            <Stack gap={3} className="mt-3 border-t border-border pt-3">
+            {/* UC-V468: desconto e frete numa linha só. Gravando, o acréscimo abre embaixo, pelo botão do título (UC-V477). */}
+            <Inline gap={2} align="end" className="mt-2 border-t border-border pt-3">
               {/* Gravando com `disable_discount`, o desconto da venda não existe (UC-V389). */}
               {(!gravacao || gravacao.config.descontoDaVenda) && (
-              <Inline gap={3} align="end">
-                <div className="w-[124px] flex-none">
-                  <Lbl>Tipo de desconto</Lbl>
-                  <Select
-                    value={descTipo}
-                    onValueChange={(v) => setDescTipo(v as 'percentual' | 'fixo')}
+                <>
+                  <button
+                    type="button"
+                    disabled={travada}
+                    onClick={() => setDescTipo((t) => (t === 'percentual' ? 'fixo' : 'percentual'))}
+                    aria-label={`Desconto do pedido em ${descTipo === 'percentual' ? 'percentual' : 'reais'} — trocar`}
+                    title={descTipo === 'percentual' ? 'Desconto em % — clique para R$' : 'Desconto em R$ — clique para %'}
+                    className="inline-flex h-[34px] w-[38px] flex-none cursor-pointer items-center justify-center rounded-md border border-input bg-card font-mono text-[12.5px] font-semibold text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-60"
                   >
-                    <SelectTrigger className="h-9 w-full text-[13px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="percentual">Percentual %</SelectItem>
-                      <SelectItem value="fixo">Valor R$</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    {descTipo === 'percentual' ? '%' : 'R$'}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <MoneyInput
+                      label="Desconto"
+                      aria={descTipo === 'percentual' ? 'Desconto do pedido em percentual' : 'Desconto do pedido em reais'}
+                      value={descVal}
+                      onChange={setDescVal}
+                      readOnly={travada}
+                      prefix={descTipo === 'percentual' ? '%' : 'R$'}
+                    />
+                  </div>
+                </>
+              )}
+              {!gravacao && (
+                <div className="min-w-0 flex-1">
+                  <MoneyInput label="Acréscimo" value={acr} onChange={setAcr} />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <MoneyInput label="Frete" aria="Frete" value={frete} onChange={setFrete} readOnly={travada} />
+              </div>
+            </Inline>
+            {gravacao && mudaAcrescimo && acrAberto && (
+              <Inline gap={2} align="end" className="mt-2">
+                <div className="w-[118px] flex-none">
+                  <MoneyInput label="Acréscimo" aria="Acréscimo" value={acr} onChange={setAcr} readOnly={travada} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <MoneyInput
-                    label="Desconto do pedido"
-                    aria={descTipo === 'percentual' ? 'Desconto do pedido em percentual' : 'Desconto do pedido em reais'}
-                    value={descVal}
-                    onChange={setDescVal}
-                    prefix={descTipo === 'percentual' ? '%' : 'R$'}
+                  <Lbl>O que é</Lbl>
+                  <Input
+                    aria-label="O que é o acréscimo"
+                    placeholder="Ex.: urgência"
+                    maxLength={60}
+                    value={acrMotivo}
+                    onChange={(e) => setAcrMotivo(e.target.value)}
+                    disabled={travada}
                   />
                 </div>
               </Inline>
-              )}
-              <Grid gap={3} className="grid-cols-2">
-                <MoneyInput label="Acréscimo" value={acr} onChange={setAcr} />
-                <MoneyInput label="Frete" value={frete} onChange={setFrete} />
-              </Grid>
-            </Stack>
+            )}
 
             {alcada && (
               <div className="mt-2">
@@ -1596,15 +1779,61 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         </div>
 
         {/* Pagamento */}
-        <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
-          <Lbl>Pagamento</Lbl>
-          {semPagamento ? (
+        <div className="rounded-lg border border-border bg-card px-4 py-3 shadow-sm">
+          <Inline gap={2} align="center" className="mb-1">
+            <Lbl className="mb-0">{fechada ? 'Recebimento' : 'Pagamento'}</Lbl>
+            {gravacao && !edicao && (
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                <Checkbox id="v3-bonificacao" checked={bonificacao} onCheckedChange={(c) => setBonificacao(c === true)} />
+                <Label htmlFor="v3-bonificacao" className="cursor-pointer text-[11.5px] leading-none text-muted-foreground">Bonificação</Label>
+              </span>
+            )}
+          </Inline>
+          {bonificacao ? (
+            /* UC-V472: o tipo não muda valor nem estoque; quem deixa de cobrar é o Financeiro. */
+            <p className="text-[12.5px] leading-[1.5]">
+              <b>Entrega sem cobrança.</b> Sai do estoque e não vira conta a receber.
+            </p>
+          ) : fechada ? (
+            /* UC-V467: o que já entrou não muda por aqui. Receber é na venda ou em Lançamentos, onde o caixa e o título acompanham. */
+            <Stack gap={2}>
+              <Res l="Já recebido" v={fmtBR(fechada.recebido)} />
+              {!semCobrar && <FaixaSaldo saldo={saldo} />}
+              {refazParcelas && (
+                <div className="rounded-md border border-warning/35 bg-warning-soft p-3">
+                  <p className="mb-2 text-[12.5px] leading-[1.45]">
+                    O total mudou, então as {parcelasDaVenda.length} parcelas serão refeitas sobre {brl(saldo)}.
+                  </p>
+                  <Inline gap={2} align="end">
+                    <div className="w-[84px] flex-none">
+                      <Lbl>Parcelas</Lbl>
+                      <Input
+                        aria-label="Quantidade de parcelas"
+                        inputMode="numeric"
+                        value={quantasParcelas}
+                        onChange={(e) => setQuantasParcelas(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Lbl>Primeiro vencimento</Lbl>
+                      <Input
+                        aria-label="Primeiro vencimento"
+                        type="date"
+                        value={primeiroVencimento}
+                        onChange={(e) => setPrimeiroVencimento(e.target.value)}
+                      />
+                    </div>
+                  </Inline>
+                </div>
+              )}
+            </Stack>
+          ) : semPagamento ? (
             <p className="text-[11.5px] leading-[1.5] text-muted-foreground">
               Seu usuário não registra pagamento: a venda grava a prazo, como na tela de venda.
             </p>
           ) : (
           <>
-          <Inline gap={2} align="center" wrap className="mb-3">
+          <Inline gap={2} align="center" wrap className="mb-2">
             {/* UC-V3ADI-01 — crédito do cliente (vale-troca, adiantamento), como no protótipo:
                 lança o menor entre o crédito e o que falta, uma linha só. */}
             {gravacao && (cliGravacao?.credito ?? 0) > 0 && !pags.some((p) => p.m === METODO_CREDITO) && (
@@ -1619,7 +1848,10 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 + Adiantamento {brl(cliGravacao?.credito ?? 0)}
               </Chip>
             )}
-            {METODOS_RAPIDOS.map((m) => (
+            {(gravacao?.formasDePagamento
+              ? ['Dinheiro', 'Cartão de crédito', ...gravacao.formasDePagamento.map((f) => f.nome)]
+              : METODOS_RAPIDOS
+            ).map((m) => (
               <Chip
                 key={m}
                 onClick={() => setPags((s) => [...s, { k: Date.now(), m, v: fmtBR(Math.max(saldo, 0)) }])}
@@ -1659,9 +1891,183 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             </Stack>
           )}
 
-          <FaixaSaldo saldo={saldo} />
+          {!semCobrar && <FaixaSaldo saldo={saldo} />}
           </>
           )}
+        </div>
+
+        {/* Finalizador — sempre visível */}
+        <div className="sticky bottom-3 z-30 lg:top-3 rounded-lg border border-primary/25 bg-card p-3 shadow-lg">
+          <Stack gap={2}>
+            <Inline gap={2} align="baseline" wrap>
+              <Lbl className="mb-0">Total da venda</Lbl>
+              <b className="font-mono text-[20px] font-semibold leading-none tabular-nums">{brl(total)}</b>
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                {itens.length > 0 && (
+                  <span className="text-[11.5px] leading-[1.3] text-muted-foreground">
+                    {itens.length === 1 ? '1 item' : `${itens.length} itens`}
+                  </span>
+                )}
+              </span>
+            </Inline>
+
+            {/* No computador a faixa do recebimento está logo acima; em coluna única ela fica longe do botão. */}
+            {!bonificacao && saldo > 0.005 && (
+              <Inline gap={1} align="baseline" className="text-[11.5px] leading-[1.3] text-warning-fg lg:hidden">
+                <span>Falta receber</span>
+                <b className="font-mono">{brl(saldo)}</b>
+              </Inline>
+            )}
+
+            {fechada && (
+              <Button size="lg" className="w-full" disabled={!podeFinalizar} onClick={() => gravar()}>
+                {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : 'Salvar alterações'}
+              </Button>
+            )}
+            {gravacao && temSelectDeComissionado(gravacao.config) && (
+              <div>
+                <Label htmlFor="v3-comissionado" className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[.04em] text-muted-foreground">
+                  Comissionado{gravacao.config.comissionado.obrigatorio ? ' *' : ''}
+                </Label>
+                <Select value={comissionadoId ? String(comissionadoId) : ''} onValueChange={(v) => setComissionadoId(v ? Number(v) : null)}>
+                  <SelectTrigger id="v3-comissionado" className="w-full">
+                    <SelectValue placeholder="Escolha o comissionado" />
+                  </SelectTrigger>
+                  <SelectContent container={cockpit}>
+                    {gravacao.comissionados.map((u) => (
+                      <SafeSelectItem key={u.id} value={String(u.id)} className="text-[12.5px]">
+                        {u.nome}
+                      </SafeSelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {!fechada && (
+              <Inline gap={2}>
+                {/* Gravando, o principal é o "Finalizar venda" logo abaixo (como na âncora): este fica secundário. */}
+                <Button
+                  size={gravacao ? 'default' : 'lg'}
+                  variant={gravacao ? 'outline' : 'default'}
+                  className={gravacao ? 'flex-none px-2 text-[12.5px]' : 'w-full'}
+                  disabled={!itens.length || (!gravacao && !podeExecutar) || temInvalida || gravando || reprecificando || icmsSt.calculando}
+                  onClick={executarAcao}
+                >
+                  {gravacao ? (edicao ? (edicao.status === 'draft' ? 'Salvar rascunho' : 'Salvar orçamento') : 'Salvar como orçamento') : (atual.acao ?? 'Sem ação disponível')}
+                </Button>
+                {/* Reaberto, "Finalizar venda" vira "Transformar em venda" (UC-V420), só com a alçada de criar venda. */}
+                {gravacao && (!edicao || edicao.podeConverter) && (
+                  <Button className="flex-1 px-2 text-[13.5px]" disabled={!podeFinalizar} onClick={() => gravar()}>
+                    {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : edicao ? 'Transformar em venda' : 'Finalizar venda'}
+                  </Button>
+                )}
+              </Inline>
+            )}
+            {edicao && !fechada && <OrcamentoSalvo saleId={edicao.saleId} envio={edicao.envio ?? null} recemSalvo={!!edicao.recemSalvo} />}
+            {avisoPreco && (
+              <span role="status" className="block text-center text-[11.5px] leading-[1.35] text-warning-fg">
+                {avisoPreco}
+              </span>
+            )}
+            {erroGravar && (
+              <span role="alert" className="block text-center text-[11.5px] leading-[1.35] text-destructive-fg">
+                {erroGravar.replace(/\s*<br\s*\/?>\s*/gi, ' ')}
+              </span>
+            )}
+
+            {prox && prox.efeitos.length > 0 && (
+              <Inline gap={1} align="center" justify="center" wrap>
+                {prox.efeitos.map((e) => (
+                  <Pill key={e} tom="warning" mono>
+                    {e}
+                  </Pill>
+                ))}
+              </Inline>
+            )}
+
+            {!gravacao && !podeExecutar && !cancelada && (
+              <span className="block text-center text-[11.5px] leading-[1.35] text-muted-foreground">
+                {prox ? `Exige o papel ${atual.role}` : 'Venda no fim do fluxo'}
+              </span>
+            )}
+            {temInvalida && (
+              <span className="block text-center text-[11.5px] leading-[1.35] text-destructive-fg">
+                Há item com dado inválido — corrija antes de fechar.
+              </span>
+            )}
+            {/* Com `gravacao` (flag useV3SellsGravar) a venda é gravada pelos stores de produção. */}
+            {!gravacao && (
+              <span className="block text-center text-[11.5px] leading-[1.3] text-muted-foreground">
+                Preview de design — não grava.
+              </span>
+            )}
+          </Stack>
+        </div>
+        {/* Tabela de preço */}
+        <div
+          className={cn(
+            'overflow-hidden rounded-lg border bg-card shadow-sm',
+            tabelaTrocada ? 'border-warning/35' : 'border-border',
+          )}
+        >
+          <Inline
+            gap={2}
+            align="center"
+            className={cn('border-b border-border px-3 py-2', tabelaTrocada ? 'bg-warning-soft' : 'bg-muted')}
+          >
+            <Lbl className={cn('mb-0', tabelaTrocada && 'text-warning-fg')}>Tabela de preço</Lbl>
+            <span className="ml-auto">
+              {cli.tabela ? <Pill tom="primary">do cadastro</Pill> : <Pill>padrão do balcão</Pill>}
+            </span>
+          </Inline>
+          <div className="p-3">
+            <b className="mb-2 block text-[12.5px] font-semibold leading-[1.4]">{tabelaAtiva}</b>
+            <Lbl>Tabela aplicada nesta venda</Lbl>
+            {/*
+             * SafeSelectItem, não SelectItem: as opções vêm de DADO. Item com
+             * value vazio derruba o render INTEIRO do Radix — tela branca, não
+             * degradação (proibicoes §5 2026-06-29 · PRs 3405 e 3411).
+             *
+             * O número do PR vai SEM `#` de propósito: o R1 do `ui:lint` casa
+             * `#` + 3-8 dígitos hex, e `#3405` é hex válido. Ele só pula linha
+             * que COMEÇA com `//`, `*` ou `/*` — daí o bloco estrelado aqui.
+             */}
+            {/* Sem permissão em nenhuma tabela, não há o que escolher: fica o nome da que vale. */}
+            {opcoesTabela.length > 0 && (
+              <Select value={tabelaAtiva} onValueChange={escolherTabela} disabled={travada}>
+                <SelectTrigger className="h-9 w-full text-[13px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent container={cockpit}>
+                  {opcoesTabela.map((t) => (
+                    <SafeSelectItem key={t} value={t}>
+                      {t}
+                    </SafeSelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {tabelaTrocada ? (
+              <Inline gap={2} align="center" className="mt-2 flex-wrap">
+                <span className="text-[11.5px] leading-[1.35] text-warning-fg">
+                  Trocada nesta venda — o cadastro indica <b>{tabelaCadastro}</b>.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => escolherTabela(null)}
+                  className="flex-none cursor-pointer text-[11.5px] font-semibold leading-none text-primary"
+                >
+                  Voltar
+                </button>
+              </Inline>
+            ) : (
+              <span className="mt-2 block text-[11.5px] leading-[1.35] text-muted-foreground">
+                {cli.tabela
+                  ? `Veio do cadastro de ${cli.nome}.`
+                  : 'Este cliente não tem tabela indicada; vale o preço padrão do balcão.'}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Comissão — resumo. Âncora: `ComissaoResumo` de `venda-v3.jsx` (seção sells-comissao.jsx).
@@ -1675,7 +2081,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           onAbrir={() => setComissaoAberta(true)}
         />
 
-        {/* Situação — FSM */}
+        {!fechada && (
+        /* Situação — FSM. Na venda fechada a etapa dela se vê e se muda na gaveta da venda. */
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
           <button
             type="button"
@@ -1768,105 +2175,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             </Stack>
           )}
         </div>
+        )}
 
-        {/* Finalizador — sempre visível */}
-        <div className="sticky bottom-3 z-30 rounded-lg border border-primary/25 bg-card p-3 shadow-lg">
-          <Stack gap={2}>
-            <Inline gap={2} align="baseline" wrap>
-              <Lbl className="mb-0">Total da venda</Lbl>
-              <b className="font-mono text-[20px] font-semibold leading-none tabular-nums">{brl(total)}</b>
-              <span className="ml-auto inline-flex items-center gap-1.5">
-                {itens.length > 0 && (
-                  <span className="text-[11.5px] leading-[1.3] text-muted-foreground">
-                    {itens.length === 1 ? '1 item' : `${itens.length} itens`}
-                  </span>
-                )}
-              </span>
-            </Inline>
-
-            {saldo > 0.005 && (
-              <Inline gap={1} align="baseline" className="text-[11.5px] leading-[1.3] text-warning-fg">
-                <span>Falta receber</span>
-                <b className="font-mono">{brl(saldo)}</b>
-              </Inline>
-            )}
-
-            {/* Gravando, o principal é o "Finalizar venda" logo abaixo (como na âncora): este fica secundário. */}
-            <Button
-              size="lg"
-              variant={gravacao ? 'outline' : 'default'}
-              className="w-full"
-              disabled={!itens.length || (!gravacao && !podeExecutar) || temInvalida || gravando || reprecificando || icmsSt.calculando}
-              onClick={executarAcao}
-            >
-              {gravacao ? (edicao ? (edicao.status === 'draft' ? 'Salvar rascunho' : 'Salvar orçamento') : 'Salvar como orçamento') : (atual.acao ?? 'Sem ação disponível')}
-            </Button>
-
-            {gravacao && temSelectDeComissionado(gravacao.config) && (
-              <div>
-                <Label htmlFor="v3-comissionado" className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[.04em] text-muted-foreground">
-                  Comissionado{gravacao.config.comissionado.obrigatorio ? ' *' : ''}
-                </Label>
-                <Select value={comissionadoId ? String(comissionadoId) : ''} onValueChange={(v) => setComissionadoId(v ? Number(v) : null)}>
-                  <SelectTrigger id="v3-comissionado" className="w-full">
-                    <SelectValue placeholder="Escolha o comissionado" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {gravacao.comissionados.map((u) => (
-                      <SafeSelectItem key={u.id} value={String(u.id)} className="text-[12.5px]">
-                        {u.nome}
-                      </SafeSelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {/* Reaberto, "Finalizar venda" vira "Transformar em venda" (UC-V420), só com a alçada de criar venda. */}
-            {gravacao && (!edicao || edicao.podeConverter) && (
-              <Button size="lg" className="w-full" disabled={!itens.length || temInvalida || gravando || reprecificando || icmsSt.calculando} onClick={() => gravar()}>
-                {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : edicao ? 'Transformar em venda' : 'Finalizar venda'}
-              </Button>
-            )}
-            {edicao && <OrcamentoSalvo saleId={edicao.saleId} envio={edicao.envio ?? null} recemSalvo={!!edicao.recemSalvo} />}
-            {avisoPreco && (
-              <span role="status" className="block text-center text-[11.5px] leading-[1.35] text-warning-fg">
-                {avisoPreco}
-              </span>
-            )}
-            {erroGravar && (
-              <span role="alert" className="block text-center text-[11.5px] leading-[1.35] text-destructive-fg">
-                {erroGravar}
-              </span>
-            )}
-
-            {prox && prox.efeitos.length > 0 && (
-              <Inline gap={1} align="center" justify="center" wrap>
-                {prox.efeitos.map((e) => (
-                  <Pill key={e} tom="warning" mono>
-                    {e}
-                  </Pill>
-                ))}
-              </Inline>
-            )}
-
-            {!gravacao && !podeExecutar && !cancelada && (
-              <span className="block text-center text-[11.5px] leading-[1.35] text-muted-foreground">
-                {prox ? `Exige o papel ${atual.role}` : 'Venda no fim do fluxo'}
-              </span>
-            )}
-            {temInvalida && (
-              <span className="block text-center text-[11.5px] leading-[1.35] text-destructive-fg">
-                Há item com dado inválido — corrija antes de fechar.
-              </span>
-            )}
-            {/* Com `gravacao` (flag useV3SellsGravar) a venda é gravada pelos stores de produção. */}
-            {!gravacao && (
-              <span className="block text-center text-[11.5px] leading-[1.3] text-muted-foreground">
-                Preview de design — não grava.
-              </span>
-            )}
-          </Stack>
-        </div>
       </aside>
     </Stack>
   );
@@ -1889,6 +2199,11 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             title={`Rascunho ${edicao.numero}`}
             subtitle="Ajuste itens e desconto, lance o pagamento e transforme em venda — ou salve o rascunho."
           />
+        ) : fechada ? (
+          <PageHeader
+            title={`Venda ${edicao.numero}`}
+            subtitle="Mude o que precisar e salve: estoque, conta a receber e produção acompanham."
+          />
         ) : (
           <PageHeader
             title={`Orçamento ${edicao.numero}`}
@@ -1902,7 +2217,12 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     <Stack gap={4} className="venda-v3 mx-auto max-w-[1400px] px-6 py-4">
       {/* Marcador honesto: quem abrir por engano precisa saber em 1 segundo.
           Só sem `gravacao` — com a flag useV3SellsGravar ligada a tela grava de verdade. */}
-      {!gravacao && (
+      {!gravacao && semLoja && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm leading-[1.45] text-destructive-fg">
+          <b className="font-semibold">Seu usuário não tem loja liberada para vender.</b> Peça ao administrador para liberar a loja no cadastro do usuário. Os dados abaixo são só exemplo.
+        </p>
+      )}
+      {!gravacao && !semLoja && (
         <Inline gap={3} align="center" wrap className="rounded-lg border border-warning/30 bg-warning-soft px-4 py-3">
           <div className="min-w-0 text-sm">
             <b className="font-semibold">Preview de design — não é a tela de produção.</b>{' '}
@@ -1913,6 +2233,17 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           </div>
         </Inline>
       )}
+
+      {edicao?.duplicadaDe && (
+        <p className="text-[12.5px] leading-[1.4] text-muted-foreground">
+          Cópia da venda{' '}
+          <a href={`/sells/${edicao.duplicadaDe.id}`} className="font-semibold text-primary underline-offset-2 hover:underline">{edicao.duplicadaDe.numero}</a>.
+          Medidas, preços e arte vieram dela; prazo e responsável, não.
+        </p>
+      )}
+
+      {/* UC-V463/V476: a venda anterior fica à mão, com o papel dela, enquanto a próxima não recebe item. */}
+      {vendaSalva && itens.length === 0 && <VendaGravada key={vendaSalva.id} venda={vendaSalva} />}
 
       <Grid gap={4} className="items-start lg:grid-cols-[minmax(0,1fr)_336px]">
         {esquerda}
@@ -1935,12 +2266,14 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         grafica={graficaDoLancamento}
         onFechar={() => setLancando(null)}
         onConfirmar={adicionarLancado}
+        onDevolverFoco={() => buscaRef.current?.focus()}
       />
 
       <ColunasModal
         aberto={colunasAberto}
         onFechar={() => setColunasAberto(false)}
-        ativas={colunas}
+        ativas={doGrid}
+        semUso={semUso}
         onAtivasChange={(c) => {
           setColunas(c);
           salvarColunas(c);
@@ -2023,11 +2356,13 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                   const antes = { cli, cliGravacao, tabelaId };
                   setCli({ ...c.consulta, tabela: c.grupoPrecoId ? nomeDaTabela(gravacao.tabelas, c.grupoPrecoId) : null });
                   setCliGravacao(c);
+                  setErroGravar(null); // a recusa era do cliente anterior (limite de crédito)
                   // O crédito lançado era do cliente anterior (UC-V3ADI-01).
                   setPags((s) => s.filter((p) => p.m !== METODO_CREDITO));
                   // Cliente com tabela aplica a dele; sem tabela mantém a atual (Create).
                   setTabelaId(tabelaAposCliente(tabelaId, c.grupoPrecoId));
-                  setDestAberto(true);
+                  /* Fica recolhido: aberto, empurrava os itens para fora da tela (UC-V475). O documento e a cidade
+                     do cliente seguem à vista na linha, para conferir. */
                   setUndo({
                     msg: `Cliente trocado — ${c.consulta.nome}`,
                     desfazer: () => {
@@ -2056,7 +2391,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       {undo && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-[60] inline-flex -translate-x-1/2 items-center gap-4 rounded-lg bg-foreground px-4 py-3 text-[12.5px] leading-[1.3] text-background shadow-xl"
+          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-4 max-lg:bottom-auto max-lg:top-16 max-sm:w-[calc(100vw-32px)] max-sm:justify-between rounded-lg bg-foreground px-4 py-3 text-[12.5px] leading-[1.3] text-background shadow-xl"
         >
           <span>{undo.msg}</span>
           <button

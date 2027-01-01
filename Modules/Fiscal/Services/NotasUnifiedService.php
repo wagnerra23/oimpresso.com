@@ -4,6 +4,7 @@ namespace Modules\Fiscal\Services;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
+use Modules\Fiscal\Http\Controllers\NfeCockpitController;
 use Modules\NfeBrasil\Http\Middleware\PermissaoNfe;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NFSe\Http\Controllers\NfseController;
@@ -42,6 +43,12 @@ class NotasUnifiedService
     public const LIMITE = 50;
 
     /**
+     * As que pedem ação entram além das LIMITE mais novas: sem isso a recusada antiga contava no topo e
+     * sumia de "Pra resolver hoje" (UC-FCKP-35). O teto é só proteção de carga, por tipo de nota.
+     */
+    public const LIMITE_PEDE_ACAO = 500;
+
+    /**
      * @return array<int, array<string, mixed>> Notas da mais recente pra mais antiga.
      */
     public function listar(): array
@@ -49,7 +56,8 @@ class NotasUnifiedService
         return $this->nfe()
             ->concat($this->nfse())
             ->sortByDesc(fn (array $n) => $n['sortKey'] ?? '')
-            ->take(self::LIMITE)
+            ->values()
+            ->filter(fn (array $n, int $i) => $i < self::LIMITE || $this->pedeAcao($n))
             ->map(function (array $n) {
                 unset($n['sortKey']);
 
@@ -78,9 +86,7 @@ class NotasUnifiedService
         // mostra 0 em silêncio (verde no CI, inerte na tela). Medido em Cockpit.tsx:158-163.
         return [
             'todas'       => $c->count(),
-            'resolver'    => $c->filter(fn (array $n) => ($n['statusKind'] ?? '') === 'sefaz'
-                ? in_array($n['situacao'] ?? '', ['rejeitada', 'denegada', 'erro_envio'], true)
-                : ($n['emAberto'] ?? false))->count(),
+            'resolver'    => $c->filter(fn (array $n) => $this->pedeAcao($n))->count(),
             'janela24'    => $c->filter(fn (array $n) => ($n['prazoCancel'] ?? null) !== null)->count(),
             'processando' => $c->filter(fn (array $n) => $n['status'] === 'processando')->count(),
             'nfse'        => $c->where('kind', 'nfse')->count(),
@@ -88,12 +94,18 @@ class NotasUnifiedService
         ];
     }
 
+    /** @param  array<string, mixed>  $n */
+    protected function pedeAcao(array $n): bool
+    {
+        return ($n['statusKind'] ?? '') === 'sefaz'
+            ? in_array($n['situacao'] ?? '', NfeCockpitController::STATUS_REQUER_ACAO, true)
+            : (bool) ($n['emAberto'] ?? false);
+    }
+
     /** NF-e / NFC-e — espelha NfeCockpitController::mapRow(). */
     protected function nfe(): Collection
     {
-        $query = NfeEmissao::query()
-            ->orderByDesc('emitido_em')
-            ->limit(self::LIMITE);
+        $query = NfeEmissao::query()->orderByDesc('emitido_em');
 
         // UC-FCKP-26 · se a nota tem XML no backbone de arquivos (o mesmo que o
         // DanfeService::obterXmlContents lê primeiro). Uma subconsulta só, sem N+1.
@@ -106,14 +118,19 @@ class NotasUnifiedService
         $podeConsultar = $this->podeAlgum(PermissaoNfe::CONSULTA);
         $podeRetransmitir = $this->podeAlgum('superadmin,fiscal.nfe.acoes');
 
-        return $query
-            ->get()
-            ->map(function (NfeEmissao $e) use ($podeConsultar, $podeRetransmitir): array {
+        $notas = (clone $query)->limit(self::LIMITE)->get();
+        $notas = $notas->concat((clone $query)->whereIn('status', NfeCockpitController::STATUS_REQUER_ACAO)
+            ->whereNotIn('id', $notas->modelKeys())->limit(self::LIMITE_PEDE_ACAO)->get());
+        $clientes = ClienteDaNota::dasVendas((int) session('user.business_id'), $notas->pluck('transaction_id')->all());
+
+        return $notas
+            ->map(function (NfeEmissao $e) use ($podeConsultar, $podeRetransmitir, $clientes): array {
                 // `(array)` e nao `?? []`: o cast 'array' do model faz o PHPStan ver
                 // metadata como nao-nullable, e o `??` vira erro no ratchet. O cast
                 // resolve os dois lados — null vira [] em runtime.
                 $meta = (array) $e->metadata;
                 $modelo = (int) $e->modelo;
+                $quem = ClienteDaNota::campos($meta, $clientes[$e->transaction_id] ?? null);
 
                 return [
                     'id'          => 'nfe-' . $e->id,
@@ -122,10 +139,11 @@ class NotasUnifiedService
                     'num'         => (string) $e->numero,
                     'serie'       => (string) $e->serie ?: null,
                     'when'        => $e->emitido_em?->format('d/m H:i'),
-                    'cliente'     => $meta['dest_name'] ?? '—',
-                    'doc'         => $meta['dest_cnpj'] ?? $meta['dest_cpf'] ?? '—',
-                    'cnpj'        => $meta['dest_cnpj'] ?? null,
-                    'uf'          => $meta['dest_uf'] ?? null,
+                    'cliente'     => $quem['nome'] ?? '—',
+                    'doc'         => $quem['cnpj'] ?? $quem['cpf'] ?? '—',
+                    'cnpj'        => $quem['cnpj'],
+                    'cpf'         => $quem['cpf'],
+                    'uf'          => $quem['uf'],
                     'venda'       => $e->transaction_id ? 'V-' . $e->transaction_id : null,
                     'ref'         => null,
                     'keyOrCode'   => $e->chave_44,
@@ -195,7 +213,9 @@ class NotasUnifiedService
         $podeVer = $this->podeAlgum('nfse.view');
 
         $notas = NfseEmissao::query()->orderByDesc('created_at')->limit(self::LIMITE)->get();
-        $emAberto = NfseEmissao::query()->recusadaEmAberto()->whereKey($notas->modelKeys())->pluck('id')->all();
+        $recusadas = NfseEmissao::query()->recusadaEmAberto()->orderByDesc('created_at')->limit(self::LIMITE_PEDE_ACAO)->get();
+        $emAberto = $recusadas->modelKeys();
+        $notas = $notas->concat($recusadas->except($notas->modelKeys()));
 
         return $notas->toBase()->map(function (NfseEmissao $n) use ($podeVer, $emAberto): array {
             $recusa = app(SaidaDaNfseRecusada::class)->daNota($n);

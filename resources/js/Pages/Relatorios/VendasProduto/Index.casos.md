@@ -50,8 +50,7 @@ last_run: "2027-01-01"
 
 ## UC-RVP-06 · O endereço abre a tela nova, com os números da clássica · `must` `[T0]` `[valor]`
 - **Aceite:** Dado duas lojas com vendas dentro e fora do período · Quando abro `/reports/product-sell-report` pelo menu, por favorito com filtros ou por
-  link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, a um clique em "Abrir a versão
-  clássica", recebo a Blade · E as duas dão os mesmos números por período, com horário, por loja,
+  link do sistema · Então recebo esta Page, já filtrada · E com `?classico=1`, que nenhuma tela oferece mais ([W] 2027-01-01), recebo a Blade · E as duas dão os mesmos números por período, com horário, por loja,
   categoria, marca, cliente e para quem só tem uma loja, que não vê a outra · E sem `purchase_n_sell_report.view` é 403 nas duas.
 - **Só na clássica:** ordenar clicando em qualquer coluna.
 - **Origem:** [W] 2026-12-25, *"Começar agora"*, à proposta de abrir os relatórios na versão nova por padrão.

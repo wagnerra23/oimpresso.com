@@ -46,9 +46,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
+import { cn } from '@/Lib/utils';
 import { printSaleReceipt, type PrintSaleMode } from '@/Lib/printSaleReceipt';
 import { ImprimirCrediario, QuemRetirou, type VendaNoCrediario } from './_components/VendaNoCrediario';
 import ExcluirPagamento from './_components/ExcluirPagamento';
+import { unidadeDeMedida } from './_components/v3/calculo-item';
 import VdNextActionPanel from './_components/VdNextActionPanel';
 import FsmActionPanel from './_components/FsmActionPanel';
 import VdNfeEmitModal, { type NfeEmitVenda } from './_components/VdNfeEmitModal';
@@ -57,7 +59,7 @@ import MandarAjustar from './_components/MandarAjustar';
 import ImprimirCupomDePresente from './_components/ImprimirCupomDePresente';
 import SaleReciboPrint80mm from './_components/SaleReciboPrint80mm';
 import SaleOrcamentoA4 from './_components/SaleOrcamentoA4';
-import { comAsBaixas, linhasDoPapel, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './_components/papel-da-venda';
+import { comAsBaixas, faltaDaVenda, linhasDoPapel, type CobrancaDaVenda, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './_components/papel-da-venda';
 import SellsCheatSheet, { SELLS_SHOW_SHORTCUTS } from './_components/SellsCheatSheet';
 import SaleTimeline from './_components/SaleTimeline';
 import SaleJourneyStepper, { type SaleJourney } from './_components/SaleJourneyStepper';
@@ -73,7 +75,7 @@ interface Customer {
   email: string | null;
 }
 
-interface Headline {
+interface Headline extends CobrancaDaVenda {
   id: number;
   invoice_no: string;
   transaction_date: string;
@@ -117,6 +119,8 @@ interface SaleLine {
   unit: string;
   /** UC-VSHOW-31: o que foi feito, uma linha por peça ou serviço. */
   note?: string | null;
+  /** UC-VSHOW-50: "3 peças de 0,73 × 2,37 m", na venda por medida. */
+  medida?: string | null;
 }
 
 interface SalePayment {
@@ -246,6 +250,7 @@ const PAYMENT_STATUS_LABEL: Record<string, string> = {
   paid: 'Pago',
   due: 'A receber',
   partial: 'Parcial',
+  bonificacao: 'Bonificação',
 };
 
 const PAYMENT_STATUS_TONE: Record<string, string> = {
@@ -427,9 +432,11 @@ export default function SellsShow(props: SellsShowPageProps) {
     return () => window.removeEventListener('keydown', handler);
   }, [cheatOpen, permissions.edit, permissions.print, urls.edit, urls.back, handlePrint]);
 
-  const totalFalta = Math.max(0, headline.final_total - headline.total_paid);
-  const paymentStatusLabel = PAYMENT_STATUS_LABEL[headline.payment_status] ?? headline.payment_status;
-  const paymentStatusTone = PAYMENT_STATUS_TONE[headline.payment_status] ?? 'bg-muted/50 text-muted-foreground border-border';
+  const totalFalta = Math.max(0, faltaDaVenda(headline));
+  // UC-VSHOW-49: a bonificação não está "a receber"; é entrega sem cobrança.
+  const situacao = headline.sem_cobranca ? 'bonificacao' : headline.payment_status;
+  const paymentStatusLabel = PAYMENT_STATUS_LABEL[situacao] ?? situacao;
+  const paymentStatusTone = PAYMENT_STATUS_TONE[situacao] ?? 'bg-muted/50 text-muted-foreground border-border';
 
   return (
     <>
@@ -616,7 +623,9 @@ export default function SellsShow(props: SellsShowPageProps) {
           </div>
 
           {/* COLUNA DIREITA — Próxima ação hero + Pipeline FSM completo + Atalhos */}
-          <aside className="lg:col-span-4 space-y-4">
+          {/* self-start: esticada pela grade, a coluna fazia o `min-height: 100%` do painel de
+              próxima ação abrir um vão antes de "Todas as transições". */}
+          <aside className="lg:col-span-4 space-y-4 self-start">
             {/* VdNextActionPanel — KB-9.75 Cowork 2026-05-26 P0 gap #1.
                 Próxima ação contextual + gates fiscais ("emita NF antes de faturar").
                 Glossário BR corrigido: Faturar (emit NF + título) ≠ Receber (baixa título).
@@ -961,6 +970,10 @@ interface ShowDetailSectionsProps {
   timelineRefreshKey?: number;
 }
 
+/** No celular as cinco colunas não cabem: o produto ocupa a linha inteira e, embaixo, a conta com o subtotal à direita (UC-VSHOW-52). */
+const LINHA_NO_CELULAR = 'max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-2 max-sm:gap-y-1 max-sm:px-5 max-sm:py-3 max-sm:[&>td]:p-0';
+const UNITARIO_NO_CELULAR = "max-sm:before:content-['×_']";
+
 function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDetailSectionsProps) {
   if (!detail) return <DetailSkeleton />;
   const itensTexto = detail.itens_texto ?? [];
@@ -988,8 +1001,8 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
             description="Esta venda não tem produtos."
           />
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground uppercase tracking-wide">
+          <table className="w-full text-sm max-sm:block">
+            <thead className="max-sm:hidden text-xs text-muted-foreground uppercase tracking-wide">
               <tr className="border-b border-border">
                 <th className="text-left px-5 py-2 font-medium">Produto</th>
                 <th className="text-right px-3 py-2 font-medium">Qtd</th>
@@ -998,37 +1011,38 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                 <th className="text-right px-5 py-2 font-medium">Subtotal</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-sm:block">
               {detail.lines.map((line, idx) => (
                 <tr
                   key={line.id}
-                  className={idx % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'}
+                  className={cn(LINHA_NO_CELULAR, idx % 2 === 0 ? 'bg-transparent' : 'bg-muted/20')}
                 >
-                  <td className="px-5 py-3">
+                  <td className="px-5 py-3 max-sm:w-full">
                     <div className="font-medium">{line.product_name}{line.variacao && <span className="font-normal"> · {line.variacao}</span>}</div>
                     {line.product_sku && (
                       <div className="text-xs text-muted-foreground">{line.product_sku}</div>
                     )}
+                    {line.medida && <div className="text-xs text-muted-foreground">{line.medida}</div>}
                     {line.note && <div className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{line.note}</div>}
                     <CustoDaLinha linha={detail.custo?.linhas.find((c) => c.id === line.id)} />
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">
-                    {line.quantity} {line.unit}
+                    {Number(line.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {unidadeDeMedida(line.unit ?? '')}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className={cn(UNITARIO_NO_CELULAR, 'px-3 py-3 text-right tabular-nums')}>
                     {formatBRL(line.unit_price)}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
+                  <td className={cn('px-3 py-3 text-right tabular-nums text-muted-foreground', line.discount > 0 ? "max-sm:before:content-['desc._']" : 'max-sm:hidden')}>
                     {line.discount > 0 ? formatBRL(line.discount) : '—'}
                   </td>
-                  <td className="px-5 py-3 text-right tabular-nums font-semibold">
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold max-sm:ml-auto">
                     {formatBRL(line.subtotal)}
                   </td>
                 </tr>
               ))}
               {itensTexto.map((item) => (
-                <tr key={`texto-${item.id}`} className="border-t border-border" data-item-so-texto>
-                  <td className="px-5 py-3">
+                <tr key={`texto-${item.id}`} className={cn(LINHA_NO_CELULAR, 'border-t border-border')} data-item-so-texto>
+                  <td className="px-5 py-3 max-sm:w-full">
                     <div className="font-medium">{item.descricao}</div>
                     <div className="text-xs text-muted-foreground">
                       {item.codigo ? `${item.codigo} · ` : ''}produto não cadastrado
@@ -1037,19 +1051,19 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   <td className="px-3 py-3 text-right tabular-nums">
                     {item.quantidade} {item.unidade ?? ''}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className={cn(UNITARIO_NO_CELULAR, 'px-3 py-3 text-right tabular-nums')}>
                     {item.valor_unitario !== null ? formatBRL(item.valor_unitario) : '—'}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">—</td>
-                  <td className="px-5 py-3 text-right tabular-nums font-semibold">
+                  <td className="px-3 py-3 text-right tabular-nums text-muted-foreground max-sm:hidden">—</td>
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold max-sm:ml-auto">
                     {item.valor_unitario !== null ? formatBRL(item.valor_unitario * item.quantidade) : '—'}
                   </td>
                 </tr>
               ))}
               {aParte.map((v, i) => (
-                <tr key={`a-parte-${i}`} className="border-t border-border" data-valor-a-parte>
+                <tr key={`a-parte-${i}`} className={cn(LINHA_NO_CELULAR, 'border-t border-border')} data-valor-a-parte>
                   <td className="px-5 py-3 font-medium" colSpan={4}>{v.nome}</td>
-                  <td className="px-5 py-3 text-right tabular-nums font-semibold">{formatBRL(v.valor)}</td>
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold max-sm:ml-auto">{formatBRL(v.valor)}</td>
                 </tr>
               ))}
             </tbody>
@@ -1070,7 +1084,9 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
             title={headline.total_paid > 0 ? 'Recebida pelo Financeiro' : 'Nenhum pagamento registrado'}
             description={[
               headline.total_paid > 0 && `Entraram ${formatBRL(headline.total_paid)} pela baixa do título; a forma e a data estão no Financeiro.`,
-              headline.final_total > headline.total_paid && `Falta receber ${formatBRL(headline.final_total - headline.total_paid)}.`,
+              headline.sem_cobranca && 'Bonificação: entrega sem cobrança.',
+              faltaDaVenda(headline) > 0 && `Falta receber ${formatBRL(faltaDaVenda(headline))}.`,
+              (headline.a_descontar ?? 0) > 0 && `Há ${formatBRL(headline.a_descontar ?? 0)} de devolução a descontar no acerto.`,
             ].filter(Boolean).join(' ') || 'Esta venda não tem valor a receber.'}
           />
         ) : (

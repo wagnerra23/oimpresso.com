@@ -6,7 +6,8 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Aviso, Lbl, Res } from './primitivos';
-import { brl, num } from './numeros';
+import { medidaCurta } from './calculo-item';
+import { brl } from './numeros';
 import {
   explicacaoDaArea,
   pedeNumero,
@@ -71,8 +72,9 @@ export function ResumoDaConta({ conta }: { conta: ContaDaLinha }) {
   const motivo = explicacaoDaArea(conta);
   return (
     <div data-testid="v3-conta-da-grafica">
-      <Res l="Área das peças" v={`${num(conta.area_m2, 3)} m²`} />
-      <Res l={motivo ? `Área cobrada (${motivo})` : 'Área cobrada'} v={`${num(conta.quantidade, 3)} m²`} />
+      {/* Sem perda, mínimo ou emenda a área cobrada é a das peças: dizer a mesma conta duas vezes não ajuda. */}
+      {(motivo || conta.quantidade !== conta.area_m2) && <Res l="Área das peças" v={`${medidaCurta(conta.area_m2)} m²`} />}
+      <Res l={motivo ? `Área cobrada (${motivo})` : 'Área cobrada'} v={`${medidaCurta(conta.quantidade)} m²`} />
       <Res l={`${conta.material} a ${brl(conta.preco_m2)} o m²`} v={brl(conta.subtotal)} />
       {conta.acabamentos.map((a) => (
         <Res key={`${a.acabamento_id ?? 'emenda'}`} l={textoDoAcabamento(a)} v={brl(a.valor)} />

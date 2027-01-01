@@ -83,7 +83,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
         </Inline>
 
         <Inline justify="end">
-          <RelatoriosAcoes url="/reports/service-staff-line-orders" classica="/reports/service-staff-report" filtros={filtros} />
+          <RelatoriosAcoes url="/reports/service-staff-line-orders" filtros={filtros} />
         </Inline>
 
         <EstadoDaConsulta {...consulta} />

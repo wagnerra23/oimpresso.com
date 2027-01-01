@@ -24,7 +24,7 @@
     },
     {
       "screen": "Jana",
-      "note": "78 arquivo(s)",
+      "note": "81 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -101,7 +101,7 @@
     },
     {
       "screen": "Cliente",
-      "note": "51 arquivo(s)",
+      "note": "53 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -244,7 +244,7 @@
     },
     {
       "screen": "Essentials",
-      "note": "23 arquivo(s)",
+      "note": "24 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -277,7 +277,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "59 arquivo(s)",
+      "note": "64 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -497,7 +497,7 @@
     },
     {
       "screen": "Producao",
-      "note": "32 arquivo(s)",
+      "note": "43 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -585,7 +585,7 @@
     },
     {
       "screen": "Relatorios",
-      "note": "39 arquivo(s)",
+      "note": "50 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -761,7 +761,7 @@
     },
     {
       "screen": "Forja",
-      "note": "86 arquivo(s)",
+      "note": "87 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -783,7 +783,7 @@
     },
     {
       "screen": "NfeBrasil",
-      "note": "20 arquivo(s)",
+      "note": "21 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -838,7 +838,7 @@
     },
     {
       "screen": "Sells",
-      "note": "161 arquivo(s)",
+      "note": "162 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -917,8 +917,8 @@
   "progressPct": 75,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "4b5786239b",
-  "generatedAt": "2026-12-31T17:33:37.187Z",
+  "measuredAgainstSha": "41bb190b85",
+  "generatedAt": "2027-01-01T17:42:32.784Z",
   "treeGuard": {
     "pass": true,
     "violations": 0

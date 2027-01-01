@@ -1,6 +1,6 @@
 // @covers-us US-SELL-084
 // O que a venda diz na tela: a forma pelo nome, o que entrou pelo Financeiro (também no papel) e o que é serviço.
-// Cobre UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34, 35 (Show.casos.md). Tudo fictício. As folhas em si: sells-papel-da-venda.
+// Cobre UC-SH-26, UC-SH-28 (Index.casos.md) e UC-VSHOW-34, 35, 45, 46 e 52 (Show.casos.md). Tudo fictício. As folhas em si: sells-papel-da-venda.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postcss from 'postcss';
@@ -80,6 +80,38 @@ describe('UC-VSHOW-34 · a venda mostra o que entrou pelo Financeiro numa lista 
     pagina({}, { total_paid: 0, payment_status: 'due' });
     expect(screen.queryByTestId('recebimentos-financeiro')).toBeNull();
     expect(texto()).toContain('Nenhum pagamento registrado');
+  });
+});
+
+describe('UC-VSHOW-52 · no celular, o subtotal de cada item aparece', () => {
+  const linhas = () => {
+    pagina({
+      lines: [linha, { ...linha, id: 2, product_name: 'Lona', unit_price: 50, discount: 5, subtotal: 45 }],
+      itens_texto: [{ id: 3, descricao: 'Item antigo', codigo: null, quantidade: 2, unidade: 'un', valor_unitario: 10 }],
+      valores_a_parte: [{ nome: 'Arte', valor: 30 }],
+    });
+    return screen.getAllByRole('row').slice(1);
+  };
+
+  it('UC-VSHOW-52 toda linha quebra, com o produto na linha inteira e o subtotal à direita', () => {
+    const todas = linhas();
+    expect(todas).toHaveLength(4);
+    todas.forEach((tr) => {
+      expect(tr.className).toContain('max-sm:flex-wrap');
+      expect(tr.lastElementChild?.className).toContain('max-sm:ml-auto');
+    });
+    todas.slice(0, 3).forEach((tr) => expect(tr.firstElementChild?.className).toContain('max-sm:w-full'));
+    expect(todas.map((tr) => tr.lastElementChild?.textContent?.replace(/\s/g, ' '))).toEqual(['R$ 60,00', 'R$ 45,00', 'R$ 20,00', 'R$ 30,00']);
+  });
+
+  it('UC-VSHOW-52 o desconto só aparece no item que tem; o computador segue com as cinco colunas', () => {
+    const [sem, com, antigo] = linhas();
+    expect(sem.children[3].className).toContain('max-sm:hidden');
+    expect(antigo.children[3].className).toContain('max-sm:hidden');
+    expect(com.children[3].className).not.toContain('max-sm:hidden');
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Produto', 'Qtd', 'Unit', 'Desc.', 'Subtotal']);
+    // Nada sem `max-sm:` mexe na grade do computador.
+    expect(sem.className.split(' ').filter((c) => /flex|grid|gap/.test(c)).every((c) => c.startsWith('max-sm:'))).toBe(true);
   });
 });
 
@@ -236,12 +268,13 @@ describe('UC-SH-26 · a apresentação e a mensagem dizem a empresa e a forma pe
   const abrir = async (mais: object = {}, aba: 'itens' | 'pagamento' = 'itens') => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('sheet-data') ? { ...VENDA, ...mais } : {}), { status: String(url).includes('sheet-data') ? 200 : 404 })));
     render(<SaleSheet saleId={42} open onOpenChange={() => {}} initialAba={aba} />);
-    await screen.findByRole('button', { name: /Resumo/ });
+    await screen.findByRole('button', { name: 'Mais ações da venda' });
   };
 
   it('UC-VSHOW-34 · o resumo impresso traz a forma recebida pelo Financeiro, e não o desconto da baixa', async () => {
     await abrir({ recebimentos_financeiro: [{ ...recebimentos[0], forma: 'Boleto', valor: 38, forma_de_pagar: true }, { ...recebimentos[0], id: 91, forma: 'Desconto', valor: 2, forma_de_pagar: false }] });
-    screen.getByRole('button', { name: /Resumo/ }).click();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações da venda' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Resumo em A4/ }));
     const folha = await waitFor(() => { const f = document.querySelector('.vd-folha .vd-transcript-page'); expect(f).not.toBeNull(); return f as HTMLElement; });
     expect(within(folha).getByText('Pix da loja + Boleto')).toBeTruthy();
     expect(folha.textContent).not.toMatch(/custom_pay|Desconto/);
@@ -287,4 +320,66 @@ it('UC-SH-26 · o botão "Baixar PDF" tem o mesmo fundo dos vizinhos', () => {
   postcss.parse(readFileSync(resolve(process.cwd(), 'resources/css/sells-cowork-distribuicao.css'), 'utf8'))
     .walkDecls('background', (d) => { comFundo.push(...((d.parent as postcss.Rule).selectors ?? [])); });
   expect(comFundo).toContain('.vd-transcript-pdf');
+});
+
+describe('UC-VSHOW-49 e 50 · a página e a gaveta dizem a medida e o que ainda se cobra', () => {
+  const aPrazo = { final_total: 259.5, total_paid: 0, payment_status: 'due' };
+  const espacos = () => texto().replace(/\s/g, ' ');
+
+  it('UC-VSHOW-50 a página mostra a medida só no item que tem', () => {
+    pagina({ lines: [{ ...linha, medida: '3 peças de 0,73 × 2,37 m' }, { ...linha, id: 2, product_name: 'Cola', medida: null }] });
+    expect(screen.getAllByText('3 peças de 0,73 × 2,37 m')).toHaveLength(1);
+  });
+
+  it('UC-VSHOW-49 bonificação na página: sem falta, sem "A receber"', () => {
+    pagina({}, { ...aPrazo, sem_cobranca: true, falta: 0, devolvido: 0, a_descontar: 0 });
+    expect(espacos()).toContain('Bonificação: entrega sem cobrança.');
+    expect(espacos()).not.toMatch(/A receber|Falta receber/);
+  });
+
+  it('UC-VSHOW-49 devolução na página: a falta do Financeiro e o que há para descontar', () => {
+    pagina({}, { ...aPrazo, falta: 259.5, devolvido: 86.5, a_descontar: 86.5 });
+    expect(espacos()).toContain('Falta receber R$ 259,50. Há R$ 86,50 de devolução a descontar no acerto.');
+  });
+
+  const gaveta = async (mais: object) => {
+    const venda = { ...cabecalho, ...aPrazo, tax_amount: 0, discount_amount: 0, discount_type: 'fixed', shipping_charges: 0, shipping_status: null, additional_notes: null,
+      lines: [linha], payments: [], cobranca: { kind: 'none' }, fiscal_liberado: false, duplicated_from: null, duplicated_into: [],
+      urls: { edit: '/sells/7/edit', print: '/x', sell_return_add: null, editar_v3: null }, ...mais };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).includes('sheet-data') ? new Response(JSON.stringify(venda)) : new Response('{}', { status: 404 }))));
+    render(<SaleSheet saleId={7} open onOpenChange={() => {}} initialAba="pagamento" />);
+    await screen.findByText('Saldo');
+  };
+
+  it('UC-VSHOW-49 bonificação na gaveta: não oferece receber nem cobrar', async () => {
+    await gaveta({ sem_cobranca: true, falta: 0, devolvido: 0, a_descontar: 0 });
+    expect(screen.getAllByText('Bonificação').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^Adicionar$/ })).toBeNull();
+    expect(espacos()).not.toMatch(/A receber|Emitir cobrança/);
+  });
+
+  it('UC-VSHOW-49 a mensagem de WhatsApp da bonificação não fala em pagamento nem oferece cobrar; a da venda a prazo segue igual', async () => {
+    const bolha = () => document.querySelector('.vd-msg-bubble p')?.textContent ?? '';
+    const link = () => decodeURIComponent(screen.getByRole('link', { name: /Abrir no WhatsApp/ }).getAttribute('href') ?? '');
+    await gaveta({ sem_cobranca: true, falta: 0, devolvido: 0, a_descontar: 0 });
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).not.toContain('Cobrança amigável');
+    for (const aba of ['Confirmação', 'Retirada / Entrega']) {
+      fireEvent.click(screen.getByRole('tab', { name: aba }));
+      expect(bolha()).toContain('sem cobrança');
+      expect(bolha()).not.toMatch(/pendente|pagamento|Total|259,50|\{\{/i);
+      expect(link()).toContain('sem cobrança');
+    }
+    cleanup();
+    await gaveta({ sem_cobranca: false, falta: 259.5, devolvido: 0, a_descontar: 0 });
+    expect(bolha()).toMatch(/Total: R\$\s259,50 via .* Situação: pagamento pendente\./);
+    expect(screen.getByRole('tab', { name: 'Cobrança amigável' })).toBeTruthy();
+  });
+
+  it('UC-VSHOW-49 a prazo, com devolução: segue recebendo, com o desconto à vista; e há um Editar só', async () => {
+    await gaveta({ sem_cobranca: false, falta: 259.5, devolvido: 86.5, a_descontar: 86.5 });
+    expect(screen.getByRole('button', { name: /^Adicionar$/ })).toBeTruthy();
+    expect(espacos()).toContain('R$ 86,50 a descontar no acerto');
+    expect(screen.getAllByRole('link', { name: /^Editar$/ })).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: /Editar com medidas/ })).toBeNull();
+  });
 });

@@ -336,6 +336,7 @@ class WhatsappServiceProvider extends ServiceProvider
         $this->app->singleton(CentrifugoPublisher::class);
 
         // US-WA-319 — aviso automático ao cliente visto de fora do módulo (lembrete da oficina, prova da arte).
+        $this->app->bind(\App\Contracts\Atendimento\NaoLidasDoAtendimento::class, \Modules\Whatsapp\Services\Atendimento\NaoLidasDaCaixa::class); // UC-CXU-102
         $this->app->bind(\App\Contracts\Atendimento\AssistenteNoWhatsapp::class, \Modules\Whatsapp\Services\BotMenu\RegistrosDoAssistente::class); // US-WA-333
         $this->app->bind(\App\Contracts\Atendimento\AvisaClienteWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
         // US-FIN-033 · US-RB-059: aviso de cobrança pelo canal marcado "atende cobrança" (`handles_billing`).

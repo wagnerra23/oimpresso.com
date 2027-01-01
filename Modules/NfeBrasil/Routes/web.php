@@ -10,6 +10,7 @@ use Modules\NfeBrasil\Http\Controllers\ImportRegrasController;
 use Modules\NfeBrasil\Http\Controllers\InstallController;
 use Modules\NfeBrasil\Http\Controllers\NfeInutilizacaoController;
 use Modules\NfeBrasil\Http\Controllers\NfeStatusController;
+use Modules\NfeBrasil\Http\Controllers\PropostaDeImpostosController;
 use Modules\NfeBrasil\Http\Controllers\RevisaoContadorController;
 use Modules\NfeBrasil\Http\Controllers\RevisaoContadorLinkController;
 use Modules\NfeBrasil\Http\Controllers\SugestaoFiscalController;
@@ -122,6 +123,13 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('id')->name('sugestoes.aceitar');
         Route::post('sugestoes/{id}/descartar', [SugestaoFiscalController::class, 'descartar'])
             ->whereNumber('id')->name('sugestoes.descartar');
+
+        // Proposta de impostos da IA (UC-NFTR-111 a 116): só vira regra no aceite do contador.
+        Route::middleware(PermissaoNfe::class.':'.PermissaoNfe::TRIBUTACAO)->group(function () {
+            Route::get('proposta-ia', [PropostaDeImpostosController::class, 'index'])->name('proposta-ia.index');
+            Route::post('proposta-ia', [PropostaDeImpostosController::class, 'gerar'])->middleware('throttle:6,1')->name('proposta-ia.gerar');
+            Route::post('proposta-ia/{id}/tirar', [PropostaDeImpostosController::class, 'tirar'])->whereNumber('id')->name('proposta-ia.tirar');
+        });
 
         // Revisão do contador (playbook Fiscal thread 15a) — permissão própria nfe.tributacao.aceitar.
         Route::get('revisoes', [RevisaoContadorController::class, 'index'])->name('revisoes.index');

@@ -32,7 +32,8 @@ export type LinhaGravada = {
 
 export type LinhaDoResumo = { rotulo: string; valor: number };
 
-export type ContaDaVenda = { subtotal: number; desconto: number; frete: number };
+/** `linhas` = quantos itens: cada um pode ter meio centavo de arredondamento na venda gravada antes do UC-V465. */
+export type ContaDaVenda = { subtotal: number; desconto: number; frete: number; /** Acréscimo da venda, que a tela edita (UC-V477). */ acrescimo?: number; linhas?: number };
 
 /** Cada valor gravado como linha do fechamento, com o sinal com que entra no total. */
 function partes(g: ValoresGravados, c: ContaDaVenda): { imposto: number; linhas: LinhaDoResumo[] } {
@@ -51,7 +52,7 @@ function partes(g: ValoresGravados, c: ContaDaVenda): { imposto: number; linhas:
 
 function semArredondar(g: ValoresGravados, c: ContaDaVenda): number {
   const p = partes(g, c);
-  return c.subtotal - c.desconto + c.frete + p.imposto + p.linhas.reduce((s, l) => s + l.valor, 0);
+  return c.subtotal - c.desconto + c.frete + (c.acrescimo ?? 0) + p.imposto + p.linhas.reduce((s, l) => s + l.valor, 0);
 }
 
 export type TotalGravado = {
@@ -77,12 +78,14 @@ export function totalComGravados(
   const p = partes(g, agora);
   // Menos de 1 centavo é o arredondamento da própria conta de 2 casas, não um valor.
   const sobra = submitSafe(g.total - g.arredondamento - antes);
-  const linhas = Math.abs(sobra) >= 0.01 ? [...p.linhas, { rotulo: 'Outros valores já gravados', valor: sobra }] : p.linhas;
+  // A venda gravada antes do UC-V465 arredondava só a soma: até meio centavo por linha é isso, não outro valor.
+  const deCentavo = (inicial.linhas ?? 0) > 1 && Math.abs(sobra) <= 0.005 * ((inicial.linhas ?? 0) + 1);
+  const linhas = Math.abs(sobra) >= 0.01 ? [...p.linhas, { rotulo: deCentavo ? 'Arredondamento das linhas' : 'Outros valores já gravados', valor: sobra }] : p.linhas;
   if (Math.abs(depois - antes) < 0.005) {
     return { total: g.total, arredondamento: g.arredondamento, imposto: submitSafe(p.imposto), linhas };
   }
-  const r = arredondar(submitSafe(Math.max(depois + (Math.abs(sobra) >= 0.01 ? sobra : 0), 0)));
-  return { total: r.total, arredondamento: r.diferenca, imposto: submitSafe(p.imposto), linhas };
+  const r = arredondar(submitSafe(Math.max(depois + (Math.abs(sobra) >= 0.01 && !deCentavo ? sobra : 0), 0)));
+  return { total: r.total, arredondamento: r.diferenca, imposto: submitSafe(p.imposto), linhas: deCentavo ? p.linhas : linhas };
 }
 
 /** "+ 12,50" ou "− 5,00", como as outras linhas do fechamento. */

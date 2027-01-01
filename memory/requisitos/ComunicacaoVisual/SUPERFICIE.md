@@ -181,6 +181,7 @@ module: ComunicacaoVisual
 - [SugestaoDeAgenda.php](../../../Modules/ComunicacaoVisual/Services/SugestaoDeAgenda.php)
 - [Terceirizados.php](../../../Modules/ComunicacaoVisual/Services/Terceirizados.php)
 - [TreinamentosDaEquipe.php](../../../Modules/ComunicacaoVisual/Services/TreinamentosDaEquipe.php)
+- [FuncoesDaGraficaNaVenda.php](../../../Modules/ComunicacaoVisual/Services/Venda/FuncoesDaGraficaNaVenda.php)
 - [PrecoPorMedidaDaGrafica.php](../../../Modules/ComunicacaoVisual/Services/Venda/PrecoPorMedidaDaGrafica.php)
 - [VersoesDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/VersoesDoOrcamento.php)
 - [VisitaTecnica.php](../../../Modules/ComunicacaoVisual/Services/VisitaTecnica.php)

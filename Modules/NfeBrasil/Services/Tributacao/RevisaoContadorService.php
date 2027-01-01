@@ -38,6 +38,8 @@ class RevisaoContadorService
 
     private static ?bool $tabela = null;
 
+    private static bool $calado = false;
+
     /** Executa `$fn` marcando a origem das versões que ela criar (csv · jana · template). */
     public static function comOrigem(string $origem, Closure $fn): mixed
     {
@@ -46,6 +48,18 @@ class RevisaoContadorService
             return $fn();
         } finally {
             array_pop(self::$origens);
+        }
+    }
+
+    /** O aceite de uma proposta grava a regra que o contador acabou de aprovar: não nasce outra revisão para ele. */
+    public static function semRegistrar(Closure $fn): mixed
+    {
+        $antes = self::$calado;
+        self::$calado = true;
+        try {
+            return $fn();
+        } finally {
+            self::$calado = $antes;
         }
     }
 
@@ -62,7 +76,7 @@ class RevisaoContadorService
     public static function registrar(NfeFiscalRule $regra, ?array $antes, ?int $anteriorId = null): void
     {
         // Sem a migração 2026_10_07_000005 (schema de teste SQLite montado à mão) não há onde gravar.
-        if (! (self::$tabela ??= Schema::hasTable('nfe_revisoes_contador'))) {
+        if (self::$calado || ! (self::$tabela ??= Schema::hasTable('nfe_revisoes_contador'))) {
             return;
         }
 
@@ -143,16 +157,12 @@ class RevisaoContadorService
 
     public function aceitar(NfeRevisaoContador $r, User $user, ?string $ip): NfeRevisaoContador
     {
-        $this->exigirPendente($r);
-
-        $r->forceFill([
-            'status'             => 'aceita',
+        $this->aceite($r, [
             'aceito_por_nome'    => trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: $user->username,
             'aceito_por_email'   => $user->email,
             'aceito_por_user_id' => $user->id,
-            'aceito_em'          => now(),
             'aceito_ip'          => $ip,
-        ])->save();
+        ]);
 
         activity('nfe.tributacao')->causedBy($user)->performedOn($r)
             ->withProperties(['business_id' => $r->business_id, 'regra_id' => $r->regra_id])
@@ -163,9 +173,7 @@ class RevisaoContadorService
 
     public function pedirAjuste(NfeRevisaoContador $r, User $user, string $comentario): NfeRevisaoContador
     {
-        $this->exigirPendente($r);
-
-        $r->forceFill(['status' => 'ajuste_pedido', 'comentario' => $comentario])->save();
+        $this->decidir($r, fn (): array => ['status' => 'ajuste_pedido', 'comentario' => $comentario]);
 
         activity('nfe.tributacao')->causedBy($user)->performedOn($r)
             ->withProperties(['business_id' => $r->business_id, 'regra_id' => $r->regra_id])
@@ -181,16 +189,12 @@ class RevisaoContadorService
      */
     public function aceitarPeloLink(NfeRevisaoContador $r, NfeContadorLink $link, ?string $ip): NfeRevisaoContador
     {
-        $this->exigirPendente($r);
-
-        $r->forceFill([
-            'status'           => 'aceita',
+        $this->aceite($r, [
             'aceito_por_nome'  => $link->nome,
             'aceito_por_email' => $link->email,
             'aceito_por_crc'   => $link->crc,
-            'aceito_em'        => now(),
             'aceito_ip'        => $ip,
-        ])->save();
+        ]);
 
         activity('nfe.tributacao')->performedOn($r)
             ->withProperties(['business_id' => $r->business_id, 'regra_id' => $r->regra_id, 'link_id' => $link->id])
@@ -201,9 +205,7 @@ class RevisaoContadorService
 
     public function pedirAjustePeloLink(NfeRevisaoContador $r, NfeContadorLink $link, string $comentario): NfeRevisaoContador
     {
-        $this->exigirPendente($r);
-
-        $r->forceFill(['status' => 'ajuste_pedido', 'comentario' => $comentario])->save();
+        $this->decidir($r, fn (): array => ['status' => 'ajuste_pedido', 'comentario' => $comentario]);
 
         activity('nfe.tributacao')->performedOn($r)
             ->withProperties(['business_id' => $r->business_id, 'regra_id' => $r->regra_id, 'link_id' => $link->id])
@@ -213,6 +215,25 @@ class RevisaoContadorService
         return $r;
     }
 
+    /** @param array<string,mixed> $quem */
+    private function aceite(NfeRevisaoContador $r, array $quem): void
+    {
+        $this->decidir($r, fn (): array => ['status' => 'aceita', 'aceito_em' => now()] + $quem
+            // UC-NFTR-112: a proposta da IA vira regra aqui, e só aqui.
+            + ($r->sugestao_id === null ? [] : ['regra_id' => PropostaDeImpostos::aplicar($r)]));
+    }
+
+    /** Trava a linha antes de decidir: clique duplo, ou duas telas, decidem uma vez só. */
+    private function decidir(NfeRevisaoContador $r, Closure $campos): void
+    {
+        DB::transaction(function () use ($r, $campos): void {
+            $status = DB::table('nfe_revisoes_contador')->where('business_id', $r->business_id)->where('id', $r->id)->lockForUpdate()->value('status');
+            $r->setAttribute('status', $status);
+            $this->exigirPendente($r);
+            $r->forceFill($campos())->save();
+        });
+    }
+
     private function exigirPendente(NfeRevisaoContador $r): void
     {
         if ($r->status !== 'pendente') {
@@ -220,7 +241,7 @@ class RevisaoContadorService
         }
     }
 
-    private static function normalizar(mixed $v): mixed
+    public static function normalizar(mixed $v): mixed
     {
         if ($v instanceof \DateTimeInterface) {
             return $v->format('Y-m-d');

@@ -87,6 +87,7 @@ module: Producao
 - [RefugoAcimaDoNormalSinal.php](../../../Modules/Producao/Services/Motor/RefugoAcimaDoNormalSinal.php)
 - [OperadoresDoPosto.php](../../../Modules/Producao/Services/OperadoresDoPosto.php)
 - [OrdemDaTarefaService.php](../../../Modules/Producao/Services/OrdemDaTarefaService.php)
+- [OrdensDaVendaEditadaService.php](../../../Modules/Producao/Services/OrdensDaVendaEditadaService.php)
 - [OrdensDeServico.php](../../../Modules/Producao/Services/OrdensDeServico.php)
 - [OrdensDoMaterialService.php](../../../Modules/Producao/Services/OrdensDoMaterialService.php)
 - [OsDaVenda.php](../../../Modules/Producao/Services/OsDaVenda.php)
