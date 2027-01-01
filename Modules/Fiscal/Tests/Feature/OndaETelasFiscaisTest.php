@@ -138,6 +138,30 @@ it('UC-FNFE-85 · "Rejeitadas" inclui a nota com erro de envio; "Processando" a 
         ->and($ids('todas'))->toContain($autorizada); // controle: a busca acha as minhas
 });
 
+it('UC-FNFE-159 · "Canceladas" e "Substituídas e inutilizadas" listam só as suas, e os contadores batem', function () {
+    oe4ExigeBanco($this, 'nfe_emissoes');
+    oe4Usuario();
+
+    $contar = new ReflectionMethod(NfeCockpitController::class, 'computeCounts');
+    $contar->setAccessible(true);
+    $antes = $contar->invoke(new NfeCockpitController());
+    $cancelada = oe4Nota(OE4_BIZ, 9472001, 'cancelada');
+    $substituida = oe4Nota(OE4_BIZ, 9472002, 'inutilizada');
+    oe4Nota(OE4_BIZ, 9472003, 'autorizada');
+    oe4Nota(OE4_VIZINHA, 9472004, 'inutilizada');
+    $depois = $contar->invoke(new NfeCockpitController());
+
+    $listar = new ReflectionMethod(NfeCockpitController::class, 'buildRowsPayload');
+    $listar->setAccessible(true);
+    $ids = fn (string $status): array => array_map(fn ($r) => (int) $r['id'],
+        $listar->invoke(new NfeCockpitController(), ['search' => '9472', 'status' => $status, 'tab' => 'todos', 'focus' => ''])['data']);
+
+    expect($ids('canceladas'))->toBe([$cancelada])
+        ->and($ids('inutilizadas'))->toBe([$substituida])
+        ->and($depois['canceladas'] - $antes['canceladas'])->toBe(1)
+        ->and($depois['inutilizadas'] - $antes['inutilizadas'])->toBe(1);
+});
+
 // ── UC-FNFE-86 ──────────────────────────────────────────────────────────────────────────────
 
 it('UC-FNFE-86 · ?nota= devolve a linha da nota da empresa; o id da vizinha volta null', function () {

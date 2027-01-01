@@ -243,7 +243,7 @@
   background: var(--fx-surface);
   border: 1px solid var(--fx-border);
   border-radius: 12px;
-  overflow: hidden;
+  overflow-x: auto; /* = protótipo: em tela estreita a tabela rola; `hidden` cortava Status, Prazo e Valor */
 }
 .fx-table table { width: 100%; border-collapse: collapse; }
 .fx-table thead th {
