@@ -65,12 +65,6 @@ for (const [larg, alt] of [[1280, 720], [390, 844], [360, 740]] as const) {
       await page.getByRole('button', { name: 'Impostos' }).first().click(); await page.waitForTimeout(900); await tira('item-de-servico'); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
       await finalizar(); vendaPaga = await idDaGravada(); await tira('gravada-e-na-producao');
     });
-    await tenta('parcelada', async () => {
-      await abrir(DONA, '/sells/create-v3'); await cliente(); await doisItens();
-      await page.getByRole('button', { name: 'Parcelar…' }).click(); await page.getByRole('button', { name: 'Gerar parcelas' }).click(); await page.waitForTimeout(400); await tira('parcelas');
-      await page.getByRole('button', { name: 'Confirmar parcelas' }).click(); await page.waitForTimeout(400); await tira('a-prazo-em-parcelas');
-      await finalizar(); vendaPrazo = await idDaGravada();
-    });
     /** Espaço entre o painel da etapa e "Todas as transições". */
     const ver = async (nome: string, id: string) => {
       await abrir(DONA, `/sells/${id}`); await page.getByRole('heading', { name: 'Todas as transições' }).waitFor(); await page.locator('.vd-next').first().waitFor(); await page.waitForTimeout(800);
@@ -83,17 +77,18 @@ for (const [larg, alt] of [[1280, 720], [390, 844], [360, 740]] as const) {
       const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); diz(`SOBRA ${larg} ${nome}: ${sobra}`);
       await inteira(page, `${PASTA}/${larg}-inteira-${nome}.png`);
     };
-    await tenta('ver a prazo', () => ver('ver-a-prazo', vendaPrazo));
-    await tenta('ver paga', () => ver('ver-paga', vendaPaga));
-    // Resposta do servidor com linhas a mais, só para a foto: desconto, valores grandes, item não cadastrado e valor à parte.
-    await tenta('ver cheia', async () => {
-      await page.route(new RegExp(`/sells/${vendaPrazo}(\\?|$)`), async (r) => {
-        if (!r.request().headers()['x-inertia-partial-data']?.includes('detail')) { await r.continue(); return; }
-        const res = await r.fetch(); const j = await res.json(); const d = j.props?.detail;
-        if (d) { Object.assign(d.lines[0], { quantity: 1234.56, unit_price: 1250, discount: 1500, subtotal: 1541700 }); d.itens_texto = [{ id: 1, descricao: 'Placa antiga de acrílico com nome comprido para ver como quebra', codigo: 'AC-9', quantidade: 2, unidade: 'un', valor_unitario: 75.5 }]; d.valores_a_parte = [{ nome: 'Taxa de urgência', valor: 20 }]; }
-        await r.fulfill({ response: res, json: j });
-      });
-      await ver('ver-cheia', vendaPrazo);
+    await tenta('com desconto no item', async () => {
+      const comDesconto = async (sku: string, nome: RegExp, p: string, a: string, l: string, d: string) => {
+        await page.getByLabel('Buscar produto').fill(sku); await page.getByRole('listbox', { name: 'Produtos encontrados' }).getByText(nome).first().click({ timeout: 15_000 });
+        await janela().getByLabel('Peças').fill(p); await janela().getByLabel('Altura').fill(a); await janela().getByLabel('Largura').fill(l);
+        await janela().getByLabel('Desconto', { exact: true }).fill(d); await page.keyboard.press('Tab'); await page.waitForTimeout(700); await tira('lancar-com-desconto');
+        await janela().getByRole('button', { name: 'Adicionar à venda' }).click(); await expect(janela()).toBeHidden({ timeout: 15_000 });
+      };
+      await abrir(DONA, '/sells/create-v3'); await cliente(); await comDesconto('LONA-440', /Lona 440 g/, '3', '0,73', '2,37', '10,00'); await lancar('ADES-01', /Adesivo vinil/, '2', '0,50', '1,00');
+      await page.getByRole('button', { name: '+ Dinheiro' }).click(); await page.waitForTimeout(400); await tira('venda-com-desconto-no-item'); await finalizar(); const id = await idDaGravada();
+      await ver('ver-desconto', id);
+      await abrir(DONA, `/sells/${id}`); await page.getByRole('button', { name: /^Imprimir/ }).first().click(); await page.getByRole('menuitem', { name: 'Recibo térmico (80mm)' }).click(); await page.waitForTimeout(700); await tira('recibo-80-desconto');
+      await abrir(DONA, `/sells?open=${id}`); await page.waitForTimeout(1500); await tira('gaveta-desconto');
     });
   });
 }
