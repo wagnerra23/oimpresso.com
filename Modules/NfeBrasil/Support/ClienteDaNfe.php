@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Support;
 
 use App\Support\BR\Cnpj;
+use App\Support\BR\Uf;
 use App\Transaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,22 @@ final class ClienteDaNfe
 
     private const CEP = 'o CEP completo';
 
+    /** O campo da aba Endereço do cadastro do primeiro item que falta ("a rua e o bairro" => endereco); nulo = não é dessa aba. */
+    public static function campo(string $falta): ?string
+    {
+        $primeiro = preg_split('/, | e /', $falta)[0];
+
+        return ['a rua' => 'endereco', 'o bairro' => 'bairro', 'a cidade' => 'cidade', 'a sigla do estado' => 'uf', 'o estado' => 'uf', 'o CEP' => 'cep', self::CEP => 'cep'][$primeiro] ?? null;
+    }
+
+    /** A sigla que a nota leva: "Santa Catarina" vira SC, sem mudar o cadastro. Nulo = não dá para saber. EX é o exterior. */
+    public static function uf(mixed $estado): ?string
+    {
+        $escrito = trim((string) $estado);
+
+        return strtoupper($escrito) === 'EX' ? 'EX' : Uf::sigla($escrito);
+    }
+
     /**
      * O que falta do endereço no cadastro. Uma letra só não conta: o esquema da nota pede duas.
      *
@@ -53,7 +70,7 @@ final class ClienteDaNfe
             'a rua' => $vazio($c->address_line_1 ?? ''),
             'o bairro' => $vazio(($c->neighborhood ?? '') ?: ($c->bairro ?? '')),
             'a cidade' => $vazio($c->city ?? ''),
-            'a sigla do estado' => preg_match('/^[A-Za-z]{2}$/', trim((string) ($c->state ?? ''))) !== 1,
+            'a sigla do estado' => self::uf($c->state ?? null) === null,
             self::CEP => $cep !== '' && strlen($cep) !== 8, // sem CEP a nota sai; com CEP pela metade, não
         ]));
     }

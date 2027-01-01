@@ -98,14 +98,14 @@ it('UC-FNFE-144 · com outra coluna escolhida grava nela, e com a função desli
         ->and(PedidoDoCliente::paraGravar($this->biz, ['pedido_do_cliente' => ['x']]))->toBe([]);
 });
 
-it('UC-FNFE-145 · a prévia diz que falta o CPF ou CNPJ do cliente, e avisa do estado escrito por extenso', function () {
+it('UC-FNFE-145 · a prévia diz que falta o CPF ou CNPJ do cliente, e o estado por extenso não pede troca', function () {
     [$id] = vndVenda($this);
     $avisos = fn () => implode(' ', AvisosAntesDeEmitir::de(Transaction::findOrFail($id)));
     $mudar = fn (array $c) => DB::table('contacts')->where('id', $this->cliente)->update($c);
     expect($avisos())->not->toContain('CPF')->not->toContain('sigla');
 
     $mudar(['state' => 'Paraná']);
-    expect($avisos())->toContain('escrito como Paraná')->toContain('troque por PR no cadastro');
+    expect($avisos())->not->toContain('troque por')->toContain('em PR'); // a nota lê PR: a cidade de SC é que não bate
     $mudar(['state' => 'SC', 'tax_number' => null, 'cpf_cnpj' => null]);
     // Sem documento a NF-e não sai: é recusa, e não aviso. No cliente genérico do balcão a saída é escolher o cliente.
     $recusa = function (string $modelo) use ($id): ?string {

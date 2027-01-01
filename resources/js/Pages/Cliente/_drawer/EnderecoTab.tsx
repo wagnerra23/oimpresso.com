@@ -76,7 +76,13 @@ export interface EnderecoTabProps {
    */
   onContactUpdated?: (patched: Record<string, unknown>) => void;
   disabled?: boolean;
+  /** Campo que falta para a nota sair (vem do botão da recusa): abre o cartão já editando, com ele em foco (UC-CIDX-57). */
+  focar?: CampoDoEndereco | null;
 }
+
+/** Os valores de `?campo=` e o fim do id de cada campo (`ed-bairro`). O servidor manda os mesmos (`ClienteDaNfe::campo`). */
+export const CAMPOS_DO_ENDERECO = ['endereco', 'bairro', 'cidade', 'uf', 'cep'] as const;
+export type CampoDoEndereco = (typeof CAMPOS_DO_ENDERECO)[number];
 
 type CepLookupState = 'idle' | 'loading' | 'ok' | 'error';
 
@@ -95,7 +101,7 @@ function getCsrfToken(): string {
   );
 }
 
-export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabled = false }: EnderecoTabProps) {
+export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabled = false, focar = null }: EnderecoTabProps) {
   // Inicialização — preferir canon UPOS, fallback PT-BR legado pra graceful com
   // a listagem (Index.tsx ainda emite cidade/uf PT-BR no payload da tabela).
   const [zipCode, setZipCode] = useState<string>(maskCEP(contact.zip_code ?? contact.cep ?? ''));
@@ -112,7 +118,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
   const [cepLookup, setCepLookup] = useState<CepLookupState>('idle');
   const [cepLookupMsg, setCepLookupMsg] = useState<string | null>(null);
   const [editandoPrincipal, setEditandoPrincipal] = useState<boolean>(
-    !(contact.address_line_1 ?? contact.endereco ?? contact.city ?? contact.cidade ?? contact.zip_code ?? contact.cep),
+    focar !== null || !(contact.address_line_1 ?? contact.endereco ?? contact.city ?? contact.cidade ?? contact.zip_code ?? contact.cep),
   );
 
   const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -143,6 +149,17 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
     setCepLookupMsg(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contact.id]);
+
+  // Depois do foco que a própria gaveta põe ao abrir, senão ela o toma de volta.
+  useEffect(() => {
+    if (!focar) return;
+    const t = setTimeout(() => {
+      const campo = document.getElementById(`ed-${focar}`);
+      campo?.scrollIntoView?.({ block: 'center' });
+      campo?.focus();
+    }, 150);
+    return () => clearTimeout(t);
+  }, [focar, contact.id]);
 
   const cepError = useMemo<string | null>(() => {
     const v = validateCEP(zipCode);

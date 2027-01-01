@@ -202,6 +202,14 @@ class ContactUtil extends Util
             }
 
             $contact = Contact::where('business_id', $business_id)->findOrFail($id);
+            // A tela mostra no campo Bairro também o da coluna antiga (`bairro`): sem mexer, fica onde está; apagado, sai das duas.
+            if (array_key_exists('neighborhood', $input) && trim((string) $contact->getAttribute('bairro')) !== '') {
+                if (trim((string) $input['neighborhood']) === '') {
+                    $input['bairro'] = null;
+                } elseif (trim((string) $contact->neighborhood) === '' && $input['neighborhood'] === $contact->getAttribute('bairro')) {
+                    unset($input['neighborhood']);
+                }
+            }
             foreach ($input as $key => $value) {
                 $contact->$key = $value;
             }

@@ -318,6 +318,7 @@ it('UC-EST-58 · fornecedor e produto que não existem nascem da nota, já ligad
     expect($this->postJson("/compras/notas/{$nota['id']}/fornecedor")->json('nota.fornecedor.id'))->toBe($id);
     $contato = DB::table('contacts')->find($id);
     expect([$contato->business_id, $contato->type, $contato->tax_number, $contato->city])->toBe([S::BIZ, 'supplier', NOTA_FORN, 'Tubarao']);
+    expect([$contato->neighborhood, $contato->address_line_2])->toBe(['Centro', null]); // no Bairro, que a devolução ao fornecedor exige
 
     $nota = $this->postJson("/compras/notas/{$nota['id']}/produto", ['item' => 0])->assertOk()->json('nota');
     $v = DB::table('variations as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $nota['linhas'][0]['variation_id'])->first(['p.name', 'p.sku', 'p.business_id', 'p.ncm', 'v.dpp_inc_tax']);

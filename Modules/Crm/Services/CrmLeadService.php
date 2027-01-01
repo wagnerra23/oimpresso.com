@@ -37,7 +37,7 @@ class CrmLeadService
      */
     private const LEAD_INPUT_FIELDS = [
         'first_name', 'middle_name', 'last_name', 'prefix', 'email', 'mobile',
-        'landline', 'alternate_number', 'address_line_1', 'address_line_2',
+        'landline', 'alternate_number', 'address_line_1', 'address_line_2', 'neighborhood',
         'city', 'state', 'country', 'zip_code', 'crm_source', 'crm_life_stage',
         'business_name', 'tax_number', 'dob', 'position',
     ];

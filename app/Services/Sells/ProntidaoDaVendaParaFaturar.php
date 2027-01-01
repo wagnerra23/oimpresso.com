@@ -8,6 +8,7 @@ use App\Contracts\Fiscal\NaturezaDoProduto;
 use App\Contracts\Fiscal\RecusasDoEmitir;
 use App\Contracts\Producao\ProducaoDaVenda;
 use App\Support\BR\Cnpj;
+use App\Support\BR\Uf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -242,7 +243,7 @@ final class ProntidaoDaVendaParaFaturar
             'rua' => trim((string) ($c->address_line_1 ?? '')) === '',
             'bairro' => trim((string) (($c->neighborhood ?? '') ?: ($c->bairro ?? ''))) === '',
             'cidade' => trim((string) ($c->city ?? '')) === '',
-            'UF' => ! preg_match('/^[A-Z]{2}$/', strtoupper(trim((string) ($c->state ?? '')))),
+            'UF' => Uf::sigla((string) ($c->state ?? '')) === null && strtoupper(trim((string) ($c->state ?? ''))) !== 'EX',
             'CEP' => strlen((string) preg_replace('/\D/', '', (string) ($c->zip_code ?? ''))) !== 8,
             'inscrição estadual (cliente contribuinte)' => $contribuinte && $ie === '',
         ]));

@@ -5,8 +5,11 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
 ---
+
+> ℹ️ **`last_run` 2026-12-31 → 2027-01-01 (G-6): o link com o campo.** A ficha aberta com `&campo=` põe esse campo do endereço em foco
+> (UC-CIDX-57). Sem ele, nada mudou.
 
 > ℹ️ **`last_run` 2026-12-28 → 2026-12-31 (G-6): a ficha sem valores.** Com a regra "Valores só para quem tem a
 > permissão" ligada na empresa, quem não vende, não compra nem cobra abre a lista e a gaveta sem a coluna Saldo, sem o
@@ -663,6 +666,13 @@ last_run: "2026-12-31"
 - **Teste:** `tests/js/cliente-lista-apos-salvar.test.tsx` (Vitest, job Frontend) — `UC-CIDX-56 …`.
 - **Regressão que defende:** a linha do cliente novo ficava "Sem nome" até recarregar a página.
 - **Status: 🧪** — roda na CI.
+
+## UC-CIDX-57 · O botão da nota recusada abre no campo que falta `[must]`
+- **Persona:** quem pediu a NF-e e leu "Falta o bairro no cadastro do cliente".
+- **Aceite:** Dado a recusa por rua, bairro, cidade, estado ou CEP · Quando toco em "Abrir o cadastro do cliente" · Então a gaveta abre na aba Endereço, já editando, com o campo que falta em foco · E faltando mais de um, o foco vai ao primeiro · E sem o campo no link, a aba abre como antes.
+- **Teste:** `tests/Feature/Cliente/BairroDoClienteTest.php`, `tests/js/cliente-bairro-e-campo-que-falta.test.tsx` — `UC-CIDX-57` — e `EnderecoDoClienteTest` (o endereço do botão).
+- **Regressão que defende:** o botão abria na Identificação, onde não há endereço.
+- **Status: ⬜** — teste novo; vira 🧪 com o run verde das lanes.
 
 ## UC-CIDX-55 · Tamanhos que a cliente veste
 - **Persona:** vendedora de loja de roupa
