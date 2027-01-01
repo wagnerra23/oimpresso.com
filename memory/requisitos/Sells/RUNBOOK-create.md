@@ -72,7 +72,6 @@ public function create()
                 'editDiscount' => $edit_discount,
                 'editPrice'    => $edit_price,
             ],
-            'posSettings'            => $pos_settings,
             'businessSettings'       => [
                 'enableRp'        => session('business.enable_rp') == 1,
                 'enableCategory'  => session('business.enable_category') == 1,
@@ -113,7 +112,6 @@ interface SellsCreatePageProps {
   commissionAgents: Record<number, string>
   customerGroups: Record<number, string>
   permissions: { editDiscount: boolean; editPrice: boolean }
-  posSettings: Record<string, unknown>
   businessSettings: {
     enableRp: boolean
     enableCategory: boolean
@@ -329,7 +327,6 @@ interface SellsCreatePageProps {
   commissionAgents: Record<number, string>
   customerGroups: Record<number, string>
   permissions: { editDiscount: boolean; editPrice: boolean }
-  posSettings: Record<string, unknown>
   businessSettings: {
     enableRp: boolean
     enableCategory: boolean

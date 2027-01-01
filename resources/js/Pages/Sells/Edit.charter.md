@@ -85,6 +85,7 @@ Editar venda existente — produtos, descontos, pagamento, frete — preservando
 - ❌ Mexer FSM direto via useForm
 - ❌ Cor crua
 - ❌ `font-bold` em h1
+- ❌ Mandar `pos_settings` inteiro nas props: guarda as chaves secretas de cartão (UC-SEDIT-53). Precisou de um ajuste, mande só ele
 - ❌ AppShell sem V2
 
 ---
