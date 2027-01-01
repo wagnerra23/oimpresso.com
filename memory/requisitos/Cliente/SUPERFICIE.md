@@ -390,6 +390,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [ClienteRail.tsx](../../../resources/js/Pages/Cliente/_form/ClienteRail.tsx)
 - [DadosFiscaisBRSection.tsx](../../../resources/js/Pages/Cliente/_form/DadosFiscaisBRSection.tsx)
 - [DadosLeadSection.tsx](../../../resources/js/Pages/Cliente/_form/DadosLeadSection.tsx)
+- [EstadoSelect.tsx](../../../resources/js/Pages/Cliente/_form/EstadoSelect.tsx)
 - [Field.tsx](../../../resources/js/Pages/Cliente/_form/Field.tsx)
 - [ActionsMenu.tsx](../../../resources/js/Pages/Cliente/_show/ActionsMenu.tsx)
 - [ActivitiesTab.tsx](../../../resources/js/Pages/Cliente/_show/ActivitiesTab.tsx)
@@ -547,4 +548,5 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [tipo-do-rascunho.ts](../../../resources/js/Pages/Cliente/_drawer/tipo-do-rascunho.ts)
 - [tipo-lembrado.ts](../../../resources/js/Pages/Cliente/_drawer/tipo-lembrado.ts)
 - [cliente-form-types.ts](../../../resources/js/Pages/Cliente/_form/cliente-form-types.ts)
+- [estados.ts](../../../resources/js/Pages/Cliente/_form/estados.ts)
 - [useMensalidades.ts](../../../resources/js/Pages/Cliente/_show/useMensalidades.ts)

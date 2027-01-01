@@ -22,6 +22,7 @@ module: _Geral
 - [FiscalStatusBadge.tsx](../../../resources/js/Components/NfeBrasil/FiscalStatusBadge.tsx)
 - [NfceStatusBadge.tsx](../../../resources/js/Components/NfeBrasil/NfceStatusBadge.tsx)
 - [fiscalStatus.ts](../../../resources/js/Components/NfeBrasil/fiscalStatus.ts)
+- [pedirPrevia.ts](../../../resources/js/Components/NfeBrasil/pedirPrevia.ts)
 - [PageHeader.tsx](../../../resources/js/Components/PageHeader/PageHeader.tsx)
 - [PageHeaderPrimary.tsx](../../../resources/js/Components/PageHeader/PageHeaderPrimary.tsx)
 - [index.ts](../../../resources/js/Components/PageHeader/index.ts)
