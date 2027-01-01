@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela diz quanto devia haver na gaveta; número diferente do que se grava, ou caixa de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-31"
+last_run: "2027-01-01"
+last_run_nota: "2027-01-01: saiu o link para a versão antiga ([W]); casos relidos, nenhum muda."
 ---
 
 # Casos de Uso & Aceite — Fechamento de caixa
