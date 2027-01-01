@@ -18,6 +18,7 @@ import { type FormEvent, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import AliquotaDoSimples from './_components/AliquotaDoSimples';
+import AliquotasDaDas, { type QuadroDaDas } from './_components/AliquotasDaDas';
 import EnvioAoContador from './_components/EnvioAoContador';
 import LojasQueEmitem from './_components/LojasQueEmitem';
 import type { LojasEmissoras } from './_lib/loja-emissora';
@@ -113,6 +114,8 @@ interface ConfigProps {
   envioDocumentos?: EnvioDocumentos;
   /** Funções da nota ligadas pela empresa (FuncoesDoFiscal). */
   funcoes?: FuncoesFiscais;
+  /** Alíquotas da DAS por mês; null para quem não é do Simples. */
+  aliquotasDaDas?: QuadroDaDas | null;
   emitente?: Emitente | null;
   notasDeTeste?: RoteiroFiscal | null;
   /**
@@ -235,7 +238,7 @@ function formatCnpj(raw: string | null): string {
 }
 
 export default function Config({
-  activeTab, certificado, config, painel, series = [], envioDocumentos, funcoes, emitente, notasDeTeste, podeTrocarAmbiente = false, lojasEmissoras,
+  activeTab, certificado, config, painel, series = [], envioDocumentos, funcoes, aliquotasDaDas, emitente, notasDeTeste, podeTrocarAmbiente = false, lojasEmissoras,
   contador = null, nfse = null,
 }: ConfigProps) {
   // Aba ativa dirigida pela rota (?tab=) — barra canônica navega por href (DS Onda 3).
@@ -881,6 +884,7 @@ export default function Config({
         </section>
         {emitente && <DadosDaEmpresa emitente={emitente} />}
         {funcoes && <FuncoesDaNota funcoes={funcoes} />}
+        {aliquotasDaDas && <AliquotasDaDas quadro={aliquotasDaDas} />}
         </div>
         )}
 

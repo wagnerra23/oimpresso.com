@@ -39,6 +39,7 @@ db_tables_owned:
   - nfe_revisoes_contador
   - nfe_contador_links
   - nfe_contadores
+  - nfe_aliquotas_simples (alíquotas da DAS por competência, US-PROD-032 item 1; o quadro fica em /fiscal/config)
   - nfe_business_configs
   - nfe_fiscal_rule_tax_rate_links (bridge ADR ARQ-0005)
   - nfe_sefaz_status (saude do autorizador por UF — global por desenho da ADR TECH-0002; sem business_id)

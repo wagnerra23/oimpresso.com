@@ -3,6 +3,7 @@
 use App\Http\Middleware\FiltroDeUmValorSo;
 use Illuminate\Support\Facades\Route;
 use Modules\Fiscal\Http\Controllers\AcoesController;
+use Modules\Fiscal\Http\Controllers\AliquotaDaDasController;
 use Modules\Fiscal\Http\Controllers\CockpitController;
 use Modules\Fiscal\Http\Controllers\ConfigController;
 use Modules\Fiscal\Http\Controllers\ContabilidadeController;
@@ -106,6 +107,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // Funções da nota por empresa (nascem desligadas) — mesmo gate da tela.
         Route::post('/config/funcoes', [ConfigController::class, 'salvarFuncoes'])
             ->middleware('throttle:20,1')->name('config.funcoes');
+        // Alíquotas do Simples que saíram na DAS do mês — mesmo gate da tela.
+        Route::post('/config/aliquota-das', AliquotaDaDasController::class)
+            ->middleware('throttle:20,1')->name('config.aliquota-das');
 
         // SPED & Livros (sub-página 7 — PR #3 Wave final, placeholder).
         Route::get('/sped', [SpedController::class, 'index'])->name('sped.index');

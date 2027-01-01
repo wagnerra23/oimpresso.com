@@ -316,7 +316,7 @@ Origem: levantamento de lacunas 2026-10-25 (P1 Plataforma — importação pront
 > owner: — · priority: p2 · estimate: 16h · status: todo · type: story · origin: sinal-cliente-2026-10-27
 > blocked_by: —
 
-**Implementado em:** _pendente_ — não iniciada: o produto tem custo, markup (`profit_percent`) e preço de venda, mas não existe a composição do preço (imposto, comissão, despesas, lucro) nem a alíquota do Simples guardada por empresa. O Financeiro estima o DAS com uma alíquota fixa de ≈6% (`ImpostosController::DAS_RATE`).
+**Implementado em:** _pendente_ — só o item 1 existe desde 2027-01-01: a alíquota por empresa e competência, em `/fiscal/config` (UC-FCFG-42, tabela `nfe_aliquotas_simples`). O resto não começou: o produto tem custo, markup (`profit_percent`) e preço de venda, mas não existe a composição do preço (imposto, comissão, despesas, lucro). O Financeiro estima o DAS com uma alíquota fixa de ≈6% (`ImpostosController::DAS_RATE`).
 
 **Sinal (ADR 0105), relato do suporte [F] em 2026-10-27:**
 - **Art Laser** quer pôr no preço dos produtos o custo dos impostos de NF-e e NFS-e, cujas alíquotas saem na DAS.

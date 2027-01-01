@@ -7,6 +7,7 @@ contains:
   - "CockpitController — sub-página 1 (KPIs + alertas + sparklines + quick links)"
   - "ContabilidadeController — pacote mensal de XML ao contador (UC-FNFE-94): resumo da gaveta, ZIP e envio por e-mail sobre o PacoteXmlContadorService do NfeBrasil (US-NFE-073)"
   - "ConfigController — sub-página 6 (cert A1, ambiente SEFAZ, contingência, séries, SPED) + POST /config/contador; cert/ambiente/contingência postam para rotas do NfeBrasil"
+  - "AliquotaDaDasController — POST /config/aliquota-das: alíquotas do Simples da DAS por competência, sobre o AliquotasDaDas do NfeBrasil (UC-FCFG-42)"
   - "DataController"
   - "DfeController — sub-página 4 (Manifesto DF-e + prazo 90d)"
   - "EventosController — sub-página 5 (timeline append-only CC-e/Cancel/EPEC/Manifesto)"

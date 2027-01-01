@@ -109,6 +109,7 @@ module: NfeBrasil
 - [DocumentoDeTransporte.php](../../../Modules/NfeBrasil/Services/Transporte/DocumentoDeTransporte.php)
 - [MdfeEmissao.php](../../../Modules/NfeBrasil/Services/Transporte/MdfeEmissao.php)
 - [TransporteRascunhoService.php](../../../Modules/NfeBrasil/Services/Transporte/TransporteRascunhoService.php)
+- [AliquotasDaDas.php](../../../Modules/NfeBrasil/Services/Tributacao/AliquotasDaDas.php)
 - [ApuracaoDasService.php](../../../Modules/NfeBrasil/Services/Tributacao/ApuracaoDasService.php)
 - [CoerenciaFiscalDoItem.php](../../../Modules/NfeBrasil/Services/Tributacao/CoerenciaFiscalDoItem.php)
 - [ConferenciaNaturezaService.php](../../../Modules/NfeBrasil/Services/Tributacao/ConferenciaNaturezaService.php)
@@ -147,6 +148,7 @@ module: NfeBrasil
 
 ## Models / Entities
 
+- [NfeAliquotaSimples.php](../../../Modules/NfeBrasil/Models/NfeAliquotaSimples.php)
 - [NfeBusinessConfig.php](../../../Modules/NfeBrasil/Models/NfeBusinessConfig.php)
 - [NfeCertificado.php](../../../Modules/NfeBrasil/Models/NfeCertificado.php)
 - [NfeCertificadoDaLoja.php](../../../Modules/NfeBrasil/Models/NfeCertificadoDaLoja.php)
@@ -282,6 +284,7 @@ module: NfeBrasil
 - [2026_12_31_000001_certificado_da_loja.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_31_000001_certificado_da_loja.php)
 - [2026_12_31_100000_envio_ao_contador.php](../../../Modules/NfeBrasil/Database/Migrations/2026_12_31_100000_envio_ao_contador.php)
 - [2027_01_01_100000_proposta_da_ia_na_revisao_do_contador.php](../../../Modules/NfeBrasil/Database/Migrations/2027_01_01_100000_proposta_da_ia_na_revisao_do_contador.php)
+- [2027_01_01_160000_create_nfe_aliquotas_simples_table.php](../../../Modules/NfeBrasil/Database/Migrations/2027_01_01_160000_create_nfe_aliquotas_simples_table.php)
 
 ## Seeders
 
