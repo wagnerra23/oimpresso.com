@@ -400,6 +400,7 @@ module: NfeBrasil
 - [.gitkeep](../../../Modules/NfeBrasil/Resources/views/.gitkeep)
 - [revisao.charter.md](../../../Modules/NfeBrasil/Resources/views/contador/revisao.charter.md)
 - [.gitkeep](../../../Modules/NfeBrasil/Routes/.gitkeep)
+- [AlcanceDaNota.php](../../../Modules/NfeBrasil/Support/AlcanceDaNota.php)
 - [AmbienteDoEmitente.php](../../../Modules/NfeBrasil/Support/AmbienteDoEmitente.php)
 - [ArquivoFiscal.php](../../../Modules/NfeBrasil/Support/ArquivoFiscal.php)
 - [ClienteDaNfe.php](../../../Modules/NfeBrasil/Support/ClienteDaNfe.php)

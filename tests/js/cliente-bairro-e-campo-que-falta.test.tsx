@@ -102,7 +102,7 @@ describe('O botão da nota recusada', () => {
   const corpos = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith('/endereco')).map(([, i]) => JSON.parse(String(i?.body)));
   const ficha = () => render(<EnderecoTab focar="endereco" contact={{ id: 77, address_line_1: 'Rua Velha', numero: '77', neighborhood: 'Oficinas', city: 'Tubarao', state: 'SC', zip_code: '88701000' }} />);
 
-  it('UC-CEDI-08 · trocada a rua na ficha, número, bairro e CEP da rua antiga saem da tela', async () => {
+  it('UC-CEDI-09 · trocada a rua na ficha, número, bairro e CEP da rua antiga saem da tela', async () => {
     respondeOServidor({ address_line_1: 'Av. Nova, 500', numero: null, neighborhood: null, zip_code: null });
     ficha();
     fireEvent.change(campo('Logradouro'), { target: { value: 'Av. Nova, 500' } });
@@ -112,7 +112,7 @@ describe('O botão da nota recusada', () => {
     expect(corpos()).toEqual([{ address_line_1: 'Av. Nova, 500' }]);
   });
 
-  it('UC-CEDI-08 · o que a pessoa já escreveu para a rua nova vai junto com ela e fica na tela', async () => {
+  it('UC-CEDI-09 · o que a pessoa já escreveu para a rua nova vai junto com ela e fica na tela', async () => {
     respondeOServidor({ address_line_1: 'Av. Nova', numero: '500', neighborhood: null, zip_code: null });
     ficha();
     fireEvent.change(campo('Número'), { target: { value: '500' } });

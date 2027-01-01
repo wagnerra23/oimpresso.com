@@ -378,6 +378,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/TrocaAmbienteCerimoniaTest.php \
             Modules/NfeBrasil/Tests/Feature/AbrasfV204CancelDriverTest.php \
             Modules/NfeBrasil/Tests/Feature/AceiteContadorTest.php \
+            Modules/NfeBrasil/Tests/Feature/AlcanceDaNotaTest.php \
             Modules/NfeBrasil/Tests/Feature/AmbienteDoEmitenteTest.php \
             Modules/NfeBrasil/Tests/Feature/ApuracaoDasTest.php \
             Modules/NfeBrasil/Tests/Feature/ArquivoFiscalPrivadoContratoTest.php \

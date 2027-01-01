@@ -266,6 +266,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-145 | A prévia diz que falta o CPF ou CNPJ do cliente; o estado por extenso não pede troca | `[should]` `[fiscal]` | US-NFE-002 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-146 | O painel diz o mês que contou, e o SPED não diz "entregue" sem registro | `[should]` `[fiscal]` | US-FISCAL-010 | `VoltaNaDemonstracaoTest` | 🧪 |
 | UC-FNFE-147 | Acima do sublimite, remessa, consignação, importação e cobrança recorrente saem com o CST que a tela mostra | `[must]` `[fiscal]` | MOC, rejeição 591 · R-NFE-049 | `NaturezaAcimaDoSublimiteTest` | 🧪 |
+| UC-FNFE-151 | Quem só vê as próprias vendas só alcança a nota delas, da prévia à DANFE | `[must]` | UC-SIDX-13 e UC-SIDX-14 (a regra de abrir e imprimir a venda) | `AlcanceDaNotaTest` | 🧪 |
 | UC-FNFE-152 | A nota recusada só sai da venda quando a nova pode sair | `[must]` | US-FISCAL-014 | `RetransmitirSemPerderANotaTest` | 🧪 |
 | UC-FNFE-153 | Retransmitir recusado diz o motivo e leva a quem resolve, como a gaveta da venda | `[must]` | US-FISCAL-014 · UC-VSHOW-45 | `RetransmitirSemPerderANotaTest` · `fiscal-retransmitir-recusado.test.tsx` | 🧪 |
 | UC-FNFE-96 | motivo não repete o selo; Baixar XML/DANFE funcionam na nota autorizada e somem nas outras; janelas no tema escuro | `[should]` | medição em produção de 2026-12-22 + ação da linha da lista | `fiscal-nfe-drawer-status.test.tsx` (5) | 🧪 |
@@ -878,6 +879,15 @@ número, porque a assinatura recusaria. Venda no nome do consumidor: pede para e
 Estado por extenso ("Paraná") não é aviso nem recusa: a nota leva a sigla (UC-FNFE-154).
 
 Status: 🧪 (`VoltaNaDemonstracaoTest`)
+
+## UC-FNFE-151 · A nota segue a regra da venda · `must`
+
+Dado quem só vê as próprias vendas, quando pede a prévia, a separação, a lista, a situação, a DANFE, o XML, o e-mail ou a
+emissão (NF-e, NFC-e ou NFS-e), então só alcança as vendas que a lista mostra a ela, mais a que ela mesma lançou no caixa e o
+reparo que ela vê. A de outra pessoa responde como venda que não existe. Quem vê as notas da empresa no painel Fiscal segue
+lendo a nota emitida, mas não monta nem emite a de venda alheia. Quem não é limitado nas vendas não muda.
+
+Status: 🧪 (`AlcanceDaNotaTest`)
 
 ## UC-FNFE-152 · A venda não fica sem nota quando a nova é recusada · `must`
 
