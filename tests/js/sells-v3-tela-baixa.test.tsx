@@ -193,4 +193,20 @@ describe('UC-V479 · o que a tela promete, ela faz', () => {
       r.unmount();
     }
   });
+
+  // scrollIntoView devolve promessa em navegador novo; devolvida pelo efeito, o React a chamaria ao tirar a faixa.
+  it.each([['nada', undefined], ['uma promessa', Promise.resolve()]])('o primeiro item da venda seguinte tira a faixa e a tela continua, com a rolagem devolvendo %s', async (_nome, volta) => {
+    Element.prototype.scrollIntoView = vi.fn(() => volta) as never;
+    const salva = { id: 9, numero: 'V-0009', total: 100, ordemDeEntrega: null, recibo: null };
+    render(<SellsCreateV3 businessId={98} cena={{ ...cena, itens: [] }} gravacao={base} vendaSalva={salva} />);
+    expect(screen.getByText('V-0009')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Buscar produto'), { target: { value: 'LONA' } });
+    fireEvent.click((await screen.findAllByText(/Lona 440 g/, { selector: '[role=listbox] *' }))[0]!);
+    await screen.findByRole('button', { name: 'Adicionar à venda' });
+    for (const medida of ['Altura', 'Largura']) fireEvent.change(screen.getByLabelText(medida), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar à venda' }));
+    await waitFor(() => expect(screen.queryByText('V-0009')).toBeNull());
+    expect(screen.getByLabelText('Buscar produto')).toBeTruthy();
+    expect(screen.queryByText('Sem itens')).toBeNull();
+  });
 });
