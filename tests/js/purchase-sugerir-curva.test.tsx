@@ -46,6 +46,7 @@ let curva: unknown;
 const urls: string[] = [];
 
 beforeEach(() => {
+  vi.setSystemTime(new Date('2026-11-09T13:00:00Z')); // a tela pergunta quando a data da compra está longe de hoje
   curva = sugestao;
   urls.length = 0;
   postado.mockClear();
@@ -54,7 +55,7 @@ beforeEach(() => {
     return { ok: true, json: async () => (url.startsWith('/vestuario') ? curva : url.startsWith('/purchases/grade') ? layout : []) };
   }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 const abrir = (extra: Partial<ComponentProps<typeof PurchaseCreate>> = {}) => render(
   <PurchaseCreate

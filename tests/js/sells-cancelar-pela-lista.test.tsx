@@ -63,6 +63,16 @@ describe('UC-SIDX-43 · cancelar a venda pelo menu da linha', () => {
     expect(screen.getByRole('menuitem', { name: /Excluir/ })).toBeTruthy();
   });
 
+  it('UC-SIDX-48 quem não pode cancelar não lê "Cancelar venda…", e a bonificação não oferece pagamento', () => {
+    menu(linha({ pode_cancelar: false, bonificacao: true } as Partial<SaleRow>), vi.fn());
+    expect(screen.queryByRole('menuitem', { name: 'Cancelar venda…' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Adicionar pagamento' })).toBeNull();
+    cleanup();
+    menu(linha({ pode_cancelar: true } as Partial<SaleRow>), vi.fn());
+    expect(screen.getByRole('menuitem', { name: 'Adicionar pagamento' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Cancelar venda…' })).toBeTruthy();
+  });
+
   it('abre já perguntando, com a ação de cancelar da venda, e só executa depois de "Cancelar a venda"', async () => {
     const f = servidor([acao('faturar', 'Faturar', 'faturado'), acao('marcar_perdido', 'Marcar perdido', 'perdido'), acao('cancelar_venda', 'Cancelar venda', 'cancelada')]);
     render(<FsmActionPanel saleId={42} enabled variante="etapa" cancelarAoAbrir />);

@@ -41,6 +41,8 @@ import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
 import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
 import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
 import { pedir } from '@/Lib/pedir';
+import { perguntaDaData } from '@/Lib/data-distante';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import NotaDoFornecedor from '@/Pages/Purchase/_components/NotaDoFornecedor';
 import { juntarLinhas, numero, prazoDaNota, dinheiroDaNota, type NotaDaCompra } from '@/Pages/Purchase/_components/contasDaNota';
 import { CASAS_DA_COMPRA, CASAS_DA_EDICAO, digitadoEmReais, folhasDoPeso, linhaDaCompraParaServidor, linhaDeVoltaAosReais, linhaEmKg, linhaPeloCambio, naMoedaDaCompra, valoresDaCompraParaServidor, type CustoEmReais } from '@/Pages/Purchase/_components/numerosDaCompra';
@@ -512,8 +514,13 @@ function PurchaseCreate({
     };
   };
 
+  // UC-PURCRE-29 — data de outro ano é perguntada antes de gravar.
+  const { pedir: perguntar, dialogo: perguntaAberta } = useConfirmarAcao();
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
+    salvar(false);
+  };
+  const salvar = (dataConferida: boolean) => {
     // Item sem produto do cadastro (linha digitada à mão) não tem como entrar no estoque:
     // o store() exige product_id/variation_id e sem eles caía no "algo deu errado".
     if (!form.data.contact_id) {
@@ -536,6 +543,8 @@ function PurchaseCreate({
     const problema = parcelas_compra?.tem_paga ? null : problemaNasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date);
     setErroParcelas(problema);
     if (problema) return;
+    const pergunta = dataConferida ? null : perguntaDaData('da compra', form.data.transaction_date, () => salvar(true));
+    if (pergunta) { perguntar(pergunta); return; }
     form.transform((dados) => ({
       ...dados,
       // createOrUpdatePurchaseLines lê `purchase_line_tax_id` (não `tax_id`) sem isset →
@@ -562,6 +571,7 @@ function PurchaseCreate({
 
   return (
     <form onSubmit={enviar}>
+      {perguntaAberta}
       {/* Header canon (@/Components/PageHeader, ADR 0189/0190 · ADR 0409): migrado ao tocar a tela
           para o "Comprar" da lista de produtos. Mesmo mapeamento do Repair (#8531). */}
       <PageHeader

@@ -547,7 +547,7 @@ class SellPosController extends Controller
                 return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
             }
 
-            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid', 'data_automatica');
+            $input = \App\Services\Sells\AlcadaDaVenda::comPercentualDigitado($request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid', 'data_automatica')); // UC-VALC-09
 
             // sub_type é TIPO de venda, nunca texto livre: o TransactionUtil grava o que vier.
             // Aceitos: reparo (UC-S03) e bonificação (P-154, UC-SBON-01). Outro valor vira
@@ -1094,6 +1094,7 @@ class SellPosController extends Controller
                 $avisos = $offlineUuid ? [] : array_filter([
                     app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id),
                     $is_direct_sale && !$is_credit_sale ? app(\App\Services\Sells\TurnoDoCaixa::class)->avisoSemCaixa($transaction, (int) $user_id) : null,
+                    $is_direct_sale && !$is_credit_sale ? app(\App\Services\Sells\TurnoDoCaixa::class)->avisoCaixaDeOutroDia($transaction, (int) $user_id) : null, // UC-SCAIXA-32
                 ]);
                 $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => $msg, 'receipt' => $receipt], $avisos === [] ? null : implode(' ', $avisos));
 
@@ -1679,12 +1680,26 @@ class SellPosController extends Controller
             ])
             ->all();
 
-        $calcAntes = $this->productUtil->calculateInvoiceTotal(
-            $linhasAntes,
-            $antes->tax_id,
-            ['discount_type' => $antes->discount_type ?: 'fixed', 'discount_amount' => (float) $antes->discount_amount],
-            false
-        );
+        $gravado = ['discount_type' => $antes->discount_type ?: 'fixed', 'discount_amount' => (float) $antes->discount_amount];
+        $calcAntes = $this->productUtil->calculateInvoiceTotal($linhasAntes, $antes->tax_id, $gravado, false);
+
+        // UC-SEDIT-55: gravada com desconto maior que o valor, a diferença é sobre o desconto que o total gravado conta.
+        $contado = \App\Services\Sells\DescontoQueNaoCabia::daVenda($antes);
+        if ($contado !== null) {
+            $mesmo = \App\Services\Sells\DescontoQueNaoCabia::igual($antes, $input['discount_type'] ?? null, (float) $this->transactionUtil->num_uf($input['discount_amount'] ?? 0));
+            $mesmoFrete = ! isset($input['shipping_charges']) || abs((float) $this->transactionUtil->num_uf($input['shipping_charges']) - (float) $antes->shipping_charges) < 0.00005;
+            if ($mesmo && $mesmoFrete && abs((float) $invoiceTotal['final_total'] - (float) ($calcAntes['final_total'] ?? 0)) < 0.005) {
+                return number_format((float) $antes->final_total, 4, ',', ''); // nada mudou no valor: fica o gravado (UC-SEDIT-09)
+            }
+            // O desconto de item que o preço final não traz sai da soma dos dois lados, para o % do total pesar só sobre o que é cobrado.
+            $n = fn (mixed $v): float => (float) $this->transactionUtil->num_uf($v ?? 0);
+            $menos = fn (float $valor): array => ['unit_price_inc_tax' => -$valor, 'quantity' => 1.0];
+            $doItem = array_sum(array_map(fn (array $i): float => \App\Services\Sells\DescontoQueNaoCabia::doItem($n($i['quantity'] ?? 0), $n($i['unit_price_inc_tax'] ?? 0),
+                $n($i['unit_price'] ?? 0), $i['line_discount_type'] ?? null, $n($i['line_discount_amount'] ?? 0)), $input['products']));
+            $invoiceTotal = $this->productUtil->calculateInvoiceTotal([...$input['products'], $menos($doItem)], $input['tax_rate_id'] ?? null, $mesmo && $contado['mil'] ? $contado
+                : ['discount_type' => $input['discount_type'] ?? 'fixed', 'discount_amount' => $n($input['discount_amount'] ?? 0)]);
+            $calcAntes = $this->productUtil->calculateInvoiceTotal([...$linhasAntes, $menos(array_sum($contado['do_item']))], $antes->tax_id, $contado, false);
+        }
         $baseAntes = ($calcAntes ? (float) $calcAntes['final_total'] : 0.0) + (float) $antes->shipping_charges;
         $residuo = (float) $antes->final_total - $baseAntes;
 
@@ -1693,6 +1708,7 @@ class SellPosController extends Controller
             : (float) $antes->shipping_charges;
 
         $total = (float) $invoiceTotal['final_total'] + $freteNovo + $residuo;
+        $total = $contado === null ? $total : max(0.0, $total);
 
         return number_format(round($total, 4), 4, ',', '');
     }
@@ -1826,7 +1842,7 @@ class SellPosController extends Controller
 
         try {
             // rascunho e total_mostrado são da Jana (UC-JUNICA-36), lidos do $request; não vão para a venda.
-            $input = $request->except('_token', 'rascunho', 'total_mostrado', '_versao', '_por_cima');
+            $input = \App\Services\Sells\AlcadaDaVenda::comPercentualDigitado($request->except('_token', 'rascunho', 'total_mostrado', '_versao', '_por_cima')); // UC-VALC-09
 
             //status is send as quotation from edit sales screen.
             $input['is_quotation'] = 0;
@@ -1963,7 +1979,7 @@ class SellPosController extends Controller
                 }
 
                 //Check Customer credit limit
-                $is_credit_limit_exeeded = $transaction_before->type == 'sell' ? $this->transactionUtil->isCustomerCreditLimitExeeded($input, $id) : false;
+                $is_credit_limit_exeeded = $transaction_before->type == 'sell' ? $this->transactionUtil->isCustomerCreditLimitExeeded(['sub_type' => $transaction_before->getRawOriginal('sub_type')] + $input, $id) : false;
 
                 if ($is_credit_limit_exeeded !== false) {
                     $credit_limit_amount = app(\App\Services\Acesso\CamposSensiveis::class)->limiteNoAviso($this->transactionUtil->num_f($is_credit_limit_exeeded, true));
@@ -2327,7 +2343,16 @@ class SellPosController extends Controller
                 // (a mesma do botão, pelo mesmo motor), na mesma transação. Só com a marca da V3; o
                 // serviço não muda nada quando a venda não era orçamento ou não está em "orcamento".
                 if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
-                    app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class)->aprovarSeConvertido($transaction_before, $transaction, auth()->user());
+                    $aprovar = app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class);
+                    // UC-V481: a cópia nasce fora das etapas (`duplicateSell`) e, sem isto, a venda repetida nunca chegava à produção.
+                    // Salva antes como rascunho, ela já está na etapa de orçamento (`iniciar` não repete) e ainda falta aprovar.
+                    $copiaEmRascunho = $transaction_before->status === 'draft' && (int) $transaction_before->getRawOriginal('duplicated_from_id') > 0;
+                    if ($copiaEmRascunho) {
+                        app(\App\Services\Sells\IniciarPipelineVendaV3::class)->iniciar($transaction, (int) $request->session()->get('user.id'));
+                        $aprovar->aprovarSeNasceuFechada($transaction, auth()->user());
+                    } else {
+                        $aprovar->aprovarSeConvertido($transaction_before, $transaction, auth()->user());
+                    }
                 }
 
                 // UC-JUNICA-36: salvou a venda que a Jana preencheu; fecha só o rascunho desta pessoa, desta venda.
@@ -3848,6 +3873,7 @@ class SellPosController extends Controller
                 'final_total' => $transaction->final_total,
                 'contact_id' => $transaction->contact_id,
                 'status' => 'final',
+                'sub_type' => $transaction->getRawOriginal('sub_type'),
             ];
             $is_credit_limit_exeeded = $this->transactionUtil->isCustomerCreditLimitExeeded($data, $id);
 

@@ -161,7 +161,8 @@ Status: 🧪
 **Então** o CPF, o CNPJ, o RG, o limite ou o salário não vem no lugar nenhum da resposta, e a tela diz que está escondido. Ao salvar o cadastro, o valor
 gravado fica como estava; campo ainda vazio aceita o que a pessoa digitar. O documento da própria empresa, a nota e o recibo seguem completos.
 Administrador e quem tem outra função que vê o campo veem normalmente. A cópia dos dados do cliente, que sai com o documento inteiro, só baixa quem vê o
-documento. O salário é o do cadastro; a folha de pagamento segue a permissão de folha. Função de outra empresa é recusada. Sem marcar nada, nada muda.
+documento. A consulta de clientes da venda nova também não traz nem
+procura o documento. O salário é o do cadastro; a folha de pagamento segue a permissão de folha. Função de outra empresa é recusada. Sem marcar nada, nada muda.
 
 Status: 🧪
 

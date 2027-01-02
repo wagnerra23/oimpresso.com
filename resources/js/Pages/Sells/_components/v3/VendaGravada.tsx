@@ -61,6 +61,10 @@ export default function VendaGravada({ venda }: { venda: VendaSalva }) {
     }
   };
 
+  /* Quem gravou no celular estava no fim da página: a faixa vem para a vista (UC-V479). */
+  const faixa = useRef<HTMLDivElement>(null);
+  useEffect(() => faixa.current?.scrollIntoView?.({ block: 'center' }), []);
+
   /* Uma vez por venda: voltar no navegador traz a faixa de novo e não pode repetir o papel. */
   useEffect(() => {
     if (jaTentou.current || !sozinho || !temPapel || guardado('sessionStorage', ULTIMA) === String(venda.id)) return;
@@ -71,7 +75,7 @@ export default function VendaGravada({ venda }: { venda: VendaSalva }) {
   }, []);
 
   return (
-    <Inline gap={3} wrap align="center" role="status" className="mb-3 rounded-lg border border-border bg-success-soft px-4 py-3 text-[13px] leading-[1.4]">
+    <Inline ref={faixa} gap={3} wrap align="center" role="status" className="mb-3 rounded-lg border border-border bg-success-soft px-4 py-3 text-[13px] leading-[1.4]">
       <span>
         Venda <b>{venda.numero}</b> gravada, {brl(venda.total)}.
         {venda.producao === 'aprovada' && ' Os itens foram para a produção.'}

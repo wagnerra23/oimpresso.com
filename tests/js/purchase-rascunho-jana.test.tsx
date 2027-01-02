@@ -43,6 +43,7 @@ const grade = {
 const urls: string[] = [];
 
 beforeEach(() => {
+  vi.setSystemTime(new Date('2026-12-17T13:00:00Z')); // a tela pergunta quando a data da compra está longe de hoje
   urls.length = 0;
   postado.mockClear();
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -50,7 +51,7 @@ beforeEach(() => {
     return { ok: true, json: async () => (url.includes('product_id=8') ? grade : simples) };
   }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 const abrir = (extra: Partial<ComponentProps<typeof PurchaseCreate>> = {}) => render(
   <PurchaseCreate
@@ -139,4 +140,16 @@ it('UC-PURCRE-25 · empresa que compra em reais não vê câmbio e manda 1', asy
   expect(screen.queryByLabelText(/Câmbio/)).toBeNull();
   fireEvent.submit(screen.getByRole('button', { name: /Salvar compra/ }).closest('form')!);
   expect(postado.mock.calls[0]![1]).toMatchObject({ exchange_rate: 1 });
+});
+
+it('UC-PURCRE-29 · compra com data de outro ano é perguntada; confirmada, grava com a data digitada', async () => {
+  abrir({ rascunho_jana: rascunho([{ product_id: 7, label: 'Lona 440 g', quantidade: 2 }]), default_datetime: '2031-01-05 10:00:00' });
+  await waitFor(() => expect(urls).toHaveLength(1));
+  await waitFor(() => expect(document.body.textContent).toContain('98,00'));
+  fireEvent.submit(document.querySelector('form')!);
+  await waitFor(() => expect(document.querySelector('[data-contract="confirmar-acao"]')?.textContent).toContain('A data da compra é 05/01/2031, daqui a'));
+  expect(postado).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Está certa, salvar' }));
+  await waitFor(() => expect(postado).toHaveBeenCalledTimes(1));
+  expect((postado.mock.calls[0]![1] as { transaction_date: string }).transaction_date).toContain('2031-01-05');
 });

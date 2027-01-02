@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  * E o desconto em R$ é da LINHA na tela da venda e da PEÇA na V3.
  *
  * Em vez de adivinhar pela origem, a conta é conferida contra o total que a cliente pagou: vale a leitura que fecha
- * com `final_total`. A de hoje (preço gravado) vem primeiro; se nenhuma fecha, nada muda.
+ * com `final_total`, a mais perto dele. No empate, a de hoje (preço gravado); se nenhuma fecha, nada muda.
  *
  * Só lê. Atrás da chave `troca_pelo_valor_pago`.
  */
@@ -118,20 +118,25 @@ final class PrecoPagoDaLinha
     private function fatores(Transaction $venda, ?Collection $linhas = null): array
     {
         $linhas ??= TransactionSellLine::query()->where('transaction_id', $venda->id)->whereNull('parent_sell_line_id')->get();
-        if ($this->fecha($venda, $linhas, [])) {
-            return [];
-        }
+        // Com menos de 1 m² e desconto pequeno, mais de uma leitura cabe na folga: vale a mais perto do total (UC-VSHOW-54).
+        $melhor = [];
+        $menor = $this->distancia($venda, $linhas, []);
+        $menor = $menor > self::FOLGA ? INF : $menor;
         foreach (['linha', 'peca'] as $leitura) {
+            if ($menor < 0.005) {
+                break;
+            }
             $fatores = [];
             foreach ($linhas as $l) {
                 $fatores[(int) $l->id] = $this->fatorDa($l, $leitura);
             }
-            if ($this->fecha($venda, $linhas, $fatores)) {
-                return $fatores;
+            $distancia = $this->distancia($venda, $linhas, $fatores);
+            if ($distancia <= self::FOLGA && $distancia < $menor - 0.005) {
+                [$melhor, $menor] = [$fatores, $distancia];
             }
         }
 
-        return [];
+        return $melhor;
     }
 
     private function fatorDa(TransactionSellLine $linha, string $leitura): float
@@ -144,22 +149,50 @@ final class PrecoPagoDaLinha
         if ((string) $linha->line_discount_type === 'percentage') {
             return max(0.0, 1 - $desconto / 100);
         }
-        $porPeca = $leitura === 'linha' ? $desconto / max(1.0, (float) $linha->quantity) : $desconto;
+        $quantidade = (float) $linha->quantity;
+        // Item por medida vende menos de 1 (0,121 m²): o desconto da linha se divide pela quantidade de verdade.
+        $porPeca = $leitura === 'linha' && $quantidade > 0 ? $desconto / $quantidade : $desconto;
 
         return max(0.0, 1 - $porPeca / $cheio);
     }
 
     /**
-     * A soma das linhas, com o desconto geral e o que entra por fora, dá o total que a cliente pagou?
+     * Total da linha em centavos, meio para cima, a mesma conta da tela de venda (`totalDaLinha`, UC-V465). O `round`
+     * direto lê o resto do float: 0,15 × 49,90 dá 7,48499999999999943 e perderia o centavo que a tela somou.
+     */
+    public static function total(float $quantidade, float $preco, float $fator = 1.0): float
+    {
+        return round((float) sprintf('%.12E', $quantidade * $preco * $fator * 100)) / 100;
+    }
+
+    /**
+     * Para a janela antiga e o extrato do cliente, que recebem a venda em formatos diferentes: a mesma `daPropriaLinha`.
+     * Sem desconto em nenhuma linha, nem consulta.
+     *
+     * @return array<int, float> por linha
+     */
+    public function daJanela(int $businessId, object $venda): array
+    {
+        $linha = collect($venda->sell_lines ?? [])->first(fn ($l) => (float) $l->line_discount_amount > 0);
+        if ($linha === null) {
+            return [];
+        }
+        $gravada = Transaction::query()->where('business_id', $businessId)->find((int) $linha->transaction_id);
+
+        return $gravada === null ? [] : $this->daPropriaLinha($gravada);
+    }
+
+    /**
+     * Quanto a soma das linhas, com o desconto geral e o que entra por fora, fica longe do total que a cliente pagou.
      *
      * @param  Collection<int, TransactionSellLine>  $linhas
      * @param  array<int, float>  $fatores
      */
-    private function fecha(Transaction $venda, Collection $linhas, array $fatores): bool
+    private function distancia(Transaction $venda, Collection $linhas, array $fatores): float
     {
         $soma = 0.0;
         foreach ($linhas as $l) {
-            $soma += round((float) $l->quantity * (float) $l->unit_price_inc_tax * ($fatores[(int) $l->id] ?? 1.0), 2);
+            $soma += self::total((float) $l->quantity, (float) $l->unit_price_inc_tax, $fatores[(int) $l->id] ?? 1.0);
         }
         $desconto = (float) $venda->getAttribute('discount_amount');
         $soma -= $venda->getAttribute('discount_type') === 'percentage' ? $soma * $desconto / 100 : $desconto;
@@ -170,6 +203,6 @@ final class PrecoPagoDaLinha
         }
         $total = $soma + $porFora - (float) $venda->getAttribute('rp_redeemed_amount');
 
-        return abs($total - (float) $venda->final_total) <= self::FOLGA;
+        return abs($total - (float) $venda->final_total);
     }
 }

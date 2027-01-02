@@ -5,9 +5,11 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6), segunda: o item com desconto fecha até o centavo também na janela antiga (UC-VSHOW-54, novo), a devolução abatida não vira dinheiro (UC-VSHOW-55, novo) e as parcelas abertas aparecem (UC-VSHOW-56, novo). Os testes de tela da venda foram
+     reexecutados e passam. Nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2027-01-01 (G-6): no celular o item da venda ocupa a linha inteira (UC-VSHOW-52, novo), o item com desconto mostra o que foi pago por ele (UC-VSHOW-53, novo) e a coluna da direita não abre vão antes das transições. Os testes de tela da venda foram
      reexecutados e passam. No computador os itens ficam iguais; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-31 (G-6): bonificação e devolução na página e nos papéis (UC-VSHOW-49, novo) e a medida do item (UC-VSHOW-50, novo). Os testes de tela da venda e dos papéis
@@ -715,6 +717,44 @@ Status: 🧪
 - **Por quê:** em 01/01/2027 a hospedagem pôs uma página de conferência no lugar da prévia, e a tela só dizia "Não foi possível montar a prévia"
 - **Teste:** `tests/js/sells-previa-sem-motivo.test.tsx`
 - **Status:** 🧪 local, 2027-01-01
+
+## UC-VSHOW-54 · A janela antiga da venda e os papéis dizem o que foi pago pelo item, até o centavo · `must` `[V0]`
+
+**Dado** 5,19 m² a 50,00 com 10% no item, numa venda da tela nova
+**Quando** abro a janela antiga da venda, ou o extrato do cliente com itens
+**Então** leio 5,00 de desconto por unidade, 45,00 de preço e 233,55 de subtotal. Antes lia 50,00 e 259,50, sem fechar com o total.
+**E** 0,121 m² a 46,85 com 0,32 de desconto na linha dá 5,35 na gaveta, em Ver a venda, no papel e na janela antiga. Antes dava 5,67.
+**E** meio centavo sobe em toda tela (0,15 × 49,90 = 7,49); moeda com mais de 2 casas segue sem arredondar na janela antiga.
+**E** com menos de 1 m² e desconto pequeno, vale a conta mais perto do total cobrado: 0,95 m² a 10,00 com 0,30 por m² dá 9,22.
+
+- **Âncora:** `PrecoPagoDaLinha::total()` e `daJanela()`. Só leitura: nada gravado muda.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-VSHOW-54 …`.
+
+Status: 🧪
+
+## UC-VSHOW-55 · Devolução abatida da conta não aparece como dinheiro que entrou · `must` `[V0]`
+
+**Dado** uma venda a prazo de 259,50 e uma devolução de 86,50 abatida da conta
+**Quando** abro a venda, a gaveta, o resumo ou o recibo de 80 mm
+**Então** o "Pago" segue 86,50, a mesma conta de toda tela, e ao lado diz que é devolução abatida, sem dinheiro. Antes dizia "Entraram R$ 86,50 pela baixa do título".
+**E** se depois entram 100,00, a página diz 86,50 de devolução e 100,00 pelo Financeiro.
+
+- **Âncora:** `CobrancaDaVenda::de()` (`por_devolucao`), de `PagamentoDaVendaPeloFinanceiro::porDevolucao()`.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-55 …`.
+
+Status: 🧪
+
+## UC-VSHOW-56 · Ver a venda mostra as parcelas que faltam · `should` `[V0]`
+
+**Dado** uma venda em 3 parcelas de 86,50
+**Quando** abro a página da venda
+**Então** leio cada parcela aberta, com o vencimento e a forma, como na ordem de entrega; a paga sai da lista.
+**E** venda sem parcelas fica como sempre. Quando uma devolução ou um acordo muda a conta, a lista sai, e a página diz só a falta.
+
+- **Âncora:** `OrdemDeEntregaDaVendaEmPdf::parcelasAbertas()`, a mesma conta do papel (UC-V462).
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-56 …`.
+
+Status: 🧪
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 

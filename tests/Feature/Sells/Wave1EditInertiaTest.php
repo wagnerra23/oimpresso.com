@@ -89,8 +89,8 @@ it('Controller edit() tem branch X-Inertia render', function () {
 
 it('Controller edit() canBeEdited guard retorna 422 JSON quando X-Inertia (back-compat 422)', function () {
     $method = readEditMethod();
-    // Tem 2 if (X-Inertia) — um pra canBeEdited, outro pra isReturnExist
-    expect($method)->toContain('response()->json($status');
+    // A recusa é uma só (`AcessoEdicaoVenda::recusar`) para prazo, devolução e venda cancelada.
+    expect($method)->toContain("request()->header('X-Inertia')")->and($method)->toContain("response()->json(['success' => 0, 'msg' => \$mensagem], 422)");
     expect($method)->toContain('transaction_edit_not_allowed');
     expect($method)->toContain(', 422');
 });

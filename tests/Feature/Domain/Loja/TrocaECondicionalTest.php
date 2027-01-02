@@ -100,6 +100,8 @@ $comDesconto = function (float $desconto, string $tipo, float $qtd, float $liqui
     $venda = CaixaDaLoja::vender($this, $this->loja, $this->cliente, [$linha], $pagou, ['cash' => $pagou]);
     expect($venda)->toBeGreaterThan(0, CaixaDaLoja::recusa())
         ->and((float) DB::table('transactions')->where('id', $venda)->value('final_total'))->toBe($pagou);
+    // O preço que a tela de registrar a devolução mostra é o que a gravação credita.
+    expect((float) $this->get("/vendas/devolucoes/venda/{$venda}")->assertOk()->viewData('page')['props']['venda']['linhas'][0]['preco_unitario'])->toBe($credito);
     expect((float) ($this->devolver)($venda, 1, 1, ['opcao' => 'vale'])->assertOk()->json('ocorrencia.total'))->toBe($credito)
         ->and(($this->saldoDaCliente)())->toBe($credito);
 };

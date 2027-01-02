@@ -14,7 +14,7 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 
 ## Capacidades
 - Painel de controle com KPIs e alertas (inclui certificados vencidos).
-- Listagem de NF-e/NFC-e com drawer SEFAZ, na forma do protótipo: seleção, Tipo, Número, Cliente / chave, Status, Prazo e Valor, com XML e PDF na linha da nota autorizada; NFS-e com filtros e busca, sem ações disponíveis.
+- Listagem de NF-e/NFC-e com drawer SEFAZ, na forma do protótipo: seleção, Tipo, Número, Cliente / chave, Status, Prazo e Valor, com XML e PDF na linha da nota autorizada; NFS-e com filtros, busca (CNPJ/CPF com ou sem pontuação) e páginas de 50, com XML e PDF na linha.
 - Barra de lote no Painel e na NF-e: baixar os XMLs (ZIP), as DANFEs (um PDF) e reenviar por e-mail, só das notas autorizadas da empresa (UC-FCKP-22..24).
 - Ações na NF-e: cancelar (só a nota, ou a venda junto pelo FSM — R-NFE-044), CC-e, inutilizar faixa, retransmitir sem apagar a nota antiga e NF-e de devolução (R-NFE-039). Erro da SEFAZ chega ao operador como mensagem genérica; o detalhe vai para o log.
 - NF-e do regime normal (CRT 3) sai com o grupo IBS/CBS sem precisar ligar nada (ADR 0442); Simples segue igual.

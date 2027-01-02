@@ -366,7 +366,15 @@ export default function EntregaFrete({
   };
 
   return (
-    <Stack gap={4}>
+    /* F2 com o cursor nesta gaveta é a transportadora; fora dela, o cliente (UC-V479). */
+    <Stack
+      gap={4}
+      onKeyDown={(e) => {
+        if (e.key !== 'F2' || consultaAberta) return;
+        e.preventDefault();
+        setConsultaAberta(true);
+      }}
+    >
       {/* ─── Frete e transporte ─────────────────────────────────────────── */}
       <div>
         <Inline gap={2} align="center" className="mb-3 flex-wrap">

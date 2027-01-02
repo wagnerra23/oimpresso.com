@@ -247,6 +247,12 @@ last_run_ci: "revalidado no PR #10366 (props do dia deferidas, UC-SCAIXA-15); ve
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SCAIXA-31`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SCAIXA-32 · Venda em dinheiro com o caixa aberto desde outro dia avisa `[should]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado um caixa aberto desde ontem, há 16 horas ou mais · Quando vendo em dinheiro · Então a venda grava e a mensagem diz desde quando ele está aberto · E avisa uma vez por dia. Quem atravessa a meia-noite trabalhando, e a venda sem dinheiro, não veem nada.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SCAIXA-32`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 - `[BACKLOG]` Contagem por cédula (denominações) na tela — segue no modal legado `/cash-register/close-register/{id}`.
 - ~~`[BACKLOG]`~~ Feito no US-FIN-099 (UC-SCAIXA-21). Sangria e suprimento: o caixa do UltimatePOS não grava esses tipos (`cash_register_transactions.transaction_type` só tem `initial`/`sell`/`expense`/`refund`); exigiria regra e endpoint novos — decisão [W].
 

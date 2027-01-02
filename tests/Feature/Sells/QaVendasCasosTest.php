@@ -1,6 +1,6 @@
 <?php
 
-// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-08, UC-SCAIXA-31, UC-SEDIT-21 a UC-SEDIT-23 (resources/js/Pages/Sells),
+// Cobre UC-VEXC-01 a UC-VEXC-06, UC-VCAN-19, UC-VALC-01 a UC-VALC-08, UC-SCAIXA-31, UC-SEDIT-21 a UC-SEDIT-23, UC-SEDIT-55 (resources/js/Pages/Sells),
 // UC-IMPV-12, UC-FUNI-30, UC-VAPI-01 e UC-VAPI-02.
 
 declare(strict_types=1);
@@ -545,12 +545,21 @@ it('UC-VALC-06 · orçamento com quantidade zero é salvo, e não vira venda: ne
     expect($situacao())->toBe('final')->and(qavSaldo($this, $p))->toBe(8.0);
 });
 
-it('UC-VALC-07 · orçamento antigo com desconto maior que o valor não vira venda pelo botão', function () {
+it('UC-VALC-07 · orçamento antigo com desconto maior que o valor não vira venda pelo botão', function (array $gravado, string $situacao) {
     $v = qavVenda($this, 1, 50, 'draft');
-    DB::table('transactions')->where('id', $v['id'])->update(['discount_amount' => 80, 'final_total' => -30]);
+    DB::table('transactions')->where('id', $v['id'])->update($gravado);
     $this->get("/sells/convert-to-draft/{$v['id']}");
-    expect((string) data_get(session('status'), 'msg'))->toContain('maior que o valor dele')->and(DB::table('transactions')->where('id', $v['id'])->value('status'))->toBe('draft');
-});
+    expect(DB::table('transactions')->where('id', $v['id'])->value('status'))->toBe($situacao);
+    if ($situacao === 'draft') {
+        expect((string) data_get(session('status'), 'msg'))->toContain('maior que o valor dele');
+    }
+})->with([
+    'total negativo' => [['discount_type' => 'fixed', 'discount_amount' => 80, 'final_total' => -30], 'draft'],
+    'total travado em zero' => [['discount_type' => 'fixed', 'discount_amount' => 80, 'final_total' => 0], 'draft'],
+    'acima de 100%' => [['discount_type' => 'percentage', 'discount_amount' => 120, 'final_total' => 0], 'draft'],
+    'brinde: desconto do valor inteiro' => [['discount_type' => 'fixed', 'discount_amount' => 50, 'final_total' => 0], 'final'],
+    'o desconto cabe com o frete e a embalagem' => [['discount_type' => 'fixed', 'discount_amount' => 64, 'shipping_charges' => 10, 'packing_charge' => 10, 'packing_charge_type' => 'percent', 'final_total' => 1], 'final'],
+]);
 
 it('UC-VALC-07 · no PDV o adicional conta no valor: 20 de pizza e 15 de borda com 30 de desconto grava 5', function (float $desconto, ?float $total) {
     \App\CashRegister::create(['business_id' => $this->biz, 'location_id' => $this->loc, 'user_id' => $this->user->id, 'status' => 'open']);
@@ -636,6 +645,48 @@ it('UC-SCAIXA-31 · venda em dinheiro com o caixa fechado vale, e avisa só quem
     $caixa->update(['location_id' => DB::table('business_locations')->insertGetId(['name' => 'Loja Norte', 'location_id' => 'QAV-N'] + $outra)]);
     $s = $vende('cash');
     expect($s['success'])->toBe(1)->and($s['msg'])->toContain('Seu caixa aberto é de outra loja')->not->toContain('fechado');
+});
+
+it('UC-SCAIXA-32 · venda em dinheiro com o caixa aberto desde ontem avisa, uma vez por dia', function () {
+    $p = qavProduto($this, 20)['p'];
+    $vende = function (string $forma) use ($p): string {
+        $this->post('/pos', qavNovaVenda($this, $p, 20.0, 60.0, ['payment' => [['amount' => 60, 'method' => $forma, 'paid_on' => now()->format('d/m/Y H:i')]]]));
+        expect((int) data_get(session('status'), 'success'))->toBe(1);
+
+        return (string) data_get(session('status'), 'msg');
+    };
+    $this->travelTo(now()->startOfDay()->addHours(10));
+    $caixa = \App\CashRegister::create(['business_id' => $this->biz, 'location_id' => $this->loc, 'user_id' => $this->user->id, 'status' => 'open']);
+    $abriu = function (\Carbon\CarbonInterface $quando) use ($caixa): void {
+        \Illuminate\Support\Facades\Cache::flush();
+        DB::table('cash_registers')->where('id', $caixa->id)->update(['created_at' => $quando]);
+    };
+    expect($vende('cash'))->not->toContain('aberto desde'); // aberto hoje
+    $abriu(now()->subHours(11));
+    expect($vende('cash'))->not->toContain('aberto desde'); // atravessou a meia-noite trabalhando
+    $abriu(now()->subDay());
+    expect($vende('card'))->not->toContain('aberto desde');
+    expect($vende('cash'))->toContain('Seu caixa está aberto desde '.now()->subDay()->format('d/m'));
+    expect($vende('cash'))->not->toContain('aberto desde'); // já avisado hoje
+});
+
+it('UC-SIDX-49 · a lista diz quem edita e quem exclui cada venda, igual ao que o servidor aceita', function () {
+    $v = qavVenda($this, 1, 50);
+    $meu = qavVenda($this, 1, 50, 'draft');
+    $linha = function (array $permissoes, int $id): array {
+        qavSessao($this, $u = $this->usuarioComPermissoes(array_merge(['direct_sell.view', 'access_all_locations', 'draft.view_all', 'list_drafts'], $permissoes), Business::find($this->biz)));
+        $r = collect($this->getJson('/sells-list-json?per_page=100')->assertOk()->json('data'))->firstWhere('id', $id);
+
+        return [$r['pode_editar'], $r['pode_excluir']];
+    };
+    expect($linha([], $v['id']))->toBe([false, false])
+        ->and($linha(['direct_sell.update'], $v['id']))->toBe([true, false])
+        ->and($linha(['direct_sell.delete'], $v['id']))->toBe([false, true])
+        ->and($linha(['sell.delete'], $v['id']))->toBe([false, true])
+        // Apagar rascunho não é apagar venda.
+        ->and($linha(['draft.delete'], $v['id']))->toBe([false, false]);
+    $this->deleteJson("/sells/{$v['id']}", [], ['X-Requested-With' => 'XMLHttpRequest'])->assertForbidden();
+    expect(DB::table('transactions')->where('id', $v['id'])->exists())->toBeTrue();
 });
 
 it('UC-VALC-05 · desconto em % já dado vale para o mesmo tanto de itens; o orçamento que cresce passa pelo limite', function (bool $regraDaLoja) {
@@ -774,4 +825,90 @@ it('venda final lançada pela API fica gravada e baixa o estoque', function () {
         ->where('l.product_id', $p->productId)->first(['t.final_total', 't.payment_status', 't.status']);
     expect([(float) $venda->final_total, $venda->payment_status, $venda->status])->toBe([60.0, 'paid', 'final']);
     expect(qavSaldo($this, $p))->toBe(7.0);
+});
+
+it('UC-VALC-09 · desconto em % com três casas grava o que a tela mostrou, com anexo ou sem', function (mixed $enviado) {
+    // 3 peças de 71,30 = 213,90. Quem quer fechar em 203,01 digita 5,093%.
+    $p = qavProduto($this, 10)['p'];
+    $this->post('/pos', qavNovaVenda($this, $p, 71.3, 203.01, ['discount_type' => 'percentage', 'discount_amount' => $enviado]));
+    qavSalvou();
+    $venda = DB::table('transactions as t')->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')->where('l.product_id', $p->productId)
+        ->first(['t.discount_type', 't.discount_amount', 't.final_total', 't.status']);
+    expect($venda->status)->toBe('final')->and($venda->discount_type)->toBe('percentage')
+        ->and((float) $venda->discount_amount)->toBe(5.093)->and((float) $venda->final_total)->toBe(203.01);
+})->with(['número, sem anexo' => 5.093, 'texto do formulário' => '5.093', 'com a casa a mais que a tela manda agora' => '5.0930', 'vírgula da tela antiga' => '5,093']);
+
+it('UC-VALC-09 · a venda antiga que ficou com 5093% é editada e guarda o mesmo total', function () {
+    $v = qavVenda($this, 3, 71.3);
+    DB::table('transactions')->where('id', $v['id'])->update(['discount_type' => 'percentage', 'discount_amount' => 5093, 'final_total' => 203.01]);
+    $edicao = qavEdicao($this, $v, 'final', null, [], ['discount_type' => 'percentage', 'discount_amount' => '5093,0000', 'additional_notes' => 'só a observação']);
+    $this->put("/pos/{$v['id']}", $edicao);
+    qavSalvou();
+    $depois = DB::table('transactions')->where('id', $v['id'])->first();
+    expect((float) $depois->final_total)->toBe(203.01)->and($depois->additional_notes)->toBe('só a observação')->and($depois->status)->toBe('final');
+});
+
+it('UC-SEDIT-55 · corrigir a venda gravada com desconto maior que o valor grava o total certo', function (array $gravado, array $mudanca, float $total) {
+    $v = qavVenda($this, 3, 71.3, $gravado['status'] ?? 'draft'); // 213,90
+    DB::table('transactions')->where('id', $v['id'])->update($gravado);
+    if (isset($mudanca['linha'])) {
+        DB::table('transaction_sell_lines')->where('id', $v['linha'])->update($mudanca['linha']);
+    }
+    $frete = ['shipping_charges' => number_format((float) ($gravado['shipping_charges'] ?? 0), 4, ',', '')];
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, $gravado['status'] ?? 'quotation', $mudanca['qtd'] ?? null, $mudanca['naLinha'] ?? [], ['discount_type' => $mudanca['tipo'], 'discount_amount' => $mudanca['valor']] + ($mudanca['extra'] ?? []) + $frete));
+    qavSalvou();
+    expect((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toEqualWithDelta($total, 0.005); // 4 casas no banco
+})->with(function () {
+    $reais = ['discount_type' => 'fixed', 'discount_amount' => 500, 'final_total' => 0];
+    $mil = ['discount_type' => 'percentage', 'discount_amount' => 5093, 'final_total' => 203.01];
+    $itemAParte = ['linha' => ['line_discount_type' => 'fixed', 'line_discount_amount' => 13.9], 'naLinha' => ['line_discount_amount' => '13,9000']];
+
+    return [
+        'R$ 500 vira R$ 10' => [$reais, ['tipo' => 'fixed', 'valor' => '10,0000'], 203.9],
+        'R$ 500 vira 10%' => [$reais, ['tipo' => 'percentage', 'valor' => '10,0000'], 192.51],
+        'R$ 500 vira R$ 10, com frete, embalagem e montagem' => [['shipping_charges' => 20, 'packing_charge' => 5, 'packing_charge_type' => 'fixed', 'additional_expense_value_1' => 7] + $reais, ['tipo' => 'fixed', 'valor' => '10,0000'], 235.9],
+        'R$ 500 segue, e agora cabe em dez peças' => [$reais, ['tipo' => 'fixed', 'valor' => '500,0000', 'qtd' => 10], 213.0],
+        'R$ 500 segue sem caber em quatro peças' => [$reais, ['tipo' => 'fixed', 'valor' => '500,0000', 'qtd' => 4], 0.0],
+        'total negativo, R$ 500 vira R$ 10' => [['final_total' => -286.1] + $reais, ['tipo' => 'fixed', 'valor' => '10,0000'], 203.9],
+        'total negativo, salvo sem mexer' => [['final_total' => -286.1] + $reais, ['tipo' => 'fixed', 'valor' => '500,0000'], -286.1],
+        '120% vira 10%' => [['discount_type' => 'percentage', 'discount_amount' => 120, 'final_total' => 0], ['tipo' => 'percentage', 'valor' => '10,0000'], 192.51],
+        '5093% vira 5,093%' => [$mil, ['tipo' => 'percentage', 'valor' => '5,0930'], 203.01],
+        '5093% vira 5,093% na venda já feita' => [['status' => 'final'] + $mil, ['tipo' => 'percentage', 'valor' => '5,0930'], 203.01],
+        '5093% vira 10%' => [$mil, ['tipo' => 'percentage', 'valor' => '10,0000'], 192.51],
+        '5093% segue, com duas peças' => [['status' => 'final'] + $mil, ['tipo' => 'percentage', 'valor' => '5093,0000', 'qtd' => 2], 135.34],
+        '5093% com R$ 13,90 no item, vira zero' => [['final_total' => 189.81] + $mil, ['tipo' => 'fixed', 'valor' => '0,0000'] + $itemAParte, 200.0],
+        '5093% com R$ 13,90 no item, vira 5,093%' => [['final_total' => 189.81] + $mil, ['tipo' => 'percentage', 'valor' => '5,0930'] + $itemAParte, 189.81],
+        'desconto que cabe: a conta de sempre' => [['discount_type' => 'fixed', 'discount_amount' => 50, 'final_total' => 163.9], ['tipo' => 'fixed', 'valor' => '10,0000'], 203.9],
+    ];
+});
+
+it('UC-SEDIT-55 · pela integração, a mesma conta', function (array $gravado, array $pedido, float $total) {
+    $v = qavVenda($this, 3, 71.3);
+    DB::table('transactions')->where('id', $v['id'])->update($gravado);
+    $token = TokenPassport::emitir($this->user);
+    session()->flush();
+    $r = TokenPassport::json($this, $token, 'PUT', "/connector/api/sell/{$v['id']}", $pedido);
+    expect((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toEqualWithDelta($total, 0.006, $r->getContent());
+})->with([
+    'R$ 500 vira R$ 10' => [['discount_type' => 'fixed', 'discount_amount' => 500, 'final_total' => 0], ['discount_type' => 'fixed', 'discount_amount' => 10], 203.9],
+    '5093% vira 5,093%' => [['discount_type' => 'percentage', 'discount_amount' => 5093, 'final_total' => 203.01], ['discount_type' => 'percentage', 'discount_amount' => 5.093], 203.01],
+    '5093%, só a observação' => [['discount_type' => 'percentage', 'discount_amount' => 5093, 'final_total' => 203.01], ['sale_note' => 'x'], 203.01],
+    '5093% segue, com frete' => [['discount_type' => 'percentage', 'discount_amount' => 5093, 'final_total' => 203.01], ['shipping_charges' => 20], 223.01],
+]);
+
+it('UC-SEDIT-55 · edição que não manda o desconto não grava a venda sem ele', function () {
+    $v = qavVenda($this, 3, 71.3);
+    DB::table('transactions')->where('id', $v['id'])->update(['discount_amount' => 13.9, 'final_total' => 200]);
+    $edicao = qavEdicao($this, $v, 'final', null, [], ['additional_notes' => 'x']);
+    unset($edicao['discount_amount']);
+    $this->put("/pos/{$v['id']}", $edicao);
+    // Recusada por inteiro, como sempre foi: nada é gravado. Antes, respondia que salvou, com desconto zero e 213,90.
+    expect(data_get(session('status'), 'success'))->toBe(0);
+});
+
+it('UC-VALC-07 · desconto de 100% é brinde e passa; em %, só acima de 100 não existe', function () {
+    $p = qavProduto($this, 10)['p'];
+    $this->post('/pos', qavNovaVenda($this, $p, 79.9, 0.0, ['discount_type' => 'percentage', 'discount_amount' => 100, 'payment' => []]));
+    qavSalvou();
+    expect((float) DB::table('transactions as t')->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')->where('l.product_id', $p->productId)->value('t.final_total'))->toBe(0.0);
 });

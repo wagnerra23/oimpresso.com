@@ -67,7 +67,7 @@ export default function BuscaDeTelas({ menu, open, onOpenChange, onEquipe, irPar
                 ))}
               </CommandGroup>
             )}
-            {!vazio && achados.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted-foreground" role="status">Nenhuma tela com esse nome no seu menu.</p>}
+            {!vazio && achados.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted-foreground" role="status">Nenhuma tela com esse nome no seu menu.<span className="mt-1 block">Se você precisa de uma que não aparece, peça o acesso a quem administra o sistema.</span></p>}
             {achados.length > 0 && (
               <CommandGroup heading="Telas e ações">
                 {achados.map(linha)}

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: função de outro negócio na lista, ou contagem de usuários alheia, expõe quem acessa o ERP de outra empresa.
 owner: wagner
-last_run: "2026-12-28"
+last_run: "2027-01-01"
 ---
 
 # Casos de Uso & Aceite — Funções e permissões
@@ -76,7 +76,16 @@ last_run: "2026-12-28"
   vendedor não vê custo e o gerente não exclui nem mexe em usuários.
 - **Status: 🧪**
 
+## UC-FUNC-11 · O modelo abre a tela do próprio trabalho
+- **Aceite:** Dado uma função criada a partir de Operador de caixa · Quando a pessoa entra · Então abre o Caixa do dia e a lista
+  de vendas mostra as vendas · E a criada a partir de Financeiro abre as telas do módulo Financeiro. Ficam para marcar à mão:
+  pagar pelo banco, aprovar, dispensar juros, cancelar cobrança, cadastrar conta bancária e dar acesso ao contador · E a função
+  que já existe não muda.
+- **Teste:** `tests/Feature/Roles/FuncoesContratoTest.php` — `UC-FUNC-11`.
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-10-08 · [CL] criado com a F3-1 da thread `sistema/playbook/02`.
 - 2026-10-13 · [CL] UC-FUNC-05..08 com a F3-2 (drawer de cadastrar/editar).
 - 2026-12-24 · [CL] UC-FUNC-09..10 (copiar função e modelos prontos).
+- 2027-01-01 · [CL] UC-FUNC-11 (os modelos de caixa e de financeiro não abriam a tela deles).

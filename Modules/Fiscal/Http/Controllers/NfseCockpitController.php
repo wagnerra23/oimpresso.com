@@ -2,6 +2,7 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -66,9 +67,12 @@ class NfseCockpitController extends Controller
             'mes'    => (string) $request->input('mes', now()->format('Y-m')),
         ];
 
+        $counts = $this->computeCounts($filters);
+
         return Inertia::render('Fiscal/Nfse', [
             'filters' => $filters,
-            'counts'  => $this->computeCounts($filters),
+            'counts'  => $counts, // o mês inteiro: é o que o cabeçalho da tela resume
+            'chips'   => $filters['search'] === '' ? $counts : $this->computeCounts($filters, comBusca: true),
             'recusadasAntes' => $this->recusadasAntes($filters['mes']),
             'rows'    => Inertia::defer(fn () => $this->buildRowsPayload($filters)),
         ]);
@@ -94,9 +98,14 @@ class NfseCockpitController extends Controller
             ->values()->all();
     }
 
-    protected function computeCounts(array $filters): array
+    /** Com `$comBusca`, conta só o que a busca acha: é o número dos chips (UC-FNFSE-28). */
+    protected function computeCounts(array $filters, bool $comBusca = false): array
     {
         $base = NfseEmissao::query();
+
+        if ($comBusca) {
+            $this->aplicarBusca($base, $filters['search']);
+        }
 
         if (! empty($filters['mes'])) {
             try {
@@ -120,7 +129,8 @@ class NfseCockpitController extends Controller
 
     protected function buildRowsPayload(array $filters): array
     {
-        $query = NfseEmissao::query()->orderByDesc('created_at');
+        // O id desempata notas do mesmo segundo: sem ele, uma nota pode repetir ou sumir entre páginas.
+        $query = NfseEmissao::query()->orderByDesc('created_at')->orderByDesc('id');
 
         if (! empty($filters['mes'])) {
             try {
@@ -136,16 +146,7 @@ class NfseCockpitController extends Controller
         if ($filters['status'] === 'processando') $query->whereIn('status', [self::STATUS_PENDING, self::STATUS_SENT]);
         if ($filters['status'] === 'canceladas')  $query->where('status', self::STATUS_CANCELLED);
 
-        if ($filters['search'] !== '') {
-            $s = $filters['search'];
-            $query->where(function ($q) use ($s) {
-                $q->where('numero', 'like', "%{$s}%")
-                  ->orWhere('provider_codigo_verificacao', 'like', "%{$s}%")
-                  ->orWhere('tomador_nome', 'like', "%{$s}%")
-                  ->orWhere('tomador_cnpj', 'like', "%{$s}%")
-                  ->orWhere('tomador_cpf', 'like', "%{$s}%");
-            });
-        }
+        $this->aplicarBusca($query, $filters['search']);
 
         $paginator = $query->paginate(50);
 
@@ -158,6 +159,32 @@ class NfseCockpitController extends Controller
                 'per_page'     => $paginator->perPage(),
             ],
         ];
+    }
+
+    /**
+     * O documento é gravado como foi digitado, com ou sem pontuação: compara os dois lados sem ela (UC-FNFSE-14).
+     * Tira só a pontuação, e não tudo que não é dígito, porque o CNPJ pode ter letras e porque "sala 12" não é documento.
+     */
+    private function aplicarBusca(Builder $query, string $busca): void
+    {
+        if ($busca === '') {
+            return;
+        }
+
+        $documento = str_replace(['.', '/', '-', ' '], '', $busca);
+
+        $query->where(function ($q) use ($busca, $documento) {
+            $q->where('numero', 'like', "%{$busca}%")
+              ->orWhere('provider_codigo_verificacao', 'like', "%{$busca}%")
+              ->orWhere('tomador_nome', 'like', "%{$busca}%");
+
+            // Busca só de pontuação deixaria `like '%%'`, que casa todas as notas.
+            if ($documento !== '') {
+                foreach (['tomador_cnpj', 'tomador_cpf'] as $coluna) {
+                    $q->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE({$coluna}, '.', ''), '/', ''), '-', ''), ' ', '') LIKE ?", ["%{$documento}%"]);
+                }
+            }
+        });
     }
 
     protected function mapRow(NfseEmissao $e): array

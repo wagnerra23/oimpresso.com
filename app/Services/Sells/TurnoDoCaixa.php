@@ -10,6 +10,7 @@ use App\CashRegisterTransaction;
 use App\Transaction;
 use App\TransactionPayment;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -72,6 +73,26 @@ final class TurnoDoCaixa
         return $this->aberto($biz, $userId) !== null
             ? 'Seu caixa aberto é de outra loja: o dinheiro desta venda não entrou em nenhum caixa.'
             : 'Seu caixa está fechado: o dinheiro desta venda não entrou em nenhum caixa.';
+    }
+
+    /**
+     * UC-SCAIXA-32: vendeu em dinheiro com o caixa aberto desde outro dia. Avisa uma vez por dia e por caixa; quem atravessa a
+     * meia-noite trabalhando (menos de 16 horas aberto) não vê nada.
+     */
+    public function avisoCaixaDeOutroDia(Transaction $venda, int $userId): ?string
+    {
+        $biz = (int) $venda->business_id;
+        if ($venda->status !== 'final' || ($this->pagoPorForma($venda)['cash'] ?? 0.0) <= self::EPS) {
+            return null;
+        }
+        $turno = $this->daLoja($biz, $userId, (int) $venda->location_id);
+        $abriu = $turno === null ? null : Carbon::parse($turno->getAttribute('created_at'));
+        if ($abriu === null || $abriu->isToday() || $abriu->diffInHours(Carbon::now(), true) < 16
+            || ! Cache::add("caixa-de-outro-dia.{$turno->getKey()}.".Carbon::today()->toDateString(), 1, Carbon::now()->endOfDay())) {
+            return null;
+        }
+
+        return 'Seu caixa está aberto desde '.$abriu->format('d/m').'. Confira se ficou sem fechar.';
     }
 
     /**

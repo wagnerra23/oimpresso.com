@@ -451,7 +451,7 @@ export function LancarItem({
             </Grid>
 
             {/* O total e a quantidade já estão à vista; aqui só o que muda com desconto ou acréscimo. */}
-            {(parseBR(desc) > 0 || parseBR(acr) > 0) && (
+            {(parseBR(desc) > 0 || parseBR(acr) > 0) && precoCheio > 0 && (
               <p className="mt-2 text-[12.5px] leading-[1.4] text-muted-foreground">
                 Sai a <b className="font-mono tabular-nums text-foreground">{`R$ ${fmtUnit(unitario, casasUnit)}`}</b> por {unMedida}.
               </p>

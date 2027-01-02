@@ -26,6 +26,8 @@ export type ClienteDaBusca = {
   selling_price_group_id?: number | string | null;
   sinal_minimo_pct?: number | string | null;
   contact_id?: string | null;
+  /** CPF ou CNPJ do cadastro; só vem quando a consulta pede (`documento=1`). */
+  cpf_cnpj?: string | null;
   /** `contacts.balance`: crédito do cliente (saldo de Adiantamento), não dívida. */
   balance?: number | string | null;
 };
@@ -61,7 +63,9 @@ function codigoDe(c: ClienteDaBusca): string {
 export function clienteDaBusca(c: ClienteDaBusca): ClienteDaGravacao {
   const tipo = c.pay_term_type === 'days' || c.pay_term_type === 'months' ? c.pay_term_type : null;
   const grupo = vazio(c.selling_price_group_id) ? null : Number(c.selling_price_group_id);
-  const nome = String(c.text).replace(/\s*\([^()]*\)\s*$/, '').trim() || String(c.text);
+  const cadastro = String(c.text).replace(/\s*\([^()]*\)\s*$/, '').trim() || String(c.text);
+  /* O cadastro padrão nasce em inglês; quem não o renomeou lê em português, como ao abrir a venda (UC-V478). */
+  const nome = /^walk-in customer$/i.test(cadastro) ? 'Consumidor final' : cadastro;
   const temTabela = grupo !== null && Number.isFinite(grupo) && grupo > 0;
   return {
     id: c.id,
@@ -69,7 +73,7 @@ export function clienteDaBusca(c: ClienteDaBusca): ClienteDaGravacao {
       cod: codigoDe(c),
       nome,
       padrao: false,
-      doc: '—',
+      doc: ou(c.cpf_cnpj),
       ie: '—',
       contrib: 'nao',
       regime: '—',

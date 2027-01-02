@@ -8,6 +8,8 @@
 // POST /financeiro/unificado/{id}/baixar (mesmo endpoint, agora aceita os campos;
 // body vazio = comportamento legacy preservado).
 
+import { perguntaDaData } from '@/Lib/data-distante';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Link, useForm } from '@inertiajs/react';
 import { useEffect, useRef, type FormEvent } from 'react';
 import { ArrowDownCircle, ArrowUpCircle, Check, Loader2 } from 'lucide-react';
@@ -140,8 +142,15 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
     valor_baixa: centavos(form.data.valor_baixa) === centavos(devido) ? devidoEm(data, dispensa) : form.data.valor_baixa,
   });
 
+  // UC-FUNI-51 — data de outro ano é perguntada antes de gravar.
+  const { pedir: perguntar, dialogo: perguntaAberta } = useConfirmarAcao();
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    const pergunta = perguntaDaData(receber ? 'do recebimento' : 'do pagamento', form.data.data_baixa, gravar);
+    if (pergunta) perguntar(pergunta);
+    else gravar();
+  };
+  const gravar = () => {
     const data: Record<string, unknown> = {
       valor_baixa: form.data.valor_baixa,
       conta_bancaria_id: form.data.conta_bancaria_id === '' ? null : form.data.conta_bancaria_id,
@@ -348,6 +357,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
             </Inline>
           </form>
         </Stack>
+        {perguntaAberta}
       </SheetContent>
     </Sheet>
   );

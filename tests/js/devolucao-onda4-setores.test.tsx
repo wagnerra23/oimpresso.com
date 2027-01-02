@@ -143,6 +143,17 @@ describe('UC-DVREG-30 · a desistência já diz a causa', () => {
     escolher(/^Motivo de Camisa/, 'Desistência');
     expect(screen.getByLabelText(/^Causa de Camisa/).textContent).toContain('Produção');
   });
+
+  it('UC-DVREG-31 · sem causa, o aviso fica junto da causa, e a quantidade certa não fica vermelha', () => {
+    const p = props({ motivo: 'defeito' });
+    p.rascunho.itens[0]!.causa = null as never;
+    render(<OcorrenciaRegistrar {...(p as never)} />);
+    const causa = screen.getByLabelText(/^Causa de Camisa/);
+    expect(causa.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getAllByText('Escolha a causa.')).toHaveLength(1);
+    expect(screen.getByText('Escolha a causa.').closest('td')).toBe(causa.closest('td'));
+    expect(screen.getByLabelText(/^(Quantidade|Devolver).*Camisa/).getAttribute('aria-invalid')).toBeNull();
+  });
 });
 
 /** Escolhe no Select (Radix) pelo teclado, como o jsdom aceita. */

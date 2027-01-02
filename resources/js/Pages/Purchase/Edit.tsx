@@ -29,6 +29,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FieldError } from '@/Components/ui/field-state';
 import { erroDosItens } from '@/Pages/Purchase/_components/erroDosItens';
 import { gravarPorCima } from '@/Lib/mesma-versao';
+import { perguntaDaData } from '@/Lib/data-distante';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Plus, Trash2, Search, ShoppingCart, ArrowLeft, Save } from 'lucide-react';
 import {
   camposDespesasAdicionais,
@@ -252,7 +254,9 @@ function PurchaseEdit({
     );
   };
 
-  const enviar = (e?: React.FormEvent, porCima = false) => {
+  // UC-PURCRE-29 — a data que a pessoa mudou para longe de hoje é perguntada; a compra antiga com a data dela, não.
+  const { pedir: perguntar, dialogo: perguntaAberta } = useConfirmarAcao();
+  const enviar = (e?: React.FormEvent, porCima = false, dataConferida = false) => {
     e?.preventDefault();
     setErroFornecedor(fornecedor ? null : 'Escolha o fornecedor.');
     if (!fornecedor) return;
@@ -268,6 +272,9 @@ function PurchaseEdit({
     const problema = parcelas_compra?.tem_paga ? null : problemaNasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date);
     setErroParcelas(problema);
     if (problema) return;
+    const mesmaData = form.data.transaction_date.slice(0, 16) === purchase.transaction_date.slice(0, 16);
+    const pergunta = dataConferida || mesmaData ? null : perguntaDaData('da compra', form.data.transaction_date, () => enviar(undefined, porCima, true));
+    if (pergunta) { perguntar(pergunta); return; }
     form.transform((dados) => ({
       ...dados,
       // createOrUpdatePurchaseLines só ATUALIZA a linha que vem com `purchase_line_id` — sem ele
@@ -291,7 +298,7 @@ function PurchaseEdit({
       forceFormData: true,
       preserveScroll: true,
       // UC-PUREDT-20 — outra pessoa mudou a compra com esta tela aberta: pergunta antes de gravar por cima.
-      onError: (erros) => { if (gravarPorCima(erros as Record<string, string>)) enviar(undefined, true); },
+      onError: (erros) => { if (gravarPorCima(erros as Record<string, string>)) enviar(undefined, true, true); },
     });
   };
 
@@ -299,6 +306,7 @@ function PurchaseEdit({
 
   return (
     <form onSubmit={enviar}>
+      {perguntaAberta}
       <PageHeader
         leading={<Icon name="shopping-cart" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
         title={`Editar compra ${purchase.ref_no || '#' + purchase.id}`}

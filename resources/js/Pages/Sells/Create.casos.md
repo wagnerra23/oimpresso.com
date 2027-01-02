@@ -1121,7 +1121,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
 - **Aceite:** Dado uma venda de 60,00 · Quando o desconto é 150% ou R$ 61,00 · Então a tela e o servidor recusam, com o valor da venda na mensagem · Com 100% ou R$ 60,00, grava.
 - **E** o valor da venda é tudo o que ela cobra: itens, adicional do PDV, frete, embalagem e despesas. Pizza de 20,00 com borda de 15,00 e desconto de 30,00 grava 5,00; item de 50,00 com frete de 20,00 e desconto de 60,00 grava 10,00, na venda nova e na antiga.
-- **E** desconto igual ao total que a tela mostra passa, mesmo com medida quebrada: a tela arredonda linha por linha. Orçamento antigo com total negativo não vira venda pelo botão.
+- **E** desconto igual ao total que a tela mostra passa, mesmo com medida quebrada: a tela arredonda linha por linha. Orçamento antigo com desconto que não cabe no valor não vira venda pelo botão, mesmo gravado com total zero; o de brinde, com desconto do valor inteiro, vira.
 - **Teste:** os do UC-VALC-06 — `UC-VALC-07`.
 - **Regressão que defende:** a venda era gravada por R$ 0,00, como paga.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
@@ -1139,6 +1139,19 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **E** venda que respondeu, ou tela só aberta de novo, não mostra o aviso.
 - **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-S22`.
 - **Regressão que defende:** a venda era gravada, a tela voltava vazia, e a pessoa fazia outra igual.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VALC-09 · Desconto em % com três casas grava o que a tela mostrou `[V0]` `[must]`
+- **Fonte:** contagem no servidor, só leitura, 01/01/2027: vendas com desconto gravado acima de 100% e total certo.
+- **Aceite:** Dado 213,90 em itens e 5,093% de desconto, para fechar em 203,01 · Quando salvo, com ou sem arquivo anexado · Então grava 5,093% e 203,01 · E quantidade e preço de três casas também chegam inteiros com anexo · E a venda antiga que ficou com 5093% é editada no resto e guarda o mesmo total.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/numero-em-formulario.test.ts` — `UC-VALC-09`.
+- **Regressão que defende:** com anexo, o número vira texto ("5.093") e era lido como 5.093 mil. O valor cobrado sempre foi o da tela; só o desconto ficava errado.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S23 · Data de outro ano é perguntada antes de gravar `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado uma venda com data de mais de 90 dias atrás, ou de mais de 30 dias à frente · Quando salvo · Então a tela diz a data por extenso e há quanto tempo ("02/01/2026, há 12 meses") e pergunta · E, confirmada, grava com a data digitada. Nada é barrado, e a venda do mês passado não pergunta.
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` e `tests/js/data-distante.test.tsx` — `UC-S23`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-S13 · A busca e a linha da venda falam como a loja `[should]`

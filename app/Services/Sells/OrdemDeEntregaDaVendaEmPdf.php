@@ -102,6 +102,24 @@ final class OrdemDeEntregaDaVendaEmPdf
     }
 
     /**
+     * As parcelas abertas para a página da venda (UC-VSHOW-56), as mesmas do papel. Só de venda em parcelas: sem plano, a
+     * página já diz a falta.
+     *
+     * @return list<array{numero: string, vencimento: string, forma: string, valor: float}>
+     */
+    public function parcelasAbertas(Transaction $venda): array
+    {
+        $plano = PlanoDeParcelasDaVenda::daVenda((int) $venda->business_id, (int) $venda->id);
+        if ($venda->getRawOriginal('status') !== 'final' || $plano === []) {
+            return [];
+        }
+        // Quando as parcelas não explicam mais a falta (devolução, acordo), o papel a diz numa linha só; a página já a mostra.
+        $vale = fn (array $p) => str_ends_with($p['numero'], '/'.count($plano));
+
+        return array_values(array_filter($this->parcelas($venda, $this->cobranca->de($venda)['falta']), $vale));
+    }
+
+    /**
      * O que ainda falta de cada parcela do plano, como no carnê: a paga sai, a paga em parte mostra só o resto. Se o total
      * mudou depois, o plano deixou de valer (UC-V436). Quando as parcelas não explicam a falta (conta trocada por um acordo),
      * ou sem plano, a falta sai numa linha só.

@@ -2,7 +2,7 @@ name: Prévia das fotos (temporário)
 on:
   push:
     branches: [claude/consertos-previa-fotos]
-    paths: ['.github/workflows/previa-consertos.yml', 'e2e/consertos-fotos.spec.ts', 'resources/**', 'app/**', 'database/seeders/PreviaConsertosSeeder.php']
+    paths: ['.github/workflows/previa-consertos.yml', 'e2e/consertos-fotos-2.spec.ts', 'resources/**', 'app/**', 'database/seeders/PreviaConsertosSeeder.php']
 permissions:
   contents: write
 jobs:
@@ -127,7 +127,7 @@ jobs:
           npx wait-on http://127.0.0.1:8000 --timeout 90000
           export COMPRA_ID=$(mysql -h127.0.0.1 -uroot -proot -N -e "select id from transactions where ref_no='COMPRA-FOTO'" oimpresso_test)
           export OS_ID=$(mysql -h127.0.0.1 -uroot -proot -N -e "select os_id from comvis_apontamentos where business_id=98 order by id desc limit 1" oimpresso_test)
-          npx playwright test e2e/consertos-fotos.spec.ts
+          npx playwright test e2e/consertos-fotos-2.spec.ts
       - name: Guardar as fotos no ramo
         if: always()
         run: |

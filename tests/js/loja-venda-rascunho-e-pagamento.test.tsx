@@ -163,6 +163,30 @@ describe('UC-VALC-06 a 08 · o que não existe na venda aparece antes de salvar'
   });
 });
 
+describe('UC-S23 · venda com data de outro ano', () => {
+  const comData = (transaction_date: string) => {
+    localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now(), data: { ...rascunhoVazio, transaction_date, products: [peca(1, 'Blusa', 50)] } }));
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+  };
+  const daquiA = (dias: number) => new Date(Date.now() + dias * 86_400_000).toLocaleDateString('pt-BR') + ' 10:00';
+
+  it('pergunta antes de gravar; confirmada, grava com a data digitada', () => {
+    comData(daquiA(-365));
+    expect(texto()).toContain(`A data da venda é ${daquiA(-365).slice(0, 10)}, há 12 meses.`);
+    expect(envio.feitos).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Está certa, salvar' }));
+    expect(envio.feitos).toHaveLength(1);
+    expect(envio.feitos[0]!.corpo.transaction_date).toBe(daquiA(-365));
+  });
+
+  it('a venda do mês passado grava sem pergunta', () => {
+    comData(daquiA(-40));
+    expect(envio.feitos).toHaveLength(1);
+  });
+});
+
 describe('UC-S22 · página atualizada com a venda sendo salva', () => {
   const recarregou = (type: string) => vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type }] as never);
   const salvarESair = () => {

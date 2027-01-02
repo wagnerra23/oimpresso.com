@@ -1504,6 +1504,12 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-51 · Recebimento ou pagamento com data de outro ano é perguntado `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado uma baixa com data longe de hoje (a mesma folga do UC-S23) · Quando confirmo · Então a gaveta pergunta antes de gravar · E o limite do servidor (até um ano à frente) não muda.
+- **Teste:** `tests/js/data-distante.test.tsx` — `UC-FUNI-51`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-FUNI-50 · Recebido e Pago mais rápidos, com o mesmo número `[valor]`
 - **Aceite:** Dado contas de todas as situações, com recebimento desfeito, parcial, perda e prazo mudado · Quando abro a Visão unificada · Então Recebido e Pago são iguais, em valor e quantidade, à consulta de antes e à soma feita linha a linha · E isso vale nos quatro campos de data e para quem só vê o próprio centro de custo · E tipo, situação e vencimento vão na mesma condição, para o banco usar o índice.
 - **Teste:** `Modules/Financeiro/Tests/Feature/ConsultaRapidaDoRecebidoContratoTest.php` — `UC-FUNI-50`.

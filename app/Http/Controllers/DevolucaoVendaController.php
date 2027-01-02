@@ -699,6 +699,8 @@ class DevolucaoVendaController extends Controller
                 $naSubUnidade = $this->transactionUtil->recalculateSellLineTotals($businessId, clone $linha); // @phpstan-ignore argument.type
                 $preco = (float) $naSubUnidade->unit_price_inc_tax;
             }
+            // UC-VLOJ-69: a tela mostra o preço que a gravação vai creditar (chave `troca_pelo_valor_pago`).
+            $preco *= app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha);
             $s = $saldos[(int) $linha->id] ?? ['vendida' => 0.0, 'devolvida' => 0.0, 'reservada' => 0.0, 'saldo' => 0.0];
             $nome = (string) ($produto->name ?? '—');
             if (($produto->type ?? '') === 'variable' && ! empty($produto->variacao)) {

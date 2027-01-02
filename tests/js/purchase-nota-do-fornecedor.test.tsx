@@ -44,6 +44,7 @@ const nota = (extra: Partial<NotaDaCompra> = {}): NotaDaCompra => ({
 let chamadas: { url: string; corpo: unknown }[] = [];
 let respostas: Record<string, unknown> = {};
 beforeEach(() => {
+  vi.setSystemTime(new Date('2026-12-24T13:00:00Z')); // a tela pergunta quando a data da compra está longe de hoje
   chamadas = [];
   postado.mockClear();
   respostas = {
@@ -56,7 +57,7 @@ beforeEach(() => {
     return { ok: true, status: 200, json: async () => respostas[url] ?? [] };
   }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 const abrir = (ligada = true, extra: Partial<ComponentProps<typeof PurchaseCreate>> = {}) => render(
   <PurchaseCreate

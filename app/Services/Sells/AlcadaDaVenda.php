@@ -59,6 +59,25 @@ final class AlcadaDaVenda
         return ! $this->regras->ligada($businessId, 'desconto_do_item_no_limite') || $usuario->canAny(self::EDITA_PRECO);
     }
 
+    /**
+     * O desconto em % como a pessoa digitou. Com anexo, a venda vai como formulário e 5,093% chega como o texto "5.093", que o `num_uf`
+     * lê como milhar: gravava 5093%. Percentual acima de 100 não existe, então ali o ponto só pode ser decimal (UC-VALC-09).
+     *
+     * O pedido que não traz o desconto sai como veio: na edição, campo que não veio fica como está gravado.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public static function comPercentualDigitado(array $input): array
+    {
+        $valor = $input['discount_amount'] ?? null;
+        if (($input['discount_type'] ?? '') === 'percentage' && is_string($valor) && preg_match('/^\d{1,2}\.\d{3}$/', trim($valor)) === 1) {
+            $input['discount_amount'] = (float) $valor;
+        }
+
+        return $input;
+    }
+
     /** A recusa é a do limite de desconto? É a única que a gerente pode liberar (App\Services\Loja\LiberacaoDaGerente). */
     public static function ehLimiteDeDesconto(string $recusa): bool
     {
@@ -484,7 +503,16 @@ final class AlcadaDaVenda
             return self::QUANTIDADE;
         }
 
-        return (float) $orcamento->final_total < -0.005 ? 'O desconto deste orçamento é maior que o valor dele. Edite o orçamento e confira o desconto.' : null;
+        // Gravado com o total travado em zero, o desconto que não cabia continua no campo dele.
+        $valor = (float) $orcamento->getRawOriginal('discount_amount');
+        $itens = (float) $orcamento->getRawOriginal('total_before_tax');
+        $embalagem = (float) $orcamento->getRawOriginal('packing_charge');
+        $extras = ($orcamento->packing_charge_type === 'percent' ? $itens * $embalagem / 100 : $embalagem) + array_sum(array_map(fn (string $c): float => (float) $orcamento->getRawOriginal($c),
+            ['shipping_charges', 'additional_expense_value_1', 'additional_expense_value_2', 'additional_expense_value_3', 'additional_expense_value_4']));
+        $naoCabe = $orcamento->discount_type === 'percentage' ? $valor > 100.01
+            : $valor > $itens + $extras + 0.01 * ((clone $linhas)->count() + 1);
+
+        return $naoCabe || (float) $orcamento->final_total < -0.005 ? 'O desconto deste orçamento é maior que o valor dele. Edite o orçamento e confira o desconto.' : null;
     }
 
     /**

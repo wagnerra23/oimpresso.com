@@ -861,6 +861,12 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Regressão que defende:** a tela voltava para reais e a linha ficava com o número em dólar.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-PURCRE-29 · Compra com data de outro ano é perguntada antes de gravar `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado uma compra com data longe de hoje (a mesma folga do UC-S23) · Quando salvo · Então a tela pergunta, e só grava com a confirmação, na data digitada · E na edição pergunta só quando a data muda: corrigir outra coisa numa compra antiga não pergunta.
+- **Teste:** `tests/js/purchase-rascunho-jana.test.tsx` e `tests/js/purchase-editar-sem-perda.test.tsx` — `UC-PURCRE-29`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-PURCRE-28 · A compra recusada diz por quê, e desconto não passa do valor `[valor]` `[must]`
 
 - **Aceite:** Dado uma linha com quantidade 0, negativa ou custo negativo · Quando salvo, na compra nova ou na edição · Então o motivo aparece com o nome do item, e o digitado fica.

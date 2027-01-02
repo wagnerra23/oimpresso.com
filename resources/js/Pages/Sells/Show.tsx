@@ -59,7 +59,7 @@ import MandarAjustar from './_components/MandarAjustar';
 import ImprimirCupomDePresente from './_components/ImprimirCupomDePresente';
 import SaleReciboPrint80mm from './_components/SaleReciboPrint80mm';
 import SaleOrcamentoA4 from './_components/SaleOrcamentoA4';
-import { comAsBaixas, faltaDaVenda, linhasDoPapel, type CobrancaDaVenda, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './_components/papel-da-venda';
+import { comAsBaixas, faltaDaVenda, linhasDoPapel, pagoPorDevolucao, type CobrancaDaVenda, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './_components/papel-da-venda';
 import SellsCheatSheet, { SELLS_SHOW_SHORTCUTS } from './_components/SellsCheatSheet';
 import SaleTimeline from './_components/SaleTimeline';
 import SaleJourneyStepper, { type SaleJourney } from './_components/SaleJourneyStepper';
@@ -217,6 +217,8 @@ interface ShowDetail {
   /** Baixas feitas na tela do Financeiro: lista própria, só leitura. */
   recebimentos_financeiro?: RecebimentoDoFinanceiro[];
   excluir_pagamentos?: number[];
+  /** O que falta de cada parcela da venda em parcelas (UC-VSHOW-56); vazio sem plano. */
+  parcelas_abertas?: { numero: string; vencimento: string; forma: string; valor: number }[];
   taxes: { order_taxes: Record<string, number>; line_taxes: Record<string, number> };
   activities: Activity[];
   shipping: { details: string; address: string; cost: number; status: string | null };
@@ -540,6 +542,7 @@ export default function SellsShow(props: SellsShowPageProps) {
           <KpiCard
             label="Pago"
             value={formatBRL(headline.total_paid)}
+            description={pagoPorDevolucao(headline, formatBRL) ?? undefined}
             icon="credit-card"
             tone="success"
           />
@@ -979,6 +982,9 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
   const itensTexto = detail.itens_texto ?? [];
   const aParte = detail.valores_a_parte ?? [];
   const recebimentos = detail.recebimentos_financeiro ?? [];
+  const porDevolucao = Math.min(headline.por_devolucao ?? 0, headline.total_paid);
+  const emDinheiro = headline.total_paid - porDevolucao;
+  const parcelasAbertas = detail.parcelas_abertas ?? [];
   const nomeDaForma = (p: SalePayment) => p.forma ?? PAYMENT_METHOD_LABEL[p.method] ?? p.method;
 
   return (
@@ -1081,9 +1087,10 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
         {detail.payments.length === 0 && recebimentos.length === 0 ? (
           <EmptyState
             icon="credit-card"
-            title={headline.total_paid > 0 ? 'Recebida pelo Financeiro' : 'Nenhum pagamento registrado'}
+            title={emDinheiro > 0.005 ? 'Recebida pelo Financeiro' : porDevolucao > 0 ? 'Abatida por devolução' : 'Nenhum pagamento registrado'}
             description={[
-              headline.total_paid > 0 && `Entraram ${formatBRL(headline.total_paid)} pela baixa do título; a forma e a data estão no Financeiro.`,
+              porDevolucao > 0 && `A devolução abateu ${formatBRL(porDevolucao)} da conta, sem entrada de dinheiro.`,
+              emDinheiro > 0.005 && `Entraram ${formatBRL(emDinheiro)} pela baixa do título; a forma e a data estão no Financeiro.`,
               headline.sem_cobranca && 'Bonificação: entrega sem cobrança.',
               faltaDaVenda(headline) > 0 && `Falta receber ${formatBRL(faltaDaVenda(headline))}.`,
               (headline.a_descontar ?? 0) > 0 && `Há ${formatBRL(headline.a_descontar ?? 0)} de devolução a descontar no acerto.`,
@@ -1129,6 +1136,24 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                       <div className="text-xs text-muted-foreground">{fmtDataBr(r.data)}</div>
                     </div>
                     <span className="tabular-nums font-semibold">{formatBRL(r.valor)}</span>
+                  </li>
+                </Inline>
+              ))}
+            </ul>
+          </div>
+        )}
+        {parcelasAbertas.length > 0 && (
+          <div className="border-t border-border" data-testid="parcelas-abertas">
+            <h3 className="px-5 pt-3 text-xs text-muted-foreground">Parcelas a receber</h3>
+            <ul className="divide-y divide-border">
+              {parcelasAbertas.map((p) => (
+                <Inline asChild key={`${p.numero}-${p.vencimento}`} gap={3} align="center" justify="between" className="px-5 py-3">
+                  <li>
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-sm">{p.numero ? `Parcela ${p.numero}` : 'Falta receber'}{p.forma && ` · ${p.forma}`}</div>
+                      <div className="text-xs text-muted-foreground">{/^\d/.test(p.vencimento) ? `vence em ${p.vencimento}` : p.vencimento}</div>
+                    </div>
+                    <span className="tabular-nums font-semibold">{formatBRL(p.valor)}</span>
                   </li>
                 </Inline>
               ))}

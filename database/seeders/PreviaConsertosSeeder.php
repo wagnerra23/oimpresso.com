@@ -78,6 +78,7 @@ class PreviaConsertosSeeder extends Seeder
     {
         DB::table('cash_registers')->where('business_id', self::BIZ)->where('user_id', self::DONO)->update(['status' => 'close', 'closed_at' => now()]);
 
+        DB::table('cash_registers')->where('business_id', self::BIZ)->where('user_id', self::VENDEDORA)->update(['created_at' => now()->subDays(2)]);
         $os = (int) DB::table('comvis_os')->where('business_id', self::BIZ)->max('id');
         DB::table('comvis_apontamentos')->insert(['business_id' => self::BIZ, 'os_id' => $os, 'operador_id' => self::DONO, 'iniciado_em' => now()->subHour(), 'm2_orcado' => 4, 'created_at' => now(), 'updated_at' => now()]);
 

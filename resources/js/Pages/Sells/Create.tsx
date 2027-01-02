@@ -15,6 +15,9 @@
 import { Inline } from '@/Components/layout';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router, useForm } from '@inertiajs/react';
+import { perguntaDaData } from '@/Lib/data-distante';
+import { numerosDoFormulario } from '@/Lib/numero-em-formulario';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -947,8 +950,14 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const pixConfirmado = useRef<{ id: number | null; centavos: number } | null>(null);
   const [recebendoPix, setRecebendoPix] = useState(false);
   const pixCentavos = data.payments.reduce((n, p) => n + (p.method === 'custom_pay_1' ? Math.round(Number(p.amount || 0) * 100) : 0), 0);
+  // UC-S23 — data de outro ano é perguntada uma vez; confirmada, vale até a pessoa mudar a data.
+  const { pedir: perguntar, dialogo: perguntaAberta } = useConfirmarAcao();
+  const dataConfirmada = useRef<string | null>(null);
   const handleSubmit = (withPrint = false) => {
     if (!canSubmit) return;
+    const pergunta = dataConfirmada.current === data.transaction_date ? null
+      : perguntaDaData('da venda', data.transaction_date, () => { dataConfirmada.current = data.transaction_date; handleSubmit(withPrint); });
+    if (pergunta) { perguntar(pergunta); return; }
     comImpressao.current = withPrint;
     if (props.pixNoCaixa && data.status === 'final' && pixCentavos > 0 && navigator.onLine !== false && pixConfirmado.current?.centavos !== pixCentavos) {
       setRecebendoPix(true);
@@ -1092,7 +1101,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         ...camposDaLinhaDoPedido(p),
       })),
     });
-    transform(montar);
+    transform((d) => (d.sell_document ? numerosDoFormulario(montar(d)) : montar(d))); // UC-VALC-09
     // UC-VLOJ-368 — com a chave ligada, cada venda leva uma chave própria: se a rede cair no meio, a fila reenvia a
     // mesma e o servidor não grava duas. Desligada, o caminho é o de sempre.
     // UC-VLOJ-714: salvar de novo a mesma venda, depois de o servidor demorar, leva a mesma chave.
@@ -1471,6 +1480,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
 
   return (
     <div className="flex-1 bg-muted/30 flex flex-col">
+      {perguntaAberta}
       {props.vendaSemInternet && <FilaSemInternet empresa={business?.id ?? 0} pessoa={auth?.user?.id ?? 0} versao={props.versao} />}
       {/* Header sticky no topo + abas seção (pattern Office/OS canon) */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
