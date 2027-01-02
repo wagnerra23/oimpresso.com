@@ -102,7 +102,7 @@ describe('UC-S24 · a venda só vai a prazo depois de um sim', () => {
     recuperar([peca(1, 'Blusa', 50)]);
     salvar();
     expect(envio.feitos).toHaveLength(0);
-    expect(pergunta()?.textContent?.replace(/\s/g, ' ')).toContain('Faltam R$ 50,00');
+    expect(pergunta()?.textContent).toMatch(/Faltam \D+50,00 para fechar/);
     expect(pergunta()?.textContent).toContain('Nenhum cliente foi escolhido');
     expect(document.activeElement?.textContent).toBe('Voltar e receber'); // Enter por reflexo não vira fiado
     fireEvent.click(screen.getByRole('button', { name: 'Voltar e receber' }));
@@ -122,7 +122,7 @@ describe('UC-S24 · a venda só vai a prazo depois de um sim', () => {
     expect(envio.feitos).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'bipar P' }));
     salvar();
-    expect(pergunta()?.textContent?.replace(/\s/g, ' ')).toContain('R$ 100,00');
+    expect(pergunta()?.textContent).toMatch(/Faltam \D+100,00 para fechar/);
     expect(envio.feitos).toHaveLength(2);
   });
 
