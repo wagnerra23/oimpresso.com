@@ -170,7 +170,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-[460px] sm:max-w-[460px] gap-0 p-0" data-contract="dialogo-de-baixa">
+      <SheetContent side="right" className="w-full sm:max-w-[460px] gap-0 p-0" data-contract="dialogo-de-baixa">
         {/* QA 2026-12-10: cabeçalho do DS no lugar do `os-drawer-head` (escopado em `.fin-cowork`,
             não alcança o portal). O título segue sendo o <h2> "Receber/Pagar lançamento" —
             `Lib/usabilidade/tarefas.ts` lê esse texto para medir a tarefa receber_titulo. */}

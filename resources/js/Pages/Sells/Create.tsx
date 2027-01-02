@@ -471,6 +471,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     }
     return lineDiscountValue(p) > p.quantity * p.unit_price + 0.01 ? 'O desconto é maior que o preço do item.' : undefined;
   };
+  const motivoDoItem = (p: (typeof data.products)[number]): string | undefined =>
+    problemaDoItem(p) ?? (p.variation_id != null ? (errors as Record<string, string>)['item.' + p.variation_id] : undefined);
   const itemComProblema = data.products.some((p) => problemaDoItem(p) !== undefined);
 
   // max_discount: null/undefined = sem limite.
@@ -1822,6 +1824,16 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               }
             />
           ) : (
+            <>
+            {/* No celular a tabela rola para o lado e levaria o motivo junto. */}
+            {data.products.map((p, idx) => {
+              const motivo = motivoDoItem(p);
+              return motivo ? (
+                <p key={`motivo-${p.variation_id}-${idx}`} className="mb-2 text-xs font-medium text-destructive md:hidden">
+                  {p.name}: {motivo}
+                </p>
+              ) : null;
+            })}
             <div className="overflow-x-auto rounded-md border border-border">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50">
@@ -1843,11 +1855,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                     // Erro POR ITEM vindo do backend (estoque/compra insuficiente):
                     // contorna a linha exata + mostra o motivo embaixo do produto,
                     // em vez de só um aviso genérico no topo. 2026-06-04 (Wagner).
-                    const itemError =
-                      problemaDoItem(p) ??
-                      (p.variation_id != null
-                        ? (errors as Record<string, string>)['item.' + p.variation_id]
-                        : undefined);
+                    const itemError = motivoDoItem(p);
                     return (
                       <tr
                         key={`${p.product_id}-${p.variation_id}-${idx}`}
@@ -1904,7 +1912,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             />
                           )}
                           {itemError && (
-                            <div className="mt-1 flex items-start gap-1 text-xs font-medium text-destructive">
+                            <div className="mt-1 hidden items-start gap-1 text-xs font-medium text-destructive md:flex">
                               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
                               <span>{itemError}</span>
                             </div>
@@ -2000,6 +2008,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 </tfoot>
               </table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>

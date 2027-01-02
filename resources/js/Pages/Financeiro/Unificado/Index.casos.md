@@ -10,7 +10,7 @@ last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito penden
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
 
-<!-- REVALIDAÇÃO 2027-01-01 (G-6): a gaveta de baixa avisa quando o valor passa do aberto ou quando faltaram os centavos (UC-FUNI-24, texto ampliado). A máscara e o valor enviado não mudam. -->
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): a gaveta de baixa avisa quando o valor passa do aberto ou quando faltaram os centavos (UC-FUNI-24, texto ampliado). A máscara e o valor enviado não mudam. No celular a gaveta ocupa a largura da tela, sem cortar o valor nem o aviso. -->
 > ℹ️ **2026-12-31 (G-6): link da ficha da Jana.** O título que vence em outro mês, ou está cancelado, abria uma lista vazia ao lado da conversa (UC-FUNI-18/19). O teste nunca tinha passado: esperava o número na linha, e a linha mostra o nome.
 
 <!-- REVALIDAÇÃO 2026-12-31 (G-6, ADR 0511): a mudança na tela é só o recuo do título e dos blocos, para alinhar com o menu por ramo. Nenhum caso muda. -->

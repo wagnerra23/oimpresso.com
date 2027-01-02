@@ -802,6 +802,7 @@ function PurchaseCreate({
               <p className="text-muted-foreground text-[12px] mt-1">Busque o produto acima. O que tem tamanho e cor abre a grade.</p>
             </div>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr className="text-[10px] uppercase tracking-[0.08em] text-[var(--text-mute)] border-b border-border bg-muted/40">
@@ -818,7 +819,7 @@ function PurchaseCreate({
                   <tr key={idx} className="h-11 text-[13px] border-b border-border">
                     <td className="px-2">
                       <Input
-                        className="h-8 text-[12.5px]"
+                        className="h-8 max-md:min-w-36 text-[12.5px]"
                         value={linha.product_name}
                         onChange={(e) => atualizarLinha(idx, 'product_name', e.target.value)}
                         placeholder="Nome do produto"
@@ -869,7 +870,7 @@ function PurchaseCreate({
                       <Input
                         type="number"
                         step="any"
-                        className="h-8 text-[12.5px] text-right tabular-nums"
+                        className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                         value={linha.quantity}
                         onChange={(e) => atualizarLinha(idx, 'quantity', Number(e.target.value))}
                       />
@@ -878,7 +879,7 @@ function PurchaseCreate({
                       <Input
                         type="number"
                         step="any"
-                        className="h-8 text-[12.5px] text-right tabular-nums"
+                        className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                         value={linha.pp_without_discount}
                         onChange={(e) => atualizarLinha(idx, 'pp_without_discount', Number(e.target.value))}
                       />
@@ -887,7 +888,7 @@ function PurchaseCreate({
                       <Input
                         type="number"
                         step="0.01"
-                        className="h-8 text-[12.5px] text-right tabular-nums"
+                        className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                         value={linha.discount_percent}
                         onChange={(e) => atualizarLinha(idx, 'discount_percent', Number(e.target.value))}
                       />
@@ -911,6 +912,7 @@ function PurchaseCreate({
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent>
       </Card>

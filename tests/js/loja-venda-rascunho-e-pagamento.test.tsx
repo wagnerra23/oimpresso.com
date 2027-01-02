@@ -114,6 +114,7 @@ describe('UC-VALC-06 a 08 · o que não existe na venda aparece antes de salvar'
     recuperar([peca(1, 'Blusa', 50)]);
     digitar('Quantidade de Blusa', valor);
     expect(texto()).toContain('A quantidade precisa ser maior que zero.');
+    expect(texto()).toContain('Blusa: A quantidade precisa ser maior que zero.'); // no celular, fora da tabela que rola
     expect(salvar().disabled).toBe(true);
     digitar('Quantidade de Blusa', '2');
     expect(texto()).not.toContain('A quantidade precisa ser maior que zero.');

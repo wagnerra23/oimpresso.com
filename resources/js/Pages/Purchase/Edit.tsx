@@ -429,6 +429,7 @@ function PurchaseEdit({
               <p className="text-stone-500 text-sm">Nenhum item.</p>
             </div>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr className="text-[10px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/40">
@@ -445,7 +446,7 @@ function PurchaseEdit({
                   <tr key={idx} className="h-11 text-[13px] border-b border-stone-100">
                     <td className="px-2">
                       <Input
-                        className="h-8 text-[12.5px]"
+                        className="h-8 max-md:min-w-36 text-[12.5px]"
                         value={linha.product_name}
                         onChange={(e) => atualizarLinha(idx, 'product_name', e.target.value)}
                       />
@@ -456,7 +457,7 @@ function PurchaseEdit({
                           type="number"
                           step="any"
                           aria-label={`Quantidade de ${linha.product_name || 'item'}, em ${linha.unit_name}`}
-                          className="h-8 text-[12.5px] text-right tabular-nums"
+                          className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                           value={noCampo(linha.quantity)}
                           onChange={(e) => atualizarLinha(idx, 'quantity', Number(e.target.value))}
                         />
@@ -467,7 +468,7 @@ function PurchaseEdit({
                       <Input
                         type="number"
                         step="any"
-                        className="h-8 text-[12.5px] text-right tabular-nums"
+                        className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                         value={noCampo(linha.pp_without_discount)}
                         onChange={(e) => atualizarLinha(idx, 'pp_without_discount', Number(e.target.value))}
                       />
@@ -476,7 +477,7 @@ function PurchaseEdit({
                       <Input
                         type="number"
                         step="0.01"
-                        className="h-8 text-[12.5px] text-right tabular-nums"
+                        className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                         value={linha.discount_percent}
                         onChange={(e) => atualizarLinha(idx, 'discount_percent', Number(e.target.value))}
                       />
@@ -493,6 +494,7 @@ function PurchaseEdit({
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent>
       </Card>
