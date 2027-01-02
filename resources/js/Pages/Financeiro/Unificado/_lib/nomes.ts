@@ -1,6 +1,9 @@
 // Como a lista chama as coisas: "Venda 1001" no lugar de "#V-5" (o 5 é número interno), e plural certo.
 // O servidor manda o mapa em `referencias`; aqui só se troca o texto.
 
+/** O cadastro padrão nasce em inglês; aqui se lê em português, como nas vendas (UC-V478). O gravado não muda. */
+const emPortugues = (texto: string) => texto.replace(/^Walk-In Customer(?= · |$)/i, 'Consumidor final');
+
 /** A contraparte sem a marca da origem: "Padaria · #V-5" vira "Padaria". A marca já aparece na descrição. */
 export function semMarcaDaOrigem(contraparte: string, referencias: Record<string, string> | null | undefined): string {
   let texto = contraparte;
@@ -8,7 +11,7 @@ export function semMarcaDaOrigem(contraparte: string, referencias: Record<string
     if (texto === marca) return nome;
     if (texto.endsWith(` · ${marca}`)) texto = texto.slice(0, -(marca.length + 3));
   }
-  return texto;
+  return emPortugues(texto);
 }
 
 /** Quem paga ou recebe, para mostrar. `contraparte` é o texto gravado, que a gaveta edita: nunca trocar um pelo outro ao salvar. */
@@ -21,7 +24,7 @@ export function comNomeDaOrigem(texto: string, referencias: Record<string, strin
   return Object.entries(referencias ?? {}).reduce((t, [marca, nome]) => t.replace(new RegExp(`${marca}(?!\\d)`, 'g'), () => nome), texto);
 }
 
-interface ComOrigem { contraparte: string; numero: string | null; parcela: string | null; referencias?: Record<string, string> | null }
+interface ComOrigem { contraparte: string; descricao?: string; numero: string | null; parcela: string | null; referencias?: Record<string, string> | null }
 
 /**
  * A linha como a pessoa lê, em toda a tela: a contraparte é só o nome e o número é o da venda (com a parcela), não o do
@@ -32,6 +35,7 @@ export function comoAPessoaLe<L extends ComOrigem>(l: L): L & { contraparte_grav
   const parcela = l.parcela?.includes('/') && l.parcela !== '1/1' ? ` · ${l.parcela}` : '';
   return {
     ...l,
+    ...(l.descricao === undefined ? {} : { descricao: emPortugues(l.descricao) }),
     contraparte: semMarcaDaOrigem(l.contraparte, l.referencias),
     contraparte_gravada: l.contraparte,
     numero: origem ? origem + parcela : l.numero,

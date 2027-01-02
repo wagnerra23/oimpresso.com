@@ -52,16 +52,17 @@ for (const [larg, alt] of [[390, 844], [1366, 768], [1440, 900]] as const) {
       for (let id = base + 30; id > base; id--) { const r = await fetch(`/sells/${id}/edit`); if (r.ok && r.url.endsWith(`/sells/${id}/edit`)) return id; }
       return 0;
     }, Number(process.env.VENDA_ID));
+    page.on('response', async (r) => { if (['PUT', 'POST'].includes(r.request().method()) && /\/(pos|sells)\//.test(r.url())) diz(`ENVIO ${larg} ${r.request().method()} ${new URL(r.url()).pathname} ${r.status()} -> ${r.headers()['location'] ?? ''}`); });
     await tenta('abrir o caixa', async () => {
-      await abrir('/financeiro/caixa'); await tira('financeiro-caixa');
-      await abrir('/cash-register/create'); await page.locator('input[name="amount"]').first().fill('100,00'); await tira('abrir-caixa');
-      await page.locator('form button[type="submit"]:visible').last().click(); await page.waitForTimeout(2500); await tira('caixa-aberto');
+      await abrir('/vendas/caixa'); const b = page.getByRole('button', { name: 'Abrir caixa e vender' });
+      if (await b.isVisible().catch(() => false)) { await page.getByLabel(/troco na gaveta/).fill('100,00'); await b.click(); await page.waitForTimeout(2500); }
+      await tira('caixa-aberto');
     });
     await tenta('pdv', () => vender('/pos/create', 'pdv'));
     await tenta('editar', async () => {
-      const id = await ultimaVenda(); diz(`VENDA PARA EDITAR ${id}`);
+      await abrir('/sells'); const id = await ultimaVenda(); diz(`VENDA PARA EDITAR ${id}`);
       await abrir(`/sells/${id}/edit`); const q = page.getByLabel(/^Quantidade de /).first(); await q.waitFor({ timeout: 20_000 });
-      await q.fill('5'); await tira('edicao-antes', q); await atalho(); await expect(page).not.toHaveURL(/\/edit/, { timeout: 30_000 }); await page.waitForTimeout(800); await tira('edicao-depois-de-gravar');
+      await q.fill('5'); await tira('edicao-antes', q); await atalho(); await page.waitForTimeout(1500); await tira('edicao-logo-depois'); diz(`AVISO ${larg} ${(await page.locator('[data-sonner-toast], [role=alert]').allInnerTexts()).join(' | ').slice(0, 400)}`); await expect(page).not.toHaveURL(/\/edit/, { timeout: 15_000 }); await page.waitForTimeout(800); await tira('edicao-depois-de-gravar');
       await abrir('/sells'); await tira('edicao-na-lista');
     });
     await tenta('venda em parte', async () => {
@@ -75,20 +76,21 @@ for (const [larg, alt] of [[390, 844], [1366, 768], [1440, 900]] as const) {
     });
     await tenta('fechamento', async () => { await abrir('/vendas/caixa'); await page.waitForTimeout(1500); await tira('caixa-do-dia'); await page.getByRole('button', { name: 'Fechar caixa' }).first().click(); await page.waitForTimeout(2500); await tira('fechar-caixa'); });
     await tenta('compra', async () => {
-      await abrir('/purchases/create'); const p = page.getByPlaceholder('Nome do produto');
-      if (!(await p.first().isVisible().catch(() => false))) await page.getByRole('button', { name: /Adicionar|linha|item/i }).first().click();
-      await p.first().fill('Vinil branco fictício'); await page.getByLabel(/^Quantidade de /).first().fill('12'); await page.getByLabel(/^Custo unitário de /).first().fill('1234.56'); await page.keyboard.press('Tab'); await tira('compra-item', p);
+      await abrir('/purchases/create'); await page.getByRole('combobox').filter({ hasText: 'Selecione uma loja' }).first().click(); await page.getByRole('option', { name: /Loja Centro/ }).first().click();
+      const b = page.getByPlaceholder('Buscar produto pelo nome ou código…'); await b.fill('Adesivo'); await page.waitForTimeout(1500); await tira('compra-busca', b);
+      await page.getByText('Adesivo vinil impresso').first().click(); await page.waitForTimeout(800);
+      await page.getByLabel(/^Quantidade de /).first().fill('12'); await page.getByLabel(/^Custo unitário de /).first().fill('1234.56'); await page.keyboard.press('Tab'); await tira('compra-item', page.getByLabel(/^Quantidade de /));
     });
     await tenta('orçamento por m2', async () => { await abrir(`/comunicacao-visual?orcamento=${process.env.ORC_ID}`); await page.waitForTimeout(1000); await tira('orcamento-salvo'); });
     await tenta('receber', async () => {
-      await abrir('/financeiro/unificado'); await page.waitForTimeout(1500); const b = page.getByRole('button', { name: /Recebi/ }).first(); await tira('financeiro-lista', b);
+      await abrir('/financeiro/unificado'); await page.waitForTimeout(1500); const b = page.getByRole('button', { name: /Recebi$/ }).first(); await tira('financeiro-lista', b);
       await b.click(); const v = page.getByLabel(/^Valor/).first(); await v.waitFor(); await v.fill('99999,00'); await page.waitForTimeout(500); await tira('receber-a-mais');
     });
     await tenta('faixa do suporte', async () => {
-      const r = await page.goto(`/_visreg-login/98052?to=${encodeURIComponent('/sign-in-as-user/98')}`); await page.waitForTimeout(1500); diz(`SUPORTE ${page.url()} ${r?.status()}`);
+      const r = await page.goto(`/_visreg-login/98052?to=${encodeURIComponent('/sign-in-as-user/98?save_current=true')}`); await page.waitForTimeout(1500); diz(`SUPORTE ${page.url()} ${r?.status()}`);
       await page.goto('/sells'); await page.waitForTimeout(1500); await tira('faixa-do-suporte');
       await page.keyboard.press('Control+k'); await page.waitForTimeout(800); await tira('busca-com-faixa'); await page.keyboard.press('Escape');
-      await page.goto('/financeiro/unificado'); await page.waitForTimeout(1500); await page.getByRole('button', { name: /Recebi/ }).first().click(); await page.waitForTimeout(800); await tira('gaveta-com-faixa');
+      await page.goto('/financeiro/unificado'); await page.waitForTimeout(1500); await page.getByRole('button', { name: /Recebi$/ }).first().click(); await page.waitForTimeout(800); await tira('gaveta-com-faixa');
     });
   });
 }
