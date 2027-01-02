@@ -43,6 +43,13 @@ const abrir = (mais: Partial<SellsCreatePageProps> = {}) => render(<QueryClientP
 const texto = () => (document.body.textContent ?? '').replace(/\s/g, ' ');
 const recuperar = (products: unknown[]) => { guardar(12, products); abrir(); fireEvent.click(screen.getByRole('button', { name: 'Recuperar' })); };
 
+// Sem pagamento, a tela pergunta antes (UC-S24): aqui a resposta é sempre sim.
+const salvarAPrazo = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+  const sim = screen.queryByRole('button', { name: 'Gravar a prazo' });
+  if (sim) fireEvent.click(sim);
+};
+
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-25T15:36:00Z') });
   localStorage.clear(); envio.feitos = [];
@@ -72,7 +79,7 @@ describe('rascunho da venda', () => {
     recuperar([peca(1, 'Blusa', 50)]);
     act(() => { vi.advanceTimersByTime(600); });
     expect(guardado()).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     expect(envio.feitos).toHaveLength(1);
     act(() => { vi.advanceTimersByTime(2000); });
     expect(guardado()).toBeNull(); // nenhum retorno chegou à tela: a página foi recarregada
@@ -81,7 +88,7 @@ describe('rascunho da venda', () => {
   it.each([['recusa', 'onError', { venda: 'Sem estoque' }], ['queda da rede', 'onNetworkError', new Error('rede')], ['erro do servidor', 'onHttpException', {}], ['cancelamento', 'onCancel', undefined],
     ['sessão vencida', 'onSuccess', { component: 'Site/Login' }], ['plano no limite', 'onSuccess', { component: 'Sells/Create' }]])('UC-VLOJ-803 · %s: não gravou, e o rascunho volta', (_n, retorno, valor) => {
     recuperar([peca(1, 'Blusa', 50)]);
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     expect(guardado()).toBeNull();
     act(() => { envio.feitos[0]!.opcoes[retorno]!(valor); });
     expect(guardado()?.data.products).toHaveLength(1);
@@ -89,7 +96,7 @@ describe('rascunho da venda', () => {
 
   it('UC-VLOJ-803 · resposta normal de venda gravada: o rascunho segue apagado', () => {
     recuperar([peca(1, 'Blusa', 50)]);
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     act(() => { envio.feitos[0]!.opcoes.onSuccess!({ component: 'Sells/Index' }); vi.advanceTimersByTime(2000); });
     expect(guardado()).toBeNull();
   });
@@ -139,7 +146,7 @@ describe('UC-VLOJ-821 · venda com internet numa tela que ficou para trás', () 
     guardar(12, [peca(1, 'Blusa', 50)], rascunho);
     abrir(mais);
     fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     return envio.feitos.map((f) => f.corpo);
   };

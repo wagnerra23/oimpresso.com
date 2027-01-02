@@ -57,6 +57,7 @@ import { acompanharOTotal, linhaDoQueFalta, porOQueFalta } from './_components/p
 import CrediarioParcelas from './_components/CrediarioParcelas';
 import { camposDoCrediario, CREDIARIO_INICIAL } from './_components/crediario';
 import NumericInputPtBR from '@/Components/ui/numeric-input-ptbr';
+import { casasDe } from '@/Lib/numberPtBR';
 import { dropdownEntries } from './_components/dropdownEntries';
 import { camposDePedidoDeVenda, camposDeSubtipo, ehPedidoDeVenda } from './_components/subtipoVenda';
 import ReparoSection, { type RepairPosProps } from './_components/ReparoSection';
@@ -524,19 +525,21 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   });
   const handleAddProduct = (p: ProductSearchResult) => {
     const incomingVariationId = p.variation_id ?? null;
-    const existing = data.products.find(
-      (row) => row.product_id === p.product_id,
+    // UC-S22 — procura pela variação, não só pelo produto: bipar P, G, G, G dá 1 P e 3 G, não quatro linhas.
+    const onde = data.products.findIndex(
+      (row) => row.product_id === p.product_id && row.variation_id === incomingVariationId,
     );
+    const existing = data.products[onde];
 
     // Caso 1a — mesmo product_id E mesma variation_id: incrementa qty da linha
     // existente. Fix Dor 1 Larissa (rollback V2 2026-05-13): MARTELO-P + MARTELO-P
     // criava 2 linhas distintas — agora vira 1 linha com qty 2.
-    if (existing && existing.variation_id === incomingVariationId) {
+    if (existing) {
       const newQty = Number(existing.quantity) + 1;
       setData(
         'products',
-        refazerFaixas(data.products.map((row) =>
-          row.product_id === p.product_id && row.variation_id === incomingVariationId
+        refazerFaixas(data.products.map((row, i) =>
+          i === onde // só esta linha: um rascunho antigo pode trazer a mesma variação em duas
             ? { ...row, quantity: newQty, saldo_visto: saldoVisto(p, data.location_id) }
             : row,
         ), faixasDaGrade),
@@ -927,9 +930,21 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const pixConfirmado = useRef<{ id: number | null; centavos: number } | null>(null);
   const [recebendoPix, setRecebendoPix] = useState(false);
   const pixCentavos = data.payments.reduce((n, p) => n + (p.method === 'custom_pay_1' ? Math.round(Number(p.amount || 0) * 100) : 0), 0);
+  // UC-S24 — vender a prazo é permitido, mas só depois de a pessoa dizer que é a prazo. Guarda o valor aceito, em
+  // centavos: se o que falta mudar, pergunta de novo. Parcelas do crediário e bonificação já dizem isso sozinhas.
+  const aPrazoAceito = useRef<number | null>(null);
+  const [perguntaAPrazo, setPerguntaAPrazo] = useState(false);
+  const faltaCentavos = Math.round(faltaPagar * 100);
+  const precisaPerguntarAPrazo =
+    data.status === 'final' && pagamentoStatus === 'falta' && !(props.crediario && crediario.ativo) && !data.bonificacao;
+  const semClienteEscolhido = data.contact_id === props.walkInCustomer.id;
   const handleSubmit = (withPrint = false) => {
     if (!canSubmit) return;
     comImpressao.current = withPrint;
+    if (precisaPerguntarAPrazo && aPrazoAceito.current !== faltaCentavos) {
+      setPerguntaAPrazo(true);
+      return;
+    }
     if (props.pixNoCaixa && data.status === 'final' && pixCentavos > 0 && navigator.onLine !== false && pixConfirmado.current?.centavos !== pixCentavos) {
       setRecebendoPix(true);
       return;
@@ -1156,12 +1171,15 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     });
   };
 
-  // Cmd+Enter / Ctrl+Enter atalho pra submit (UX canon Cockpit).
+  // Cmd+Enter / Ctrl+Enter atalho pra submit (UX canon Cockpit). O ouvinte só é refeito quando `canSubmit` muda; sem
+  // esta referência ele salvaria com o total e o pagamento de quando a primeira peça entrou.
+  const salvarAgora = useRef(handleSubmit);
+  salvarAgora.current = handleSubmit;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
         e.preventDefault();
-        handleSubmit();
+        salvarAgora.current();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -1829,7 +1847,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                           <NumericInputPtBR
                             value={p.quantity}
                             onChange={(n) => handleProductChange(idx, 'quantity', n)}
-                            precision={0}
+                            precision={casasDe(Number(p.quantity))} // UC-S23 — 1,5 m aparece 1,5, e não 2
                             aria-label={`Quantidade de ${p.name}`}
                             className="h-8 tabular-nums"
                           />
@@ -2603,6 +2621,27 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
             <AlertDialogCancel>Continuar editando</AlertDialogCancel>
             <AlertDialogAction onClick={() => { router.visit('/sells'); }}>
               Descartar e sair
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* UC-S24 — o foco nasce em "Voltar e receber": Enter por reflexo não vira fiado. */}
+      <AlertDialog open={perguntaAPrazo} onOpenChange={setPerguntaAPrazo}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Gravar a prazo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Faltam <strong>{formatBRL(faltaPagar)}</strong> para fechar esta venda.{' '}
+              {semClienteEscolhido
+                ? 'Nenhum cliente foi escolhido: o valor fica em aberto sem dizer quem deve.'
+                : 'O valor fica em aberto no nome do cliente.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Voltar e receber</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { aPrazoAceito.current = faltaCentavos; handleSubmit(comImpressao.current); }}>
+              Gravar a prazo
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

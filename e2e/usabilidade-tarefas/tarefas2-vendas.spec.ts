@@ -296,7 +296,8 @@ test('QA T23 · isolamento: a empresa 99 não acha, não abre e não vende para 
   const antes = estado();
   const [pedido] = await Promise.all([
     page.waitForRequest((q) => q.method() === 'POST' && new URL(q.url()).pathname === '/pos'),
-    page.getByRole('button', { name: /Salvar venda/i }).click(),
+    page.getByRole('button', { name: /Salvar venda/i }).click()
+      .then(() => page.getByRole('button', { name: 'Gravar a prazo' }).click()), // UC-S24: sem pagamento, confirma
   ]);
   await expect(page).not.toHaveURL(/\/sells\/create/, { timeout: 30_000 });
   const vendida = estado();

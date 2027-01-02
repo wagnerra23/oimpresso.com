@@ -43,6 +43,12 @@ test('UC-S01 · venda balcão a prazo — produto no carrinho, salvar sem pagame
   await expect(salvar).toBeEnabled();
   await salvar.click();
 
+  // UC-S24 — sem pagamento a tela pergunta, e só grava depois do sim.
+  const pergunta = page.getByRole('alertdialog', { name: 'Gravar a prazo?' });
+  await expect(pergunta).toBeVisible();
+  await expect(page).toHaveURL(/\/sells\/create/);
+  await pergunta.getByRole('button', { name: 'Gravar a prazo' }).click();
+
   // Sucesso REAL = saiu do formulário (redirect Inertia) sem erro de venda.
   await expect(page).not.toHaveURL(/\/sells\/create/, { timeout: 20_000 });
   await expect(page.getByText(/Falha|Erro ao|não pôde/i)).toHaveCount(0);
