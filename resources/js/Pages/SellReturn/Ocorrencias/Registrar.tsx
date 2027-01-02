@@ -1197,7 +1197,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                       A devolução da venda passa de {fmtBRL(previaFin.acumulado_antes)} para <strong>{fmtBRL(previaFin.total)}</strong>.
                     </span>
                   )}
-                  {previaFin.ja_pago_ao_cliente > 0 && <span>Já pago ao cliente: {fmtBRL(previaFin.ja_pago_ao_cliente)}</span>}
+                  {previaFin.ja_pago_ao_cliente > 0 && <span>Já acertado com o cliente: {fmtBRL(previaFin.ja_pago_ao_cliente)}</span>}
                 </>
               )}
               {!valido && (

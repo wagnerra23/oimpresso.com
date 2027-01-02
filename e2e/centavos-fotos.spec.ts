@@ -70,7 +70,7 @@ for (const [larg, alt] of [[1366, 768], [390, 844]] as const) {
     await tenta('lista', async () => {
       await abrir(DONA, '/sells'); await page.getByText('OS-2027/0012').first().waitFor({ state: 'attached' });
       const mede = async (l: number) => { await page.setViewportSize({ width: l, height: alt }); await page.waitForTimeout(500); const m = await page.evaluate(() => { const w = document.querySelector('.os-table-wrap')!; const c = [...document.querySelectorAll('.vd-aplus-table thead th')].map((e) => Math.round(e.getBoundingClientRect().width)); const b = document.querySelector('[aria-label="Ações da venda"]')!.getBoundingClientRect(); return `sobra ${w.scrollWidth - w.clientWidth} em ${w.clientWidth}; menu até ${Math.round(b.right)} de ${window.innerWidth}; colunas ${c}`; }); diz(`LISTA ${l}: ${m}`); };
-      for (const l of grande ? [1281, 1440, 1920, 1366] : [360, 390]) await mede(l);
+      for (const l of grande ? [1281, 1340, 1351, 1440, 1536, 1920, 1366] : [360, 390]) await mede(l);
       await page.getByText('OS-2027/0012').first().evaluate((e) => e.closest('tr')!.scrollIntoView({ block: 'center' })); await tira('04-lista-com-a-oficina');
       await page.evaluate(() => document.querySelector('.main-body')?.scrollTo(0, 0)); await inteira(page, `${PASTA}/${larg}-04-inteira.png`);
       const linha = page.locator('.vd-aplus-table tbody tr', { hasText: 'Padaria Fictícia' }).first(); await linha.getByRole('button', { name: 'Ações da venda' }).click(); await tira('06-menu-da-linha');

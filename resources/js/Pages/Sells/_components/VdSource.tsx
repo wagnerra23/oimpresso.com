@@ -48,7 +48,7 @@ export default function VdSource({ source, sourceLabel, osRef, onPickOs }: VdSou
       <span className="vd-src-dot" />
       <span className="vd-src-lbl">{label}</span>
       {isOficina && osRef && (
-        <a className="vd-src-os" href="#" onClick={handleOsClick}>
+        <a className="vd-src-os max-w-[18ch] overflow-hidden text-ellipsis" href="#" onClick={handleOsClick}>
           ↗ #{osRef}
         </a>
       )}

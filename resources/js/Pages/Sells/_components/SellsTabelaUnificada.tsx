@@ -418,7 +418,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       // Largura mínima por dentro: sem ela a tabela espremia o cliente a 60 px e o nome quebrava em três linhas.
       return (
         <td key={id} className="vd-client max-sm:order-6 max-sm:basis-full">
-          <div className="vd-client-name sm:min-w-[clamp(110px,12.5vw,170px)]">{v.customer_name ?? '—'}</div>
+          <div className="vd-client-name sm:min-w-[clamp(110px,20vw-130px,170px)]">{v.customer_name ?? '—'}</div>
           {v.items_summary && <div className="vd-notes">{v.items_summary}</div>}
           {/* ADR 0251 — placa do veículo (venda direta de oficina) na consulta. */}
           {v.vehicle_plate && (

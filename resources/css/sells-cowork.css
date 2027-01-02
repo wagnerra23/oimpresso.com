@@ -3966,8 +3966,8 @@
 .sells-cowork .vd-tree-row .vd-src-dot.vd-src-balcao { width: 6px; height: 6px; border-radius: 50%; background: var(--vd-src-balcao); }
 .sells-cowork .vd-tree-row .vd-src-dot.vd-src-oficina { width: 6px; height: 6px; border-radius: 50%; background: var(--vd-src-oficina); }
 .sells-cowork .vd-tree-row .vd-src-dot.vd-src-online { width: 6px; height: 6px; border-radius: 50%; background: var(--vd-src-online); }
-/* Responsive — abaixo de 1280, esconder #osRef pra não quebrar layout */
-@media (max-width: 1280px) {
+/* Responsive — abaixo de 1350, esconder #osRef pra não quebrar layout (UC-SIDX-52) */
+@media (max-width: 1350px) {
 .sells-cowork .vd-src-os { display: none; }
 }
 @media (max-width: 1100px) {

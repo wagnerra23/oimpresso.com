@@ -201,7 +201,7 @@ export function FinanceiroDaGaveta({
                     Reemitir boleto
                   </Button>
                 ) : (
-                  <span className="text-muted-foreground">{p.aberto <= 0.005 ? 'paga' : p.boleto ? 'boleto em dia' : 'em aberto'}</span>
+                  <span className="text-muted-foreground">{p.agrupada_em ? `agrupada em ${p.agrupada_em}` : p.aberto <= 0.005 ? 'paga' : p.boleto ? 'boleto em dia' : 'em aberto'}</span>
                 )}
               </Inline>
             ))}

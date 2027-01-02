@@ -76,6 +76,8 @@ class PreviaVendaSeeder extends Seeder
         $this->comunicacaoVisual();
         // Lista: a venda da Oficina com o número de ordem comprido. Devolução: o limite de crédito zero do cliente padrão.
         DB::table('transactions')->where('business_id', self::BIZ)->where('source', 'oficina')->update(['os_ref' => 'OS-2027/0012']);
+        DB::table('business')->where('id', self::BIZ)->update(['currency_id' => DB::table('currencies')->where('code', 'BRL')->value('id')]);
+        app(\App\Services\Loja\RegrasDaLoja::class)->definir(self::BIZ, 'troca_pelo_valor_pago', true);
         DB::table('contacts')->where('business_id', self::BIZ)->where('is_default', 1)->update(['credit_limit' => 0]);
         DB::table('variations')->where('sub_sku', 'ADES-01')->update(['default_sell_price' => 45, 'sell_price_inc_tax' => 45]);
         DB::table('comvis_materiais')->where('business_id', self::BIZ)->where('nome', 'Adesivo vinil')->update(['preco_venda_m2' => 45]);
