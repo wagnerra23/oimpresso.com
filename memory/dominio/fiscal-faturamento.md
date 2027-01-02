@@ -56,6 +56,9 @@ dicionário continua travando o vocabulário vivo).
   "migrations_paths": ["Modules/NfeBrasil/Database/Migrations", "Modules/NFSe/Database/Migrations", "database/migrations"],
   "tables_scope": ["nfe_business_configs", "nfe_dfe_eventos", "nfe_dfe_recebidos", "nfe_emissoes", "nfe_eventos", "nfe_inutilizacoes", "nfe_mdfes", "nfe_ctes", "nfse_emissoes", "nfse_eventos_cancelamento", "nfse_provider_configs", "transaction_documents", "tax_rates", "invoice_schemes", "invoice_layouts", "nfe_revisoes_contador"],
   "code_paths": ["Modules/NfeBrasil/Http", "Modules/NfeBrasil/Services", "Modules/NFSe/Http", "Modules/NFSe/Services"],
+  "vocab": {
+    "nfe_sugestoes_fiscais.status": ["pendente", "aceita", "descartada", "igual", "cadastro", "vencida"]
+  },
   "enums": {
     "nfe_emissoes.modelo": ["55", "65", "67"],
     "nfe_emissoes.status": ["pendente", "enviando", "autorizada", "rejeitada", "cancelada", "denegada", "inutilizada", "erro_envio", "contingencia"],

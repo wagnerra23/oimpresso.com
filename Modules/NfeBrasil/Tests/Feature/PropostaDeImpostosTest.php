@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // @covers-us US-NFE-010 — a IA propõe os impostos por NCM e só o aceite do contador os faz valer.
-// Contrato: resources/js/Pages/NfeBrasil/Tributacao/Index.casos.md — UC-NFTR-111 a 116.
+// Contrato: resources/js/Pages/NfeBrasil/Tributacao/Index.casos.md — UC-NFTR-111 a 119.
 
 use App\Contracts\Ia\LimiteDeIa;
 use App\Exceptions\LimiteDeIaAtingido;
@@ -39,6 +39,8 @@ beforeEach(function () {
         DB::table($t)->whereIn('business_id', [$this->a, $this->b])->delete();
     }
     DB::table('products')->whereIn('business_id', [$this->a, $this->b])->update(['is_inactive' => 1]);
+    DB::table('nfe_dfe_itens')->whereIn('business_id', [$this->a, $this->b])->where('ncm', PIA_NCM)->delete();
+    DB::table('nfe_ncm_oficial')->delete();
     DB::table('business_locations')->where('business_id', $this->a)->update(['state' => 'SC']);
     Mail::fake();
     $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
@@ -91,7 +93,7 @@ function piaProduto(int $biz, string $ncm, string $nome = 'Produto de teste PIA'
 function piaIa(array $mudar = [], string $ncm = PIA_NCM): void
 {
     // Função, e não lista: a lista acaba no primeiro pedido, e a fila testes-que-avisam repete o pedido antes do teste.
-    ImpostosPorNcmAgent::fake(fn (): array => ['itens' => [$mudar + ['ncm' => $ncm, 'icms_st' => 'sem_st', 'pis_cofins' => 'normal', 'reforma' => 'integral', 'confianca' => 0.9,
+    ImpostosPorNcmAgent::fake(fn (): array => ['itens' => [$mudar + ['ncm' => $ncm, 'produto' => 'ok', 'icms_st' => 'sem_st', 'pis_cofins' => 'normal', 'reforma' => 'integral', 'confianca' => 0.9,
         'motivo' => 'Revenda comum.', 'base_legal' => 'Norma de teste', 'pergunta' => '']]]);
 }
 
@@ -353,4 +355,109 @@ it('UC-NFTR-116 · a empresa tira uma linha, e a vizinha não alcança a propost
     $this->postJson(PIA_ROTA . "/{$id}/tirar")->assertOk()->assertJsonCount(0, 'propostas');
     $this->postJson(PIA_ROTA . "/{$id}/tirar")->assertStatus(422);
     expect(DB::table('nfe_revisoes_contador')->where('business_id', $this->a)->value('status'))->toBe('substituida')->and(piaRegras())->toBe([]);
+});
+
+/** Nota do fornecedor com um item do NCM do teste. */
+function piaCompra(int $biz, string $cst, string $cfop = '5102', string $cUf = '42', ?float $icms = null, string $data = '2026-11-10', string $status = 'pendente'): int
+{
+    $dfe = (int) DB::table('nfe_dfe_recebidos')->insertGetId(['business_id' => $biz, 'chave_44' => $cUf . str_pad((string) random_int(1, PHP_INT_MAX), 42, '7', STR_PAD_LEFT), 'cnpj_emitente' => '00000000000191', // pii-allowlist (CNPJ fictício)
+        'nome_emitente' => 'FORNECEDOR DE TESTE', 'valor_total' => 1, 'data_emissao' => $data, 'origem' => 'upload', 'status_manifestacao' => $status, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('nfe_dfe_itens')->insert(['business_id' => $biz, 'dfe_recebido_id' => $dfe, 'descricao' => 'x', 'ncm' => PIA_NCM, 'cfop' => $cfop, 'cst_csosn' => $cst, 'icms_valor' => $icms, 'created_at' => now(), 'updated_at' => now()]);
+
+    return $dfe;
+}
+
+it('UC-NFTR-117 · o NCM que a IA diz estar errado espera o cadastro, e não o contador', function () {
+    $produto = piaProduto($this->a, PIA_NCM, 'Martelo PIA');
+    piaIa(['produto' => 'ncm_errado', 'icms_st' => 'duvida', 'motivo' => 'O código não serve para martelo.']);
+    piaEntrar();
+    $r = $this->postJson(PIA_ROTA)->assertOk()->assertJsonPath('criadas', 0)->assertJsonPath('cadastro', 1)->assertJsonCount(0, 'propostas')
+        ->assertJsonPath('corrigir.0.ncm', PIA_NCM)->assertJsonPath('corrigir.0.produtos', [['id' => $produto, 'nome' => 'Martelo PIA']]);
+    expect(DB::table('nfe_revisoes_contador')->where('business_id', $this->a)->count())->toBe(0);
+    $this->postJson(PIA_ROTA)->assertStatus(422); // não gasta IA de novo com ele
+
+    // "O NCM está certo": no pedido seguinte a dúvida vai ao contador, sem pergunta de imposto.
+    $this->postJson(PIA_ROTA . '/' . $r->json('corrigir.0.id') . '/tirar')->assertOk()->assertJsonCount(0, 'corrigir');
+    $this->postJson(PIA_ROTA)->assertOk()->assertJsonCount(0, 'corrigir')->assertJsonPath('propostas.0.so_pergunta', true)
+        ->assertJsonPath('propostas.0.perguntas', ['Este NCM está certo para estes produtos?']);
+});
+
+it('UC-NFTR-117 · NCM fora da tabela oficial nem vai para a IA, e a proposta dele sai da lista ao trocar', function () {
+    $produto = piaProduto($this->a, PIA_NCM);
+    ImpostosPorNcmAgent::fake();
+    DB::table('nfe_ncm_oficial')->insert(['codigo' => '77180002', 'descricao' => 'Teste', 'inicio' => '2022-04-01', 'fim' => null, 'conferido_em' => now()]);
+    piaEntrar();
+    $this->getJson(PIA_ROTA)->assertOk()->assertJsonPath('faltam', 0)->assertJsonPath('corrigir.0.ncm', PIA_NCM)->assertJsonPath('corrigir.0.id', null);
+    $this->postJson(PIA_ROTA)->assertStatus(422);
+    ImpostosPorNcmAgent::assertNeverPrompted();
+
+    DB::table('nfe_ncm_oficial')->insert(['codigo' => PIA_NCM, 'descricao' => 'Teste', 'inicio' => '2022-04-01', 'fim' => null, 'conferido_em' => now()]);
+    piaIa();
+    $this->postJson(PIA_ROTA)->assertOk()->assertJsonCount(1, 'propostas');
+    DB::table('products')->where('id', $produto)->update(['ncm' => '77180002']);
+    $this->getJson(PIA_ROTA)->assertJsonCount(0, 'propostas')->assertJsonPath('faltam', 1);
+    piaIa([], '77180002');
+    $this->postJson(PIA_ROTA)->assertOk()->assertJsonPath('propostas.0.ncm', '77180002');
+    expect(DB::table('nfe_sugestoes_fiscais')->where('business_id', $this->a)->where('alvo_id', (int) PIA_NCM)->value('status'))->toBe('vencida')
+        ->and(EnvioAoContador::aConferir($this->a)->count())->toBe(1);
+});
+
+it('UC-NFTR-118 · sem saber o que é o produto só há uma pergunta, e a de ICMS-ST não se repete', function () {
+    piaProduto($this->a, PIA_NCM);
+    piaEntrar();
+    piaIa(['produto' => 'nao_identificado', 'pergunta' => 'Qual é o produto exato?']);
+    $id = $this->postJson(PIA_ROTA)->assertOk()->assertJsonPath('propostas.0.so_pergunta', true)->assertJsonPath('propostas.0.mudancas', [])
+        ->assertJsonPath('propostas.0.perguntas', ['Qual é o produto exato?'])->json('propostas.0.id');
+    $this->postJson(PIA_ROTA . "/{$id}/tirar")->assertOk();
+
+    piaIa(['icms_st' => 'duvida', 'pergunta' => 'O fornecedor já reteve o ICMS-ST?']);
+    $this->postJson(PIA_ROTA)->assertOk()->assertJsonPath('propostas.0.perguntas', ['O fornecedor já reteve o ICMS-ST?']);
+});
+
+it('UC-NFTR-119 · a nota de compra responde se o ICMS-ST já veio retido, e a venda sai sem ICMS', function () {
+    piaProduto($this->a, PIA_NCM);
+    piaCompra($this->a, '060', '5405');
+    piaCompra($this->a, '010', '6401', '35', 12.0);
+    piaIa(['icms_st' => 'duvida', 'pergunta' => 'O fornecedor já reteve o ICMS-ST?']);
+    piaEntrar();
+    $r = $this->postJson(PIA_ROTA)->assertOk()->assertJsonPath('propostas.0.mudancas.cfop', [null, '5405'])->assertJsonPath('propostas.0.mudancas.cst', [null, '60']);
+    expect($r->json('propostas.0.motivo'))->toContain('já veio retido em 2 notas de compra')->and($r->json('propostas.0.perguntas'))->not->toContain('O fornecedor já reteve o ICMS-ST?');
+    $link = piaContador();
+    $this->postJson("/nfe-brasil/contador/link/{$link->id}/revisoes/{$link->revisao_ids[0]}/aceitar")->assertOk();
+    $item = piaItem('SC', false);
+    expect($item['cfop'])->toBe('5405')->and($item['icms']['vicms'])->toBe(0.0);
+});
+
+it('UC-NFTR-119 · só conta a nota que prova', function (string $cst, string $cfop, string $cUf, ?float $icms, string $data, string $status, ?string $resposta) {
+    piaCompra($this->a, $cst, $cfop, $cUf, $icms, $data, $status);
+    piaCompra($this->b, '060', '5405'); // a compra da vizinha não responde por esta empresa
+    $r = \Modules\NfeBrasil\Services\Tributacao\IcmsStDaCompra::de($this->a, [PIA_NCM], 'SC');
+    expect($r[PIA_NCM]['resposta'] ?? null)->toBe($resposta);
+})->with([
+    'sem ST, do estado' => ['000', '5102', '42', 17.0, '2026-11-10', 'pendente', 'sem'],
+    'Simples, do estado' => ['102', '5102', '42', null, '2026-11-10', 'pendente', 'sem'],
+    'CSOSN 500' => ['500', '5405', '42', null, '2026-11-10', 'pendente', 'retido'],
+    'origem 5 com CST 00' => ['500', '5102', '42', 17.0, '2026-11-10', 'pendente', 'sem'],
+    'de fora, sem ST' => ['000', '6102', '35', 12.0, '2026-11-10', 'pendente', null],
+    'de fora, retido lá' => ['060', '6102', '35', null, '2026-11-10', 'pendente', null],
+    'remessa' => ['000', '5915', '42', null, '2026-11-10', 'pendente', null],
+    'antiga' => ['060', '5405', '42', null, '2025-12-10', 'pendente', null],
+    'operação desconhecida' => ['060', '5405', '42', null, '2026-11-10', 'desconhecida', null],
+]);
+
+it('UC-NFTR-119 · nota cancelada não conta, e em desacordo o contador decide', function () {
+    $cancelada = piaCompra($this->a, '060', '5405');
+    DB::table('nfe_dfe_eventos')->insert(['business_id' => $this->a, 'dfe_recebido_id' => $cancelada, 'tipo' => '110111', 'nseq_evento' => 1, 'created_at' => now()]);
+    $ler = fn () => \Modules\NfeBrasil\Services\Tributacao\IcmsStDaCompra::de($this->a, [PIA_NCM], 'SC');
+    expect($ler())->toBe([]);
+
+    piaCompra($this->a, '000', '5102', icms: 17.0);
+    piaProduto($this->a, PIA_NCM);
+    piaIa(['icms_st' => 'ja_retido']);
+    piaEntrar();
+    $r = $this->postJson(PIA_ROTA)->assertOk()->assertJsonPath('propostas.0.so_pergunta', true);
+    expect($r->json('propostas.0.perguntas'))->toHaveCount(1)->and($r->json('propostas.0.perguntas.0'))->toContain('sem ICMS-ST');
+
+    piaCompra($this->a, '060', '5405');
+    expect($ler()[PIA_NCM])->toBe(['resposta' => 'misto', 'notas' => 2]);
 });

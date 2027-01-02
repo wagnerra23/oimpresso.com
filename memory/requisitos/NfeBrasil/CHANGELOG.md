@@ -8,6 +8,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + SemVer.
 
 ## [Unreleased]
 
+### Impostos pela IA: menos perguntas ao contador — 2027-01-02
+
+- **NCM errado vai para "Corrija no cadastro"**, com o link do produto, e não para o contador (UC-NFTR-117).
+- **Produto não identificado** vira só uma pergunta, sem imposto proposto, e a mesma dúvida não é perguntada duas vezes (UC-NFTR-118).
+- **ICMS-ST lido da nota de compra** dos últimos 12 meses. Em desacordo, o contador decide (UC-NFTR-119).
+
 ### Impostos pela IA, conferidos pelo contador — 2027-01-01
 
 - **Botão "Configurar com a IA"** na Tributação, do Jana Pro. A IA classifica até 20 NCMs por vez e o sistema monta a proposta; a alíquota nunca

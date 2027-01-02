@@ -1,5 +1,5 @@
 /**
- * "Configurar com a IA" (UC-NFTR-111 a 116). A IA propõe o imposto de cada NCM, a empresa olha e manda ao contador, e a
+ * "Configurar com a IA" (UC-NFTR-111 a 119). A IA propõe o imposto de cada NCM, a empresa olha e manda ao contador, e a
  * proposta só vira regra quando ele aceita. Aqui não há botão de aprovar, e nenhum percentual é calculado na tela.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -15,8 +15,9 @@ interface Proposta {
   id: number; ncm: string; confianca: number; motivo: string; status: 'pendente' | 'ajuste_pedido'; comentario: string | null;
   mudancas: Record<string, [unknown, unknown]>; situacoes: Situacao[]; perguntas: string[]; base_legal: string; produtos: number; uf: string; so_pergunta: boolean;
 }
+interface Corrigir { id: number | null; ncm: string; motivo: string; total: number; produtos: Array<{ id: number; nome: string }> }
 interface OutraNota { nota: string; sentido: string; cfop: string; imposto: string }
-interface Painel { pro: boolean; propostas: Proposta[]; outras_notas: OutraNota[]; faltam: number; sem_ncm: number; criadas?: number; iguais?: number }
+interface Painel { pro: boolean; propostas: Proposta[]; corrigir: Corrigir[]; outras_notas: OutraNota[]; faltam: number; sem_ncm: number; criadas?: number; iguais?: number; cadastro?: number }
 
 const ROTA = '/nfe-brasil/tributacao/proposta-ia';
 const csrf = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
@@ -28,6 +29,14 @@ const ROTULO: Record<string, string> = {
   cfop: 'CFOP', csosn: 'CSOSN', cst: 'CST do ICMS', aliquota_icms: 'ICMS', aliquota_pis: 'PIS', aliquota_cofins: 'Cofins', aliquota_ipi: 'IPI', mva: 'MVA', cst_pis: 'CST do PIS', cst_cofins: 'CST da Cofins',
   c_class_trib: 'Classificação do IBS e da CBS', cst_ibs: 'CST do IBS', cst_cbs: 'CST da CBS', aliquota_ibs: 'IBS', aliquota_cbs: 'CBS', fora_do_estado: 'Venda para outro estado',
 };
+
+function resultado(j: Painel): string {
+  const partes = [
+    j.criadas ? `${plural(j.criadas, 'item pronto', 'itens prontos')} para o contador.` : '',
+    j.cadastro ? `${plural(j.cadastro, 'NCM', 'NCMs')} para corrigir no cadastro.` : '',
+  ].filter(Boolean);
+  return partes.length > 0 ? partes.join(' ') : 'O que a IA olhou já está como ela proporia.';
+}
 
 function valor(campo: string, v: unknown): string {
   if (v === null || v === undefined || v === '') return '—';
@@ -70,6 +79,7 @@ export default function ImpostosPelaIa() {
 
   if (falhou && !p) return null;
   const abertas = p?.propostas ?? [];
+  const corrigir = p?.corrigir ?? [];
 
   return (
     <Card id="impostos-ia" data-contract="impostos-pela-ia">
@@ -85,7 +95,7 @@ export default function ImpostosPelaIa() {
         {p?.pro && (
           <Inline gap={2} align="center">
             <Button type="button" variant={abertas.length > 0 ? 'outline' : 'default'} disabled={ocupado !== null || p.faltam === 0}
-              onClick={() => void mandar(ROTA, 'gerar', (j) => (j.criadas ? `${plural(j.criadas, 'item pronto', 'itens prontos')} para o contador.` : 'O que a IA olhou já está como ela proporia.'))}>
+              onClick={() => void mandar(ROTA, 'gerar', resultado)}>
               {ocupado === 'gerar' ? 'A IA está olhando os produtos…' : abertas.length > 0 ? 'Propor os próximos' : 'Configurar com a IA'}
             </Button>
             <span className="text-muted-foreground">{p.faltam === 0 ? 'Todos os NCMs já foram olhados.' : `${plural(p.faltam, 'NCM', 'NCMs')} para olhar.`}</span>
@@ -94,6 +104,27 @@ export default function ImpostosPelaIa() {
         {ocupado === 'gerar' && <p role="status">Pode levar até dois minutos. Fique nesta página.</p>}
         {erro && <p role="alert" className="text-destructive">{erro}</p>}
         {(p?.sem_ncm ?? 0) > 0 && <p className="text-muted-foreground">{plural(p!.sem_ncm, 'produto está', 'produtos estão')} sem NCM e não {p!.sem_ncm === 1 ? 'entra' : 'entram'} na proposta.</p>}
+
+        {corrigir.length > 0 && (
+          <section aria-label="Corrija no cadastro" className="space-y-2">
+            <p><strong>Corrija no cadastro: {plural(corrigir.length, 'NCM', 'NCMs')}.</strong> Eles não vão para o contador. Abra o produto e troque o NCM.</p>
+            <ul className="divide-y divide-border rounded-md border border-border">
+              {corrigir.map((c) => (
+                <li key={c.ncm} className="space-y-2 p-3">
+                  <p><strong>NCM {ncmComPonto(c.ncm)}</strong> · {c.motivo}</p>
+                  <p>{c.produtos.map((x, i) => <span key={x.id}>{i > 0 && ', '}<a className="underline" href={`/products/${x.id}/edit`}>{x.nome}</a></span>)}
+                    {c.total > c.produtos.length && ` e mais ${c.total - c.produtos.length}`}</p>
+                  {c.id !== null && (
+                    <Button type="button" size="sm" variant="outline" disabled={ocupado !== null} aria-label={`O NCM ${ncmComPonto(c.ncm)} está certo`}
+                      onClick={() => void mandar(`${ROTA}/${c.id}/tirar`, c.id!, () => 'Certo. Este NCM volta no próximo pedido à IA.')}>
+                      O NCM está certo
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {abertas.length > 0 && (
           <>

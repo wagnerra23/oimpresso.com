@@ -118,6 +118,7 @@ module: NfeBrasil
 - [FechamentoContadorService.php](../../../Modules/NfeBrasil/Services/Tributacao/FechamentoContadorService.php)
 - [GtinCest.php](../../../Modules/NfeBrasil/Services/Tributacao/GtinCest.php)
 - [IbsCbsDoItem.php](../../../Modules/NfeBrasil/Services/Tributacao/IbsCbsDoItem.php)
+- [IcmsStDaCompra.php](../../../Modules/NfeBrasil/Services/Tributacao/IcmsStDaCompra.php)
 - [ImportRegrasCsvConferencia.php](../../../Modules/NfeBrasil/Services/Tributacao/ImportRegrasCsvConferencia.php)
 - [ImportRegrasCsvService.php](../../../Modules/NfeBrasil/Services/Tributacao/ImportRegrasCsvService.php)
 - [MudancasDeRegra.php](../../../Modules/NfeBrasil/Services/Tributacao/MudancasDeRegra.php)

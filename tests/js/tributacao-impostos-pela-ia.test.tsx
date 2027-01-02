@@ -1,4 +1,4 @@
-// @covers UC-NFTR-111 UC-NFTR-113 UC-NFTR-114 UC-NFTR-115 UC-NFTR-116 — a IA propõe, a tela mostra, e só o contador aprova.
+// @covers UC-NFTR-111 UC-NFTR-113 UC-NFTR-114 UC-NFTR-115 UC-NFTR-116 UC-NFTR-117 — a IA propõe, a tela mostra, e só o contador aprova.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,5 +76,19 @@ describe('Impostos pela IA', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tirar o NCM 7718.00.01 da proposta' }));
     await waitFor(() => expect(screen.queryByText('O produto é autopeça?')).toBeNull());
     expect(posts).toEqual(['/nfe-brasil/tributacao/proposta-ia/7/tirar']);
+  });
+
+  it('NCM errado pede o cadastro, com o link do produto, e não conta como item do contador', async () => {
+    const item = (mudar = {}) => ({ id: 9, ncm: '77180001', motivo: 'Não serve para martelo.', total: 6, produtos: [{ id: 41, nome: 'Martelo' }], ...mudar });
+    servidor(painel({ corrigir: [item(), item({ id: null, ncm: '77180002', motivo: 'Fora da tabela.' })] }), () => resposta(painel({ corrigir: [] })));
+    render(<ImpostosPelaIa />);
+    expect(await screen.findByText(/Corrija no cadastro: 2 NCMs/)).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Martelo' })[0]!.getAttribute('href')).toBe('/products/41/edit');
+    expect(screen.getAllByText(/e mais 5/)).toHaveLength(2);
+    expect(screen.queryByText(/o contador\.$/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'O NCM 7718.00.02 está certo' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'O NCM 7718.00.01 está certo' }));
+    await waitFor(() => expect(screen.queryByText(/Corrija no cadastro/)).toBeNull());
+    expect(posts).toEqual(['/nfe-brasil/tributacao/proposta-ia/9/tirar']);
   });
 });

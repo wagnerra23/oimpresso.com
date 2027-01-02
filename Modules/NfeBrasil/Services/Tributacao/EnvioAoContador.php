@@ -31,6 +31,7 @@ final class EnvioAoContador
     /** @param array{nome:string,email:string,crc?:?string} $contador */
     public function enviar(int $businessId, array $contador, User $quem): NfeContadorLink
     {
+        PropostaDeImpostos::retirarVencidas($businessId, $quem);
         $this->completarLista($businessId);
         $ids = self::aConferir($businessId)->pluck('v.id')->all();
         if ($ids === []) {

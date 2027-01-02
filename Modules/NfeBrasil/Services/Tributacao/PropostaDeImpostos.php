@@ -23,7 +23,7 @@ use Modules\NfeBrasil\Services\NfeService;
 use Throwable;
 
 /**
- * A IA propõe os impostos dos produtos e o contador confere (UC-NFTR-111 a 116; [W] 2027-01-01: "deveria ter um botão
+ * A IA propõe os impostos dos produtos e o contador confere (UC-NFTR-111 a 119; [W] 2027-01-01: "deveria ter um botão
  * para configurar os impostos pela ia PRO, e ser conferido pela contador").
  *
  *  1. A IA só classifica o NCM (ST, PIS/Cofins, reforma). Alíquota vem da regra que já existe, da tabela por UF, da
@@ -37,6 +37,12 @@ final class PropostaDeImpostos
 
     /** NCMs por pedido: cabe em uma resposta da IA e em uma espera de tela. */
     public const POR_VEZ = 20;
+
+    /** NCM que a IA disse estar errado: espera a empresa corrigir o produto e não vai ao contador (UC-NFTR-117). */
+    private const CADASTRO = 'cadastro';
+
+    /** Do que cada pergunta trata, para não perguntar duas vezes a mesma coisa (UC-NFTR-118). */
+    private const TEMAS = ['st' => '/\bST\b|substitui|reti[dv]|reteve|ret[eé]m/u', 'pis' => '/\bPIS\b|monof[aá]sic/iu', 'reforma' => '/\bIBS\b|\bCBS\b|reforma|214/iu'];
 
     /** O cadastro aceita o NCM com ponto; a nota usa só os dígitos. */
     private const NCM = "REPLACE(REPLACE(p.ncm, '.', ''), ' ', '')";
@@ -52,7 +58,7 @@ final class PropostaDeImpostos
         private readonly PiiRedactor $semDados,
     ) {}
 
-    /** @return array{criadas:int,iguais:int,faltam:int} */
+    /** @return array{criadas:int,iguais:int,cadastro:int,faltam:int} */
     public function gerar(int $businessId, User $quem): array
     {
         $empresa = $this->empresa($businessId);
@@ -61,43 +67,49 @@ final class PropostaDeImpostos
             throw ValidationException::withMessages(['ia' => 'A proposta já está sendo preparada. Espere terminar.']);
         }
         try {
+            self::retirarVencidas($businessId, $quem);
             $ncms = $this->ncmsSemProposta($businessId);
             if ($ncms === []) {
                 throw ValidationException::withMessages(['ia' => 'Não há produto novo para a IA olhar: todos os NCMs já têm proposta ou já foram aprovados. Produto sem NCM não entra.']);
             }
             $lote = array_slice($ncms, 0, self::POR_VEZ);
             $respostas = $this->perguntar($businessId, $lote, $empresa, (int) $quem->id);
-            $criadas = $iguais = 0;
+            $compras = IcmsStDaCompra::de($businessId, array_column($lote, 'ncm'), $empresa['uf']);
+            $feitas = ['criada' => 0, 'igual' => 0, self::CADASTRO => 0];
             foreach ($lote as $n) {
                 // NCM que a IA não respondeu, ou respondeu fora do combinado, não vira proposta: volta no próximo pedido.
                 $r = $this->validar($respostas[$n['ncm']] ?? null);
                 if ($r !== null) {
-                    $this->gravar($businessId, $n, $r, $empresa, $quem) ? $criadas++ : $iguais++;
+                    $feitas[$this->gravar($businessId, $n, $r, $empresa, $quem, $compras[$n['ncm']] ?? null)]++;
                 }
             }
-            if ($criadas + $iguais === 0) {
+            if (array_sum($feitas) === 0) {
                 throw ValidationException::withMessages(['ia' => 'A IA não respondeu agora. Tente de novo em alguns minutos. Nada mudou.']);
             }
         } finally {
             $trava->release();
         }
-        activity('nfe.tributacao')->causedBy($quem)->withProperties(['business_id' => $businessId, 'criadas' => $criadas, 'iguais' => $iguais])->log('proposta_ia.gerada');
+        activity('nfe.tributacao')->causedBy($quem)->withProperties(['business_id' => $businessId, 'criadas' => $feitas['criada'], 'iguais' => $feitas['igual'], 'cadastro' => $feitas[self::CADASTRO]])->log('proposta_ia.gerada');
 
-        return ['criadas' => $criadas, 'iguais' => $iguais, 'faltam' => count($ncms) - $criadas - $iguais];
+        return ['criadas' => $feitas['criada'], 'iguais' => $feitas['igual'], 'cadastro' => $feitas[self::CADASTRO], 'faltam' => count($ncms) - array_sum($feitas)];
     }
 
     /** O que a tela mostra: a proposta aberta e todas as notas que o sistema tira. @return array<string,mixed> */
     public function painel(int $businessId): array
     {
+        $valem = array_flip($this->ncmsQueValem($businessId));
         $propostas = DB::table('nfe_sugestoes_fiscais as s')
             ->join('nfe_revisoes_contador as v', fn ($j) => $j->on('v.sugestao_id', '=', 's.id')->on('v.business_id', '=', 's.business_id'))
             ->where('s.business_id', $businessId)->where('s.tipo', self::TIPO)->where('s.status', 'pendente')->whereIn('v.status', ['pendente', 'ajuste_pedido'])
             ->orderBy('s.alvo_id')->get(['s.id', 's.alvo_id', 's.valor_sugerido', 's.confianca', 's.motivo', 'v.diff', 'v.status', 'v.comentario'])
             ->map(fn ($l) => ['id' => $l->id, 'ncm' => self::ncm($l->alvo_id), 'confianca' => (float) $l->confianca, 'motivo' => $l->motivo, 'status' => $l->status, 'comentario' => $l->comentario,
-                'mudancas' => json_decode((string) $l->diff, true) ?: []] + array_diff_key((array) json_decode((string) $l->valor_sugerido, true), ['regra' => 1]))->all();
+                'mudancas' => json_decode((string) $l->diff, true) ?: []] + array_diff_key((array) json_decode((string) $l->valor_sugerido, true), ['regra' => 1]))
+            // A do NCM corrigido ou fora da tabela sai da lista no próximo envio ou pedido.
+            ->filter(fn (array $p) => isset($valem[$p['ncm']]))->values()->all();
 
         return [
             'propostas' => $propostas,
+            'corrigir' => $this->corrigir($businessId),
             'outras_notas' => $this->situacoes->outras($businessId),
             'faltam' => count($this->ncmsSemProposta($businessId)),
             'sem_ncm' => $this->produtos($businessId)->whereRaw('(p.ncm IS NULL OR ' . self::NCM . " NOT REGEXP '^[0-9]{8}$' OR " . self::NCM . " = '00000000')")->count(),
@@ -105,19 +117,29 @@ final class PropostaDeImpostos
     }
 
     /** A empresa tira uma linha da proposta: sai também da lista do contador. */
-    public function tirar(int $businessId, int $id, User $quem): void
+    public function tirar(int $businessId, int $id, User $quem, string $fim = 'descartada'): void
     {
-        DB::transaction(function () use ($businessId, $id, $quem): void {
+        DB::transaction(function () use ($businessId, $id, $quem, $fim): void {
             // Mesma ordem de trava do aceite (revisão, depois proposta).
-            $r = NfeRevisaoContador::query()->where('business_id', $businessId)->where('sugestao_id', $id)->lockForUpdate()->firstOrFail();
+            $r = NfeRevisaoContador::query()->where('business_id', $businessId)->where('sugestao_id', $id)->lockForUpdate()->first();
             $s = NfeSugestaoFiscal::query()->where('business_id', $businessId)->where('tipo', self::TIPO)->whereKey($id)->lockForUpdate()->firstOrFail();
-            if ($s->status !== 'pendente') {
+            if (! in_array($s->status, ['pendente', self::CADASTRO], true)) {
                 throw ValidationException::withMessages(['status' => 'Esta proposta já foi decidida.']);
             }
-            $s->forceFill(['status' => 'descartada', 'decidido_por' => $quem->id, 'decidido_em' => now()])->save();
-            $r->forceFill(['status' => 'substituida'])->save();
+            $s->forceFill(['status' => $fim, 'decidido_por' => $quem->id, 'decidido_em' => now()])->save();
+            $r?->forceFill(['status' => 'substituida'])->save();
             activity('nfe.tributacao')->causedBy($quem)->performedOn($s)->withProperties(['business_id' => $businessId])->log('proposta_ia.tirada');
         });
+    }
+
+    /** Tira da lista a proposta de NCM que a empresa já trocou no produto, ou que não vale na tabela oficial. Vencida não é "o NCM está certo". */
+    public static function retirarVencidas(int $businessId, User $quem): void
+    {
+        $eu = app(self::class);
+        $valem = $eu->ncmsQueValem($businessId);
+        DB::table('nfe_sugestoes_fiscais')->where('business_id', $businessId)->where('tipo', self::TIPO)->whereIn('status', ['pendente', self::CADASTRO])
+            ->orderBy('id')->get(['id', 'alvo_id'])->reject(fn ($s) => in_array(self::ncm($s->alvo_id), $valem, true))
+            ->each(fn ($s) => $eu->tirar($businessId, (int) $s->id, $quem, 'vencida'));
     }
 
     /**
@@ -190,16 +212,60 @@ final class PropostaDeImpostos
     {
         $feitas = DB::table('nfe_sugestoes_fiscais')->where('business_id', $businessId)->where('tipo', self::TIPO)
             // A alíquota da reforma muda por ano: o que já foi decidido volta a ser proposto no ano seguinte.
-            ->where(fn ($q) => $q->where('status', 'pendente')->orWhere('created_at', '>=', now()->startOfYear()))
+            ->where(fn ($q) => $q->whereIn('status', ['pendente', self::CADASTRO])->orWhere('created_at', '>=', now()->startOfYear()))
             ->get(['alvo_id', 'status'])->groupBy('status')->map(fn ($l) => $l->pluck('alvo_id')->map(fn ($id) => self::ncm($id))->flip());
 
-        return $this->produtos($businessId)->whereRaw(self::NCM . " REGEXP '^[0-9]{8}$'")->whereRaw(self::NCM . " != '00000000'")
-            ->groupByRaw(self::NCM)->orderByRaw('COUNT(*) DESC')->orderByRaw(self::NCM)
-            ->selectRaw(self::NCM . ' as codigo, COUNT(*) as n, MAX(COALESCE(p.origem_mercadoria, 0)) as origem')->get()
-            ->reject(fn ($l) => $feitas->only(['pendente', 'aceita', 'igual'])->contains(fn ($d) => $d->has($l->codigo)))
+        $ncms = $this->ncmsDosProdutos($businessId);
+        $fora = array_flip(NcmOficial::foraDaTabela($ncms->pluck('codigo')->map(fn ($c) => (string) $c)->all()));
+
+        return $ncms->reject(fn ($l) => isset($fora[$l->codigo]))
+            ->reject(fn ($l) => $feitas->only(['pendente', 'aceita', 'igual', self::CADASTRO])->contains(fn ($d) => $d->has($l->codigo)))
             // O que a empresa tirou fica por último: só volta quando não houver mais nada.
             ->sortBy(fn ($l) => (int) ($feitas->get('descartada')?->has($l->codigo) ?? false))
             ->map(fn ($l) => ['ncm' => (string) $l->codigo, 'produtos' => (int) $l->n, 'origem' => (int) $l->origem])->values()->all();
+    }
+
+    /** NCM de 8 dígitos dos produtos ativos, do mais usado ao menos. @return \Illuminate\Support\Collection<int,\stdClass> */
+    private function ncmsDosProdutos(int $businessId): \Illuminate\Support\Collection
+    {
+        return $this->produtos($businessId)->whereRaw(self::NCM . " REGEXP '^[0-9]{8}$'")->whereRaw(self::NCM . " != '00000000'")
+            ->groupByRaw(self::NCM)->orderByRaw('COUNT(*) DESC')->orderByRaw(self::NCM)
+            ->selectRaw(self::NCM . ' as codigo, COUNT(*) as n, MAX(COALESCE(p.origem_mercadoria, 0)) as origem')->get();
+    }
+
+    /** @return list<string> */
+    private function ncmsQueValem(int $businessId): array
+    {
+        $ncms = $this->ncmsDosProdutos($businessId)->pluck('codigo')->map(fn ($c) => (string) $c)->values()->all();
+
+        return array_values(array_diff($ncms, NcmOficial::foraDaTabela($ncms)));
+    }
+
+    /**
+     * O que a empresa corrige no produto antes de o contador olhar: NCM fora da tabela oficial, ou que a IA diz não servir.
+     *
+     * @return list<array{id:?int,ncm:string,motivo:string,total:int,produtos:list<array{id:int,nome:string}>}>
+     */
+    private function corrigir(int $businessId): array
+    {
+        $ncms = $this->ncmsDosProdutos($businessId)->pluck('codigo')->map(fn ($c) => (string) $c)->values()->all();
+        $itens = [];
+        foreach (NcmOficial::foraDaTabela($ncms) as $ncm) {
+            $itens[$ncm] = ['id' => null, 'motivo' => 'Este NCM não vale na tabela oficial: a SEFAZ recusa a nota.'];
+        }
+        foreach (DB::table('nfe_sugestoes_fiscais')->where('business_id', $businessId)->where('tipo', self::TIPO)->where('status', self::CADASTRO)->orderBy('id')->get(['id', 'alvo_id', 'motivo']) as $s) {
+            if (in_array(self::ncm($s->alvo_id), $ncms, true)) {
+                $itens[self::ncm($s->alvo_id)] ??= ['id' => (int) $s->id, 'motivo' => (string) $s->motivo];
+            }
+        }
+        if ($itens === []) {
+            return [];
+        }
+        $produtos = $this->produtos($businessId)->whereIn(DB::raw(self::NCM), array_map(strval(...), array_keys($itens)))->orderBy('p.id')
+            ->selectRaw(self::NCM . ' as codigo, p.id, p.name')->get()->groupBy('codigo');
+
+        return array_map(fn ($ncm): array => $itens[$ncm] + ['ncm' => (string) $ncm, 'total' => $produtos[$ncm]->count(),
+            'produtos' => $produtos[$ncm]->take(5)->map(fn ($p) => ['id' => (int) $p->id, 'nome' => (string) $p->name])->values()->all()], array_keys($itens));
     }
 
     /**
@@ -228,17 +294,17 @@ final class PropostaDeImpostos
         return collect(is_array($itens) ? $itens : [])->filter(fn ($i) => is_array($i) && in_array($i['ncm'] ?? null, $ncms, true))->keyBy('ncm')->all();
     }
 
-    /** A resposta é dado não confiável: fora das opções, descarta. @return array{st:string,pc:string,reforma:string,confianca:float,motivo:string,base:string,pergunta:string}|null */
+    /** A resposta é dado não confiável: fora das opções, descarta. @return array{produto:string,st:string,pc:string,reforma:string,confianca:float,motivo:string,base:string,pergunta:string}|null */
     private function validar(mixed $i): ?array
     {
-        if (! is_array($i) || ! in_array($i['icms_st'] ?? null, ['sem_st', 'ja_retido', 'empresa_retem', 'duvida'], true)
+        if (! is_array($i) || ! in_array($i['produto'] ?? null, ['ok', 'ncm_errado', 'nao_identificado'], true) || ! in_array($i['icms_st'] ?? null, ['sem_st', 'ja_retido', 'empresa_retem', 'duvida'], true)
             || ! in_array($i['pis_cofins'] ?? null, ['normal', 'monofasico', 'aliquota_zero', 'duvida'], true)
             || ! in_array($i['reforma'] ?? null, ['integral', 'reducao', 'duvida'], true) || trim((string) ($i['motivo'] ?? '')) === '') {
             return null;
         }
         $texto = fn (string $c, int $max): string => mb_substr(trim((string) ($i[$c] ?? '')), 0, $max);
 
-        return ['st' => $i['icms_st'], 'pc' => $i['pis_cofins'], 'reforma' => $i['reforma'], 'confianca' => max(0.0, min(1.0, (float) ($i['confianca'] ?? 0))),
+        return ['produto' => $i['produto'], 'st' => $i['icms_st'], 'pc' => $i['pis_cofins'], 'reforma' => $i['reforma'], 'confianca' => max(0.0, min(1.0, (float) ($i['confianca'] ?? 0))),
             'motivo' => $texto('motivo', 600), 'base' => $texto('base_legal', 300), 'pergunta' => $texto('pergunta', 400)];
     }
 
@@ -246,13 +312,28 @@ final class PropostaDeImpostos
      * @param array{ncm:string,produtos:int,origem:int} $n
      * @param array<string,mixed> $r
      * @param array<string,mixed> $empresa
-     * @return bool false = a regra de hoje já é a proposta
+     * @param array{resposta:string,notas:int}|null $compra o que as notas dos fornecedores dizem do ICMS-ST
+     * @return 'criada'|'igual'|'cadastro' igual = a regra de hoje já é a proposta
      */
-    private function gravar(int $biz, array $n, array $r, array $empresa, User $quem): bool
+    private function gravar(int $biz, array $n, array $r, array $empresa, User $quem, ?array $compra): string
     {
+        $base = ['business_id' => $biz, 'tipo' => self::TIPO, 'alvo_tipo' => 'ncm', 'alvo_id' => (int) $n['ncm'], 'confianca' => $r['confianca'], 'risco' => 'alto'];
+        // A empresa que já disse "o NCM está certo" não volta para o cadastro: a dúvida vai ao contador.
+        if ($r['produto'] === 'ncm_errado' && ! $this->jaConfirmado($biz, $n['ncm'])) {
+            NfeSugestaoFiscal::query()->create($base + ['motivo' => $r['motivo'], 'status' => self::CADASTRO, 'valor_sugerido' => [self::CADASTRO => true]]);
+
+            return self::CADASTRO;
+        }
         $atual = self::regraAtual($biz, $n['ncm'], $empresa['uf']);
-        $perguntas = $r['pergunta'] === '' ? [] : [$r['pergunta']];
-        $regra = $this->montar($biz, $n['ncm'], $atual, $r, $empresa, $perguntas);
+        if ($r['produto'] === 'ok') {
+            $r = $this->comACompra($r, $compra, $this->fabrica($atual, $empresa['padrao']));
+            $perguntas = $r['pergunta'] === '' ? [] : [$r['pergunta']];
+            $regra = $this->montar($biz, $n['ncm'], $atual, $r, $empresa, $perguntas);
+        } else {
+            // Sem saber o que é o produto não há imposto a propor, nem dúvida de imposto a tirar.
+            $perguntas = [$r['pergunta'] !== '' ? $r['pergunta'] : ($r['produto'] === 'ncm_errado' ? 'Este NCM está certo para estes produtos?' : 'Que produto é este, e para que ele é vendido?')];
+            $regra = null;
+        }
         $porEstado = NfeFiscalRule::query()->where('business_id', $biz)->where('ncm', $n['ncm'])->where('uf_origem', $empresa['uf'])->whereNotNull('uf_destino')->vigenteEm(now()->toDateString())->count();
         if ($porEstado > 0) {
             $perguntas[] = "Este NCM já tem regra própria para {$porEstado} destino(s). Elas continuam valendo nesses estados.";
@@ -271,20 +352,72 @@ final class PropostaDeImpostos
             $modelo = $atual?->replicate() ?? new NfeFiscalRule();
             $situacoes = $this->situacoes->daVenda($modelo->forceFill($regra + ['business_id' => $biz]), $n['origem']);
         }
-        $linha = ['business_id' => $biz, 'tipo' => self::TIPO, 'alvo_tipo' => 'ncm', 'alvo_id' => (int) $n['ncm'], 'confianca' => $r['confianca'], 'motivo' => $r['motivo'],
-            'risco' => 'alto', 'status' => 'pendente', 'valor_sugerido' => ['regra' => $regra, 'antes' => $atual === null ? null : self::foto($atual), 'situacoes' => $situacoes, 'perguntas' => $perguntas,
+        $linha = $base + ['motivo' => $r['motivo'], 'status' => 'pendente', 'valor_sugerido' => ['regra' => $regra, 'antes' => $atual === null ? null : self::foto($atual), 'situacoes' => $situacoes, 'perguntas' => $perguntas,
                 'base_legal' => $r['base'], 'produtos' => $n['produtos'], 'uf' => $empresa['uf'], 'so_pergunta' => $regra === null]];
         if ($regra !== null && $diff === [] && $perguntas === []) {
             NfeSugestaoFiscal::query()->create(['status' => 'igual'] + $linha);
 
-            return false;
+            return 'igual';
         }
         DB::transaction(function () use ($biz, $linha, $diff, $atual, $quem): void {
             $s = NfeSugestaoFiscal::query()->create($linha);
             NfeRevisaoContador::query()->create(['business_id' => $biz, 'sugestao_id' => $s->id, 'regra_anterior_id' => $atual?->id, 'origem' => 'jana', 'autor_id' => $quem->id, 'diff' => $diff, 'status' => 'pendente']);
         });
 
-        return true;
+        return 'criada';
+    }
+
+    private function jaConfirmado(int $biz, string $ncm): bool
+    {
+        return DB::table('nfe_sugestoes_fiscais')->where('business_id', $biz)->where('tipo', self::TIPO)->where('alvo_id', (int) $ncm)->where('status', 'descartada')
+            ->whereNotNull('valor_sugerido->' . self::CADASTRO)->exists();
+    }
+
+    /** @param array<string,mixed> $padrao */
+    private function fabrica(?NfeFiscalRule $atual, array $padrao): bool
+    {
+        return ($atual?->cfop ?? $padrao['cfop'] ?? '') === '5101';
+    }
+
+    /**
+     * A nota do fornecedor responde a dúvida de ICMS-ST (UC-NFTR-119). Quando ela e a IA
+     * discordam, ou as notas discordam entre si, vira pergunta. De quem fabrica, a compra é insumo e não diz nada.
+     *
+     * @param array<string,mixed> $r
+     * @param array{resposta:string,notas:int}|null $compra
+     * @return array<string,mixed>
+     */
+    private function comACompra(array $r, ?array $compra, bool $fabrica): array
+    {
+        if ($compra === null || $fabrica) {
+            return $r;
+        }
+        $notas = $compra['notas'] === 1 ? '1 nota de compra' : "{$compra['notas']} notas de compra";
+        $meses = IcmsStDaCompra::MESES;
+        $st = ['retido' => 'ja_retido', 'sem' => 'sem_st'][$compra['resposta']] ?? null;
+        $soSt = $r['pergunta'] === '' || (preg_match(self::TEMAS['st'], $r['pergunta']) && ! preg_match('/\bNCM\b/iu', $r['pergunta'])
+            && ! preg_match(self::TEMAS['pis'], $r['pergunta']) && ! preg_match(self::TEMAS['reforma'], $r['pergunta']));
+        $resto = $soSt ? '' : $r['pergunta'];
+        if ($st === null || ! in_array($r['st'], ['duvida', $st], true)) {
+            $visto = ['misto' => 'umas com ICMS-ST retido e outras sem', 'sem' => 'sem ICMS-ST', 'retido' => 'com ICMS-ST retido'][$compra['resposta']];
+
+            return ['st' => 'duvida', 'pergunta' => "{$notas} dos últimos {$meses} meses: {$visto}. Este produto tem ICMS-ST neste estado, e quem recolhe?" . ($resto === '' ? '' : " {$resto}")] + $r;
+        }
+
+        return ['st' => $st, 'pergunta' => $resto,
+            'motivo' => $r['motivo'] . ' ' . ($st === 'ja_retido' ? "O ICMS-ST já veio retido em {$notas}" : "{$notas}, de fornecedor do estado, sem ICMS-ST") . ", nos últimos {$meses} meses."] + $r;
+    }
+
+    /**
+     * Acrescenta a pergunta, se nenhuma outra já trata do mesmo assunto.
+     *
+     * @param list<string> $perguntas
+     */
+    private static function semRepetir(array &$perguntas, string $tema, string $texto): void
+    {
+        if (preg_grep(self::TEMAS[$tema], $perguntas) === []) {
+            $perguntas[] = $texto;
+        }
     }
 
     /**
@@ -298,9 +431,9 @@ final class PropostaDeImpostos
     private function montar(int $biz, string $ncm, ?NfeFiscalRule $atual, array $r, array $empresa, array &$perguntas): ?array
     {
         $padrao = $empresa['padrao'];
-        $fabrica = ($atual?->cfop ?? $padrao['cfop'] ?? '') === '5101';
+        $fabrica = $this->fabrica($atual, $padrao);
         if ($r['st'] === 'duvida') {
-            $perguntas[] = 'Este produto tem ICMS-ST neste estado? Se tem, o imposto já vem retido na compra ou é a empresa que retém?';
+            self::semRepetir($perguntas, 'st', 'Este produto tem ICMS-ST neste estado? Se tem, o imposto já vem retido na compra ou é a empresa que retém?');
 
             return null;
         }
@@ -355,7 +488,7 @@ final class PropostaDeImpostos
     {
         $mesmo = fn (?string $cst, float $pis, float $cofins): array => ['cst_pis' => $cst, 'cst_cofins' => $cst, 'aliquota_pis' => $pis, 'aliquota_cofins' => $cofins];
         if ($pc === 'duvida') {
-            $perguntas[] = 'Este produto é monofásico ou de alíquota zero no PIS e na Cofins? Até a resposta, a proposta segue o que vale hoje.';
+            self::semRepetir($perguntas, 'pis', 'Este produto é monofásico ou de alíquota zero no PIS e na Cofins? Até a resposta, a proposta segue o que vale hoje.');
             if ($atual !== null) {
                 return $atual->only(['cst_pis', 'cst_cofins', 'aliquota_pis', 'aliquota_cofins']);
             }
@@ -396,7 +529,7 @@ final class PropostaDeImpostos
             return $atual?->only($campos) ?? [];
         }
         if ($reforma !== 'integral') {
-            $perguntas[] = 'Este produto pode ter redução ou isenção de IBS e CBS (LC 214/2025). Confirme a classificação.';
+            self::semRepetir($perguntas, 'reforma', 'Este produto pode ter redução ou isenção de IBS e CBS (LC 214/2025). Confirme a classificação.');
             if ($atual?->c_class_trib !== null) {
                 return $atual->only($campos);
             }
