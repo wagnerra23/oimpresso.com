@@ -1210,7 +1210,7 @@ class SellPosController extends Controller
                     return redirect()
                         ->action([\App\Http\Controllers\SellsV3Controller::class, 'create'])
                         // A faixa da tela já diz que gravou, com o número; o aviso solto só vem quando traz outra coisa.
-                        ->with('status', $output['msg'] === $msg ? ['success' => 1] : $output)
+                        ->with('status', $output['msg'] === ($msg ?? null) ? ['success' => 1] : $output)
                         ->with('venda_salva', (int) $transaction->id);
                 }
 

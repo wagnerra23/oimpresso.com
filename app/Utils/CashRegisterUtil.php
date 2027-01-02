@@ -433,15 +433,18 @@ class CashRegisterUtil extends Util
     {
         $vendas = Transaction::where('transactions.created_by', $pessoa)->whereBetween('transactions.created_at', [$de, $ate])
             ->where('transactions.type', 'sell')->where('transactions.status', 'final')->where($doTurno)
-            ->whereHas('sell_lines', fn ($l) => $l->where('line_discount_amount', '>', 0))
-            ->with(['sell_lines' => fn ($l) => $l->where('children_type', '!=', 'combo'), 'sell_lines.product:id,brand_id'])->get();
+            ->whereExists(fn ($l) => $l->from('transaction_sell_lines as com_desconto')->whereColumn('com_desconto.transaction_id', 'transactions.id')->where('com_desconto.line_discount_amount', '>', 0))
+            ->get();
+        $linhas = \App\TransactionSellLine::query()->whereIn('transaction_id', $vendas->modelKeys())->where('children_type', '!=', 'combo')->orderBy('id')->get();
+        $marcaDo = \App\Product::query()->whereIn('id', $linhas->pluck('product_id')->unique())->pluck('brand_id', 'id');
+        $linhas = $linhas->groupBy('transaction_id');
         $preco = app(\App\Services\Loja\PrecoPagoDaLinha::class);
         foreach ($vendas as $venda) {
             $fatores = $preco->daPropriaLinha($venda);
-            foreach ($venda->sell_lines as $linha) {
+            foreach ($linhas->get($venda->id, []) as $linha) {
                 $cheio = (float) $linha->quantity * (float) $linha->unit_price_inc_tax;
                 $desconto = $cheio - $cheio * ($fatores[(int) $linha->id] ?? 1.0);
-                foreach ([$produtos->firstWhere('variation_id', $linha->variation_id), $marcas->firstWhere('brand_id', $linha->product?->brand_id)] as $grupo) {
+                foreach ([$produtos->firstWhere('variation_id', $linha->variation_id), $marcas->firstWhere('brand_id', $marcaDo->get($linha->product_id))] as $grupo) {
                     if ($desconto > 0 && $grupo !== null) {
                         $grupo->total_amount = (float) $grupo->total_amount - $desconto;
                     }
