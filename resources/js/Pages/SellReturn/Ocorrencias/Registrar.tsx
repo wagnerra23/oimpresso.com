@@ -263,6 +263,12 @@ function jaVoltou(l: Linha): string | null {
   return partes.length ? partes.join(' · ') : null;
 }
 
+// No celular cada item vira um quadro: a tabela de seis colunas ficava cortada e pedia rolar para o lado (UC-DVREG-33).
+// O rótulo que era do cabeçalho passa para a frente de cada campo. No computador segue a tabela.
+const CELULA = 'px-2.5 py-2 max-sm:p-0';
+const ROTULO_NO_CELULAR =
+  'max-sm:before:text-[10.5px] max-sm:before:font-semibold max-sm:before:uppercase max-sm:before:tracking-[.04em] max-sm:before:text-[var(--text-dim)]';
+const CAMPO_NO_CELULAR = `${ROTULO_NO_CELULAR} max-sm:before:mb-1 max-sm:before:block max-sm:before:text-left`;
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
 
 export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, nfe, financeiro, abatimento, refacao, causas, troca, aprovacao, inspecao }: Props) {
@@ -713,8 +719,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             }
           >
             <div className="overflow-x-auto">
-              <table className="w-full text-[12.5px]" aria-label="Itens da venda, saldo e a resolução de cada um">
-                <thead>
+              <table className="w-full text-[12.5px] max-sm:block" aria-label="Itens da venda, saldo e a resolução de cada um">
+                <thead className="max-sm:hidden">
                   <tr className="border-b border-[var(--border)] bg-[var(--bg-2)] text-left text-[10.5px] uppercase tracking-[.04em] text-[var(--text-dim)] [&>th]:font-semibold">
                     <th className="px-2.5 py-2">Item</th>
                     <th className="px-2.5 py-2 text-right">Saldo</th>
@@ -724,7 +730,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                     <th className="px-2.5 py-2 text-right">Valor</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="max-sm:block">
                   {partes.map((f, idx) => {
                     const l = venda.linhas[f.linha]!;
                     const q = numBR(f.quantidade);
@@ -740,12 +746,12 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                     return (
                       <tr
                         key={f.chave}
-                        className={`${primeira ? 'border-t border-[var(--border-2)]' : 'border-t border-dashed border-[var(--border-2)]'} align-top ${rs === 'nao_entra' ? 'text-[var(--text-dim)]' : ''}`}
+                        className={`${primeira ? 'border-t border-[var(--border-2)]' : 'border-t border-dashed border-[var(--border-2)]'} align-top max-sm:grid max-sm:grid-cols-[1fr_7rem] max-sm:gap-x-3 max-sm:gap-y-3 max-sm:px-4 max-sm:py-3 ${rs === 'nao_entra' ? 'text-[var(--text-dim)]' : ''}`}
                         data-contract="linha"
                         data-resolucao={rs}
                         data-parte={numeroDaParte}
                       >
-                        <td className="px-2.5 py-2">
+                        <td className={`${CELULA} max-sm:col-span-2`}>
                           {primeira ? (
                             <>
                               <strong className="block break-words">{l.produto}</strong>
@@ -796,7 +802,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                             </Inline>
                           )}
                         </td>
-                        <td className="px-2.5 py-2 text-right">
+                        <td className={`${CELULA} text-right ${primeira ? `max-sm:col-span-2 max-sm:flex max-sm:items-baseline max-sm:gap-2 max-sm:text-left max-sm:before:content-['Saldo'] ${ROTULO_NO_CELULAR}` : 'max-sm:hidden'}`}>
                           {primeira && (
                             <>
                               <strong className="font-mono">{fmtQtd(l.saldo)}</strong>
@@ -806,10 +812,10 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                             </>
                           )}
                         </td>
-                        <td className="px-2.5 py-2">
+                        <td className={`${CELULA} max-sm:before:content-['Resolução'] ${CAMPO_NO_CELULAR}`}>
                           <Stack gap={1}>
                             <Select value={rs} onValueChange={(v) => mudar(f.chave, 'resolucao', v)} disabled={l.saldo <= 0}>
-                              <SelectTrigger className="h-[35px] w-36 whitespace-nowrap" aria-label={`Resolução de ${l.produto}${sufixo}`} data-contract="resolucao">
+                              <SelectTrigger className="h-[35px] w-36 whitespace-nowrap max-sm:w-full" aria-label={`Resolução de ${l.produto}${sufixo}`} data-contract="resolucao">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -823,7 +829,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                             {rs !== 'nao_entra' && <span className="text-xs text-muted-foreground">{dicaDaResolucao(rs, abatimentoSoFinanceiro, vaiPara({ l, f }) === PERDA)}</span>}
                           </Stack>
                         </td>
-                        <td className="px-2.5 py-2 text-right">
+                        <td className={`${CELULA} text-right ${rs === 'nao_entra' ? 'max-sm:hidden' : rs === 'abater' ? "max-sm:before:content-['Abatimento']" : "max-sm:before:content-['Quantidade']"} ${CAMPO_NO_CELULAR}`}>
                           {rs === 'nao_entra' ? (
                             <span className="text-[var(--text-dim)]">—</span>
                           ) : rs === 'abater' ? (
@@ -850,7 +856,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               <Input
                                 id={`qtd-${f.chave}`}
                                 inputMode="decimal"
-                                className="ml-auto h-[35px] w-24 min-w-[72px] text-right font-mono"
+                                className="ml-auto h-[35px] w-24 min-w-[72px] text-right font-mono max-sm:w-full"
                                 value={f.quantidade}
                                 placeholder="0"
                                 aria-invalid={erros[idx] && erros[idx] !== FALTA_A_CAUSA ? true : undefined}
@@ -860,11 +866,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                           )}
                           {erros[idx] && erros[idx] !== FALTA_A_CAUSA && <span className="block text-xs text-destructive">{erros[idx]}</span>}
                         </td>
-                        <td className="px-2.5 py-2">
+                        <td className={`${CELULA} ${rs === 'nao_entra' ? 'max-sm:hidden' : "max-sm:col-span-2 max-sm:before:content-['Motivo,_causa_e_destino']"} ${CAMPO_NO_CELULAR}`}>
                           {rs !== 'nao_entra' && (
                             <Stack gap={1}>
                               <Select value={f.motivo} onValueChange={(v) => mudar(f.chave, 'motivo', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Motivo de ${l.produto}${sufixo}`}>
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full [&>span]:truncate" aria-label={`Motivo de ${l.produto}${sufixo}`}>
                                   <SelectValue placeholder="Motivo" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -877,7 +883,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                 </SelectContent>
                               </Select>
                               <Select value={f.causa} onValueChange={(v) => mudar(f.chave, 'causa', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Causa de ${l.produto}${sufixo}`} aria-invalid={erros[idx] === FALTA_A_CAUSA ? true : undefined} data-contract="causa">
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full [&>span]:truncate" aria-label={`Causa de ${l.produto}${sufixo}`} aria-invalid={erros[idx] === FALTA_A_CAUSA ? true : undefined} data-contract="causa">
                                   <SelectValue placeholder="Causa (setor)" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -895,7 +901,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               {erros[idx] === FALTA_A_CAUSA && <span className="block text-xs text-destructive">{erros[idx]}</span>}
                               {rs === 'devolver' ? (
                                 <Select value={f.destino} onValueChange={(v) => mudar(f.chave, 'destino', v)} disabled={l.saldo <= 0}>
-                                  <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Depósito de ${l.produto}${sufixo}`}>
+                                  <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full [&>span]:truncate" aria-label={`Depósito de ${l.produto}${sufixo}`}>
                                     <SelectValue placeholder="Depósito" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -912,7 +918,10 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                             </Stack>
                           )}
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono" data-contract="valor-item">
+                        <td
+                          className={`${CELULA} text-right font-mono ${rs === 'nao_entra' ? 'max-sm:hidden' : "max-sm:col-span-2 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-end max-sm:gap-x-2 max-sm:before:mr-auto max-sm:before:font-sans max-sm:before:content-['Valor']"} ${ROTULO_NO_CELULAR}`}
+                          data-contract="valor-item"
+                        >
                           {rs === 'devolver' && q > 0 ? (
                             fmtBRL(q * preco)
                           ) : rs === 'refazer' && q > 0 ? (
@@ -933,8 +942,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                     );
                   })}
                 </tbody>
-                <tfoot>
-                  <tr className="text-xs text-muted-foreground">
+                <tfoot className="max-sm:block">
+                  <tr className="text-xs text-muted-foreground max-sm:inline-flex max-sm:w-full max-sm:items-center max-sm:justify-between max-sm:border-t max-sm:border-[var(--border-2)] max-sm:px-1.5">
                     <td colSpan={5} className="px-2.5 py-2" data-contract="contagem">
                       {aDevolver.length} a devolver · {aRefazer.length} a refazer · {aAbater.length} com abatimento
                       {escolhidos.length > new Set(escolhidos.map((x) => x.f.linha)).size ? ' · item dividido em partes' : ''}
@@ -1184,7 +1193,13 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                   {previaFin.ja_pago_ao_cliente > 0 && <span>Já pago ao cliente: {fmtBRL(previaFin.ja_pago_ao_cliente)}</span>}
                 </>
               )}
-              {!valido && <span className="text-muted-foreground">Escolha a resolução dos itens para ver o efeito no Financeiro.</span>}
+              {!valido && (
+                <span className="text-muted-foreground" data-contract="falta-para-o-financeiro">
+                  {escolhidos.length > 0
+                    ? 'Complete os pontos marcados nos itens para conferir o efeito no Financeiro.'
+                    : 'Escolha a resolução dos itens para ver o efeito no Financeiro.'}
+                </span>
+              )}
               {valido && !temValor ? (
                 <span className="text-muted-foreground" data-contract="sem-valor">
                   Só refação: nada sai da venda.{refacaoTipo === 'cobravel' ? (refacao.setor ? ' A refação cobrável é cobrada pela OS de garantia.' : ' A refação cobrável vira uma venda nova em rascunho.') : ''}

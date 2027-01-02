@@ -154,13 +154,11 @@ describe('UC-S24 · a venda só vai a prazo depois de um sim', () => {
     expect(envio.feitos).toHaveLength(1);
   });
 
-  it('UC-S24 · Ctrl+Enter salva o que está na tela agora, e não o de quando a primeira peça entrou', () => {
+  it('UC-S24 · Ctrl+Enter também pergunta, e com a pergunta aberta não grava', () => {
     recuperar([peca(1, 'Blusa', 50)]);
-    fireEvent.click(screen.getByRole('button', { name: 'bipar G' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Restante em Dinheiro' }));
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
-    expect(pergunta()).toBeNull();
-    expect(noEnvio()).toEqual([[1, 1], [12, 1]]);
-    expect((envio.feitos[0]!.corpo.payment as { amount: number }[]).map((p) => p.amount)).toEqual([100]);
+    expect(pergunta()).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(envio.feitos).toHaveLength(0);
   });
 });

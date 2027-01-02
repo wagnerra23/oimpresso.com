@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "c116de259",
+  "measured_against_sha": "3cfbc7fe3",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -106,6 +106,7 @@
   },
   "hooks": [
     "camposDoIcmsSt",
+    "useAtalhoGravar",
     "useAuth",
     "useBusiness",
     "useConfirmarAcao",

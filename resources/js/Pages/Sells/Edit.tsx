@@ -19,6 +19,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { FieldSuccess } from '@/Components/ui/field-state';
+import { useAtalhoGravar } from '@/Hooks/useAtalhoGravar';
 import { useAuth, useBusiness } from '@/Hooks/usePageProps';
 // ADR 0192 Onda 2 follow-up — editor commission_split mecânico/balcão.
 import CommissionSplitEditor, { type CommissionSplitValue } from '@/Pages/Sells/_components/CommissionSplitEditor';
@@ -388,22 +389,8 @@ export default function SellsEdit(props: SellsEditPageProps) {
     router.put(urls.submit, payload as any, { preserveScroll: true, onError });
   };
 
-  // Atalho Cmd+Enter pra submeter — agora chama handleSubmit programaticamente
-  // (PR parking-lot P3 — antes chamava useForm.put que NÃO incluía products[]).
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        e.preventDefault();
-        if (!processing && permissions.update) {
-          // Mesma rota do submit button click — products[] + imei + staff_note + etc.
-          handleSubmit({ preventDefault: () => {} } as unknown as React.FormEvent);
-        }
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [processing, permissions.update, data, refazerCarne]);
+  // Cmd+Enter / Ctrl+Enter salva o mesmo que o botão (UC-SEDIT-56).
+  useAtalhoGravar(() => enviar(false), !processing && !!permissions.update);
 
   // PR parking-lot P2 — auto-save draft localStorage (espelha Create.tsx US-SELL-007).
   // STORAGE_KEY com business_id + user_id + sale_id pra isolar:

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Testing\TestResponse;
 use Modules\Forja\Services\Desenvolvimento\Versoes;
 use Modules\Jana\Entities\Mcp\McpTask;
+use Modules\Jana\Services\TaskRegistry\CorrecaoNoAr;
 
 require_once __DIR__ . '/../Support/desenvolvimento.php';
 
@@ -355,7 +356,7 @@ it('UC-DEV-177 — o dono publica com o texto dele, uma vez só; outra pessoa é
 
     $espera = dvSess($dono)->getJson('/voz-do-cliente/decisoes')->assertOk()->json('novidade');
     expect($espera['texto'])->toBe("Novo:\n- Linha crua")->and($espera['no_cliente'])->toBeTrue();
-    $ajuste = ['titulo' => 'Novidades', 'texto' => 'Texto do dono'];
+    $ajuste = ['titulo' => 'Novidades', 'texto' => 'Texto do dono', 'visto' => $espera['texto']];
     dvPainel(dvEquipe(), "/novidades/{$espera['id']}/publicar", $ajuste)->assertUnprocessable();
     dvPainel(dvEquipe(), "/novidades/{$espera['id']}/dispensar")->assertUnprocessable();
     expect(dvPainel($cliente, "/novidades/{$espera['id']}/publicar", $ajuste)->status())->not->toBe(200);
@@ -431,4 +432,230 @@ it('UC-DEV-179 — a versão pega a correção pelo PR no ar, mesmo aprovada ant
     expect(DB::table('forja_dev_versao_tarefas')->where('versao_id', $c)->pluck('task_id')->all())->toBe(['DV-V1']);
     $d = $svc->registrarSozinha('online', str_repeat('d', 40), $t0->addHours(6));
     expect(DB::table('forja_dev_versao_tarefas')->where('versao_id', $d)->count())->toBe(0);
+});
+
+/**
+ * O git do servidor, com envios que trazem a linha na mensagem: número => mensagem, do mais antigo ao mais novo.
+ * Quem está em $foraDoAr aparece no histórico e depois foi desfeito.
+ */
+function dvEnvios(array $envios, array $foraDoAr = []): void
+{
+    $titulos = array_merge(array_map(fn (int $n): string => 'Revert "fix: algo (#' . $n . ')" (#' . ($n + 9000) . ')', $foraDoAr), array_map(fn (int $n): string => "fix: algo (#{$n})", array_reverse(array_keys($envios))));
+    $mensagens = '';
+    foreach (array_reverse($envios, true) as $n => $corpo) {
+        $mensagens .= "\x1efix: algo (#{$n})\x1f{$corpo}\n";
+    }
+    Process::swap(new Illuminate\Process\Factory());
+    Process::fake(fn ($p) => Process::result(str_contains(implode(' ', (array) $p->command), '--grep') ? $mensagens : implode("\n", $titulos)));
+}
+
+function dvSegunda(string $dia = '2027-01-04'): void
+{
+    test()->travelTo(CarbonImmutable::parse("{$dia} 09:00:00", 'America/Sao_Paulo'));
+    DB::table('forja_dev_novidades')->where('situacao', 'rascunho')->delete();
+    Recursos::gravar('versoes', false);
+}
+
+/** O rascunho da semana que está aberto. */
+function dvAberto(): ?object
+{
+    return DB::table('forja_dev_novidades')->where('situacao', 'rascunho')->whereNull('versao_id')->orderByDesc('id')->first();
+}
+
+function dvCuidar(): ?object
+{
+    test()->artisan('desenvolvimento:cuidar')->assertSuccessful();
+
+    return dvAberto();
+}
+
+it('UC-DEV-180 — a mensagem do envio é lida igual no servidor e no GitHub', function () {
+    $casos = json_decode((string) file_get_contents(base_path('scripts/governance/linha-do-cliente.exemplos.json')), true)['casos'];
+    expect($casos)->not->toBeEmpty();
+    foreach ($casos as $c) {
+        expect(CorrecaoNoAr::linhasDa($c['mensagem']))->toEqual($c['linhas'], $c['nome']);
+    }
+    // O servidor ainda se protege do que o aviso não segurou: linha comprida e linha demais.
+    $muitas = CorrecaoNoAr::linhasDa('Corrigido: ' . str_repeat('é', 161) . "\n" . implode("\n", array_map(fn (int $i): string => "Novidade: item {$i}", range(1, 30))))[0];
+    expect(mb_strlen($muitas['corrigido'][0]))->toBe(160)->and($muitas['novo'])->toHaveCount(19)->and($muitas['novo'][18])->toBe('item 19');
+});
+
+it('UC-DEV-180 — a linha e o que está no ar saem do git de verdade; o desfeito não conta', function () {
+    $dir = sys_get_temp_dir() . '/dv-git-' . uniqid();
+    mkdir($dir);
+    $git = fn (string ...$a) => Process::path($dir)->env(['GIT_CONFIG_GLOBAL' => '/dev/null', 'GIT_CONFIG_SYSTEM' => '/dev/null'])
+        ->run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.com', ...$a])->throw();
+    $git('init', '-q');
+    foreach ([
+        "fix(a): um (#1)\n\n* fix(a): um\n\nCorrigido: o troco aparece\n\n* Novidade: o caixa\n  abre sozinho",
+        "fix(b): dois (#2)\n\nNovidade: sai do ar",
+        "fix(c): três (#3)\n\nNovidade: também sai",
+        "chore: sem linha (#4)",
+        "revert(x): desfaz a cor do botão (#8)",
+        "Revert \"fix(b): dois (#2)\" (#5)\n\nThis reverts commit abc.",
+        "revert(c): desfaz o estrago do #3 — restaura #1 (#6)",
+        "docs: fala do primeiro (#7)\n\nNovidade no #1: o recibo mostra o troco\nNovidade: o cliente não percebe",
+        "direto no main\n\nNovidade: sem PR não tem número",
+    ] as $m) {
+        $git('commit', '-q', '--allow-empty', '--cleanup=verbatim', '-m', $m);
+    }
+    $c = new CorrecaoNoAr($dir);
+    expect(array_keys($c->prs()))->toEqualCanonicalizing([1, 4, 5, 6, 7, 8])
+        ->and($c->novidades(now()->subDay()))->toBe([
+            ['pr' => 1, 'por' => 1, 'novo' => ['o caixa abre sozinho'], 'corrigido' => ['o troco aparece']],
+            ['pr' => 2, 'por' => 2, 'novo' => ['sai do ar'], 'corrigido' => []],
+            ['pr' => 3, 'por' => 3, 'novo' => ['também sai'], 'corrigido' => []],
+            ['pr' => 1, 'por' => 7, 'novo' => ['o recibo mostra o troco'], 'corrigido' => []],
+        ])
+        ->and($c->novidades(now()->addDay()))->toBe([]);
+    Illuminate\Support\Facades\File::deleteDirectory($dir);
+    expect(fn () => (new CorrecaoNoAr(sys_get_temp_dir()))->novidades(now()))->toThrow(RuntimeException::class);
+});
+
+it('UC-DEV-180 — o envio sem tarefa entra no rascunho da semana uma vez só; o desfeito e o que o cliente não percebe ficam fora', function () {
+    dvSegunda();
+    $envios = [
+        93001 => 'Corrigido: o troco aparece no recibo',
+        93002 => "Novidade: a busca aceita CNPJ\nCorrigido: o total soma o frete do CPF 529.982." . '247-25',
+        93003 => 'Novidade: o cliente não percebe',
+        93004 => 'Novidade: saiu do ar',
+        // O ramo que nasceu do primeiro repete a linha dele.
+        93005 => "Corrigido: O troco aparece no recibo\nCorrigido: a lista abre no celular",
+    ];
+    dvEnvios($envios, foraDoAr: [93004]);
+    $r = dvCuidar();
+    expect($r->texto)->toBe("Novo:\n- a busca aceita CNPJ\n\nCorrigido:\n- o troco aparece no recibo\n- o total soma o frete do CPF\n- a lista abre no celular")
+        ->and($r->modulos)->toBeNull()->and($r->titulo)->toBe('O que mudou até 04/01')
+        ->and(DB::table('forja_dev_novidade_tarefas')->where('novidade_id', $r->id)->pluck('task_id')->all())->toEqualCanonicalizing(['#93001', '#93002', '#93005']);
+    expect(dvCuidar()->id)->toBe($r->id);
+
+    // Publicado ou dispensado, não volta; e a linha que chega depois por outro envio entra no seguinte.
+    dvPainel(dvDono(), "/novidades/{$r->id}/dispensar")->assertOk();
+    expect(dvCuidar())->toBeNull();
+    dvEnvios($envios + [93006 => "Novidade no #93001: o recibo diz quem vendeu\nNovidade no #93004: continua fora\nNovidade no #99999: nunca entrou\nNovidade: o cliente não percebe"], foraDoAr: [93004]);
+    $s = dvCuidar();
+    expect($s->texto)->toBe("Novo:\n- o recibo diz quem vendeu")
+        ->and(DB::table('forja_dev_novidade_tarefas')->where('novidade_id', $s->id)->pluck('task_id')->all())->toBe(['#93001 no #93006']);
+    dvPainel(dvDono(), "/novidades/{$s->id}/publicar")->assertOk();
+    expect(dvCuidar())->toBeNull();
+});
+
+it('UC-DEV-180 — com linha no envio e na tarefa, sai só a do envio, e quem pediu a encontra; "na tarefa" deixa a tarefa falar', function () {
+    dvSegunda();
+    dvT('S1', dvEntrega(93001, 'Linha da tarefa') + ['type' => 'bug']);
+    dvT('S2', ['status' => 'review', 'completed_at' => null] + dvEntrega(93001, 'Outra da tarefa'));
+    dvT('S3', dvEntrega(93002, 'A tarefa fala'));
+    dvEnvios([93001 => 'Corrigido: linha do envio', 93002 => 'Novidade: na tarefa']);
+    $r = dvCuidar();
+    expect($r->texto)->toBe("Novo:\n- A tarefa fala\n\nCorrigido:\n- linha do envio")
+        ->and(DB::table('forja_dev_novidade_tarefas')->where('novidade_id', $r->id)->pluck('task_id')->all())->toEqualCanonicalizing(['#93001', 'DV-S1', 'DV-S2', 'DV-S3']);
+    dvPainel(dvDono(), "/novidades/{$r->id}/publicar")->assertOk();
+
+    // A tarefa terminada ou ligada depois não repete o que o envio já contou.
+    McpTask::where('task_id', 'DV-S2')->update(['status' => 'done', 'completed_at' => now()]);
+    dvT('S4', dvEntrega(93001, 'Chegou depois'));
+    expect(dvCuidar())->toBeNull();
+
+    // A tarefa que já saiu sozinha não deixa o envio contar de novo.
+    dvT('S5', dvEntrega(93005, 'Saiu pela tarefa'));
+    dvEnvios([93005 => 'sem linha ainda']);
+    $s = dvCuidar();
+    expect($s->texto)->toBe("Novo:\n- Saiu pela tarefa");
+    dvPainel(dvDono(), "/novidades/{$s->id}/publicar")->assertOk();
+    dvEnvios([93005 => 'Novidade: a mesma coisa, com outras palavras']);
+    expect(dvCuidar())->toBeNull();
+    dvEnvios([93005 => '', 93006 => "Novidade no #93005: a mesma coisa, dita por outro envio\nNovidade: o cliente não percebe"]);
+    expect(dvCuidar())->toBeNull();
+});
+
+it('UC-DEV-180 — com o chamado ainda aberto, o envio espera, e sai quando quem pediu confirma', function () {
+    dvSegunda();
+    $c = dvChamadoAceito(dvDono(), dvUser([], $this->cliente));
+    McpTask::where('task_id', "CHAM-{$c}")->first()->forceFill(['status' => 'review'] + dvEntrega(93001, 'Linha da tarefa'))->save();
+    dvEnvios([93001 => 'Corrigido: a troca acerta o estoque', 93002 => 'Novidade: outra coisa']);
+    $r = dvCuidar();
+    expect($r->texto)->toBe("Novo:\n- outra coisa");
+    dvPainel(dvDono(), "/novidades/{$r->id}/publicar")->assertOk();
+    expect(dvCuidar())->toBeNull();
+
+    DB::table('voz_sinais')->where('id', $c)->update(['status' => 'closed', 'resposta' => 'Pronto.']);
+    expect(dvCuidar()->texto)->toBe("Corrigido:\n- a troca acerta o estoque")
+        ->and(DB::table('forja_dev_novidade_tarefas')->where('task_id', "CHAM-{$c}")->exists())->toBeTrue();
+});
+
+it('UC-DEV-182 — o rascunho cabe no que a tela publica, e o resto sai no seguinte sem perder nem repetir', function () {
+    dvSegunda();
+    $envios = [];
+    foreach (range(1, 60) as $i) {
+        $envios[93000 + $i] = 'Novidade: ' . str_pad("item {$i} ", 150, 'x');
+    }
+    dvEnvios($envios);
+    $ids = $linhas = [];
+    while (count($ids) < 4 && ($r = dvCuidar()) !== null) {
+        $ids[] = $r->id;
+        expect(mb_strlen($r->texto))->toBeLessThanOrEqual(5000);
+        array_push($linhas, ...array_slice(explode("\n", $r->texto), 1));
+        dvPainel(dvDono(), "/novidades/{$r->id}/publicar", ['titulo' => $r->titulo, 'texto' => $r->texto, 'visto' => $r->texto])->assertOk();
+    }
+    expect($ids)->toHaveCount(2)->and($linhas)->toHaveCount(60)->and(array_unique($linhas))->toHaveCount(60)->and($linhas[0])->toStartWith('- item 1 ');
+});
+
+it('UC-DEV-182 — muita tarefa pronta sem linha não esconde a que tem', function () {
+    dvSegunda();
+    McpTask::query()->insert(array_map(fn (int $i): array => [
+        'task_id' => "DV-X{$i}", 'identifier' => "DV-X{$i}", 'title' => 'x', 'module' => 'DvTeste', 'status' => 'done', 'type' => 'story', 'priority' => 'p2',
+        'completed_at' => now()->subDays(2), 'custom_fields' => json_encode(['entrega' => ['causa' => 'x']]), 'created_at' => now(), 'updated_at' => now(),
+    ], range(1, 301)));
+    dvT('S1', dvEntrega(93001, 'A que tem linha'));
+    dvEnvios([93001 => '']);
+    expect(dvCuidar()->texto)->toBe("Novo:\n- A que tem linha");
+});
+
+it('UC-DEV-183 — o envio desfeito com o rascunho aberto leva as linhas dele embora, avisa o dono uma vez e não sai pela tela antiga', function () {
+    dvSegunda();
+    $dono = dvDono();
+    dvT('S1', dvEntrega(93003, 'Da tarefa desfeita') + ['type' => 'bug']);
+    $envios = [
+        93001 => "Novidade: linha que sai do ar\nCorrigido: dita pelos dois",
+        93002 => "Corrigido: dita pelos dois\nCorrigido: fica",
+        93003 => '',
+    ];
+    dvEnvios($envios);
+    $antes = dvCuidar();
+    expect($antes->texto)->toBe("Novo:\n- linha que sai do ar\n\nCorrigido:\n- Da tarefa desfeita\n- dita pelos dois\n- fica");
+    $avisos = fn () => DB::table('mcp_inbox_notifications')->where('user_id', $dono->id)->where('body', 'like', 'Saiu do ar%')->pluck('body')->all();
+    expect($avisos())->toBe([]);
+
+    // Fora da segunda também confere.
+    $this->travelTo(CarbonImmutable::parse('2027-01-06 15:00:00', 'America/Sao_Paulo'));
+    dvEnvios($envios, foraDoAr: [93001, 93003]);
+    $depois = dvCuidar();
+    expect($depois->id)->toBe($antes->id)->and($depois->texto)->toBe("Corrigido:\n- dita pelos dois\n- fica")
+        ->and(DB::table('forja_dev_novidade_tarefas')->where('novidade_id', $antes->id)->pluck('task_id')->all())->toBe(['#93002'])
+        ->and(dvCuidar()->texto)->toBe($depois->texto)
+        ->and($avisos())->toHaveCount(1)->and($avisos()[0])->toContain('#93001')->toContain('#93003')->toContain('confira o texto');
+
+    // A tela que ficou aberta com o texto velho não publica a linha; a atualizada publica.
+    $velho = ['titulo' => 'T', 'texto' => $antes->texto];
+    foreach ([$velho + ['visto' => $antes->texto], $velho] as $corpo) {
+        expect(dvPainel($dono, "/novidades/{$antes->id}/publicar", $corpo)->assertUnprocessable()->json('msg'))->toContain('O rascunho mudou');
+    }
+    expect(dvAberto()->situacao)->toBe('rascunho');
+    dvPainel($dono, "/novidades/{$antes->id}/publicar", ['titulo' => 'T', 'texto' => 'O que ficou', 'visto' => $depois->texto])->assertOk();
+    expect(DB::table('forja_dev_novidades')->where('id', $antes->id)->value('texto'))->toBe('O que ficou');
+});
+
+it('UC-DEV-183 — desfeito tudo, o rascunho sai da lista; refeito, a linha volta; sem saber o que está no ar, nada muda', function () {
+    dvSegunda();
+    dvEnvios([93001 => 'Corrigido: o troco']);
+    $r = dvCuidar();
+    Process::swap(new Illuminate\Process\Factory());
+    Process::fake(['*' => Process::result('', 'fatal', 128)]);
+    $this->artisan('desenvolvimento:cuidar')->assertFailed();
+    expect(dvAberto()->texto)->toBe($r->texto);
+
+    dvEnvios([93001 => 'Corrigido: o troco'], foraDoAr: [93001]);
+    expect(dvCuidar())->toBeNull()->and(DB::table('forja_dev_novidades')->where('id', $r->id)->value('situacao'))->toBe('retirada');
+    dvEnvios([93001 => 'Corrigido: o troco', 93009 => 'Corrigido: o troco'], foraDoAr: [93001]);
+    expect(dvCuidar()->texto)->toBe("Corrigido:\n- o troco");
 });

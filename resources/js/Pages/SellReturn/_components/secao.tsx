@@ -93,7 +93,8 @@ export function SecaoDevolucao({
             {icone}
           </span>
         )}
-        <div className="min-w-0">
+        {/* min-w-[60%] com flex-1: o subtítulo comprido quebra ao lado do ícone; antes descia inteiro e deixava o ícone sozinho em cima. */}
+        <div className="min-w-[60%] flex-1">
           <h3 className="m-0 text-[15px] font-semibold leading-[1.3] text-[var(--text)]">
             {passo !== undefined && <Passo n={passo} />}
             {titulo}

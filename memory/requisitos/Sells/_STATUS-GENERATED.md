@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 668 |
-| UC com teste que os cita | 662 |
+| UC declarados | 672 |
+| UC com teste que os cita | 666 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -264,6 +264,7 @@ authority: generated
 | UC-S24 | Create | 🧪 aguarda veredito da lane |
 | UC-S25 | Create | 🧪 aguarda veredito da lane |
 | UC-S26 | Create | 🧪 aguarda veredito da lane |
+| UC-S30 | Create | 🧪 aguarda veredito da lane |
 | UC-SADI-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SADI-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SADI-03 | Create | 🧪 aguarda veredito da lane |
@@ -382,6 +383,7 @@ authority: generated
 | UC-SEDIT-53 | Edit | 🧪 aguarda veredito da lane |
 | UC-SEDIT-54 | Edit | 🧪 aguarda veredito da lane |
 | UC-SEDIT-55 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-56 | Create | 🧪 aguarda veredito da lane |
 | UC-SEGU-38 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-SEGU-41 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-SH-01 | Index | 🧪 aguarda veredito da lane |
@@ -450,6 +452,8 @@ authority: generated
 | UC-SIDX-47 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-48 | Index | 🧪 aguarda veredito da lane |
 | UC-SIDX-49 | Index | 🧪 aguarda veredito da lane |
+| UC-SIDX-50 | Index | 🧪 aguarda veredito da lane |
+| UC-SIDX-51 | Index | 🧪 aguarda veredito da lane |
 | UC-SPRE-01 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-02 | Create | 🧪 aguarda veredito da lane |
 | UC-SPRE-03 | Create | 🧪 aguarda veredito da lane |
@@ -621,7 +625,7 @@ authority: generated
 | UC-V458 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V459 | Create | 🧪 aguarda veredito da lane |
 | UC-V460 | CreateV3 | 🧪 aguarda veredito da lane |
-| UC-V461 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V461 | Create | 🧪 aguarda veredito da lane |
 | UC-V462 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V463 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V464 | CreateV3 | 🧪 aguarda veredito da lane |

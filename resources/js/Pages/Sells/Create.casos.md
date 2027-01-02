@@ -1042,6 +1042,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 - 2027-01-02 · [W+C] +UC-S24, UC-S25 e UC-S26; UC-S01 ganha a confirmação. Testes em `sells-create-peca-quantidade-prazo.test.tsx`, vistos vermelhos sem cada conserto.
+- 2027-01-02 · [W+C] +UC-S30: o Ctrl+Enter grava a venda como está na tela. O botão não muda.
 - 2026-12-31 · [W+C] +UC-S21: a prop `posSettings` saiu da resposta e do tipo da tela, que não a usava. Nenhum outro UC muda.
 - 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
 - 2026-12-30 · [W+C] Revalidado (G-6), por leitura do diff: a tela abre sem internet com a regra ligada (UC-VLOJ-821) e a busca escolhe os campos (UC-V459 da Venda V3). Nenhum UC desta tela muda de texto nem foi reexecutado; last_run 2026-12-29 → 2026-12-30.
@@ -1196,7 +1197,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Fonte:** comparação da tela de venda com o PDV antigo, 01/01/2027; conserto pedido por [W]. A decisão de 27/05/2026 continua: vender a prazo é permitido.
 - **Aceite:** Dado uma venda final em que falta receber · Quando salvo, por qualquer botão ou por Ctrl+Enter · Então a tela pergunta "Gravar a prazo?", diz quanto falta e avisa se nenhum cliente foi escolhido · E o foco nasce em "Voltar e receber", que não grava · E "Gravar a prazo" grava uma vez só · E, se o servidor recusar, salvar de novo não repete a pergunta, a não ser que o que falta tenha mudado · E venda paga, rascunho, orçamento, pedido, bonificação e crediário em parcelas não perguntam.
 - **Teste:** `tests/js/sells-create-peca-quantidade-prazo.test.tsx` — `UC-S24`; `e2e/sells-venda-balcao.spec.ts` (o sim grava).
-- **Regressão que defende:** esquecer o pagamento e gravar fiado no nome do consumidor final; ou o Ctrl+Enter salvar com o total e o pagamento de quando a primeira peça entrou.
+- **Regressão que defende:** esquecer o pagamento e gravar fiado no nome do consumidor final.
 - **Status: 🧪**
 
 ## UC-S26 · A quantidade fracionada aparece como vai ser gravada `[V0]` `[must]`
@@ -1429,6 +1430,14 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-28 · [W+C] sai o campo "Imposto do pedido"; a venda nova não soma imposto antigo ao total (ADR ARQ-0008).
 
 <!-- US-SELL-088, pedido [W] 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar". -->
+
+## UC-S30 · O Ctrl+Enter grava o que está na tela `[V0]` `[must]`
+- **Persona:** operador de caixa que fecha a venda sem tirar a mão do teclado.
+- **Aceite:** Dado 1 peça de R$ 200,00 na venda · Quando mudo a quantidade para 3 e aperto Ctrl+Enter (⌘+Enter no Mac) · Então vai tudo igual ao botão "Salvar venda", com total de R$ 600,00 · E segurar a tecla grava uma vez só · E com uma janela aberta a tecla não grava a venda por baixo dela.
+- **E** vale no PDV, que é a mesma tela. Na edição, UC-SEDIT-56; na venda da gráfica, UC-V461.
+- **Teste:** `tests/js/sells-atalho-de-gravar.test.tsx` — `UC-S30`.
+- **Regressão que defende:** o atalho guardava a venda do momento em que ela ficou pronta para salvar, e mandava quantidade 3 com total de 1.
+- **Status: 🧪**
 
 ## UC-SRES-01 · Ver a peça reservada e vender mesmo assim (padrão)
 - **Persona:** operador de caixa

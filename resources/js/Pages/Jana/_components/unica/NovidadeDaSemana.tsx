@@ -27,7 +27,7 @@ export default function NovidadeDaSemana({ n, feito }: { n: Rascunho; feito: (ms
   const mandar = async (acao: 'publicar' | 'dispensar') => {
     if (acao === 'publicar' && (!titulo.trim() || !texto.trim())) { setErro('Escreva o título e o que mudou.'); return; }
     setIndo(true);
-    const r = await falar(`/forja/desenvolvimento/novidades/${n.id}/${acao}`, acao === 'publicar' ? { titulo: titulo.trim(), texto: texto.trim() } : {});
+    const r = await falar(`/forja/desenvolvimento/novidades/${n.id}/${acao}`, acao === 'publicar' ? { titulo: titulo.trim(), texto: texto.trim(), visto: n.texto } : {});
     setIndo(false);
     if (r.ok) feito(r.msg);
     else setErro(r.msg);

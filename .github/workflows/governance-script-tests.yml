@@ -59,6 +59,9 @@ jobs:
       - name: 'Telas no envio (bite: tela mudada, suite que nunca passou e erro rodam; so o main trazido pula)'
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/telas-no-envio.test.mjs
+      - name: 'Linha para o cliente (bite: envio sem a linha e sem dizer que o cliente não percebe; lê igual ao servidor)'
+        if: always() && steps.setup.outcome == 'success'
+        run: node scripts/governance/linha-do-cliente.test.mjs
 
       - name: Retorno Code -> Design §10.2 (3 canais · advisory + bite/release)
         if: always() && steps.setup.outcome == 'success'

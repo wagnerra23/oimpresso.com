@@ -162,6 +162,16 @@ describe('UC-SIDX-18 · às 22h de Brasília, "hoje" ainda é hoje', () => {
     expect(cartoes[3]).toContain('2 pagos hoje');
   });
 
+  it('UC-SIDX-51 a aba Pendente pede tudo o que não está pago, e a barra usa o que falta', async () => {
+    const linha = (id: number, total: number, pago: number, dias: number) => ({ id, invoice_no: `V${id}`, transaction_date: '2026-12-01 10:00:00', final_total: total, total_paid: pago, payment_status: 'partial', status: 'final', days_to_due: dias, sla_kind: 'overdue' });
+    const pedidos: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { pedidos.push(String(url)); return String(url).includes('/sells-list-json') ? resposta({ data: [linha(1, 100, 70, -10), linha(2, 10, 0, -40)], totals: null }) : resposta({}); }));
+    render(<SellsIndex {...({ sellKpis: {}, permissions: { create: false, view: true } } as unknown as Parameters<typeof SellsIndex>[0])} />);
+    // Faltam 30,00 com até 30 dias e 10,00 de 31 a 60: três quartos e um quarto.
+    await waitFor(() => expect([...document.querySelectorAll<HTMLElement>('.vd-ag-bar > div')].map((b) => b.style.width)).toEqual(['75%', '25%', '0%']));
+    fireEvent.click(screen.getByRole('button', { name: /^Pendente/ }));
+    await waitFor(() => expect(pedidos.some((u) => u.includes('payment_status=open'))).toBe(true));
+  });
   it('UC-SIDX-45 e UC-SIDX-46 "A receber" e "Notas fiscais" dizem o filtro inteiro, as abas também, e em "Rascunhos" seguem os das vendas', async () => {
     const totais = (n: number, cartoes?: object) => ({ count: n, sum_final_total: 9000, sum_total_paid: 1000, sum_due: 1000 * n, cartoes });
     const cartoes = { abas: { todas: 88, paga: 30, pendente: 58, faturada: 61, cancelada: 4 }, prazos: { em_dia: 40, atrasando: 5, estourado: 13 }, por_atraso: { ate_30: 500, ate_60: 250, mais_de_60: 250 }, notas: { autorizadas: 61, processando: 2, rejeitadas: 3 } };

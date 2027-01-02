@@ -131,48 +131,10 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
   const [ef1, ef2] = efeito(s, escolha, valor);
   const abertas = parcelasEmAberto(s);
 
-  return (
-    <Stack gap={3} className="text-sm" data-contract="escolha-financeira">
-      {s.parcelas.length > 0 ? (
-        <Stack gap={1} data-contract="parcelas">
-          <Inline justify="between" className="items-center">
-            <span className="text-xs text-muted-foreground">Conta a receber da venda</span>
-            <Inline gap={1}>
-              {situacaoTitulo && <Badge variant={situacaoTitulo === 'Pago' ? 'success' : 'warning'}>{situacaoTitulo}</Badge>}
-              <Badge variant={s.prazo.aberto ? 'success' : 'danger'} data-contract="caixa">
-                {s.prazo.aberto ? 'Caixa aberto' : `Caixa fechado ${s.prazo.ate ? fmtData(s.prazo.ate) : ''}`}
-              </Badge>
-            </Inline>
-          </Inline>
-          {s.parcelas.map((p) => (
-            <Inline key={p.titulo_id} justify="between" className={`text-xs ${p.aberto <= 0.005 ? 'text-muted-foreground line-through' : ''}`}>
-              <span className="font-mono">{p.numero}</span>
-              <span>{fmtData(p.vencimento)}</span>
-              <span className="font-mono">{fmtBRL(p.aberto)}</span>
-              <span>{p.aberto <= 0.005 ? 'paga' : 'em aberto'}</span>
-            </Inline>
-          ))}
-        </Stack>
-      ) : (
-        <span className="text-xs text-muted-foreground">A venda não tem conta a receber no Financeiro.</span>
-      )}
-
-      <span className="text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]">O que fazer com {fmtBRL(valor)}</span>
-      <RadioGroup value={escolha.opcao ?? ''} onValueChange={(v) => mudar({ opcao: v as OpcaoFinanceira })} className="gap-2" aria-label="O que fazer com o valor da devolução">
-        {s.opcoes.map((o) => (
-          <Inline key={o.valor} gap={2} className="items-start" data-contract={`opcao-${o.valor}`}>
-            <RadioGroupItem id={`fin-${o.valor}`} value={o.valor} disabled={o.bloqueio !== null} />
-            <Label htmlFor={`fin-${o.valor}`} className={`font-normal ${o.bloqueio ? 'text-muted-foreground' : ''}`}>
-              {/* Um filho só: o Label do DS é flex e poria o título e a explicação lado a lado. */}
-              <span className="text-sm">
-                {o.rotulo}
-                <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
-              </span>
-            </Label>
-          </Inline>
-        ))}
-      </RadioGroup>
-
+  /* Os campos de cada opção aparecem dentro dela: soltos no fim da lista, o "Abater da parcela" lia-se como se
+     fosse da última opção, "Parcela de devolução a pagar" (UC-DVREG-32). */
+  const camposDaOpcao = (
+    <>
       {escolha.opcao === 'parcela' && (
         <Inline gap={2} className="ml-6" data-contract="parcela-campos">
           <Stack gap={1}>
@@ -203,7 +165,7 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
         <Stack gap={1} className="ml-6" data-contract="abater-parcela">
           <Label className="text-xs">Abater da parcela (vencimento e valor)</Label>
           <Select value={escolha.parcela === null ? undefined : String(escolha.parcela)} onValueChange={(v) => mudar({ parcela: Number(v) })}>
-            <SelectTrigger className="h-[35px] w-80 whitespace-nowrap [&>span]:truncate" aria-label="Parcela de onde sai o abatimento">
+            <SelectTrigger className="h-[35px] w-full max-w-80 whitespace-nowrap [&>span]:truncate" aria-label="Parcela de onde sai o abatimento">
               <SelectValue placeholder="Escolha a parcela" />
             </SelectTrigger>
             <SelectContent>
@@ -243,6 +205,53 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
           <Input id="fin-autorizacao" className="h-[35px] w-56" maxLength={60} value={escolha.autorizacao} onChange={(ev) => mudar({ autorizacao: ev.target.value })} />
         </Stack>
       )}
+    </>
+  );
+
+  return (
+    <Stack gap={3} className="text-sm" data-contract="escolha-financeira">
+      {s.parcelas.length > 0 ? (
+        <Stack gap={1} data-contract="parcelas">
+          <Inline justify="between" className="items-center">
+            <span className="text-xs text-muted-foreground">Conta a receber da venda</span>
+            <Inline gap={1}>
+              {situacaoTitulo && <Badge variant={situacaoTitulo === 'Pago' ? 'success' : 'warning'}>{situacaoTitulo}</Badge>}
+              <Badge variant={s.prazo.aberto ? 'success' : 'danger'} data-contract="caixa">
+                {s.prazo.aberto ? 'Caixa aberto' : `Caixa fechado ${s.prazo.ate ? fmtData(s.prazo.ate) : ''}`}
+              </Badge>
+            </Inline>
+          </Inline>
+          {s.parcelas.map((p) => (
+            <Inline key={p.titulo_id} justify="between" className={`text-xs ${p.aberto <= 0.005 ? 'text-muted-foreground line-through' : ''}`}>
+              <span className="font-mono">{p.numero}</span>
+              <span>{fmtData(p.vencimento)}</span>
+              <span className="font-mono">{fmtBRL(p.aberto)}</span>
+              <span>{p.aberto <= 0.005 ? 'paga' : 'em aberto'}</span>
+            </Inline>
+          ))}
+        </Stack>
+      ) : (
+        <span className="text-xs text-muted-foreground">A venda não tem conta a receber no Financeiro.</span>
+      )}
+
+      <span className="text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]">O que fazer com {fmtBRL(valor)}</span>
+      <RadioGroup value={escolha.opcao ?? ''} onValueChange={(v) => mudar({ opcao: v as OpcaoFinanceira })} className="gap-2" aria-label="O que fazer com o valor da devolução">
+        {s.opcoes.map((o) => (
+          <Stack key={o.valor} gap={2} data-contract={`opcao-${o.valor}`}>
+            <Inline gap={2} className="items-start">
+              <RadioGroupItem id={`fin-${o.valor}`} value={o.valor} disabled={o.bloqueio !== null} />
+              <Label htmlFor={`fin-${o.valor}`} className={`font-normal ${o.bloqueio ? 'text-muted-foreground' : ''}`}>
+                {/* Um filho só: o Label do DS é flex e poria o título e a explicação lado a lado. */}
+                <span className="text-sm">
+                  {o.rotulo}
+                  <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
+                </span>
+              </Label>
+            </Inline>
+            {escolha.opcao === o.valor && camposDaOpcao}
+          </Stack>
+        ))}
+      </RadioGroup>
 
       <div className="rounded-md border border-[var(--border)] bg-[var(--bg-2)] p-2" data-contract="efeito">
         <strong className="block">{ef1}</strong>
