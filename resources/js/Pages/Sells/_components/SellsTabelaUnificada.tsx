@@ -213,6 +213,13 @@ interface SellsTabelaUnificadaProps {
   onCancelarVenda?: (id: number, indice: number) => void;
 }
 
+// No celular cada venda vira um cartão (UC-SIDX-50): número, data e total na primeira linha, o cliente inteiro na
+// segunda, situação e pagamento na terceira. Antes a tabela pedia rolar para o lado e o cliente saía da tela.
+// `!` onde a regra de sells-cowork.css, fora de camada, venceria a classe. No computador segue a tabela.
+const CARTAO_NO_CELULAR =
+  ' max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2.5 max-sm:gap-y-1.5 max-sm:border-b max-sm:border-[var(--border)] max-sm:px-3 max-sm:py-3 max-sm:last:border-b-0 max-sm:[&>td]:border-b-0! max-sm:[&>td]:bg-transparent! max-sm:[&>td]:p-0! max-sm:[&>td]:shadow-none!';
+const VALOR_COM_ROTULO = 'max-sm:order-10 max-sm:text-xs max-sm:text-muted-foreground';
+
 // ──────────────────────────────────────────────────────────────
 // COMPONENT
 // ──────────────────────────────────────────────────────────────
@@ -247,25 +254,26 @@ export default function SellsTabelaUnificada({
   };
 
   return (
-    <div className="os-table-wrap">
+    <div className="os-table-wrap max-sm:px-4!">
       {/* UC-SIDX-12 — a tabela se anuncia (caption), diz quando está carregando (aria-busy) e cada
           cabeçalho declara que é de coluna (scope). Sem isso o leitor de tela lê só células soltas. */}
-      <table className="os-table vendas-table vd-aplus-table" aria-busy={loading || undefined}>
+      <table className="os-table vendas-table vd-aplus-table max-sm:block" aria-busy={loading || undefined}>
         <caption className="sr-only">
           Vendas — {filteredCount} {filteredCount === 1 ? 'venda' : 'vendas'} na visão atual
         </caption>
-        <thead>
-          <tr>
+        <thead className="max-sm:block">
+          <tr className="max-sm:block max-sm:[&>th:not(:first-child)]:hidden">
             {visibleColumns.map((id) => {
               const h = COL_HEADERS[id];
               if (id === 'check') {
                 return (
-                  <th key={id} scope="col" style={h.style ?? { width: h.width }}>
+                  <th key={id} scope="col" className="max-sm:block max-sm:w-auto! max-sm:px-3! max-sm:py-2! max-sm:[&>button]:align-middle" style={h.style ?? { width: h.width }}>
                     <Checkbox
                       checked={filteredCount > 0 && selectedIds.size === filteredCount}
                       onCheckedChange={onToggleAll}
                       aria-label="Selecionar todas"
                     />
+                    <span aria-hidden className="ml-2.5 align-middle sm:hidden">Selecionar todas</span>
                   </th>
                 );
               }
@@ -285,11 +293,11 @@ export default function SellsTabelaUnificada({
             <th scope="col" style={{ width: 40 }}><span className="sr-only">Ações</span></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-sm:block">
           {loading &&
             Array.from({ length: 6 }).map((_, i) => (
-              <tr key={`sk${i}`} className="vd-sk-row">
-                <td colSpan={colSpan}>
+              <tr key={`sk${i}`} className="vd-sk-row max-sm:block">
+                <td colSpan={colSpan} className="max-sm:block">
                   <div className="vd-sk-bar" style={{ animationDelay: `${i * 60}ms` }} />
                 </td>
               </tr>
@@ -314,13 +322,14 @@ export default function SellsTabelaUnificada({
                     (isUrgent ? ' urgent' : '') +
                     (sel ? ' selected' : '') +
                     (isFocused ? ' row-focused' : '') +
-                    (isFromOficina ? ' vd-row-oficina' : '')
+                    (isFromOficina ? ' vd-row-oficina max-sm:shadow-[inset_2px_0_0_var(--vd-src-oficina)]' : '') +
+                    CARTAO_NO_CELULAR
                   }
                   data-source={v.source ?? 'balcao'}
                   onClick={() => onRowClick(v.id, ri)}
                 >
                   {visibleColumns.map((id) => renderCell(id, v, { sel, isFav, ps, due, onToggleSel, onPaySuccess, onPickOs: handlePickOs, onView: () => onRowClick(v.id, ri) }))}
-                  <td onClick={(e) => e.stopPropagation()}>
+                  <td className="max-sm:order-5 max-sm:[&_.vd-row-act]:size-9!" onClick={(e) => e.stopPropagation()}>
                     <AcoesDaVenda row={v} onView={() => onRowClick(v.id, ri)} onChange={onPaySuccess} onCancelar={onCancelarVenda && (() => onCancelarVenda(v.id, ri))} />
                   </td>
                 </tr>
@@ -353,7 +362,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
   switch (id) {
     case 'check':
       return (
-        <td key={id} className="vd-chk" onClick={(e) => e.stopPropagation()}>
+        <td key={id} className="vd-chk max-sm:order-1 max-sm:w-auto!" onClick={(e) => e.stopPropagation()}>
           <Checkbox
             checked={ctx.sel}
             onCheckedChange={() => ctx.onToggleSel(v.id)}
@@ -363,7 +372,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       );
     case 'invoice':
       return (
-        <td key={id} className="vd-id">
+        <td key={id} className="vd-id max-sm:order-2">
           {ctx.isFav && <span className="vd-fav" title="Favorita (B)">★</span>}
           #{v.invoice_no}
           {v.has_return && (
@@ -384,15 +393,16 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       );
     case 'date':
       return (
-        <td key={id} className="vd-date">
+        <td key={id} className="vd-date max-sm:order-3 max-sm:[&>div]:inline max-sm:[&>.vd-time]:ml-1.5">
           <div>{fmtDateDM(v.display_date ?? v.transaction_date)}</div>
           <div className="vd-time">{fmtTime(v.display_date ?? v.transaction_date)}</div>
         </td>
       );
     case 'client':
+      // Largura mínima por dentro: sem ela a tabela espremia o cliente a 60 px e o nome quebrava em três linhas.
       return (
-        <td key={id} className="vd-client">
-          <div className="vd-client-name">{v.customer_name ?? '—'}</div>
+        <td key={id} className="vd-client max-sm:order-6 max-sm:basis-full">
+          <div className="vd-client-name sm:min-w-[clamp(110px,12.5vw,170px)]">{v.customer_name ?? '—'}</div>
           {v.items_summary && <div className="vd-notes">{v.items_summary}</div>}
           {/* ADR 0251 — placa do veículo (venda direta de oficina) na consulta. */}
           {v.vehicle_plate && (
@@ -404,7 +414,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       );
     case 'seller':
       return (
-        <td key={id}>
+        <td key={id} className="max-sm:hidden">
           {/* O flex fica dentro: na própria célula ele tira a célula da linha (solta no alto, com a borda quebrada). */}
           {v.seller_abbr ? (
             <div className="vd-seller-cell">
@@ -423,7 +433,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       // Onda 3 (ADR 0192) — pill colorida Balcão/Oficina/Online + link ↗ #OS-NNNN clicável.
       // Defesa: se backend não devolveu source (rota legacy), default 'balcao' (zero crash).
       return (
-        <td key={id} className="vd-col-source" onClick={(e) => e.stopPropagation()}>
+        <td key={id} className="vd-col-source max-sm:hidden" onClick={(e) => e.stopPropagation()}>
           <VdSource
             source={v.source ?? 'balcao'}
             sourceLabel={v.source_label ?? 'Balcão'}
@@ -433,12 +443,12 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
         </td>
       );
     case 'pipeline':
-      return <td key={id}><PipelineDots row={v as never} /></td>;
+      return <td key={id} className="max-sm:order-9 max-sm:ml-auto"><PipelineDots row={v as never} /></td>;
     case 'fiscal':
-      return <td key={id}><FiscalBadgesCell row={v as never} /></td>;
+      return <td key={id} className={v.fiscal_status ? 'max-sm:order-8' : 'max-sm:hidden'}><FiscalBadgesCell row={v as never} /></td>;
     case 'payment':
       return (
-        <td key={id} className="vd-pay">
+        <td key={id} className="vd-pay max-sm:order-8">
           <div className="vd-pay-top">
             {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). Paga sem forma conhecida é a que
                 entrou por uma parcela de agrupamento: o lugar de ver é o Financeiro. */}
@@ -458,23 +468,23 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
         </td>
       );
     case 'location':
-      return <td key={id} className="vd-loc">{v.location_name ?? '—'}</td>;
+      return <td key={id} className={`vd-loc ${VALOR_COM_ROTULO}`}>{v.location_name ?? '—'}</td>;
     case 'paid':
-      return <td key={id} className="vd-paid" style={{ textAlign: 'right' }}>{fmt(v.total_paid)}</td>;
+      return <td key={id} className={`vd-paid ${VALOR_COM_ROTULO} max-sm:before:content-['Pago_']`} style={{ textAlign: 'right' }}>{fmt(v.total_paid)}</td>;
     case 'due':
-      return <td key={id} className="vd-due" style={{ textAlign: 'right' }}>{fmt(ctx.due)}</td>;
+      return <td key={id} className={`vd-due ${VALOR_COM_ROTULO} max-sm:before:content-['A_receber_']`} style={{ textAlign: 'right' }}>{fmt(ctx.due)}</td>;
     case 'total':
-      return <td key={id} className="vd-total">{fmt(v.final_total)}</td>;
+      return <td key={id} className="vd-total max-sm:order-4 max-sm:ml-auto">{fmt(v.final_total)}</td>;
     case 'status':
       return (
-        <td key={id}>
+        <td key={id} className="max-sm:order-7">
           <span className="os-stage" style={{ background: ctx.ps.bg, color: ctx.ps.fg }}>{ctx.ps.label}</span>
           {rotuloDevolucao(v.devolucao) && (
             <span className="block text-[11px] text-muted-foreground" data-testid="vd-devolucao">
               {rotuloDevolucao(v.devolucao)}
             </span>
           )}
-          <div className="vd-row-actions" onClick={(e) => e.stopPropagation()}>
+          <div className="vd-row-actions max-sm:hidden!" onClick={(e) => e.stopPropagation()}>
             {v.payment_status !== 'paid' && v.status !== 'draft' && !v.bonificacao && (
               <QuickPaymentPopover
                 saleId={v.id}
@@ -500,7 +510,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       );
     case 'commission':
       return (
-        <td key={id} className="vd-commission">
+        <td key={id} className={`vd-commission ${v.commission_agent_name ? `${VALOR_COM_ROTULO} max-sm:before:content-['Comissão_']` : 'max-sm:hidden'}`}>
           {v.commission_agent_name ? (
             <span
               className="vd-commission-name"
