@@ -1616,7 +1616,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
       {envioCortado && (
         <Alert data-contract="envio-cortado">
           <AlertTriangle aria-hidden />
-          <AlertTitle>A página foi atualizada enquanto a venda de {formatBRL(envioCortado.total)} era salva</AlertTitle>
+          <AlertTitle className="line-clamp-none">A página foi atualizada enquanto a venda de {formatBRL(envioCortado.total)} era salva</AlertTitle>
           <AlertDescription>
             <p>Ela pode já estar gravada. Confira na lista de vendas antes de fazer de novo: este aviso espera você voltar.</p>
             <Inline gap={2} wrap className="mt-2">
@@ -1855,7 +1855,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                       >
                         <td
                           className={
-                            'px-3 py-2 align-top' +
+                            'min-w-40 px-3 py-2 align-top' +
                             (itemError ? ' border-l-2 border-destructive' : '')
                           }
                         >
@@ -1919,7 +1919,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             // Produto por m² ou metro: 2,4 aparecia como "2" e a venda cobrava 2,4.
                             precision={casasDaQuantidade(p.quantity)}
                             aria-label={`Quantidade de ${p.name}`}
-                            className="h-8 tabular-nums"
+                            className="h-8 min-w-20 tabular-nums"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -1929,7 +1929,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             precision={2}
                             disabled={!props.permissions.editPrice}
                             aria-label={`Preço unitário de ${p.name}`}
-                            className="h-8 tabular-nums"
+                            className="h-8 min-w-24 tabular-nums"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -1941,7 +1941,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                               precision={2}
                               disabled={!props.permissions.editDiscount}
                               aria-label={`Desconto em ${p.name}`}
-                              className="h-8 tabular-nums"
+                              className="h-8 min-w-20 tabular-nums"
                             />
                             <Select
                               value={p.discount_type}

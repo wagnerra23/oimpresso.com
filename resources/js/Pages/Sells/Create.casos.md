@@ -1112,6 +1112,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Aceite:** Dado um item com quantidade 0, em branco ou -2 · Quando finalizo a venda, nova ou editada · Então o servidor recusa com o motivo, nada é gravado e o estoque não muda. A tela mostra "A quantidade precisa ser maior que zero." no item e não deixa salvar.
 - **E** preço zero (brinde) e desconto de 100% seguem valendo. Orçamento aceita item com zero, e só vira venda, pelo botão ou pela edição, com a quantidade certa. A venda antiga gravada assim continua editável no resto.
 - **E** produto por m² ou metro mostra a quantidade com as casas que tem: 2,4 aparecia como 2, e a venda cobrava 2,4.
+- **E** no celular a quantidade, o preço e o desconto aparecem inteiros (2,4, e não 2): a tabela rola para o lado em vez de espremer o campo.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-VALC-06`.
 - **Regressão que defende:** -2 peças virava venda final paga de R$ 0,00 e punha duas peças no estoque.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
