@@ -26,7 +26,11 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { FieldError } from '@/Components/ui/field-state';
+import { erroDosItens } from '@/Pages/Purchase/_components/erroDosItens';
 import { gravarPorCima } from '@/Lib/mesma-versao';
+import { perguntaDaData } from '@/Lib/data-distante';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Plus, Trash2, Search, ShoppingCart, ArrowLeft, Save } from 'lucide-react';
 import {
   camposDespesasAdicionais,
@@ -250,7 +254,9 @@ function PurchaseEdit({
     );
   };
 
-  const enviar = (e?: React.FormEvent, porCima = false) => {
+  // UC-PURCRE-29 — a data que a pessoa mudou para longe de hoje é perguntada; a compra antiga com a data dela, não.
+  const { pedir: perguntar, dialogo: perguntaAberta } = useConfirmarAcao();
+  const enviar = (e?: React.FormEvent, porCima = false, dataConferida = false) => {
     e?.preventDefault();
     setErroFornecedor(fornecedor ? null : 'Escolha o fornecedor.');
     if (!fornecedor) return;
@@ -266,6 +272,9 @@ function PurchaseEdit({
     const problema = parcelas_compra?.tem_paga ? null : problemaNasParcelas(!!parcelas_compra, parcelas, aParcelar, form.data.transaction_date);
     setErroParcelas(problema);
     if (problema) return;
+    const mesmaData = form.data.transaction_date.slice(0, 16) === purchase.transaction_date.slice(0, 16);
+    const pergunta = dataConferida || mesmaData ? null : perguntaDaData('da compra', form.data.transaction_date, () => enviar(undefined, porCima, true));
+    if (pergunta) { perguntar(pergunta); return; }
     form.transform((dados) => ({
       ...dados,
       // createOrUpdatePurchaseLines só ATUALIZA a linha que vem com `purchase_line_id` — sem ele
@@ -289,7 +298,7 @@ function PurchaseEdit({
       forceFormData: true,
       preserveScroll: true,
       // UC-PUREDT-20 — outra pessoa mudou a compra com esta tela aberta: pergunta antes de gravar por cima.
-      onError: (erros) => { if (gravarPorCima(erros as Record<string, string>)) enviar(undefined, true); },
+      onError: (erros) => { if (gravarPorCima(erros as Record<string, string>)) enviar(undefined, true, true); },
     });
   };
 
@@ -297,6 +306,7 @@ function PurchaseEdit({
 
   return (
     <form onSubmit={enviar}>
+      {perguntaAberta}
       <PageHeader
         leading={<Icon name="shopping-cart" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
         title={`Editar compra ${purchase.ref_no || '#' + purchase.id}`}
@@ -420,13 +430,14 @@ function PurchaseEdit({
             </Button>
           </div>
 
-          {erroItens && <p className="text-destructive text-[12px] mb-2">{erroItens}</p>}
+          <FieldError className="mb-2">{erroItens ?? (form.errors as Record<string, string | undefined>).purchases ?? erroDosItens(form.errors, linhas)}</FieldError>
           {linhas.length === 0 ? (
             <div className="py-10 text-center">
               <ShoppingCart className="h-10 w-10 mx-auto text-stone-300 mb-2" />
               <p className="text-stone-500 text-sm">Nenhum item.</p>
             </div>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
                 <tr className="text-[10px] uppercase tracking-widest text-stone-500 border-b border-stone-200 bg-stone-50/40">
@@ -443,7 +454,7 @@ function PurchaseEdit({
                   <tr key={idx} className="h-11 text-[13px] border-b border-stone-100">
                     <td className="px-2">
                       <Input
-                        className="h-8 text-[12.5px]"
+                        className="h-8 max-md:min-w-36 text-[12.5px]"
                         value={linha.product_name}
                         onChange={(e) => atualizarLinha(idx, 'product_name', e.target.value)}
                       />
@@ -454,7 +465,7 @@ function PurchaseEdit({
                           type="number"
                           step="any"
                           aria-label={`Quantidade de ${linha.product_name || 'item'}, em ${linha.unit_name}`}
-                          className="h-8 text-[12.5px] text-right tabular-nums"
+                          className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                           value={noCampo(linha.quantity)}
                           onChange={(e) => atualizarLinha(idx, 'quantity', Number(e.target.value))}
                         />
@@ -465,7 +476,7 @@ function PurchaseEdit({
                       <Input
                         type="number"
                         step="any"
-                        className="h-8 text-[12.5px] text-right tabular-nums"
+                        className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                         value={noCampo(linha.pp_without_discount)}
                         onChange={(e) => atualizarLinha(idx, 'pp_without_discount', Number(e.target.value))}
                       />
@@ -474,7 +485,7 @@ function PurchaseEdit({
                       <Input
                         type="number"
                         step="0.01"
-                        className="h-8 text-[12.5px] text-right tabular-nums"
+                        className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
                         value={linha.discount_percent}
                         onChange={(e) => atualizarLinha(idx, 'discount_percent', Number(e.target.value))}
                       />
@@ -491,6 +502,7 @@ function PurchaseEdit({
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -526,6 +538,7 @@ function PurchaseEdit({
                   value={noCampo(form.data.discount_amount)}
                   onChange={(e) => form.setData('discount_amount', Number(e.target.value))}
                 />
+                <FieldError className="mt-1">{form.errors.discount_amount}</FieldError>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">

@@ -74,6 +74,11 @@ class PreviaVendaSeeder extends Seeder
 
         DB::table('nfe_naturezas_produto')->insert(['business_id' => self::BIZ, 'product_id' => $lona, 'natureza' => 'servico', 'codigo_servico' => '24.01', 'fonte' => 'exemplo', 'created_at' => now(), 'updated_at' => now()]);
         $this->comunicacaoVisual();
+        // Lista: a venda da Oficina com o número de ordem comprido. Devolução: o limite de crédito zero do cliente padrão.
+        DB::table('transactions')->where('business_id', self::BIZ)->where('source', 'oficina')->update(['os_ref' => 'OS-2027/0012']);
+        DB::table('contacts')->where('business_id', self::BIZ)->where('is_default', 1)->update(['credit_limit' => 0]);
+        DB::table('variations')->where('sub_sku', 'ADES-01')->update(['default_sell_price' => 45, 'sell_price_inc_tax' => 45]);
+        DB::table('comvis_materiais')->where('business_id', self::BIZ)->where('nome', 'Adesivo vinil')->update(['preco_venda_m2' => 45]);
     }
 
     /** A ordem de entrega e o sinal da OS em dinheiro, no caixa da dona. */

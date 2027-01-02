@@ -55,7 +55,7 @@ class PreviaFinanceiraDevolucao
             ['discount_type' => $descontoTipo ?? 'fixed', 'discount_amount' => $descontoValor ?? 0],
             true,
         );
-        $total = $totais === false ? 0.0 : (float) $totais['final_total'];
+        $total = $totais === false ? 0.0 : app(\App\Domain\Devolucao\Services\CentavosDaDevolucao::class)->arredondar($totais)['final_total'];
 
         return $this->paraTotal($businessId, $vendaId, $total);
     }

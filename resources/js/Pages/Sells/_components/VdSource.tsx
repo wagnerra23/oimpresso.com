@@ -42,7 +42,7 @@ export default function VdSource({ source, sourceLabel, osRef, onPickOs }: VdSou
 
   return (
     <span
-      className={`vd-src vd-src-${kind}`}
+      className={`vd-src vd-src-${kind} flex-wrap gap-y-0!`}
       title={isOficina && osRef ? `Vinda do módulo Oficina · #${osRef}` : `Venda ${label}`}
     >
       <span className="vd-src-dot" />

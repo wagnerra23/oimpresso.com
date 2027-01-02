@@ -63,7 +63,9 @@ export default function VendaGravada({ venda }: { venda: VendaSalva }) {
 
   /* Quem gravou no celular estava no fim da página: a faixa vem para a vista (UC-V479). */
   const faixa = useRef<HTMLDivElement>(null);
-  useEffect(() => faixa.current?.scrollIntoView?.({ block: 'center' }), []);
+  useEffect(() => {
+    faixa.current?.scrollIntoView?.({ block: 'center' }); // sem devolver: em navegador novo volta uma promessa, e o React a chamaria ao sair
+  }, []);
 
   /* Uma vez por venda: voltar no navegador traz a faixa de novo e não pode repetir o papel. */
   useEffect(() => {

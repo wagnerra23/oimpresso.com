@@ -41,6 +41,7 @@ import { lerFila, urlDoRegistro } from '../_components/devolucaoFila';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { parseDecimalPtBR as numBR } from '@/Lib/numberPtBR';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
+import { aoCentavo, centavos } from './_components/centavos';
 import { ESTADOS, enviar, fmtBRL } from './_components/ocorrencia';
 import { EscolhaFinanceira, type Escolha, type ParcelaNaPrevia, type SituacaoFinanceira } from './_components/EscolhaFinanceira';
 import { escolhaCompleta, escolhaInicial } from './_components/regrasDaEscolha';
@@ -104,6 +105,8 @@ interface PreviaFinanceira {
   ocorrencia_total: number;
   ocorrencia_abatimento: number;
   acumulado_antes: number;
+  /** O centavo que fecha a devolução com o que foi pago, quando leva tudo o que restava (UC-DVREG-34). */
+  acerto_centavos?: number;
   total: number; // a devolução da venda depois desta ocorrência
   ja_pago_ao_cliente: number;
   devido_ao_cliente: number;
@@ -265,7 +268,9 @@ function jaVoltou(l: Linha): string | null {
 
 // No celular cada item vira um quadro: a tabela de seis colunas ficava cortada e pedia rolar para o lado (UC-DVREG-33).
 // O rótulo que era do cabeçalho passa para a frente de cada campo. No computador segue a tabela.
-const CELULA = 'px-2.5 py-2 max-sm:p-0';
+// Num computador de 1366 a tabela divide a tela com o menu e o resumo: menos respiro entre as colunas.
+const RESPIRO = 'px-2.5 py-2 sm:max-2xl:px-1.5';
+const CELULA = `${RESPIRO} max-sm:p-0`;
 const ROTULO_NO_CELULAR =
   'max-sm:before:text-[10.5px] max-sm:before:font-semibold max-sm:before:uppercase max-sm:before:tracking-[.04em] max-sm:before:text-[var(--text-dim)]';
 const CAMPO_NO_CELULAR = `${ROTULO_NO_CELULAR} max-sm:before:mb-1 max-sm:before:block max-sm:before:text-left`;
@@ -444,6 +449,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
   const refacaoCompleta = aRefazer.length === 0 || (refacaoTipo !== '' && refacaoMotivo.trim() !== '');
   const valido = escolhidos.length > 0 && erros.every((e) => e === null) && !Number.isNaN(numBR(descontoValor)) && refacaoCompleta;
 
+  const [previaFin, setPreviaFin] = useState<PreviaFinanceira | null>(null);
+  const acerto = previaFin?.acerto_centavos ?? 0;
   // Prévia: a conta do ProductUtil::calculateInvoiceTotal (subtotal − desconto + imposto sobre o
   // líquido) só sobre o que DEVOLVE, pelo preço que sobrou (A2); o abatimento soma por fora (A1).
   const previa = useMemo(() => {
@@ -451,24 +458,25 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     const dv = numBR(descontoValor) || 0;
     const desconto = descontoTipo === 'percentage' ? (dv / 100) * antes : dv;
     const imposto = venda.imposto ? (venda.imposto.percentual / 100) * (antes - desconto) : 0;
-    const devolucao = antes + imposto - desconto;
+    // UC-DVREG-34: cada parte ao centavo, como o servidor grava, e o acerto dele no que faltava devolver.
+    const partesAoCentavo = aoCentavo(antes, desconto, imposto, acerto);
     const abatido = aAbater.reduce((s, x) => s + (x.abat?.valor ?? 0), 0);
     const referenciaRefacao = aRefazer.reduce((s, x) => s + (x.q || 0) * precoQueSobrou(x.l.preco_unitario, x.l.abatido_unitario), 0);
-    return { antes, desconto, imposto, devolucao, abatido, referenciaRefacao, total: devolucao + abatido };
+    return { ...partesAoCentavo, abatido, referenciaRefacao, total: centavos(partesAoCentavo.devolucao + abatido) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [partes, abatimentos, descontoTipo, descontoValor]);
+  }, [partes, abatimentos, descontoTipo, descontoValor, acerto]);
   // 2026-12-23 (DV-0005): pelo valor pago, o desconto da venda vale para o que volta. Desconto menor
   // devolve mais que o pago (ex.: pelo preço da peça) e pede o motivo; o servidor confere de novo.
   const descontoDaVenda = venda.desconto_da_venda ?? { tem_desconto: false, legivel: true, tipo: 'fixed' as const, valor: 0, percentual: 0 };
   const pctDaVenda = descontoDaVenda.legivel ? (descontoDaVenda.percentual ?? 0) : 0;
-  const descontoPeloPago = Math.round(previa.antes * pctDaVenda) / 100;
+  const descontoPeloPago = centavos((previa.antes * pctDaVenda) / 100);
   // Em %, compara os percentuais (o mesmo da venda nunca pede motivo); em valor, os reais com 1 centavo
   // de folga. É a mesma regra do servidor (DescontoDaVendaNaDevolucao::conferir).
   const devolveAMais =
     pctDaVenda > 0 &&
     (descontoTipo === 'percentage'
       ? (numBR(descontoValor) || 0) + 0.00005 < pctDaVenda
-      : Math.round(previa.desconto * 100) / 100 + 0.01 < descontoPeloPago);
+      : centavos(previa.desconto + 0.01) < descontoPeloPago);
   const faltaMotivoDesconto = devolveAMais && descontoMotivo.trim() === '';
   // Só refação: nada sai da venda, não há escolha financeira a fazer.
   const temValor = previa.total > 0.0049;
@@ -502,7 +510,6 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
 
   // UC-DVREG-09 · prévia financeira pelo servidor: total da ocorrência e o que a devolução da venda
   // faz no título dela (abate) ou vira crédito do cliente. Só leitura; a última resposta vale.
-  const [previaFin, setPreviaFin] = useState<PreviaFinanceira | null>(null);
   const [previaErro, setPreviaErro] = useState<string | null>(null);
   const pedidoDaPrevia = valido ? JSON.stringify(pedido()) : '';
   const ultima = useRef(0);
@@ -722,12 +729,12 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
               <table className="w-full text-[12.5px] max-sm:block" aria-label="Itens da venda, saldo e a resolução de cada um">
                 <thead className="max-sm:hidden">
                   <tr className="border-b border-[var(--border)] bg-[var(--bg-2)] text-left text-[10.5px] uppercase tracking-[.04em] text-[var(--text-dim)] [&>th]:font-semibold">
-                    <th className="px-2.5 py-2">Item</th>
-                    <th className="px-2.5 py-2 text-right">Saldo</th>
-                    <th className="px-2.5 py-2">Resolução</th>
-                    <th className="px-2.5 py-2 text-right">Qtd. ou %</th>
-                    <th className="px-2.5 py-2">Motivo · causa → destino</th>
-                    <th className="px-2.5 py-2 text-right">Valor</th>
+                    <th className={RESPIRO}>Item</th>
+                    <th className={`${RESPIRO} text-right`}>Saldo</th>
+                    <th className={RESPIRO}>Resolução</th>
+                    <th className={`${RESPIRO} text-right`}>Qtd. ou %</th>
+                    <th className={RESPIRO}>Motivo · causa → destino</th>
+                    <th className={`${RESPIRO} text-right`}>Valor</th>
                   </tr>
                 </thead>
                 <tbody className="max-sm:block">
@@ -815,7 +822,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                         <td className={`${CELULA} max-sm:before:content-['Resolução'] ${CAMPO_NO_CELULAR}`}>
                           <Stack gap={1}>
                             <Select value={rs} onValueChange={(v) => mudar(f.chave, 'resolucao', v)} disabled={l.saldo <= 0}>
-                              <SelectTrigger className="h-[35px] w-36 whitespace-nowrap max-sm:w-full" aria-label={`Resolução de ${l.produto}${sufixo}`} data-contract="resolucao">
+                              <SelectTrigger className="h-[35px] w-36 whitespace-nowrap max-sm:w-full sm:max-2xl:w-28" aria-label={`Resolução de ${l.produto}${sufixo}`} data-contract="resolucao">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -856,7 +863,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               <Input
                                 id={`qtd-${f.chave}`}
                                 inputMode="decimal"
-                                className="ml-auto h-[35px] w-24 min-w-[72px] text-right font-mono max-sm:w-full"
+                                className="ml-auto h-[35px] w-24 min-w-[72px] text-right font-mono max-sm:w-full sm:max-2xl:w-[72px]"
                                 value={f.quantidade}
                                 placeholder="0"
                                 aria-invalid={erros[idx] && erros[idx] !== FALTA_A_CAUSA ? true : undefined}
@@ -870,7 +877,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                           {rs !== 'nao_entra' && (
                             <Stack gap={1}>
                               <Select value={f.motivo} onValueChange={(v) => mudar(f.chave, 'motivo', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full [&>span]:truncate" aria-label={`Motivo de ${l.produto}${sufixo}`}>
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full sm:max-2xl:w-48 [&>span]:truncate" aria-label={`Motivo de ${l.produto}${sufixo}`}>
                                   <SelectValue placeholder="Motivo" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -883,7 +890,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                 </SelectContent>
                               </Select>
                               <Select value={f.causa} onValueChange={(v) => mudar(f.chave, 'causa', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full [&>span]:truncate" aria-label={`Causa de ${l.produto}${sufixo}`} aria-invalid={erros[idx] === FALTA_A_CAUSA ? true : undefined} data-contract="causa">
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full sm:max-2xl:w-48 [&>span]:truncate" aria-label={`Causa de ${l.produto}${sufixo}`} aria-invalid={erros[idx] === FALTA_A_CAUSA ? true : undefined} data-contract="causa">
                                   <SelectValue placeholder="Causa (setor)" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -901,7 +908,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               {erros[idx] === FALTA_A_CAUSA && <span className="block text-xs text-destructive">{erros[idx]}</span>}
                               {rs === 'devolver' ? (
                                 <Select value={f.destino} onValueChange={(v) => mudar(f.chave, 'destino', v)} disabled={l.saldo <= 0}>
-                                  <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full [&>span]:truncate" aria-label={`Depósito de ${l.produto}${sufixo}`}>
+                                  <SelectTrigger className="h-[35px] w-56 whitespace-nowrap max-sm:w-full sm:max-2xl:w-48 [&>span]:truncate" aria-label={`Depósito de ${l.produto}${sufixo}`}>
                                     <SelectValue placeholder="Depósito" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -919,7 +926,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                           )}
                         </td>
                         <td
-                          className={`${CELULA} text-right font-mono ${rs === 'nao_entra' ? 'max-sm:hidden' : "max-sm:col-span-2 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-end max-sm:gap-x-2 max-sm:before:mr-auto max-sm:before:font-sans max-sm:before:content-['Valor']"} ${ROTULO_NO_CELULAR}`}
+                          className={`${CELULA} text-right font-mono whitespace-nowrap ${rs === 'nao_entra' ? 'max-sm:hidden' : "max-sm:col-span-2 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-end max-sm:gap-x-2 max-sm:before:mr-auto max-sm:before:font-sans max-sm:before:content-['Valor']"} ${ROTULO_NO_CELULAR}`}
                           data-contract="valor-item"
                         >
                           {rs === 'devolver' && q > 0 ? (
@@ -944,11 +951,11 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                 </tbody>
                 <tfoot className="max-sm:block">
                   <tr className="text-xs text-muted-foreground max-sm:inline-flex max-sm:w-full max-sm:items-center max-sm:justify-between max-sm:border-t max-sm:border-[var(--border-2)] max-sm:px-1.5">
-                    <td colSpan={5} className="px-2.5 py-2" data-contract="contagem">
+                    <td colSpan={5} className={RESPIRO} data-contract="contagem">
                       {aDevolver.length} a devolver · {aRefazer.length} a refazer · {aAbater.length} com abatimento
                       {escolhidos.length > new Set(escolhidos.map((x) => x.f.linha)).size ? ' · item dividido em partes' : ''}
                     </td>
-                    <td className="px-2.5 py-2 text-right font-mono font-semibold text-foreground">{fmtBRL(previa.total)}</td>
+                    <td className={`${RESPIRO} text-right font-mono font-semibold whitespace-nowrap text-foreground`}>{fmtBRL(previa.total)}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -1137,7 +1144,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                     titulo={descontoDaVenda.legivel ? `A venda teve ${pctDaVenda.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% de desconto.` : 'O desconto gravado nesta venda está errado.'}
                   >
                     {descontoDaVenda.legivel
-                      ? `Pelo valor pago, o cliente recebe ${fmtBRL(previa.antes - descontoPeloPago)}; pelo preço das peças, ${fmtBRL(previa.antes)}. ${devolveAMais ? 'Você está devolvendo mais que o valor pago: informe o motivo.' : 'A devolução segue o valor pago.'}`
+                      ? `Pelo valor pago, o cliente recebe ${fmtBRL(acerto === 0 ? previa.antes - descontoPeloPago : previa.devolucao - previa.imposto)}; pelo preço das peças, ${fmtBRL(previa.antes)}. ${devolveAMais ? 'Você está devolvendo mais que o valor pago: informe o motivo.' : 'A devolução segue o valor pago.'}`
                       : `O percentual gravado (${fmtQtd(descontoDaVenda.valor)}%) não pode ser um desconto. Confira na venda quanto o cliente pagou e ajuste o desconto aqui.`}
                   </AvisoConferencia>
                 </div>

@@ -7270,6 +7270,8 @@ class TransactionUtil extends Util
             ['discount_type' => $discount['discount_type'], 'discount_amount' => $valor_desconto],
             false
         );
+        // UC-DVREG-34: ao centavo, como a venda foi cobrada.
+        $invoice_total = app(\App\Domain\Devolucao\Services\CentavosDaDevolucao::class)->arredondar($invoice_total, $precisao);
 
         // LASTRO DA DEVOLUÇÃO (CU-DEV-08) — devolver mais do que foi vendido creditava estoque
         // sem lastro: medido em 2026-08-18, POST de 100 numa venda de 10 levava qty_available

@@ -67,7 +67,7 @@ class TasksUpdateTool extends Tool
                 'risco'    => $schema->string()->description('O que pode dar errado; "Baixo" se for o caso'),
                 'link'     => $schema->string()->description('Endereço https do PR'),
                 'resposta' => $schema->string()->description('Texto que quem relatou o chamado vai receber (até 500 letras)'),
-                'novidade' => $schema->string()->description('Uma linha para as Novidades que todos os clientes leem (até 160 letras), só quando muda algo que eles percebem. Dúvida, elogio e mudança interna ficam sem'),
+                'novidade' => $schema->string()->description('Uma linha para as Novidades que todos os clientes leem (até 160 letras), só quando muda algo que eles percebem. Dúvida, elogio e mudança interna ficam sem. Se a mensagem do commit já traz a linha, vale a de lá'),
             ])->description('O que foi feito, para o cartão de decisão na Jana (chamados CHAM-*). Preencha ao mandar para review. Só os campos enviados mudam; "—" limpa. Nunca ponha nome, empresa, documento ou valor de cliente. Com PR em `link`, quem relatou só é avisado quando a correção entrar no ar.'),
             'author' => $schema->string()
                 ->description('Quem está fazendo a mudança (para audit log). Default: wagner.'),

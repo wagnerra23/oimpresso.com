@@ -298,6 +298,10 @@ class AgrupamentoDeTitulos
                         ->where('business_id', $businessId)
                         ->whereIn('titulo_id', [(int) $novo->id, ...self::parcelas($businessId, (int) $novo->id)])
                         ->sum('valor_baixa');
+                    $outro = $this->doTitulo($businessId, (int) $novo->id);
+                    if ($outro !== null && $outro['papel'] === 'origem') {
+                        throw new \DomainException("A parcela {$novo->numero} do agrupamento {$grupo->numero} entrou no agrupamento {$outro['numero']}: desfaça esse antes.");
+                    }
                     if ($pago > self::EPS) {
                         throw new \DomainException("A parcela {$novo->numero} do agrupamento {$grupo->numero} já teve recebimento: estorne a baixa dela antes de desfazer.");
                     }
@@ -366,6 +370,39 @@ class AgrupamentoDeTitulos
                 ]);
         });
         $this->acertarContas($businessId, $agrupamentoId);
+    }
+
+    /**
+     * As contas a receber que saíram dos agrupamentos ATIVOS destas parcelas, seguindo de grupo em grupo
+     * (uma conta agrupada pode entrar em outro) e pelo restante do recebimento em parte. Só leitura.
+     *
+     * @param  list<int>  $tituloIds
+     * @return \Illuminate\Support\Collection<int, Titulo>
+     */
+    public function contasQueSairamDe(int $businessId, array $tituloIds): \Illuminate\Support\Collection
+    {
+        $contas = collect();
+        if (! self::disponivel()) {
+            return $contas;
+        }
+        $vistos = $fronteira = $tituloIds;
+        while ($fronteira !== []) {
+            $novos = DB::table('fin_titulo_agrupamento_itens as i')
+                ->join('fin_titulo_agrupamentos as g', fn ($j) => $j->on('g.id', '=', 'i.agrupamento_id')->on('g.business_id', '=', 'i.business_id'))
+                ->where('i.business_id', $businessId)->whereIn('i.titulo_id', $fronteira)
+                ->whereNull('i.estorno_baixa_id')->whereNull('g.desfeito_em')->whereNotNull('g.titulo_id')
+                ->pluck('g.titulo_id')->all();
+            // SUPERADMIN: títulos pelo id e business_id explícitos (rotina chamada também fora da sessão)
+            $achados = Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
+                ->where('business_id', $businessId)->where('tipo', 'receber')->where('status', '<>', 'cancelado')
+                ->where(fn ($q) => $q->whereIn('id', $novos)->orWhereIn('titulo_pai_id', $fronteira))
+                ->whereNotIn('id', $vistos)->get();
+            $contas = $contas->concat($achados);
+            $fronteira = $achados->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $vistos = [...$vistos, ...$fronteira];
+        }
+
+        return $contas;
     }
 
     /**

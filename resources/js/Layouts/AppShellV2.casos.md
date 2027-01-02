@@ -213,10 +213,16 @@ last_run: "2027-01-01"
 ## UC-SHELL-23 · Buscar tela ou ação 🧪
 - **Aceite:** Quando aperto Ctrl K e digito um nome, novo ou antigo, com ou sem acento, hífen ou plural, ou a sigla ("nfe", "OS") · Então a tela ou a ação aparece com o
   caminho dela, e Enter abre. O nome inteiro vem primeiro, depois a palavra que a tela lista ("comissão", "troca"), depois um pedaço de nome; o relatório vem depois da tela em que se trabalha. Antes de digitar, aparecem as últimas telas que abri e as ações de criar. Tela com busca própria (Vendas, Produtos) responde ao Ctrl K com a dela, nunca com as duas. No espaço da associação e da clínica, Ctrl K segue buscando pessoas.
-- **Teste:** `tests/js/menu-por-ramo.test.tsx` — `UC-SHELL-23`.
+- **E** as palavras do dia a dia levam à tela: faixa, lona, fechar caixa, troco, receber, fiado, imprimir ([W] 2027-01-01). Quando nada aparece, a busca diz a quem pedir o acesso.
+- **Teste:** `tests/js/menu-por-ramo.test.tsx` e `tests/Feature/Menu/MenuPorRamoContratoTest.php` — `UC-SHELL-23`.
 
 > **UC-SHELL-24 retirado em 2026-12-31** ([ADR 0517](../../../memory/decisions/0517-menu-anterior-sai-do-codigo-emenda-0515.md)): devolver a empresa ao
 > menu anterior. O menu anterior saiu do código; o botão e a rota dele também (UC-SHELL-18 prova que a rota não existe).
+
+## UC-SHELL-45 · Acesso negado em português 🧪
+- **Aceite:** Quando abro uma tela que meu usuário não pode ver · Então a página diz isso em português, diz a quem pedir o acesso e leva ao início ou de volta · E o motivo escrito por quem negou aparece; o texto de fábrica em inglês, não.
+- **E** quem abre um link sem ter usuário (cliente, paciente) lê que o link não vale mais e que peça outro a quem enviou; nada de usuário, administrador ou botão para dentro do sistema.
+- **Teste:** `tests/Feature/Menu/AcessoNegadoEmPortuguesTest.php` — `UC-SHELL-45`.
 
 ## UC-SHELL-44 · O que espera a pessoa no Fiscal 🧪
 - **Aceite:** Dado uma nota recusada ou uma nota recebida sem manifestação · Quando abro qualquer tela do Fiscal · Então a aba das notas

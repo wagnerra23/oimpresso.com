@@ -396,6 +396,22 @@ it('UC-SHELL-38 · a mesa da equipe fica na Equipe, fora das abas, só para quem
     expect($mesa(['jana.mcp.usage.all']))->toMatchArray(['lugar' => 'equipe', 'nome' => 'Aprovar', 'fora' => true]);
 });
 
+it('UC-SHELL-23 · as palavras do dia a dia levam à tela certa', function () {
+    $palavras = [];
+    $anda = function (array $no) use (&$anda, &$palavras): void {
+        if (isset($no[0], $no['busca']) && is_string($no[0])) {
+            foreach ($no['busca'] as $p) {
+                $palavras[$p][] = $no[0];
+            }
+        }
+        array_map($anda, array_filter($no, 'is_array'));
+    };
+    $anda(config('menu_novo'));
+    foreach (['faixa' => 'Orçamento por m²', 'lona' => 'Orçamento por m²', 'fechar caixa' => 'Caixa do dia', 'abrir caixa' => 'Caixa do dia', 'troco' => 'Caixa do dia', 'receber' => 'Lançamentos', 'fiado' => 'Todas as vendas', 'imprimir' => 'Todas as vendas'] as $palavra => $tela) {
+        expect($palavras[$palavra] ?? [])->toContain($tela);
+    }
+});
+
 it('UC-SHELL-38 · tarefa não tem segundo lugar no menu: as telas do Essenciais saem do RH e a busca ainda acha', function () {
     ramoEntrar($this);
     $menu = ramoShell()['menu_novo'];

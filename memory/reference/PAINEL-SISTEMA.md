@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2027-01-01**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2027-01-02**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -39,7 +39,7 @@ lente: [construir]
 | EducacaoFisica | [BRIEFING](../requisitos/EducacaoFisica/BRIEFING.md) | 2026-12-03 |
 | Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-12-31 |
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-12-24 |
-| Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-12-29 |
+| Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2027-01-01 |
 | Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-25 |
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-12-31 |
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-12-23 |
@@ -50,7 +50,7 @@ lente: [construir]
 | Manufacturing | [BRIEFING](../requisitos/Manufacturing/BRIEFING.md) | 2026-12-29 |
 | Marketplaces | [BRIEFING](../requisitos/Marketplaces/BRIEFING.md) | 2026-12-29 |
 | Medicina | [BRIEFING](../requisitos/Medicina/BRIEFING.md) | 2026-12-03 |
-| NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2026-12-29 |
+| NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2027-01-01 |
 | NFSe | [BRIEFING](../requisitos/NFSe/BRIEFING.md) | 2026-12-31 |
 | NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-08 |
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-25 |
@@ -77,8 +77,8 @@ lente: [construir]
 
 > Contagem DERIVADA da árvore (contrato `implements`, não pasta). Isto conta **arquivo que implementa contrato** — não é nota, não é status e não prova que a peça roda. O que cada agente faz e se está ligado vive no BRIEFING do módulo e na config; aqui só existe o censo. Antes disto, estes números viviam à mão num diagrama e já tinham errado (`16 provedores` era 15).
 
-- **Agentes** (`implements Agent`, fora de `Tests/`): **41** — ⚠️ **7** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, AtendenteDoClienteAgent, LeitorDePedidoAgent, LeitorDeProvaAgent, RevisorDeArteAgent, SugestaoMatrizAgent.
-  - por módulo: Jana 17 · Crm 4 · Forja 4 · ComunicacaoVisual 3 · Juridico 3 · Captacao 2 · Fisio 2 · OficinaAuto 2 · Clinica 1 · RecurringBilling 1 · ServicoSocial 1 · Whatsapp 1
+- **Agentes** (`implements Agent`, fora de `Tests/`): **42** — ⚠️ **7** fora de `Ai/Agents/`: AgenteDoTrabalhador, AgenteRedatorDaConversa, AtendenteDoClienteAgent, LeitorDePedidoAgent, LeitorDeProvaAgent, RevisorDeArteAgent, SugestaoMatrizAgent.
+  - por módulo: Jana 18 · Crm 4 · Forja 4 · ComunicacaoVisual 3 · Juridico 3 · Captacao 2 · Fisio 2 · OficinaAuto 2 · Clinica 1 · RecurringBilling 1 · ServicoSocial 1 · Whatsapp 1
 - **Tools MCP registradas** no `OimpressoMcpServer`: **50** — Jana 45 · Forja 5. Bate com os arquivos `*Tool.php` em `Modules/*/Mcp/Tools/`. _Registrada ≠ exposta_: a exposição é gated por `MCP_TOOLS_EXPOSED` (`config/mcp.php`), estado de runtime que a árvore não sabe.
 - **Provedores** declarados em `config/ai.php`: **15** · default = `openai` — anthropic, azure, bedrock, cohere, deepseek, eleven, gemini, groq, jina, mistral, ollama, openai, openrouter, voyageai, xai. _Declarado ≠ com chave_: a credencial mora no ambiente.
 - **Implementações de `MemoriaContrato`**: McpMemoriaDriver · MeilisearchDriver · NullMemoriaDriver · RetrievalTelemetryDecorator
@@ -459,4 +459,4 @@ lente: [construir]
   - `2026-12-17-triagem-backlog`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2027-01-01 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2027-01-02 · deriva das fontes canônicas, não as substitui._

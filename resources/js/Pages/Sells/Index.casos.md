@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 ---
 
 <!-- REVALIDAÇÃO 2027-01-02 (G-6): o nome do cliente cabe numa linha no notebook, e no celular cada venda vira um cartão (UC-SIDX-50, novo). Nenhum dado, filtro ou total muda. Os testes da lista foram reexecutados e passam. -->
@@ -1079,6 +1079,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/sells-cancelar-pela-lista.test.tsx` — os `UC-SIDX-43 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-49 · Editar e Excluir só para quem pode `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado quem não edita, ou não exclui, aquela venda · Quando abro o menu da linha · Então a opção não aparece · E a resposta da lista segue as permissões que o servidor confere ao gravar (rascunho e cotação têm as delas) · E o resto do menu não muda.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/sells-index-excluir-recusa.test.tsx` — `UC-SIDX-49`.
+- **Regressão que defende:** a pessoa confirmava a exclusão e só então lia "Falha ao excluir a venda.".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SIDX-47 · A gaveta abre com os itens da venda à vista `[must]`
 - **Persona:** quem atende o telefone e precisa dizer o que tem na venda sem rolar a tela.
 - **Aceite:** Dado uma venda com ordens de serviço, num monitor de 720 px de altura · Quando abro a gaveta · Então a produção vem numa linha ("Produção (2 OS) · 0 de 2 prontas", e "Entregue" travado quando está), um clique abre as OS, e o primeiro item aparece sem rolar · E se o cliente pediu ajuste na arte, ou o link venceu, ela já abre sozinha · E no rodapé ficam cobrança, Imprimir, Ver tela e Devolução; Resumo em A4 e Apresentar em tela cheia ficam em "Mais ações" · E o botão da etapa não repete o destino: "Ir para Faturado", e não "Ir para Faturado → Faturado" · E a gaveta usa a letra e o tema (claro ou escuro) do resto do sistema · E Esc com um menu aberto fecha só o menu · E no celular o nome do item ocupa a linha inteira, com quantidade e valores embaixo.
@@ -1115,7 +1122,7 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Aceite:** Dado uma venda de "Padaria Fictícia Ltda" · Quando abro a lista num notebook de 1366 · Então o nome sai numa linha só, até umas 26 letras, e em duas acima disso (antes, em três ou quatro). No celular · Então cada venda é um cartão: número com a data embaixo, total e menu em cima, na mesma linha mesmo com "2026-0001" e total de R$ 1.000 ou mais, o cliente inteiro embaixo, depois a situação e o pagamento, sem rolar para o lado.
 - **E** no celular saem do cartão quem atendeu e a origem, que continuam na venda aberta; os ícones que só apareciam com o mouse ficam no menu da linha, com botão de tamanho para o dedo. Pago, A receber, loja e comissão aparecem quando a visão os tem.
 - **E** venda de dois itens diz "(+1 item)", e não "(+1 itens)".
-- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — os `UC-SIDX-50 …`; a largura, nas fotos de 1366 e 390.
+- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — os `UC-SIDX-50 …`; "(+1 item)", em `tests/Feature/Sells/GraficaVendaComMedidaTest.php` (UC-SIDX-48); a largura, nas fotos de 1366 e 390.
 - **Status: 🧪**
 
 ## UC-SIDX-44 · Os cartões do dia não mudam com o filtro da lista `[V0]` `[must]`
@@ -1139,6 +1146,16 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Regressão que defende:** até 2026-12-31 os números contavam as 50 linhas da página; com Pendente aberta, "Todas" virava o total de pendentes e "Paga" ia a zero.
 - **Teste:** `tests/Feature/Sells/SellsCartoesDoFiltroContratoTest.php` e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-46 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-51 · A aba Pendente, as linhas, o rodapé e a barra dizem o mesmo que falta `[V0]` `[must]`
+- **Persona:** quem abre a aba Pendente para cobrar.
+- **Aceite:** Dado vendas a prazo de 50,00 sem pagamento, 20,25 com 0,45 recebidos no Financeiro, 90,00 com 30,00 pagos na venda e 100,00 juntada com uma devolução de 30,00 · Quando abro a aba Pendente · Então ela traz as quatro, que é o número da aba · E a soma do que falta nas linhas, o "A receber" do cartão e do rodapé e a barra de atraso dão 199,80.
+- **E** a bonificação não entra no número da aba, como já não entrava na lista dela.
+- **E** as ações que a Jana sugere (cobrar atrasados, negociar com o maior devedor) usam o que falta, e não o valor cheio.
+- **Conta à mão:** 50,00 + 19,80 + 60,00 + 70,00 = 199,80.
+- **Regressão que defende:** a aba trazia só a venda sem nenhum pagamento e contava as bonificações; a barra e a Jana somavam o valor cheio da venda paga em parte (260,25).
+- **Teste:** `tests/Feature/Sells/SellsFaltaNaListaContratoTest.php` e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-51 …`.
+- **Status: 🧪**
 
 > Excluir venda (UC-VEXC): a conferência fica em `app/Services/Sells/ExclusaoDaVenda.php` e vale na lista, no caixa, na API e ao reverter importação.
 

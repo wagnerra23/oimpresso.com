@@ -547,7 +547,7 @@ class SellPosController extends Controller
                 return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
             }
 
-            $input = $request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid', 'data_automatica');
+            $input = \App\Services\Sells\AlcadaDaVenda::comPercentualDigitado($request->except('_token', 'offline_uuid', 'offline_vendida_em', 'offline_ha_segundos', 'envio_uuid', 'data_automatica')); // UC-VALC-09
 
             // sub_type é TIPO de venda, nunca texto livre: o TransactionUtil grava o que vier.
             // Aceitos: reparo (UC-S03) e bonificação (P-154, UC-SBON-01). Outro valor vira
@@ -1090,8 +1090,13 @@ class SellPosController extends Controller
                     $receipt = $this->receiptContent($business_id, $input['location_id'], $transaction->id, null, false, true, $invoice_layout_id);
                 }
 
-                // UC-SEDIT-48. A venda feita sem internet responde como antes.
-                $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => $msg, 'receipt' => $receipt], $offlineUuid ? null : app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id));
+                // UC-SEDIT-48 e UC-SCAIXA-31. A venda feita sem internet responde como antes.
+                $avisos = $offlineUuid ? [] : array_filter([
+                    app(\App\Services\Suprimentos\SeriesDaVenda::class)->aviso((int) $transaction->id),
+                    $is_direct_sale && !$is_credit_sale ? app(\App\Services\Sells\TurnoDoCaixa::class)->avisoSemCaixa($transaction, (int) $user_id) : null,
+                    $is_direct_sale && !$is_credit_sale ? app(\App\Services\Sells\TurnoDoCaixa::class)->avisoCaixaDeOutroDia($transaction, (int) $user_id) : null, // UC-SCAIXA-32
+                ]);
+                $output = $this->comAvisoDaSerie(['success' => 1, 'msg' => $msg, 'receipt' => $receipt], $avisos === [] ? null : implode(' ', $avisos));
 
                 if (!empty($whatsapp_link)) {
                     $output['whatsapp_link'] = $whatsapp_link;
@@ -1675,12 +1680,26 @@ class SellPosController extends Controller
             ])
             ->all();
 
-        $calcAntes = $this->productUtil->calculateInvoiceTotal(
-            $linhasAntes,
-            $antes->tax_id,
-            ['discount_type' => $antes->discount_type ?: 'fixed', 'discount_amount' => (float) $antes->discount_amount],
-            false
-        );
+        $gravado = ['discount_type' => $antes->discount_type ?: 'fixed', 'discount_amount' => (float) $antes->discount_amount];
+        $calcAntes = $this->productUtil->calculateInvoiceTotal($linhasAntes, $antes->tax_id, $gravado, false);
+
+        // UC-SEDIT-55: gravada com desconto maior que o valor, a diferença é sobre o desconto que o total gravado conta.
+        $contado = \App\Services\Sells\DescontoQueNaoCabia::daVenda($antes);
+        if ($contado !== null) {
+            $mesmo = \App\Services\Sells\DescontoQueNaoCabia::igual($antes, $input['discount_type'] ?? null, (float) $this->transactionUtil->num_uf($input['discount_amount'] ?? 0));
+            $mesmoFrete = ! isset($input['shipping_charges']) || abs((float) $this->transactionUtil->num_uf($input['shipping_charges']) - (float) $antes->shipping_charges) < 0.00005;
+            if ($mesmo && $mesmoFrete && abs((float) $invoiceTotal['final_total'] - (float) ($calcAntes['final_total'] ?? 0)) < 0.005) {
+                return number_format((float) $antes->final_total, 4, ',', ''); // nada mudou no valor: fica o gravado (UC-SEDIT-09)
+            }
+            // O desconto de item que o preço final não traz sai da soma dos dois lados, para o % do total pesar só sobre o que é cobrado.
+            $n = fn (mixed $v): float => (float) $this->transactionUtil->num_uf($v ?? 0);
+            $menos = fn (float $valor): array => ['unit_price_inc_tax' => -$valor, 'quantity' => 1.0];
+            $doItem = array_sum(array_map(fn (array $i): float => \App\Services\Sells\DescontoQueNaoCabia::doItem($n($i['quantity'] ?? 0), $n($i['unit_price_inc_tax'] ?? 0),
+                $n($i['unit_price'] ?? 0), $i['line_discount_type'] ?? null, $n($i['line_discount_amount'] ?? 0)), $input['products']));
+            $invoiceTotal = $this->productUtil->calculateInvoiceTotal([...$input['products'], $menos($doItem)], $input['tax_rate_id'] ?? null, $mesmo && $contado['mil'] ? $contado
+                : ['discount_type' => $input['discount_type'] ?? 'fixed', 'discount_amount' => $n($input['discount_amount'] ?? 0)]);
+            $calcAntes = $this->productUtil->calculateInvoiceTotal([...$linhasAntes, $menos(array_sum($contado['do_item']))], $antes->tax_id, $contado, false);
+        }
         $baseAntes = ($calcAntes ? (float) $calcAntes['final_total'] : 0.0) + (float) $antes->shipping_charges;
         $residuo = (float) $antes->final_total - $baseAntes;
 
@@ -1689,6 +1708,7 @@ class SellPosController extends Controller
             : (float) $antes->shipping_charges;
 
         $total = (float) $invoiceTotal['final_total'] + $freteNovo + $residuo;
+        $total = $contado === null ? $total : max(0.0, $total);
 
         return number_format(round($total, 4), 4, ',', '');
     }
@@ -1822,7 +1842,7 @@ class SellPosController extends Controller
 
         try {
             // rascunho e total_mostrado são da Jana (UC-JUNICA-36), lidos do $request; não vão para a venda.
-            $input = $request->except('_token', 'rascunho', 'total_mostrado', '_versao', '_por_cima');
+            $input = \App\Services\Sells\AlcadaDaVenda::comPercentualDigitado($request->except('_token', 'rascunho', 'total_mostrado', '_versao', '_por_cima')); // UC-VALC-09
 
             //status is send as quotation from edit sales screen.
             $input['is_quotation'] = 0;
@@ -3840,6 +3860,11 @@ class SellPosController extends Controller
                 ->where('business_id', $business_id)
                 ->where('status', 'draft')
                 ->findOrFail($id);
+
+            $impossivel = \App\Services\Sells\AlcadaDaVenda::recusaAoConverter($transaction); // UC-VALC-06 e 07
+            if ($impossivel !== null) {
+                return redirect()->back()->with('status', ['success' => 0, 'msg' => $impossivel]);
+            }
 
             $transaction_before = $transaction->replicate();
             $is_direct_sale = $transaction->is_direct_sale;

@@ -32,6 +32,7 @@ import { Recusa } from './_components/campo';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import type { PedidoConfirmacao } from '@/Hooks/useConfirmarAcao';
 import { perguntaDeSeguir, ROTULO_ETAPA, rotuloAcao } from './_lib/etapa';
 import { ArquivosDaOs } from './_components/ArquivosDaOs';
 import { comPrefixo } from './_components/rotulos';
@@ -475,6 +476,7 @@ export default function Ordem({
           baixaNaHora={!!mudancas?.consumo}
           ocupado={ocupado}
           agir={agir}
+          pedir={pedir}
         />
 
         {mudancas && <MetroDaBobina {...bloco} m={mudancas} podeConfirmar={(podeAvancar || podeApontar) && !encerrada} podeDesfazer={mexe} />}
@@ -656,6 +658,7 @@ export function Producao({
   baixaNaHora = false,
   ocupado,
   agir,
+  pedir,
 }: {
   os: FichaOs;
   itens: PecaOs[];
@@ -675,6 +678,8 @@ export function Producao({
   baixaNaHora?: boolean;
   ocupado: boolean;
   agir: (fn: () => Promise<unknown>) => void;
+  /** Abre a pergunta da página; sem ela, a pergunta do servidor aparece como erro. */
+  pedir?: (p: PedidoConfirmacao) => void;
 }) {
   const [peca, setPeca] = useState('');
   const [maquina, setMaquina] = useState('');
@@ -707,16 +712,27 @@ export function Producao({
     );
   }
 
+  // UC-CVAPT-06: m² muito acima da OS volta como pergunta; confirmado, vai de novo com `mesmo_assim`.
+  const enviarProducao = (mesmoAssim: boolean) => {
+    if (!meu) return;
+    agir(async () => {
+      try {
+        await pedirAoServidor(`/comunicacao-visual/api/apontamentos/${meu.id}/finalizar`, {
+          m2_produzido: m2.trim() === '' ? '' : String(parseDecimalPtBR(m2)),
+          observacoes: obs.trim() || null,
+          ...(motivosDeRefugo.length > 0 ? { m2_refugo: perdeu ? String(parseDecimalPtBR(perda.m2)) : null, refugo_motivo: perdeu ? perda.motivo : null, lote: perda.lote.trim() || null } : {}),
+          ...(mesmoAssim ? { mesmo_assim: true } : {}),
+        });
+      } catch (e) {
+        if (!pedir || !(e instanceof ErroDoServidor) || !e.confirmar) throw e;
+        pedir({ titulo: 'Confira os m² produzidos', descricao: e.message, rotuloConfirmar: 'Está certo, gravar', onConfirmar: () => enviarProducao(true) });
+      }
+    });
+  };
+
   function finalizar(e: FormEvent) {
     e.preventDefault();
-    if (!meu) return;
-    agir(() =>
-      pedirAoServidor(`/comunicacao-visual/api/apontamentos/${meu.id}/finalizar`, {
-        m2_produzido: m2.trim() === '' ? '' : String(parseDecimalPtBR(m2)),
-        observacoes: obs.trim() || null,
-        ...(motivosDeRefugo.length > 0 ? { m2_refugo: perdeu ? String(parseDecimalPtBR(perda.m2)) : null, refugo_motivo: perdeu ? perda.motivo : null, lote: perda.lote.trim() || null } : {}),
-      }),
-    );
+    enviarProducao(false);
   }
 
   function cancelar(e: FormEvent) {

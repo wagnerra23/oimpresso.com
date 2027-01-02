@@ -612,3 +612,45 @@ expect(espacos()).toContain('R$ 86,50 a descontar no acerto');
 it('3 peças de 0,73 × 2,37 m a R$ 50,00: 5,19 m² e R$ 259,50', () => {
 expect(screen.getAllByText('R$ 259,50').length).toBeGreaterThan(0);
 expect(document.body.textContent!.replace(/\s/g, '')).toContain('R$159,50');
+expect((string) session('success'))->toContain('R$ 45,00')->toContain('R$ 405,00 a mais não foram lançados');
+* A edição calcula o total por diferença sobre o que está gravado. Com R$ 500,00 de desconto em 213,90 o total ficou travado em zero,
+// O campo lê centavos: "45" vira R$ 0,45. Avisa quando os dígitos lidos como reais seriam a conta inteira, ou quando ficou abaixo de 1 real.
+- **Regressão que defende:** -2 peças virava venda final paga de R$ 0,00 e punha duas peças no estoque.
+- **Aceite:** Dado uma venda de 60,00 · Quando o desconto é 150% ou R$ 61,00 · Então a tela e o servidor recusam, com o valor da venda na mensagem · Com 100% ou R$ 60,00, grava.
+- **Regressão que defende:** a venda era gravada por R$ 0,00, como paga.
+- **Aceite:** Dado 3 peças de 20,00 · Quando o desconto da linha é R$ 61,00 · Então é recusado, com ou sem limite de desconto na pessoa · Com R$ 25,00, grava: na venda nova o desconto em R$ é da linha inteira.
+- **Aceite:** Dado 213,90 em itens e R$ 500,00 de desconto gravado, com total zero · Quando o desconto vira R$ 10,00 · Então grava 203,90 · E 5093% gravado por engano, com total 203,01, corrigido para 5,093% grava 203,01; com duas peças em vez de três, grava 135,34 · E salvar sem mexer no valor guarda o total gravado.
+- **Aceite:** Dado 5,19 m² a 50,00 com 20% no item · Quando abro a gaveta · Então leio 50,00, "desconto de R$ 51,90" e 207,60. Antes, 50,00 × 5,19 = 207,60, sem explicação. Item sem desconto, ou com o preço já líquido, fica como sempre.
+**Então** o "Pago" segue 86,50, a mesma conta de toda tela, e ao lado diz que é devolução abatida, sem dinheiro. Antes dizia "Entraram R$ 86,50 pela baixa do título".
+($this->receber)($this->loja->titulo($venda)->id, 110)->assertSessionHas('success', 'Recebimento confirmado em R$ 100,00, o que estava em aberto. Os R$ 10,00 a mais não foram lançados');
+})->with(['150%' => ['percentage', 150, 100], 'R$ 61' => ['fixed', 61, 60]]);
+expect((string) data_get(session('status'), 'msg'))->toContain('maior que o valor da venda (R$ 74,00)');
+'R$ 500 vira R$ 10' => [$reais, ['tipo' => 'fixed', 'valor' => '10,0000'], 203.9],
+'R$ 500 vira 10%' => [$reais, ['tipo' => 'percentage', 'valor' => '10,0000'], 192.51],
+'R$ 500 vira R$ 10, com frete, embalagem e montagem' => [['shipping_charges' => 20, 'packing_charge' => 5, 'packing_charge_type' => 'fixed', 'additional_expense_value_1' => 7] + $reais, ['tipo' => 'fixed', 'valor' => '10,0000'], 235.9],
+'R$ 500 segue, e agora cabe em dez peças' => [$reais, ['tipo' => 'fixed', 'valor' => '500,0000', 'qtd' => 10], 213.0],
+'R$ 500 segue sem caber em quatro peças' => [$reais, ['tipo' => 'fixed', 'valor' => '500,0000', 'qtd' => 4], 0.0],
+'total negativo, R$ 500 vira R$ 10' => [['final_total' => -286.1] + $reais, ['tipo' => 'fixed', 'valor' => '10,0000'], 203.9],
+'5093% com R$ 13,90 no item, vira zero' => [['final_total' => 189.81] + $mil, ['tipo' => 'fixed', 'valor' => '0,0000'] + $itemAParte, 200.0],
+'5093% com R$ 13,90 no item, vira 5,093%' => [['final_total' => 189.81] + $mil, ['tipo' => 'percentage', 'valor' => '5,0930'] + $itemAParte, 189.81],
+'R$ 500 vira R$ 10' => [['discount_type' => 'fixed', 'discount_amount' => 500, 'final_total' => 0], ['discount_type' => 'fixed', 'discount_amount' => 10], 203.9],
+'R$ 500 vira 10%' => [['discount_amount' => 500, 'final_total' => 0], ['desconto' => '10%'], '90.00', '2', 'percentage', 10],
+expect(dialogo()).toContain('Aqui os dois últimos números são os centavos. Para R$ 45,00, digite 4500.');
+expect(dialogo()).toContain('Passa do que está em aberto. Só R$ 45,00 serão lançados.');
+expect(dito).toContain('Passa do que falta receber. Acima de R$ 100,00 o sistema não grava.');
+mostrar({ error: 'Limite de crédito do cliente excedido. <br>Limite de crédito: R$ 0,00', id: 'br' });
+expect(toast.error.mock.calls[0]?.[0]).toBe('Limite de crédito do cliente excedido. Limite de crédito: R$ 0,00');
+expect(texto()).toContain('O desconto é maior que o valor da venda (R$ 50,00).');
+expect(texto()).toContain('O desconto é maior que o valor da venda (R$ 70,00).');
+expect(texto()).toContain('A página foi atualizada enquanto a venda de R$ 50,00 era salva');
+expect(texto()).toContain('a venda de R$ 50,00 era salva');
+expect([...folha.querySelectorAll('tbody tr')].map((l) => l.lastElementChild!.textContent!.replace(/\s/g, ' '))).toEqual(['R$ 7,49', 'R$ 259,50']);
+expect(espacos()).toContain('A devolução abateu R$ 86,50 da conta, sem entrada de dinheiro. Falta receber R$ 173,00.');
+expect(espacos()).toContain('R$ 86,50 são de devolução abatida da conta');
+expect(espacos()).toContain('Entraram R$ 100,00 pela baixa do título');
+expect(screen.getAllByText(/desconto de/).map((e) => e.textContent!.replace(/\s/g, ' '))).toEqual(['desconto de R$ 51,90']);
+expect(screen.getByTestId('parcelas-abertas').textContent!.replace(/\s/g, ' ')).toContain('Parcela 2/3 · Boletovence em 01/03/2027R$ 86,50');
+# ── Ctrl+Enter e cartão da venda no celular (2027-01-02) · números de exemplo, de teste ──
+Dado 1 peça de R$ 200,00 na venda · Quando mudo a quantidade para 3 e aperto Ctrl+Enter
+na mesma linha mesmo com "2026-0001" e total de R$ 1.000 ou mais, o cliente inteiro embaixo
+it('3 × R$ 200,00 depois de mudar a quantidade grava R$ 600,00, igual ao botão', async () => {

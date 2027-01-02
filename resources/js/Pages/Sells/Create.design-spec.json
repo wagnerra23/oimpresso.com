@@ -1,13 +1,16 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "c15050d870",
+  "measured_against_sha": "3cfbc7fe3",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
   ],
   "components": {
     "ui": [
+      "Alert",
+      "AlertDescription",
+      "AlertTitle",
       "Button",
       "Card",
       "CardContent",
@@ -103,8 +106,10 @@
   },
   "hooks": [
     "camposDoIcmsSt",
+    "useAtalhoGravar",
     "useAuth",
     "useBusiness",
+    "useConfirmarAcao",
     "useIcmsSt"
   ],
   "violations": {
@@ -116,7 +121,7 @@
     "native_input": 1
   },
   "totals": {
-    "canon_components": 15,
+    "canon_components": 18,
     "local_components": 70,
     "uses_layout_primitives": true,
     "structural_violations": 8

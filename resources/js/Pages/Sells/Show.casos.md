@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 ---
 
 <!-- REVALIDAÇÃO 2027-01-01 (G-6), segunda: o item com desconto fecha até o centavo também na janela antiga (UC-VSHOW-54, novo), a devolução abatida não vira dinheiro (UC-VSHOW-55, novo) e as parcelas abertas aparecem (UC-VSHOW-56, novo). Os testes de tela da venda foram

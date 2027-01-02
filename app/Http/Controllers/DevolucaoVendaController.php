@@ -1142,6 +1142,8 @@ class DevolucaoVendaController extends Controller
             // Onda 4: a parte do total que é abatimento (o resto é devolução).
             'ocorrencia_abatimento' => round((float) $totais['abatimento_total'], 2),
             'acumulado_antes' => $antes,
+            // UC-DVREG-34: o centavo da devolução que leva o que faltava da venda.
+            'acerto_centavos' => round((float) $totais['acerto'], 2),
         ] + $previa);
     }
 

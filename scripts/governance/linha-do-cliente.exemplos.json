@@ -1,0 +1,49 @@
+{
+  "_": "Exemplos lidos por linha-do-cliente.test.mjs e por DesenvolvimentoVersoesTest.php (UC-DEV-180): o GitHub e o servidor leem a mensagem do commit do mesmo jeito. Em `linhas`, a chave é o PR de quem se fala; 0 é o próprio envio.",
+  "casos": [
+    {
+      "nome": "uma novidade e uma correção, no meio do resto da mensagem",
+      "mensagem": "A busca passa pelo documento.\n\nNovidade: a busca de clientes aceita CNPJ\nCorrigido: o total do orçamento soma o frete\n\nCo-Authored-By: Alguém <x@example.com>",
+      "linhas": { "0": { "novo": ["a busca de clientes aceita CNPJ"], "corrigido": ["o total do orçamento soma o frete"] } },
+      "declara": true
+    },
+    {
+      "nome": "o merge junta os commits: a linha que era título ganha um asterisco, e a repetida sai uma vez",
+      "mensagem": "* fix(x): conserto\n\nCorrigido: a lista abre no celular\n\n* Novidade: a lista tem filtro por cidade\n\n* test(x): mais um\n\nCorrigido: a lista abre no celular",
+      "linhas": { "0": { "novo": ["a lista tem filtro por cidade"], "corrigido": ["a lista abre no celular"] } },
+      "declara": true
+    },
+    {
+      "nome": "a linha quebrada continua na de baixo, recuada",
+      "mensagem": "Corrigido: o desconto em reais de um item com menos de uma unidade\n  aparece certo na tela\ntexto que não é da linha",
+      "linhas": { "0": { "novo": [], "corrigido": ["o desconto em reais de um item com menos de uma unidade aparece certo na tela"] } },
+      "declara": true
+    },
+    {
+      "nome": "fala de outro envio, que já estava no main",
+      "mensagem": "Novidade no #123: o caixa avisa quando está fechado\nCorrigido no #123: o troco aparece no recibo\nNovidade: o cliente não percebe",
+      "linhas": { "123": { "novo": ["o caixa avisa quando está fechado"], "corrigido": ["o troco aparece no recibo"] } },
+      "declara": true
+    },
+    {
+      "nome": "só fala de outro envio: o próprio continua sem dizer nada",
+      "mensagem": "Novidade no #123: o caixa avisa quando está fechado",
+      "linhas": { "123": { "novo": ["o caixa avisa quando está fechado"], "corrigido": [] } },
+      "declara": false
+    },
+    { "nome": "o cliente não percebe", "mensagem": "Novidade: O cliente não percebe (só muda o teste).", "linhas": {}, "declara": true },
+    { "nome": "a linha está na tarefa", "mensagem": "Novidade: na tarefa", "linhas": {}, "declara": true },
+    {
+      "nome": "frase que só começa parecida é linha para o cliente",
+      "mensagem": "Novidade: na tarefa da OS, o prazo aparece em vermelho",
+      "linhas": { "0": { "novo": ["na tarefa da OS, o prazo aparece em vermelho"], "corrigido": [] } },
+      "declara": true
+    },
+    {
+      "nome": "texto corrido, exemplo recuado e rótulo vazio não viram linha",
+      "mensagem": "novidade: em minúscula é texto corrido\nA Novidade: no meio também\n\n    Novidade: exemplo recuado\n\nNovidade:\nNovidades: no plural\n",
+      "linhas": {},
+      "declara": false
+    }
+  ]
+}

@@ -729,7 +729,8 @@ function gvmContaNaPagina(object $t, int $venda): array
         'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertOk()->json('props.detail.lines');
 
     return array_map(function (array $l): array {
-        expect(round(round($l['quantity'] * $l['unit_price'], 2) - $l['discount'], 2))->toBe((float) $l['subtotal'], 'a conta da linha não fecha');
+        expect(round(round(round($l['quantity'] * $l['unit_price'], 6), 2) - $l['discount'], 2)) // 6 casas antes: no PHP 8.4, 0,15 × 49,90 chega como 7,48499999999999943
+            ->toBe((float) $l['subtotal'], 'a conta da linha não fecha');
 
         return [(float) $l['unit_price'], (float) $l['discount'], (float) $l['subtotal']];
     }, $linhas);
@@ -892,12 +893,14 @@ it('UC-SIDX-48 [V0] na lista, a bonificação é "sem cobrança", a quantidade s
     DB::table('products')->where('id', $this->lona->productId)->update(['unit_id' => $m2]);
     $pago = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 259.50);
     $un = gvmVender($this, [gvmLinha($this->adesivo, 2, 80)], [], 160, 160);
+    $dois = gvmVender($this, [gvmLinha($this->lona, 5.19, 50), gvmLinha($this->adesivo, 1, 80)], [GVM_LONA], 339.50, 339.50); // UC-SIDX-50: um a mais é "item"
     $brinde = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['sub_type' => 'bonificacao', 'pay_term_number' => 30]);
     DB::table('transactions')->where('id', $brinde)->update(['transaction_date' => now()->subDays(60)]);
     DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'Walk-In Customer', 'supplier_business_name' => null]);
     $lista = fn (array $q = []) => collect($this->getJson('/sells-list-json?'.http_build_query($q + ['per_page' => 100]))->assertOk()->json('data'))->keyBy('id');
     $todas = $lista();
     expect($todas[$pago]['items_summary'])->toEndWith(' · 5,19 m²')->and($todas[$un]['items_summary'])->toEndWith(' · 2un')
+        ->and($todas[$dois]['items_summary'])->toEndWith(' (+1 item)')
         ->and($todas[$pago]['customer_name'])->toBe('Consumidor final')
         ->and([$todas[$pago]['bonificacao'], $todas[$brinde]['bonificacao'], $todas[$brinde]['is_overdue'], $todas[$brinde]['days_to_due']])->toBe([false, true, false, null])
         ->and($lista(['payment_status' => 'due'])->has($brinde))->toBeFalse()->and($lista(['payment_status' => 'overdue'])->has($brinde))->toBeFalse();

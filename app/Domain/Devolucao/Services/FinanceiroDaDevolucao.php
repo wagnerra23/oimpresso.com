@@ -167,7 +167,9 @@ final class FinanceiroDaDevolucao
         if ($this->regras->ligada($businessId, 'devolver_na_hora')) {
             $devolver = ['disponivel' => $this->recebidoEmDinheiro($businessId, (int) $venda->id), 'formas' => $this->formasDeDevolver($businessId, $venda, true)];
             $opcoes[] = $this->opcao(DevolucaoOcorrencia::FIN_DEVOLVER, 'A cliente leva o dinheiro na hora, e ele sai do seu caixa.', match (true) {
-                $venda->getAttribute('payment_status') !== 'paid' => 'A venda ainda tem valor a receber: abata a devolução dele.',
+                $venda->getAttribute('payment_status') !== 'paid' => $semParcela === null
+                    ? 'A venda ainda tem valor a receber: abata a devolução dele.'
+                    : 'A venda ainda não foi toda paga. Use crédito, vale ou parcela a pagar.',
                 $devolver['disponivel'] <= self::EPS => 'Nesta venda não há recebimento em dinheiro, Pix ou cartão para devolver na hora. Use crédito ou vale, ou a parcela a pagar se o Financeiro é que recebeu.',
                 default => null,
             });
@@ -574,7 +576,10 @@ final class FinanceiroDaDevolucao
      * Parcelas da venda (títulos a receber), da primeira para a última, com o aberto e a marca
      * "boleto a reemitir". Lista vazia sem o Financeiro.
      *
-     * @return list<array{titulo_id:int, numero:string, vencimento:string, valor:float, aberto:float, status:string, boleto:bool, boleto_a_reemitir:?array<string, mixed>}>
+     * UC-DVREG-35: a parcela que já entrou num agrupamento (a primeira devolução abatida, por exemplo)
+     * vem com `agrupada_em`, e a conta que saiu dele entra na lista: é nela que está o que o cliente deve.
+     *
+     * @return list<array{titulo_id:int, numero:string, vencimento:string, valor:float, aberto:float, status:string, agrupada_em:?string, boleto:bool, boleto_a_reemitir:?array<string, mixed>}>
      */
     public function parcelas(int $businessId, Transaction $venda): array
     {
@@ -584,7 +589,12 @@ final class FinanceiroDaDevolucao
         $servico = app(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class);
         $boletos = app(\Modules\Financeiro\Services\ReemissaoBoletoDoTitulo::class);
         $lista = [];
-        foreach ($servico->titulosDaVenda($this->devolucaoEmMemoria($businessId, (int) $venda->id), false) as $t) {
+        $daVenda = $servico->titulosDaVenda($this->devolucaoEmMemoria($businessId, (int) $venda->id), false);
+        $agrupamentos = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class);
+        $agrupadas = $agrupamentos->contasQueSairamDe($businessId, $daVenda->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $todas = $daVenda->concat($agrupadas);
+        $grupos = $agrupamentos->dosTitulos($businessId, $todas->pluck('id')->map(fn ($id) => (int) $id)->all());
+        foreach ($todas->sortByDesc(fn ($t) => $t->vencimento->toDateString().sprintf('%012d', $t->id)) as $t) {
             $meta = (array) ($t->metadata ?? []);
             $lista[] = [
                 'titulo_id' => (int) $t->id,
@@ -593,6 +603,7 @@ final class FinanceiroDaDevolucao
                 'valor' => round((float) $t->valor_total, 2),
                 'aberto' => round((float) $t->valor_aberto, 2),
                 'status' => (string) $t->status,
+                'agrupada_em' => ($grupos[(int) $t->id]['papel'] ?? null) === 'origem' ? $grupos[(int) $t->id]['numero'] : null,
                 'boleto' => $boletos->temBoletoPagavel($t),
                 'boleto_a_reemitir' => isset($meta['boleto_a_reemitir']) ? (array) $meta['boleto_a_reemitir'] : null,
             ];

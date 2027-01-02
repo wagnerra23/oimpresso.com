@@ -234,7 +234,7 @@ return [
             ['Novo lead', '/crm/leads/create'],
         ]],
         'vendas' => ['nome' => 'Vendas', 'icone' => 'shopping-cart', 'telas' => [
-            ['Todas as vendas', '/sells', 'busca' => ['recibo', 'histórico de vendas', 'cancelar venda', 'segunda via']],
+            ['Todas as vendas', '/sells', 'busca' => ['recibo', 'histórico de vendas', 'cancelar venda', 'segunda via', 'imprimir venda', 'imprimir', 'receber', 'fiado', 'venda a prazo']],
             ['Vendas do PDV', '/pos'],
             ['Orçamentos', '/sells/quotations'],
             ['Rascunhos', '/sells/drafts'],
@@ -375,7 +375,7 @@ return [
             ['Aprovar', '/forja/aprovacoes', 'junto' => '/forja/trabalho', 'pede' => ['jana.mcp.usage.all'], 'fora' => true, 'antes' => ['Aprovações']],
         ]],
         'orcamento' => ['nome' => 'Orçamento por m²', 'icone' => 'calculator', 'telas' => [
-            ['Orçamento por m²', '/comunicacao-visual', 'busca' => ['calcular preço', 'banner', 'adesivo']],
+            ['Orçamento por m²', '/comunicacao-visual', 'busca' => ['calcular preço', 'banner', 'adesivo', 'faixa', 'lona', 'placa']],
             ['Materiais e acabamentos', '/comunicacao-visual/materiais'],
         ]],
         'ordens_de_servico' => ['nome' => 'Ordens de serviço', 'icone' => 'clipboard-list', 'telas' => [
@@ -430,12 +430,12 @@ return [
         ]],
         'caixa' => ['nome' => 'Caixa', 'icone' => 'wallet', 'telas' => [
             // O fechamento é do turno; sem o Caixa do turno no menu da pessoa, a marca fica no Caixa do dia, que tem o resto de /cash-register.
-            ['Caixa do turno', '/financeiro/caixa', 'busca' => ['sangria', 'suprimento', 'fechar o caixa'], 'tambem' => ['/cash-register/register-details', '/cash-register/close-register']],
-            ['Caixa do dia', '/vendas/caixa', 'junto' => '/sells', 'pede' => ['direct_sell.view|view_own_sell_only|view_commission_agent_sell'], 'tambem' => ['/cash-register']],
+            ['Caixa do turno', '/financeiro/caixa', 'busca' => ['fechar o caixa', 'abrir caixa', 'sangria', 'suprimento', 'troco'], 'tambem' => ['/cash-register/register-details', '/cash-register/close-register']],
+            ['Caixa do dia', '/vendas/caixa', 'busca' => ['fechar caixa', 'abrir caixa', 'troco', 'dinheiro do dia'], 'junto' => '/sells', 'pede' => ['direct_sell.view|view_own_sell_only|view_commission_agent_sell'], 'tambem' => ['/cash-register']],
             ['Fechamento do dia', '/loja/fechamento'],
         ]],
         'financeiro' => ['nome' => 'Financeiro', 'icone' => 'circle-dollar-sign', 'telas' => [
-            ['Lançamentos', '/financeiro/unificado', 'busca' => ['despesa', 'contas a pagar', 'contas a receber', 'receita', 'título']],
+            ['Lançamentos', '/financeiro/unificado', 'busca' => ['despesa', 'receber', 'pagar', 'contas a pagar', 'contas a receber', 'receita', 'título']],
             ['Cobrança', '/financeiro/cobranca', 'busca' => ['boleto', 'pix', 'inadimplente', 'crediário', 'fiado', 'carnê']],
             ['Despesas', '/expenses', 'junto' => '/financeiro/unificado', 'pede' => ['all_expense.access|view_own_expense', 'chave:useV2FinanceiroDespesas']],
             ['Relatórios', null, 'dentro' => [

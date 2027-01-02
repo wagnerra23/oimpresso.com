@@ -757,7 +757,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
     const modoRascunho = pillFilter === 'rascunho';
     if (modoRascunho) params.set('status', 'draft');
     else if (pillFilter === 'paga') params.set('payment_status', 'paid');
-    else if (pillFilter === 'pendente') params.set('payment_status', 'due');
+    else if (pillFilter === 'pendente') params.set('payment_status', 'open');
     // UC-SIDX-07 — Faturada/Cancelada filtram no servidor pela situação da nota da venda.
     else if (pillFilter === 'faturada') params.set('fiscal_status', 'autorizada');
     else if (pillFilter === 'cancelada') params.set('fiscal_status', 'cancelada');
@@ -911,9 +911,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
     rows.forEach((r) => {
       if (r.payment_status === 'paid' || r.bonificacao || r.days_to_due == null) return;
       const overdueDays = Math.max(0, -(r.days_to_due ?? 0));
-      if (overdueDays <= 30) ok += r.final_total;
-      else if (overdueDays <= 60) w += r.final_total;
-      else b += r.final_total;
+      const falta = Math.max(0, r.final_total - r.total_paid);
+      if (overdueDays <= 30) ok += falta;
+      else if (overdueDays <= 60) w += falta;
+      else b += falta;
     });
     return { ok, w, b, total: Math.max(1, ok + w + b) };
   }, [rows, doFiltro]);
@@ -1734,6 +1735,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           onToggleSel={toggleSel}
           onToggleAll={toggleAll}
           onRowClick={(id, ri) => { setFocusIdx(ri); setOpenSaleId(id); }}
+          onPagarVenda={(id, ri) => { setFocusIdx(ri); setDoLink({ id, aba: 'pagamento' }); setOpenSaleId(id); }}
           onCancelarVenda={(id, ri) => { setFocusIdx(ri); setCancelarId(id); setOpenSaleId(id); }}
           onPaySuccess={() => setRefetchToken((t) => t + 1)}
           onPickOs={(osRef) => {

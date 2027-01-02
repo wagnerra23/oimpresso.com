@@ -5,9 +5,10 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): o que nenhuma venda tem é recusado na tela e no servidor (UC-VALC-06 a 08, novos), a quantidade quebrada aparece inteira e a página atualizada no meio do envio avisa (UC-S22, novo). Os casos do rascunho (UC-VLOJ-801, 803, 804, 821) foram reexecutados e passam; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-30 (G-6, data UTC): o número da venda e o saldo com dois caixas juntos (UC-VNUM-03 e 04, novos), já com as mudanças de #13648 e #13572 na tela. Prova: lanes sells-pest e simultaneas-mariadb-pest do #13662. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): a forma livre 3 sem nome sai da lista (UC-S19, novo); a edição antiga do PDV sem configuração (UC-S20, novo); PIX e Boleto nas janelas de pagamento (UC-S16, texto ampliado). Só o servidor muda; a Create.tsx não mudou. -->
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: o desconto já dado e o limite de quem reabre (UC-VALC-05, novo). A tela só muda na V3; a Create.tsx não mudou. -->
@@ -1037,6 +1038,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2027-01-02 · [W+C] +UC-S30: o Ctrl+Enter grava a venda como está na tela. O botão não muda.
 - 2026-12-31 · [W+C] +UC-S21: a prop `posSettings` saiu da resposta e do tipo da tela, que não a usava. Nenhum outro UC muda.
 - 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
 - 2026-12-30 · [W+C] Revalidado (G-6), por leitura do diff: a tela abre sem internet com a regra ligada (UC-VLOJ-821) e a busca escolhe os campos (UC-V459 da Venda V3). Nenhum UC desta tela muda de texto nem foi reexecutado; last_run 2026-12-29 → 2026-12-30.
@@ -1105,6 +1107,53 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php`, `tests/Feature/Domain/Loja/LimiteNaTabelaENaIntegracaoTest.php` e `tests/js/sells-v3-valores-gravados.test.tsx` — `UC-VALC-05`.
 - **Regressão que defende:** o servidor só comparava o valor do desconto com o gravado, e o mesmo desconto valia para qualquer quantidade.
 - **Status: 🧪**
+
+## UC-VALC-06 · Quantidade zero ou negativa não vira venda `[V0]` `[E0]` `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado um item com quantidade 0, em branco ou -2 · Quando finalizo a venda, nova ou editada · Então o servidor recusa com o motivo, nada é gravado e o estoque não muda. A tela mostra "A quantidade precisa ser maior que zero." no item e não deixa salvar.
+- **E** preço zero (brinde) e desconto de 100% seguem valendo. Orçamento aceita item com zero, e só vira venda, pelo botão ou pela edição, com a quantidade certa. A venda antiga gravada assim continua editável no resto.
+- **E** produto por m² ou metro mostra a quantidade com as casas que tem: 2,4 aparecia como 2, e a venda cobrava 2,4.
+- **E** no celular a quantidade, o preço e o desconto aparecem inteiros (2,4, e não 2): a tabela rola para o lado em vez de espremer o campo, e o motivo da recusa do item fica acima dela, com o nome do item.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-VALC-06`.
+- **Regressão que defende:** -2 peças virava venda final paga de R$ 0,00 e punha duas peças no estoque.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VALC-07 · Desconto maior que o valor da venda é recusado `[V0]` `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado uma venda de 60,00 · Quando o desconto é 150% ou R$ 61,00 · Então a tela e o servidor recusam, com o valor da venda na mensagem · Com 100% ou R$ 60,00, grava.
+- **E** o valor da venda é tudo o que ela cobra: itens, adicional do PDV, frete, embalagem e despesas. Pizza de 20,00 com borda de 15,00 e desconto de 30,00 grava 5,00; item de 50,00 com frete de 20,00 e desconto de 60,00 grava 10,00, na venda nova e na antiga.
+- **E** desconto igual ao total que a tela mostra passa, mesmo com medida quebrada: a tela arredonda linha por linha. Orçamento antigo com desconto que não cabe no valor não vira venda pelo botão, mesmo gravado com total zero; o de brinde, com desconto do valor inteiro, vira.
+- **Teste:** os do UC-VALC-06 — `UC-VALC-07`.
+- **Regressão que defende:** a venda era gravada por R$ 0,00, como paga.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VALC-08 · Desconto do item maior que o preço dele é recusado `[V0]` `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado 3 peças de 20,00 · Quando o desconto da linha é R$ 61,00 · Então é recusado, com ou sem limite de desconto na pessoa · Com R$ 25,00, grava: na venda nova o desconto em R$ é da linha inteira.
+- **Teste:** os do UC-VALC-06 — `UC-VALC-08`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S22 · Página atualizada com a venda sendo salva avisa em vez de voltar calada `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado uma venda com o envio no ar · Quando atualizo a página · Então a tela volta dizendo o valor da venda e que ela pode já estar gravada, com o caminho da lista · E só devolve o que foi digitado se eu disser que ela não está lá.
+- **E** ir olhar a lista não joga nada fora: na volta à venda nova o aviso segue ali, por 24 horas, até eu dizer que a venda está ou não está gravada.
+- **E** venda que respondeu, ou tela só aberta de novo, não mostra o aviso.
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` — `UC-S22`.
+- **Regressão que defende:** a venda era gravada, a tela voltava vazia, e a pessoa fazia outra igual.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-VALC-09 · Desconto em % com três casas grava o que a tela mostrou `[V0]` `[must]`
+- **Fonte:** contagem no servidor, só leitura, 01/01/2027: vendas com desconto gravado acima de 100% e total certo.
+- **Aceite:** Dado 213,90 em itens e 5,093% de desconto, para fechar em 203,01 · Quando salvo, com ou sem arquivo anexado · Então grava 5,093% e 203,01 · E quantidade e preço de três casas também chegam inteiros com anexo · E a venda antiga que ficou com 5093% é editada no resto e guarda o mesmo total.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/numero-em-formulario.test.ts` — `UC-VALC-09`.
+- **Regressão que defende:** com anexo, o número vira texto ("5.093") e era lido como 5.093 mil. O valor cobrado sempre foi o da tela; só o desconto ficava errado.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S23 · Data de outro ano é perguntada antes de gravar `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado uma venda com data de mais de 90 dias atrás, ou de mais de 30 dias à frente · Quando salvo · Então a tela diz a data por extenso e há quanto tempo ("02/01/2026, há 12 meses") e pergunta · E, confirmada, grava com a data digitada. Nada é barrado, e a venda do mês passado não pergunta.
+- **Teste:** `tests/js/loja-venda-rascunho-e-pagamento.test.tsx` e `tests/js/data-distante.test.tsx` — `UC-S23`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-S13 · A busca e a linha da venda falam como a loja `[should]`
 - **Fonte:** ensaio da demonstração da loja de roupa pelas telas, 24/12/2026, a pedido de [W] ("Pode fazer as demonstrações acima de 9.75").
@@ -1356,6 +1405,14 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-28 · [W+C] sai o campo "Imposto do pedido"; a venda nova não soma imposto antigo ao total (ADR ARQ-0008).
 
 <!-- US-SELL-088, pedido [W] 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar". -->
+
+## UC-S30 · O Ctrl+Enter grava o que está na tela `[V0]` `[must]`
+- **Persona:** operador de caixa que fecha a venda sem tirar a mão do teclado.
+- **Aceite:** Dado 1 peça de R$ 200,00 na venda · Quando mudo a quantidade para 3 e aperto Ctrl+Enter (⌘+Enter no Mac) · Então vai tudo igual ao botão "Salvar venda", com total de R$ 600,00 · E segurar a tecla grava uma vez só · E com uma janela aberta a tecla não grava a venda por baixo dela.
+- **E** vale no PDV, que é a mesma tela. Na edição, UC-SEDIT-56; na venda da gráfica, UC-V461.
+- **Teste:** `tests/js/sells-atalho-de-gravar.test.tsx` — `UC-S30`.
+- **Regressão que defende:** o atalho guardava a venda do momento em que ela ficou pronta para salvar, e mandava quantidade 3 com total de 1.
+- **Status: 🧪**
 
 ## UC-SRES-01 · Ver a peça reservada e vender mesmo assim (padrão)
 - **Persona:** operador de caixa

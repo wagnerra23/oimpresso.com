@@ -103,6 +103,9 @@ export interface SaleRow {
   has_return?: boolean;
   /** false = sem permissão de devolução: o menu da linha não oferece "Devolução" (UC-DVREG-28). */
   pode_devolver?: boolean;
+  /** Falso = a pessoa não edita, ou não exclui, esta venda (UC-SIDX-49). Ausente = mostra, como sempre foi. */
+  pode_editar?: boolean;
+  pode_excluir?: boolean;
   /** P-031 — venda de onde esta foi duplicada. null/ausente = não duplicada. */
   duplicated_from?: { id: number; invoice_no: string } | null;
   /** P-032 — quanto já voltou de quanto saiu (acumulado por linha). null = sem devolução. */
@@ -210,6 +213,8 @@ interface SellsTabelaUnificadaProps {
    * intercepta pra abrir o drawer da OS direto.
    */
   onPickOs?: (osRef: string) => void;
+  /** "Adicionar pagamento" no menu da linha: abre a gaveta na aba Pagamento (UC-SIDX-52). */
+  onPagarVenda?: (id: number, indice: number) => void;
   /** "Cancelar venda…" no menu da linha (UC-SIDX-43). */
   onCancelarVenda?: (id: number, indice: number) => void;
 }
@@ -238,6 +243,7 @@ export default function SellsTabelaUnificada({
   onRowClick,
   onPaySuccess,
   onPickOs,
+  onPagarVenda,
   onCancelarVenda,
 }: SellsTabelaUnificadaProps): ReactNode {
   const colSpan = visibleColumns.length + 1; // + coluna Ações
@@ -333,7 +339,7 @@ export default function SellsTabelaUnificada({
                 >
                   {visibleColumns.map((id) => renderCell(id, v, { dataSobONumero: visibleColumns.includes('invoice') && visibleColumns.includes('date'), sel, isFav, ps, due, onToggleSel, onPaySuccess, onPickOs: handlePickOs, onView: () => onRowClick(v.id, ri) }))}
                   <td className="max-sm:order-5 max-sm:[&_.vd-row-act]:size-9!" onClick={(e) => e.stopPropagation()}>
-                    <AcoesDaVenda row={v} onView={() => onRowClick(v.id, ri)} onChange={onPaySuccess} onCancelar={onCancelarVenda && (() => onCancelarVenda(v.id, ri))} />
+                    <AcoesDaVenda row={v} onView={() => onRowClick(v.id, ri)} onChange={onPaySuccess} onPagar={onPagarVenda && (() => onPagarVenda(v.id, ri))} onCancelar={onCancelarVenda && (() => onCancelarVenda(v.id, ri))} />
                   </td>
                 </tr>
               );
@@ -582,11 +588,14 @@ export function AcoesDaVenda({
   row,
   onView,
   onChange,
+  onPagar,
   onCancelar,
 }: {
   row: SaleRow;
   onView: () => void;
   onChange: () => void;
+  /** Abre a gaveta na aba Pagamento (UC-SIDX-52). Sem ele, abre a venda. */
+  onPagar?: () => void;
   /** Abre a gaveta já na confirmação de cancelar (UC-SIDX-43). Sem ele, o item não aparece. */
   onCancelar?: () => void;
 }) {
@@ -641,14 +650,14 @@ export function AcoesDaVenda({
           <Eye size={14} className="mr-2" />
           Ver detalhes
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
+        {row.pode_editar !== false && <DropdownMenuItem asChild>
           <a href={`/sells/${row.id}/edit`}>
             <Edit size={14} className="mr-2" />
             {isDraft ? 'Continuar venda' : 'Editar'}
           </a>
-        </DropdownMenuItem>
+        </DropdownMenuItem>}
         {!isPaid && !isDraft && !row.bonificacao && (
-          <DropdownMenuItem onClick={onView}>
+          <DropdownMenuItem onClick={onPagar ?? onView}>
             <CreditCard size={14} className="mr-2" />
             Adicionar pagamento
           </DropdownMenuItem>
@@ -688,10 +697,10 @@ export function AcoesDaVenda({
             Cancelar venda…
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem variant="destructive" onClick={handleDelete}>
+        {row.pode_excluir !== false && <DropdownMenuItem variant="destructive" onClick={handleDelete}>
           <Trash2 size={14} className="mr-2" />
           {isDraft ? 'Excluir rascunho' : 'Excluir'}
-        </DropdownMenuItem>
+        </DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
   );

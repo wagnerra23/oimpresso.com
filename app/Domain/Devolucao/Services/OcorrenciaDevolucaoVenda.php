@@ -83,6 +83,8 @@ final class OcorrenciaDevolucaoVenda
         private readonly RefacaoDaDevolucao $refacao,
         private readonly NotaDeCreditoDaOcorrencia $notaDeCredito,
         private readonly RazaoDaDevolucao $razao,
+        private readonly CentavosDaDevolucao $centavos,
+        private readonly DescontoDaVendaNaDevolucao $descontoDaVenda,
     ) {
     }
 
@@ -162,14 +164,16 @@ final class OcorrenciaDevolucaoVenda
      *
      * @param  list<array{sell_line_id:int, quantidade?:float|int|string|null, resolucao?:string|null, percentual?:float|int|string|null, motivo?:string|null, causa?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
      * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, refacao_tipo?:string|null, refacao_motivo?:string|null}  $opcoes
-     * @return array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float, abatimento_total:float}
+     * @return array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float, abatimento_total:float, acerto:float}
      */
     public function simular(int $businessId, int $vendaId, array $itens, array $opcoes = []): array
     {
         $venda = $this->venda($businessId, $vendaId);
         $linhas = $this->linhasDaVenda($businessId, $vendaId, false);
 
-        return $this->montarRascunho($businessId, $venda, $linhas, $itens, $opcoes)['totais'];
+        $montagem = $this->montarRascunho($businessId, $venda, $linhas, $itens, $opcoes);
+
+        return $montagem['totais'] + ['acerto' => $montagem['acerto']];
     }
 
     /**
@@ -191,7 +195,7 @@ final class OcorrenciaDevolucaoVenda
      * @param  Collection<int, TransactionSellLine>  $linhas
      * @param  list<array{sell_line_id:int, quantidade?:float|int|string|null, resolucao?:string|null, percentual?:float|int|string|null, motivo?:string|null, causa?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
      * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, refacao_tipo?:string|null, refacao_motivo?:string|null}  $opcoes
-     * @return array{itens: list<array{linha:TransactionSellLine, resolucao:string, parte:int, base:float, total:float, motivo:?string, causa:?string, destino_tipo:string, destino_location_id:int, percentual:?float, base_abatimento:?float}>, totais: array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float, abatimento_total:float}, refacao: array{refacao_tipo:?string, refacao_motivo:?string}}
+     * @return array{itens: list<array{linha:TransactionSellLine, resolucao:string, parte:int, base:float, total:float, motivo:?string, causa:?string, destino_tipo:string, destino_location_id:int, percentual:?float, base_abatimento:?float}>, totais: array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float, abatimento_total:float}, acerto: float, refacao: array{refacao_tipo:?string, refacao_motivo:?string}}
      */
     private function montarRascunho(int $businessId, Transaction $venda, Collection $linhas, array $itens, array $opcoes): array
     {
@@ -357,6 +361,12 @@ final class OcorrenciaDevolucaoVenda
                 ['discount_type' => $tipo, 'discount_amount' => $valorDesconto],
                 false
             );
+            $devolucao = $this->centavos->arredondar($devolucao, $precisao);
+        }
+        $acerto = 0.0;
+        if ($produtos !== [] && $this->peloDescontoDaVenda($venda, $tipo, $valorDesconto)) {
+            $acerto = $this->acertoDoQueFaltava($businessId, $venda, $linhas, $devolverBase, $reservado, (float) $devolucao['final_total'] + $abatimento, $precisao);
+            $devolucao = $this->centavos->comAcerto($devolucao, $acerto);
         }
 
         $saida = [];
@@ -389,8 +399,53 @@ final class OcorrenciaDevolucaoVenda
                 'total' => round((float) $devolucao['final_total'] + $abatimento, 4),
                 'abatimento_total' => $abatimento,
             ],
+            'acerto' => $acerto,
             'refacao' => $refacao,
         ];
+    }
+
+    /** A devolução segue o desconto da venda? Mudado à mão, o valor é o de quem registrou, sem acerto. */
+    private function peloDescontoDaVenda(Transaction $venda, string $tipo, float $valor): bool
+    {
+        $daVenda = $this->descontoDaVenda->percentual($venda);
+
+        return $daVenda !== null && abs($daVenda - $valor) <= 0.00005 && ($tipo === 'percentage' || $valor === 0.0);
+    }
+
+    /**
+     * UC-DVREG-34: o centavo que falta ou sobra quando esta devolução leva o que restava da venda.
+     *
+     * @param  Collection<int, TransactionSellLine>  $linhas
+     * @param  array<int, float>  $devolverBase  sell_line_id => unidades base que voltam agora
+     * @param  array<int, float>  $reservado  sell_line_id => o que volta nas que aguardam o recebimento
+     * @param  float  $total  o valor desta devolução
+     */
+    private function acertoDoQueFaltava(int $businessId, Transaction $venda, Collection $linhas, array $devolverBase, array $reservado, float $total, int $precisao): float
+    {
+        $voltou = [];
+        foreach ($linhas as $id => $linha) {
+            $voltou[(int) $id] = (float) $linha->quantity_returned + ($reservado[(int) $id] ?? 0.0) + ($devolverBase[(int) $id] ?? 0.0);
+        }
+        $feitas = $this->somasDaVenda($businessId, (int) $venda->id, true);
+
+        return $this->centavos->acerto($venda, $linhas, $voltou, $feitas['total'] + $total, $feitas['n'] + 1, $this->folgaDoPreco($businessId, $linhas, $precisao));
+    }
+
+    /**
+     * Quanto o preço unitário ao centavo muda no valor das linhas: 10 a 12,3456 são 123,46, e 123,50 a 12,35.
+     *
+     * @param  Collection<int, TransactionSellLine>  $linhas
+     */
+    private function folgaDoPreco(int $businessId, Collection $linhas, int $precisao): float
+    {
+        return (float) $linhas->sum(function (TransactionSellLine $linha) use ($businessId, $precisao): float {
+            if (self::ehPecaDeKit($linha)) {
+                return 0.0;
+            }
+            $preco = $this->precoSemArredondar($businessId, $linha);
+
+            return abs(round($preco, $precisao) - $preco) * (float) $linha->quantity / $this->multiplicador($businessId, $linha);
+        });
     }
 
     /**
@@ -668,6 +723,15 @@ final class OcorrenciaDevolucaoVenda
                 $diferencas[(int) $linhaId] = ['linha' => $linha, 'quantidade' => $diferenca];
             }
 
+            if ($this->peloDescontoDaVenda($venda, (string) $cabecalho['discount_type'], (float) $cabecalho['discount_amount'])) {
+                $voltou = [];
+                foreach ($linhas as $id => $linha) {
+                    $voltou[(int) $id] = max((float) $linha->quantity_returned, (float) ($pedidoBase[(int) $id] ?? 0.0));
+                }
+                $totalPedido = $this->centavos->comAcerto($totalPedido, $this->centavos->acerto(
+                    $venda, $linhas, $voltou, (float) $totalPedido['final_total'], 1, $this->folgaDoPreco($businessId, $linhas, $this->precisao($businessId)),
+                ));
+            }
             $acumulador = $this->acumulador($businessId, $vendaId);
             $somas = $this->somasEfetivadas($businessId, $vendaId);
             $delta = [
@@ -680,6 +744,13 @@ final class OcorrenciaDevolucaoVenda
             if ($diferencas === []) {
                 if ($acumulador === null) {
                     throw new SellReturnExceedsSold('Informe ao menos uma quantidade a devolver.');
+                }
+                // Devolução gravada antes da conta ao centavo (18,2250): reabrir e salvar não é mudar o valor.
+                $fracao = abs($somas['total'] - round($somas['total'], 2)) > 0.00005;
+                if ($fracao && abs($delta['total']) < 0.0151) {
+                    $gravado = $acumulador->only(['total_before_tax', 'tax_amount', 'discount_type', 'discount_amount', 'final_total']);
+
+                    return $this->sincronizarAcumulador($businessId, $venda, $gravado, $cabecalho, $userId) ?? $acumulador;
                 }
                 if (abs($delta['total']) > self::EPS_VALOR) {
                     throw new SellReturnExceedsSold(
@@ -1171,11 +1242,21 @@ final class OcorrenciaDevolucaoVenda
      */
     private function somasEfetivadas(int $businessId, int $vendaId): array
     {
+        return $this->somasDaVenda($businessId, $vendaId, false);
+    }
+
+    /**
+     * Com `$reservadas`, entram também as confirmadas que esperam a mercadoria.
+     *
+     * @return array{n:int, total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}
+     */
+    private function somasDaVenda(int $businessId, int $vendaId, bool $reservadas): array
+    {
         $r = DB::table('devolucao_ocorrencias')
             ->where('business_id', $businessId)
             ->where('area', DevolucaoOcorrencia::AREA_VENDA)
             ->where('origem_transaction_id', $vendaId)
-            ->whereNotNull('efetivada_em')
+            ->when(! $reservadas, fn ($q) => $q->whereNotNull('efetivada_em'), fn ($q) => $q->where('estado', '<>', DevolucaoOcorrencia::ESTADO_RASCUNHO))
             ->whereNull('cancelada_em')
             ->where('estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
             // Onda 4: a ocorrência só de refação não tira valor da venda e não cria sell_return.
@@ -1375,6 +1456,11 @@ final class OcorrenciaDevolucaoVenda
     /** Preço na unidade da linha, na precisão da moeda — a mesma conta do addSellReturn (onda 0). */
     private function precoNaUnidadeDaLinha(int $businessId, TransactionSellLine $linha, int $precisao): float
     {
+        return round($this->precoSemArredondar($businessId, $linha), $precisao);
+    }
+
+    private function precoSemArredondar(int $businessId, TransactionSellLine $linha): float
+    {
         $preco = (float) $linha->unit_price_inc_tax;
         if ($linha->sub_unit_id !== null) {
             /** @var TransactionSellLine $naSubUnidade */
@@ -1382,9 +1468,7 @@ final class OcorrenciaDevolucaoVenda
             $preco = (float) $naSubUnidade->unit_price_inc_tax;
         }
         // UC-VLOJ-69: peça com desconto na linha volta pelo que foi pago (chave `troca_pelo_valor_pago`).
-        $preco *= app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha);
-
-        return round($preco, $precisao);
+        return $preco * app(\App\Services\Loja\PrecoPagoDaLinha::class)->fator($businessId, $linha);
     }
 
     private function precisao(int $businessId): int

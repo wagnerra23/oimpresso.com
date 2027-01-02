@@ -382,7 +382,7 @@ return [
     'tooltip_sell_product_column' => 'Clique no <i> nome do produto </i> para editar preço, desconto e impostos. <br/> Clique no ícone <i> Comment </i> para inserir o número de série / IMEI ou nota adicional. <br/> <br/> Clique em <i> Modificador de ícone </i> (se ativado) para modificadores ',
     'credit_limit' => 'limite de crédito',
     'credit_limit_help' => 'Manter em branco sem limite',
-    'cutomer_credit_limit_exeeded' => 'Limite de crédito do cliente excedido <br> :credit_limit',
+    'cutomer_credit_limit_exeeded' => 'Limite de crédito do cliente excedido. Limite: :credit_limit',
     'custom_payment_1' => 'Pagamento personalizado 1',
     'custom_payment_2' => 'Pagamento personalizado 2',
     'custom_payment_3' => 'Pagamento personalizado 3',

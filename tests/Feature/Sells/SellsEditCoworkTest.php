@@ -179,8 +179,7 @@ it('Edit.tsx preserva useForm + Deferred (form deferred pattern ADR 0149)', func
 it('Edit.tsx preserva atalho Cmd/Ctrl+Enter + guards permissions.update', function () {
     $source = editRead(EDIT_TSX_PATH);
     expect($source)
-        ->toContain("e.key === 'Enter'")
-        ->toContain('metaKey')
+        ->toContain('useAtalhoGravar(() => enviar(false)')
         ->toContain('permissions.update');
 });
 

@@ -27,6 +27,8 @@ export interface ParcelaDaVenda {
   valor: number;
   aberto: number;
   status: string;
+  /** Número do agrupamento em que a parcela entrou: não foi paga, virou outra conta da lista (UC-DVREG-35). */
+  agrupada_em?: string | null;
   boleto: boolean;
   boleto_a_reemitir: { valor_boleto: number; valor_aberto: number } | null;
 }
@@ -126,8 +128,9 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, stri
 
 export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receberAgora }: Props) {
   const mudar = (parcial: Partial<Escolha>) => onChange({ ...escolha, ...parcial });
-  const pagas = s.parcelas.filter((p) => p.aberto <= 0.005).length;
-  const situacaoTitulo = s.parcelas.length === 0 ? null : pagas === s.parcelas.length ? 'Pago' : pagas > 0 ? 'Parcial' : 'Em aberto';
+  const vivas = s.parcelas.filter((p) => !p.agrupada_em);
+  const pagas = vivas.filter((p) => p.aberto <= 0.005).length;
+  const situacaoTitulo = vivas.length === 0 ? null : pagas === vivas.length ? 'Pago' : pagas > 0 ? 'Parcial' : 'Em aberto';
   const [ef1, ef2] = efeito(s, escolha, valor);
   const abertas = parcelasEmAberto(s);
 
@@ -226,7 +229,7 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
               <span className="font-mono">{p.numero}</span>
               <span>{fmtData(p.vencimento)}</span>
               <span className="font-mono">{fmtBRL(p.aberto)}</span>
-              <span>{p.aberto <= 0.005 ? 'paga' : 'em aberto'}</span>
+              <span>{p.agrupada_em ? `agrupada em ${p.agrupada_em}` : p.aberto <= 0.005 ? 'paga' : 'em aberto'}</span>
             </Inline>
           ))}
         </Stack>

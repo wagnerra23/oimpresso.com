@@ -118,7 +118,7 @@ final class DescontoDaVendaNaDevolucao
         $emPercentual = ($pedido['desconto_tipo'] ?? null) === 'percentage';
         $aMais = $pct !== null && $pct > 0 && ($emPercentual
             ? (float) ($pedido['desconto_valor'] ?? 0) + 0.00005 < $pct
-            : $dado + self::FOLGA < $esperado);
+            : $dado + self::FOLGA + 0.0001 < $esperado);
 
         if ($exigir && $aMais && $motivo === '') {
             throw new SellReturnExceedsSold(sprintf(

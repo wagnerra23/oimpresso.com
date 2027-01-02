@@ -73,3 +73,13 @@ last_run_nota: "2027-01-01: saiu o link para a versão antiga ([W]); casos relid
 - **Aceite:** Quando imprimo um fechamento comum · Então ele sai em pé, numa folha só, com observação e marcas ao lado das cédulas.
 - **Teste:** `tests/js/fechamento-de-caixa.test.tsx` (a ordem dos quadros); a folha é vista na foto.
 - **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-FCH-10 · O histórico guarda quem fechou · `must`
+- **Aceite:** Dado um caixa aberto · Quando alguém com a permissão fecha, o próprio ou o de outra pessoa · Então o histórico do caixa tem o fechamento com o nome de quem fechou.
+- **Teste:** `tests/Feature/Relatorios/FechamentoDeCaixaTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.
+
+## UC-FCH-11 · Cada um fecha o seu; quem vê os caixas fecha o de qualquer um · `must`
+- **Aceite:** Dado quem só tem a permissão de fechar caixa · Então fecha o próprio · E o de outra pessoa fica com quem também pode ver os caixas, como já era na retirada e no reforço.
+- **Teste:** `tests/Feature/Relatorios/FechamentoDeCaixaTest.php`.
+- **Status: ⬜**: vira 🧪 com o run da lane.

@@ -66,6 +66,7 @@ import CustomerSearchAutocomplete, {
 // Onda D do gerente: o cartão que decide é o do motor (o Financeiro e a gaveta da venda importam do mesmo lugar).
 import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 import { hojeLocal } from '@/Lib/datetime-br';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 
 interface Material {
   id: number;
@@ -834,6 +835,20 @@ export default function Index({
 
   // Grava o orçamento: POST na 1ª vez, PUT no reaberto. O servidor recalcula tudo de novo e o
   // número fica o mesmo. A URL passa a ter ?orcamento={id}, então recarregar reabre o mesmo.
+  // UC-CVSAL-13: a medida que parece centímetro já avisa no item; salvar pergunta uma vez, e não barra.
+  const { pedir: perguntar, dialogo: perguntaAberta } = useConfirmarAcao();
+  const medidaConfirmada = useRef('');
+  function salvarPerguntando() {
+    const estranhas = itens.filter(medidaEstranha).map((i) => `${NUM.format(i.largura_m)} × ${NUM.format(i.altura_m)} m`);
+    const lista = estranhas.join(', ');
+    if (lista === '' || medidaConfirmada.current === lista) return void salvarOrcamento();
+    perguntar({
+      titulo: 'Confira a medida', rotuloConfirmar: 'Está certa, salvar',
+      descricao: `Este orçamento tem ${estranhas.length === 1 ? 'uma medida' : 'medidas'} fora do comum: ${lista}. Um metro e vinte se escreve 1,20.`,
+      onConfirmar: () => { medidaConfirmada.current = lista; void salvarOrcamento(); },
+    });
+  }
+
   async function salvarOrcamento() {
     // UC-CVSAL-07: sem conferência na tela, "Salvar" confere primeiro (mesmo payload, mesmo
     // cálculo do servidor) e só grava se ela passou. A pessoa vê o total oficial e não precisa do
@@ -901,6 +916,7 @@ export default function Index({
   return (
     <>
       <Head title="Comunicação Visual — Orçamento por m²" />
+      {perguntaAberta}
 
       {/* Header canon (ADR 0189/0190): traz o próprio padding, por isso fica FORA do bloco p-6. */}
       <div data-contract="cabecalho">
@@ -1649,7 +1665,7 @@ export default function Index({
                   </Button>
                 )}
                 {podeCriar && !podeAprovar && !osCriada && (
-                  <Button type="button" onClick={salvarOrcamento} disabled={!podeSalvar || salvando}>
+                  <Button type="button" onClick={salvarPerguntando} disabled={!podeSalvar || salvando}>
                     <Save className="mr-2 h-4 w-4" />
                     {salvando ? 'Salvando…' : salvo ? 'Salvar alterações' : 'Salvar orçamento'}
                   </Button>

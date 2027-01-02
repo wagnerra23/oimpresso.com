@@ -315,3 +315,21 @@ it('UC-PUREDT-20 · outra pessoa mudou a compra com a tela aberta: avisa, não g
     semPerdaSalvar($this, $compra, ['_por_cima' => 1] + $corpo);
     expect(DB::table('transactions')->where('id', $compra)->value('additional_notes'))->toBe('a minha');
 });
+
+it('UC-PURCRE-28 · desconto maior que a compra é recusado na nova e na edição, e o estoque não muda', function () {
+    $this->user = auth()->user();
+    $p = EstoqueFixture::singleProduct(S::BIZ);
+    $local = S::local();
+    EstoqueFixture::setStock($p, 0, $local, 0);
+    $compra = fn (string $desconto, float $total) => \Tests\Support\CenarioDeLojas::compra($p, 0, $local, S::fornecedor(), 10, ['discount_amount' => $desconto, 'final_total' => (string) $total]);
+
+    $this->post('/purchases', $compra('500', -400))->assertSessionHasErrors('discount_amount');
+    expect(DB::table('purchase_lines')->where('product_id', $p->productId)->exists())->toBeFalse()->and(EstoqueFixture::currentStock($p, 0, $local))->toBe(0.0);
+
+    $this->post('/purchases', $compra('100', 0))->assertSessionHasNoErrors(); // de graça, passa
+    $linha = DB::table('purchase_lines')->where('product_id', $p->productId)->sole();
+    $edicao = $compra('500', -400);
+    $edicao['purchases'][0]['purchase_line_id'] = $linha->id;
+    $this->put("/purchases/{$linha->transaction_id}", $edicao)->assertSessionHasErrors('discount_amount');
+    expect((float) DB::table('transactions')->where('id', $linha->transaction_id)->value('final_total'))->toBe(0.0);
+});

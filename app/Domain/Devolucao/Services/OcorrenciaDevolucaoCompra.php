@@ -75,6 +75,7 @@ final class OcorrenciaDevolucaoCompra
         private readonly DevolucaoCompraServidor $servidor,
         private readonly ExpedicaoDaDevolucaoCompra $expedicao,
         private readonly FinanceiroDaDevolucaoCompra $financeiro,
+        private readonly CentavosDaDevolucao $centavos,
     ) {
     }
 
@@ -484,17 +485,57 @@ final class OcorrenciaDevolucaoCompra
         $t = $this->servidor->totais($businessId, $soma - $desconto, $compra->tax_id);
         // Onda 7: o frete e as despesas da compra (onde entram o IPI e o ST cobrados à parte) voltam na
         // mesma proporção, depois do imposto. Com a chave desligada, o total é o de antes.
-        $acrescimos = $this->expedicao->modo($businessId, $compra) === null ? 0.0 : $this->acrescimosRateados($compra, $linhas, $soma, $freteVolta);
+        $comAcrescimos = $this->expedicao->modo($businessId, $compra) !== null;
+        $acrescimos = $comAcrescimos ? round($this->acrescimosRateados($compra, $linhas, $soma, $freteVolta), 2) : 0.0;
+        // UC-DCREG-25: cada parte ao centavo, como o título do fornecedor.
+        $c = $this->centavos->arredondar(['total_before_tax' => $soma, 'tax' => $t['tax_amount'], 'discount' => $desconto, 'final_total' => 0.0]);
+        $acerto = $this->acertoDoQueFaltava($businessId, $compra, $linhas, $pedidoPorLinha, $c['final_total'] + $acrescimos, $comAcrescimos, $freteVolta);
+        $c = $this->centavos->comAcerto($c, $acerto);
 
         return [
             'itens' => $montados,
             'totais' => [
-                'total_antes_imposto' => round($soma, 4),
-                'imposto' => $t['tax_amount'],
-                'desconto_valor' => $desconto,
-                'total' => round($t['final_total'] + $acrescimos, 4),
+                'total_antes_imposto' => $c['total_before_tax'],
+                'imposto' => $c['tax'],
+                'desconto_valor' => $c['discount'],
+                'total' => round($c['final_total'] + $acrescimos, 4),
             ],
         ];
+    }
+
+    /**
+     * O centavo que falta ou sobra quando esta devolução leva tudo o que restava da compra: a soma das
+     * ocorrências fecha com o que se deve ao fornecedor.
+     *
+     * @param  Collection<int, PurchaseLine>  $linhas
+     * @param  array<int, float>  $pedido  purchase_line_id => unidades base que voltam agora
+     */
+    private function acertoDoQueFaltava(int $businessId, Transaction $compra, Collection $linhas, array $pedido, float $total, bool $comAcrescimos, bool $freteVolta): float
+    {
+        foreach ($linhas as $id => $linha) {
+            if (abs((float) $linha->quantity - (float) $linha->quantity_returned - ($pedido[(int) $id] ?? 0.0)) > 0.00005) {
+                return 0.0;
+            }
+        }
+        $feitas = $this->efetivadasDa($businessId, (int) $compra->id)->selectRaw('COUNT(*) as n, COALESCE(SUM(total), 0) as total')->first();
+        $fora = (float) $compra->getAttribute('round_off_amount') + ($comAcrescimos && $freteVolta ? 0.0 : (float) $compra->shipping_charges);
+        foreach ($comAcrescimos ? [] : [1, 2, 3, 4] as $n) {
+            $fora += (float) $compra->getAttribute("additional_expense_value_{$n}");
+        }
+
+        return $this->centavos->diferenca((float) $compra->final_total - $fora, (float) ($feitas->total ?? 0) + $total, (int) ($feitas->n ?? 0) + 1 + $linhas->count());
+    }
+
+    private function efetivadasDa(int $businessId, int $compraId): \Illuminate\Database\Query\Builder
+    {
+        return DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('area', DevolucaoOcorrencia::AREA_COMPRA)
+            ->where('origem_transaction_id', $compraId)
+            ->whereNotNull('efetivada_em')
+            ->whereNull('cancelada_em')
+            ->where('estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
+            ->toBase();
     }
 
     /**
@@ -575,14 +616,7 @@ final class OcorrenciaDevolucaoCompra
     private function sincronizarAcumulador(int $businessId, Transaction $compra, int $userId): ?Transaction
     {
         $acumulador = $this->acumulador($businessId, (int) $compra->id);
-        $somas = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
-            ->where('business_id', $businessId)
-            ->where('area', DevolucaoOcorrencia::AREA_COMPRA)
-            ->where('origem_transaction_id', $compra->id)
-            ->whereNotNull('efetivada_em')
-            ->whereNull('cancelada_em')
-            ->where('estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
-            ->toBase()
+        $somas = $this->efetivadasDa($businessId, (int) $compra->id)
             ->selectRaw('COUNT(*) as n, SUM(total_antes_imposto) as antes, SUM(imposto) as imposto, SUM(desconto_valor) as desconto, SUM(total) as total')
             ->selectRaw('SUM(CASE WHEN canal = ? THEN 0 ELSE total - (total_antes_imposto - desconto_valor + imposto) END) as acrescimos', [DevolucaoOcorrencia::CANAL_LEGADO])
             ->first();

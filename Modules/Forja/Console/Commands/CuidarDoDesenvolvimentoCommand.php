@@ -52,13 +52,17 @@ class CuidarDoDesenvolvimentoCommand extends Command
             }
             $this->line('Resumo da semana avisado.');
         }
-        // Só na segunda, e quantas vezes for preciso até ter o que contar: o rascunho aberto não se repete.
-        if (Recursos::ligado('novidades') && now()->isMonday() && now()->hour >= 7) {
+        if (Recursos::ligado('novidades')) {
             try {
-                if ($novidades->rascunharDaSemana($correcao) !== null) {
-                    foreach ($pessoas->todas()->where('dono', true) as $dono) {
-                        McpInboxNotification::notify(userId: $dono['id'], type: 'status_changed', body: 'As novidades da semana esperam o seu sim.', payload: ['link' => '/ia/unica']);
-                    }
+                if (($saiu = $novidades->tirarODesfeito($correcao)) !== null) {
+                    $quais = implode(', ', array_map(static fn (int $pr): string => "#{$pr}", $saiu['prs']));
+                    $this->avisarDonos($pessoas, "Saiu do ar depois de entrar no rascunho das novidades: {$quais}. " . ($saiu['vazio']
+                        ? 'Não sobrou nada para contar, e o rascunho saiu da lista.' : 'Tirei as linhas dele; confira o texto antes de publicar.'));
+                    $this->line("Novidades: {$quais} saiu do rascunho.");
+                }
+                // Só na segunda, e quantas vezes for preciso até ter o que contar: o rascunho aberto não se repete.
+                if (now()->isMonday() && now()->hour >= 7 && $novidades->rascunharDaSemana($correcao) !== null) {
+                    $this->avisarDonos($pessoas, 'As novidades da semana esperam o seu sim.');
                     $this->line('Novidades: rascunho da semana pronto.');
                 }
             } catch (RuntimeException $e) {
@@ -70,5 +74,12 @@ class CuidarDoDesenvolvimentoCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    private function avisarDonos(PessoasDaEquipe $pessoas, string $frase): void
+    {
+        foreach ($pessoas->todas()->where('dono', true) as $dono) {
+            McpInboxNotification::notify(userId: $dono['id'], type: 'status_changed', body: $frase, payload: ['link' => '/ia/unica']);
+        }
     }
 }
