@@ -156,13 +156,11 @@ it('Edit.tsx descarta draft stale (backend updated_at > draft.savedAt)', functio
 
 // ─── P3 — Cmd+Enter passa products[] no payload ──────────────────────────
 
-it('Edit.tsx Cmd+Enter chama handleSubmit (não mais useForm.put que perdia products)', function () {
+it('Edit.tsx Cmd+Enter chama a gravação do botão (não mais useForm.put que perdia products)', function () {
     $src = plRead(EDIT_TSX);
-    // Cmd+Enter handler precisa chamar handleSubmit, NÃO put()
+    // Cmd+Enter handler precisa chamar a mesma gravação do botão, NÃO put(); a tecla fica em useAtalhoGravar (UC-SEDIT-56)
     expect($src)
-        ->toContain("handleSubmit({ preventDefault: () => {} }")
-        ->toContain("e.key === 'Enter'")
-        ->toContain('metaKey');
+        ->toContain('useAtalhoGravar(() => enviar(false)');
 });
 
 it('Edit.tsx removeu destructure do put de useForm (uso direto router.put)', function () {

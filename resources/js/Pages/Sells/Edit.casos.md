@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): o alerta do cliente diz "Dívida total do cliente" no lugar de "Cliente vencido" (UC-SEDIT-10, texto ampliado). O valor e o envio não mudam. -->
@@ -491,9 +491,16 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Regressão que defende:** a diferença entre o total gravado e a conta do desconto impossível era somada à venda corrigida: 490,00 no lugar de 203,90, e 11.086,04 no lugar de 203,01.
 - **Status: 🧪**
 
+## UC-SEDIT-56 · O Ctrl+Enter na edição salva o que está na tela `[V0]` `[must]`
+- **Persona:** quem corrige uma venda pelo teclado.
+- **Aceite:** Dado uma venda aberta para corrigir · Quando mudo quantidade e série e aperto Ctrl+Enter · Então vai tudo igual ao botão "Salvar venda" · E com uma janela aberta a tecla é da janela.
+- **Teste:** `tests/js/sells-edit-atalho-de-gravar.test.tsx` — `UC-SEDIT-56`.
+- **Status: 🧪**
+
 ---
 
 ## Trilha do tempo
+- 2027-01-02 · [W+C] +UC-SEDIT-56: o atalho usa a mesma peça da venda nova (`useAtalhoGravar`). O que vai no envio não muda.
 - 2027-01-01 · [W+C] +UC-SEDIT-55: o total da edição quando o desconto gravado não cabe na venda. Com desconto que cabe, a conta é a mesma.
 - 2027-01-01 · [W+C] +UC-SEDIT-54: a recusa de abrir a edição vai para a lista em vez de voltar para si mesma. O 422 do caminho Inertia (UC-SEDIT-03 e 04) não muda.
 - 2026-12-31 · [W+C] +UC-SEDIT-53: a prop `posSettings` saiu do formulário e do tipo da tela. Nenhum outro UC muda.
