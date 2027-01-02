@@ -554,7 +554,7 @@ Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../M
 **Pronto quando:** o teste que cita este caso passa.
 
 ## UC-DEV-181 — O PR que não diz o que o cliente vai ler ganha um aviso no GitHub, e nada é barrado
-Status: 🧪 (teste em [`linha-do-cliente.test.mjs`](../../../../../../../scripts/governance/linha-do-cliente.test.mjs).)
+Status: 🧪 (teste em [`linha-do-cliente.test.mjs`](../../../../../../../scripts/governance/linha-do-cliente.test.mjs) e em [`linha-do-cliente-no-pr.test.ts`](../../../../../../../tests/js/linha-do-cliente-no-pr.test.ts).)
 **Pronto quando:** o teste que cita este caso passa.
 
 ## UC-DEV-182 — O rascunho da semana cabe no que a tela publica, e nada se perde
