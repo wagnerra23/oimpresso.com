@@ -76,17 +76,23 @@ final class OsAtrasadaFonte implements FonteDeTarefas
             $valor = round((float) ($dados['valor'] ?? 0.0), 2);
             $contatoId = isset($dados['contato_id']) ? (int) $dados['contato_id'] : null;
             $cliente = $contatoId !== null && isset($nomes[$contatoId]) ? $nomes[$contatoId] : trim((string) ($c['cliente'] ?? ''));
-            $cliente = $cliente !== '' ? $cliente : 'Cliente sem nome';
             $prazo = (string) $c['prazo'];
             $dias = max(0, (int) CarbonImmutable::parse($prazo)->startOfDay()->diffInDays($ctx->hoje->startOfDay(), false));
             $vence = $c['atraso'] === 'vence hoje';
             $vence ? $venceHoje++ : $atrasadas++;
             $valorTotal += $valor;
             $numero = (string) ($c['numero'] ?? ('OS '.$osId));
+            if ($cliente === '') {
+                // "Avisar Cliente sem nome" não dá para fazer. A OS conta no sinal e segue no Quadro da Produção.
+                $ctx->anotar('os_sem_cliente');
+
+                continue;
+            }
+            $quanto = $valor > 0 ? ', R$ '.self::rs($valor) : '';
 
             $titulo = $vence
-                ? sprintf('Avisar %s: %s vence hoje, R$ %s', $cliente, $numero, self::rs($valor))
-                : sprintf('Avisar %s: %s atrasada há %d %s, R$ %s', $cliente, $numero, $dias, $dias === 1 ? 'dia' : 'dias', self::rs($valor));
+                ? sprintf('Avisar %s: %s vence hoje%s', $cliente, $numero, $quanto)
+                : sprintf('Avisar %s: %s atrasada há %d %s%s', $cliente, $numero, $dias, $dias === 1 ? 'dia' : 'dias', $quanto);
 
             $cand = new Candidata(
                 objetivo: 'entrega',

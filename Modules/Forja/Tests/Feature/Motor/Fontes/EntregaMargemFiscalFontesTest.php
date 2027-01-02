@@ -325,7 +325,7 @@ it('UC-MOTOR-21 · OS de outra empresa nunca completa o cartão (valor e cliente
     DB::table('comvis_orcamentos')->insert(['id' => 790, 'business_id' => 2, 'numero' => 'ORC-790', 'contato_id' => 20, 'status' => 'aprovado', 'data_emissao' => '2026-11-20', 'total' => 9999]);
     DB::table('comvis_os')->insert(['id' => 900, 'business_id' => 2, 'orcamento_id' => 790, 'numero' => 'OS-900', 'data_prazo' => '2026-12-01', 'valor_total' => 9999]);
     // Cartão da empresa 1 apontando (por engano) para o id da OS da empresa 2.
-    $this->quadro->cartoes[1] = [emfCartao('comvis_os', 900, null, '2026-12-10', 'atrasada')];
+    $this->quadro->cartoes[1] = [emfCartao('comvis_os', 900, 'Nome no Quadro', '2026-12-10', 'atrasada')];
     $this->quadro->cartoes[2] = [emfCartao('comvis_os', 900, 'Cliente da Outra', '2026-12-01', 'atrasada')];
 
     $daUm = app(OsAtrasadaFonte::class)->candidatas(emfCtx(1));
@@ -337,6 +337,22 @@ it('UC-MOTOR-21 · OS de outra empresa nunca completa o cartão (valor e cliente
     $daDois = app(OsAtrasadaFonte::class)->candidatas(emfCtx(2));
     expect($daDois[0]->rsEmJogo)->toBe(9999.0);
     expect($daDois[0]->assunto())->toBe('cliente:20');
+});
+
+it('UC-MOTOR-557 · OS sem cliente não vira "Avisar Cliente sem nome", e OS sem valor não diz R$ 0,00', function () {
+    DB::table('comvis_os')->insert([
+        ['id' => 601, 'business_id' => 98, 'orcamento_id' => null, 'numero' => 'OS-601', 'data_prazo' => '2026-12-09', 'valor_total' => 0],
+        ['id' => 602, 'business_id' => 98, 'orcamento_id' => null, 'numero' => 'OS-602', 'data_prazo' => '2026-12-09', 'valor_total' => 0],
+    ]);
+    $this->quadro->cartoes[98] = [emfCartao('comvis_os', 601, null, '2026-12-09', 'atrasada'), emfCartao('comvis_os', 602, 'Gráfica Alfa', '2026-12-09', 'atrasada')];
+
+    $ctx = emfCtx(98);
+    $c = app(OsAtrasadaFonte::class)->candidatas($ctx);
+
+    expect($c)->toHaveCount(1)
+        ->and($c[0]->titulo)->toBe('Avisar Gráfica Alfa: OS-602 atrasada há 3 dias')
+        ->and($ctx->contador('os_sem_cliente'))->toBe(1)
+        ->and($ctx->sinal('os_atrasadas')['valor'])->toBe(2.0); // as duas seguem contando como atrasadas
 });
 
 it('UC-MOTOR-22 · aviso de atraso rendeu quando a OS foi concluída dentro de 7 dias, medido na empresa da tarefa', function () {

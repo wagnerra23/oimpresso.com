@@ -663,3 +663,8 @@ vale a conta da tela: R$ 20,00 por peça, 240,00
 'o segundo sobe para três, com os R$ 10 na linha'
 'R$ 10 na linha
 'R$ 10 por peça
+Orçamento da OS 502 espera resposta há 13 dias e o link venceu, R$ 1.200,00
+Aprovar pagamento: Papelaria, R$ 500,00, vence amanhã
+Retomar orçamento 12: R$ 1.500,00 parado há 9 dias
+Revisar preço de Banner: R$ 500,00 de prejuízo em 3 vendas
+OS-602 atrasada há 3 dias, R$ 500,00

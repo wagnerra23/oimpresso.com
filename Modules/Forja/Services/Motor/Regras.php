@@ -128,6 +128,53 @@ final class Regras
     }
 
     /**
+     * As vagas de "para hoje" do dia, disputadas pelos cartões novos e pelos que já esperavam o dono.
+     * O novo que não foi imediato e ganha vaga vira `resumo` aqui mesmo; devolve o aviso de cada antigo:
+     *  - já era imediato e o caso de hoje ainda pede pressa: continua imediato, sem tomar vaga de ninguém
+     *  - o caso segue na fonte: disputa pela nota de hoje (a chance é a de quando nasceu)
+     *  - o caso não veio hoje (segurado por regra do dono ou fora da fonte): pode esperar
+     *
+     * @param  list<Candidata>  $novas  já ordenadas e com o imediato decidido
+     * @param  list<\Modules\Forja\Entities\Motor\Tarefa>  $antigas
+     * @param  array<string, Candidata>  $frescas  `acao|chave` => o caso lido hoje
+     * @return array<int, string> id da antiga => aviso
+     */
+    public static function paraHoje(array $novas, array $antigas, array $frescas, float $limiar, int $vagas): array
+    {
+        $avisos = [];
+        $disputa = [];
+        foreach ($novas as $c) {
+            if ($c->aviso === 'lista') {
+                $disputa[] = ['nota' => $c->pontuacao, 'chave' => $c->chave, 'nova' => $c, 'id' => 0];
+            }
+        }
+        foreach ($antigas as $t) {
+            $id = (int) $t->id;
+            $avisos[$id] = 'lista';
+            $c = $frescas[$t->acao_tipo.'|'.$t->chave] ?? null;
+            if ($c === null) {
+                continue;
+            }
+            if ($t->aviso === 'imediato' && $c->rsEmJogo >= $limiar && ($c->prazoCurto || $c->riscoFiscal)) {
+                $avisos[$id] = 'imediato';
+
+                continue;
+            }
+            $disputa[] = ['nota' => self::pontuacao($c->rsEmJogo, (float) $t->chance, $c->urgencia, $c->minutosDono, $c->risco), 'chave' => $c->chave, 'nova' => null, 'id' => $id];
+        }
+        usort($disputa, static fn (array $a, array $b): int => [$b['nota'], $a['chave'], $a['id']] <=> [$a['nota'], $b['chave'], $b['id']]);
+        foreach (array_slice($disputa, 0, max(0, $vagas)) as $d) {
+            if ($d['nova'] !== null) {
+                $d['nova']->aviso = 'resumo';
+            } else {
+                $avisos[$d['id']] = 'resumo';
+            }
+        }
+
+        return $avisos;
+    }
+
+    /**
      * Desvio contra o histórico (8 semanas, 2 desvios-padrão). Com menos de 4 pontos
      * não há base: devolve `base=false` e nunca acusa anomalia.
      *

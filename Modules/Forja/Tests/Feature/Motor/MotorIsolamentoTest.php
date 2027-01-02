@@ -304,3 +304,154 @@ it('UC-MOTOR-554 · o cartão que espera o dono diz há quantos dias hoje, e só
     motorRodar(98, '2026-12-30');
     expect($um('instalacao:1')->titulo)->toContain('atrasada há 4 dias,');
 });
+
+/** Casos de teste por empresa: `valor` move a nota, `resolvidos` é o que a medição acha no banco, `quebrada` derruba a leitura. */
+class FonteDeFilaDeTeste implements \Modules\Forja\Services\Motor\Fontes\FonteDeTarefas
+{
+    /** @var array<int, array<string, array{valor?: float, pressa?: bool, ha?: string}>> */
+    public static array $casos = [];
+
+    /** @var array<int, list<string>> */
+    public static array $resolvidos = [];
+
+    public static bool $quebrada = false;
+
+    public function objetivo(): string { return 'entrega'; }
+
+    public function acaoTipo(): string { return 'confirmar_instalacao'; }
+
+    public function janelaDias(): int { return 7; }
+
+    public function candidatas(\Modules\Forja\Services\Motor\ContextoDoCiclo $ctx): array
+    {
+        if (self::$quebrada) {
+            throw new RuntimeException('módulo fora do ar');
+        }
+        $saida = [];
+        foreach (self::$casos[$ctx->businessId] ?? [] as $chave => $c) {
+            $saida[] = new \Modules\Forja\Services\Motor\Candidata('entrega', 'confirmar_instalacao', 'confirmar_instalacao:atrasada', $chave, 'Responder '.$chave.': sem resposta há '.($c['ha'] ?? '5 horas'),
+                (float) ($c['valor'] ?? 100), 1.0, 5, 0.0, prazoCurto: $c['pressa'] ?? false, explicacao: ['horas_sem_resposta' => (int) ($c['ha'] ?? 5)], semControle: true);
+        }
+
+        return $saida;
+    }
+
+    public function medir(int $businessId, Tarefa $tarefa, CarbonImmutable $hoje): ?array
+    {
+        return ['sucesso' => in_array($tarefa->chave, self::$resolvidos[$businessId] ?? [], true), 'rs_recuperado' => 0.0, 'dados' => []];
+    }
+}
+
+/** @return array<string, ?string> chave => aviso dos cartões que esperam o dono */
+function motorAvisos(int $biz): array
+{
+    return Tarefa::query()->where('business_id', $biz)->where('status', Tarefa::PROPOSTA)->orderBy('chave')->pluck('aviso', 'chave')->all();
+}
+
+function motorFilaDeTeste(): void
+{
+    config(['projectmgmt.motor.fontes' => [FonteDeFilaDeTeste::class], 'projectmgmt.motor.top_resumo' => 3, 'projectmgmt.motor.max_imediatos_dia' => 2, 'projectmgmt.motor.limiar_minimo' => 2000]);
+    FonteDeFilaDeTeste::$casos = FonteDeFilaDeTeste::$resolvidos = [];
+    FonteDeFilaDeTeste::$quebrada = false;
+}
+
+it('UC-MOTOR-555 · "para hoje" é refeito a cada dia: no máximo três, mais o urgente que continua urgente', function () {
+    motorFilaDeTeste();
+    $dia1 = ['a' => ['valor' => 500], 'b' => ['valor' => 400], 'c' => ['valor' => 300], 'd' => ['valor' => 200], 'u' => ['valor' => 5000, 'pressa' => true]];
+    FonteDeFilaDeTeste::$casos = [98 => $dia1, 99 => $dia1];
+    motorRodar(98, '2026-12-25');
+    motorRodar(99, '2026-12-25');
+    $primeiro = ['a' => 'resumo', 'b' => 'resumo', 'c' => 'resumo', 'd' => 'lista', 'u' => 'imediato'];
+    expect(motorAvisos(98))->toBe($primeiro);
+
+    // No dia seguinte entram dois maiores: só cabem três, e quem perdeu a vaga pode esperar.
+    FonteDeFilaDeTeste::$casos[98] += ['e' => ['valor' => 900], 'f' => ['valor' => 800]];
+    motorRodar(98, '2026-12-26');
+    $segundo = ['a' => 'resumo', 'b' => 'lista', 'c' => 'lista', 'd' => 'lista', 'e' => 'resumo', 'f' => 'resumo', 'u' => 'imediato'];
+    expect(motorAvisos(98))->toBe($segundo)
+        ->and(motorAvisos(99))->toBe($primeiro); // a outra empresa não rodou
+
+    // De novo no mesmo dia, e no ciclo de 15 minutos: nada muda.
+    motorRodar(98, '2026-12-26');
+    app(ContextoEmpresa::class)->comEmpresa(98, fn () => app(CicloDoMotor::class)->rodar(98, CarbonImmutable::parse('2026-12-26'), ['confirmar_instalacao']));
+    expect(motorAvisos(98))->toBe($segundo);
+
+    // O urgente que perdeu a pressa disputa vaga como os outros (e ganha pela nota).
+    FonteDeFilaDeTeste::$casos[98]['u']['pressa'] = false;
+    motorRodar(98, '2026-12-27');
+    expect(motorAvisos(98))->toBe(['a' => 'lista', 'b' => 'lista', 'c' => 'lista', 'd' => 'lista', 'e' => 'resumo', 'f' => 'resumo', 'u' => 'resumo']);
+});
+
+it('UC-MOTOR-555 · cartão pedido pelo dono e fonte que não leu hoje ficam com o aviso que tinham', function () {
+    motorFilaDeTeste();
+    FonteDeFilaDeTeste::$casos = [98 => ['a' => [], 'b' => []]];
+    motorRodar(98, '2026-12-25');
+    $b = Tarefa::query()->where('business_id', 98)->where('chave', 'b')->sole();
+    $b->update(['explicacao' => array_merge($b->explicacao, ['pedido_do_dono' => true])]);
+
+    FonteDeFilaDeTeste::$quebrada = true;
+    FonteDeFilaDeTeste::$resolvidos = [98 => ['a', 'b']];
+    motorRodar(98, '2026-12-26');
+    expect(motorAvisos(98))->toBe(['a' => 'resumo', 'b' => 'resumo']);
+
+    // Leu, mas não trouxe os casos nem há prova de que se resolveram: o do motor espera, o do dono não muda.
+    FonteDeFilaDeTeste::$quebrada = false;
+    FonteDeFilaDeTeste::$casos = FonteDeFilaDeTeste::$resolvidos = [];
+    motorRodar(98, '2026-12-27');
+    expect(motorAvisos(98))->toBe(['a' => 'lista', 'b' => 'resumo']);
+});
+
+it('UC-MOTOR-556 · o caso que se resolveu sozinho sai da fila só com as duas provas, e só na empresa dele', function () {
+    motorFilaDeTeste();
+    $casos = ['pago' => [], 'sumiu' => [], 'pedido' => [], 'continua' => []];
+    FonteDeFilaDeTeste::$casos = [98 => $casos, 99 => $casos];
+    motorRodar(98, '2026-12-25');
+    motorRodar(99, '2026-12-25');
+    $um = fn (string $chave, int $biz = 98): Tarefa => Tarefa::query()->where('business_id', $biz)->where('chave', $chave)->sole();
+    $um('pedido')->update(['explicacao' => ['pedido_do_dono' => true]]);
+
+    FonteDeFilaDeTeste::$casos[98] = ['continua' => []];
+    FonteDeFilaDeTeste::$resolvidos = [98 => ['pago', 'pedido', 'continua'], 99 => ['pago']];
+    // Fonte fora do ar não prova nada.
+    FonteDeFilaDeTeste::$quebrada = true;
+    expect(motorRodar(98, '2026-12-26')['resolvidas'])->toBe(0);
+    FonteDeFilaDeTeste::$quebrada = false;
+
+    expect(motorRodar(98, '2026-12-26')['resolvidas'])->toBe(1)
+        ->and($um('pago')->status)->toBe(Tarefa::EXPIRADA)
+        ->and($um('pago')->motivo)->toBe(CicloDoMotor::MOTIVO_RESOLVIDO)
+        ->and($um('sumiu')->status)->toBe(Tarefa::PROPOSTA)     // sumiu da fonte, sem prova no banco
+        ->and($um('continua')->status)->toBe(Tarefa::PROPOSTA)  // a fonte ainda traz o caso
+        ->and($um('pedido')->status)->toBe(Tarefa::PROPOSTA)    // o dono pediu
+        ->and($um('pago', 99)->status)->toBe(Tarefa::PROPOSTA);
+});
+
+it('UC-MOTOR-556 · o caso que volta no mesmo dia reabre o cartão, sem duplicar; decisão do dono não reabre', function () {
+    motorFilaDeTeste();
+    FonteDeFilaDeTeste::$casos = [98 => ['a' => [], 'b' => []]];
+    motorRodar(98, '2026-12-25');
+    Tarefa::query()->where('business_id', 98)->where('chave', 'b')->update(['status' => Tarefa::RECUSADA, 'motivo' => 'não quero', 'decidida_em' => now()]);
+
+    FonteDeFilaDeTeste::$casos = [];
+    FonteDeFilaDeTeste::$resolvidos = [98 => ['a', 'b']];
+    motorRodar(98, '2026-12-25');
+    FonteDeFilaDeTeste::$resolvidos = [];
+    FonteDeFilaDeTeste::$casos = [98 => ['a' => ['ha' => '4 horas'], 'b' => []]];
+    motorRodar(98, '2026-12-25');
+
+    $a = Tarefa::query()->where('business_id', 98)->where('chave', 'a')->sole();
+    expect($a->status)->toBe(Tarefa::PROPOSTA)
+        ->and($a->motivo)->toBeNull()
+        ->and($a->decidida_em)->toBeNull()
+        ->and($a->titulo)->toContain('há 4 horas')
+        ->and(Tarefa::query()->where('business_id', 98)->where('chave', 'b')->sole()->status)->toBe(Tarefa::RECUSADA);
+});
+
+it('UC-MOTOR-554 · o tempo parado em horas vira dias no mesmo cartão', function () {
+    motorFilaDeTeste();
+    FonteDeFilaDeTeste::$casos = [98 => ['a' => ['ha' => '5 horas']]];
+    motorRodar(98, '2026-12-25');
+    FonteDeFilaDeTeste::$casos = [98 => ['a' => ['ha' => '3 dias']]];
+    motorRodar(98, '2026-12-28');
+    expect(Tarefa::query()->where('business_id', 98)->sole()->titulo)->toBe('Responder a: sem resposta há 3 dias');
+});
