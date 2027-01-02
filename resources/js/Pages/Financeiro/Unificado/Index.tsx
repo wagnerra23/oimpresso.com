@@ -1197,7 +1197,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
         )}
       </td>
       <td className="px-2">
-        <div className="font-medium text-foreground truncate max-w-[260px] flex items-center gap-1.5">
+        <div className="font-medium text-foreground truncate max-w-[172px] 2xl:max-w-[260px] flex items-center gap-1.5">
           <FinCrossLinkify text={row.descricao} nomes={row.referencias} className="truncate" />
           {/* FIX 5 doc-chip inline (fidelidade [W] 2026-07-10, proto financeiro-
               page.jsx:784: `{row.invoice && <span fs-1 text-3 font-mono>}` ao lado
@@ -1214,12 +1214,12 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
           <FinConferidoBadge rowId={row.id} conferido={conferido} />
         </div>
       </td>
-      <td className="px-2 text-foreground truncate max-w-[160px]">{quemE(row)}</td>
+      <td className="px-2 text-foreground truncate max-w-[112px] 2xl:max-w-[160px]" title={quemE(row)}>{quemE(row)}</td>
       {/* Fidelidade protótipo ([W] 2026-06-29): categoria = dot + texto leve, não
           pill pesada. Mantém o hue in/out no dot (verde/âmbar); o scan por kind já
           é redundante com o DirIcon (↘/↗) e a cor do valor. */}
-      <td className="px-2 truncate max-w-[140px]">
-        <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
+      <td className="px-2 truncate max-w-[110px] 2xl:max-w-[140px]">
+        <span className="inline-flex max-w-full items-center gap-1.5 text-[12px] text-muted-foreground">
           <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isIn ? 'bg-success' : 'bg-warning'}`} aria-hidden />
           <span className="truncate">{row.categoria}</span>
         </span>

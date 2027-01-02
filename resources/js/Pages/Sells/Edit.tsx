@@ -940,6 +940,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           type="number"
                           step="1"
                           min="0"
+                          aria-label={`Quantidade de ${p.name}`}
                           value={p.quantity}
                           onChange={(e) => onUpdateProduct(idx, { quantity: parseFloat(e.target.value) || 0 })}
                           className="text-right tabular-nums h-8 min-w-16"
@@ -957,6 +958,7 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           type="number"
                           step="0.01"
                           min="0"
+                          aria-label={`Preço unitário de ${p.name}`}
                           value={p.unit_price}
                           onChange={(e) => onUpdateProduct(idx, { unit_price: parseFloat(e.target.value) || 0 })}
                           className="text-right tabular-nums h-8 min-w-24"

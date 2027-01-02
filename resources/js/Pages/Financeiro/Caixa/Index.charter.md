@@ -36,7 +36,7 @@ Permitir que Larissa @ ROTA LIVRE encontre o **histórico de fechamentos de caix
 - Tabela read-only com colunas: `#`, Status badge (Aberto/Fechado), Operador, Loja (location_name), Abertura, Fechamento, Entradas (verde), Saídas (vermelho), Fechou em (closing_amount)
 - Pill segmented control no topo: **Todos | Abertos | Fechados** (preserva via `?status=open|close` query param)
 - Filtro `?limit=N` clamped em **[10, 200]** (default 50)
-- Banner explicativo no topo: "Fluxo de Caixa (mensal) ≠ Caixa do turno (POS)" — anti-confusão pro usuário
+- Banner explicativo no topo: os turnos do balcão são do Caixa do dia, e o dinheiro do mês está no Fluxo de caixa — anti-confusão pro usuário
 - Links pro POS preservados (botão "abrir caixa via POS" no empty state + footer)
 - Permission gate `view_cash_register` (mesma do CashRegisterController core) — enforce em DUAS camadas:
   1. `DataController::modifyAdminMenu` esconde sidebar entry pra user sem permission
@@ -51,7 +51,7 @@ Permitir que Larissa @ ROTA LIVRE encontre o **histórico de fechamentos de caix
 > Anti-alucinação. Cada item vira Pest GUARD test (Non-Goal violado = CI quebra).
 
 - ❌ **NÃO permite abrir caixa** — botão "Abrir caixa" leva pro POS (`/pos/create`), não cria registro aqui
-- ❌ **NÃO permite fechar caixa** — botão "Fechar caixa registradora" continua só na header POS (`CashRegisterController::getCloseRegister` core)
+- ❌ **NÃO permite fechar caixa** — a tela leva ao Caixa do dia (`/vendas/caixa`), onde fica o botão "Fechar caixa"
 - ❌ **NÃO permite editar valores** — sem update de `closing_amount`, `closing_note`, sangria/reforço (na tela do caixa do dia, US-FIN-099). O "Conferi" só marca quem conferiu
 - ❌ **NÃO migra dados** — tabela `cash_registers` e `cash_register_transactions` permanecem intocadas. Backlog F6 Hard se houver demanda
 - ❌ **NÃO substitui Fluxo de Caixa** — Fluxo é mensal/macro, Caixa do turno é por turno/POS. Banner UI deixa explícito

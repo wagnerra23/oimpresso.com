@@ -6,10 +6,12 @@ namespace Modules\Financeiro\Services;
 
 use App\Business;
 use App\Contact;
+use App\Services\Acesso\ContasDaPessoa;
 use App\Transaction;
 use App\TransactionPayment;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 
@@ -23,7 +25,8 @@ final class NomesDaListaUnificada
 
     /**
      * `#V-5` é o id da venda. Troca só a marca que aponta para a origem do próprio título e que existe na empresa:
-     * marca digitada pela pessoa ou vinda da migração fica como está.
+     * marca digitada pela pessoa ou vinda da migração fica como está. A parte que um recebimento separou e a parcela de
+     * um agrupamento não têm origem própria: vale a da conta de onde vieram.
      *
      * @param  Collection<int, Titulo>  $titulos
      * @return array<int, array<string, string>> título => [marca => nome]
@@ -31,10 +34,15 @@ final class NomesDaListaUnificada
     public function dosTitulos(int $businessId, Collection $titulos): array
     {
         $marcas = [];
+        $texto = fn (Titulo $t): string => $t->getAttribute('cliente_descricao').' '.($t->metadata['descricao'] ?? '');
+        $herdadas = $this->origensHerdadas($businessId, $titulos->filter(fn (Titulo $t) => $t->origem_id === null && preg_match('/#(V|PC|E)-\d/', $texto($t)) === 1)
+            ->map(fn (Titulo $t): int => (int) $t->id)->all());
         foreach ($titulos as $t) {
-            $texto = $t->getAttribute('cliente_descricao').' '.($t->metadata['descricao'] ?? '');
-            if ($t->origem_id !== null && preg_match('/#(V|PC|E)-'.(int) $t->origem_id.'(?!\d)/', $texto, $m)) {
-                $marcas[(int) $t->id] = [$m[0], $m[1], (int) $t->origem_id];
+            foreach ($t->origem_id !== null ? [(int) $t->origem_id] : ($herdadas[(int) $t->id] ?? []) as $origem) {
+                if (preg_match('/#(V|PC|E)-'.$origem.'(?!\d)/', $texto($t), $m)) {
+                    $marcas[(int) $t->id] = [$m[0], $m[1], $origem];
+                    break;
+                }
             }
         }
         $origens = $marcas === [] ? collect() : Transaction::where('business_id', $businessId)
@@ -50,6 +58,45 @@ final class NomesDaListaUnificada
         }
 
         return $nomes;
+    }
+
+    /**
+     * De que venda, compra ou despesa vieram os títulos sem origem própria, subindo pelo título de que se separaram e
+     * pelas contas do agrupamento. Uma ou duas consultas por nível, e não por título. Conta que a pessoa não vê não dá
+     * nome: a marca fica como está.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, list<int>> título => transações
+     */
+    private function origensHerdadas(int $businessId, array $ids): array
+    {
+        $donos = array_combine($ids, array_map(fn (int $id): array => [$id], $ids)); // título da vez => títulos da lista que dependem dele
+        $origens = [];
+        for ($nivel = 0; $nivel < 12 && $donos !== []; $nivel++) {
+            $acima = [];
+            $grupos = [];
+            // SUPERADMIN: sem o escopo da sessão, com o business_id de quem chama; ContasDaPessoa corta as contas que a pessoa não vê
+            foreach (ContasDaPessoa::limitar(Titulo::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('id', array_keys($donos)), $businessId)->get(['id', 'origem_id', 'origem_chave', 'titulo_pai_id']) as $t) {
+                $de = $donos[(int) $t->id];
+                if ($t->origem_id !== null) {
+                    foreach ($de as $id) {
+                        $origens[$id][] = (int) $t->origem_id;
+                    }
+                } elseif ($t->getAttribute('titulo_pai_id') !== null) {
+                    $acima[(int) $t->getAttribute('titulo_pai_id')] = array_merge($acima[(int) $t->getAttribute('titulo_pai_id')] ?? [], $de);
+                } elseif (str_starts_with((string) $t->getAttribute('origem_chave'), AgrupamentoDeTitulos::PREFIXO_CHAVE)) {
+                    $grupos[(int) substr((string) $t->getAttribute('origem_chave'), strlen(AgrupamentoDeTitulos::PREFIXO_CHAVE))] = $de;
+                }
+            }
+            if ($grupos !== []) {
+                foreach (DB::table('fin_titulo_agrupamento_itens')->where('business_id', $businessId)->whereIn('agrupamento_id', array_keys($grupos))->get(['agrupamento_id', 'titulo_id']) as $i) {
+                    $acima[(int) $i->titulo_id] = array_merge($acima[(int) $i->titulo_id] ?? [], $grupos[(int) $i->agrupamento_id]);
+                }
+            }
+            $donos = $acima;
+        }
+
+        return $origens;
     }
 
     /**

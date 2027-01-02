@@ -39,6 +39,7 @@ import { Button } from '@/Components/ui/button';
 import { ehGtin } from '@/Lib/gtin';
 import type { NomesDosCampos } from '@/Lib/campos-da-busca';
 import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
+import { useAtalhoGravar } from '@/Hooks/useAtalhoGravar';
 import { useCamposDaBusca } from '@/Hooks/useCamposDaBusca';
 import { useTecladoDaBusca } from './_components/v3/useTecladoDaBusca';
 import { useCockpit } from '@/Hooks/useCockpit';
@@ -879,6 +880,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
   const [erroGravar, setErroGravar] = useState<string | null>(null);
   /* Transporte da gaveta "Entrega e frete", gravando (UC-V409). */
   const [transporte, setTransporte] = useState<TransporteDaVenda | undefined>(undefined);
+  const primeiroTransporte = useRef<string | undefined>(undefined);
   /* UC-V467: a venda fechada como a tela a abriu, para saber o que a pessoa mudou quando há nota. */
   const pedidoAoAbrir = useRef<Record<string, unknown> | null>(null);
   /* Mudou o total de uma venda em parcelas: elas são refeitas, na mesma quantidade e a partir do primeiro vencimento em aberto. */
@@ -951,10 +953,22 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
   /* A gaveta de entrega só manda o transporte quando abre: o que ela manda primeiro é o que estava gravado. */
   const receberTransporte = useCallback((t: TransporteDaVenda) => {
     setTransporte((antes) => {
+      if (antes === undefined) primeiroTransporte.current = JSON.stringify(t);
       if (antes === undefined && pedidoAoAbrir.current) Object.assign(pedidoAoAbrir.current, camposDoTransporte(t));
       return t;
     });
   }, []);
+  /* A recusa (limite, desconto, prazo) some quando a pessoa corrige a venda, e só então (UC-V482).
+     Compara o que a venda vale, e não o texto: sair do campo troca "3" por "3,00", e abrir a entrega traz o que já estava. */
+  const vendaRecusada = !erroGravar ? null : JSON.stringify(
+    { ...vendaDaTela(false), transactionDate: null, quantasParcelas, primeiroVencimento, transporte: JSON.stringify(transporte) === primeiroTransporte.current ? null : transporte },
+    (_, v: unknown) => (typeof v === 'string' && /^(-?[\d.]+(,\d*)?)?$/.test(v) ? parseBR(v) : v),
+  );
+  const recusadaCom = useRef<string | null>(null);
+  useEffect(() => {
+    if (vendaRecusada !== null && recusadaCom.current !== null && vendaRecusada !== recusadaCom.current) setErroGravar(null);
+    recusadaCom.current = vendaRecusada;
+  }, [vendaRecusada]);
   const gravar = (orcamento = false) => {
     if (!gravacao) return;
     /* Orçamento reaberto (UC-V419/V420): o mesmo update de sempre, PUT /pos/{id}. "Salvar como
@@ -1122,19 +1136,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
   }, [lancando, gravacao]);
 
   const podeFinalizar = itens.length > 0 && !temInvalida && !gravando && !reprecificando && !icmsSt.calculando;
-  /* Ctrl/⌘+Enter finaliza, como na venda de hoje; com janela aberta a tecla é da janela.
-     Sem lista de dependências de propósito: a gravação lê a venda do último render. */
-  useEffect(() => {
-    if (!gravacao || (edicao && !fechada && !edicao.podeConverter)) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.repeat || e.defaultPrevented) return;
-      if (!podeFinalizar || document.querySelector('[role="dialog"]')) return;
-      e.preventDefault();
-      gravar();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  /* Ctrl/⌘+Enter finaliza, como na venda comum e com a mesma peça (UC-V461). */
+  useAtalhoGravar(() => gravar(), podeFinalizar && !!gravacao && !(edicao && !fechada && !edicao.podeConverter));
 
   /* ─── COLUNA DE TRABALHO ───────────────────────────────────────────────── */
   const esquerda = (

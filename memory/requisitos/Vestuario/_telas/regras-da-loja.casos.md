@@ -4169,6 +4169,20 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 - **Regressão que defende:** Caixa do dia e Fechamento com dois "recebidos", e venda paga na lista das que faltam receber
 - **Status: 🧪** (NASCE SEM RUN: sem veredito no manifesto ainda)
 
+## UC-VLOJ-823 · o fechamento do caixa conta a venda direta que ficou inteira a prazo
+- **Persona:** operadora do caixa
+- **Aceite:** Dado no turno 100,00 e 160,00 em dinheiro e 200,00 sem entrada · Quando abre o resumo ou o fechamento · Então vendido 460,00 e a prazo 200,00; venda de antes do turno, bonificação e venda da loja virtual não entram; recebida no dia seguinte, ou com um orçamento de ontem aprovado hoje, o fechamento de ontem não muda
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
+- **Regressão que defende:** "a prazo 0,00" no dia em que se vendeu fiado
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
+## UC-VLOJ-824 · a lista de produtos do fechamento soma o que foi vendido
+- **Persona:** operadora do caixa
+- **Aceite:** Dado 2 peças de 100,00 com 40,00 de desconto na linha · Quando abre o fechamento · Então a peça aparece com 160,00, e o total da lista e o das marcas é o vendido
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
+- **Regressão que defende:** total da lista maior que o vendido, sem dizer por quê
+- **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)
+
 ## UC-VLOJ-820 · O anúncio de kit recebe quantos kits o componente mais escasso permite
 - **Persona:** quem cuida do marketplace
 - **Aceite:** Dado o kit de 2 P + 1 B anunciado, com P = 5 e B = 4 · Quando o saldo é enviado · Então vão 2; vendido o componente, o anúncio do kit é agendado de novo; a margem de segurança sai de cada componente; kit sem composição vai com 0; com a chave desligada nada sai

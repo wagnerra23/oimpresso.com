@@ -110,7 +110,7 @@ describe('grid de itens · a preferência de colunas chega na tela', () => {
     montarCom(['produto', 'qtd', 'preco', 'total']);
 
     const cabecalhos = cabecalhosDoGrid();
-    expect(cabecalhos).not.toContain('Desc. %');
+    expect(cabecalhos).not.toContain('Desc.');
     expect(cabecalhos).not.toContain('Acrésc. %');
   });
 
@@ -137,7 +137,7 @@ describe('grid de itens · a preferência de colunas chega na tela', () => {
     // topo de `COLUNAS` — agrupar as fixas primeiro punha `R$ Total` no 4º lugar, e foi
     // isso que a regressão de pixel de `Sells/CreateV3` (2,63%) denunciou.
     expect(cabecalhosDoGrid()).toEqual([
-      'Produto / serviço', 'Quant.', 'R$ valor', 'Desc. %', 'Acrésc. %', 'R$ total', 'Ações',
+      'Produto / serviço', 'Quant.', 'R$ valor', 'Desc.', 'Acrésc. %', 'R$ total', 'Ações',
     ]);
     // controle: o padrão do domínio é o que a tela desenhou (menos a coluna de Ações)
     expect(colunasPadraoDoGrid()).toHaveLength(cabecalhosDoGrid().length - 1);

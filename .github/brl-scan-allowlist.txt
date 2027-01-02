@@ -650,6 +650,9 @@ expect(espacos()).toContain('R$ 86,50 são de devolução abatida da conta');
 expect(espacos()).toContain('Entraram R$ 100,00 pela baixa do título');
 expect(screen.getAllByText(/desconto de/).map((e) => e.textContent!.replace(/\s/g, ' '))).toEqual(['desconto de R$ 51,90']);
 expect(screen.getByTestId('parcelas-abertas').textContent!.replace(/\s/g, ' ')).toContain('Parcela 2/3 · Boletovence em 01/03/2027R$ 86,50');
+# ── Entra na conta, no Financeiro (2027-01-02) · exemplo de teste ──
+conta de R$ 100,00 · Quando digito que recebi R$ 150,00 com R$ 3,50 de juros · Então a tela diz que entram R$ 103,50
+toBe('Entra na conta: R$ 103,50')
 # ── Ctrl+Enter e cartão da venda no celular (2027-01-02) · números de exemplo, de teste ──
 Dado 1 peça de R$ 200,00 na venda · Quando mudo a quantidade para 3 e aperto Ctrl+Enter
 na mesma linha mesmo com "2026-0001" e total de R$ 1.000 ou mais, o cliente inteiro embaixo

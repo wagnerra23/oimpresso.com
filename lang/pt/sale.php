@@ -6,7 +6,7 @@
      'list_sale' => 'lista de vendas',
      'add_sale' => 'Adicionar venda',
      'pos_sale' => 'POS',
-     'draft_added' => 'Rascunho adicionado com sucesso',
+     'draft_added' => 'Rascunho salvo com sucesso',
      'invoice_added' => 'Fatura adicionada com sucesso',
      'item' => 'Item',
      'total' => 'Total',

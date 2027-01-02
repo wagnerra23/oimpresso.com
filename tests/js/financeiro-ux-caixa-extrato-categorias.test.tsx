@@ -69,7 +69,7 @@ function montarCaixa() {
       caixas={[CAIXA_PENDENTE as any]}
       stats={{ total_caixas: 1, caixas_abertos: 0, soma_fechamentos: 1 }}
       filters={{ status: null, limit: 50 }}
-      links={{ pos_create: '/pos/create', cash_register_legacy: '/cash-register' }}
+      links={{ pos_create: '/pos/create', caixa_do_dia: '/vendas/caixa' }}
     />,
   );
 }

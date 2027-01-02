@@ -52,6 +52,9 @@ final class ArquivosDaTela
      */
     public static function clienteDaTela(?array $cliente): ?array
     {
+        // UC-SIDX-48: o cliente padrão que nasceu em inglês aparece em português também aqui. O cadastro não muda.
+        $cliente = $cliente === null ? null : ['name' => \App\Contact::nomeNaTela($cliente['name'] ?? null)] + $cliente;
+
         return $cliente !== null && request()->hasHeader('X-Copia-Da-Tela') ? array_intersect_key($cliente, ['id' => 1, 'name' => 1]) : $cliente;
     }
 }

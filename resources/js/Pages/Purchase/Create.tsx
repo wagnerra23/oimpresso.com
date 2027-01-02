@@ -40,6 +40,8 @@ import { erroDosItens } from '@/Pages/Purchase/_components/erroDosItens';
 import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
 import ParcelasDaCompra from '@/Pages/Purchase/_components/ParcelasDaCompra';
 import { campoDasParcelas, estadoInicial, problemaNasParcelas, type ParcelasDaCompraProps } from '@/Pages/Purchase/_components/parcelasDaCompra';
+import { cn } from '@/Lib/utils';
+import { itensNoCelular } from '@/Lib/itens-no-celular';
 import { pedir } from '@/Lib/pedir';
 import { perguntaDaData } from '@/Lib/data-distante';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
@@ -813,21 +815,21 @@ function PurchaseCreate({
             </div>
           ) : (
             <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
+            <table className={cn('w-full border-collapse', itensNoCelular.tabela)}>
+              <thead className={itensNoCelular.cabecalho}>
                 <tr className="text-[10px] uppercase tracking-[0.08em] text-[var(--text-mute)] border-b border-border bg-muted/40">
                   <th className="px-2 py-2 text-left font-medium">Produto</th>
-                  <th className="px-2 py-2 text-right font-medium w-20">Qtd</th>
-                  <th className="px-2 py-2 text-right font-medium w-24">Custo unit.</th>
+                  <th className="px-2 py-2 text-right font-medium w-24">Qtd</th>
+                  <th className="px-2 py-2 text-right font-medium w-32">Custo unit.</th>
                   <th className="px-2 py-2 text-right font-medium w-20">Desc %</th>
                   <th className="px-2 py-2 text-right font-medium w-24">Subtotal</th>
                   <th className="px-2 py-2 w-10 text-right font-medium"></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={itensNoCelular.corpo}>
                 {linhas.map((linha, idx) => (
-                  <tr key={idx} className="h-11 text-[13px] border-b border-border">
-                    <td className="px-2">
+                  <tr key={idx} className={cn('h-11 text-[13px] border-b border-border', itensNoCelular.linha)}>
+                    <td className={cn('px-2', itensNoCelular.produto)}>
                       <Input
                         className="h-8 max-md:min-w-36 text-[12.5px]"
                         value={linha.product_name}
@@ -876,44 +878,48 @@ function PurchaseCreate({
                         </p>
                       )}
                     </td>
-                    <td className="px-2 text-right">
+                    <td className={cn('px-2 text-right', itensNoCelular.quantidade)}>
                       <Input
                         type="number"
                         step="any"
                         className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
+                        aria-label={`Quantidade de ${linha.product_name || 'item'}`}
                         value={linha.quantity}
                         onChange={(e) => atualizarLinha(idx, 'quantity', Number(e.target.value))}
                       />
                     </td>
-                    <td className="px-2 text-right">
+                    <td className={cn('px-2 text-right', itensNoCelular.custo)}>
                       <Input
                         type="number"
                         step="any"
                         className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
+                        aria-label={`Custo unitário de ${linha.product_name || 'item'}`}
                         value={linha.pp_without_discount}
                         onChange={(e) => atualizarLinha(idx, 'pp_without_discount', Number(e.target.value))}
                       />
                     </td>
-                    <td className="px-2 text-right">
+                    <td className={cn('px-2 text-right', itensNoCelular.descontoPct)}>
                       <Input
                         type="number"
                         step="0.01"
                         className="h-8 max-md:min-w-20 text-[12.5px] text-right tabular-nums"
+                        aria-label={`Desconto em % de ${linha.product_name || 'item'}`}
                         value={linha.discount_percent}
                         onChange={(e) => atualizarLinha(idx, 'discount_percent', Number(e.target.value))}
                       />
                     </td>
-                    <td className="px-2 text-right tabular-nums">
+                    <td className={cn('px-2 text-right tabular-nums', itensNoCelular.subtotal, 'max-sm:col-span-1 max-sm:flex-col max-sm:justify-start max-sm:gap-2')}>
                       {moeda(linha.purchase_price_inc_tax * linha.quantity)}
                     </td>
-                    <td className="px-2 text-right">
+                    <td className={cn('px-2 text-right', itensNoCelular.remover)}>
                       <Button
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="h-7 w-7 p-0 text-destructive"
+                        className="h-7 w-7 p-0 text-destructive max-sm:size-11 pointer-coarse:size-11"
                         onClick={() => removerLinha(idx)}
                         title="Remover"
+                        aria-label={`Remover ${linha.product_name || 'item'}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>

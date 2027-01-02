@@ -190,7 +190,7 @@ class CaixaController extends Controller
                 'links' => [
                     // Atalho pro POS legacy onde de fato abre/fecha caixa.
                     'pos_create' => '/pos/create',
-                    'cash_register_legacy' => '/cash-register',
+                    'caixa_do_dia' => '/vendas/caixa',
                 ],
             ]);
         }, ['op' => 'index']);

@@ -932,8 +932,8 @@ export default function Index({
 
         {/* Calculadora — o valor real da tela */}
         <Card data-contract="calculadora">
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex flex-wrap items-center gap-2">
               <Calculator className="h-4 w-4 text-primary" />
               Calculadora de m²
               {salvo && (

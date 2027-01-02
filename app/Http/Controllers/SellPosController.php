@@ -1076,6 +1076,9 @@ class SellPosController extends Controller
                     } elseif ($input['status'] == 'final') {
                         $print_invoice = true;
                     }
+                } elseif ($input['status'] == 'draft') {
+                    // UC-S31: o aviso diz o que foi salvo, e não "venda", quando ainda não é venda.
+                    $msg = trans($input['is_quotation'] == 1 ? 'lang_v1.quotation_added' : 'sale.draft_added');
                 }
 
                 if ($transaction->is_suspend == 1 && empty($pos_settings['print_on_suspend'])) {
@@ -1207,7 +1210,7 @@ class SellPosController extends Controller
                     return redirect()
                         ->action([\App\Http\Controllers\SellsV3Controller::class, 'create'])
                         // A faixa da tela já diz que gravou, com o número; o aviso solto só vem quando traz outra coisa.
-                        ->with('status', $output['msg'] === trans('sale.pos_sale_added') ? ['success' => 1] : $output)
+                        ->with('status', $output['msg'] === ($msg ?? null) ? ['success' => 1] : $output)
                         ->with('venda_salva', (int) $transaction->id);
                 }
 

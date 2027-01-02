@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-VLOJ-710, 711, 713, 714, 715, 716, 717, 719, 721, 722, 723 e 725 (defeitos que o percurso da loja de roupa achou nas telas).
+// Cobre UC-VLOJ-710, 711, 713, 714, 715, 716, 717, 719, 721, 722, 723, 725, 823 e 824, e UC-S31 (defeitos que o percurso da loja de roupa achou nas telas).
 
 use App\Barcode;
 use App\CashRegister;
@@ -202,6 +202,54 @@ it('UC-VLOJ-717 · turno sem venda direta e sem vale: o resumo é o de antes, n�
     expect(($this->vender)([2 => 1], 100, ['cash' => 100]))->toBeGreaterThan(0);
     CaixaDaLoja::entrar($this, $this->pessoa);
     expect((float) $this->flushHeaders()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/cash-register/register-details')->viewData('details')['transaction_details']->total_sales)->toBe(300.0);
+});
+
+it('UC-VLOJ-823 e 824 · o fechamento conta a venda direta a prazo e a lista de produtos soma o que foi vendido', function () {
+    // CONTA À MÃO: 100,00 pagos + 200,00 a prazo + 2 peças de 100,00 com 40,00 de desconto na linha (160,00 pagos) = 460,00 em 5 peças.
+    ($this->vender)([0 => 1], 70, []); // a prazo, antes do turno: não é deste caixa
+    $this->travel(5)->minutes();
+    $caixa = ($this->abrirCaixa)(50);
+    $this->travel(1)->minutes();
+    $aPrazo = ($this->vender)([1 => 2], 200, []);
+    expect(($this->vender)([0 => 1], 100, ['cash' => 100]))->toBeGreaterThan(0, CaixaDaLoja::recusa())->and($aPrazo)->toBeGreaterThan(0);
+    $comDesconto = CaixaDaLoja::vender($this, $this->loja, $this->cliente, [CaixaDaLoja::linha($this->peca, 2, 2, 100.0, 40.0)], 160, ['cash' => 160]);
+    expect($comDesconto)->toBeGreaterThan(0, CaixaDaLoja::recusa());
+    // Bonificação e venda vinda de fora do balcão não são dinheiro a receber deste caixa.
+    foreach ([['sub_type' => 'bonificacao'], ['source' => 'woocommerce']] as $marca) {
+        DB::table('transactions')->where('id', ($this->vender)([0 => 1], 90, []))->update($marca);
+    }
+    $orcamento = ($this->vender)([0 => 2], 200, [], ['status' => 'quotation']);
+    $this->travel(1)->minutes();
+
+    $resumo = fn () => app(\App\Services\Caixa\FechamentoDoCaixa::class)->resumo($caixa->fresh());
+    $r = $resumo();
+    expect([$r['totais']['vendido'], $r['totais']['a_prazo'], $r['totais']['vendas'], $r['conferencia']['esperado']])->toBe([460.0, 200.0, 260.0, 310.0])
+        ->and([$r['rodape']['quantidade'], $r['rodape']['produtos'], $r['rodape']['total']])->toBe([5.0, 460.0, 460.0])
+        ->and(round(array_sum(array_column($r['marcas'], 'total')), 2))->toBe(460.0);
+
+    // Fechado o caixa, receber a venda a prazo no dia seguinte não muda o fechamento de ontem.
+    DB::table('cash_registers')->where('id', $caixa->id)->update(['status' => 'close', 'closed_at' => now()]);
+    $this->travel(1)->days();
+    DB::table('transaction_payments')->insert(['transaction_id' => $aPrazo, 'business_id' => $this->biz, 'amount' => 200, 'method' => 'cash', 'paid_on' => now(), 'created_by' => $this->pessoa->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('transactions')->where('id', $aPrazo)->update(['payment_status' => 'paid']);
+    expect([$resumo()['totais']['vendido'], $resumo()['totais']['a_prazo']])->toBe([460.0, 200.0]);
+
+    // O orçamento feito no turno e aprovado no dia seguinte também não entra no fechamento de ontem.
+    \App\Transaction::findOrFail($orcamento)->update(['status' => 'final', 'sub_status' => null, 'is_quotation' => 0, 'payment_status' => 'due']);
+    expect([$resumo()['totais']['vendido'], $resumo()['totais']['a_prazo'], $resumo()['rodape']['produtos']])->toBe([460.0, 200.0, 460.0]);
+    // Aprovado ainda dentro do turno, conta.
+    DB::table('transaction_payments')->where('transaction_id', $aPrazo)->delete();
+    DB::table('cash_registers')->where('id', $caixa->id)->update(['status' => 'open', 'closed_at' => null]);
+    expect([$resumo()['totais']['vendido'], $resumo()['totais']['a_prazo']])->toBe([660.0, 400.0]);
+});
+
+it('UC-S31 · o aviso diz o que foi salvo: venda, orçamento ou rascunho', function () {
+    ($this->vender)([0 => 1], 100, [], ['status' => 'quotation']);
+    expect(session('status')['msg'] ?? null)->toBe(__('lang_v1.quotation_added'))->and(__('lang_v1.quotation_added', [], 'pt'))->toBe('Orçamento salvo com sucesso');
+    ($this->vender)([0 => 1], 100, [], ['status' => 'draft']);
+    expect(session('status')['msg'] ?? null)->toBe(__('sale.draft_added'))->and(__('sale.draft_added', [], 'pt'))->toBe('Rascunho salvo com sucesso');
+    ($this->vender)([0 => 1], 100, []);
+    expect(session('status')['msg'] ?? null)->toBe(__('sale.pos_sale_added'))->and(__('sale.pos_sale_added', [], 'pt'))->toBe('Venda adicionada com sucesso');
 });
 
 it('UC-VLOJ-719 · na troca dá para dizer que não serviu ou que a cliente não gostou; o que já estava gravado e o relatório seguem iguais', function () {

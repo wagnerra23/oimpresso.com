@@ -385,6 +385,33 @@ it('US-FIN-102 · UC-FUNI-38 · a venda aparece pelo número dela, a parcial diz
         ->and($rotulo('data_inicio=2031-04-13&data_fim=2031-04-19'))->toBe('13/04/2031 a 19/04/2031');
 });
 
+it('US-FIN-102 · UC-FUNI-52 · a parte separada por um recebimento e a parcela do agrupamento também dizem a venda pelo número', function () {
+    [$a, $b] = [$this->transacao('sell', 60, ['invoice_no' => 'LOJA-2001']), $this->transacao('sell', 40, ['invoice_no' => 'LOJA-2002'])];
+    $ids = [(int) $this->tituloDe($a)->id, (int) $this->tituloDe($b)->id];
+    $this->agruparTitulos($ids);
+    $parcela = \Modules\Financeiro\Models\Titulo::withoutGlobalScopes()->findOrFail($this->parcelaDoGrupo($ids[0])->id);
+    $marca = '#V-'.$a->id;
+    DB::table('fin_titulos')->where('id', $parcela->id)->update(['cliente_descricao' => "Cliente {$marca}"]);
+    // Parte de outra conta, e uma marca que não é dela.
+    $parte = $parcela->replicate(['numero', 'origem_chave']);
+    $parte->forceFill(['numero' => 'P-9001', 'titulo_pai_id' => $ids[1], 'origem_id' => null, 'cliente_descricao' => "Cliente #V-{$b->id}"])->save();
+    $alheia = $parte->replicate(['numero']);
+    $alheia->forceFill(['numero' => 'P-9002', 'cliente_descricao' => "Cliente {$marca}"])->save();
+
+    $nomes = app(\Modules\Financeiro\Services\NomesDaListaUnificada::class)->dosTitulos($this->biz, \Modules\Financeiro\Models\Titulo::withoutGlobalScopes()->whereIn('id', [$parcela->id, $parte->id, $alheia->id])->get());
+    expect($nomes[(int) $parcela->id])->toBe([$marca => 'Venda LOJA-2001'])
+        ->and($nomes[(int) $parte->id])->toBe(["#V-{$b->id}" => 'Venda LOJA-2002'])
+        ->and($nomes)->not->toHaveKey((int) $alheia->id);
+
+    // Quem não vê a conta de onde a parte veio lê a marca, sem o número da venda.
+    foreach (\Tests\Support\PessoaLimitada::TIPOS as $tipo) {
+        \Illuminate\Support\Facades\DB::beginTransaction();
+        $this->actingAs(\Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes(['financeiro.dashboard.view'], \App\Business::findOrFail($this->biz)), $tipo));
+        expect(app(\Modules\Financeiro\Services\NomesDaListaUnificada::class)->dosTitulos($this->biz, \Modules\Financeiro\Models\Titulo::withoutGlobalScopes()->whereIn('id', [$parcela->id, $parte->id])->get()))->toBe([], $tipo);
+        \Illuminate\Support\Facades\DB::rollBack();
+    }
+});
+
 it('US-FIN-102 · UC-FUNI-42 · título de outro módulo mostra a pessoa do cadastro; editar sem mexer não muda o texto gravado', function () {
     $contato = fn (int $biz, string $nome) => (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => $nome, 'mobile' => '0', 'created_by' => $this->eu->id, 'created_at' => now(), 'updated_at' => now()]);
     $texto = 'Ana Ficticia · Sistema Basico · RB-7-2031-05';
