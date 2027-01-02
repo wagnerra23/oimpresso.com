@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDV frente de caixa</title>
-<meta name="claude:search" content="Protótipo navegável de um PDV, a frente de caixa de uma loja de roupas: carrinho à esquerda, grade de produtos com categorias e marcas à direita, botões de dinheiro, cartão, Pix, a prazo e várias formas, vendas suspensas, vendas recentes e fechamento do caixa. Dados fictícios. Também chamado de ponto de venda, POS ou caixa.">
+<meta name="claude:search" content="Protótipo navegável de um PDV, a frente de caixa de uma loja de roupas: carrinho à esquerda, grade de produtos com categorias e marcas à direita, botões de dinheiro, cartão, Pix, a prazo e várias formas, nota fiscal no fecho, dívida e crédito do cliente, troca no mesmo carrinho, consulta de preço, vendas suspensas, vendas recentes, retirada e fechamento do caixa. Dados fictícios. Também chamado de ponto de venda, POS ou caixa.">
 <!-- Protótipo (ADR 0438): a fonte é este arquivo no git. Cores e fontes vêm dos tokens do DS, sem paleta própria.
      Papel: tela que abriria em /pos/create. Referência de conteúdo: a Blade sale_pos/create apagada no PR 12682. -->
 <link rel="stylesheet" href="../../../resources/css/tokens/_generated-cockpit-light.css">
@@ -71,7 +71,7 @@ main{display:grid;grid-template-columns:minmax(400px,38%) minmax(0,1fr);min-heig
 .qtd button:hover{color:var(--accent)}
 .qtd svg{width:15px;height:15px}
 .qtd input{width:32px;height:36px;border:0;background:none;text-align:center;font-weight:600;padding:0}
-.val{text-align:right;font-weight:600}
+.val{text-align:right;font-weight:600;white-space:nowrap}
 .vazio{flex:1;display:grid;place-content:center;justify-items:center;gap:6px;padding:24px;text-align:center;color:var(--text-dim)}
 .vazio svg{width:40px;height:40px;stroke-width:1.25;margin-bottom:6px}
 .vazio strong{color:var(--text);font-size:16px;font-weight:600}
@@ -174,6 +174,23 @@ dialog.lado{margin:0 0 0 auto;height:100dvh;max-height:none;border-radius:0;bord
 .jb .dica{font-size:13px;color:var(--text-dim)}
 #aviso{position:fixed;left:50%;bottom:24px;translate:-50% 0;padding:11px 18px;border-radius:var(--radius);background:var(--ink);color:var(--ink-fg);font-weight:500;box-shadow:var(--shadow-pop);max-width:calc(100vw - 32px);margin:0;border:0;inset-block-start:auto}
 
+/* cliente que deve ou tem crédito */
+.ficha{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--bg-2);font-size:13.5px}
+.ficha div{flex:1}.ficha strong{font-weight:600}.ficha .ruim{color:var(--neg);background:none}
+.ficha button{height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);font-weight:500}
+.ficha button:hover,.ficha [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.itens li.tr .nome small{color:var(--pos)}.itens li.tr .val{color:var(--pos)}
+.itens .x{justify-self:end}
+.pagar.dois{grid-template-columns:1fr 1fr}.pagar.um{grid-template-columns:1fr}
+.nota{display:flex;justify-content:center;align-items:center;gap:8px;min-height:24px;font-weight:500}
+.nota::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--text-mute)}
+.nota.ok{background:none}.nota.ok::before{background:var(--pos)}
+.lst label.pc{display:flex;align-items:center;gap:12px;flex:1;min-height:44px;cursor:pointer}
+.lst .pc input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.preco{font-size:34px;line-height:1.1;font-weight:700}
+.tam{width:100%;border-collapse:collapse}.tam th{font-weight:500;color:var(--text-dim);font-size:13px}.tam th,.tam td{padding:8px 6px;text-align:center;border-top:1px solid var(--border-2)}.tam tr:first-child th{border:0}.tam th:first-child{text-align:left}.tam .z{color:var(--text-mute)}
+
+@media(max-width:1400px){.acoes svg{display:none}}
 @media(max-width:1180px){.topo .loja{display:none}}
 @media(max-width:1020px){
   .topo{padding:0 6px}.topo .t,.topo .est{display:none}.topo button{padding:0 11px}.topo .vao{flex:1}
@@ -193,9 +210,9 @@ dialog.lado{margin:0 0 0 auto;height:100dvh;max-height:none;border-radius:0;bord
   .busca{padding:10px 12px 0}.cats{padding:10px 12px}.grade{padding:2px 12px 12px;gap:8px}.ponte{margin:8px 12px 12px}
   #marca{width:104px}
   .cab,.fecha{padding-inline:12px}
-  .itens li{grid-template-columns:minmax(0,1fr) auto 74px;padding-inline:12px}.itens .foto{display:none}
+  .itens li{grid-template-columns:minmax(0,1fr) auto 80px;padding-inline:12px}.itens .foto{display:none}
   .acoes{justify-content:space-between}.acoes .sai{margin:0}.acoes button{padding:0 6px;gap:4px}.acoes svg{display:none}.acoes button{height:44px}
-  .pagar{gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}.pagar button{grid-column:span 2;height:50px}.pagar button:nth-child(n+4){grid-column:span 3}
+  .pagar{gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}.pagar button{grid-column:span 2;height:50px}.pagar button:nth-child(n+4),.pagar.dois button{grid-column:span 3}.pagar.um button{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -206,6 +223,7 @@ dialog.lado{margin:0 0 0 auto;height:100dvh;max-height:none;border-radius:0;bord
   <strong>PDV</strong><span class="loja">Loja Centro · Operador: Ana</span>
   <span class="vao"></span>
   <span class="est">Conectado</span>
+  <button id="bPreco" aria-label="Consultar preço" title="F1"><svg class="i" viewBox="0 0 18 18"><path d="M2 9V2h7l7 7-7 7zM6 6h.01"/></svg><span class="t">Consultar preço</span></button>
   <button id="bSusp" aria-label="Vendas suspensas"><svg class="i" viewBox="0 0 18 18"><path d="M6 4v12M12 4v12"/></svg><span class="t">Suspensas</span><b id="nSusp"></b></button>
   <button id="bRec" aria-label="Vendas recentes"><svg class="i" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7"/><path d="M9 5v4l3 2"/></svg><span class="t">Vendas recentes</span></button>
   <button id="bDesp" aria-label="Lançar despesa"><svg class="i" viewBox="0 0 18 18"><path d="M4 2h10v14l-2.5-1.5L9 16l-2.500-1.500L4 16zM7 6h4M7 9h4"/></svg><span class="t">Despesa</span></button>
@@ -217,17 +235,19 @@ dialog.lado{margin:0 0 0 auto;height:100dvh;max-height:none;border-radius:0;bord
       <button class="x volta" id="volta" aria-label="Voltar aos produtos"><svg class="i" viewBox="0 0 18 18"><path d="M11 4l-6 6 6 6"/></svg></button>
       <button class="cli" id="bCli"><svg class="i" viewBox="0 0 18 18"><circle cx="9" cy="6" r="3"/><path d="M3 16c0-3 2.500-5 6-5s6 2 6 5"/></svg><span id="cliNome"></span><kbd>F4</kbd></button>
     </div>
+    <div class="ficha" id="ficha" hidden></div>
     <ul class="itens" id="itens"></ul>
     <div class="vazio" id="vazio"><svg class="i" viewBox="0 0 18 18"><path d="M1 2h2l2 9h9l2-6H4"/><circle cx="6.500" cy="14.500" r="1"/><circle cx="12.500" cy="14.500" r="1"/></svg><strong>Nenhuma peça ainda</strong><span>Bipe o código ou toque num produto.</span></div>
     <div class="fecha">
       <div class="acoes">
         <button id="aDesc"><svg class="i" viewBox="0 0 18 18"><path d="M4 14L14 4"/><circle cx="5" cy="5" r="1.800"/><circle cx="13" cy="13" r="1.800"/></svg>Desconto</button>
+        <button id="aTroca"><svg class="i" viewBox="0 0 18 18"><path d="M3 6h11l-3-3M15 12H4l3 3"/></svg>Troca</button>
         <button id="aSusp"><svg class="i" viewBox="0 0 18 18"><path d="M6 4v10M12 4v10"/></svg>Suspender</button>
         <button id="aOrc"><svg class="i" viewBox="0 0 18 18"><path d="M4 2h7l3 3v11H4zM7 9h4M7 12h4"/></svg>Orçamento</button>
         <button id="aCanc" class="sai"><svg class="i" viewBox="0 0 18 18"><path d="M5 5l8 8M13 5l-8 8"/></svg>Cancelar</button>
       </div>
       <div id="somas"></div>
-      <div class="tot"><span>Total</span><strong id="total"></strong></div>
+      <div class="tot"><span id="totl">Total</span><strong id="total"></strong></div>
       <div class="pagar" id="pagar">
         <button class="p" data-f="dinheiro">Dinheiro<small>F6</small></button>
         <button data-f="cartao">Cartão<small>F7</small></button>
@@ -244,7 +264,7 @@ dialog.lado{margin:0 0 0 auto;height:100dvh;max-height:none;border-radius:0;bord
     </div>
     <div class="cats" id="cats"></div>
     <div class="grade" id="grade"></div>
-    <div class="pe"><span><kbd>/</kbd> Buscar</span><span><kbd>F2</kbd> Quantidade da última peça</span><span><kbd>F3</kbd> Suspender</span><span>Prévia com dados fictícios</span></div>
+    <div class="pe"><span><kbd>/</kbd> Buscar</span><span><kbd>F2</kbd> Quantidade da última peça</span><span><kbd>F3</kbd> Suspender</span><span><kbd>F1</kbd> Consultar preço</span><span>Prévia com dados fictícios</span></div>
     <button class="ponte" id="ponte"><span id="pn"></span><span id="pt"></span></button>
   </section>
 </main>
@@ -302,28 +322,44 @@ const acha=id=>P.find(p=>p.id===id);
 let S={cli:0,it:[{id:1,c:'Branco',t:'M',q:2,d:0},{id:2,c:'Azul médio',t:'40',q:1,d:10},{id:7,q:1,d:0}],desc:0,num:1048,
  cat:'Tudo',marca:'',
  susp:[{nome:'Moça do provador 2',h:'14:22',cli:0,desc:0,it:[{id:3,c:'Rosa',t:'M',q:1,d:0}]},{nome:'João Modelo',h:'13:50',cli:2,desc:0,it:[{id:8,c:'Caqui',t:'42',q:1,d:0},{id:5,q:1,d:0}]}],
- rec:[{n:1047,h:'14:31',cli:0,pg:[['Pix',15990]]},{n:1046,h:'14:05',cli:1,pg:[['Cartão',21980]]},{n:1045,h:'11:48',cli:0,pg:[['Dinheiro',9980]]},{n:1044,h:'10:36',cli:3,pg:[['Dinheiro',5000],['Cartão',13990]]},{n:1043,h:'09:12',cli:0,pg:[['Dinheiro',5990]]}],
- abre:20000,desp:0};
+ rec:[{n:1047,it:[{id:2,c:'Azul médio',t:'42',q:1,d:0}],h:'14:31',cli:0,pg:[['Pix',15990]]},{n:1046,it:[{id:8,c:'Caqui',t:'40',q:1,d:0},{id:11,c:'Caramelo',t:'M',q:1,d:0}],h:'14:05',cli:1,pg:[['Cartão',21980]]},{n:1045,it:[{id:1,c:'Preto',t:'G',q:2,d:0}],h:'11:48',cli:0,pg:[['Dinheiro',9980]]},{n:1044,it:[{id:3,c:'Verde',t:'M',q:1,d:0}],h:'10:36',cli:3,pg:[['Dinheiro',5000],['Cartão',13990]]},{n:1043,it:[{id:5,q:1,d:0}],h:'09:12',cli:0,pg:[['Dinheiro',5990]]}],
+ abre:20000,desp:0,mov:[],rd:[],cpf:'',deve:{1:18000},venc:{1:'10/12'},cred:{3:4000},usa:false};
 
 const bruto=l=>acha(l.id).p*l.q, liq=l=>bruto(l)-Math.round(bruto(l)*l.d/100);
-const conta=(v=S)=>{const sub=v.it.reduce((a,l)=>a+liq(l),0),desc=Math.min(v.desc,sub);return{sub,desc,tot:sub-desc,n:v.it.reduce((a,l)=>a+l.q,0)}};
-const noCar=(id,c,t)=>S.it.filter(l=>l.id===id&&(c===undefined||l.c===c&&l.t===t)).reduce((a,l)=>a+l.q,0);
+/* Linha com `tr` é peça que volta: entra com o valor pago nela. tot negativo = a loja devolve. */
+const soma=(a,f)=>a.reduce((n,x)=>n+f(x),0);
+const conta=(v=S)=>{const vd=v.it.filter(l=>!l.tr),sub=soma(vd,liq),desc=Math.min(v.desc||0,sub),troca=soma(v.it.filter(l=>l.tr),l=>l.v),falta=sub-desc-troca,cr=v.usa?Math.min(S.cred[v.cli]||0,Math.max(0,falta)):0;
+  return{sub,desc,troca,cr,tot:falta-cr,n:soma(vd,l=>l.q)}};
+/* Peça por peça, o que foi pago: o desconto da venda é rateado e a soma das peças fecha com o total no centavo. */
+const pecasDe=v=>{const k=conta({it:v.it,desc:v.desc}),rd=x=>k.sub?Math.round(x*(k.sub-k.desc)/k.sub):0,o=[];let ac=0;
+  v.it.filter(l=>!l.tr).forEach(l=>{const L=liq(l),em=j=>rd(ac+Math.round(L*j/l.q));for(let j=0;j<l.q;j++)o.push({id:l.id,c:l.c,t:l.t,v:em(j+1)-em(j)});ac+=L});return o};
+const noCar=(id,c,t)=>S.it.filter(l=>!l.tr&&l.id===id&&(c===undefined||l.c===c&&l.t===t)).reduce((a,l)=>a+l.q,0);
 const agora=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 let tA;const avisa=m=>{const a=$('aviso');a.hidePopover();a.textContent=m;a.showPopover();clearTimeout(tA);tA=setTimeout(()=>a.hidePopover(),2600)};
 
+const vari=l=>[l.c,l.t].filter(Boolean).join(', ');
+const PAG=$('pagar').innerHTML;
+function ficha(){const d=S.deve[S.cli]||0,c=S.cred[S.cli]||0,f=$('ficha');f.hidden=!d&&!c;
+  f.innerHTML=(d?`<div><strong>Deve ${R(d)}</strong>${S.venc[S.cli]?` <span class="ruim">· venceu em ${S.venc[S.cli]}</span>`:''}</div><button id="fRec">Receber</button>`:'')+(c?`<div>Tem <strong>${R(c)}</strong> de crédito</div><button id="fUsa" aria-pressed="${!!S.usa}">${S.usa?'Não usar':'Usar'}</button>`:'');
+  if(d)$('fRec').onclick=recebe;if(c)$('fUsa').onclick=()=>{S.usa=!S.usa;tudo();$('fUsa').focus()}}
 function carrinho(novo=-1){
-  const k=conta(),vazio=!S.it.length;
+  const k=conta(),vazio=!S.it.length,nv=!k.n;
   $('cliNome').textContent=CLI[S.cli][0];
   $('itens').hidden=vazio;$('vazio').hidden=!vazio;
-  $('itens').innerHTML=S.it.map((l,i)=>{const p=acha(l.id),v=[l.c,l.t].filter(Boolean).join(', ');
+  $('itens').innerHTML=S.it.map((l,i)=>{const p=acha(l.id),v=vari(l);
+    if(l.tr)return `<li class="tr"><span class="foto">${arte(p)}</span><span class="nome"><strong>${esc(p.n)}</strong><small>Volta da venda ${l.tr}${v?' · '+esc(v):''}</small></span><button class="x" data-vt="${i}" aria-label="Tirar ${esc(p.n)} da troca">${ic(X)}</button><span class="val">−${R(l.v)}</span></li>`;
     return `<li class="${i===novo?'novo':''}"><span class="foto">${arte(p)}</span><button class="nome" data-ed="${i}" title="Desconto ou remover"><strong>${esc(p.n)}</strong><small>${v?esc(v)+' · ':''}<i>${R(p.p)}</i>${l.d?` <em>−${l.d}%</em>`:''}</small></button>
     <span class="qtd"><button data-m="${i}" aria-label="Tirar uma">${ic('M4 9h10')}</button><input data-q="${i}" inputmode="numeric" value="${l.q}" aria-label="Quantidade de ${esc(p.n)}"><button data-p="${i}" aria-label="Pôr mais uma">${ic('M4 9h10M9 4v10')}</button></span><span class="val">${R(liq(l))}</span></li>`}).join('');
   if(novo>=0)$('itens').children[novo]?.scrollIntoView({block:'nearest'});
-  $('somas').innerHTML=k.desc?`<div class="soma"><span>Subtotal</span><span>${R(k.sub)}</span></div><div class="soma d"><span>Desconto</span><span>−${R(k.desc)}</span></div>`:`<div class="soma"><span>${k.n===1?'1 peça':k.n+' peças'}</span><span></span></div>`;
-  $('total').textContent=R(k.tot);
+  const s=(a,b,c='')=>`<div class="soma ${c}"><span>${a}</span><span>${b}</span></div>`;
+  $('somas').innerHTML=(k.desc||k.troca||k.cr)?(k.n?s(k.n===1?'1 peça':k.n+' peças',R(k.sub)):'')+(k.desc?s('Desconto','−'+R(k.desc),'d'):'')+(k.troca?s('Peças que voltam','−'+R(k.troca),'d'):'')+(k.cr?s('Crédito do cliente','−'+R(k.cr),'d'):''):s(k.n===1?'1 peça':k.n+' peças','');
+  $('totl').textContent=k.tot<0?'A devolver':'Total';$('total').textContent=R(Math.abs(k.tot));
+  const q=vazio||k.tot>0?0:k.tot<0?2:1;$('pagar').className='pagar '+['','um','dois'][q];
+  $('pagar').innerHTML=q===2?'<button class="p" data-f="credito">Deixar de crédito</button><button data-f="devolve">Devolver em dinheiro</button>':q?`<button class="p" data-f="zero">${k.troca?'Concluir troca':'Concluir venda'}</button>`:PAG;
   document.querySelectorAll('.pagar button,.acoes button').forEach(b=>b.disabled=vazio);
+  $('aTroca').disabled=false;$('aDesc').disabled=nv;$('aOrc').disabled=nv||!!k.troca;ficha();
   $('nSusp').textContent=S.susp.length;$('nSusp').hidden=!S.susp.length;
-  $('pn').textContent=vazio?'Carrinho vazio':`Ver carrinho (${k.n})`;$('pt').textContent=R(k.tot);
+  $('pn').textContent=vazio?'Carrinho vazio':`Ver carrinho (${S.it.length&&!k.n?'troca':k.n})`;$('pt').textContent=(k.tot<0?'−':'')+R(Math.abs(k.tot));
 }
 const lista=()=>{const q=$('q').value.trim().toLowerCase();
   return P.filter(p=>(!S.marca||p.m===S.marca)&&(q?(p.n+' '+p.s+' '+(p.ean||'')+' '+p.m).toLowerCase().includes(q):S.cat==='Tudo'||(S.cat==='Destaques'?p.d:p.c===S.cat)))};
@@ -337,12 +373,12 @@ const tudo=n=>{carrinho(n);produtos()};
 function poe(id,c,t){
   const p=acha(id);
   if(noCar(id,c,t)>=estq(p,c,t)){avisa('Não há mais estoque dessa peça.');return false}
-  let i=S.it.findIndex(l=>l.id===id&&l.c===c&&l.t===t);
+  let i=S.it.findIndex(l=>!l.tr&&l.id===id&&l.c===c&&l.t===t);
   if(i<0)i=S.it.push({id,c,t,q:1,d:0})-1;else S.it[i].q++;
   tudo(i);return true}
 const toca=id=>{const p=acha(id);if(p.g)gradePeca(p);else poe(id)};
 function qtd(i,q){const l=S.it[i],p=acha(l.id),m=estq(p,l.c,l.t);if(q>m){avisa(`Só há ${m} em estoque.`);q=m}if(q<1)S.it.splice(i,1);else l.q=q;if(!S.it.length)S.desc=0;tudo()}
-const limpa=()=>{S.it=[];S.desc=0;S.cli=0;$('m').classList.remove('ver');tudo()};
+const limpa=()=>{S.it=[];S.desc=0;S.cli=0;S.usa=false;S.cpf='';$('m').classList.remove('ver');tudo()};
 
 /* janelas */
 const J=$('j');
@@ -370,34 +406,50 @@ function desconto(){const k=conta();
   envia(()=>{S.desc=le();fecha();tudo()})}
 function cliente(depois){
   abre('Cliente',`<label>Buscar pelo nome<input id="cq" autocomplete="off" autofocus></label><ul class="lst" id="cl"></ul>`);
-  const m=()=>{const q=$('cq').value.trim().toLowerCase();$('cl').innerHTML=CLI.map((c,i)=>[c,i]).filter(([c,i])=>c[0].toLowerCase().includes(q)&&!(depois&&!i)).map(([c,i])=>`<li><button type="button" class="cl" data-i="${i}"><strong>${c[0]}</strong>${c[1]?`<small>${c[1]}</small>`:''}</button></li>`).join('')||`<li><div>Ninguém com esse nome.</div><button type="button" class="op" id="cn">Cadastrar</button></li>`;
+  const m=()=>{const q=$('cq').value.trim().toLowerCase();$('cl').innerHTML=CLI.map((c,i)=>[c,i]).filter(([c,i])=>c[0].toLowerCase().includes(q)&&!(depois&&!i)).map(([c,i])=>`<li><button type="button" class="cl" data-i="${i}"><strong>${c[0]}</strong>${S.deve[i]?`<small>Deve ${R(S.deve[i])}</small>`:S.cred[i]?`<small>Tem ${R(S.cred[i])} de crédito</small>`:c[1]?`<small>${c[1]}</small>`:''}</button></li>`).join('')||`<li><div>Ninguém com esse nome.</div><button type="button" class="op" id="cn">Cadastrar</button></li>`;
     J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>usa(+b.dataset.i));
     if($('cn'))$('cn').onclick=()=>{CLI.push([esc($('cq').value.trim()),'Cadastro novo']);usa(CLI.length-1)}};
-  const usa=i=>{S.cli=i;tudo();depois?depois():fecha()};
+  const usa=i=>{S.cli=i;S.usa=false;tudo();depois?depois():fecha()};
   m();$('cq').oninput=m;envia(()=>J.querySelector('[data-i]')?.click())}
 
+/* CPF na nota: o mesmo campo em toda janela de receber. Vazio = nota sem CPF. */
+const cpf=()=>`<label>CPF na nota (se o cliente pedir)<input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${S.cpf}"></label>`;
+const ligaCpf=()=>{const c=$('cpf');c.oninput=()=>{const d=c.value.replace(/\D/g,'').slice(0,11);S.cpf=c.value=d.replace(/(\d{3})(?=\d)/,'$1.').replace(/(\d{3}\.\d{3})(?=\d)/,'$1.').replace(/(\.\d{3})(?=\d{1,2}$)/,(m,a,o)=>o===7?a+'-':m)}};
+const cpfOk=()=>{const n=S.cpf.replace(/\D/g,'').length;if(!n||n===11)return true;$('cpf').focus();avisa('O CPF precisa de 11 números.');return false};
+const recebendo=f=>{ligaCpf();envia(()=>{if(cpfOk())f()})};
+let tN;
 function conclui(pg,troco=0,extra=''){
-  const k=conta(),n=S.num++;S.rec.unshift({n,h:agora(),cli:S.cli,pg});limpa();
-  abre('',`<span class="bola ok">${ic('M4 9.500l3.500 3.500L14 5')}</span><h2 id="jt">Venda ${n} concluída</h2>${troco?`<div class="caixa"><span style="color:var(--text-dim)">Troco</span><div class="tr">${R(troco)}</div></div>`:''}<p style="color:var(--text-dim)">${R(k.tot)} · ${[...new Set(pg.map(x=>x[0]))].join(' + ')}${extra}</p><div class="pes"><button type="button" class="bt" id="imp">Imprimir cupom</button><button class="bt p" autofocus>Nova venda</button></div>`);
-  $('imp').onclick=()=>avisa('Na prévia o cupom não é impresso.');envia(()=>{fecha();$('q').focus()})}
+  const k=conta(),n=S.num++,com=!!S.cpf,cli=S.cli;
+  S.it.filter(l=>l.tr).forEach(l=>{const v=S.rec.find(x=>x.n===l.tr);(v.dv??=[]).push(l.u)});
+  if(k.cr)S.cred[cli]-=k.cr;
+  S.rec.unshift({n,h:agora(),cli,pg,it:S.it,desc:S.desc,tot:k.tot});limpa();
+  const nota=[k.n&&'NFC-e',k.troca&&'nota de devolução'].filter(Boolean).join(' e '),N1=nota[0].toUpperCase()+nota.slice(1),dois=k.n&&k.troca;
+  abre('',`<span class="bola ok">${ic('M4 9.500l3.500 3.500L14 5')}</span><h2 id="jt">${k.troca?'Troca':'Venda'} ${n} concluída</h2>${troco?`<div class="caixa"><span style="color:var(--text-dim)">Troco</span><div class="tr">${R(troco)}</div></div>`:''}<p style="color:var(--text-dim)">${k.tot<0?'Devolvido ':''}${R(Math.abs(k.tot))} · ${[...new Set(pg.map(x=>x[0]))].join(' + ')}${extra}</p><p class="nota" id="nf" role="status">Emitindo ${nota}…</p><div class="pes"><button type="button" class="bt" id="imp">Imprimir</button><button type="button" class="bt" id="zap">WhatsApp</button><button class="bt p" autofocus>Nova venda</button></div>`);
+  clearTimeout(tN);tN=setTimeout(()=>{const e=$('nf');if(e){e.textContent=`${N1} ${dois?'autorizadas':'autorizada'}${com&&k.n?', com CPF':''}`;e.classList.add('ok')}},1200);
+  $('imp').onclick=()=>avisa('Na prévia a nota não é impressa.');$('zap').onclick=()=>avisa('Na prévia a nota não é enviada.');envia(()=>{fecha();$('q').focus()})}
+const zero=()=>{const k=conta();conclui([[k.troca?'Troca sem diferença':'Crédito do cliente',0]])};
+const devolve=()=>{const v=-conta().tot,g=gaveta();
+  abre('Devolver em dinheiro',`<div class="linha f caixa"><span>Entregue ao cliente</span><strong>${R(v)}</strong></div>${v>g?`<p class="dica">A gaveta tem ${R(g)}. Ponha dinheiro no caixa ou deixe de crédito.</p>`:'<p class="dica">Sai do dinheiro da gaveta e aparece no fechamento.</p>'}${pes('Já entreguei',v>g?'disabled':'')}`);
+  envia(()=>conclui([['Dinheiro',-v]]))};
+const credito=()=>{const f=()=>{const v=-conta().tot,c=S.cli;S.cred[c]=(S.cred[c]||0)+v;conclui([['Crédito do cliente',0]],0,`, ${CLI[c][0]} tem ${R(S.cred[c])}`)};S.cli?f():cliente(f)};
 function dinheiro(){const {tot}=conta();
   const notas=[...new Set([1000,2000,5000,10000].map(n=>Math.ceil(tot/n)*n))].filter(v=>v>tot).slice(0,3);
-  abre('Receber em dinheiro',`<div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><label>Cliente entregou<input class="gr" id="dv" inputmode="decimal" value="${N(tot)}" autofocus></label><div class="ops">${[tot,...notas].map((v,i)=>`<button type="button" class="op" data-v="${v}">${i?R(v):'Valor exato'}</button>`).join('')}</div><div class="linha f caixa" id="tb"><span id="tl"></span><strong id="tv"></strong></div>${pes('Concluir venda')}`);
+  abre('Receber em dinheiro',`<div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><label>Cliente entregou<input class="gr" id="dv" inputmode="decimal" value="${N(tot)}" autofocus></label><div class="ops">${[tot,...notas].map((v,i)=>`<button type="button" class="op" data-v="${v}">${i?R(v):'Valor exato'}</button>`).join('')}</div><div class="linha f caixa" id="tb"><span id="tl"></span><strong id="tv"></strong></div>${cpf()}${pes('Concluir venda')}`);
   const m=()=>{const d=lerC($('dv').value)-tot;$('tl').textContent=d<0?'Falta':'Troco';$('tv').textContent=R(Math.abs(d));$('tb').className='linha f caixa '+(d<0?'ruim':d?'ok':'');$('vai').disabled=d<0;return d};
   m();$('dv').oninput=m;J.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{$('dv').value=N(+b.dataset.v);m()});
-  envia(()=>{const d=m();if(d>=0)conclui([['Dinheiro',tot]],d)})}
+  recebendo(()=>{const d=m();if(d>=0)conclui([['Dinheiro',tot]],d)})}
 function cartao(){const {tot}=conta();let tipo='Crédito',par=1;
-  const m=()=>{abre('Receber no cartão',`<div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><div class="ops">${['Débito','Crédito'].map(t=>`<button type="button" class="op" data-t="${t}" aria-pressed="${t===tipo}">${t}</button>`).join('')}</div>${tipo==='Crédito'?`<label>Parcelas<select id="pa">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n===par?'selected':''}>${n===1?'À vista':n+'x de '+R(Math.floor(tot/n))}</option>`).join('')}</select></label>`:''}<p class="dica">Passe na maquininha e confirme aqui.</p>${pes('Cartão aprovado')}`);
+  const m=()=>{abre('Receber no cartão',`<div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><div class="ops">${['Débito','Crédito'].map(t=>`<button type="button" class="op" data-t="${t}" aria-pressed="${t===tipo}">${t}</button>`).join('')}</div>${tipo==='Crédito'?`<label>Parcelas<select id="pa">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n===par?'selected':''}>${n===1?'À vista':n+'x de '+R(Math.floor(tot/n))}</option>`).join('')}</select></label>`:''}<p class="dica">Passe na maquininha e confirme aqui.</p>${cpf()}${pes('Cartão aprovado')}`);
     J.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;m();J.querySelector('[aria-pressed=true]').focus()});
     if($('pa'))$('pa').onchange=()=>par=+$('pa').value;
-    envia(()=>conclui([['Cartão',tot]],0,tipo==='Débito'?', débito':par>1?`, crédito em ${par}x`:', crédito'))};m()}
+    recebendo(()=>conclui([['Cartão',tot]],0,tipo==='Débito'?', débito':par>1?`, crédito em ${par}x`:', crédito'))};m()}
 function qr(){let r=7,s='';const o=(x,y)=>x>=0&&y>=0&&x<7&&y<7;for(let y=0;y<25;y++)for(let x=0;x<25;x++){r=(r*1103+12345)%65536;const c=[[x,y],[x-18,y],[x,y-18]].find(([a,b])=>o(a,b)),z=x<8&&y<8||x>16&&y<8||x<8&&y>16;if(c?(c[0]%6===0||c[1]%6===0||c[0]>1&&c[0]<5&&c[1]>1&&c[1]<5):!z&&r>34000)s+=`M${x} ${y}h1v1h-1z`}return `<svg viewBox="0 0 25 25" shape-rendering="crispEdges" aria-label="Código Pix de exemplo"><path fill="#000" d="${s}"/></svg>`}
 function pix(){const {tot}=conta();
-  abre('Receber por Pix',`<div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><div class="qr">${qr()}</div><p style="text-align:center;font-weight:500">Aguardando o banco confirmar…</p><p class="dica" style="text-align:center">No sistema a venda fecha sozinha quando o Pix cai. O código acima é só um desenho.</p>${pes('Simular Pix pago')}`);
-  envia(()=>conclui([['Pix',tot]]))}
+  abre('Receber por Pix',`<div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><div class="qr">${qr()}</div><p style="text-align:center;font-weight:500">Aguardando o banco confirmar…</p><p class="dica" style="text-align:center">No sistema a venda fecha sozinha quando o Pix cai. O código acima é só um desenho.</p>${cpf()}${pes('Simular Pix pago')}`);
+  recebendo(()=>conclui([['Pix',tot]]))}
 const aPrazo=()=>S.cli?prazo():cliente(()=>prazo());
 function varias(){const {tot}=conta();let L=[['Dinheiro',Math.floor(tot/2)],['Cartão',tot-Math.floor(tot/2)]];
-  abre('Dividir o pagamento',`<div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><div id="pl" style="display:grid;gap:8px"></div><button type="button" class="op" id="pa">Adicionar forma</button><div class="linha f caixa" id="tb"><span id="tl"></span><strong id="tv"></strong></div>${pes('Concluir venda')}`);
+  abre('Dividir o pagamento',`<div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><div id="pl" style="display:grid;gap:8px"></div><button type="button" class="op" id="pa">Adicionar forma</button><div class="linha f caixa" id="tb"><span id="tl"></span><strong id="tv"></strong></div>${cpf()}${pes('Concluir venda')}`);
   const soma=()=>L.reduce((a,x)=>a+x[1],0);
   const st=()=>{const d=soma()-tot,din=L.filter(x=>x[0]==='Dinheiro').reduce((a,x)=>a+x[1],0),ok=d>=0&&d<=din&&L.every(x=>x[1]>0);
     $('tl').textContent=d<0?'Falta':d>din?'Passou do total':d?'Troco':'Valor certo';$('tv').textContent=R(Math.abs(d));$('tb').className='linha f caixa '+(d<0||d>din?'ruim':'ok');$('vai').disabled=!ok;return d};
@@ -406,37 +458,71 @@ function varias(){const {tot}=conta();let L=[['Dinheiro',Math.floor(tot/2)],['Ca
     J.querySelectorAll('[data-v]').forEach(e=>e.oninput=()=>{L[e.dataset.v][1]=lerC(e.value);st()});
     J.querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>{L.splice(e.dataset.r,1);m()});st()};
   m();$('pa').onclick=()=>{L.push(['Pix',Math.max(0,tot-soma())]);m()};
-  envia(()=>{const d=st();if($('vai').disabled)return;let resto=d;const pg=L.map(([f,v])=>{const t=f==='Dinheiro'?Math.min(v,resto):0;resto-=t;return[f,v-t]}).filter(x=>x[1]>0);conclui(pg,d)})}
-function prazo(){const {tot}=conta();
-  abre('Venda a prazo',`<div class="linha"><span>Cliente</span><strong>${CLI[S.cli][0]}</strong></div><div class="linha f"><span>Total</span><strong>${R(tot)}</strong></div><label>Parcelas<select id="pa">${[1,2,3,4,5,6].map(n=>`<option ${n===3?'selected':''}>${n}</option>`).join('')}</select></label><ul class="lst caixa" id="pl" style="padding:2px 14px"></ul>${pes('Concluir venda')}`);
+  recebendo(()=>{const d=st();if($('vai').disabled)return;let resto=d;const pg=L.map(([f,v])=>{const t=f==='Dinheiro'?Math.min(v,resto):0;resto-=t;return[f,v-t]}).filter(x=>x[1]>0);conclui(pg,d)})}
+function prazo(){const {tot}=conta(),ja=S.deve[S.cli]||0;
+  abre('Venda a prazo',`<div class="linha"><span>Cliente</span><strong>${CLI[S.cli][0]}</strong></div>${ja?`<div class="linha"><span>Já deve${S.venc[S.cli]?', vencido em '+S.venc[S.cli]:''}</span><strong>${R(ja)}</strong></div>`:''}<div class="linha f"><span>Esta venda</span><strong>${R(tot)}</strong></div>${ja?`<div class="linha"><span>Fica devendo</span><strong>${R(ja+tot)}</strong></div>`:''}<label>Parcelas<select id="pa">${[1,2,3,4,5,6].map(n=>`<option ${n===3?'selected':''}>${n}</option>`).join('')}</select></label><ul class="lst caixa" id="pl" style="padding:2px 14px"></ul>${cpf()}${pes('Concluir venda')}`);
   const m=()=>{const n=+$('pa').value,b=Math.floor(tot/n),h=new Date();$('pl').innerHTML=Array.from({length:n},(_,i)=>{const u=new Date(h.getFullYear(),h.getMonth()+i+2,0),d=new Date(h.getFullYear(),h.getMonth()+i+1,Math.min(h.getDate(),u.getDate()));return `<li style="padding:8px 0"><div>${i+1}ª em ${d.toLocaleDateString('pt-BR')}</div><strong>${R(i===n-1?tot-b*(n-1):b)}</strong></li>`}).join('')};
-  m();$('pa').onchange=m;envia(()=>conclui([['A prazo',tot]],0,`, ${$('pa').value}x`))}
+  m();$('pa').onchange=m;recebendo(()=>{S.deve[S.cli]=ja+tot;conclui([['A prazo',tot]],0,`, ${$('pa').value}x`)})}
 function suspende(){const c=S.cli?CLI[S.cli][0]:'';
   abre('Suspender venda',`<label>Como você vai achar depois?<input id="sn" value="${c}" placeholder="Ex.: moça do provador 2" autofocus></label><p class="dica">A venda sai da tela e fica guardada em Suspensas. Nada é cobrado nem baixado do estoque.</p>${pes('Suspender')}`);
   envia(()=>{guarda($('sn').value.trim()||'Sem nome');fecha();limpa();avisa('Venda suspensa.')})}
 const guarda=nome=>S.susp.unshift({nome,h:agora(),cli:S.cli,desc:S.desc,it:S.it});
 function suspensas(){
-  abre('Vendas suspensas',S.susp.length?`<ul class="lst">${S.susp.map((v,i)=>{const k=conta(v);return `<li><div><strong>${esc(v.nome)}</strong><small>${v.h} · ${k.n===1?'1 peça':k.n+' peças'} · ${R(k.tot)}</small></div><button type="button" class="op" data-i="${i}">Retomar</button></li>`}).join('')}</ul>`:'<p class="dica">Nenhuma venda suspensa.</p>',1);
+  abre('Vendas suspensas',S.susp.length?`<ul class="lst">${S.susp.map((v,i)=>{const k=conta(v);return `<li><div><strong>${esc(v.nome)}</strong><small>${v.h} · ${k.troca?'troca · ':''}${k.n===1?'1 peça':k.n+' peças'} · ${k.tot<0?'−':''}${R(Math.abs(k.tot))}</small></div><button type="button" class="op" data-i="${i}">Retomar</button></li>`}).join('')}</ul>`:'<p class="dica">Nenhuma venda suspensa.</p>',1);
   J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const v=S.susp.splice(b.dataset.i,1)[0],tinha=S.it.length;if(tinha)guarda(S.cli?CLI[S.cli][0]:'Venda em andamento');S.it=v.it;S.desc=v.desc;S.cli=v.cli;fecha();tudo();$('m').classList.add('ver');avisa(tinha?'Retomada. A venda que estava aberta foi suspensa.':'Venda retomada.')})}
+const resumo=v=>`<div><strong>${v.it.some(l=>l.tr)?'Troca':'Venda'} ${v.n} · ${R(soma(v.pg,x=>x[1]))}</strong><small>${v.h} · ${CLI[v.cli][0]} · ${[...new Set(v.pg.map(x=>x[0]))].join(' + ')}</small></div>`;
+const voltam=v=>pecasDe(v).map((x,u)=>({...x,u})).filter(x=>!v.dv?.includes(x.u)&&!S.it.some(l=>l.tr===v.n&&l.u===x.u));
 function recentes(){
-  abre('Vendas recentes',`<ul class="lst">${S.rec.map(v=>`<li><div><strong>Venda ${v.n} · ${R(v.pg.reduce((a,x)=>a+x[1],0))}</strong><small>${v.h} · ${CLI[v.cli][0]} · ${[...new Set(v.pg.map(x=>x[0]))].join(' + ')}</small></div><button type="button" class="op" data-i>Reimprimir</button></li>`).join('')}</ul>`,1);
-  J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>avisa('Na prévia o cupom não é impresso.'))}
-function caixa(){const s={};S.rec.forEach(v=>v.pg.forEach(([f,x])=>s[f]=(s[f]||0)+x));const esp=S.abre+(s.Dinheiro||0)-S.desp;
-  abre('Caixa de hoje',`<div style="display:grid;gap:8px"><div class="linha"><span>Abertura às 08:02</span><strong>${R(S.abre)}</strong></div>${Object.entries(s).map(([f,v])=>`<div class="linha"><span>Vendas em ${f==='A prazo'?'crediário':f.toLowerCase()==='pix'?'Pix':f.toLowerCase()}</span><strong>${R(v)}</strong></div>`).join('')}${S.desp?`<div class="linha"><span>Despesas pagas</span><strong>−${R(S.desp)}</strong></div>`:''}</div><div class="linha f caixa"><span>Dinheiro na gaveta</span><strong>${R(esp)}</strong></div><label>Dinheiro contado<input class="gr" id="dv" inputmode="decimal" placeholder="0,00"></label><div class="linha caixa" id="tb" hidden><span id="tl"></span><strong id="tv"></strong></div>${pes('Fechar caixa','disabled')}`,1);
-  $('dv').oninput=()=>{const t=$('dv').value.trim(),d=lerC(t)-esp;$('tb').hidden=$('vai').disabled=!t;if(t){$('vai').disabled=false;$('tb').hidden=false}$('tl').textContent=d?(d<0?'Faltando':'Sobrando'):'Confere';$('tv').textContent=R(Math.abs(d));$('tb').className='linha caixa '+(d?'ruim':'ok')};
+  abre('Vendas recentes',`<ul class="lst">${S.rec.map((v,i)=>`<li>${resumo(v)}<button type="button" class="op" data-t="${i}" ${voltam(v).length?'':'disabled'}>Trocar</button><button type="button" class="op" data-i>Reimprimir</button></li>`).join('')}</ul>`,1);
+  J.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>daVenda(S.rec[b.dataset.t]));
+  J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>avisa('Na prévia a nota não é impressa.'))}
+function troca(){
+  abre('Troca',`<label>Número da venda ou nome do cliente<input id="tq" autocomplete="off" autofocus></label><ul class="lst" id="tl"></ul>`);
+  const m=()=>{const q=$('tq').value.trim().toLowerCase();$('tl').innerHTML=S.rec.map((v,i)=>[v,i]).filter(([v])=>voltam(v).length&&(v.n+' '+CLI[v.cli][0]).toLowerCase().includes(q)).map(([v,i])=>`<li>${resumo(v)}<button type="button" class="op" data-i="${i}">Escolher</button></li>`).join('')||'<li><div>Nenhuma venda encontrada.</div></li>';
+    J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>daVenda(S.rec[b.dataset.i]))};
+  m();$('tq').oninput=m;envia(()=>J.querySelector('[data-i]')?.click())}
+function daVenda(v){const ps=voltam(v);
+  abre(`Venda ${v.n}: o que volta?`,`<ul class="lst">${ps.map((x,i)=>`<li><label class="pc"><input type="checkbox" data-u="${i}" ${ps.length===1?'checked':''}><div><strong>${esc(acha(x.id).n)}</strong><small>${esc(vari(x))}</small></div><strong>${R(x.v)}</strong></label></li>`).join('')}</ul><p class="dica">Vale o que foi pago em cada peça. Depois é só bipar a peça nova: a tela mostra a diferença.</p>${pes('Pôr no carrinho')}`);
+  const sel=()=>[...J.querySelectorAll('[data-u]:checked')].map(c=>ps[c.dataset.u]),m=()=>$('vai').disabled=!sel().length;
+  m();J.querySelectorAll('[data-u]').forEach(c=>c.onchange=m);
+  envia(()=>{const s=sel();if(!s.length)return;s.forEach(x=>S.it.push({...x,q:1,d:0,tr:v.n}));if(!S.cli&&v.cli)S.cli=v.cli;fecha();tudo(S.it.length-1);$('m').classList.add('ver');if(innerWidth>1020)$('q').focus()})}
+function recebe(){const i=S.cli,d=S.deve[i];let fo='Dinheiro';
+  abre('Receber de '+CLI[i][0],`<div class="linha"><span>Deve</span><strong>${R(d)}</strong></div><label>Vai pagar agora<input class="gr" id="dv" inputmode="decimal" value="${N(d)}" autofocus></label><div class="ops">${['Dinheiro','Cartão','Pix'].map(f=>`<button type="button" class="op" data-t="${f}" aria-pressed="${f===fo}">${f}</button>`).join('')}</div><div class="linha f caixa"><span>Continua devendo</span><strong id="tv"></strong></div>${pes('Receber')}`);
+  const m=()=>{const v=lerC($('dv').value);$('tv').textContent=R(Math.max(0,d-v));$('vai').disabled=!v||v>d;return v};
+  m();$('dv').oninput=m;J.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{fo=b.dataset.t;J.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  envia(()=>{const v=m();if(!v||v>d)return;S.rd.push([fo,v]);S.deve[i]=d-v;if(d===v)delete S.venc[i];fecha();tudo();avisa(d===v?'Dívida quitada.':'Recebido. Continua devendo '+R(d-v)+'.')})}
+function preco(){let a;
+  abre('Consultar preço',`<label>Bipe ou digite o nome<input id="pq" autocomplete="off" autofocus></label><div id="pr2"></div>`);
+  const ver=p=>{a=p;$('pr2').innerHTML=`<div style="display:grid;gap:12px"><div><p style="font-weight:500">${esc(p.n)}</p><p class="preco">${R(p.p)}</p><p class="dica">${p.s} · ${p.m}</p></div>${p.g?`<table class="tam"><tr><th>Em estoque</th>${p.t.map(t=>`<th>${t}</th>`).join('')}</tr>${Object.entries(p.g).map(([c,q])=>`<tr><th>${esc(c)}</th>${q.map(n=>`<td class="${n?'':'z'}">${n}</td>`).join('')}</tr>`).join('')}</table>`:`<p>${p.e} em estoque</p>`}<div class="pes"><button type="button" class="bt" id="po">Consultar outra</button><button type="button" class="bt p" id="pc" ${estq(p)?'':'disabled'}>Pôr no carrinho</button></div></div>`;
+    $('po').onclick=()=>{$('pq').value='';m();$('pq').focus()};$('pc').onclick=()=>{if(p.g)gradePeca(p);else{fecha();poe(p.id)}}};
+  const acham=()=>{const q=$('pq').value.trim().toLowerCase();return q?P.filter(p=>(p.n+' '+p.s+' '+(p.ean||'')).toLowerCase().includes(q)):[]};
+  const m=()=>{const l=acham();$('pr2').innerHTML=l.length?`<ul class="lst">${l.slice(0,6).map(p=>`<li><button type="button" class="cl" data-i="${p.id}"><strong>${esc(p.n)}</strong><small>${R(p.p)} · ${estq(p)?estq(p)+' un':'Esgotado'}</small></button></li>`).join('')}</ul>`:$('pq').value.trim()?'<p class="dica">Nada com esse nome ou código.</p>':'<p class="dica">A venda aberta fica como está.</p>';
+    J.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>ver(acha(+b.dataset.i)))};
+  m();$('pq').oninput=m;envia(()=>{const l=acham();if(l.length){ver(l[0]);$('pq').select()}})}
+/* dinheiro que deve estar na gaveta */
+const gaveta=()=>S.abre+soma(S.rec,v=>soma(v.pg.filter(x=>x[0]==='Dinheiro'),x=>x[1]))+soma(S.rd.filter(x=>x[0]==='Dinheiro'),x=>x[1])+soma(S.mov,x=>x.v)-S.desp;
+function caixa(){const s={},rd={};let dev=0;S.rec.forEach(v=>v.pg.forEach(([f,x])=>x<0?dev-=x:x&&(s[f]=(s[f]||0)+x)));S.rd.forEach(([f,x])=>rd[f]=(rd[f]||0)+x);
+  const esp=gaveta(),nm=f=>f==='A prazo'?'crediário':f==='Pix'?f:f.toLowerCase(),l=(a,v)=>`<div class="linha"><span>${a}</span><strong>${v<0?'−':''}${R(Math.abs(v))}</strong></div>`;
+  abre('Caixa de hoje',`<div style="display:grid;gap:8px">${l('Abertura às 08:02',S.abre)}${Object.entries(s).map(([f,v])=>l('Vendas em '+nm(f),v)).join('')}${Object.entries(rd).map(([f,v])=>l('Dívida recebida em '+nm(f),v)).join('')}${dev?l('Devolvido em trocas',-dev):''}${S.desp?l('Despesas pagas',-S.desp):''}${S.mov.map(x=>l(`${x.v<0?'Retirada':'Entrada'} às ${x.h}${x.m?' · '+esc(x.m):''}`,x.v)).join('')}</div><div class="linha f caixa"><span>Dinheiro na gaveta</span><strong>${R(esp)}</strong></div><div class="ops"><button type="button" class="op" id="ret">Retirar dinheiro</button><button type="button" class="op" id="ent">Pôr dinheiro</button></div><label>Dinheiro contado<input class="gr" id="dv" inputmode="decimal" placeholder="0,00"></label><div class="linha caixa" id="tb" hidden><span id="tl"></span><strong id="tv"></strong></div>${pes('Fechar caixa','disabled')}`,1);
+  $('ret').onclick=()=>mexe(-1);$('ent').onclick=()=>mexe(1);
+  $('dv').oninput=()=>{const t=$('dv').value.trim(),d=lerC(t)-esp;$('tb').hidden=$('vai').disabled=!t;$('tl').textContent=d?(d<0?'Faltando':'Sobrando'):'Confere';$('tv').textContent=R(Math.abs(d));$('tb').className='linha caixa '+(d?'ruim':'ok')};
   envia(()=>{fecha();avisa('Na prévia o caixa continua aberto.')})}
+function mexe(s){const g=gaveta(),tira=s<0;
+  abre(tira?'Retirar dinheiro do caixa':'Pôr dinheiro no caixa',`<div class="linha"><span>Na gaveta agora</span><strong>${R(g)}</strong></div><label>Valor<input class="gr" id="dv" inputmode="decimal" placeholder="0,00" autofocus></label><label>Motivo<input id="dn" placeholder="${tira?'Ex.: levado ao cofre':'Ex.: troco'}"></label><div class="linha f caixa" id="tb"><span id="tl"></span><strong id="tv"></strong></div><p class="dica">Fica registrado com a hora e o seu nome.</p>${pes(tira?'Retirar':'Pôr no caixa','disabled')}`);
+  const m=()=>{const v=lerC($('dv').value),d=g+s*v;$('tl').textContent=d<0?'Passa do que há na gaveta':'Fica na gaveta';$('tv').textContent=R(Math.abs(d));$('tb').className='linha f caixa '+(d<0?'ruim':'');$('vai').disabled=!v||d<0;return v};
+  m();$('dv').oninput=m;envia(()=>{const v=m();if($('vai').disabled)return;S.mov.push({v:s*v,m:$('dn').value.trim(),h:agora()});caixa();avisa(tira?'Retirada registrada.':'Entrada registrada.')})}
 function despesa(){
   abre('Lançar despesa',`<label>O que foi pago<input id="dn" placeholder="Ex.: entrega do motoboy" required autofocus></label><label>Valor<input class="gr" id="dv" inputmode="decimal" placeholder="0,00" required></label><p class="dica">Sai do dinheiro da gaveta e aparece no fechamento.</p>${pes('Lançar')}`);
-  envia(()=>{const v=lerC($('dv').value);if(!v){$('dv').focus();return avisa('Informe o valor.')}S.desp+=v;fecha();avisa('Despesa lançada.')})}
+  envia(()=>{const v=lerC($('dv').value);if(!v||v>gaveta()){$('dv').focus();return avisa(v?'Passa do que há na gaveta.':'Informe o valor.')}S.desp+=v;fecha();avisa('Despesa lançada.')})}
 function cancela(){
-  abre('Cancelar esta venda?',`<p>As ${conta().n} peças saem do carrinho. Para atender outra pessoa e voltar depois, use Suspender.</p><div class="pes"><button type="button" class="bt" data-x autofocus>Continuar vendendo</button><button class="bt r">Cancelar venda</button></div>`);
+  abre('Cancelar esta venda?',`<p>Tudo sai do carrinho. Para atender outra pessoa e voltar depois, use Suspender.</p><div class="pes"><button type="button" class="bt" data-x autofocus>Continuar vendendo</button><button class="bt r">Cancelar venda</button></div>`);
   envia(()=>{fecha();limpa()})}
 
 /* eventos */
-const FORMAS={dinheiro,cartao,pix,prazo:aPrazo,varias};
+const FORMAS={zero,devolve,credito,dinheiro,cartao,pix,prazo:aPrazo,varias};
 J.addEventListener('click',e=>{if(e.target.closest('[data-x]')||e.target===J)fecha()});
 $('pagar').onclick=e=>{const b=e.target.closest('button');if(b)FORMAS[b.dataset.f]()};
-$('itens').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.ed)item(+d.ed);else if(d.m)qtd(+d.m,S.it[d.m].q-1);else if(d.p)qtd(+d.p,S.it[d.p].q+1)};
+$('itens').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.vt){S.it.splice(+d.vt,1);tudo()}else if(d.ed)item(+d.ed);else if(d.m)qtd(+d.m,S.it[d.m].q-1);else if(d.p)qtd(+d.p,S.it[d.p].q+1)};
 $('itens').onchange=e=>{if(e.target.dataset.q)qtd(+e.target.dataset.q,parseInt(e.target.value)||0)};
 $('grade').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='limpa'){$('q').value='';S.marca='';$('marca').value='';S.cat='Tudo';produtos()}else toca(+b.dataset.id)};
 $('cats').onclick=e=>{const b=e.target.closest('button');if(b){S.cat=b.dataset.c;$('q').value='';produtos()}};
@@ -444,13 +530,13 @@ $('marca').innerHTML='<option value="">Marcas</option>'+[...new Set(P.map(p=>p.m
 $('marca').onchange=()=>{S.marca=$('marca').value;if(S.marca&&S.cat==='Destaques')S.cat='Tudo';produtos()};
 $('q').oninput=produtos;
 $('q').onkeydown=e=>{if(e.key!=='Enter')return;const v=$('q').value.trim().toLowerCase();if(!v)return;const l=lista(),p=l.find(x=>x.ean===v||x.s.toLowerCase()===v)||(l.length===1&&l[0]);if(!p)return avisa(l.length?'Toque no produto certo.':'Código não encontrado.');if(!estq(p))return avisa('Peça esgotada.');$('q').value='';produtos();toca(p.id)};
-const se=f=>()=>{if(S.it.length)f()};
+const se=f=>()=>{if(S.it.length&&conta().tot>0)f()};
 $('bCli').onclick=()=>cliente();$('bSusp').onclick=suspensas;$('bRec').onclick=recentes;$('bCaixa').onclick=caixa;$('bDesp').onclick=despesa;
-$('aDesc').onclick=desconto;$('aSusp').onclick=suspende;$('aCanc').onclick=cancela;
+$('aDesc').onclick=desconto;$('aTroca').onclick=troca;$('bPreco').onclick=preco;$('aSusp').onclick=suspende;$('aCanc').onclick=cancela;
 $('aOrc').onclick=()=>{limpa();avisa('Salvo como orçamento.')};
 $('sair').onclick=()=>avisa('No sistema volta para a lista de vendas.');
 $('ponte').onclick=()=>$('m').classList.add('ver');$('volta').onclick=()=>$('m').classList.remove('ver');
-const TECLA={F4:()=>cliente(),F6:se(dinheiro),F7:se(cartao),F8:se(pix),F9:se(aPrazo),F10:se(varias),F3:se(suspende),F2:()=>{const a=document.querySelectorAll('[data-q]');a[a.length-1]?.select()}};
+const TECLA={F4:()=>cliente(),F6:se(dinheiro),F7:se(cartao),F8:se(pix),F9:se(aPrazo),F10:se(varias),F1:preco,F3:()=>{if(S.it.length)suspende()},F2:()=>{const a=document.querySelectorAll('[data-q]');a[a.length-1]?.select()}};
 addEventListener('keydown',e=>{if(J.open)return;if(TECLA[e.key]){e.preventDefault();TECLA[e.key]()}else if(e.key==='/'&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();$('q').focus()}});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
 const liga=d=>{if(d?.it)S={...S,...d};tudo()};
