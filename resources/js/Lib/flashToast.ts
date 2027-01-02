@@ -10,7 +10,8 @@ export interface FlashBag {
 }
 export interface PaginaComFlash { url?: string; props?: { flash?: FlashBag } }
 
-const texto = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
+/** Mensagem das telas antigas pode trazer `<br>`; aqui é texto, e a marca apareceria escrita. */
+const texto = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v.replace(/\s*<br\s*\/?>\s*/gi, ' ') : null);
 let ultima = '';
 
 /** Uma mensagem por visita: erro, atenção, certo ou informação. O que pede atenção nunca sai em verde e fica mais tempo. */

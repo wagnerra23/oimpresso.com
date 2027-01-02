@@ -1,3 +1,7 @@
+{{-- UC-VSHOW-54: a venda nova grava o preço cheio e o desconto do item ao lado; o que o cliente pagou é a conta da gaveta. --}}
+@php
+    $pagoDaLinha = app(\App\Services\Loja\PrecoPagoDaLinha::class)->daJanela((int) session('user.business_id'), $sell);
+@endphp
 <table class="table @if(!empty($for_ledger)) table-slim mb-0 bg-light-gray @else bg-gray @endif" @if(!empty($for_pdf)) style="width: 100%;" @endif>
         <tr @if(empty($for_ledger)) class="bg-green" @endif>
         <th>#</th>
@@ -21,6 +25,14 @@
         <th>{{ __('sale.subtotal') }}</th>
     </tr>
     @foreach($sell->sell_lines as $sell_line)
+        @php
+            $fator = $pagoDaLinha[(int) $sell_line->id] ?? null;
+            $desconto_por_peca = $fator === null ? $sell_line->get_discount_amount() : $sell_line->unit_price_before_discount * (1 - $fator);
+            $preco_pago = $fator === null ? $sell_line->unit_price_inc_tax : $sell_line->unit_price_inc_tax * $fator;
+            // Moeda com mais de 2 casas segue sem arredondar aqui, como sempre foi.
+            $subtotal_pago = (int) session('business.currency_precision', 2) > 2 ? $sell_line->quantity * $preco_pago
+                : \App\Services\Loja\PrecoPagoDaLinha::total((float) $sell_line->quantity, (float) $sell_line->unit_price_inc_tax, $fator ?? 1.0);
+        @endphp
         <tr>
             <td>{{ $loop->iteration }}</td>
             <td>
@@ -93,9 +105,9 @@
             </td>
             <td>
                 @if(!empty($for_ledger))
-                    @format_currency($sell_line->get_discount_amount())
+                    @format_currency($desconto_por_peca)
                 @else
-                    <span class="display_currency" data-currency_symbol="true">{{ $sell_line->get_discount_amount() }}</span>
+                    <span class="display_currency" data-currency_symbol="true">{{ $desconto_por_peca }}</span>
                 @endif
                 @if($sell_line->line_discount_type == 'percentage') ({{$sell_line->line_discount_amount}}%) @endif
             </td>
@@ -111,16 +123,16 @@
             </td>
             <td>
                 @if(!empty($for_ledger))
-                    @format_currency($sell_line->unit_price_inc_tax)
+                    @format_currency($preco_pago)
                 @else
-                    <span class="display_currency" data-currency_symbol="true">{{ $sell_line->unit_price_inc_tax }}</span>
+                    <span class="display_currency" data-currency_symbol="true">{{ $preco_pago }}</span>
                 @endif
             </td>
             <td>
                 @if(!empty($for_ledger))
-                    @format_currency($sell_line->quantity * $sell_line->unit_price_inc_tax)
+                    @format_currency($subtotal_pago)
                 @else
-                    <span class="display_currency" data-currency_symbol="true">{{ $sell_line->quantity * $sell_line->unit_price_inc_tax }}</span>
+                    <span class="display_currency" data-currency_symbol="true">{{ $subtotal_pago }}</span>
                 @endif
             </td>
         </tr>

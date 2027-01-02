@@ -15,6 +15,10 @@
 import { Inline } from '@/Components/layout';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router, useForm } from '@inertiajs/react';
+import { perguntaDaData } from '@/Lib/data-distante';
+import { numerosDoFormulario } from '@/Lib/numero-em-formulario';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import ReceberPix from './_components/ReceberPix';
@@ -228,6 +232,9 @@ const COLLAPSED_FIELD_KEYS = [
   'shipping_status',
   'delivered_to',
 ];
+
+/** Inteiro sem casas; quebrado com as casas que tem, até 4 (o que o banco guarda). */
+const casasDaQuantidade = (q: number) => Math.min(4, (String(Math.round((Number(q) || 0) * 10000) / 10000).split('.')[1] ?? '').length);
 
 // FieldError — exibe erro de validação por campo. Inline (canon: componente
 // reusável só ao 2º uso; aqui é local). role="alert" pra screen reader.
@@ -460,6 +467,17 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   useDescontoDoPedido(pedido, data.products, data.discount_type, data.discount_amount, (v) => setData('discount_amount', v));
   const impostoPedido = impostoDoPedido(pedido, data.products, data.tax_rate_id, subtotalProdutos - daLoja.levePague - descontoPedido);
 
+  // UC-VALC-06 a 08 — o que o servidor recusa aparece aqui antes: quantidade zero ou negativa e desconto maior que o valor.
+  const problemaDoItem = (p: (typeof data.products)[number]): string | undefined => {
+    if (!((Number(p.quantity) || 0) > 0)) {
+      return data.status === 'final' || Number(p.quantity) < 0 ? 'A quantidade precisa ser maior que zero.' : undefined;
+    }
+    return lineDiscountValue(p) > p.quantity * p.unit_price + 0.01 ? 'O desconto é maior que o preço do item.' : undefined;
+  };
+  const motivoDoItem = (p: (typeof data.products)[number]): string | undefined =>
+    problemaDoItem(p) ?? (p.variation_id != null ? (errors as Record<string, string>)['item.' + p.variation_id] : undefined);
+  const itemComProblema = data.products.some((p) => problemaDoItem(p) !== undefined);
+
   // max_discount: null/undefined = sem limite.
   const [discountError, setDiscountError] = useState<string | null>(null);
   const maxDiscount = props.permissions.maxDiscount != null ? Number(props.permissions.maxDiscount) : null;
@@ -468,6 +486,9 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     () => data.additional_expenses.reduce((acc, e) => acc + (Number(e.value) || 0), 0),
     [data.additional_expenses],
   );
+  // O frete e as despesas também são valor da venda: o desconto pode passar dos itens e caber neles.
+  const descontoMaximo = subtotalProdutos + (Number(data.shipping.cost) || 0) + additionalExpensesTotal;
+  const descontoPassaDoValor = data.products.length > 0 && !itemComProblema && (data.discount_type === 'percentage' ? data.discount_amount > 100 : data.discount_amount > descontoMaximo + 0.01);
 
   const totalSemSt = useMemo(
     () =>
@@ -889,7 +910,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   };
 
   // Itens count pra KPI card
-  const itensCount = data.products.reduce((acc, p) => acc + (Number(p.quantity) || 0), 0);
+  const itensCount = Math.round(data.products.reduce((acc, p) => acc + (Number(p.quantity) || 0), 0) * 10000) / 10000; // 2,4 + 1,2 dava 3.5999999999999996
 
   // Submit handler — POST /sells via Inertia. Backend SellController@store / SellPosController@store
   // recebe o payload e cria Transaction + TransactionSellLine + payments.
@@ -905,6 +926,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     data.products.length > 0 &&
     data.location_id !== null &&
     !discountError &&
+    !itemComProblema &&
+    !descontoPassaDoValor &&
     !daLoja.calculando &&
     !icmsSt.calculando &&
     // Status do reparo é obrigatório, como o <select required> do POS Blade.
@@ -927,8 +950,14 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
   const pixConfirmado = useRef<{ id: number | null; centavos: number } | null>(null);
   const [recebendoPix, setRecebendoPix] = useState(false);
   const pixCentavos = data.payments.reduce((n, p) => n + (p.method === 'custom_pay_1' ? Math.round(Number(p.amount || 0) * 100) : 0), 0);
+  // UC-S23 — data de outro ano é perguntada uma vez; confirmada, vale até a pessoa mudar a data.
+  const { pedir: perguntar, dialogo: perguntaAberta } = useConfirmarAcao();
+  const dataConfirmada = useRef<string | null>(null);
   const handleSubmit = (withPrint = false) => {
     if (!canSubmit) return;
+    const pergunta = dataConfirmada.current === data.transaction_date ? null
+      : perguntaDaData('da venda', data.transaction_date, () => { dataConfirmada.current = data.transaction_date; handleSubmit(withPrint); });
+    if (pergunta) { perguntar(pergunta); return; }
     comImpressao.current = withPrint;
     if (props.pixNoCaixa && data.status === 'final' && pixCentavos > 0 && navigator.onLine !== false && pixConfirmado.current?.centavos !== pixCentavos) {
       setRecebendoPix(true);
@@ -1072,7 +1101,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
         ...camposDaLinhaDoPedido(p),
       })),
     });
-    transform(montar);
+    transform((d) => (d.sell_document ? numerosDoFormulario(montar(d)) : montar(d))); // UC-VALC-09
     // UC-VLOJ-368 — com a chave ligada, cada venda leva uma chave própria: se a rede cair no meio, a fila reenvia a
     // mesma e o servidor não grava duas. Desligada, o caminho é o de sempre.
     // UC-VLOJ-714: salvar de novo a mesma venda, depois de o servidor demorar, leva a mesma chave.
@@ -1098,14 +1127,15 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // lógica de criar Transaction + payments + estoque vive em SellPosController.
     // UC-VLOJ-803 — o rascunho sai ANTES do envio e volta se não gravou. Depois de gravar, a volta pode ser uma carga de página
     // inteira (sistema recém-publicado, tela antiga): o `onSuccess` não roda, e a venda já gravada era oferecida de novo.
-    const naoGravou = () => { enviandoVenda.current = false; gravarRascunho(); };
-    const enviar = () => { enviandoVenda.current = true; apagarRascunho(); post('/pos', {
+    // Saindo da página com o envio no ar, ninguém sabe se gravou: quem responde é o aviso da volta (UC-S22).
+    const naoGravou = () => { if (saindoDaPagina.current) return; enviandoVenda.current = false; esquecerEnvio(); gravarRascunho(); };
+    const enviar = () => { enviandoVenda.current = true; apagarRascunho(); lembrarEnvio(); post('/pos', {
       preserveScroll: true,
       onNetworkError: () => { naoGravou(); if (uuid) { guardar(); return false; } },
       onHttpException: naoGravou,
       onCancel: naoGravou,
       // Sessão vencida leva ao login, e plano no limite volta para esta tela: a venda não gravou.
-      onSuccess: (page) => { if (page?.component?.startsWith('Site/Login') || page?.component === 'Sells/Create') naoGravou(); },
+      onSuccess: (page) => { esquecerEnvio(); if (page?.component?.startsWith('Site/Login') || page?.component === 'Sells/Create') naoGravou(); },
       onError: (errs) => {
         naoGravou();
         // Venda BLOQUEADA pelo store (limite de crédito, estoque/compra, etc).
@@ -1282,18 +1312,22 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     // Draft não guarda File — restaura preservando sell_document=null.
     // Rascunho anterior ao UC-S05 não tem `reparo` (a chave do draft é a mesma pra venda
     // comum e reparo) — sem o fallback, a seção Reparo leria undefined.
-    if (draftRecover) {
+    porNaTela(draftRecover);
+    setDraftRecover(null);
+  };
+
+  const porNaTela = (guardado: typeof draftRecover) => {
+    if (guardado) {
       setData({
-        ...draftRecover.data,
+        ...guardado.data,
         // A data que ninguém escolheu não é a do dia do rascunho (UC-VLOJ-821).
-        ...(props.vendaSemInternet && draftRecover.dataAutomatica ? { transaction_date: props.defaultDatetime } : {}),
+        ...(props.vendaSemInternet && guardado.dataAutomatica ? { transaction_date: props.defaultDatetime } : {}),
         // Spread sobre o inicial: rascunho da onda 2 não tem checklist/senha/padrão (UC-S06).
-        reparo: { ...reparoInicial(props.repairPos?.defaultStatusId), ...(draftRecover.data.reparo ?? {}) },
+        reparo: { ...reparoInicial(props.repairPos?.defaultStatusId), ...(guardado.data.reparo ?? {}) },
         sell_document: null,
       });
       setLinhaAutomatica(null); // o valor recuperado fica como estava
     }
-    setDraftRecover(null);
   };
 
   const handleDraftDiscard = () => {
@@ -1309,6 +1343,54 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     }
     router.visit('/sells');
   };
+
+  // UC-S22 — atualizou a página com a venda sendo salva. A volta vinha vazia e calada, e a pessoa fazia a venda de novo.
+  const chaveDoEnvioNoAr = draftKey ? `${draftKey}.enviando` : null;
+  const saindoDaPagina = useRef(false);
+  const [envioCortado, setEnvioCortado] = useState<{ data: typeof data; savedAt: number; dataAutomatica?: boolean; total: number; perguntado?: boolean } | null>(null);
+  const lembrarEnvio = () => {
+    if (!chaveDoEnvioNoAr) return;
+    try {
+      const { sell_document: _file, ...semArquivo } = data;
+      localStorage.setItem(chaveDoEnvioNoAr, JSON.stringify({ data: semArquivo, savedAt: Date.now(), dataAutomatica: data.transaction_date === props.defaultDatetime, total: Math.round(totalGeral * 100) / 100 }));
+    } catch { /* navegador sem espaço: fica sem o aviso */ }
+  };
+  const esquecerEnvio = () => {
+    if (!chaveDoEnvioNoAr) return;
+    try { localStorage.removeItem(chaveDoEnvioNoAr); } catch { /* ignore */ }
+  };
+  useEffect(() => {
+    const aoSair = () => { saindoDaPagina.current = true; };
+    const aoVoltar = () => { saindoDaPagina.current = false; };
+    window.addEventListener('pagehide', aoSair);
+    window.addEventListener('pageshow', aoVoltar);
+    return () => { window.removeEventListener('pagehide', aoSair); window.removeEventListener('pageshow', aoVoltar); };
+  }, []);
+  useEffect(() => {
+    if (!chaveDoEnvioNoAr) return;
+    try {
+      const cru = localStorage.getItem(chaveDoEnvioNoAr);
+      if (!cru) return;
+      const navegacao = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+      const envio = JSON.parse(cru) as NonNullable<typeof envioCortado>;
+      // Só quem atualizou a página, e logo em seguida. Gravada com carga inteira da lista, a venda não passa por aqui.
+      // Depois de perguntado, o registro fica até a pessoa responder: ir olhar a lista não joga fora o que ela digitou.
+      const idade = Date.now() - envio.savedAt;
+      if (envio.perguntado ? idade < DRAFT_TTL_MS : navegacao?.type === 'reload' && idade < 10 * 60_000) {
+        setEnvioCortado(envio);
+        localStorage.setItem(chaveDoEnvioNoAr, JSON.stringify({ ...envio, perguntado: true }));
+      } else {
+        localStorage.removeItem(chaveDoEnvioNoAr);
+      }
+    } catch { /* registro estragado: fica sem o aviso */ }
+  }, [chaveDoEnvioNoAr]);
+
+  const responderEnvio = (recuperar: boolean) => {
+    if (recuperar) porNaTela(envioCortado);
+    setEnvioCortado(null);
+    esquecerEnvio();
+  };
+  const conferirNaLista = () => router.visit('/sells'); // o aviso e o que foi digitado esperam a volta
 
   const enviandoVenda = useRef(false);
   const gravarRascunho = () => {
@@ -1398,6 +1480,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
 
   return (
     <div className="flex-1 bg-muted/30 flex flex-col">
+      {perguntaAberta}
       {props.vendaSemInternet && <FilaSemInternet empresa={business?.id ?? 0} pessoa={auth?.user?.id ?? 0} versao={props.versao} />}
       {/* Header sticky no topo + abas seção (pattern Office/OS canon) */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
@@ -1449,7 +1532,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                         (isActive ? 'bg-primary-foreground/20' : 'bg-background border border-border')
                       }
                     >
-                      {tab.count}
+                      {tab.count.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}
                     </span>
                   )}
                 </Button>
@@ -1468,7 +1551,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
             Itens
           </div>
           <div className="text-4xl font-semibold tabular-nums text-foreground mt-3">
-            {itensCount}
+            {itensCount.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-background p-6 shadow-sm">
@@ -1541,6 +1624,21 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
 
       {/* Conteúdo das seções — espaçamento generoso */}
       <div className="space-y-6">
+
+      {envioCortado && (
+        <Alert data-contract="envio-cortado">
+          <AlertTriangle aria-hidden />
+          <AlertTitle className="line-clamp-none">A página foi atualizada enquanto a venda de {formatBRL(envioCortado.total)} era salva</AlertTitle>
+          <AlertDescription>
+            <p>Ela pode já estar gravada. Confira na lista de vendas antes de fazer de novo: este aviso espera você voltar.</p>
+            <Inline gap={2} wrap className="mt-2">
+              <Button type="button" size="sm" onClick={conferirNaLista}>Ver as vendas</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => responderEnvio(true)}>Não está lá, recuperar</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => responderEnvio(false)}>Já está gravada</Button>
+            </Inline>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Linha 1: Cliente + Data + Status + Local — 4 campos sempre visíveis */}
       <Card id="sec-dados" className="shadow-sm bg-background border-border scroll-mt-32">
@@ -1736,6 +1834,16 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               }
             />
           ) : (
+            <>
+            {/* No celular a tabela rola para o lado e levaria o motivo junto. */}
+            {data.products.map((p, idx) => {
+              const motivo = motivoDoItem(p);
+              return motivo ? (
+                <p key={`motivo-${p.variation_id}-${idx}`} className="mb-2 text-xs font-medium text-destructive md:hidden">
+                  {p.name}: {motivo}
+                </p>
+              ) : null;
+            })}
             <div className="overflow-x-auto rounded-md border border-border">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50">
@@ -1757,10 +1865,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                     // Erro POR ITEM vindo do backend (estoque/compra insuficiente):
                     // contorna a linha exata + mostra o motivo embaixo do produto,
                     // em vez de só um aviso genérico no topo. 2026-06-04 (Wagner).
-                    const itemError =
-                      p.variation_id != null
-                        ? (errors as Record<string, string>)['item.' + p.variation_id]
-                        : undefined;
+                    const itemError = motivoDoItem(p);
                     return (
                       <tr
                         key={`${p.product_id}-${p.variation_id}-${idx}`}
@@ -1768,7 +1873,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                       >
                         <td
                           className={
-                            'px-3 py-2 align-top' +
+                            'min-w-40 px-3 py-2 align-top' +
                             (itemError ? ' border-l-2 border-destructive' : '')
                           }
                         >
@@ -1817,7 +1922,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             />
                           )}
                           {itemError && (
-                            <div className="mt-1 flex items-start gap-1 text-xs font-medium text-destructive">
+                            <div className="mt-1 hidden items-start gap-1 text-xs font-medium text-destructive md:flex">
                               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
                               <span>{itemError}</span>
                             </div>
@@ -1829,9 +1934,10 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                           <NumericInputPtBR
                             value={p.quantity}
                             onChange={(n) => handleProductChange(idx, 'quantity', n)}
-                            precision={0}
+                            // Produto por m² ou metro: 2,4 aparecia como "2" e a venda cobrava 2,4.
+                            precision={casasDaQuantidade(p.quantity)}
                             aria-label={`Quantidade de ${p.name}`}
-                            className="h-8 tabular-nums"
+                            className="h-8 min-w-20 tabular-nums"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -1841,7 +1947,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             precision={2}
                             disabled={!props.permissions.editPrice}
                             aria-label={`Preço unitário de ${p.name}`}
-                            className="h-8 tabular-nums"
+                            className="h-8 min-w-24 tabular-nums"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -1853,7 +1959,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                               precision={2}
                               disabled={!props.permissions.editDiscount}
                               aria-label={`Desconto em ${p.name}`}
-                              className="h-8 tabular-nums"
+                              className="h-8 min-w-20 tabular-nums"
                             />
                             <Select
                               value={p.discount_type}
@@ -1899,7 +2005,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                   <tr className="text-sm">
                     {/* Total de itens no próprio card — evita rolar até o KPI do topo (Wagner 2026-06-18). */}
                     <td className="px-3 py-2 text-muted-foreground tabular-nums">
-                      {itensCount} {itensCount === 1 ? 'item' : 'itens'}
+                      {itensCount.toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {itensCount === 1 ? 'item' : 'itens'}
                     </td>
                     <td colSpan={3} className="px-3 py-2 text-right font-medium text-foreground">
                       Subtotal
@@ -1912,6 +2018,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 </tfoot>
               </table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -1963,6 +2070,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                 disabled={!props.permissions.editDiscount}
               />
               {discountError && <FieldError message={discountError} />}
+              {!discountError && descontoPassaDoValor && <FieldError message={`O desconto é maior que o valor da venda (${formatBRL(descontoMaximo)}).`} />}
             </div>
           </div>
 

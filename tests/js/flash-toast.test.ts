@@ -52,6 +52,11 @@ describe('showFlashToast', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it('a marca <br> das telas antigas não aparece escrita', () => {
+    mostrar({ error: 'Limite de crédito do cliente excedido. <br>Limite de crédito: R$ 0,00', id: 'br' });
+    expect(toast.error.mock.calls[0]?.[0]).toBe('Limite de crédito do cliente excedido. Limite de crédito: R$ 0,00');
+  });
+
   it('erro continua sendo erro', () => {
     mostrar({ error: 'Não gravou' });
     expect(toast.error).toHaveBeenCalledTimes(1);

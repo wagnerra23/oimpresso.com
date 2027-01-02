@@ -403,12 +403,12 @@ function gvmBaixar(object $t, int $venda, int $parcela, float $valor): void
 }
 
 /** Devolução pela tela de devoluções: `$metros` da primeira linha da venda. */
-function gvmDevolver(object $t, int $venda, float $metros): void
+function gvmDevolver(object $t, int $venda, float $metros, array $financeiro = []): void
 {
     \Spatie\Permission\Models\Permission::findOrCreate('access_sell_return', 'web');
     $t->user->givePermissionTo('access_sell_return');
     $linha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $venda)->orderBy('id')->value('id');
-    $t->postJson("/vendas/devolucoes/venda/{$venda}/concluir", ['itens' => [['sell_line_id' => $linha, 'quantidade' => $metros, 'motivo' => 'desistencia']]])->assertOk();
+    $t->postJson("/vendas/devolucoes/venda/{$venda}/concluir", ['itens' => [['sell_line_id' => $linha, 'quantidade' => $metros, 'motivo' => 'desistencia']]] + ($financeiro === [] ? [] : ['financeiro' => $financeiro]))->assertOk();
 }
 
 /** O recibo de sempre (Imprimir > Recibo / fatura), em texto. */
@@ -729,7 +729,8 @@ function gvmContaNaPagina(object $t, int $venda): array
         'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertOk()->json('props.detail.lines');
 
     return array_map(function (array $l): array {
-        expect(round(round($l['quantity'] * $l['unit_price'], 2) - $l['discount'], 2))->toBe((float) $l['subtotal'], 'a conta da linha não fecha');
+        expect(round(round(round($l['quantity'] * $l['unit_price'], 6), 2) - $l['discount'], 2)) // 6 casas antes: no PHP 8.4, 0,15 × 49,90 chega como 7,48499999999999943
+            ->toBe((float) $l['subtotal'], 'a conta da linha não fecha');
 
         return [(float) $l['unit_price'], (float) $l['discount'], (float) $l['subtotal']];
     }, $linhas);
@@ -760,6 +761,158 @@ it('UC-VSHOW-53 [V0] na bonificação a linha também mostra o que vale depois d
     $venda = gvmVender($this, [gvmLinha($this->lona, 5.19, 50, ['line_discount_type' => 'percentage', 'line_discount_amount' => 10, 'discount' => 10]), gvmLinha($this->adesivo, 1, 80)],
         [GVM_LONA, null], 313.55, 0, ['sub_type' => 'bonificacao', 'pay_term_number' => 30]);
     expect(gvmContaNaPagina($this, $venda))->toBe([[50.0, 25.95, 233.55], [80.0, 0.0, 80.0]]);
+});
+
+/** O que a janela antiga da venda escreve no fim de cada linha: [desconto por unidade, preço pago, subtotal]. */
+function gvmJanelaAntiga(object $t, int $venda): array
+{
+    $html = $t->flushHeaders()->get("/sells/{$venda}?classico=1", ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+    $tabela = substr($html, (int) strpos($html, 'bg-green'), (int) strpos($html, '</table>', (int) strpos($html, 'bg-green')) - (int) strpos($html, 'bg-green'));
+    $linhas = array_slice(explode('<tr>', $tabela), 1);
+
+    return array_map(function (string $l): array {
+        preg_match_all('/data-currency_symbol="true">\s*([\d.]+)\s*</', $l, $m); // unitário, desconto, imposto, preço com imposto, subtotal
+        expect($m[1])->toHaveCount(5);
+
+        return [round((float) $m[1][1], 4), round((float) $m[1][3], 4), (float) $m[1][4]];
+    }, $linhas);
+}
+
+// CONTA À MÃO: 0,121 m² × 46,85 = 5,66885 → 5,67, menos 0,32 na linha = 5,35. Antes as telas diziam 5,67.
+it('UC-VSHOW-54 [V0] menos de 1 m² com desconto em reais na linha: gaveta, Ver a venda, papel e janela antiga dizem os 5,35 pagos', function () {
+    $venda = gvmVender($this, [gvmLinha($this->lona, 0.121, 46.85, ['line_discount_type' => 'fixed', 'line_discount_amount' => 0.32, 'discount' => 0.32, 'discount_type' => 'fixed'])],
+        [], 5.35, 5.35, ['origem_tela' => null]);
+    $gaveta = $this->getJson("/sells/{$venda}/sheet-data")->assertOk()->json('lines.0');
+    expect([(float) $gaveta['subtotal'], (float) $gaveta['desconto_da_linha']])->toBe([5.35, 0.32])
+        ->and(gvmContaNaPagina($this, $venda))->toBe([[46.85, 0.32, 5.35]])
+        ->and(\App\Services\Sells\OrcamentoDaVendaEmPdf::montar(\App\Transaction::findOrFail($venda))['itens'][0]['total'])->toBe(5.35)
+        ->and(gvmJanelaAntiga($this, $venda)[0][2])->toBe(5.35);
+});
+
+it('UC-VSHOW-54 [V0] a janela antiga mostra o item com desconto pelo que foi pago, e o sem desconto como sempre', function (array $desconto) {
+    // 5,19 × 50,00 menos 10% (ou 5,00 por m²) = 233,55; ao lado, 1 × 80,00.
+    $venda = gvmVender($this, [gvmLinha($this->lona, 5.19, 50, $desconto), gvmLinha($this->adesivo, 1, 80)], [GVM_LONA, null], 313.55, 313.55);
+    expect(gvmJanelaAntiga($this, $venda))->toBe([[5.0, 45.0, 233.55], [0.0, 80.0, 80.0]]);
+
+    // Preço já gravado líquido, como no PDV antigo: nada muda.
+    DB::table('transaction_sell_lines')->where('transaction_id', $venda)->where('line_discount_amount', '>', 0)->update(['unit_price_inc_tax' => 45, 'unit_price' => 45]);
+    expect(gvmJanelaAntiga($this, $venda))->toBe([[5.0, 45.0, 233.55], [0.0, 80.0, 80.0]]);
+})->with([
+    'em %' => [['line_discount_type' => 'percentage', 'line_discount_amount' => 10, 'discount' => 10]],
+    'em reais' => [['line_discount_type' => 'fixed', 'line_discount_amount' => 5, 'discount' => 5, 'discount_type' => 'fixed']],
+]);
+
+// CONTA À MÃO. Por m²: 0,95 × (10,00 − 0,30) = 9,215 → 9,22. Na linha: 9,50 − 0,30 = 9,20. As duas cabem na folga de 2 centavos.
+// 0,05 × (80,00 − 0,20) = 3,99; o preço cheio dá 4,00, e também cabe.
+it('UC-VSHOW-54 [V0] com menos de 1 m² e desconto pequeno, o item sai pelo centavo cobrado, e não pela primeira conta que cabe', function (float $area, float $preco, float $desconto, float $pago, ?string $origem) {
+    $venda = gvmVender($this, [gvmLinha($this->lona, $area, $preco, ['line_discount_type' => 'fixed', 'line_discount_amount' => $desconto, 'discount' => $desconto, 'discount_type' => 'fixed'])],
+        [], $pago, $pago, ['origem_tela' => $origem]);
+    expect((float) $this->getJson("/sells/{$venda}/sheet-data")->assertOk()->json('lines.0.subtotal'))->toBe($pago)
+        ->and(gvmContaNaPagina($this, $venda)[0][2])->toBe($pago)->and(gvmJanelaAntiga($this, $venda)[0][2])->toBe($pago);
+})->with([
+    'por m²' => [0.95, 10.0, 0.30, 9.22, 'venda_v3'],
+    'na linha' => [0.95, 10.0, 0.30, 9.20, null],
+    'um centavo, por m²' => [0.05, 80.0, 0.20, 3.99, 'venda_v3'],
+]);
+
+it('UC-VSHOW-54 [V0] meio centavo sobe em toda tela: a conta é a de inteiros, sem o resto do float', function () {
+    $total = \App\Services\Loja\PrecoPagoDaLinha::total(...);
+    // 0,15 × 49,90 = 7,485 → 7,49, e no float é 7,48499999999999943.
+    expect($total(0.15, 49.90))->toBe(7.49)->and($total(1.005, 1.0))->toBe(1.01)->and($total(5.19, 50, 0.9))->toBe(233.55)->and($total(2, 0.0))->toBe(0.0);
+    mt_srand(2701);
+    for ($i = 0; $i < 20000; $i++) {
+        [$milesimos, $centavos, $pct] = [mt_rand(1, 60000), mt_rand(1, 30000), mt_rand(0, 9000)]; // quantidade, preço e % em inteiros
+        $certo = intdiv($milesimos * $centavos * (10000 - $pct) + 5000000, 10000000);
+        $veio = (int) round($total($milesimos / 1000, $centavos / 100, 1 - ($pct / 100) / 100) * 100);
+        if ($veio !== $certo) {
+            test()->fail("{$milesimos} × {$centavos} − {$pct}: {$veio} no lugar de {$certo}");
+        }
+    }
+    $venda = gvmVender($this, [gvmLinha($this->lona, 0.15, 49.90)], [], 7.49, 7.49);
+    expect((float) $this->getJson("/sells/{$venda}/sheet-data")->json('lines.0.subtotal'))->toBe(7.49)
+        ->and(gvmContaNaPagina($this, $venda))->toBe([[49.9, 0.0, 7.49]])->and(gvmJanelaAntiga($this, $venda)[0][2])->toBe(7.49);
+});
+
+// CONTA À MÃO: 259,50 a prazo; devolve 1,73 m² (86,50) abatendo da conta: falta 173,00, e ninguém entregou dinheiro.
+it('UC-VSHOW-55 [V0] a devolução abatida da conta aparece como devolução, e não como dinheiro que entrou', function () {
+    $venda = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['pay_term_number' => 30]);
+    expect((float) $this->getJson("/sells/{$venda}/sheet-data")->json('por_devolucao'))->toBe(0.0);
+    gvmDevolver($this, $venda, 1.73, ['opcao' => 'abater']);
+
+    expect(gvmCobranca($this, $venda))->toBe([false, 86.5, 0.0, 173.0]);
+    $gaveta = $this->getJson("/sells/{$venda}/sheet-data")->json();
+    expect([(float) $gaveta['total_paid'], (float) $gaveta['por_devolucao']])->toBe([86.5, 86.5])
+        ->and((float) $this->flushHeaders()->get("/sells/{$venda}")->viewData('page')['props']['headline']['por_devolucao'])->toBe(86.5)
+        ->and(DB::table('transaction_payments')->where('transaction_id', $venda)->count())->toBe(0);
+
+    // Recebeu 100,00 depois: 186,50 quitados, dos quais 86,50 são da devolução.
+    $parcela = DB::table('fin_titulos')->where('business_id', $this->biz)->where('origem', 'agrupamento')->whereIn('status', ['aberto', 'parcial'])->orderByDesc('id')->value('id');
+    if ($parcela !== null) {
+        $this->post("/financeiro/unificado/{$parcela}/baixar", ['valor_baixa' => '100.00', 'meio_pagamento' => 'pix'])->assertRedirect()->assertSessionHasNoErrors();
+        $gaveta = $this->getJson("/sells/{$venda}/sheet-data")->json();
+        expect([(float) $gaveta['total_paid'], (float) $gaveta['por_devolucao'], (float) $gaveta['falta']])->toBe([186.5, 86.5, 73.0]);
+    }
+});
+
+it('UC-VSHOW-56 [V0] Ver a venda mostra as parcelas que faltam, como na ordem de entrega; a paga sai e a venda sem plano não repete a falta', function () {
+    $detalhe = fn (int $id) => $this->flushHeaders()->get("/sells/{$id}", ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Sells/Show', 'X-Inertia-Partial-Data' => 'detail', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertOk()->json('props.detail.parcelas_abertas');
+    $plano = array_map(fn (int $n) => ['valor' => '86.50', 'vencimento' => "2027-0{$n}-10", 'forma_pagamento' => 'boleto'], [2, 3, 4]);
+    $venda = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['parcelas_plano' => $plano]);
+    expect(array_column($detalhe($venda), 'numero'))->toBe(['1/3', '2/3', '3/3'])->and(array_sum(array_column($detalhe($venda), 'valor')))->toBe(259.5);
+    gvmBaixar($this, $venda, 1, 86.5);
+    expect(array_column($detalhe($venda), 'numero'))->toBe(['2/3', '3/3']);
+
+    // Devolução abatida: as parcelas não explicam mais a falta, que a página já diz no alto. O papel segue dizendo.
+    $devolvida = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['parcelas_plano' => $plano]);
+    gvmDevolver($this, $devolvida, 0.5, ['opcao' => 'abater']);
+    expect($detalhe($devolvida))->toBe([])->and(gvmCobranca($this, $devolvida)[3])->toBe(234.5);
+
+    $semPlano = gvmVender($this, [gvmLinha($this->adesivo, 1, 80)], [], 80, 0, ['pay_term_number' => 30]);
+    expect($detalhe($semPlano))->toBe([]);
+});
+
+it('UC-V480 [V0] limite de crédito zero não barra a bonificação, nem nova nem ao editar, e a bonificação não gasta o limite da próxima venda', function () {
+    DB::table('contacts')->where('id', $this->cliente)->update(['credit_limit' => 0]);
+    $brinde = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['sub_type' => 'bonificacao', 'pay_term_number' => 30]);
+    gvmEditar($this, $brinde, [[$this->lona, 3.46, 50]], [GVM_LONA_DUAS], 173);
+    expect((float) gvmFoto($this, $brinde)[0]['final_total'])->toBe(173.0);
+
+    // A venda comum a prazo segue barrada, e quem diz "bonificação" ao editar uma venda comum não passa.
+    $antes = (int) DB::table('transactions')->max('id');
+    expect(fn () => gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['pay_term_number' => 30]))->toThrow(\PHPUnit\Framework\ExpectationFailedException::class);
+    expect((int) DB::table('transactions')->max('id'))->toBe($antes);
+
+    // Limite de 100,00: os 173,00 dados não contam, e uma venda de 100,00 cabe.
+    DB::table('contacts')->where('id', $this->cliente)->update(['credit_limit' => 100]);
+    expect(gvmVender($this, [gvmLinha($this->lona, 2, 50)], [], 100, 0, ['pay_term_number' => 30]))->toBeGreaterThan($antes);
+});
+
+it('UC-SIDX-48 [V0] na lista, a bonificação é "sem cobrança", a quantidade sai na unidade e o cliente padrão em português', function () {
+    $m2 = (int) DB::table('units')->insertGetId(['business_id' => $this->biz, 'actual_name' => 'Metro quadrado', 'short_name' => 'm2', 'allow_decimal' => 1, 'created_by' => (int) $this->user->id, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('products')->where('id', $this->lona->productId)->update(['unit_id' => $m2]);
+    $pago = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 259.50);
+    $un = gvmVender($this, [gvmLinha($this->adesivo, 2, 80)], [], 160, 160);
+    $brinde = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['sub_type' => 'bonificacao', 'pay_term_number' => 30]);
+    DB::table('transactions')->where('id', $brinde)->update(['transaction_date' => now()->subDays(60)]);
+    DB::table('contacts')->where('id', $this->cliente)->update(['name' => 'Walk-In Customer', 'supplier_business_name' => null]);
+    $lista = fn (array $q = []) => collect($this->getJson('/sells-list-json?'.http_build_query($q + ['per_page' => 100]))->assertOk()->json('data'))->keyBy('id');
+    $todas = $lista();
+    expect($todas[$pago]['items_summary'])->toEndWith(' · 5,19 m²')->and($todas[$un]['items_summary'])->toEndWith(' · 2un')
+        ->and($todas[$pago]['customer_name'])->toBe('Consumidor final')
+        ->and([$todas[$pago]['bonificacao'], $todas[$brinde]['bonificacao'], $todas[$brinde]['is_overdue'], $todas[$brinde]['days_to_due']])->toBe([false, true, false, null])
+        ->and($lista(['payment_status' => 'due'])->has($brinde))->toBeFalse()->and($lista(['payment_status' => 'overdue'])->has($brinde))->toBeFalse();
+
+    // Abatida por devolução não é dinheiro que entrou; a recebida no Financeiro diz a forma.
+    $devolvida = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['pay_term_number' => 30]);
+    gvmDevolver($this, $devolvida, 1.73, ['opcao' => 'abater']);
+    $todas = $lista();
+    expect([(float) $todas[$devolvida]['total_paid'], $todas[$devolvida]['payment_method_label'], $todas[$devolvida]['abatida_por_devolucao'], $todas[$pago]['abatida_por_devolucao']])
+        ->toBe([86.5, null, true, false]);
+
+    $q = \App\Services\Sells\QuantidadeNaLista::texto(...);
+    expect([$q(5.0, 'm²'), $q(3.182, 'm2'), $q(1.5, 'kg'), $q(3.0, 'kg'), $q(200.0, 'Pc(s)'), $q(0.1215, null), $q(1250.5, 'M')])
+        ->toBe(['5 m²', '3,182 m²', '1,50 kg', '3un', '200un', '0,1215 un', '1.250,50 m']);
 });
 
 /** A Venda V3 como a pessoa abre: a loja, as lojas oferecidas e as permissões. */
@@ -968,6 +1121,14 @@ it('UC-VCAN-20 [V0] cancelar no fluxo pronto da gráfica desfaz a venda inteira:
     expect($etapa($venda))->toBe('aprovado')->and($titulo($venda))->toBe('aberto')->and(round(EstoqueFixture::currentStock($this->lona, 0, $this->loc), 4))->toBe(44.81);
     $acao = collect($this->getJson("/api/sells/{$venda}/fsm-actions")->assertOk()->json('actions'))->firstWhere('key', 'cancelar');
     expect([$acao['can_execute'], $acao['has_side_effect']])->toBe([true, true]);
+    // UC-SIDX-48: o menu da lista diz o mesmo que a gaveta, para quem pode e para quem não pode.
+    $naLista = fn () => collect($this->getJson('/sells-list-json?per_page=100')->assertOk()->json('data'))->firstWhere('id', $venda)['pode_cancelar'];
+    expect($naLista())->toBeTrue();
+    $this->user->removeRole($gerente);
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->user->unsetRelation('roles');
+    expect($naLista())->toBe(collect($this->getJson("/api/sells/{$venda}/fsm-actions")->json('actions'))->firstWhere('key', 'cancelar')['can_execute'])->toBeFalse();
+    $this->user->assignRole($gerente);
 
     $this->postJson("/sells/{$venda}/fsm-action", ['action_key' => 'cancelar', 'payload' => ['motivo' => 'Cliente desistiu']])->assertOk();
     expect([$etapa($venda), DB::table('transactions')->where('id', $venda)->value('status'), $titulo($venda)])->toBe(['cancelado', 'cancelled', 'cancelado'])
@@ -979,4 +1140,33 @@ it('UC-VCAN-20 [V0] cancelar no fluxo pronto da gráfica desfaz a venda inteira:
     expect($r->status())->toBeGreaterThanOrEqual(400)->and($r->getContent())->toContain('100,00')
         ->and([$etapa($paga), DB::table('transactions')->where('id', $paga)->value('status')])->toBe(['aprovado', 'final'])
         ->and(round(EstoqueFixture::currentStock($this->lona, 0, $this->loc), 4))->toBe(44.81);
+});
+
+it('UC-V481 [V0] a venda repetida entra nas etapas e vai para a produção ao virar venda, como a venda nova', function () {
+    app(\App\Domain\Fsm\Modelos\AplicarModelo::class)->aplicar($this->biz, 'grafica', null, null, (int) $this->user->id);
+    $this->user->assignRole(...\Spatie\Permission\Models\Role::whereIn('name', ['vendas.gerente#'.$this->biz, 'vendas.enviar#'.$this->biz])->get()->all());
+    $etapa = fn (int $id) => DB::table('transactions as t')->leftJoin('sale_process_stages as s', 's.id', '=', 't.current_stage_id')->where('t.id', $id)->value('s.key');
+
+    $venda = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['pay_term_number' => 30]);
+    $this->flushHeaders()->get("/sells/duplicate/{$venda}");
+    $copia = (int) DB::table('transactions')->where('duplicated_from_id', $venda)->max('id');
+    expect([$etapa($venda), $etapa($copia)])->toBe(['aprovado', null]);
+
+    gvmEditar($this, $copia, [[$this->lona, 5.19, 50]], [GVM_LONA], 259.50, ['invoice_no' => '']);
+    expect($etapa($copia))->toBe('aprovado')->and(DB::table('transactions')->where('id', $copia)->value('status'))->toBe('final')
+        ->and(DB::table('sale_stage_history')->where('transaction_id', $copia)->count())->toBe(DB::table('sale_stage_history')->where('transaction_id', $venda)->count());
+
+    // Salva antes como rascunho, ela espera na etapa de orçamento; transformada em venda, é aprovada do mesmo jeito.
+    $this->flushHeaders()->get("/sells/duplicate/{$venda}");
+    $guardada = (int) DB::table('transactions')->where('duplicated_from_id', $venda)->max('id');
+    gvmEditar($this, $guardada, [[$this->lona, 5.19, 50]], [GVM_LONA], 259.50, ['invoice_no' => '', 'status' => 'draft']);
+    expect([$guardada > $copia, $etapa($guardada), DB::table('transactions')->where('id', $guardada)->value('status')])->toBe([true, 'orcamento', 'draft']);
+    gvmEditar($this, $guardada, [[$this->lona, 5.19, 50]], [GVM_LONA], 259.50, ['invoice_no' => '']);
+    expect([$etapa($guardada), DB::table('transactions')->where('id', $guardada)->value('status')])->toBe(['aprovado', 'final'])
+        ->and(DB::table('sale_stage_history')->where('transaction_id', $guardada)->count())->toBe(DB::table('sale_stage_history')->where('transaction_id', $copia)->count());
+
+    // Editar de novo não repete a etapa nem volta a venda.
+    $passos = DB::table('sale_stage_history')->where('transaction_id', $copia)->count();
+    gvmEditar($this, $copia, [[$this->lona, 3.46, 50]], [GVM_LONA_DUAS], 173);
+    expect($etapa($copia))->toBe('aprovado')->and(DB::table('sale_stage_history')->where('transaction_id', $copia)->count())->toBe($passos);
 });

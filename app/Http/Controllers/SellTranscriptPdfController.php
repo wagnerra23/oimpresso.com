@@ -141,7 +141,7 @@ class SellTranscriptPdfController extends Controller
                 'medida' => $medidas[(int) $line->id] ?? null,
                 'quantity' => $qty,
                 'unit_price' => $unit,
-                'subtotal' => round($unit * $qty, 2),
+                'subtotal' => \App\Services\Loja\PrecoPagoDaLinha::total($qty, $unit),
             ];
         })->values()->all();
 

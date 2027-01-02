@@ -69,7 +69,9 @@ import SaleLinkifier from './SaleLinkifier';
 // US-SELL-COWORK-R4-DISTRIBUICAO — Onda 4 KB-9.75:
 // transcript A4 print · presentation fullscreen · WhatsApp message preview.
 import SaleTranscriptPDF from './SaleTranscriptPDF';
-import { comAsBaixas, faltaDaVenda, type CobrancaDaVenda, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './papel-da-venda';
+import { cn } from '@/Lib/utils';
+import { EMBAIXO_DA_FAIXA } from './embaixoDaFaixa';
+import { comAsBaixas, faltaDaVenda, pagoPorDevolucao, type CobrancaDaVenda, type EmpresaNoPapel, type RecebimentoDoFinanceiro } from './papel-da-venda';
 import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
@@ -102,6 +104,8 @@ interface Line {
   quantity: number;
   unit_price: number;
   discount: number;
+  /** Quanto o desconto do item tirou, em reais; zero quando o preço gravado já é o líquido (UC-SH-36). */
+  desconto_da_linha?: number;
   subtotal: number;
 }
 
@@ -385,6 +389,7 @@ export default function SaleSheet({
   const formaPagamento = data?.forma_pagamento ?? (data?.payments[0] ? nomeDaForma(data.payments[0]) : null);
 
   const saldoDevedor = data ? faltaDaVenda(data) : 0;
+  const notaDoPago = data ? pagoPorDevolucao(data, formatBRL) : null;
   // UC-VSHOW-49: a bonificação não está "a receber"; é entrega sem cobrança.
   const situacao = data?.sem_cobranca ? 'bonificacao' : (data?.payment_status ?? '');
 
@@ -406,7 +411,7 @@ export default function SaleSheet({
       <SheetContent
         side="right"
         container={cockpit} /* fora do .cockpit a letra e o tema escuro do app não chegam */
-        className="w-full sm:max-w-[560px] flex flex-col gap-0 p-0 overflow-hidden"
+        className={cn(EMBAIXO_DA_FAIXA, 'w-full sm:max-w-[560px] flex flex-col gap-0 p-0 overflow-hidden')}
       >
         {/* UC-SIDX-11 — enquanto carrega (ou se a carga falha) a gaveta também precisa de título:
             sem ele o Radix acusa "DialogContent requires a DialogTitle" no console e o leitor de
@@ -589,6 +594,7 @@ export default function SaleSheet({
                                   </small>
                                 )}
                                 {l.medida && <small className="block text-[11px] text-muted-foreground">{l.medida}</small>}
+                                {(l.desconto_da_linha ?? 0) > 0 && <small className="block text-[11px] text-muted-foreground">desconto de {formatBRL(l.desconto_da_linha ?? 0)}</small>}
                               </div>
                               <span className="text-right font-mono tabular-nums text-muted-foreground">
                                 {formatQtd(l.quantity)}{l.medida && l.unidade ? ` ${unidadeDeMedida(l.unidade)}` : '×'}
@@ -734,6 +740,7 @@ export default function SaleSheet({
                           <dt className="text-muted-foreground">Pago</dt>
                           <dd className={'font-mono tabular-nums ' + (data.payment_status === 'paid' ? 'text-success-fg' : 'text-foreground')}>
                             {formatBRL(data.total_paid)}
+                            {notaDoPago && <span className="block font-sans text-[11.5px] leading-[1.35] text-muted-foreground">{notaDoPago}</span>}
                           </dd>
                           <dt className="text-muted-foreground">Saldo</dt>
                           <dd className={'font-mono font-semibold tabular-nums ' + (saldoDevedor > 0 ? 'text-warning-fg' : 'text-success-fg')}>
@@ -889,9 +896,9 @@ export default function SaleSheet({
                       {data.payments.length === 0 ? (
                         recebimentos.length === 0 && (
                           <p className="text-xs text-muted-foreground">
-                            {data.total_paid > 0
+                            {notaDoPago ?? (data.total_paid > 0
                               ? 'Recebida pelo Financeiro. A forma e a data estão na baixa do título.'
-                              : 'Nenhum pagamento registrado.'}
+                              : 'Nenhum pagamento registrado.')}
                           </p>
                         )
                       ) : (
@@ -1008,7 +1015,7 @@ export default function SaleSheet({
 
             {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
             {/* No celular, botão com altura de dedo; sem os ícones eles cabem em duas linhas, e não em três. */}
-            <div className="border-t border-border px-5 py-2.5 bg-background flex items-center justify-end gap-1.5 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
+            <div className="border-t border-border px-4 py-2.5 bg-background flex items-center justify-end gap-1 flex-wrap max-sm:justify-start max-sm:gap-1.5 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
               {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
               {data.cobranca && !(data.cobranca.kind === 'none' && (data.payment_status === 'paid' || data.sem_cobranca)) && (
@@ -1120,6 +1127,7 @@ export default function SaleSheet({
                   total_paid: data.total_paid,
                   sem_cobranca: data.sem_cobranca,
                   a_descontar: data.a_descontar,
+                  por_devolucao: data.por_devolucao,
                   falta: data.falta,
                   payment_status: data.payment_status,
                   customer_name: data.customer?.name ?? null,
@@ -1136,7 +1144,7 @@ export default function SaleSheet({
                     medida: l.medida,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
-                    subtotal: l.quantity * l.unit_price,
+                    subtotal: Math.round((l.subtotal + (l.desconto_da_linha ?? 0)) * 100) / 100,
                   })),
                   // Desconto e imposto retido na baixa quitam a conta, mas não são forma de pagar.
                   payments: comAsBaixas(data.payments, recebimentos.filter((r) => r.forma_de_pagar !== false)).map((p) => ({

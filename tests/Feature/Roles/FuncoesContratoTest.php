@@ -2,7 +2,7 @@
 // @covers-us US-USER-002
 
 declare(strict_types=1);
-// Cobre UC-FUNC-01, UC-FUNC-02, UC-FUNC-03, UC-FUNC-04, UC-FUNC-05, UC-FUNC-06, UC-FUNC-07, UC-FUNC-08, UC-FUNC-09, UC-FUNC-10 (Funcoes/Index.casos.md).
+// Cobre UC-FUNC-01, UC-FUNC-02, UC-FUNC-03, UC-FUNC-04, UC-FUNC-05, UC-FUNC-06, UC-FUNC-07, UC-FUNC-08, UC-FUNC-09, UC-FUNC-10, UC-FUNC-11 (Funcoes/Index.casos.md).
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -266,8 +266,9 @@ test('UC-FUNC-09 não copia função de outro negócio, a de administrador, nem 
 
 test('UC-FUNC-10 os modelos prontos só marcam o que o formulário conhece e respeitam o cargo', function () {
     $modelos = collect(\App\Services\Acesso\ModelosDeFuncao::todos())->keyBy('chave');
+    $doFinanceiro = array_column((new \Modules\Financeiro\Http\Controllers\DataController)->user_permissions(), 'value');
     foreach ($modelos as $m) {
-        expect(array_diff($m['permissoes'], \App\Utils\PermissionCatalog::CORE))->toBe([], "modelo {$m['chave']}")
+        expect(array_diff($m['permissoes'], \App\Utils\PermissionCatalog::CORE, $doFinanceiro))->toBe([], "modelo {$m['chave']}")
             ->and(array_unique($m['permissoes']))->toHaveCount(count($m['permissoes']));
     }
 
@@ -278,4 +279,25 @@ test('UC-FUNC-10 os modelos prontos só marcam o que o formulário conhece e res
 
     $this->actingAs($this->usuarioComPermissoes(['roles.view', 'roles.create'], $this->business));
     expect(funcEditor($this, 'nova')->assertOk()->json('props.editor.modelos'))->toHaveCount($modelos->count());
+});
+
+test('UC-FUNC-11 quem recebe o modelo abre a tela do próprio trabalho', function (string $chave, array $telas) {
+    $modelo = collect(\App\Services\Acesso\ModelosDeFuncao::todos())->keyBy('chave')[$chave];
+    $this->actingAs($this->usuarioComPermissoes([...$modelo['permissoes'], 'access_all_locations'], $this->business));
+    session(['business' => $this->business->fresh()]);
+    $situacao = array_map(fn (string $tela): int => $this->get($tela)->getStatusCode(), array_combine($telas, $telas));
+    expect(array_filter($situacao, fn (int $s): bool => $s >= 400))->toBe([]); // o Extrato leva à primeira conta bancária
+})->with([
+    'Operador de caixa' => ['caixa', ['/sells', '/vendas/caixa', '/financeiro/caixa']],
+    'Financeiro' => ['financeiro', ['/financeiro/unificado', '/financeiro/cobranca', '/financeiro/fluxo', '/financeiro/dre', '/financeiro/relatorios', '/financeiro/impostos',
+        '/financeiro/exportacao-contabil', '/financeiro/plano-contas', '/financeiro/categorias', '/financeiro/extrato', '/financeiro/conciliacao']],
+    'Gerente' => ['gerente', ['/sells', '/vendas/caixa', '/financeiro/unificado', '/financeiro/conciliacao']],
+]);
+
+test('UC-FUNC-11 o modelo Financeiro deixa de fora o que a empresa decide caso a caso', function () {
+    $modelos = collect(\App\Services\Acesso\ModelosDeFuncao::todos())->keyBy('chave');
+    $caso = ['financeiro.contas_pagar.pagar_banco', 'financeiro.titulo.aprovar', 'financeiro.juros.dispensar', 'financeiro.cobranca.cancelar', 'financeiro.contas_bancarias.manage', 'financeiro.advisor.grant'];
+    foreach (['financeiro', 'gerente', 'caixa', 'vendedor', 'contador', 'estoque'] as $chave) {
+        expect(array_intersect($caso, $modelos[$chave]['permissoes']))->toBe([], $chave);
+    }
 });

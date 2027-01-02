@@ -117,3 +117,19 @@ it('UC-PUREDT-11 · quando o total gravado não fecha com os itens, a tela avisa
   expect(screen.getByRole('status').textContent).toMatch(/O total gravado é R\$\s300,00 e a soma dos itens dá R\$\s257,00\./);
   expect(lido(salvar(container).final_total)).toBeCloseTo(257, 8);
 });
+
+it('UC-PURCRE-29 · a edição pergunta quando a data muda para outro ano; a compra antiga com a data dela, não', async () => {
+  const antiga = props(1);
+  antiga.purchase.transaction_date = '2026-01-10 09:41:27';
+  const { container } = render(<PurchaseEdit {...antiga} />);
+  salvar(container);
+  expect(postado).toHaveBeenCalledTimes(1); // corrigir outra coisa numa compra de um ano atrás não pergunta
+
+  fireEvent.change(container.querySelector('input[type="datetime-local"]') as HTMLInputElement, { target: { value: '2028-01-10T09:41' } });
+  fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+  expect(postado).toHaveBeenCalledTimes(1);
+  expect((await screen.findByRole('alertdialog')).textContent).toContain('10/01/2028');
+  fireEvent.click(screen.getByRole('button', { name: 'Está certa, salvar' }));
+  expect(postado).toHaveBeenCalledTimes(2);
+  expect(postado.mock.calls[1]![1]).toMatchObject({ transaction_date: '2028-01-10 09:41' });
+});

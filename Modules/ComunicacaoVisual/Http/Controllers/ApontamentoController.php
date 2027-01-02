@@ -146,18 +146,27 @@ class ApontamentoController extends Controller
             'm2_refugo'     => ['nullable', 'numeric', 'gte:0', 'max:999999'],
             'refugo_motivo' => ['nullable', Rule::in(\Modules\ComunicacaoVisual\Services\NumerosDaProducao::MOTIVOS), Rule::requiredIf(fn () => (float) $request->input('m2_refugo') > 0)],
             'lote'          => ['nullable', 'string', 'max:60'],
+            'mesmo_assim'   => ['nullable', 'boolean'],
         ], [
             'refugo_motivo.required' => 'Diga por que se perdeu material.',
             'm2_produzido.required' => 'Informe os m² produzidos.',
             'm2_produzido.gte'      => 'Os m² produzidos não podem ser negativos.',
         ], ['m2_produzido' => 'm² produzidos', 'm2_refugo' => 'm² perdidos', 'refugo_motivo' => 'motivo da perda', 'observacoes' => 'observações']);
 
+        // UC-CVAPT-06: 300 no lugar de 3 tirava 300 m² do estoque. Não barra, pergunta; quem reimprimiu mesmo confirma.
+        $anotaPerda = app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->anotaPerda($this->businessId());
+        $pergunta = ($validated['mesmo_assim'] ?? false) ? null
+            : $this->tracker->muitoAcimaDaOs($this->businessId(), $apontamento, (float) $validated['m2_produzido'], $anotaPerda ? (float) ($validated['m2_refugo'] ?? 0) : 0);
+        if ($pergunta !== null) {
+            return response()->json(['message' => $pergunta, 'confirmar' => true], 422);
+        }
+
         try {
             $result = $this->tracker->finalizar(
                 apontamentoId: $apontamento,
                 m2Produzido:   (float) $validated['m2_produzido'],
                 observacoes:   $validated['observacoes'] ?? null,
-                perda:         app(\Modules\ComunicacaoVisual\Services\RecursosDaGrafica::class)->anotaPerda($this->businessId())
+                perda:         $anotaPerda
                     ? array_intersect_key($validated, ['m2_refugo' => 1, 'refugo_motivo' => 1, 'lote' => 1]) : [],
             );
         } catch (RuntimeException $e) {

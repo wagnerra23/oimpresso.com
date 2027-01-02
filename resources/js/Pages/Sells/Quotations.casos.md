@@ -230,6 +230,16 @@ nem custo. Token desconhecido não devolve nada.
 
 Status: ⬜ (sem verde ainda — o 1º run da lane Sells caiu por fixture do teste, corrigida em 3f0641244e)
 
+## UC-OAC-05 · O item com desconto mostra o que o cliente vai pagar por ele · `must` `[V0]`
+
+**Dado** um orçamento da tela nova com 2 × 150,00 e 10% no item, mais 49,90 e frete 10,00 **Quando** o cliente abre o link
+**Então** lê 270,00 e 49,90, e a soma fecha com o total de 329,90. Antes lia 300,00.
+
+- **Persona:** Cliente que abre o link (sem login).
+- **Teste:** `tests/Feature/Sells/OrcamentoAceiteLinkContratoTest.php` — `UC-OAC-05`.
+
+Status: 🧪
+
 ## UC-OAC-04 · Não gera link de outra empresa, de venda final, nem com a flag desligada · `[T0]` `must`
 
 **Dado** o vendedor do 98 **Quando** pede link de orçamento do 99 **Então** 404; de venda final, 422; com a

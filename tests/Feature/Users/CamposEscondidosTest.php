@@ -130,6 +130,20 @@ it('UC-SEGU-38 · o histórico do cliente diz que o limite mudou sem dizer de qu
     expect($r)->not->toContain('888')->not->toContain('777')->toContain('credit_limit');
 });
 
+it('UC-SEGU-38 · a consulta de clientes da venda segue a regra: não traz o documento nem acha por ele, com ou sem pontos', function (string $gravado) {
+    Permission::findOrCreate('sell.create', 'web');
+    $this->balcao->givePermissionTo('sell.create');
+    DB::table('contacts')->where('id', $this->cliente->id)->update(['cpf_cnpj' => $gravado, 'city' => 'Cidade Ficticia']);
+    $busca = fn (string $q) => collect(json_decode(($this->entra)()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->getJson('/contacts/customers?'.http_build_query(['q' => $q, 'documento' => 1]))->assertOk()->getContent(), true));
+    $achou = fn (string $q) => $busca($q)->firstWhere('id', $this->cliente->id);
+    expect($achou('Cliente Ficticio')['cpf_cnpj'])->toBe($gravado)->and($achou('529982'))->not->toBeNull();
+
+    ($this->esconde)(['documento' => [$this->balcao->id]]);
+    expect($achou('Cliente Ficticio'))->not->toBeNull()->not->toHaveKey('cpf_cnpj')
+        ->and($achou('529982'))->toBeNull()->and($achou(CE_CPF))->toBeNull()
+        ->and($achou('Cidade Ficticia'))->not->toBeNull();
+})->with(['só dígitos' => ['52998224725'], 'com pontos' => [CE_CPF]]);
+
 it('UC-SEGU-38 · só o administrador muda a regra, e só com função da própria empresa', function () {
     $admin = User::factory()->create(['business_id' => 98, 'username' => 'ceb'.uniqid(), 'user_type' => 'user', 'status' => 'active', 'allow_login' => 1]);
     $admin->assignRole(Role::firstOrCreate(['name' => 'Admin#98', 'guard_name' => 'web'], ['business_id' => 98]));

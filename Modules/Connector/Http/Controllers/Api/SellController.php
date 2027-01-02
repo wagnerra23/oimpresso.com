@@ -1336,9 +1336,21 @@ class SellController extends ApiController
             // UC-VAPI-03: o total sai por diferença, como na tela (`totalDaEdicaoReact`): a mesma conta sobre o que está
             // gravado diz quanto do total a API não vê (despesa extra, arredondamento, pontos, adicional), e isso é mantido.
             // `is_recurring` = 0 só para esta conta não gastar um número de assinatura.
-            $como_estava = $this->__formatSellData(['business_id' => $business_id, 'location_id' => $transaction_before->location_id,
-                'is_recurring' => 0, 'products' => $itens_gravados], $transaction_before);
+            $gravada = ['business_id' => $business_id, 'location_id' => $transaction_before->location_id, 'is_recurring' => 0, 'products' => $itens_gravados];
+            $como_estava = $this->__formatSellData($gravada, $transaction_before);
+            // UC-SEDIT-55, como na tela: gravada com desconto maior que o valor, a diferença é sobre o desconto que o total gravado conta.
+            $contado = \App\Services\Sells\DescontoQueNaoCabia::daVenda($transaction_before);
+            $mesmo_desconto = $contado !== null && \App\Services\Sells\DescontoQueNaoCabia::igual($transaction_before, $input['discount_type'], (float) $input['discount_amount']);
+            if ($contado !== null && ! ($mesmo_desconto && abs((float) $input['final_total'] - (float) $como_estava['final_total']) < 0.005)) {
+                $desconto_contado = \Illuminate\Support\Arr::only($contado, ['discount_type', 'discount_amount']);
+                if ($mesmo_desconto && $contado['mil']) {
+                    $input['final_total'] = $this->__formatSellData($desconto_contado + ['is_recurring' => 0] + $sell_data, $transaction_before)['final_total'];
+                }
+                $como_estava = $this->__formatSellData($desconto_contado + $gravada, $transaction_before);
+                $nunca_negativo = true;
+            }
             $input['final_total'] = round($input['final_total'] + (float) $transaction_before->final_total - (float) $como_estava['final_total'], 4);
+            $input['final_total'] = isset($nunca_negativo) ? max(0.0, $input['final_total']) : $input['final_total'];
             $discount = ['discount_type' => $input['discount_type'],
                 'discount_amount' => $input['discount_amount'],
             ];

@@ -3,6 +3,7 @@
 namespace Modules\ComunicacaoVisual\Services;
 
 use App\Util\OtelHelper;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\ComunicacaoVisual\Entities\Apontamento;
 use Modules\ComunicacaoVisual\Entities\OrcamentoItem;
@@ -170,6 +171,30 @@ class ApontamentoTracker
         ) {
             return $this->finalizarInterno($apontamentoId, $m2Produzido, $observacoes, $perda);
         }, ['apontamento_id' => $apontamentoId, 'm2_produzido' => $m2Produzido]);
+    }
+
+    /**
+     * UC-CVAPT-06 · a pergunta antes de gravar mais que o dobro da área pedida, somado o que já foi produzido. A perda é
+     * conferida à parte: quem a declara já explicou o excesso. Sem área na OS (peça sem medida), nada é perguntado.
+     */
+    public function muitoAcimaDaOs(int $businessId, int $apontamentoId, float $m2, float $perda = 0): ?string
+    {
+        $a = DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('id', $apontamentoId)->whereNull('finalizado_em')->first(['os_id', 'orcamento_item_id']);
+        if ($a === null) {
+            return null; // quem recusa é o finalizar
+        }
+        $daPeca = fn ($q) => $q->when($a->orcamento_item_id !== null, fn ($w) => $w->where('orcamento_item_id', $a->orcamento_item_id));
+        $pedido = (float) $daPeca(DB::table('comvis_os_itens')->where('business_id', $businessId)->where('os_id', $a->os_id))->sum('area_m2');
+        $antes = (float) $daPeca(DB::table('comvis_apontamentos')->where('business_id', $businessId)->where('os_id', $a->os_id)->whereNotNull('finalizado_em')
+            ->where(fn ($w) => $w->whereNull('observacoes')->orWhere('observacoes', 'not like', '[CANCELADO]%')))->sum('m2_produzido');
+        $limite = $pedido * 2 + 0.001;
+        if ($pedido <= 0 || ($antes + $m2 <= $limite && $perda <= $limite)) {
+            return null;
+        }
+        $m = fn (float $v): string => rtrim(rtrim(number_format($v, 3, ',', '.'), '0'), ',').' m²';
+
+        return 'Você escreveu '.($antes + $m2 > $limite ? $m($m2) : $m($perda).' perdidos').', e '.($a->orcamento_item_id === null ? 'esta OS' : 'esta peça').' pede '.$m($pedido)
+            .($antes > 0 ? ' (já foram '.$m($antes).')' : '').'. Este número sai do estoque.';
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Domain\Fsm\Models\SaleStageAction;
 use App\Domain\Fsm\Policies\StageActionPolicy;
 use App\Http\Controllers\Controller;
 use App\Services\AppLojas\AcoesDoPedido;
+use App\Services\Loja\PrecoPagoDaLinha;
 use App\Services\Sells\SituacaoPagamentoVenda;
 use App\Transaction;
 use App\User;
@@ -133,6 +134,8 @@ class PedidosController extends Controller
             return response()->json(['erro' => 'nao_encontrado', 'mensagem' => 'Pedido não encontrado.'], 404);
         }
 
+        // O item com desconto sai pelo que o cliente paga, como na gaveta (UC-SH-34).
+        $fatores = app(PrecoPagoDaLinha::class)->daPropriaLinha(Transaction::query()->where('business_id', $user->business_id)->findOrFail((int) $l->id));
         $itensVenda = DB::table('transaction_sell_lines as tsl')
             ->leftJoin('products as p', 'tsl.product_id', '=', 'p.id')
             ->where('tsl.transaction_id', $l->id)
@@ -142,7 +145,7 @@ class PedidosController extends Controller
                 'linha_id' => (int) $s->id,
                 'produto' => (string) $s->produto,
                 'quantidade' => (float) $s->quantity,
-                'total' => round((float) $s->quantity * (float) $s->unit_price_inc_tax, 2),
+                'total' => PrecoPagoDaLinha::total((float) $s->quantity, (float) $s->unit_price_inc_tax, $fatores[(int) $s->id] ?? 1.0),
             ])->values();
 
         $item = $this->item($l);

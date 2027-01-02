@@ -22,7 +22,7 @@ final class CobrancaDaVenda
 {
     public function __construct(private readonly PagamentoDaVendaPeloFinanceiro $financeiro) {}
 
-    /** @return array{sem_cobranca: bool, devolvido: float, a_descontar: float, falta: float} */
+    /** @return array{sem_cobranca: bool, devolvido: float, a_descontar: float, por_devolucao: float, falta: float} */
     public function de(Transaction $venda): array
     {
         $biz = (int) $venda->business_id;
@@ -35,6 +35,8 @@ final class CobrancaDaVenda
             'sem_cobranca' => $semCobranca,
             'devolvido' => round((float) $devolucoes->sum(), 2),
             'a_descontar' => $falta > 0 && $devolucoes->isNotEmpty() ? min($falta, $this->credito($biz, $id, $devolucoes->keys()->map(fn ($v) => (int) $v)->all())) : 0.0,
+            // O que já foi abatido conta como pago na conta, mas não entrou em dinheiro: a tela diz.
+            'por_devolucao' => ! $semCobranca && $devolucoes->isNotEmpty() ? $this->financeiro->porDevolucao($biz, $id) : 0.0,
             'falta' => $falta,
         ];
     }

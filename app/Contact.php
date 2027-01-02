@@ -275,6 +275,12 @@ class Contact extends Authenticatable
         };
     }
 
+    /** O cadastro padrão nasce em inglês ("Walk-In Customer"); quem não o renomeou lê em português (UC-V478). O cadastro não muda. */
+    public static function nomeNaTela(?string $nome): ?string
+    {
+        return $nome !== null && strcasecmp(trim($nome), 'Walk-In Customer') === 0 ? 'Consumidor final' : $nome;
+    }
+
     /**
      * Get the business that owns the user.
      */
