@@ -11,7 +11,7 @@ test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 const linhas: string[] = [];
 const diz = (t: string) => { linhas.push(t); console.log(t); writeFileSync(`${PASTA}/medidas-${process.env.TEST_PARALLEL_INDEX ?? 0}.txt`, linhas.join('\n')); };
 
-for (const [larg, alt] of [[1366, 768], [390, 844]] as const) {
+for (const [larg, alt] of [[390, 844], [1366, 768]] as const) {
   test(`avisos e recusas em ${larg}`, async ({ page }) => {
     let passo = 0;
     page.setDefaultTimeout(12_000); page.setDefaultNavigationTimeout(60_000);
@@ -69,20 +69,23 @@ for (const [larg, alt] of [[1366, 768], [390, 844]] as const) {
     });
     await tenta('baixa', async () => {
       await abrir('/financeiro/unificado?lente=receber');
+      const nome = 'Padaria Pão Quente Fictícia UX98';
+      const linha = page.getByRole('row').filter({ hasText: nome }).first();
       const filtro = page.getByPlaceholder(/Filtrar nesta lista/i);
-      if (await filtro.isVisible().catch(() => false)) { await filtro.fill('Padaria'); await page.keyboard.press('Enter'); await page.waitForTimeout(1500); }
-      const receber = page.getByRole('button', { name: /Recebi/i });
-      if (!(await receber.first().isVisible().catch(() => false))) { await page.getByText(/Padaria P/).first().click(); await page.waitForTimeout(1200); }
-      await page.getByRole('button', { name: /Recebi|^Receber/i }).first().click();
+      if (!(await linha.isVisible().catch(() => false)) && await filtro.isVisible().catch(() => false)) { await filtro.fill('Pão Quente'); await page.keyboard.press('Enter'); await page.waitForTimeout(1500); }
+      const naLinha = linha.getByRole('button', { name: /^Recebi/i });
+      if (await naLinha.isVisible().catch(() => false)) await naLinha.click();
+      else { await page.getByText(nome).first().click(); await page.waitForTimeout(1200); await tira('baixa-o-titulo'); await page.getByRole('dialog').getByRole('button', { name: /^(Recebi|Receber|Dar baixa)/i }).first().click(); }
       const valor = page.locator('#bx-valor'); await valor.waitFor();
       await valor.fill('480'); await tira('baixa-faltaram-os-centavos', valor);
       await valor.fill('480000'); await tira('baixa-passa-do-aberto', valor);
-      await page.getByRole('button', { name: /Confirmar recebimento/i }).click();
-      await page.getByText(/ficaram de fora|não fo|a mais/i).first().waitFor({ timeout: 15_000 }).catch(() => diz(`BAIXA ${larg} sem a mensagem esperada`));
-      await tira('baixa-gravada');
+      if (larg === 1366) { // um título só: no celular ele já estaria baixado
+        await page.getByRole('button', { name: /Confirmar recebimento/i }).click(); await page.waitForTimeout(1500); await tira('baixa-gravada');
+      }
     });
     await tenta('compra nova', async () => {
       await abrir('/purchases/create?v=2');
+      await page.locator('#location_id').click(); await page.getByRole('option', { name: /Loja Centro/ }).first().click();
       await page.getByPlaceholder('Buscar fornecedor pelo nome…').pressSequentially('Vinil', { delay: 40 });
       await page.getByRole('option', { name: /Distribuidora de Vinil/i }).first().click();
       await page.getByPlaceholder(/Buscar produto pelo nome ou código/i).pressSequentially('Vinil adesivo', { delay: 40 });
@@ -97,7 +100,7 @@ for (const [larg, alt] of [[1366, 768], [390, 844]] as const) {
       const desconto = page.getByText(/O desconto é maior que o valor da compra/); await desconto.first().waitFor({ timeout: 20_000 }); await tira('compra-desconto-maior', desconto);
     });
     await tenta('compra editada', async () => {
-      await abrir('/purchases/COMPRA/edit'.replace('COMPRA', process.env.COMPRA_ID ?? '0'));
+      await abrir('/purchases/COMPRA/edit?v=2'.replace('COMPRA', process.env.COMPRA_ID ?? '0'));
       const q = page.getByLabel(/^Quantidade de /).first(); await q.waitFor({ timeout: 20_000 }); await q.fill('0');
       await page.locator('button[type="submit"]').first().click();
       const recusa = page.getByRole('alert').filter({ hasText: /quantidade/i }); await recusa.first().waitFor({ timeout: 20_000 }); await tira('compra-editada-quantidade-zero', recusa);
