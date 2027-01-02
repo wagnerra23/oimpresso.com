@@ -408,7 +408,11 @@ final class PropostaDeImpostos
             'motivo' => $r['motivo'] . ' ' . ($st === 'ja_retido' ? "O ICMS-ST já veio retido em {$notas}" : "{$notas}, de fornecedor do estado, sem ICMS-ST") . ", nos últimos {$meses} meses."] + $r;
     }
 
-    /** Acrescenta a pergunta, se nenhuma outra já trata do mesmo assunto. @param list<string> $perguntas */
+    /**
+     * Acrescenta a pergunta, se nenhuma outra já trata do mesmo assunto.
+     *
+     * @param list<string> $perguntas
+     */
     private static function semRepetir(array &$perguntas, string $tema, string $texto): void
     {
         if (preg_grep(self::TEMAS[$tema], $perguntas) === []) {
