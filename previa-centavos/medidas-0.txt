@@ -1,0 +1,55 @@
+TELA 1366 /sells/create-v3 200
+TELA 1366 /vendas/devolucoes/venda/11 200
+ITENS 1280 valor alto: sobra 0 em 807; colunas 137,88,144,117,221,100
+ITENS 1440 valor alto: sobra 0 em 763; colunas 122,79,133,107,221,100
+ITENS 1600 valor alto: sobra 0 em 923; colunas 167,108,170,140,229,108
+ITENS 1366 valor alto: sobra 0 em 689; colunas 97,66,113,91,221,100
+SOBRA 1366 01-devolucao-itens-valor-alto: página 0, corpo 0
+SOBRA 1366 01b-primeira-devolvida: página 0, corpo 0
+TELA 1366 /vendas/devolucoes/venda/11 200
+SOBRA 1366 02-segunda-devolucao-financeiro: página 0, corpo 0
+SOBRA 1366 02b-segunda-devolvida: página 0, corpo 0
+TELA 1366 /sells/create-v3 200
+SOBRA 1366 03-venda-de-045: página 0, corpo 0
+TELA 1366 /vendas/devolucoes/venda/13 200
+ITENS 1366 0,45: sobra 0 em 689; colunas 108,62,123,99,221,76
+SOBRA 1366 03b-devolucao-de-045: página 0, corpo 0
+CENTAVO 1366: Valor que sai da vendaR$ 18,23devolução + abatimento
+TELA 1366 /sells/create-v3 200
+SOBRA 1366 05-aviso-do-limite: página 0, corpo 0
+LIMITE 1366: Limite de crédito do cliente excedido. Limite: R$ 0.00
+TELA 1366 /sells 200
+LISTA 1281: sobra 0 em 1006; menu até 1234 de 1281; colunas 29,63,49,138,109,77,121,65,89,98,83,35
+LISTA 1340: sobra 0 em 1065; menu até 1292 de 1340; colunas 29,66,54,151,117,84,123,76,95,100,84,37
+LISTA 1351: sobra 0 em 1076; menu até 1304 de 1351; colunas 29,63,48,154,106,140,122,60,88,98,84,36
+LISTA 1440: sobra 0 em 1165; menu até 1392 de 1440; colunas 29,68,56,174,120,140,125,80,97,102,86,39
+LISTA 1536: sobra 0 em 1261; menu até 1487 de 1536; colunas 29,74,66,188,139,140,127,106,110,106,88,40
+LISTA 1920: sobra 0 em 1645; menu até 1868 de 1920; colunas 29,82,80,439,168,140,132,148,128,110,94,47
+LISTA 1366: sobra 0 em 1091; menu até 1319 de 1366; colunas 29,64,50,157,108,140,122,63,89,99,84,37
+SOBRA 1366 04-lista-com-a-oficina: página 0, corpo 0
+SOBRA 1366 06-menu-da-linha: página 0, corpo 0
+SOBRA 1366 06b-abre-em-pagamento: página 0, corpo 0
+TELA 390 /sells/create-v3 200
+TELA 390 /vendas/devolucoes/venda/14 200
+ITENS 360 valor alto: sobra 0 em 311; colunas 0,0,0,0,0,0
+ITENS 390 valor alto: sobra 0 em 341; colunas 0,0,0,0,0,0
+SOBRA 390 01-devolucao-itens-valor-alto: página 0, corpo 0
+SOBRA 390 01b-primeira-devolvida: página 0, corpo 0
+TELA 390 /vendas/devolucoes/venda/14 200
+SOBRA 390 02-segunda-devolucao-financeiro: página 0, corpo 0
+SOBRA 390 02b-segunda-devolvida: página 0, corpo 0
+TELA 390 /sells/create-v3 200
+SOBRA 390 03-venda-de-045: página 0, corpo 0
+TELA 390 /vendas/devolucoes/venda/16 200
+ITENS 390 0,45: sobra 0 em 341; colunas 0,0,0,0,0,0
+SOBRA 390 03b-devolucao-de-045: página 0, corpo 0
+CENTAVO 390: Valor que sai da vendaR$ 18,23devolução + abatimento
+TELA 390 /sells/create-v3 200
+SOBRA 390 05-aviso-do-limite: página 0, corpo 0
+LIMITE 390: Limite de crédito do cliente excedido. Limite: R$ 0.00
+TELA 390 /sells 200
+LISTA 360: sobra 0 em 345; menu até 316 de 360; colunas 311,0,0,0,0,0,0,0,0,0,0,0
+LISTA 390: sobra 0 em 375; menu até 346 de 390; colunas 341,0,0,0,0,0,0,0,0,0,0,0
+SOBRA 390 04-lista-com-a-oficina: página 0, corpo 0
+SOBRA 390 06-menu-da-linha: página 0, corpo 0
+SOBRA 390 06b-abre-em-pagamento: página 0, corpo 0
