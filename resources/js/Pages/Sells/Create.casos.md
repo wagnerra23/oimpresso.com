@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 ---
 
 <!-- REVALIDAÇÃO 2027-01-01 (G-6): o que nenhuma venda tem é recusado na tela e no servidor (UC-VALC-06 a 08, novos), a quantidade quebrada aparece inteira e a página atualizada no meio do envio avisa (UC-S22, novo). Os casos do rascunho (UC-VLOJ-801, 803, 804, 821) foram reexecutados e passam; nenhum UC anterior muda de texto. -->
@@ -1038,6 +1038,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2027-01-02 · [W+C] +UC-S30: o Ctrl+Enter grava a venda como está na tela. O botão não muda.
 - 2026-12-31 · [W+C] +UC-S21: a prop `posSettings` saiu da resposta e do tipo da tela, que não a usava. Nenhum outro UC muda.
 - 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
 - 2026-12-30 · [W+C] Revalidado (G-6), por leitura do diff: a tela abre sem internet com a regra ligada (UC-VLOJ-821) e a busca escolhe os campos (UC-V459 da Venda V3). Nenhum UC desta tela muda de texto nem foi reexecutado; last_run 2026-12-29 → 2026-12-30.
@@ -1404,6 +1405,14 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-12-28 · [W+C] sai o campo "Imposto do pedido"; a venda nova não soma imposto antigo ao total (ADR ARQ-0008).
 
 <!-- US-SELL-088, pedido [W] 2026-12-28: "mostrar e avisar no PDV, sem bloquear. Isso deve ser configurado o default deve deixar passar". -->
+
+## UC-S30 · O Ctrl+Enter grava o que está na tela `[V0]` `[must]`
+- **Persona:** operador de caixa que fecha a venda sem tirar a mão do teclado.
+- **Aceite:** Dado 1 peça de R$ 200,00 na venda · Quando mudo a quantidade para 3 e aperto Ctrl+Enter (⌘+Enter no Mac) · Então vai tudo igual ao botão "Salvar venda", com total de R$ 600,00 · E segurar a tecla grava uma vez só · E com uma janela aberta a tecla não grava a venda por baixo dela.
+- **E** vale no PDV, que é a mesma tela. Na edição, UC-SEDIT-56; na venda da gráfica, UC-V461.
+- **Teste:** `tests/js/sells-atalho-de-gravar.test.tsx` — `UC-S30`.
+- **Regressão que defende:** o atalho guardava a venda do momento em que ela ficou pronta para salvar, e mandava quantidade 3 com total de 1.
+- **Status: 🧪**
 
 ## UC-SRES-01 · Ver a peça reservada e vender mesmo assim (padrão)
 - **Persona:** operador de caixa

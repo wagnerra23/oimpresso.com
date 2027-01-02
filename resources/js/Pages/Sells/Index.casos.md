@@ -8,6 +8,7 @@ owner: wagner
 last_run: "2027-01-02"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-02 (G-6): o nome do cliente cabe numa linha no notebook, e no celular cada venda vira um cartão (UC-SIDX-50, novo). Nenhum dado, filtro ou total muda. Os testes da lista foram reexecutados e passam. -->
 <!-- REVALIDAÇÃO 2027-01-01 (G-6): a lista diz a quantidade na unidade do item, e a bonificação sai como "Bonificação", sem pendência (UC-SIDX-48, novo); a gaveta explica o desconto do item (UC-SH-36, novo). Os testes da lista e da gaveta foram reexecutados e passam. -->
 <!-- REVALIDAÇÃO 2026-12-31 (G-6): na gaveta, a bonificação deixa de aparecer como "A receber" e a devolução por acertar aparece junto do saldo (UC-VSHOW-49, em `Show.casos.md`). Lista, filtros e totais não mudam. -->
 
@@ -1116,6 +1117,14 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-SIDX-48 …` e `UC-VCAN-20 …` (a permissão) · `tests/js/sells-cancelar-pela-lista.test.tsx` — `UC-SIDX-48 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-50 · O cliente aparece inteiro na lista, no computador e no celular `[must]`
+- **Persona:** quem procura uma venda pelo nome do cliente, no balcão ou no celular.
+- **Aceite:** Dado uma venda de "Padaria Fictícia Ltda" · Quando abro a lista num notebook de 1366 · Então o nome sai numa linha só, até umas 26 letras, e em duas acima disso (antes, em três ou quatro). No celular · Então cada venda é um cartão: número com a data embaixo, total e menu em cima, na mesma linha mesmo com "2026-0001" e total de R$ 1.000 ou mais, o cliente inteiro embaixo, depois a situação e o pagamento, sem rolar para o lado.
+- **E** no celular saem do cartão quem atendeu e a origem, que continuam na venda aberta; os ícones que só apareciam com o mouse ficam no menu da linha, com botão de tamanho para o dedo. Pago, A receber, loja e comissão aparecem quando a visão os tem.
+- **E** venda de dois itens diz "(+1 item)", e não "(+1 itens)".
+- **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — os `UC-SIDX-50 …`; "(+1 item)", em `tests/Feature/Sells/GraficaVendaComMedidaTest.php` (UC-SIDX-48); a largura, nas fotos de 1366 e 390.
+- **Status: 🧪**
+
 ## UC-SIDX-44 · Os cartões do dia não mudam com o filtro da lista `[V0]` `[must]`
 - **Persona:** quem deixa a lista em "Pendente" para cobrar e olha quanto vendeu hoje.
 - **Aceite:** Dado vendas de hoje e a lista em qualquer pílula, busca ou página · Quando a tela abre · Então "Faturado hoje", "Ticket médio", "Pagos hoje" e a divisão por origem somam todas as vendas de hoje, e o "vs ontem" compara esse mesmo total · E as vendas contadas são as que a pessoa vê na lista · E orçamento, bonificação e venda de outra empresa ficam fora · E depois de um pagamento os números são pedidos de novo.
@@ -1137,6 +1146,16 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Regressão que defende:** até 2026-12-31 os números contavam as 50 linhas da página; com Pendente aberta, "Todas" virava o total de pendentes e "Paga" ia a zero.
 - **Teste:** `tests/Feature/Sells/SellsCartoesDoFiltroContratoTest.php` e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-46 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-51 · A aba Pendente, as linhas, o rodapé e a barra dizem o mesmo que falta `[V0]` `[must]`
+- **Persona:** quem abre a aba Pendente para cobrar.
+- **Aceite:** Dado vendas a prazo de 50,00 sem pagamento, 20,25 com 0,45 recebidos no Financeiro, 90,00 com 30,00 pagos na venda e 100,00 juntada com uma devolução de 30,00 · Quando abro a aba Pendente · Então ela traz as quatro, que é o número da aba · E a soma do que falta nas linhas, o "A receber" do cartão e do rodapé e a barra de atraso dão 199,80.
+- **E** a bonificação não entra no número da aba, como já não entrava na lista dela.
+- **E** as ações que a Jana sugere (cobrar atrasados, negociar com o maior devedor) usam o que falta, e não o valor cheio.
+- **Conta à mão:** 50,00 + 19,80 + 60,00 + 70,00 = 199,80.
+- **Regressão que defende:** a aba trazia só a venda sem nenhum pagamento e contava as bonificações; a barra e a Jana somavam o valor cheio da venda paga em parte (260,25).
+- **Teste:** `tests/Feature/Sells/SellsFaltaNaListaContratoTest.php` e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-51 …`.
+- **Status: 🧪**
 
 > Excluir venda (UC-VEXC): a conferência fica em `app/Services/Sells/ExclusaoDaVenda.php` e vale na lista, no caixa, na API e ao reverter importação.
 

@@ -11,6 +11,20 @@
      Use dado fictício (ex.: "a Lona 440g", "a requisição RQ-12 aberta em 20/10 · Fornecedor X"). Nunca cliente real, CPF/CNPJ ou valor em R$.
      Quando ajuda, uma tabela "antes → depois". Em PR só de infra ou de CI, o exemplo é o que muda no resultado do check. -->
 
+## Para o cliente
+
+<!-- O que quem usa o sistema vai ler nas Novidades, depois que o Wagner publicar. NÃO escreva aqui: o corpo do PR não chega
+     ao servidor. Ponha na MENSAGEM de um commit, no começo da linha, uma por mudança: até 160 letras, palavras da tela,
+     dizendo o lugar (todas as empresas leem), sem nome de cliente, documento ou valor em R$:
+       Novidade: na venda, a busca de clientes aceita CNPJ
+       Corrigido: o total do orçamento soma o frete
+     Não aparece para ele? `Novidade: o cliente não percebe`. Conserto de segurança leva essa mesma frase, sem dizer o motivo:
+     o repositório é público. Já escreveu em `entrega.novidade` da tarefa? `Novidade: na tarefa`.
+     Sem isso o PR ganha a etiqueta `falta-linha-do-cliente` (só avisa). Os tipos docs, test, ci, chore, build, refactor e style não precisam.
+     Detalhe: memory/requisitos/Forja/RUNBOOK-desenvolvimento.md, "As novidades da semana". -->
+
+- [ ] A mensagem do commit diz o que o cliente vai ler, ou que ele não percebe
+
 ## Intent (commit-discipline)
 
 <!-- 1 PR = 1 intent (skill `commit-discipline` Tier A — ADR 0094 princípio #5 SoC). -->

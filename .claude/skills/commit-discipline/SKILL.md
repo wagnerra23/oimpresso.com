@@ -45,6 +45,7 @@ Scope típico oimpresso: `jana`, `repair`, `nfe-brasil`, `recurring-billing`, `g
 - [ ] **Sem `.env` ou `composer.lock`** se não for objetivo do PR
 - [ ] **Test plan no body:** se feature/fix, descrever como validar
 - [ ] **Refs sprint:** se trabalho de sprint ativo, citar passo
+- [ ] **Linha para o cliente** na mensagem do commit, em feat, fix, perf e revert: `Novidade: ...` ou `Corrigido: ...` (uma por mudança, até 160 letras, dizendo o lugar), `Novidade: o cliente não percebe` ou `Novidade: na tarefa`. Conserto de segurança leva "o cliente não percebe", sem o motivo. Vai sozinha para as Novidades da semana ([RUNBOOK](../../../memory/requisitos/Forja/RUNBOOK-desenvolvimento.md))
 
 ## Anti-padrões (NÃO fazer)
 

@@ -116,16 +116,17 @@ it('UC-SIDX-45 · rascunhos não trazem prazo nem nota', function () {
 it('UC-SIDX-46 · o número da aba é o de vendas que ela traz, em qualquer aba e página', function () {
     $dona = ($this->pessoa)(['direct_sell.view']);
     $rita = ($this->pessoa)(['view_own_sell_only']);
-    foreach ([['paid', 'autorizada'], ['paid', 'autorizada'], ['paid', 'cancelada'], ['paid', null], ['due', 'autorizada'], ['due', null], ['due', null], ['due', 'rejeitada'], ['partial', null]] as [$pago, $nota]) {
+    foreach ([['paid', 'autorizada'], ['paid', 'autorizada'], ['paid', 'cancelada'], ['paid', null], ['due', 'autorizada'], ['due', null], ['due', null], ['due', 'rejeitada'], ['partial', null], ['partial', 'autorizada']] as [$pago, $nota]) {
         $id = ($this->venda)($dona, 10, '2031-06-10', $pago);
         $nota && ($this->nota)($id, $nota);
     }
     ($this->venda)($rita, 10, '2031-06-10', 'due');
+    ($this->venda)($dona, 10, '2031-06-10', 'due', null, ['sub_type' => 'bonificacao']); // não cobra: em Todas, e não em Pendente
     ($this->nota)(($this->venda)($dona, 10, '2031-06-10', 'due', null, ['business_id' => 99]), 'autorizada', 99);
     ($this->nota)(($this->venda)($dona, 10, '2030-06-10', 'due'), 'cancelada');
 
-    $esperado = ['todas' => 10, 'paga' => 4, 'pendente' => 5, 'faturada' => 3, 'cancelada' => 1];
-    foreach (['todas' => '', 'paga' => '&payment_status=paid', 'pendente' => '&payment_status=due', 'faturada' => '&fiscal_status=autorizada', 'cancelada' => '&fiscal_status=cancelada'] as $aba => $filtro) {
+    $esperado = ['todas' => 12, 'paga' => 4, 'pendente' => 7, 'faturada' => 4, 'cancelada' => 1];
+    foreach (['todas' => '', 'paga' => '&payment_status=paid', 'pendente' => '&payment_status=open', 'faturada' => '&fiscal_status=autorizada', 'cancelada' => '&fiscal_status=cancelada'] as $aba => $filtro) {
         $t = ($this->ler)($dona, $filtro);
         expect($t['cartoes']['abas'])->toBe($esperado)->and($t['count'])->toBe($esperado[$aba]);
     }

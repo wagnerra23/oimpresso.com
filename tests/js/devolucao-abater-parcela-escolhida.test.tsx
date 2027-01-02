@@ -61,6 +61,15 @@ function Tela({ s }: { s: SituacaoFinanceira }) {
 
 const efeito = () => document.querySelector('[data-contract="efeito"]')?.textContent ?? '';
 
+describe('UC-DVREG-32 · os campos ficam na opção a que pertencem', () => {
+  it('UC-DVREG-32 · "Abater da parcela" fica dentro de Abater, e não embaixo da última opção', () => {
+    render(<Tela s={situacao()} />);
+    const campo = document.querySelector('[data-contract="abater-parcela"]');
+    expect(campo?.closest('[data-contract^="opcao-"]')?.getAttribute('data-contract')).toBe('opcao-abater');
+    expect(document.querySelector('[data-contract="opcao-credito"] [data-contract="abater-parcela"]')).toBeNull();
+  });
+});
+
 describe('UC-MM-03 abater: de qual parcela sai o abatimento', () => {
   it('UC-MM-03 a próxima parcela em aberto já vem marcada (a paga é pulada)', () => {
     expect(escolhaInicial(situacao()).parcela).toBe(12);

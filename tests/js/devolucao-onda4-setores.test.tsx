@@ -154,6 +154,28 @@ describe('UC-DVREG-30 · a desistência já diz a causa', () => {
     expect(screen.getByText('Escolha a causa.').closest('td')).toBe(causa.closest('td'));
     expect(screen.getByLabelText(/^(Quantidade|Devolver).*Camisa/).getAttribute('aria-invalid')).toBeNull();
   });
+
+  it('UC-DVREG-32 · resolução já escolhida: o Financeiro pede os pontos marcados, e não a resolução', () => {
+    const p = props({ motivo: 'defeito' });
+    p.rascunho.itens[0]!.causa = null as never;
+    render(<OcorrenciaRegistrar {...(p as never)} />);
+    const aviso = () => document.querySelector('[data-contract="falta-para-o-financeiro"]')?.textContent ?? '';
+    expect(aviso()).toContain('Complete os pontos marcados nos itens');
+    expect(aviso()).not.toContain('Escolha a resolução');
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
+    expect(aviso()).toContain('Escolha a resolução dos itens');
+  });
+
+  it('UC-DVREG-33 · no celular o item é um quadro: sem cabeçalho de tabela e com o rótulo em cada campo', () => {
+    render(<OcorrenciaRegistrar {...(props({ motivo: 'defeito' }) as never)} />);
+    const linha = document.querySelector('[data-contract="linha"]') as HTMLElement;
+    expect(linha.className).toContain('max-sm:grid');
+    expect(linha.closest('table')?.querySelector('thead')?.className).toContain('max-sm:hidden');
+    for (const [campo, rotulo] of [[/^Resolução de/, 'Resolução'], [/^Causa de/, 'Motivo,_causa_e_destino'], [/^Quantidade de/, 'Quantidade']] as const) {
+      expect(screen.getAllByLabelText(campo)[0]!.closest('td')?.className).toContain(`max-sm:before:content-['${rotulo}']`);
+    }
+    expect(linha.querySelector('[data-contract="valor-item"]')?.className).toContain("max-sm:before:content-['Valor']");
+  });
 });
 
 /** Escolhe no Select (Radix) pelo teclado, como o jsdom aceita. */

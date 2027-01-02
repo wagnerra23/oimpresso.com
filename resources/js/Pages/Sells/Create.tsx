@@ -18,6 +18,7 @@ import { router, useForm } from '@inertiajs/react';
 import { perguntaDaData } from '@/Lib/data-distante';
 import { numerosDoFormulario } from '@/Lib/numero-em-formulario';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
+import { useAtalhoGravar } from '@/Hooks/useAtalhoGravar';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -1186,18 +1187,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     });
   };
 
-  // Cmd+Enter / Ctrl+Enter atalho pra submit (UX canon Cockpit).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
-        e.preventDefault();
-        handleSubmit();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canSubmit]);
+  // Cmd+Enter / Ctrl+Enter salva o que está na tela (UC-S30).
+  useAtalhoGravar(() => handleSubmit(), canSubmit);
 
   // US-SELL-007 — Esc top-level: blur active element (sair de input/select/textarea).
   // Autocompletes (ProductSearch, CustomerSearch) já têm Esc próprio em _components/.
