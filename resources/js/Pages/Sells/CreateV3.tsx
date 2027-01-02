@@ -1232,7 +1232,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
           type="button"
           onClick={() => setDestAberto(!destAberto)}
           aria-expanded={destAberto}
-          className="mt-2 inline-flex cursor-pointer items-center gap-2 py-1 text-[11.5px] font-semibold leading-none text-primary"
+          className="mt-2 inline-flex cursor-pointer items-center gap-2 py-1 text-[11.5px] font-semibold leading-none text-primary max-sm:flex-wrap max-sm:text-left"
         >
           <ChevronDown aria-hidden size={14} className={cn('flex-none transition-transform', destAberto && 'rotate-180')} />
           Detalhes do destinatário

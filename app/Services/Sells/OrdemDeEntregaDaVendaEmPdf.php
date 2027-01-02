@@ -109,11 +109,14 @@ final class OrdemDeEntregaDaVendaEmPdf
      */
     public function parcelasAbertas(Transaction $venda): array
     {
-        if ($venda->getRawOriginal('status') !== 'final' || PlanoDeParcelasDaVenda::daVenda((int) $venda->business_id, (int) $venda->id) === []) {
+        $plano = PlanoDeParcelasDaVenda::daVenda((int) $venda->business_id, (int) $venda->id);
+        if ($venda->getRawOriginal('status') !== 'final' || $plano === []) {
             return [];
         }
+        // Quando as parcelas não explicam mais a falta (devolução, acordo), o papel a diz numa linha só; a página já a mostra.
+        $vale = fn (array $p) => str_ends_with($p['numero'], '/'.count($plano));
 
-        return $this->parcelas($venda, $this->cobranca->de($venda)['falta']);
+        return array_values(array_filter($this->parcelas($venda, $this->cobranca->de($venda)['falta']), $vale));
     }
 
     /**

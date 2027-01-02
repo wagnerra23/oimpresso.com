@@ -1732,7 +1732,7 @@ class SellController extends Controller
         $detalhesDoPos = $listaPos ? app(\App\Services\Sells\ListaDoPos::class)->detalhes((int) $business_id, array_map('intval', $txIds)) : collect();
 
         $rows = $rows
-            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $formasByTx, $peloFinanceiro, $podeDevolver, $semCancelar, $detalhesDoPos, $listaPos) {
+            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $formasByTx, $peloFinanceiro, $podeDevolver, $semCancelar, $business_id, $detalhesDoPos, $listaPos) {
                 // Calcula overdue inline (boolean derivado, evita re-query).
                 $overdue = false;
                 $daysToDue = null;
@@ -1860,6 +1860,8 @@ class SellController extends Controller
 
                     'payment_method_label' => $paymentMethodLabel,
                     'formas_diferentes' => $variasFormasNaVenda,
+                    'abatida_por_devolucao' => $paymentMethodLabel === null && (float) $r->total_paid > 0 && $devolucaoByTx->has($r->id)
+                        && app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->porDevolucao((int) $business_id, (int) $r->id) >= (float) $r->total_paid - 0.005, // UC-SIDX-48
                     'installments' => (int) ($r->installments_count ?? 0) + count($noFinanceiro),
                     // Pago em mais de uma forma: a lista diz isso, em vez de mostrar só a última.
                     'payment_methods_count' => (int) ($r->payment_methods_count ?? 0),

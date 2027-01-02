@@ -165,7 +165,10 @@ describe('UC-V479 · o que a tela promete, ela faz', () => {
     expect(screen.getByText('Buscando…')).toBeTruthy();
     await waitFor(() => expect(pedidos.filter((u) => u.includes('q=pad'))).toHaveLength(1));
     await act(async () => { responder([{ id: 44, text: 'Padaria de teste (CLI-44)', contact_id: 'CLI-44', cpf_cnpj: '111.444.777-35' }, { id: 45, text: 'Walk-In Customer (CO0001)', contact_id: 'CO0001' }]); });
-    expect(await screen.findByText('111.444.777-35')).toBeTruthy();
+    // No computador, na coluna; no celular, embaixo do nome.
+    const documento = await screen.findAllByText('111.444.777-35');
+    expect(documento.map((e) => [e.tagName, /max-sm:hidden|sm:hidden/.exec(e.className)?.[0]])).toEqual([['SMALL', 'sm:hidden'], ['TD', 'max-sm:hidden']]);
+    expect(screen.queryByText(/Digite 2 letras/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Escolher Consumidor final' })).toBeTruthy();
     expect(screen.queryByText(/Walk-In/)).toBeNull();
   });

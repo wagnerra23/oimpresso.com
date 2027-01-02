@@ -749,7 +749,7 @@ Status: 🧪
 **Dado** uma venda em 3 parcelas de 86,50
 **Quando** abro a página da venda
 **Então** leio cada parcela aberta, com o vencimento e a forma, como na ordem de entrega; a paga sai da lista.
-**E** venda sem parcelas fica como sempre.
+**E** venda sem parcelas fica como sempre. Quando uma devolução ou um acordo muda a conta, a lista sai, e a página diz só a falta.
 
 - **Âncora:** `OrdemDeEntregaDaVendaEmPdf::parcelasAbertas()`, a mesma conta do papel (UC-V462).
 - **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` e `tests/js/sells-tela-da-venda.test.tsx` — `UC-VSHOW-56 …`.

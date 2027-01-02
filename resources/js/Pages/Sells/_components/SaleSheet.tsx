@@ -1015,7 +1015,7 @@ export default function SaleSheet({
 
             {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
             {/* No celular, botão com altura de dedo; sem os ícones eles cabem em duas linhas, e não em três. */}
-            <div className="border-t border-border px-5 py-2.5 bg-background flex items-center justify-end gap-1.5 flex-wrap max-sm:justify-start max-sm:px-4 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
+            <div className="border-t border-border px-4 py-2.5 bg-background flex items-center justify-end gap-1 flex-wrap max-sm:justify-start max-sm:gap-1.5 max-sm:py-2 max-sm:[&_:is(button,a)]:min-h-11 max-sm:[&_:is(button,a)_svg]:hidden">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
               {/* Venda paga não oferece cobrança nova; a que já existe continua à vista. */}
               {data.cobranca && !(data.cobranca.kind === 'none' && (data.payment_status === 'paid' || data.sem_cobranca)) && (
@@ -1144,7 +1144,7 @@ export default function SaleSheet({
                     medida: l.medida,
                     quantity: l.quantity,
                     unit_price: l.unit_price,
-                    subtotal: l.quantity * l.unit_price,
+                    subtotal: Math.round((l.subtotal + (l.desconto_da_linha ?? 0)) * 100) / 100,
                   })),
                   // Desconto e imposto retido na baixa quitam a conta, mas não são forma de pagar.
                   payments: comAsBaixas(data.payments, recebimentos.filter((r) => r.forma_de_pagar !== false)).map((p) => ({

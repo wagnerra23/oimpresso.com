@@ -2302,7 +2302,7 @@ Valor, à mão: 3 × 1,7301 = 5,190 m² × 50,00 = 259,50; com 2 peças, 3,460 �
 
 - **Quando** aperta F2, **Então** abre a consulta de clientes, como o botão diz. Com uma janela aberta, a tecla é da janela.
 - **Quando** busca um cliente, **Então** lê "Buscando…" até a resposta chegar, e só depois "Nenhum cliente encontrado".
-- **E** a consulta mostra o CPF ou CNPJ do cadastro e procura por ele e pela cidade, só para quem pode vender; as outras buscas de cliente seguem iguais, sem o documento. Onde a empresa esconde o documento de uma função (UC-SEGU-38), ela não o lê nem busca por ele.
+- **E** a consulta mostra o CPF ou CNPJ do cadastro e procura por ele e pela cidade, só para quem pode vender; no celular, o documento e a cidade ficam embaixo do nome; as outras buscas de cliente seguem iguais, sem o documento. Onde a empresa esconde o documento de uma função (UC-SEGU-38), ela não o lê nem busca por ele.
 - **Quando** a venda grava, **Então** a faixa verde vem para a vista e, com mouse, o cursor volta à busca para a próxima venda.
 - **E** abaixo de 1536 px "Impostos" é só o ícone e o total do item fica à vista; no celular a página não rola para o lado.
 - **E** com desconto no lançamento, "Sai a R$ …" só aparece quando a conta chegou.

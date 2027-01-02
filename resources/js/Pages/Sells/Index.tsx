@@ -135,6 +135,8 @@ interface SaleRow {
   has_return?: boolean;
   // P-032 — quanto já voltou de quanto saiu; null sem devolução.
   devolucao?: { devolvida: number; vendida: number; total: boolean } | null;
+  /** O "pago" é só devolução abatida da conta: não entrou dinheiro. */
+  abatida_por_devolucao?: boolean;
 }
 
 interface SellKpis {

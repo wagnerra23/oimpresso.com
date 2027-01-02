@@ -695,7 +695,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             sub="Escolha o que acontece com cada item: volta, é refeito ou fica com o cliente com abatimento. Use “Dividir” quando parte do item tem outra resolução, motivo ou causa."
             semPadding
             direita={
-              <Inline gap={1} className="items-center" data-contract="marcar-todos">
+              <Inline gap={1} className="flex-wrap items-center" data-contract="marcar-todos">
                 <span className={rotulo}>Marcar todos</span>
                 <Button type="button" variant="outline" size="sm" onClick={() => marcarTodos('devolver')} disabled={totalSaldo <= 0} data-contract="devolver-tudo">
                   Devolver
@@ -850,7 +850,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               <Input
                                 id={`qtd-${f.chave}`}
                                 inputMode="decimal"
-                                className="ml-auto h-[35px] w-24 text-right font-mono"
+                                className="ml-auto h-[35px] w-24 min-w-[72px] text-right font-mono"
                                 value={f.quantidade}
                                 placeholder="0"
                                 aria-invalid={erros[idx] && erros[idx] !== FALTA_A_CAUSA ? true : undefined}

@@ -56,6 +56,7 @@ export interface SaleRow {
   payment_status: PaymentStatus;
   /** Entrega sem cobrança (UC-SIDX-48): não está pendente, não tem o que receber. */
   bonificacao?: boolean;
+  abatida_por_devolucao?: boolean;
   /** Falso = a etapa tem cancelamento, mas não para esta pessoa. */
   pode_cancelar?: boolean;
   /** 'final' | 'draft' (pílula Rascunhos). */
@@ -444,7 +445,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
             {v.payment_method_label ? (
               <span>{!v.formas_diferentes && (v.payment_methods_count ?? 0) > 1 ? `${v.payment_method_label} e mais ${(v.payment_methods_count ?? 0) - 1}` : v.payment_method_label}</span>
             ) : v.total_paid > 0 ? (
-              <span>No Financeiro</span>
+              <span>{v.abatida_por_devolucao ? 'Abatida por devolução' : 'No Financeiro'}</span>
             ) : (
               <span className="vd-pay-none">{v.bonificacao ? 'Sem cobrança' : 'Sem pagamento'}</span>
             )}

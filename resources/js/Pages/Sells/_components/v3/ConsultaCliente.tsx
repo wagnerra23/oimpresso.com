@@ -282,10 +282,10 @@ export default function ConsultaCliente({
                 <tr>
                   <th className="border-b border-border px-[10px] py-[7px] font-semibold">Código</th>
                   <th className="border-b border-border px-[10px] py-[7px] font-semibold">Nome / razão social</th>
-                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">CNPJ / CPF</th>
-                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">ICMS</th>
-                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">Cidade / UF</th>
-                  <th className="border-b border-border px-[10px] py-[7px] font-semibold">Grupo</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold max-sm:hidden">CNPJ / CPF</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold max-sm:hidden">ICMS</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold max-sm:hidden">Cidade / UF</th>
+                  <th className="border-b border-border px-[10px] py-[7px] font-semibold max-sm:hidden">Grupo</th>
                 </tr>
               </thead>
               <tbody>
@@ -313,15 +313,19 @@ export default function ConsultaCliente({
                       <small className="block truncate text-[11px] text-muted-foreground">
                         {c.ie !== '—' && c.ie !== 'ISENTO' ? `PJ · IE ${c.ie}` : 'PF'}
                       </small>
+                      {/* No celular as colunas do documento e da cidade descem para cá, sem rolar para o lado. */}
+                      <small className="text-[11px] text-muted-foreground sm:hidden">
+                        {[c.doc, c.cidade === '—' ? '' : `${c.cidade}/${c.uf}`].filter((t) => t && t !== '—').join(' · ')}
+                      </small>
                     </td>
-                    <td className="whitespace-nowrap border-b border-border/60 px-[10px] py-[9px] font-mono">{c.doc}</td>
-                    <td className="border-b border-border/60 px-[10px] py-[9px]">
+                    <td className="whitespace-nowrap border-b border-border/60 px-[10px] py-[9px] font-mono max-sm:hidden">{c.doc}</td>
+                    <td className="border-b border-border/60 px-[10px] py-[9px] max-sm:hidden">
                       <Pill tom={tomIcms(c.contrib)}>{rotuloIcmsCurto(c.contrib)}</Pill>
                     </td>
-                    <td className="whitespace-nowrap border-b border-border/60 px-[10px] py-[9px]">
+                    <td className="whitespace-nowrap border-b border-border/60 px-[10px] py-[9px] max-sm:hidden">
                       {c.cidade}/{c.uf}
                     </td>
-                    <td className="border-b border-border/60 px-[10px] py-[9px]">
+                    <td className="border-b border-border/60 px-[10px] py-[9px] max-sm:hidden">
                       <Pill tom="primary">{c.grupo}</Pill>
                     </td>
                   </tr>
@@ -345,7 +349,7 @@ export default function ConsultaCliente({
           <DialogFooter className="sm:justify-start">
             <Inline gap={2} align="center" className="w-full flex-wrap">
               <span className="text-[11.5px] text-muted-foreground">
-                {remoto ? 'Digite 2 letras para buscar nos cadastros desta empresa' : `${clientes.length} cadastros ativos no business atual`}
+                {remoto ? (busca.trim().length < 2 ? 'Digite 2 letras para buscar nos cadastros desta empresa' : '') : `${clientes.length} cadastros ativos no business atual`}
               </span>
               <span className="ml-auto">
                 <Inline gap={2} align="center">

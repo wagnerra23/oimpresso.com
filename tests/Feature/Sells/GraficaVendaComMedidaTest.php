@@ -862,6 +862,11 @@ it('UC-VSHOW-56 [V0] Ver a venda mostra as parcelas que faltam, como na ordem de
     gvmBaixar($this, $venda, 1, 86.5);
     expect(array_column($detalhe($venda), 'numero'))->toBe(['2/3', '3/3']);
 
+    // Devolução abatida: as parcelas não explicam mais a falta, que a página já diz no alto. O papel segue dizendo.
+    $devolvida = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['parcelas_plano' => $plano]);
+    gvmDevolver($this, $devolvida, 0.5, ['opcao' => 'abater']);
+    expect($detalhe($devolvida))->toBe([])->and(gvmCobranca($this, $devolvida)[3])->toBe(234.5);
+
     $semPlano = gvmVender($this, [gvmLinha($this->adesivo, 1, 80)], [], 80, 0, ['pay_term_number' => 30]);
     expect($detalhe($semPlano))->toBe([]);
 });
@@ -896,6 +901,13 @@ it('UC-SIDX-48 [V0] na lista, a bonificação é "sem cobrança", a quantidade s
         ->and($todas[$pago]['customer_name'])->toBe('Consumidor final')
         ->and([$todas[$pago]['bonificacao'], $todas[$brinde]['bonificacao'], $todas[$brinde]['is_overdue'], $todas[$brinde]['days_to_due']])->toBe([false, true, false, null])
         ->and($lista(['payment_status' => 'due'])->has($brinde))->toBeFalse()->and($lista(['payment_status' => 'overdue'])->has($brinde))->toBeFalse();
+
+    // Abatida por devolução não é dinheiro que entrou; a recebida no Financeiro diz a forma.
+    $devolvida = gvmVender($this, [gvmLinha($this->lona, 5.19, 50)], [GVM_LONA], 259.50, 0, ['pay_term_number' => 30]);
+    gvmDevolver($this, $devolvida, 1.73, ['opcao' => 'abater']);
+    $todas = $lista();
+    expect([(float) $todas[$devolvida]['total_paid'], $todas[$devolvida]['payment_method_label'], $todas[$devolvida]['abatida_por_devolucao'], $todas[$pago]['abatida_por_devolucao']])
+        ->toBe([86.5, null, true, false]);
 
     $q = \App\Services\Sells\QuantidadeNaLista::texto(...);
     expect([$q(5.0, 'm²'), $q(3.182, 'm2'), $q(1.5, 'kg'), $q(3.0, 'kg'), $q(200.0, 'Pc(s)'), $q(0.1215, null), $q(1250.5, 'M')])

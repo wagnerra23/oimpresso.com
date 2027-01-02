@@ -280,6 +280,15 @@ describe('UC-SH-26 · a apresentação e a mensagem dizem a empresa e a forma pe
     expect(folha.textContent).not.toMatch(/custom_pay|Desconto/);
   });
 
+  it('UC-VSHOW-54 · o resumo impresso soma a linha no mesmo centavo da gaveta, antes do desconto', async () => {
+    // 0,15 × 49,90 = 7,485 → 7,49; 5,19 × 50,00 = 259,50, com 25,95 de desconto no item.
+    await abrir({ lines: [{ ...linha, quantity: 0.15, unit_price: 49.9, subtotal: 7.49, desconto_da_linha: 0 }, { ...linha, id: 2, quantity: 5.19, unit_price: 50, subtotal: 233.55, desconto_da_linha: 25.95 }] });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações da venda' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Resumo em A4/ }));
+    const folha = await waitFor(() => { const f = document.querySelector('.vd-folha .vd-transcript-page'); expect(f).not.toBeNull(); return f as HTMLElement; });
+    expect([...folha.querySelectorAll('tbody tr')].map((l) => l.lastElementChild!.textContent!.replace(/\s/g, ' '))).toEqual(['R$ 7,49', 'R$ 259,50']);
+  });
+
   it('UC-VSHOW-34 · a aba Pagamento conta também o que entrou pelo Financeiro, e venda paga não oferece cobrança nova', async () => {
     const semCobranca = { kind: 'none' };
     await abrir({ cobranca: semCobranca }, 'pagamento');

@@ -1102,7 +1102,7 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 
 ## UC-SIDX-48 · A lista diz a unidade certa, e bonificação não é pendência `[V0]` `[must]`
 - **Persona:** quem acompanha as vendas do dia numa gráfica.
-- **Aceite:** Dado uma venda de 5,19 m² e uma bonificação a prazo · Quando abro a lista · Então leio "Lona · 5,19 m²" (antes, "5un"), e a bonificação diz "Bonificação" e "Sem cobrança", sem botão de receber, fora de Pendentes e de Atrasadas, como o número das abas já contava. Quem vende por unidade segue lendo "2un".
+- **Aceite:** Dado uma venda de 5,19 m² e uma bonificação a prazo · Quando abro a lista · Então leio "Lona · 5,19 m²" (antes, "5un"), e a bonificação diz "Bonificação" e "Sem cobrança", sem botão de receber, fora de Pendentes e de Atrasadas, como o número das abas já contava. Quem vende por unidade segue lendo "2un". Venda com devolução abatida da conta e sem dinheiro diz "Abatida por devolução", e não "No Financeiro".
 - **E** o cliente padrão que nasceu "Walk-In Customer" aparece como "Consumidor final", na lista, na gaveta e na página da venda. O cadastro não muda.
 - **E** "Cancelar venda…" só aparece no menu da linha para quem a gaveta deixa cancelar.
 - **Âncora de contrato:** `QuantidadeNaLista`, `Transaction::filtrarSemBonificacao()`, `StageActionPolicy`.
