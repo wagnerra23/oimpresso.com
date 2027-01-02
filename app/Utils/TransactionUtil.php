@@ -4903,6 +4903,10 @@ class TransactionUtil extends Util
         if ($input['status'] == 'draft' || (isset($input['type']) && $input['type'] == 'sales_order')) {
             return false;
         }
+        // UC-V480: bonificação é entrega sem cobrança, não gasta o limite de ninguém.
+        if (($input['sub_type'] ?? null) === Transaction::SUB_TYPE_BONIFICACAO) {
+            return false;
+        }
 
         $contact = Contact::find($input['contact_id']);
         // Chave `limite_de_credito` (UC-VLOJ-04..06): desligada, a conta de sempre, logo abaixo, sem mudar nada.
@@ -4939,7 +4943,7 @@ class TransactionUtil extends Util
         }
 
         // Venda a venda, porque o que o Financeiro recebeu também conta: quem já pagou por lá não segue devendo aqui (US-FIN-096).
-        $vendas = $query->where('t.status', 'final')->where('t.type', 'sell')->select(
+        $vendas = Transaction::filtrarSemBonificacao($query->where('t.status', 'final')->where('t.type', 'sell'), 't.sub_type')->select(
             't.id', 't.business_id', 't.final_total',
             DB::raw('(SELECT SUM(IF(is_return = 1,-1*amount,amount)) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id) as invoice_paid')
         )->toBase()->get();

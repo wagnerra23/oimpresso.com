@@ -58,7 +58,7 @@ final class OrcamentoDaVendaEmPdf
                     fn (array $a): array => ['nome' => (string) ($a['nome'] ?? ''), 'tipo' => (string) ($a['tipo'] ?? ''), 'base' => (float) ($a['base'] ?? 0)],
                     array_filter($m['composicao']['acabamentos'] ?? [], 'is_array'),
                 )),
-                'total' => round((float) $l->quantity * (float) $l->unit_price_inc_tax * ($fatores[(int) $l->id] ?? 1.0), 2, PHP_ROUND_HALF_UP),
+                'total' => PrecoPagoDaLinha::total((float) $l->quantity, (float) $l->unit_price_inc_tax, $fatores[(int) $l->id] ?? 1.0),
             ];
         })->all();
 

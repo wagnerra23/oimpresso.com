@@ -57,6 +57,10 @@ export default function ConfirmarAcao({
     setCockpit(document.querySelector<HTMLElement>('.cockpit'));
   }, []);
 
+  // Gaveta aberta fora do `.cockpit` (no fim do <body>) cobria a pergunta, que ficava escondida e sem resposta: aí ela também abre no <body>.
+  const gaveta = pedido === null ? null : document.querySelector('[data-slot="sheet-content"][data-state="open"], [data-slot="dialog-content"][data-state="open"]');
+  const onde = gaveta !== null && !cockpit?.contains(gaveta) ? undefined : cockpit;
+
   const just = pedido?.justificativa;
   const tamanho = texto.trim().length;
   const faltam = just ? Math.max(0, just.minimo - tamanho) : 0;
@@ -77,7 +81,7 @@ export default function ConfirmarAcao({
 
   return (
     <AlertDialog open={pedido !== null} onOpenChange={(aberto) => !aberto && fechar()}>
-      <AlertDialogContent container={cockpit} data-contract="confirmar-acao">
+      <AlertDialogContent container={onde} data-contract="confirmar-acao">
         <AlertDialogHeader>
           <AlertDialogTitle>{pedido?.titulo}</AlertDialogTitle>
           <AlertDialogDescription>{pedido?.descricao}</AlertDialogDescription>

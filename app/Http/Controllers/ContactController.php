@@ -3125,12 +3125,25 @@ class ContactController extends Controller
             // quem casava o termo inteiro casa cada palavra dele.
             // Texto só de espaços não vira "sem filtro" (devolveria tudo): segue como veio.
             $palavras = preg_split('/[\s\p{Z}]+/u', trim((string) $term), -1, PREG_SPLIT_NO_EMPTY) ?: [(string) $term];
+            // UC-V479: a consulta da venda nova mostra e procura o documento e a cidade, como o campo dela diz. Só para quem
+            // vende, que já lê esses dados ao escolher o cliente; as outras buscas seguem iguais. O documento segue UC-SEGU-38.
+            $daVendaNova = request()->boolean('documento') && ($usuario->can('superadmin') || $usuario->can('sell.create'));
+            $comDocumento = $daVendaNova && ! in_array('documento', app(\App\Services\Acesso\CamposSensiveis::class)->de($usuario, (int) $business_id), true);
             foreach ($palavras as $palavra) {
-                $contacts->where(function ($query) use ($palavra) {
+                $contacts->where(function ($query) use ($palavra, $daVendaNova, $comDocumento) {
                     $query->where('contacts.name', 'like', '%'.$palavra.'%')
                             ->orWhere('supplier_business_name', 'like', '%'.$palavra.'%')
                             ->orWhere('mobile', 'like', '%'.$palavra.'%')
                             ->orWhere('contacts.contact_id', 'like', '%'.$palavra.'%');
+                    if ($daVendaNova) {
+                        $query->orWhere('contacts.city', 'like', '%'.$palavra.'%');
+                    }
+                    if ($comDocumento) {
+                        $digitos = preg_replace('/\D/', '', $palavra);
+                        if (strlen($digitos) >= 3) {
+                            $query->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(NULLIF(contacts.cpf_cnpj, ''), contacts.tax_number, ''), '.', ''), '-', ''), '/', ''), ' ', '') LIKE ?", ['%'.$digitos.'%']);
+                        }
+                    }
                 });
             }
 
@@ -3169,6 +3182,9 @@ class ContactController extends Controller
                 'export_custom_field_6'
             );
 
+            if ($comDocumento) {
+                $contacts->addSelect(DB::raw("COALESCE(NULLIF(contacts.cpf_cnpj, ''), contacts.tax_number) AS cpf_cnpj"));
+            }
             if (request()->session()->get('business.enable_rp') == 1) {
                 $contacts->addSelect('total_rp');
             }

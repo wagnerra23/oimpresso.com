@@ -231,6 +231,15 @@ it('UC-FUNI-24 · controle: 0,01 é o menor valor aceito', function () {
     expect((float) frqLinha($id)->valor_aberto)->toBe(99.99);
 });
 
+it('UC-FUNI-24 · acima do aberto entra só o aberto, e a mensagem conta que o resto ficou de fora', function () {
+    $id = frqTitulo($this->biz, 'receber', 45);
+
+    frqBaixar($this, $id, ['valor_baixa' => 450]);
+
+    expect(frqBaixas($id))->toBe([1, 45.0]);
+    expect((string) session('success'))->toContain('R$ 45,00')->toContain('R$ 405,00 a mais não foram lançados');
+});
+
 // ── UC-FUNI-25 · recebimento estornado sai do cartão Recebido ───────────────
 
 it('UC-FUNI-25 · depois do estorno, o cartão Recebido volta ao valor de antes', function (string $campo) {

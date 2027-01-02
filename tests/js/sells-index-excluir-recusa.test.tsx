@@ -32,6 +32,25 @@ function excluir(linha: SaleRow, rotulo: string) {
 
 let alerta: ReturnType<typeof vi.fn>;
 
+// UC-SIDX-49: quem não pode não vê o botão. Antes via, confirmava, e só então lia a recusa.
+describe('menu da linha por permissão', () => {
+  const itens = (linha: Partial<SaleRow>) => {
+    render(<AcoesDaVenda row={{ ...VENDA, ...linha }} onView={() => {}} onChange={() => {}} />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Ações da venda' }), { key: 'Enter' });
+    const vistos = screen.getAllByRole('menuitem').map((i) => i.textContent?.trim());
+    cleanup();
+    return vistos;
+  };
+
+  it('Editar e Excluir só para quem pode; o resto do menu não muda', () => {
+    const todos = itens({ pode_editar: true, pode_excluir: true });
+    expect(todos).toEqual(expect.arrayContaining(['Editar', 'Excluir']));
+    expect(itens({})).toEqual(todos); // resposta antiga, sem os campos
+    expect(itens({ pode_editar: false, pode_excluir: false })).toEqual(todos.filter((t) => t !== 'Editar' && t !== 'Excluir'));
+    expect(itens({ pode_editar: true, pode_excluir: false })).toEqual(todos.filter((t) => t !== 'Excluir'));
+  });
+});
+
 beforeEach(() => {
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   alerta = vi.fn();

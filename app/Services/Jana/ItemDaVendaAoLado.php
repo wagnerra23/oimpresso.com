@@ -6,6 +6,7 @@ namespace App\Services\Jana;
 
 use App\Contracts\Jana\PreencheAoLado;
 use App\Http\Controllers\Api\App\PedidosController;
+use App\Services\Sells\DescontoQueNaoCabia;
 use App\Services\Sells\TravaDaVenda;
 use App\Transaction;
 use App\User;
@@ -219,7 +220,12 @@ final class ItemDaVendaAoLado implements PreencheAoLado
         }
 
         $antes = round((float) $venda->final_total, 2);
-        $depois = round($antes + $this->totalDasLinhas($venda, $linhas, $novas, $descNovo, $precos) - $this->totalDasLinhas($venda, $linhas, null, $descAntes), 2);
+        // UC-SEDIT-55, como o Salvar: gravada com desconto maior que o valor, a diferença é sobre o desconto que o total gravado conta.
+        $contado = DescontoQueNaoCabia::daVenda($venda);
+        $doItem = $contado['do_item'] ?? [];
+        $somaNova = $this->totalDasLinhas($venda, $linhas, $novas, $contado !== null && $contado['mil'] && ! $pediuDesconto ? $contado : $descNovo, $precos, array_sum(array_diff_key($doItem, $precos)));
+        $depois = round($antes + $somaNova - $this->totalDasLinhas($venda, $linhas, null, $contado ?? $descAntes, [], array_sum($doItem)), 2);
+        $depois = $contado === null ? $depois : max(0.0, $depois);
         $mudou = array_keys(array_filter(['a quantidade' => $pedidas !== [], 'o preço' => $precosPedidos !== [], 'o desconto' => $pediuDesconto]));
         $ultimo = array_pop($mudou);
         $campos[0]['sem_volta'] = 'Depois de salvo, '.($mudou === [] ? "{$ultimo} não volta" : implode(', ', $mudou)." e {$ultimo} não voltam")
@@ -331,14 +337,14 @@ final class ItemDaVendaAoLado implements PreencheAoLado
      * @param  array{discount_type: string, discount_amount: float}  $desconto
      * @param  array<int, float>  $precos  id da linha => preço final de uma unidade (com desconto e imposto do item)
      */
-    private function totalDasLinhas(Transaction $venda, $linhas, ?array $novas, array $desconto, array $precos = []): float
+    private function totalDasLinhas(Transaction $venda, $linhas, ?array $novas, array $desconto, array $precos = [], float $doItem = 0.0): float
     {
         $produtos = $linhas->map(fn ($l) => [
             'unit_price_inc_tax' => $precos[(int) $l->id] ?? (float) $l->unit_price_inc_tax,
             'quantity' => $novas === null ? (float) $l->quantity : ($novas[(int) $l->id] ?? (float) $l->quantity),
         ])->all();
         $calc = $this->productUtil->calculateInvoiceTotal(
-            $produtos,
+            $doItem > 0 ? [...$produtos, ['unit_price_inc_tax' => -$doItem, 'quantity' => 1.0]] : $produtos,
             $venda->tax_id,
             $desconto,
             false,

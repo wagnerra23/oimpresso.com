@@ -67,7 +67,7 @@ it('UC-VLOJ-139 · receber 110 de um título de 100 vencido grava 100 no título
 
 it('UC-VLOJ-140 · com a chave desligada segue como antes: 110 grava 100, sem acréscimo, e a tela não recebe nada', function () {
     $venda = $this->loja->venderVencida($this->cliente, 100, 30);
-    ($this->receber)($this->loja->titulo($venda)->id, 110)->assertSessionHas('success', 'Recebimento confirmado');
+    ($this->receber)($this->loja->titulo($venda)->id, 110)->assertSessionHas('success', 'Recebimento confirmado em R$ 100,00, o que estava em aberto. Os R$ 10,00 a mais não foram lançados');
     expect(($this->baixas)())->toBe([[100.0, 0.0, 0.0]]);
 
     $prop = function () {

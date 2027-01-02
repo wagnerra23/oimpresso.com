@@ -153,3 +153,31 @@ test('lista de clientes: Tier 0 — cliente de outra empresa não volta na busca
     expect($achados)->toContain($meu)
         ->and($achados)->not->toContain($alheio);
 });
+
+test('UC-V479 · a consulta da venda nova mostra e procura o documento e a cidade; quem não vende, e as outras buscas, seguem sem ele', function () {
+    $marca = 'ZQD'.random_int(1000, 9999);
+    $id = bcvpCliente($this->business->id, $this->user->id, "{$marca} Padaria");
+    DB::table('contacts')->where('id', $id)->update(['cpf_cnpj' => '111.444.777-35', 'city' => "{$marca}polis"]);
+    $buscar = fn (array $q) => collect($this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->getJson('/contacts/customers?'.http_build_query($q))->assertOk()->json());
+
+    // Só `customer.view`: o pedido com documento não o traz.
+    expect($buscar(['q' => $marca, 'documento' => 1])->firstWhere('id', $id))->not->toHaveKey('cpf_cnpj');
+
+    $vendedor = $this->usuarioComPermissoes(['customer.view', 'sell.create'], $this->business);
+    $this->actingAs($vendedor);
+    session(['user.id' => $vendedor->id]);
+    expect($buscar(['q' => $marca, 'documento' => 1])->firstWhere('id', $id)['cpf_cnpj'])->toBe('111.444.777-35')
+        ->and($buscar(['q' => $marca])->firstWhere('id', $id))->not->toHaveKey('cpf_cnpj')
+        ->and($buscar(['q' => '11144477735', 'documento' => 1])->pluck('id')->all())->toContain($id)
+        ->and($buscar(['q' => '111.444', 'documento' => 1])->pluck('id')->all())->toContain($id)
+        ->and($buscar(['q' => "{$marca}polis", 'documento' => 1])->pluck('id')->all())->toContain($id)
+        ->and($buscar(['q' => "{$marca}polis"])->pluck('id')->all())->not->toContain($id);
+
+    // [T0] o documento de um cliente de outra empresa não o traz para cá.
+    $outra = (int) DB::table('business')->where('id', '!=', $this->business->id)->value('id');
+    if ($outra > 0) {
+        $alheio = bcvpCliente($outra, $this->user->id, "{$marca} Alheia");
+        DB::table('contacts')->where('id', $alheio)->update(['cpf_cnpj' => '111.444.777-35']);
+        expect($buscar(['q' => '11144477735', 'documento' => 1])->pluck('id')->all())->not->toContain($alheio);
+    }
+});
