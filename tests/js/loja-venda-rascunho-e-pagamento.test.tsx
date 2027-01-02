@@ -43,6 +43,13 @@ const abrir = (mais: Partial<SellsCreatePageProps> = {}) => render(<QueryClientP
 const texto = () => (document.body.textContent ?? '').replace(/\s/g, ' ');
 const recuperar = (products: unknown[]) => { guardar(12, products); abrir(); fireEvent.click(screen.getByRole('button', { name: 'Recuperar' })); };
 
+// Sem pagamento, a tela pergunta antes (UC-S24): aqui a resposta é sempre sim.
+const salvarAPrazo = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+  const sim = screen.queryByRole('button', { name: 'Gravar a prazo' });
+  if (sim) fireEvent.click(sim);
+};
+
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-25T15:36:00Z') });
   localStorage.clear(); envio.feitos = [];
@@ -72,7 +79,7 @@ describe('rascunho da venda', () => {
     recuperar([peca(1, 'Blusa', 50)]);
     act(() => { vi.advanceTimersByTime(600); });
     expect(guardado()).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     expect(envio.feitos).toHaveLength(1);
     act(() => { vi.advanceTimersByTime(2000); });
     expect(guardado()).toBeNull(); // nenhum retorno chegou à tela: a página foi recarregada
@@ -81,7 +88,7 @@ describe('rascunho da venda', () => {
   it.each([['recusa', 'onError', { venda: 'Sem estoque' }], ['queda da rede', 'onNetworkError', new Error('rede')], ['erro do servidor', 'onHttpException', {}], ['cancelamento', 'onCancel', undefined],
     ['sessão vencida', 'onSuccess', { component: 'Site/Login' }], ['plano no limite', 'onSuccess', { component: 'Sells/Create' }]])('UC-VLOJ-803 · %s: não gravou, e o rascunho volta', (_n, retorno, valor) => {
     recuperar([peca(1, 'Blusa', 50)]);
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     expect(guardado()).toBeNull();
     act(() => { envio.feitos[0]!.opcoes[retorno]!(valor); });
     expect(guardado()?.data.products).toHaveLength(1);
@@ -89,7 +96,7 @@ describe('rascunho da venda', () => {
 
   it('UC-VLOJ-803 · resposta normal de venda gravada: o rascunho segue apagado', () => {
     recuperar([peca(1, 'Blusa', 50)]);
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     act(() => { envio.feitos[0]!.opcoes.onSuccess!({ component: 'Sells/Index' }); vi.advanceTimersByTime(2000); });
     expect(guardado()).toBeNull();
   });
@@ -118,7 +125,7 @@ describe('UC-VALC-06 a 08 · o que não existe na venda aparece antes de salvar'
     expect(salvar().disabled).toBe(true);
     digitar('Quantidade de Blusa', '2');
     expect(texto()).not.toContain('A quantidade precisa ser maior que zero.');
-    fireEvent.click(salvar());
+    salvarAPrazo();
     expect((envio.feitos[0]!.corpo.products as { quantity: number }[])[0]!.quantity).toBe(2);
   });
 
@@ -168,7 +175,7 @@ describe('UC-S23 · venda com data de outro ano', () => {
     localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now(), data: { ...rascunhoVazio, transaction_date, products: [peca(1, 'Blusa', 50)] } }));
     abrir();
     fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
   };
   const daquiA = (dias: number) => new Date(Date.now() + dias * 86_400_000).toLocaleDateString('pt-BR') + ' 10:00';
 
@@ -177,12 +184,14 @@ describe('UC-S23 · venda com data de outro ano', () => {
     expect(texto()).toContain(`A data da venda é ${daquiA(-365).slice(0, 10)}, há 12 meses.`);
     expect(envio.feitos).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Está certa, salvar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar a prazo' })); // sem pagamento (UC-S24)
     expect(envio.feitos).toHaveLength(1);
     expect(envio.feitos[0]!.corpo.transaction_date).toBe(daquiA(-365));
   });
 
   it('a venda do mês passado grava sem pergunta', () => {
     comData(daquiA(-40));
+    expect(texto()).not.toContain('Confira a data');
     expect(envio.feitos).toHaveLength(1);
   });
 });
@@ -191,7 +200,7 @@ describe('UC-S22 · página atualizada com a venda sendo salva', () => {
   const recarregou = (type: string) => vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type }] as never);
   const salvarESair = () => {
     recuperar([peca(1, 'Blusa', 50)]);
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     window.dispatchEvent(new Event('pagehide'));
     act(() => { envio.feitos[0]!.opcoes.onNetworkError!(new Error('saiu')); }); // o navegador corta o envio ao sair
     cleanup();
@@ -242,7 +251,7 @@ describe('UC-S22 · página atualizada com a venda sendo salva', () => {
 
   it('venda que respondeu não deixa aviso para a próxima', () => {
     recuperar([peca(1, 'Blusa', 50)]);
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     act(() => { envio.feitos[0]!.opcoes.onSuccess!({ component: 'Sells/Index' }); });
     cleanup();
     recarregou('reload');
@@ -291,7 +300,7 @@ describe('UC-VLOJ-821 · venda com internet numa tela que ficou para trás', () 
     guardar(12, [peca(1, 'Blusa', 50)], rascunho);
     abrir(mais);
     fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' }));
+    salvarAPrazo();
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     return envio.feitos.map((f) => f.corpo);
   };

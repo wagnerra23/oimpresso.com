@@ -8,6 +8,9 @@ owner: wagner
 last_run: "2027-01-02"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-02 (G-6): a peça repetida soma na linha certa (UC-S25), a quantidade fracionada tem teste próprio (UC-S26) e a venda só vai a
+     prazo com um sim (UC-S24), os três novos. UC-S01 muda de texto: agora tem a confirmação. Total, desconto e envio não mudam. -->
+
 <!-- REVALIDAÇÃO 2027-01-01 (G-6): o que nenhuma venda tem é recusado na tela e no servidor (UC-VALC-06 a 08, novos), a quantidade quebrada aparece inteira e a página atualizada no meio do envio avisa (UC-S22, novo). Os casos do rascunho (UC-VLOJ-801, 803, 804, 821) foram reexecutados e passam; nenhum UC anterior muda de texto. -->
 <!-- REVALIDAÇÃO 2026-12-30 (G-6, data UTC): o número da venda e o saldo com dois caixas juntos (UC-VNUM-03 e 04, novos), já com as mudanças de #13648 e #13572 na tela. Prova: lanes sells-pest e simultaneas-mariadb-pest do #13662. -->
 <!-- REVALIDAÇÃO 2026-12-29 (G-6): a forma livre 3 sem nome sai da lista (UC-S19, novo); a edição antiga do PDV sem configuração (UC-S20, novo); PIX e Boleto nas janelas de pagamento (UC-S16, texto ampliado). Só o servidor muda; a Create.tsx não mudou. -->
@@ -153,8 +156,8 @@ de texto ou de status. Os casos novos do QA são do servidor e nascem com teste 
 
 ## UC-S01 · Venda balcão a prazo (fiado)
 - **Persona:** Larissa @ ROTA LIVRE (balcão, 1280px) — cliente leva o produto e paga depois.
-- **Como usa:** abre a venda, busca o produto (nome/SKU/código de barras), confere a linha no carrinho, NÃO informa pagamento e salva. O sistema acusa o saldo devedor em vez de bloquear (decisão [W] 2026-05-27 — paridade com o POS Blade que sempre permitiu finalizar sem pagamento).
-- **Aceite:** Dado cliente default (Walk-In) + location pré-selecionada · Quando adiciona produto e salva sem pagamento · Então o indicador **"Venda a prazo — saldo devedor R$ X"** aparece antes do submit, o POST cria a venda (backend `payment_status=due`) e a tela sai do formulário sem erro.
+- **Como usa:** abre a venda, busca o produto (nome/SKU/código de barras), confere a linha no carrinho, NÃO informa pagamento, salva e confirma "Gravar a prazo" (UC-S24). O sistema acusa o saldo devedor em vez de bloquear (decisão [W] 2026-05-27 — paridade com o POS Blade que sempre permitiu finalizar sem pagamento).
+- **Aceite:** Dado cliente default (Walk-In) + location pré-selecionada · Quando adiciona produto e salva sem pagamento · Então o indicador **"Venda a prazo — saldo devedor R$ X"** aparece antes do submit, a tela pergunta "Gravar a prazo?" e, com o sim, o POST cria a venda (backend `payment_status=due`) e a tela sai do formulário sem erro.
 - **Teste:** `e2e/sells-venda-balcao.spec.ts` (Playwright, harness G-3 e2e-gate).
 - **Status: 🧪** _(refactor só-de-layout 2026-06-18 — total de itens no rodapé + ordem desconto→pagamento; o fluxo venda-a-prazo não mudou. A prova de 2026-06-11 ficou anterior ao código; re-rodar o e2e + `npm run casos:results` revalida e restaura o status verde.)_
 
@@ -1038,6 +1041,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2027-01-02 · [W+C] +UC-S24, UC-S25 e UC-S26; UC-S01 ganha a confirmação. Testes em `sells-create-peca-quantidade-prazo.test.tsx`, vistos vermelhos sem cada conserto.
 - 2027-01-02 · [W+C] +UC-S30: o Ctrl+Enter grava a venda como está na tela. O botão não muda.
 - 2026-12-31 · [W+C] +UC-S21: a prop `posSettings` saiu da resposta e do tipo da tela, que não a usava. Nenhum outro UC muda.
 - 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
@@ -1188,6 +1192,27 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Teste:** `tests/Feature/Sells/SellsTelaDaVendaContratoTest.php`, `tests/Feature/Domain/Loja/DevolverNaHoraTest.php`, `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php`, `tests/Feature/Domain/Loja/ValePresenteTest.php`, `tests/Feature/Estoque/BalcaoDePecasTest.php`, `Modules/Essentials/Tests/Feature/PayrollPermissaoFolhaTest.php` — `UC-S19`.
 - **Regressão que defende:** venda a prazo gravada como paga; ou, ao tirar a opção também de quem já a usa, a tela antiga marcar outra forma e gravar por cima.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-S24 · A venda só vai a prazo depois de um sim `[V0]` `[must]`
+- **Fonte:** comparação da tela de venda com o PDV antigo, 01/01/2027; conserto pedido por [W]. A decisão de 27/05/2026 continua: vender a prazo é permitido.
+- **Aceite:** Dado uma venda final em que falta receber · Quando salvo, por qualquer botão ou por Ctrl+Enter · Então a tela pergunta "Gravar a prazo?", diz quanto falta e avisa se nenhum cliente foi escolhido · E o foco nasce em "Voltar e receber", que não grava · E "Gravar a prazo" grava uma vez só · E, se o servidor recusar, salvar de novo não repete a pergunta, a não ser que o que falta tenha mudado · E venda paga, rascunho, orçamento, pedido, bonificação e crediário em parcelas não perguntam.
+- **Teste:** `tests/js/sells-create-peca-quantidade-prazo.test.tsx` — `UC-S24`; `e2e/sells-venda-balcao.spec.ts` (o sim grava).
+- **Regressão que defende:** esquecer o pagamento e gravar fiado no nome do consumidor final.
+- **Status: 🧪**
+
+## UC-S26 · A quantidade fracionada aparece como vai ser gravada `[V0]` `[must]`
+- **Fonte:** comparação da tela de venda com o PDV antigo, 01/01/2027; conserto pedido por [W].
+- **Aceite:** Dado um item com quantidade 1,5 · Quando saio do campo · Então leio 1,5, e não 2 · E quantidade inteira segue sem vírgula · E o que vai para o servidor e o total são os de antes.
+- **Teste:** `tests/js/sells-create-peca-quantidade-prazo.test.tsx` — `UC-S26`.
+- **Regressão que defende:** a tela mostrar 2 e cobrar 1,5.
+- **Status: 🧪**
+
+## UC-S25 · A peça repetida soma na linha da mesma variação `[V0]` `[must]`
+- **Fonte:** comparação da tela de venda com o PDV antigo, 01/01/2027; conserto pedido por [W].
+- **Aceite:** Dado o mesmo produto em dois tamanhos · Quando bipo P, G, G, G · Então a venda tem duas linhas, 1 P e 3 G · E, se um rascunho antigo já trouxer a mesma variação em duas linhas, só uma recebe a peça.
+- **Teste:** `tests/js/sells-create-peca-quantidade-prazo.test.tsx` — `UC-S25`.
+- **Regressão que defende:** quatro linhas para duas peças diferentes, que atrapalham conferir a venda no balcão.
+- **Status: 🧪**
 
 ## UC-S21 · A chave secreta de cartão da empresa não vai para o navegador `[T0]` `[must]`
 - **Fonte:** revisão das respostas das telas, 31/12/2026.

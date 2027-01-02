@@ -18,10 +18,10 @@ authority: generated
 |---|---:|
 | US no SPEC | 101 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 9 |
-| Telas com `casos.md` | 9 |
-| UC declarados | 220 |
-| UC com teste que os cita | 218 |
+| Telas (.tsx) | 8 |
+| Telas com `casos.md` | 8 |
+| UC declarados | 221 |
+| UC com teste que os cita | 221 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -155,8 +155,6 @@ authority: generated
 | UC-10 | Chat | 🧪 aguarda veredito da lane |
 | UC-11 | Chat | 🧪 aguarda veredito da lane |
 | UC-12 | Chat | 🧪 aguarda veredito da lane |
-| UC-16 | Index | 📝 sem_teste |
-| UC-29 | Index | 📝 sem_teste |
 | UC-ACAO-00 | Acoes | 🧪 aguarda veredito da lane |
 | UC-ACAO-01 | Acoes | 🧪 aguarda veredito da lane |
 | UC-ACAO-02 | Acoes | 🧪 aguarda veredito da lane |
@@ -207,45 +205,30 @@ authority: generated
 | UC-JCHAT-17 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-18 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-19 | Chat | 🧪 aguarda veredito da lane |
+| UC-JCHAT-20 | Chat | 🧪 aguarda veredito da lane |
 | UC-JMETA-01 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JMETA-02 | TelaUnica | 🧪 aguarda veredito da lane |
-| UC-JPAIN-01 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-02 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-03 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-04 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-05 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-06 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-07 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-08 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-09 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-10 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-11 | Index | 🧪 aguarda veredito da lane |
+| UC-JMETA-03 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-04 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-06 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-07 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-10 | Acoes | 🧪 aguarda veredito da lane |
+| UC-JPAIN-11 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JPAIN-12 | Acoes | 🧪 aguarda veredito da lane |
-| UC-JPAIN-13 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-14 | Index | 🧪 aguarda veredito da lane |
 | UC-JPAIN-16 | Chat | 🧪 aguarda veredito da lane |
-| UC-JPAIN-17 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-18 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-19 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-20 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-21 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-22 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-23 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-24 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-25 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-26 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-27 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-28 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-29 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-30 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-31 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-32 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-33 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-34 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-35 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-36 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-37 | Index | 🧪 aguarda veredito da lane |
-| UC-JPAIN-38 | Index | 🧪 aguarda veredito da lane |
+| UC-JPAIN-17 | Acoes | 🧪 aguarda veredito da lane |
+| UC-JPAIN-19 | Acoes | 🧪 aguarda veredito da lane |
+| UC-JPAIN-21 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-22 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-23 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-25 | Acoes | 🧪 aguarda veredito da lane |
+| UC-JPAIN-26 | Acoes | 🧪 aguarda veredito da lane |
+| UC-JPAIN-30 | Acoes | 🧪 aguarda veredito da lane |
+| UC-JPAIN-32 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-35 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-36 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-37 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JPAIN-38 | Acoes | 🧪 aguarda veredito da lane |
 | UC-JPERM-07 | Memoria | 🧪 aguarda veredito da lane |
 | UC-JPERM-08 | Pro | 🧪 aguarda veredito da lane |
 | UC-JUNICA-01 | TelaUnica | 🧪 aguarda veredito da lane |
@@ -258,6 +241,8 @@ authority: generated
 | UC-JUNICA-08 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-10 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-100 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-101 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-11 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-12 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-13 | TelaUnica | 🧪 aguarda veredito da lane |
@@ -332,6 +317,19 @@ authority: generated
 | UC-JUNICA-84 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-85 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-86 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-87 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-88 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-89 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-90 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-91 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-92 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-93 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-94 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-95 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-96 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-97 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-98 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-99 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MEM-01 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-02 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-03 | Memoria | 🧪 aguarda veredito da lane |
@@ -346,6 +344,7 @@ authority: generated
 | UC-MEM-12 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-13 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-14 | Memoria | 🧪 aguarda veredito da lane |
+| UC-MEM-15 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MOTOR-378 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MOTOR-463 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MOTOR-464 | TelaUnica | 🧪 aguarda veredito da lane |
@@ -362,7 +361,9 @@ authority: generated
 | UC-PURCRE-22 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-SB-24 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-SHELL-38 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-VOZ-39 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-VOZ-45 | TelaUnica | 🧪 aguarda veredito da lane |
 
 ---
 

@@ -34,7 +34,9 @@ const abrir = async () => {
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Recuperar' })); });
 };
 const mudar = (rotulo: string | RegExp, value: string) => act(async () => { fireEvent.change(screen.getByLabelText(rotulo), { target: { value } }); });
-const atalho = (init: KeyboardEventInit = {}) => act(async () => { fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true, ...init }); });
+// Sem pagamento, a tela pergunta antes (UC-S24): aqui a resposta é sempre sim.
+const aPrazo = () => act(async () => { const sim = screen.queryByRole('button', { name: 'Gravar a prazo' }); if (sim) fireEvent.click(sim); });
+const atalho = async (init: KeyboardEventInit = {}) => { await act(async () => { fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true, ...init }); }); await aPrazo(); };
 const enviado = () => feitos[0] as { final_total: number; discount_amount: unknown; transaction_date: string; products: { quantity: number; unit_price: unknown; line_discount_amount?: unknown }[] };
 
 describe('UC-S30 · o Ctrl+Enter grava o que está na tela', () => {
@@ -47,6 +49,7 @@ describe('UC-S30 · o Ctrl+Enter grava o que está na tela', () => {
     localStorage.setItem('oimpresso.sells.create.draft.98.7', JSON.stringify({ savedAt: Date.now(), data }));
     await abrir(); await mudar('Quantidade de Blusa', '3');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Salvar venda' })); });
+    await aPrazo();
     const semIdDoEnvio = (v: object) => ({ ...v, envio_uuid: undefined });
     expect(semIdDoEnvio(pelaTecla)).toEqual(semIdDoEnvio(enviado()));
   });
