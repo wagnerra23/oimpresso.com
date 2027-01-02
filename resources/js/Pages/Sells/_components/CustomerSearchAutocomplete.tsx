@@ -277,6 +277,8 @@ export default function CustomerSearchAutocomplete({
           variant="shadcn"
           className="pl-9 pr-9"
           aria-label="Buscar cliente"
+          // Nome digitado e ninguém escolhido: o Ctrl+Enter avisa em vez de gravar no cliente de antes (UC-S33).
+          data-sem-escolha={query.trim().length > 0 ? '' : undefined}
           aria-expanded={open}
           aria-haspopup="listbox"
           autoComplete="off"

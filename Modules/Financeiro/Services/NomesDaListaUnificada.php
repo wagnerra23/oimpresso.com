@@ -6,6 +6,7 @@ namespace Modules\Financeiro\Services;
 
 use App\Business;
 use App\Contact;
+use App\Services\Acesso\ContasDaPessoa;
 use App\Transaction;
 use App\TransactionPayment;
 use Carbon\Carbon;
@@ -61,7 +62,8 @@ final class NomesDaListaUnificada
 
     /**
      * De que venda, compra ou despesa vieram os títulos sem origem própria, subindo pelo título de que se separaram e
-     * pelas contas do agrupamento. Uma ou duas consultas por nível, e não por título.
+     * pelas contas do agrupamento. Uma ou duas consultas por nível, e não por título. Conta que a pessoa não vê não dá
+     * nome: a marca fica como está.
      *
      * @param  array<int, int>  $ids
      * @return array<int, list<int>> título => transações
@@ -73,7 +75,7 @@ final class NomesDaListaUnificada
         for ($nivel = 0; $nivel < 12 && $donos !== []; $nivel++) {
             $acima = [];
             $grupos = [];
-            foreach (Titulo::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('id', array_keys($donos))->get(['id', 'origem_id', 'origem_chave', 'titulo_pai_id']) as $t) {
+            foreach (ContasDaPessoa::limitar(Titulo::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('id', array_keys($donos)), $businessId)->get(['id', 'origem_id', 'origem_chave', 'titulo_pai_id']) as $t) {
                 $de = $donos[(int) $t->id];
                 if ($t->origem_id !== null) {
                     foreach ($de as $id) {

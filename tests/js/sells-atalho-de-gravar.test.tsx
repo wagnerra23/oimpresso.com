@@ -1,9 +1,14 @@
-// Cobre UC-S30 e UC-S32 (resources/js/Pages/Sells/Create.casos.md), na venda comum e no PDV, que são a mesma tela.
+// Cobre UC-S30, UC-S32 e UC-S33 (resources/js/Pages/Sells/Create.casos.md), na venda comum e no PDV, que são a mesma tela.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const feitos = vi.hoisted(() => [] as Record<string, unknown>[]);
+const avisos = vi.hoisted(() => [] as string[]);
+vi.mock('sonner', async (orig) => {
+  const real = await orig<typeof import('sonner')>();
+  return { ...real, toast: Object.assign(() => undefined, real.toast, { warning: (m: string) => { avisos.push(m); } }) };
+});
 vi.mock('@inertiajs/react', async (orig) => {
   const real = await orig<typeof import('@inertiajs/react')>();
   return { ...real, Head: () => null, usePage: () => ({ props: { auth: { user: { id: 7 }, can: [] }, business: { id: 98, name: 'X' } }, url: '/sells/create' }) };
@@ -73,6 +78,17 @@ describe('UC-S30 · o Ctrl+Enter grava o que está na tela', () => {
     expect(celula('Quantidade de Blusa')).toContain("max-sm:before:content-['Quantidade']");
     expect(screen.getByLabelText('Quantidade de Blusa').closest('tr')!.className).toContain('max-sm:grid');
     expect(screen.getByLabelText('Quantidade de Blusa').closest('table')!.querySelector('thead')!.className).toContain('max-sm:hidden');
+  });
+  it('UC-S33 · com um cliente digitado e não escolhido, a tecla avisa e não grava; apagado o texto, grava', async () => {
+    await abrir();
+    const busca = screen.getByLabelText('Buscar cliente') as HTMLInputElement;
+    await act(async () => { fireEvent.change(busca, { target: { value: 'mar' } }); });
+    await act(async () => { fireEvent.keyDown(busca, { key: 'Enter', ctrlKey: true }); });
+    expect(feitos).toHaveLength(0);
+    expect(avisos.at(-1)).toMatch(/Escolha o cliente na lista/);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Limpar cliente' })); });
+    await atalho();
+    expect(feitos).toHaveLength(1);
   });
   it('com uma janela aberta, a tecla não grava a venda por baixo', async () => {
     await abrir();

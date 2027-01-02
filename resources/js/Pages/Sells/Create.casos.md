@@ -1038,7 +1038,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
-- 2027-01-02 · [W+C] +UC-S31 e UC-S32: o aviso diz o que foi salvo, e os itens cabem no celular.
+- 2027-01-02 · [W+C] +UC-S31 a UC-S33: o aviso diz o que foi salvo, os itens cabem no celular, e a tecla não grava no cliente de antes.
 - 2027-01-02 · [W+C] +UC-S30: o Ctrl+Enter grava a venda como está na tela. O botão não muda.
 - 2026-12-31 · [W+C] +UC-S21: a prop `posSettings` saiu da resposta e do tipo da tela, que não a usava. Nenhum outro UC muda.
 - 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
@@ -1426,6 +1426,12 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - **Persona:** vendedor no celular.
 - **Aceite:** Dado um item na venda em 390 px · Quando confiro · Então quantidade, preço, desconto e subtotal aparecem com o nome, um abaixo do outro, e a lixeira fica no canto · E no computador segue a tabela. Vale também na compra.
 - **Teste:** `tests/js/sells-atalho-de-gravar.test.tsx`.
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-S33 · O Ctrl+Enter não grava no cliente de antes quando há um nome digitado `[must]`
+- **Persona:** vendedor com pressa.
+- **Aceite:** Dado o cliente digitado e não escolhido na lista · Quando aperto Ctrl+Enter · Então a tela avisa, volta para a busca e nada é gravado · E escolhido o cliente, ou apagado o texto, grava. Vale também na edição.
+- **Teste:** `tests/js/sells-atalho-de-gravar.test.tsx` — `UC-S33`.
 - **Status: ⬜** (contrato nasce neste PR)
 
 ## UC-SRES-01 · Ver a peça reservada e vender mesmo assim (padrão)

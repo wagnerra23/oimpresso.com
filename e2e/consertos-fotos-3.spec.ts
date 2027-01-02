@@ -11,7 +11,7 @@ test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 const linhas: string[] = [];
 const diz = (t: string) => { linhas.push(t); console.log(t); writeFileSync(`${PASTA}/medidas-${process.env.TEST_PARALLEL_INDEX ?? 0}.txt`, linhas.join('\n')); };
 
-for (const [larg, alt] of [[390, 844], [1366, 768]] as const) {
+for (const [larg, alt] of [[390, 844], [1366, 768], [1440, 900]] as const) {
   test(`atalho de gravar em ${larg}`, async ({ page }) => {
     let passo = 0;
     page.setDefaultTimeout(12_000); page.setDefaultNavigationTimeout(60_000);
@@ -48,14 +48,35 @@ for (const [larg, alt] of [[390, 844], [1366, 768]] as const) {
       await atalho(); await expect(page).not.toHaveURL(/\/(sells|pos)\/create/, { timeout: 30_000 }); await page.waitForTimeout(800);
       await tira(`${nome}-depois-de-gravar`); await page.reload(); await page.waitForTimeout(1500); await tira(`${nome}-na-lista`);
     };
-    const ultimaVenda = () => page.evaluate(async (base) => {
-      for (let id = base + 30; id > base; id--) { const r = await fetch(`/sells/${id}/edit`); if (r.ok && r.url.endsWith(`/sells/${id}/edit`)) return id; }
-      return 0;
-    }, Number(process.env.VENDA_ID));
-    page.on('response', async (r) => { if (['PUT', 'POST'].includes(r.request().method()) && /\/(pos|sells)\//.test(r.url())) diz(`ENVIO ${larg} ${r.request().method()} ${new URL(r.url()).pathname} ${r.status()} -> ${r.headers()['location'] ?? ''}`); });
-    await tenta('busca do menu', async () => {
-      await page.goto(`/_visreg-login/98052?to=${encodeURIComponent('/sign-in-as-user/98?save_current=true')}`); await page.waitForTimeout(1500);
-      await page.goto('/sells'); await page.waitForTimeout(1500); await page.locator('button[aria-label="Buscar tela ou ação"]:visible, button:visible:has-text("Buscar tela ou ação")').last().click(); await page.waitForTimeout(800); await tira('busca-do-menu-com-faixa');
+    await tenta('abrir o caixa', async () => {
+      await abrir('/vendas/caixa'); const b = page.getByRole('button', { name: 'Abrir caixa e vender' });
+      if (await b.isVisible().catch(() => false)) { await page.getByLabel(/troco na gaveta/).fill('100,00'); await b.click(); await page.waitForTimeout(2500); }
+      await tira('caixa-aberto');
     });
+    await tenta('pdv', () => vender('/pos/create', 'pdv'));
+    await tenta('venda em parte', async () => {
+      await page.evaluate(() => localStorage.clear()).catch(() => undefined);
+      await abrir('/sells/create'); await item('ADES-01', /Adesivo vinil/i); await quantidade(0, '2'); await tira('item-da-venda', page.getByLabel(/^Quantidade de /));
+      const d = page.getByLabel(/^Desconto em /).first(); if (await d.isVisible().catch(() => false)) { await d.fill('10,00'); await page.keyboard.press('Tab'); }
+      await page.waitForTimeout(400); await tira('item-com-desconto', page.getByLabel(/^Quantidade de /));
+      const v = page.locator('#payment-0-amount'); await v.fill('50'); await page.keyboard.press('Tab'); await tira('venda-em-parte', v);
+      await atalho(); await expect(page).not.toHaveURL(/\/create/, { timeout: 30_000 }); await page.waitForTimeout(800);
+    });
+    await tenta('fechamento do caixa', async () => {
+      await abrir('/cash-register/register-details'); await page.waitForTimeout(1500); await tira('fechamento-topo');
+      await tira('fechamento-a-prazo', page.getByText(/prazo/i)); await tira('fechamento-produtos', page.getByText(/Adesivo vinil impresso/));
+      await page.screenshot({ path: `${PASTA}/${larg}-fechamento-inteiro.png`, fullPage: true });
+    });
+    await tenta('compra', async () => {
+      await abrir('/purchases/create'); await page.getByRole('combobox').filter({ hasText: 'Selecione uma loja' }).first().click(); await page.getByRole('option', { name: /Loja Centro/ }).first().click();
+      const b = page.getByPlaceholder('Buscar produto pelo nome ou código…'); await b.fill('Adesivo'); await page.waitForTimeout(1500); await tira('compra-busca', b);
+      await page.getByText(/Vinil adesivo branco rolo/).first().click(); await page.waitForTimeout(800);
+      await page.getByLabel(/^Quantidade de /).first().fill('12'); await page.getByLabel(/^Custo unitário de /).first().fill('1234.56'); await page.keyboard.press('Tab'); await tira('compra-item', page.getByLabel(/^Quantidade de /));
+    });
+    await tenta('cliente digitado e não escolhido', async () => {
+      await page.evaluate(() => localStorage.clear()).catch(() => undefined);
+      await abrir('/sells/create'); await item('ADES-01', /Adesivo vinil/i); await page.getByLabel('Buscar cliente').first().fill('Padaria'); await page.waitForTimeout(1200); await atalho(); await page.waitForTimeout(600); await tira('cliente-nao-escolhido');
+    });
+    await tenta('financeiro', async () => { await abrir('/financeiro/unificado'); await page.waitForTimeout(1500); await tira('financeiro-lista', page.getByRole('button', { name: /Recebi$/ }).nth(3)); });
   });
 }

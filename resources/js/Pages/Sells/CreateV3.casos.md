@@ -2326,3 +2326,11 @@ Valor, à mão: 3 × 1,7301 = 5,190 m² × 50,00 = 259,50; com 2 peças, 3,460 �
 - **E** editar depois não repete a etapa.
 - **Limite:** cópia que já virou venda antes disto continua sem etapa.
 
+## UC-V482 · A recusa fica até a venda ser corrigida `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-balcao-sem-mouse.test.tsx`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma venda recusada (prazo, desconto, limite de crédito), **Quando** só saio do campo, sem mudar o valor, **Então** o aviso continua.
+- **Quando** corrijo, seja o item, o desconto, o pagamento, o prazo ou o cliente, **Então** ele some.
+- **E** o Ctrl+Enter grava também com o foco numa caixa de marcar ou numa lista.
+

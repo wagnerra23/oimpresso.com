@@ -916,7 +916,7 @@ function PurchaseCreate({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="h-7 w-7 p-0 text-destructive"
+                        className="h-7 w-7 p-0 text-destructive pointer-coarse:size-11"
                         onClick={() => removerLinha(idx)}
                         title="Remover"
                         aria-label={`Remover ${linha.product_name || 'item'}`}

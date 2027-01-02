@@ -4171,7 +4171,7 @@ related_us: [US-VEST-020, US-VEST-021, US-VEST-031]
 
 ## UC-VLOJ-823 · o fechamento do caixa conta a venda direta que ficou inteira a prazo
 - **Persona:** operadora do caixa
-- **Aceite:** Dado no turno 100,00 e 160,00 em dinheiro e 200,00 sem entrada · Quando abre o resumo ou o fechamento · Então vendido 460,00 e a prazo 200,00; venda de antes do turno, bonificação e venda da loja virtual não entram; recebida no dia seguinte, o fechamento de ontem não muda
+- **Aceite:** Dado no turno 100,00 e 160,00 em dinheiro e 200,00 sem entrada · Quando abre o resumo ou o fechamento · Então vendido 460,00 e a prazo 200,00; venda de antes do turno, bonificação e venda da loja virtual não entram; recebida no dia seguinte, ou com um orçamento de ontem aprovado hoje, o fechamento de ontem não muda
 - **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php`
 - **Regressão que defende:** "a prazo 0,00" no dia em que se vendeu fiado
 - **Status: ⬜** (contrato nasce neste PR; veredito pendente da lane domain-pest)

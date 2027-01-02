@@ -218,6 +218,7 @@ it('UC-VLOJ-823 e 824 · o fechamento conta a venda direta a prazo e a lista de 
     foreach ([['sub_type' => 'bonificacao'], ['source' => 'woocommerce']] as $marca) {
         DB::table('transactions')->where('id', ($this->vender)([0 => 1], 90, []))->update($marca);
     }
+    $orcamento = ($this->vender)([0 => 2], 200, [], ['status' => 'quotation']);
     $this->travel(1)->minutes();
 
     $resumo = fn () => app(\App\Services\Caixa\FechamentoDoCaixa::class)->resumo($caixa->fresh());
@@ -232,6 +233,14 @@ it('UC-VLOJ-823 e 824 · o fechamento conta a venda direta a prazo e a lista de 
     DB::table('transaction_payments')->insert(['transaction_id' => $aPrazo, 'business_id' => $this->biz, 'amount' => 200, 'method' => 'cash', 'paid_on' => now(), 'created_by' => $this->pessoa->id, 'created_at' => now(), 'updated_at' => now()]);
     DB::table('transactions')->where('id', $aPrazo)->update(['payment_status' => 'paid']);
     expect([$resumo()['totais']['vendido'], $resumo()['totais']['a_prazo']])->toBe([460.0, 200.0]);
+
+    // O orçamento feito no turno e aprovado no dia seguinte também não entra no fechamento de ontem.
+    \App\Transaction::findOrFail($orcamento)->update(['status' => 'final', 'sub_status' => null, 'is_quotation' => 0, 'payment_status' => 'due']);
+    expect([$resumo()['totais']['vendido'], $resumo()['totais']['a_prazo'], $resumo()['rodape']['produtos']])->toBe([460.0, 200.0, 460.0]);
+    // Aprovado ainda dentro do turno, conta.
+    DB::table('transaction_payments')->where('transaction_id', $aPrazo)->delete();
+    DB::table('cash_registers')->where('id', $caixa->id)->update(['status' => 'open', 'closed_at' => null]);
+    expect([$resumo()['totais']['vendido'], $resumo()['totais']['a_prazo']])->toBe([660.0, 400.0]);
 });
 
 it('UC-S31 · o aviso diz o que foi salvo: venda, orçamento ou rascunho', function () {

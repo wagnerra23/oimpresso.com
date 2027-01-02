@@ -878,10 +878,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
 
   const [gravando, setGravando] = useState(false);
   const [erroGravar, setErroGravar] = useState<string | null>(null);
-  /* A recusa (limite, desconto) some quando a pessoa corrige a venda, como na venda comum. */
-  useEffect(() => setErroGravar(null), [itens, descVal, descTipo, acr, frete, pags, parcelas, bonificacao]);
   /* Transporte da gaveta "Entrega e frete", gravando (UC-V409). */
   const [transporte, setTransporte] = useState<TransporteDaVenda | undefined>(undefined);
+  const primeiroTransporte = useRef<string | undefined>(undefined);
   /* UC-V467: a venda fechada como a tela a abriu, para saber o que a pessoa mudou quando há nota. */
   const pedidoAoAbrir = useRef<Record<string, unknown> | null>(null);
   /* Mudou o total de uma venda em parcelas: elas são refeitas, na mesma quantidade e a partir do primeiro vencimento em aberto. */
@@ -954,10 +953,22 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
   /* A gaveta de entrega só manda o transporte quando abre: o que ela manda primeiro é o que estava gravado. */
   const receberTransporte = useCallback((t: TransporteDaVenda) => {
     setTransporte((antes) => {
+      if (antes === undefined) primeiroTransporte.current = JSON.stringify(t);
       if (antes === undefined && pedidoAoAbrir.current) Object.assign(pedidoAoAbrir.current, camposDoTransporte(t));
       return t;
     });
   }, []);
+  /* A recusa (limite, desconto, prazo) some quando a pessoa corrige a venda, e só então (UC-V482).
+     Compara o que a venda vale, e não o texto: sair do campo troca "3" por "3,00", e abrir a entrega traz o que já estava. */
+  const vendaRecusada = !erroGravar ? null : JSON.stringify(
+    { ...vendaDaTela(false), transactionDate: null, quantasParcelas, primeiroVencimento, transporte: JSON.stringify(transporte) === primeiroTransporte.current ? null : transporte },
+    (_, v: unknown) => (typeof v === 'string' && /^(-?[\d.]+(,\d*)?)?$/.test(v) ? parseBR(v) : v),
+  );
+  const recusadaCom = useRef<string | null>(null);
+  useEffect(() => {
+    if (vendaRecusada !== null && recusadaCom.current !== null && vendaRecusada !== recusadaCom.current) setErroGravar(null);
+    recusadaCom.current = vendaRecusada;
+  }, [vendaRecusada]);
   const gravar = (orcamento = false) => {
     if (!gravacao) return;
     /* Orçamento reaberto (UC-V419/V420): o mesmo update de sempre, PUT /pos/{id}. "Salvar como
