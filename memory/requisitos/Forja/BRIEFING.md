@@ -3,7 +3,7 @@ id: requisitos-forja-briefing
 module: Forja
 status: producao
 status_nota: "Uso interno diário do time (Kanban/Backlog/MyWork) + host da infra MCP viva (brief-fetch, handoff loop, identity/token, CC ingest). NÃO cliente-facing."
-updated_at: "2026-08-01"
+updated_at: "2027-01-02"
 owner: W
 piloto: time interno oimpresso (uso próprio)
 related_adrs:
@@ -37,6 +37,7 @@ Cockpit de trabalho do **time interno oimpresso** (Wagner + Felipe + Maiara + El
   - Núcleo de registro do ADS — `ToolRegistry` + `UserScopeService` + `ProjectDecomposerService`/Agent (PRs #5131/#5132/#5134); URLs `/ads/admin/*` e permissions `ads.*` mantidas (ADR 0087).
 - **Tela nova desde a porta:** Triage (`TriageController` + `Triage/Index.tsx` + `TriageDossier.tsx`) — tasks órfãs com fluxo assign/aprovar/rejeitar/fundir; paridade da tool MCP `triage` (rotas em `Http/routes.php`).
 - **A Forja vira Chamados (2026-12-22, [ADR 0507](../../decisions/0507-forja-vira-chamados-um-caminho-so-emenda-0495.md)):** o item "Forja" saiu do menu; as telas da equipe são abas do item Chamados (Aprovar, Em andamento, Concluídos, Planejamento, Técnico) e `/forja` leva para lá. Decisões do dia fica na Jana, com os cartões logo depois do resumo da manhã.
+- **A fila do motor fica em dia (2027-01-02):** "para hoje" é refeito a cada manhã (três vagas, mais o urgente que continua urgente), o caso que se resolveu sozinho sai da fila com duas provas, e OS sem cliente não vira cartão (UC-MOTOR-555 a 557).
 - **Equipe diz a verdade nos números (2026-12-31):** `/forja/trabalho` abre só com as abertas, com "ver as concluídas" à mão; o clique no cartão procura em todas; bloqueada não some do Quadro; as abas não se repetem com filtro (UC-TRAB-23 a 25, UC-FORJA-22).
 - **Mesa de Aprovações (2026-08-08):** `/forja/aprovacoes` (`AprovacoesController` + `ForjaAprovacoesService` + `Forja/Aprovacoes/Index.tsx`) — fila de `mcp_tasks` em `pending_approval` por ordem de espera, com admitir/parquear/recusar. É a **superfície** que a [ADR 0368](../../decisions/0368-funil-admissao-feature-pesquisa-propoe-w-admite.md) deixou pendente ao fechar a política ("o código vai em PR próprio"); estado, FSM e trava de recusa-sem-motivo já existiam (#5283/#5288). Escrita 100% via `TaskCrudService` — sem 2º caminho. US-FORJA-010.
 - **⚠️ Sobreposição conhecida (não resolvida):** as abas do cockpit `/forja` (triagem/backlog/quadro/changelog) sobrepõem Triage/Backlog/Board/Activity deste módulo — MOVIDO, não fundido; fundir = deletar uma implementação = decisão [W] (SCOPE §cockpit).

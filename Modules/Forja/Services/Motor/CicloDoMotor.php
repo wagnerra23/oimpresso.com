@@ -37,6 +37,9 @@ final class CicloDoMotor
 {
     public const OBJETIVOS = ['caixa', 'vendas', 'entrega', 'margem', 'fiscal'];
 
+    /** Motivo do cartão que saiu da fila porque o caso se resolveu antes de o dono decidir. */
+    public const MOTIVO_RESOLVIDO = 'Resolvido antes da decisão';
+
     public function __construct(
         private readonly RegistroDeFontes $fontes,
         private readonly FaturamentoColetor $faturamento,
@@ -56,7 +59,7 @@ final class CicloDoMotor
 
         $hoje = $hoje->startOfDay();
         $cfg = (array) config('projectmgmt.motor', []);
-        $resumo = ['business_id' => $businessId, 'ciclo_data' => $hoje->toDateString(), 'ligado' => true, 'expiradas' => 0, 'medidas' => 0, 'candidatas' => 0, 'criadas' => 0, 'bloqueadas' => 0, 'ja_abertas' => 0, 'conflitos' => 0, 'limiar' => 0.0, 'inadimplencia' => 0.0, 'desvio' => [], 'por_objetivo' => [], 'erros' => []];
+        $resumo = ['business_id' => $businessId, 'ciclo_data' => $hoje->toDateString(), 'ligado' => true, 'expiradas' => 0, 'resolvidas' => 0, 'medidas' => 0, 'candidatas' => 0, 'criadas' => 0, 'bloqueadas' => 0, 'ja_abertas' => 0, 'conflitos' => 0, 'limiar' => 0.0, 'inadimplencia' => 0.0, 'desvio' => [], 'por_objetivo' => [], 'erros' => []];
 
         $politica = Politica::query()->where('business_id', $businessId)->first();
         if ($politica !== null && ! $politica->ligado) {
@@ -80,6 +83,7 @@ final class CicloDoMotor
         $ctx->registrarSinal('caixa', 'faturamento_30d', 'empresa', $fat30);
 
         $candidatas = [];
+        $leram = []; // fontes que leram sem erro: só elas dizem que um caso sumiu
         foreach ($fontes as $fonte) {
             try {
                 foreach ($fonte->candidatas($ctx) as $c) {
@@ -88,11 +92,15 @@ final class CicloDoMotor
                     }
                     $candidatas[] = $c;
                 }
+                $leram[] = $fonte;
             } catch (\Throwable $e) {
                 $resumo['erros'][] = $fonte->acaoTipo().': '.$e->getMessage();
                 Log::warning('[forja-motor] fonte falhou', ['business_id' => $businessId, 'acao' => $fonte->acaoTipo(), 'erro' => $e->getMessage()]);
             }
         }
+
+        // Antes dos filtros do dono: caso que ele mandou segurar continua existindo, não está resolvido.
+        $resumo['resolvidas'] = $this->fecharResolvidas($businessId, $hoje, $leram, $candidatas, $resumo['erros']);
 
         // ── regras do dono: "não cobrar" e "já falei com ele" ─────────────
         // As fontes de cobrança não propõem a quem o dono disse para não cobrar; quem o dono
@@ -159,12 +167,14 @@ final class CicloDoMotor
         // ── deduplicação e conflitos ───────────────────────────────────────
         $abertas = $this->chavesAbertas($businessId, $hoje, $cfg);
         $filtradas = [];
+        $frescas = []; // o caso de hoje de cada cartão que já espera o dono
         foreach ($candidatas as $c) {
             $aberta = $abertas[$c->acaoTipo.'|'.$c->chave] ?? null;
             // Controle de outro dia não segura quem saiu do sorteio: o dono nunca viu aquele caso.
             if ($aberta !== null && ! ($aberta === Tarefa::CONTROLE && $c->semControle)) {
                 $resumo['ja_abertas']++;
                 $this->contarDiasDeNovo($businessId, $c);
+                $frescas[$c->acaoTipo.'|'.$c->chave] = $c;
 
                 continue;
             }
@@ -214,14 +224,25 @@ final class CicloDoMotor
         }
         $ordenadas = Regras::ordenar($filtradas);
         $imediatosHoje = Tarefa::query()->where('business_id', $businessId)->whereDate('ciclo_data', $hoje->toDateString())->where('aviso', 'imediato')->count();
-        $resumoHoje = Tarefa::query()->where('business_id', $businessId)->whereDate('ciclo_data', $hoje->toDateString())->where('aviso', 'resumo')->count();
+        $resumoHoje = Tarefa::query()->where('business_id', $businessId)->where('aviso', 'resumo')
+            ->where(fn ($q) => $q->whereDate('ciclo_data', $hoje->toDateString())->orWhere('explicacao->aviso_em', $hoje->toDateString()))
+            ->count();
         $maxImediatos = (int) ($politica?->max_imediatos_dia ?? $cfg['max_imediatos_dia'] ?? 2);
-        Regras::classificarAvisos($ordenadas, $limiar, $imediatosHoje, $maxImediatos, max(0, (int) ($cfg['top_resumo'] ?? 3) - $resumoHoje));
+        $vagas = max(0, (int) ($cfg['top_resumo'] ?? 3) - $resumoHoje);
+        Regras::classificarAvisos($ordenadas, $limiar, $imediatosHoje, $maxImediatos, 0);
+        // "Para hoje" é de hoje: os cartões que já esperavam disputam as mesmas vagas com os de agora.
+        $antigas = $soAcoes === null ? $this->propostasDeOutrosDias($businessId, $hoje, $leram) : [];
+        $avisos = Regras::paraHoje($ordenadas, $antigas, $frescas, $limiar, $vagas);
 
-        DB::transaction(function () use ($ordenadas, $businessId, $hoje, $limiar, &$resumo): void {
+        DB::transaction(function () use ($ordenadas, $antigas, $avisos, $businessId, $hoje, $limiar, &$resumo): void {
+            foreach ($antigas as $t) {
+                // Só enquanto espera: se o dono decidiu agora há pouco, o cartão é registro.
+                Tarefa::query()->where('business_id', $businessId)->whereKey($t->id)->where('status', Tarefa::PROPOSTA)
+                    ->first()?->update(['aviso' => $avisos[(int) $t->id], 'explicacao' => array_merge((array) $t->explicacao, ['aviso_em' => $hoje->toDateString()])]);
+            }
             foreach ($ordenadas as $c) {
                 $c->explicacao['limiar_aviso'] = $limiar;
-                Tarefa::query()->create([
+                $dados = [
                     'business_id'  => $businessId,
                     'ciclo_data'   => $hoje->toDateString(),
                     'objetivo'     => $c->objetivo,
@@ -239,7 +260,19 @@ final class CicloDoMotor
                     'grupo'        => $c->grupo,
                     'aviso'        => $c->aviso,
                     'status'       => $c->grupo === Tarefa::GRUPO_CONTROLE ? Tarefa::CONTROLE : Tarefa::PROPOSTA,
-                ]);
+                ];
+                // Cabe um cartão por dia, ação e caso: o que se resolveu hoje e voltou hoje é reaberto.
+                $deHoje = Tarefa::query()->where('business_id', $businessId)->whereDate('ciclo_data', $hoje->toDateString())
+                    ->where('acao_tipo', $c->acaoTipo)->where('chave', $c->chave)
+                    ->where('status', Tarefa::EXPIRADA)->where('motivo', self::MOTIVO_RESOLVIDO)->first();
+                if ($deHoje !== null) {
+                    $deHoje->forceFill($dados + array_intersect_key(
+                        ['decidida_em' => null, 'motivo' => null, 'preparado' => null, 'avisada_dono_em' => null],
+                        $deHoje->getAttributes(),
+                    ))->save();
+                } else {
+                    Tarefa::query()->create($dados);
+                }
                 $resumo['criadas']++;
                 $resumo['por_objetivo'][$c->objetivo] = ($resumo['por_objetivo'][$c->objetivo] ?? 0) + 1;
             }
@@ -268,6 +301,77 @@ final class CicloDoMotor
     }
 
     /**
+     * Tira da fila o cartão que não precisa mais do dono (pagou, respondeu, a OS saiu). Pede as duas provas:
+     * a fonte leu sem erro e não traz mais o caso, e a medição dela no banco diz que deu certo. Com uma só, o
+     * cartão fica: sumir da fonte também acontece com módulo fora do ar. Pedido do dono não fecha sozinho.
+     *
+     * @param  list<FonteDeTarefas>  $leram
+     * @param  list<Candidata>  $candidatas  como as fontes devolveram, antes de qualquer filtro
+     * @param  list<string>  $erros
+     */
+    private function fecharResolvidas(int $businessId, CarbonImmutable $hoje, array $leram, array $candidatas, array &$erros): int
+    {
+        $vivas = [];
+        foreach ($candidatas as $c) {
+            $vivas[$c->acaoTipo.'|'.$c->chave] = true;
+        }
+        $n = 0;
+        foreach ($leram as $fonte) {
+            $abertas = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->where('status', Tarefa::PROPOSTA)
+                ->where('acao_tipo', $fonte->acaoTipo())
+                ->orderBy('id')
+                ->get();
+            foreach ($abertas as $t) {
+                if (isset($vivas[$t->acao_tipo.'|'.$t->chave]) || self::pedidoDoDono($t)) {
+                    continue;
+                }
+                try {
+                    $resolvido = ($fonte->medir($businessId, $t, $hoje)['sucesso'] ?? false) === true;
+                } catch (\Throwable $e) {
+                    $erros[] = 'resolver '.$fonte->acaoTipo().': '.$e->getMessage();
+
+                    continue;
+                }
+                if ($resolvido) {
+                    $n += Tarefa::query()->where('business_id', $businessId)->whereKey($t->id)->where('status', Tarefa::PROPOSTA)
+                        ->update(['status' => Tarefa::EXPIRADA, 'decidida_em' => now(), 'motivo' => self::MOTIVO_RESOLVIDO]);
+                }
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * Propostas de dias anteriores, das fontes que leram hoje, com o aviso ainda não refeito hoje.
+     *
+     * @param  list<FonteDeTarefas>  $leram
+     * @return list<Tarefa>
+     */
+    private function propostasDeOutrosDias(int $businessId, CarbonImmutable $hoje, array $leram): array
+    {
+        return Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('status', Tarefa::PROPOSTA)
+            ->where('grupo', Tarefa::GRUPO_TRATADO)
+            ->whereIn('acao_tipo', array_map(static fn (FonteDeTarefas $f): string => $f->acaoTipo(), $leram))
+            ->whereDate('ciclo_data', '<', $hoje->toDateString())
+            ->orderBy('id')
+            ->get()
+            ->reject(static fn (Tarefa $t): bool => self::pedidoDoDono($t) || ($t->explicacao['aviso_em'] ?? null) === $hoje->toDateString())
+            ->values()
+            ->all();
+    }
+
+    /** Cartão que o dono pediu ou trouxe de volta: não é o motor que decide quando ele sai ou espera. */
+    private static function pedidoDoDono(Tarefa $t): bool
+    {
+        return ($t->explicacao['pedido_do_dono'] ?? false) === true || isset($t->explicacao['reabre_tarefa']);
+    }
+
+    /**
      * Chaves que já têm tarefa viva por ação: proposta, aprovada ou controle dentro da
      * janela, ou parqueada há menos de `expira_dias`. Evita propor duas vezes a mesma coisa.
      *
@@ -280,6 +384,8 @@ final class CicloDoMotor
 
         $vivas = Tarefa::query()
             ->where('business_id', $businessId)
+            // O que se resolveu sozinho não segura o caso novo (o cliente escreveu de novo à tarde).
+            ->where(fn ($q) => $q->where('status', '!=', Tarefa::EXPIRADA)->orWhereNull('motivo')->orWhere('motivo', '!=', self::MOTIVO_RESOLVIDO))
             ->where(function ($q) use ($hoje, $janela, $expira): void {
                 $q->whereDate('ciclo_data', $hoje->toDateString())
                     ->orWhere(function ($q) use ($hoje, $janela): void {
@@ -308,12 +414,12 @@ final class CicloDoMotor
 
     /**
      * O cartão que ainda espera o dono diz há quantos dias, contados quando nasceu: "atrasada há 1 dia" seguia
-     * assim uma semana depois. Refaz só o número de dias; se qualquer outra coisa do título mudou, fica o de antes,
+     * assim uma semana depois. Refaz só o número de dias (ou de horas, que viram dias); se qualquer outra coisa do título mudou, fica o de antes,
      * porque a mensagem do cartão foi montada com ele.
      */
     private function contarDiasDeNovo(int $businessId, Candidata $c): void
     {
-        $semDias = static fn (string $t): string => (string) preg_replace('/\bhá \d+ dias?\b/u', 'há N dias', $t);
+        $semDias = static fn (string $t): string => (string) preg_replace('/\bhá \d+ (?:dias?|horas?)\b/u', 'há N', $t);
         $tarefa = Tarefa::query()
             ->where('business_id', $businessId)
             ->where('status', Tarefa::PROPOSTA)
@@ -324,7 +430,7 @@ final class CicloDoMotor
         if ($tarefa === null || (string) $tarefa->titulo === $c->titulo || $semDias((string) $tarefa->titulo) !== $semDias($c->titulo)) {
             return;
         }
-        $dias = array_filter($c->explicacao, static fn ($v, $k): bool => str_starts_with((string) $k, 'dias_') && is_int($v), ARRAY_FILTER_USE_BOTH);
+        $dias = array_filter($c->explicacao, static fn ($v, $k): bool => preg_match('/^(?:dias|horas)_(?!minimo)/', (string) $k) === 1 && is_int($v), ARRAY_FILTER_USE_BOTH);
         $tarefa->update(['titulo' => $c->titulo, 'explicacao' => array_merge((array) $tarefa->explicacao, $dias)]);
     }
 

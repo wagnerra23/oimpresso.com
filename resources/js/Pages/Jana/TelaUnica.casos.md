@@ -1483,6 +1483,16 @@ dono e para quem responde por uma área. Fonte: pedido do [W] em 2026-12-31 ("me
 **Regressão que defende:** os botões de consulta disputarem com Sim, Editar e Depois, ou o valor se perder no meio da
 linha de apoio.
 
+## UC-JUNICA-102 — O valor aparece uma vez só em cada tarefa
+Status: 🧪 (`tests/js/jana-tela-unica-titulo-sem-valor.test.ts`)
+
+**Aceite:** Quando a linha ou o cartão já mostra o valor ao lado, o título não repete o mesmo valor ("furo previsto a
+partir de 20/12", "parado há 9 dias"). Fica no título o valor diferente do que está ao lado e o que a frase precisa
+para fazer sentido ("R$ 300,00 de prejuízo em 3 vendas"). Onde não há valor ao lado, o título guarda o seu. "R$ 0,00"
+não aparece. Os avisos por WhatsApp e pelo aplicativo não mudam. Fonte: pedido do [W] em 2027-01-02.
+
+**Regressão que defende:** o mesmo valor escrito duas vezes na linha, ou uma frase quebrada por falta do número.
+
 ## Casos que vieram do Painel (2026-12-31)
 
 O Painel (`/ia?classico=1`) saiu. Estes casos medem as metas ao lado da conversa, que continuam vivos, e guardam o número que tinham lá.

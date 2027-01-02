@@ -291,7 +291,7 @@ export function Decisao({
           {/* Quem à esquerda, quanto à direita; estreito, o valor desce. */}
           <Inline wrap gap={4} align="start" justify="between" className="gap-y-1">
             <Stack gap={0} className="min-w-0 flex-1 basis-56">
-              <h2 className="break-words text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{nomeLegivel(tituloSemValor(c.titulo))}</h2>
+              <h2 className="break-words text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{nomeLegivel(tituloSemValor(c.titulo, d.recado ? null : c.rs_em_jogo))}</h2>
               {atraso != null && (
                 <p className="text-[length:var(--fs-4)] font-medium text-destructive-fg">
                   {atraso === 1 ? '1 dia de atraso' : `${atraso} dias de atraso`}

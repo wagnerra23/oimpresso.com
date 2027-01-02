@@ -415,8 +415,20 @@ Orçamento da venda sem número aparece ao cliente como "o seu orçamento", com 
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
 
 ## UC-MOTOR-554 · O cartão que espera o dono conta os dias até hoje
-Cartão que nasceu em 25/12 dizendo "atrasada há 1 dia" diz "há 4 dias" em 28/12, se ainda espera a decisão. Só o número de dias muda: se o valor ou o nome também mudou, o cartão fica como estava, porque a mensagem dele foi montada assim. Cartão decidido não muda.
+Cartão que nasceu em 25/12 dizendo "atrasada há 1 dia" diz "há 4 dias" em 28/12, se ainda espera a decisão. "Há 5 horas" vira "há 3 dias" do mesmo jeito. Só esse número muda: se o valor ou o nome também mudou, o cartão fica como estava, porque a mensagem dele foi montada assim. Cartão decidido não muda.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
+
+## UC-MOTOR-555 · "Para hoje" é refeito a cada dia
+No ciclo da manhã, os cartões que já esperavam disputam com os novos as vagas de "para hoje" (`top_resumo`, três), pela nota daquele dia. Quem perde a vaga passa a "pode esperar". O urgente continua urgente enquanto o caso pedir pressa e valer o limite, sem tomar vaga dos novos. Rodar de novo no mesmo dia, ou no ciclo de 15 minutos, não muda nada. Cartão pedido pelo dono e cartão de fonte que não leu hoje ficam como estavam.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
+
+## UC-MOTOR-556 · O caso que se resolveu sozinho sai da fila
+Cliente que pagou, conversa respondida ou OS entregue antes da decisão: o cartão sai da fila com o motivo "Resolvido antes da decisão". Exige duas provas: a fonte leu sem erro e não traz mais o caso, e a medição no banco diz que deu certo. Com uma só, o cartão fica. Se o caso volta no mesmo dia, o mesmo cartão reabre. Cartão pedido pelo dono não sai sozinho, e o que ele decidiu não reabre.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php`)
+
+## UC-MOTOR-557 · Sem cliente não há quem avisar
+OS atrasada sem cliente e sem nome não vira cartão "Avisar Cliente sem nome"; continua contando como atrasada e segue no Quadro da Produção. OS sem valor não escreve "R$ 0,00" no título.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/EntregaMargemFiscalFontesTest.php`)
 
 ## UC-MOTOR-122 · Regra de envio do dono dentro dos limites manda sem perguntar
 Com o envio ligado e a regra ativa (valor máximo por título, cliente com 3 ou mais títulos pagos), a proposta que cabe nos limites é aprovada pela regra (`aprovador = regra:<id>`, hash do texto exato) e o executor manda esse texto.

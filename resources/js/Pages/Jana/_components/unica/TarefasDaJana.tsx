@@ -257,7 +257,7 @@ export default function TarefasDaJana({
           {propostas.map((c) => (
             <Linha
               key={c.id}
-              titulo={tituloSemValor(c.titulo)}
+              titulo={tituloSemValor(c.titulo, c.rs_em_jogo)}
               valor={c.rs_em_jogo > 0 ? brl(c.rs_em_jogo) : undefined}
               hoje={ehDeHoje(c)}
               detalhe={[ehDeHoje(c) ? 'Para hoje' : 'Pode esperar', c.acao === 'cobrar_cliente' ? quantasParcelas(c.detalhe?.quantidade) : null].filter(Boolean).join(' · ')}
