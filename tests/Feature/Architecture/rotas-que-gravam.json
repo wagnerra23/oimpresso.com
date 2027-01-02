@@ -511,13 +511,13 @@
         "arquivo": "Modules/NfeBrasil/Tests/Feature/QaFiscalCasosTest.php",
         "teste": "it a mesma devolução pedida duas vezes seguidas devolve a quantidade uma vez só"
     },
-    "POST fiscal/config/contador": {
-        "arquivo": "Modules/Fiscal/Tests/Feature/ContadorCadastroTest.php",
-        "teste": "it UC-FCFG-09 · papel Contador sem venda, financeiro, cliente ou configuração"
-    },
     "POST fiscal/config/aliquota-das": {
         "arquivo": "Modules/Fiscal/Tests/Feature/AliquotaDaDasTest.php",
         "teste": "it UC-FCFG-42 · clique duplo grava uma vez, e número diferente só entra por Corrigir"
+    },
+    "POST fiscal/config/contador": {
+        "arquivo": "Modules/Fiscal/Tests/Feature/ContadorCadastroTest.php",
+        "teste": "it UC-FCFG-09 · papel Contador sem venda, financeiro, cliente ou configuração"
     },
     "POST fiscal/config/emitente": {
         "arquivo": "Modules/Fiscal/Tests/Feature/EmitenteDaEmpresaTest.php",
@@ -574,6 +574,14 @@
     "POST ledger-discount": {
         "arquivo": "tests/Feature/Sells/DescontoRazaoContatoEmpresaTest.php",
         "teste": "it grava desconto para contato da própria empresa (controle positivo)"
+    },
+    "POST loja/frente-de-caixa/suspensas": {
+        "arquivo": "tests/Feature/Domain/Loja/FrenteDeCaixaTest.php",
+        "teste": "it UC-VLOJ-829 · suspender não mexe em estoque nem caixa; retomar devolve o carrinho uma vez só, e só para quem é da loja"
+    },
+    "POST loja/frente-de-caixa/suspensas/{id}/retomar": {
+        "arquivo": "tests/Feature/Domain/Loja/FrenteDeCaixaTest.php",
+        "teste": "it UC-VLOJ-829 · suspender não mexe em estoque nem caixa; retomar devolve o carrinho uma vez só, e só para quem é da loja"
     },
     "POST manufacturing/production": {
         "arquivo": "tests/Feature/Estoque/AndamentoDaOrdemTest.php",

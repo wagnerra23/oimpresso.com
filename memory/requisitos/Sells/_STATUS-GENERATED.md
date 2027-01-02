@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 83 |
+| US no SPEC | 84 |
 | CU no SDD | 6 |
-| Telas (.tsx) | 13 |
-| Telas com `casos.md` | 13 |
-| UC declarados | 672 |
-| UC com teste que os cita | 666 |
+| Telas (.tsx) | 14 |
+| Telas com `casos.md` | 14 |
+| UC declarados | 689 |
+| UC com teste que os cita | 683 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -170,6 +170,14 @@ authority: generated
 | UC-FLX-34 | Show | 🧪 aguarda veredito da lane |
 | UC-FLX-35 | Drafts | 🧪 aguarda veredito da lane |
 | UC-FNFSE-12 | Index | 🧪 aguarda veredito da lane |
+| UC-FRENTE-01 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-FRENTE-02 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-FRENTE-03 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-FRENTE-04 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-FRENTE-05 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-FRENTE-06 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-FRENTE-07 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-FRENTE-08 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
 | UC-GRADL-01 | Create | 🧪 aguarda veredito da lane |
 | UC-GRADL-02 | Create | 🧪 aguarda veredito da lane |
 | UC-JUNICA-32 | Index | 🧪 aguarda veredito da lane |
@@ -384,6 +392,8 @@ authority: generated
 | UC-SEDIT-54 | Edit | 🧪 aguarda veredito da lane |
 | UC-SEDIT-55 | Edit | 🧪 aguarda veredito da lane |
 | UC-SEDIT-56 | Create | 🧪 aguarda veredito da lane |
+| UC-SEDIT-57 | Edit | 🧪 aguarda veredito da lane |
+| UC-SEDIT-58 | Edit | 🧪 aguarda veredito da lane |
 | UC-SEGU-38 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-SEGU-41 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-SH-01 | Index | 🧪 aguarda veredito da lane |
@@ -716,6 +726,13 @@ authority: generated
 | UC-VLOJ-780 | Create | 🧪 aguarda veredito da lane |
 | UC-VLOJ-801 | Create | 🧪 aguarda veredito da lane |
 | UC-VLOJ-821 | Create | 🧪 aguarda veredito da lane |
+| UC-VLOJ-825 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-VLOJ-826 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-VLOJ-827 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-VLOJ-828 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-VLOJ-829 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-VLOJ-830 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
+| UC-VLOJ-831 | Pos/FrenteDeCaixa | 🧪 aguarda veredito da lane |
 | UC-VNUM-01 | Create | 🧪 aguarda veredito da lane |
 | UC-VNUM-02 | Create | 🧪 aguarda veredito da lane |
 | UC-VNUM-03 | Create | 🧪 aguarda veredito da lane |

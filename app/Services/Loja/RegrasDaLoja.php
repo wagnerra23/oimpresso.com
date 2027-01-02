@@ -63,6 +63,7 @@ final class RegrasDaLoja
         'dados_do_cliente' => 'Na ficha do cliente: registra o que ele autoriza receber e apaga os dados pessoais quando ele pede, guardando as vendas.',
         'link_de_pagamento' => 'Link para o cliente pagar a parcela por Pix ou boleto, com baixa automática (precisa da conta de cobrança ligada).',
         'pix_confirmado_no_caixa' => 'O caixa mostra o QR do Pix e só conclui a venda quando o banco confirma (precisa da conta de cobrança ligada).',
+        'frente_de_caixa' => 'Nova venda abre na frente de caixa: fotos das peças, carrinho sempre à vista, venda suspensa, troca e caixa do dia na mesma tela.',
         'venda_sem_internet' => 'Quando a internet cai, o caixa guarda a venda paga no navegador e envia ao voltar, sem repetir.',
         'compra_da_funcionaria' => 'Compra da funcionária com desconto e limite próprios, paga na hora ou descontada na folha do mês.',
         'ajuste_de_peca' => 'Manda a peça vendida para a costureira, com prazo e valor (ou cortesia), e mostra os prontos com o aviso escrito.',

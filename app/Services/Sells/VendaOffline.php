@@ -61,7 +61,8 @@ final class VendaOffline
     {
         $uuid = (string) $request->input('envio_uuid', '');
 
-        return $uuid !== '' && ! $request->filled('offline_uuid') && Str::isUuid($uuid) && self::pelaLoja($businessId) ? $uuid : null;
+        return $uuid !== '' && ! $request->filled('offline_uuid') && Str::isUuid($uuid)
+            && (self::pelaLoja($businessId) || app(\App\Services\Loja\FrenteDeCaixa::class)->veioDaqui($businessId, $request->only('origem_tela'))) ? $uuid : null;
     }
 
     public static function jaRecebida(int $businessId, string $uuid): ?int

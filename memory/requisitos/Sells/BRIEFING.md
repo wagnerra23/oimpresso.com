@@ -2,7 +2,7 @@
 id: requisitos-sells-briefing
 module: Sells
 status: producao
-updated_at: "2026-12-30"
+updated_at: "2027-01-02"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -28,6 +28,8 @@ Sells é feature CORE do UltimatePOS (não existe um módulo `Sells` sob `Module
 - Caixa do dia por origem (`Caixa/Index`), painel de IA da venda (`SaleAiPanel`) e impressão (orçamento A4, recibo 80mm, PDF, modo apresentação).
 - Guards Tier 0 de valor após o incidente `num_uf` (2026-06-05, `final_total` inflado em biz=4; fix #2279): `IncidentValorInfladoNumUfTest`, `NumUfHeuristicPtBRTest`, `NumericInputPtBR`, `SellsFinalTotalAuditCommand` e a rule `calculo-valor-estoque`.
 
+- Frente de caixa (US-SELL-090, [RUNBOOK](RUNBOOK-frente-de-caixa.md)): com a regra da loja ligada, "Nova venda" abre a tela de balcão, com fotos, leitor, cor e tamanho num toque, preço do cliente, recebimento na mesma tela, venda suspensa, troca que vira crédito e caixa do dia. Grava pelo mesmo `POST /pos`. Desligada, a empresa segue na venda completa.
+
 ## Gaps
 - US-SELL-040 (P0): os guards do `num_uf` pegam a classe do incidente, mas não há teste HTTP provando que `final_total` grava certo de ponta a ponta.
 - US-SELL-009: remover a Blade legacy da venda — só após cutover na ROTA LIVRE + 30 dias de monitor (relógio humano).
@@ -37,6 +39,7 @@ Sells é feature CORE do UltimatePOS (não existe um módulo `Sells` sob `Module
 - US-SELL-075 (maquininha/TEF): a camada independente da adquirente existe (`Modules/PaymentGateway/Services/Tef/`, driver `simulador`, flag `SELLS_TEF_ENABLED` desligada). **Decisão [W] pendente: qual integrador.** Pesquisa de 2026-10-27: o caixa é web, então TEF clássico (SiTef, PayGo) exige um agente instalado no PC da loja; terminal em nuvem (Mercado Pago Point pela API Orders, Stone Connect) funciona direto do navegador e tem sandbox. Recomendação técnica: terminal em nuvem, começando pela adquirente que a loja já usa. Envolve contrato e credencial da empresa, por isso é do [W].
 
 ## Última mudança
+2027-01-02: frente de caixa em `/pos/create`, atrás da regra da loja `frente_de_caixa`, desligada por padrão (US-SELL-090). Antes:
 2026-12-30: duas pessoas gravando no mesmo instante não perdem a venda nem convertem o mesmo orçamento duas vezes (US-SELL-089, #13662). Antes:
 2026-12-28: a venda mostra a peça reservada para outra venda ou OS e avisa; a empresa pode escolher recusar (US-SELL-088). Antes:
 2026-12-23: devolução com desconto na venda devolve o valor pago e pede motivo para devolver mais (#13327). Antes:

@@ -1992,3 +1992,25 @@ A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha er
 - [x] Os testes de gravação simultânea rodam também no MariaDB 11.8.
 
 **Fora:** a proteção do banco continua ligada; desligar traria de volta a cobrança em dobro calada. Compra, ajuste e devolução comum que disputem a mesma peça com uma venda ainda podem pedir para tentar de novo.
+
+### US-SELL-090 · Frente de caixa: vender no balcão sem sair da tela
+
+**Implementado em:** `resources/js/Pages/Sells/Pos/FrenteDeCaixa.tsx` · `resources/js/Pages/Sells/Pos/_components/frente/carrinho.ts` · `app/Services/Loja/FrenteDeCaixa.php` · `app/Http/Controllers/Loja/FrenteDeCaixaController.php` · `app/Http/Controllers/SellPosController.php` · `app/Http/Controllers/DevolucaoVendaController.php` · `app/Services/Sells/AlcadaDaVenda.php` · `database/migrations/2027_01_02_180000_create_loja_vendas_suspensas_table.php`
+
+**Testado em:** `tests/Feature/Domain/Loja/FrenteDeCaixaTest.php` (UC-VLOJ-825..831) · `tests/js/sells-frente-de-caixa.test.tsx` (UC-FRENTE-01..08) (covers US-SELL-090)
+
+> owner: wagner · priority: p1 · estimate: 16h · status: done · type: story · origin: pedido-w-2027-01-02
+> blocked_by: —
+
+**Origem:** pedido do [W] em 2027-01-02: o PDV antigo era uma frente de caixa de verdade, e a tela de hoje é um formulário de venda.
+
+**Aceite:** (casos em `resources/js/Pages/Sells/Pos/FrenteDeCaixa.casos.md`)
+- Regra da loja `frente_de_caixa`, desligada por padrão. Desligada, nada muda.
+- Foto, cor, tamanho, preço e saldo da loja; leitor de código; preço do cliente (tabela dele, do grupo ou percentual do grupo).
+- Recebimento na mesma tela, com troco, divisão, crédito do cliente e clique duplo gravando uma venda só.
+- Suspender e retomar, vendas recentes, troca que vira crédito e caixa do dia.
+- Outra empresa, outra loja e quem não vende são recusados na rota.
+
+**Conta (duas formas):** 2 peças a 72,00, 1 a 150,00 e 4,00 de desconto: 144,00 + 150,00 − 4,00 = 290,00; por fora, 200,00 em dinheiro + 90,00 no cartão = 290,00. Trocar a peça de 150,00 devolve 150,00 × 290 ÷ 294 = 147,96.
+
+**Fora:** kit, assinatura, balança e mesa (a venda completa segue a um toque); empresa com ICMS-ST na venda; percentual do grupo na venda completa, que hoje não aplica.
