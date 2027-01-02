@@ -1112,7 +1112,7 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 
 ## UC-SIDX-50 · O cliente aparece inteiro na lista, no computador e no celular `[must]`
 - **Persona:** quem procura uma venda pelo nome do cliente, no balcão ou no celular.
-- **Aceite:** Dado uma venda de "Padaria Fictícia Ltda" · Quando abro a lista num notebook de 1366 · Então o nome sai numa linha só (antes, em três). No celular · Então cada venda é um cartão: número, data e total em cima, o cliente inteiro embaixo, depois a situação e o pagamento, sem rolar para o lado.
+- **Aceite:** Dado uma venda de "Padaria Fictícia Ltda" · Quando abro a lista num notebook de 1366 · Então o nome sai numa linha só, até umas 26 letras, e em duas acima disso (antes, em três ou quatro). No celular · Então cada venda é um cartão: número com a data embaixo, total e menu em cima, na mesma linha mesmo com "2026-0001" e total de R$ 1.000 ou mais, o cliente inteiro embaixo, depois a situação e o pagamento, sem rolar para o lado.
 - **E** no celular saem do cartão quem atendeu e a origem, que continuam na venda aberta; os ícones que só apareciam com o mouse ficam no menu da linha, com botão de tamanho para o dedo. Pago, A receber, loja e comissão aparecem quando a visão os tem.
 - **E** venda de dois itens diz "(+1 item)", e não "(+1 itens)".
 - **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — os `UC-SIDX-50 …`; a largura, nas fotos de 1366 e 390.

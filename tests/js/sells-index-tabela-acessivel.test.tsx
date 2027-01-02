@@ -78,6 +78,18 @@ describe('UC-SIDX-50 · O cliente aparece inteiro na lista', () => {
     for (const t of ['Ana', 'Balcão']) expect(celula(t).className.split(' ')).toContain('max-sm:hidden');
   });
 
+  it('UC-SIDX-50 · número comprido e total alto: só o número quebra, total e menu ficam na primeira linha do cartão', () => {
+    abre([{ ...venda, invoice_no: '2026-0001', final_total: 123456.78 }]);
+    const numero = document.querySelector('td.vd-id') as HTMLElement;
+    for (const c of ['max-sm:flex-1', 'max-sm:min-w-0', 'max-sm:[overflow-wrap:anywhere]']) expect(numero.className.split(' ')).toContain(c);
+    expect(numero.querySelector('[data-testid="vd-data-no-celular"]')?.textContent).toContain('28/12');
+    expect(document.querySelector('td.vd-date')?.className).toContain('max-sm:hidden');
+    expect(document.querySelector('td.vd-total')?.className).toContain('max-sm:whitespace-nowrap');
+    cleanup();
+    abre([venda], COLUMNS_OPERACIONAL.filter((c) => c !== 'invoice'));
+    expect(document.querySelector('td.vd-date')?.className).not.toContain('max-sm:hidden');
+  });
+
   it('UC-SIDX-50 · a visão Financeira leva Pago e A receber ao celular, com o nome de cada valor', () => {
     abre([venda], COLUMNS_FINANCEIRA);
     expect(document.querySelector('.vd-paid')?.className).toContain("max-sm:before:content-['Pago_']");

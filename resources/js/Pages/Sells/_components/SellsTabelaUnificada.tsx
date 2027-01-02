@@ -214,8 +214,8 @@ interface SellsTabelaUnificadaProps {
   onCancelarVenda?: (id: number, indice: number) => void;
 }
 
-// No celular cada venda vira um cartão (UC-SIDX-50): número, data e total na primeira linha, o cliente inteiro na
-// segunda, situação e pagamento na terceira. Antes a tabela pedia rolar para o lado e o cliente saía da tela.
+// No celular cada venda vira um cartão (UC-SIDX-50): número com a data embaixo, total e menu na primeira linha (só o
+// número quebra, então total e menu nunca descem), o cliente inteiro na segunda, situação e pagamento na terceira. Antes a tabela pedia rolar para o lado e o cliente saía da tela.
 // `!` onde a regra de sells-cowork.css, fora de camada, venceria a classe. No computador segue a tabela.
 const CARTAO_NO_CELULAR =
   ' max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2.5 max-sm:gap-y-1.5 max-sm:border-b max-sm:border-[var(--border)] max-sm:px-3 max-sm:py-3 max-sm:last:border-b-0 max-sm:[&>td]:border-b-0! max-sm:[&>td]:bg-transparent! max-sm:[&>td]:p-0! max-sm:[&>td]:shadow-none! max-sm:[&:has(>.vd-paid)>.vd-pay]:basis-[calc(100%-7rem)]';
@@ -331,7 +331,7 @@ export default function SellsTabelaUnificada({
                   data-source={v.source ?? 'balcao'}
                   onClick={() => onRowClick(v.id, ri)}
                 >
-                  {visibleColumns.map((id) => renderCell(id, v, { sel, isFav, ps, due, onToggleSel, onPaySuccess, onPickOs: handlePickOs, onView: () => onRowClick(v.id, ri) }))}
+                  {visibleColumns.map((id) => renderCell(id, v, { dataSobONumero: visibleColumns.includes('invoice') && visibleColumns.includes('date'), sel, isFav, ps, due, onToggleSel, onPaySuccess, onPickOs: handlePickOs, onView: () => onRowClick(v.id, ri) }))}
                   <td className="max-sm:order-5 max-sm:[&_.vd-row-act]:size-9!" onClick={(e) => e.stopPropagation()}>
                     <AcoesDaVenda row={v} onView={() => onRowClick(v.id, ri)} onChange={onPaySuccess} onCancelar={onCancelarVenda && (() => onCancelarVenda(v.id, ri))} />
                   </td>
@@ -348,6 +348,8 @@ export default function SellsTabelaUnificada({
 // CELL RENDERERS — switch por ColumnId
 // ──────────────────────────────────────────────────────────────
 interface CellCtx {
+  /** No celular a data vai embaixo do número, na mesma célula, para sobrar lugar ao total. */
+  dataSobONumero: boolean;
   sel: boolean;
   isFav: boolean;
   ps: { bg: string; fg: string; label: string };
@@ -375,7 +377,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       );
     case 'invoice':
       return (
-        <td key={id} className="vd-id max-sm:order-2">
+        <td key={id} className="vd-id max-sm:order-2 max-sm:min-w-0 max-sm:flex-1 max-sm:[overflow-wrap:anywhere]">
           {ctx.isFav && <span className="vd-fav" title="Favorita (B)">★</span>}
           #{v.invoice_no}
           {v.has_return && (
@@ -392,11 +394,16 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
               Duplicada de #{v.duplicated_from.invoice_no}
             </span>
           )}
+          {ctx.dataSobONumero && (
+            <span className="block font-sans text-xs font-normal text-muted-foreground sm:hidden" data-testid="vd-data-no-celular">
+              {fmtDateDM(v.display_date ?? v.transaction_date)} {fmtTime(v.display_date ?? v.transaction_date)}
+            </span>
+          )}
         </td>
       );
     case 'date':
       return (
-        <td key={id} className="vd-date max-sm:order-3 max-sm:[&>div]:inline max-sm:[&>.vd-time]:ml-1.5">
+        <td key={id} className={`vd-date ${ctx.dataSobONumero ? 'max-sm:hidden' : 'max-sm:order-3'}`}>
           <div>{fmtDateDM(v.display_date ?? v.transaction_date)}</div>
           <div className="vd-time">{fmtTime(v.display_date ?? v.transaction_date)}</div>
         </td>
@@ -477,7 +484,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
     case 'due':
       return <td key={id} className={`vd-due ${VALOR_COM_ROTULO} max-sm:before:content-['A_receber_']`} style={{ textAlign: 'right' }}>{fmt(ctx.due)}</td>;
     case 'total':
-      return <td key={id} className="vd-total max-sm:order-4 max-sm:ml-auto">{fmt(v.final_total)}</td>;
+      return <td key={id} className="vd-total max-sm:order-4 max-sm:ml-auto max-sm:whitespace-nowrap">{fmt(v.final_total)}</td>;
     case 'status':
       return (
         <td key={id} className="max-sm:contents">
