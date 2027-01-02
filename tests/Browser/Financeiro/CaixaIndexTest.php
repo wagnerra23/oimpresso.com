@@ -326,9 +326,9 @@ it('render — a tela nao oferece afordancia de mutacao de caixa (Non-Goal do ch
     $page = caixaAbrirTela();
 
     // ARMADILHA DE COPY, e ela e o controle NEGATIVO deste guard: o rodape da tela contem
-    // literalmente o verbo proibido ("Fechar caixa registradora"), apontando pro POS. Um guard
+    // literalmente o verbo proibido ("Fechar caixa"), apontando para o Caixa do dia. Um guard
     // que procurasse o TEXTO da pagina morderia aqui — por isso o escopo e `<button>`.
-    $page->assertSee('Fechar caixa registradora');
+    $page->assertSee('Fechar caixa');
 
     // Non-Goals do charter: nao abre, nao fecha, nao edita valor. Anti-hooks: "aparecer botao
     // de mutacao" e "edit inline em closing_amount" = drift pra F6 Hard, que exige ADR.

@@ -327,10 +327,17 @@ class CashRegisterUtil extends Util
     {
         // UC-VLOJ-716: a venda do PDV antigo, como sempre, mais a venda direta (a tela nova do balcão também grava assim)
         // que entrou no turno desta pessoa. Venda direta lançada fora do caixa continua fora.
-        $doTurno = fn ($q) => $q->where('transactions.is_direct_sale', 0)->orWhereExists(fn ($e) => $e->select(DB::raw(1))
-            ->from('cash_register_transactions as m')->join('cash_registers as t', 't.id', '=', 'm.cash_register_id')
-            ->whereColumn('m.transaction_id', 'transactions.id')->whereColumn('t.business_id', 'transactions.business_id')
-            ->where('t.user_id', $user_id)->where('t.created_at', $open_time));
+        // UC-VLOJ-761: a que ficou inteira a prazo não move o caixa, mas é do turno: sem ela, o "a prazo" dizia zero.
+        // Conta o que já estava pago até o fim do turno: receber depois não muda o fechamento de ontem.
+        $turno = fn ($e) => $e->whereColumn('t.business_id', 'transactions.business_id')->where('t.user_id', $user_id)->where('t.created_at', $open_time);
+        $doTurno = fn ($q) => $q->where('transactions.is_direct_sale', 0)
+            ->orWhereExists(fn ($e) => $turno($e->select(DB::raw(1))->from('cash_register_transactions as m')
+                ->join('cash_registers as t', 't.id', '=', 'm.cash_register_id')->whereColumn('m.transaction_id', 'transactions.id')))
+            ->orWhere(fn ($f) => $f->where(fn ($b) => $b->whereNull('transactions.sub_type')->orWhere('transactions.sub_type', '!=', Transaction::SUB_TYPE_BONIFICACAO))
+                ->where(fn ($b) => $b->whereNull('transactions.source')->orWhere('transactions.source', 'balcao'))
+                ->whereNotExists(fn ($p) => $p->select(DB::raw(1))->from('transaction_payments as tp')->whereColumn('tp.transaction_id', 'transactions.id')->where('tp.created_at', '<=', $close_time))
+                ->whereNotExists(fn ($m) => $m->select(DB::raw(1))->from('cash_register_transactions as mv')->whereColumn('mv.transaction_id', 'transactions.id')->where('mv.created_at', '<=', $close_time))
+                ->whereExists(fn ($e) => $turno($e->select(DB::raw(1))->from('cash_registers as t'))));
 
         $product_details_by_brand = Transaction::where('transactions.created_by', $user_id)
                 ->whereBetween('transactions.created_at', [$open_time, $close_time])
@@ -343,6 +350,7 @@ class CashRegisterUtil extends Util
                 ->leftjoin('brands AS B', 'P.brand_id', '=', 'B.id')
                 ->groupBy('B.id')
                 ->select(
+                    'B.id as brand_id',
                     'B.name as brand_name',
                     DB::raw('SUM(TSL.quantity) as total_quantity'),
                     DB::raw('SUM(TSL.unit_price_inc_tax*TSL.quantity) as total_amount')
@@ -362,6 +370,7 @@ class CashRegisterUtil extends Util
                 ->where('TSL.children_type', '!=', 'combo')
                 ->groupBy('v.id')
                 ->select(
+                    'v.id as variation_id',
                     'p.name as product_name',
                     'p.type as product_type',
                     'v.name as variation_name',
@@ -371,6 +380,8 @@ class CashRegisterUtil extends Util
                     DB::raw('SUM(TSL.unit_price_inc_tax*TSL.quantity) as total_amount')
                 )
                 ->get();
+
+        $this->comODescontoDaLinha($user_id, $open_time, $close_time, $doTurno, $product_details, $product_details_by_brand);
 
         //If types of service
         $types_of_service_details = null;
@@ -408,6 +419,31 @@ class CashRegisterUtil extends Util
             'types_of_service_details' => $types_of_service_details,
             'product_details' => $product_details,
         ];
+    }
+
+    /**
+     * UC-VLOJ-762: a lista de produtos do turno soma o preço cheio, e a venda guarda o desconto da linha ao lado dele.
+     * Tira de cada produto e de cada marca o desconto dado, para o total da lista ser o que foi vendido.
+     */
+    private function comODescontoDaLinha($pessoa, $de, $ate, \Closure $doTurno, $produtos, $marcas): void
+    {
+        $vendas = Transaction::where('transactions.created_by', $pessoa)->whereBetween('transactions.created_at', [$de, $ate])
+            ->where('transactions.type', 'sell')->where('transactions.status', 'final')->where($doTurno)
+            ->whereHas('sell_lines', fn ($l) => $l->where('line_discount_amount', '>', 0))
+            ->with(['sell_lines' => fn ($l) => $l->where('children_type', '!=', 'combo'), 'sell_lines.product:id,brand_id'])->get();
+        $preco = app(\App\Services\Loja\PrecoPagoDaLinha::class);
+        foreach ($vendas as $venda) {
+            $fatores = $preco->daPropriaLinha($venda);
+            foreach ($venda->sell_lines as $linha) {
+                $cheio = (float) $linha->quantity * (float) $linha->unit_price_inc_tax;
+                $desconto = $cheio - $cheio * ($fatores[(int) $linha->id] ?? 1.0);
+                foreach ([$produtos->firstWhere('variation_id', $linha->variation_id), $marcas->firstWhere('brand_id', $linha->product?->brand_id)] as $grupo) {
+                    if ($desconto > 0 && $grupo !== null) {
+                        $grupo->total_amount = (float) $grupo->total_amount - $desconto;
+                    }
+                }
+            }
+        }
     }
 
     /**

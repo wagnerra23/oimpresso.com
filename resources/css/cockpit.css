@@ -2681,3 +2681,9 @@
   body:has([data-contract='acoes-do-relatorio']) { page: relatorio; } @page relatorio { size: A4 landscape; margin: 10mm; }
   body:has([data-contract='gaveta']) { page: fechamento; } @page fechamento { size: A4 portrait; margin: 12mm 10mm; } /* o turno cabe numa folha só */
 }
+
+/* Com a faixa do acesso de suporte, a gaveta (e a busca do menu, no celular) começa embaixo dela. Só quem atende por suporte tem a medida. */
+html[style*="--faixa-do-suporte"] [data-slot="sheet-content"].inset-y-0 { top: var(--faixa-do-suporte); height: calc(100% - var(--faixa-do-suporte)); }
+@media (max-width: 767px) {
+  html[style*="--faixa-do-suporte"] [data-contract="busca-de-telas"] { top: var(--faixa-do-suporte); height: calc(100dvh - var(--faixa-do-suporte)); }
+}

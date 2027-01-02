@@ -35,7 +35,7 @@ describe('UC-V367 · a janela de colunas tem a forma da âncora', () => {
 
   it('subir e descer trocam a coluna de lugar com a vizinha', () => {
     const { onAtivasChange } = montar();
-    fireEvent.click(screen.getByRole('button', { name: 'Descer Desc. %' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descer Desc.' }));
     expect(onAtivasChange).toHaveBeenLastCalledWith(['produto', 'qtd', 'preco', 'acr', 'desc', 'total']);
     fireEvent.click(screen.getByRole('button', { name: 'Subir Acrésc. %' }));
     expect(onAtivasChange).toHaveBeenLastCalledWith(['produto', 'qtd', 'preco', 'acr', 'desc', 'total']);
@@ -46,13 +46,13 @@ describe('UC-V367 · a janela de colunas tem a forma da âncora', () => {
     expect(screen.queryByRole('button', { name: 'Tirar Quant. do grid' })).toBeNull();
     expect((screen.getByRole('button', { name: 'Descer Quant.' }) as HTMLButtonElement).disabled).toBe(true);
     // Controle: a coluna livre ao lado da fixa sobe? Não — a vizinha de cima (R$ valor) é fixa.
-    expect((screen.getByRole('button', { name: 'Subir Desc. %' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Descer Desc. %' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Subir Desc.' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Descer Desc.' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('"Tirar" tira a coluna livre e "usar" põe a disponível no fim', () => {
     const { onAtivasChange } = montar();
-    fireEvent.click(screen.getByRole('button', { name: 'Tirar Desc. % do grid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar Desc. do grid' }));
     expect(onAtivasChange).toHaveBeenLastCalledWith(['produto', 'qtd', 'preco', 'acr', 'total']);
     fireEvent.click(screen.getByRole('button', { name: 'Colocar Cód. produto no grid' }));
     expect(onAtivasChange).toHaveBeenLastCalledWith([...PADRAO, 'sku']);

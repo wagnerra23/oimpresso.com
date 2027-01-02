@@ -60,6 +60,13 @@ describe('baixa com juros, multa e desconto', () => {
     expect(posts[0]!.data).not.toHaveProperty('juros');
   });
 
+  it('UC-FUNI-53 · o cliente deu 150,00 por uma conta de 100,00: entra 100,00, e não 150,00', () => {
+    abrir(true);
+    digitar(/^Valor/, '15000');
+    digitar('Juros', '350');
+    expect(semEspaco(screen.getByText(/Entra na conta/).textContent)).toBe('Entra na conta: R$ 103,50');
+  });
+
   it('ligada: 100,00 + 3,50 + 2,00 − 1,25 mostra 104,25 e envia separado', () => {
     abrir(true);
     digitar('Juros', '350');

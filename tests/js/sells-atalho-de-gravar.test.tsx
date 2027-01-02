@@ -1,4 +1,4 @@
-// Cobre UC-S30 (resources/js/Pages/Sells/Create.casos.md), na venda comum e no PDV, que são a mesma tela.
+// Cobre UC-S30 e UC-S32 (resources/js/Pages/Sells/Create.casos.md), na venda comum e no PDV, que são a mesma tela.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -57,6 +57,22 @@ describe('UC-S30 · o Ctrl+Enter grava o que está na tela', () => {
   it('segurar a tecla grava uma vez só', async () => {
     await abrir(); await atalho({ repeat: true });
     expect(feitos).toHaveLength(0);
+  });
+  it('com o foco numa caixa de marcar ou numa lista, a tecla grava do mesmo jeito', async () => {
+    await abrir(); await mudar('Quantidade de Blusa', '3');
+    const caixa = document.createElement('button');
+    caixa.addEventListener('keydown', (e) => e.preventDefault()); // a caixa de marcar e a lista ficam com o Enter
+    document.body.append(caixa);
+    await act(async () => { fireEvent.keyDown(caixa, { key: 'Enter', ctrlKey: true }); });
+    caixa.remove();
+    expect(enviado().final_total).toBe(600);
+  });
+  it('UC-S32 · no celular cada item é um quadro com o nome de cada campo; o computador segue em tabela', async () => {
+    await abrir();
+    const celula = (rotulo: string) => screen.getByLabelText(rotulo).closest('td')!.className;
+    expect(celula('Quantidade de Blusa')).toContain("max-sm:before:content-['Quantidade']");
+    expect(screen.getByLabelText('Quantidade de Blusa').closest('tr')!.className).toContain('max-sm:grid');
+    expect(screen.getByLabelText('Quantidade de Blusa').closest('table')!.querySelector('thead')!.className).toContain('max-sm:hidden');
   });
   it('com uma janela aberta, a tecla não grava a venda por baixo', async () => {
     await abrir();

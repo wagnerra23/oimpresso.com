@@ -71,6 +71,12 @@ class PreviaConsertosSeeder extends Seeder
         DB::table('nfe_naturezas_produto')->insert(['business_id' => self::BIZ, 'product_id' => $lona, 'natureza' => 'servico', 'codigo_servico' => '24.01', 'fonte' => 'exemplo', 'created_at' => now(), 'updated_at' => now()]);
         $this->comunicacaoVisual();
         $this->consertos();
+        // Para a foto da faixa do suporte: quem entra na conta de outra pessoa.
+        DB::table('users')->insert(['id' => 98052, 'user_type' => 'user', 'surname' => '', 'first_name' => 'Suporte', 'last_name' => 'Fictício', 'username' => 'visreg_u2_plataforma', 'email' => 'suporte@example.test',
+            'password' => bcrypt(bin2hex(random_bytes(12))), 'language' => 'pt', 'business_id' => self::BIZ, 'status' => 'active', 'allow_login' => 1]);
+        $cliente = (int) DB::table('contacts')->where('business_id', self::BIZ)->where('contact_id', 'CLI-0101')->value('id');
+        app(\Modules\ComunicacaoVisual\Services\OrcamentoGravador::class)->gravar(self::BIZ, app(\Modules\ComunicacaoVisual\Services\OrcamentoCalculator::class)->calcular([
+            'data_emissao' => now()->toDateString(), 'contato_id' => $cliente, 'itens' => [['descricao' => 'Faixa da vitrine', 'largura_m' => 2.37, 'altura_m' => 0.73, 'quantidade' => 3, 'preco_unitario_m2' => 80]]]), 'rascunho');
     }
 
     /** O que as fotos dos consertos precisam: caixa fechado hoje, produção começada e uma compra para editar. */

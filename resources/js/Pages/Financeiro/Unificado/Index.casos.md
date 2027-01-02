@@ -1504,6 +1504,18 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 - **Regressão que defende:** "Mensalidade Associação · Ana · RB-7" no lugar de "Ana".
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-FUNI-52 · Recebimento em parte e agrupamento dizem a venda pelo número `[must]`
+- **Persona:** quem cuida do dinheiro.
+- **Aceite:** Dado a venda 2001 recebida em parte, ou agrupada com outra · Quando abro a lista · Então a linha diz "Venda 2001", e não o código interno · E marca de outra conta fica como foi escrita
+- **Teste:** `Modules/Financeiro/Tests/Feature/NumerosQueBatemContratoTest.php` — `UC-FUNI-52`.
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-FUNI-53 · "Entra na conta" não conta o troco `[valor]`
+- **Persona:** quem cuida do dinheiro.
+- **Aceite:** Dado uma conta de R$ 100,00 · Quando digito que recebi R$ 150,00 com R$ 3,50 de juros · Então a tela diz que entram R$ 103,50, que é o que grava
+- **Teste:** `tests/js/financeiro-funcoes-pequena-empresa.test.tsx` — `UC-FUNI-53`.
+- **Status: ⬜** (contrato nasce neste PR)
+
 ## UC-FUNI-51 · Recebimento ou pagamento com data de outro ano é perguntado `[must]`
 - **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
 - **Aceite:** Dado uma baixa com data longe de hoje (a mesma folga do UC-S23) · Quando confirmo · Então a gaveta pergunta antes de gravar, com a pergunta por cima dela · E o limite do servidor (até um ano à frente) não muda.

@@ -1,7 +1,7 @@
 // @memcofre tela=/financeiro/caixa module=Financeiro
 // Wagner 2026-05-21 Fase 6 deprecação legacy Soft (wrapper Inertia).
-// Tela read-only sobre cash_registers core UltimatePOS. Lifecycle (abrir/fechar)
-// continua na header POS — esta tela é descoberta + histórico no Financeiro.
+// Lista os turnos do caixa da loja (cash_registers). Abrir, fechar e conferir ficam em Vendas → Caixa do dia (/vendas/caixa);
+// aqui é o histórico dentro do Financeiro.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
@@ -58,7 +58,7 @@ interface Props {
   caixas: CaixaRow[];
   stats: Stats;
   filters: { status: string | null; limit: number };
-  links: { pos_create: string; cash_register_legacy: string };
+  links: { pos_create: string; caixa_do_dia: string };
   conferencia?: boolean;
 }
 
@@ -156,10 +156,9 @@ function Caixa({ caixas, stats, filters, links, conferencia = false }: Props) {
         suffix=" · Histórico e fechamentos"
         subtitle={
           <>
-            Visão read-only dos turnos de caixa (abertura e fechamento) feitos pela equipe via tela
-            POS. Para abrir ou fechar um caixa, use os botões na header da{' '}
-            <a href={links.pos_create} className="underline text-success">
-              tela de venda
+            Abertura e fechamento de cada turno do balcão. Para abrir ou fechar um caixa, use o{' '}
+            <a href={links.caixa_do_dia} className="underline text-success">
+              Caixa do dia
             </a>
             .
           </>
@@ -174,16 +173,11 @@ function Caixa({ caixas, stats, filters, links, conferencia = false }: Props) {
         <div>
         <strong>Por que essa tela existe?</strong>
         <span className="ml-1">
-          Fluxo de Caixa (mensal) ≠ Caixa do turno (POS). Esta é uma vista do Financeiro pros
-          fechamentos de turno feitos no balcão. O ciclo abre/vende/fecha continua na{' '}
-          <a href={links.pos_create} className="underline">
-            tela POS
+          Aqui o Financeiro confere os turnos do balcão. Quem abre, vende e fecha usa o{' '}
+          <a href={links.caixa_do_dia} className="underline">
+            Caixa do dia
           </a>
-          . Versão legacy:{' '}
-          <a href={links.cash_register_legacy} className="underline">
-            {links.cash_register_legacy}
-          </a>
-          .
+          . O dinheiro do mês inteiro está no Fluxo de caixa.
         </span>
         </div>
       </Inline>
@@ -251,7 +245,7 @@ function Caixa({ caixas, stats, filters, links, conferencia = false }: Props) {
                 </Button>
               )}
               <a href={links.pos_create} className="inline-flex items-center text-sm text-primary underline underline-offset-2">
-                Ir para a tela de venda (POS)
+                Ir para a tela de venda
               </a>
             </Inline>
           </div>
@@ -341,11 +335,11 @@ function Caixa({ caixas, stats, filters, links, conferencia = false }: Props) {
       </section>
 
       <div className="text-xs text-muted-foreground">
-        <Lightbulb className="h-3.5 w-3.5 mr-1 inline align-text-bottom" /> Para fechar um caixa aberto, clique no botão "Fechar caixa registradora" na header da{' '}
-        <a href={links.pos_create} className="underline">
-          tela POS
-        </a>
-        .
+        <Lightbulb className="h-3.5 w-3.5 mr-1 inline align-text-bottom" /> Para fechar um caixa aberto, abra o{' '}
+        <a href={links.caixa_do_dia} className="underline">
+          Caixa do dia
+        </a>{' '}
+        e clique em "Fechar caixa".
       </div>
 
       <AlertDialog open={aLancar !== null} onOpenChange={(o) => { if (!o) setALancar(null); }}>

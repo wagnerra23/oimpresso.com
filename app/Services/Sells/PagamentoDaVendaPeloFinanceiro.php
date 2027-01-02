@@ -297,6 +297,17 @@ final class PagamentoDaVendaPeloFinanceiro
     }
 
     /**
+     * O mesmo, venda a venda, em reais. Só vêm as que têm algum valor.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
+     * @return array<int, float> conta => valor
+     */
+    public function recebidoSoNoFinanceiroPorConta(int $businessId, $contas, bool $comDevolucao = false): array
+    {
+        return array_map(fn (int $v): float => $v / 100, array_filter(array_map(fn (array $c): int => $c['valor'], $this->soNoFinanceiro($businessId, $contas, $comDevolucao))));
+    }
+
+    /**
      * Para fechar o dia: o que entrou só pelo Financeiro e o que a devolução abateu, cada um com quantas contas.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<\App\Transaction>|\Illuminate\Database\Query\Builder  $contas  já filtrado pela empresa; não é alterado
