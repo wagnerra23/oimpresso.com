@@ -1184,7 +1184,6 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canSubmit]);
 
   // US-SELL-007 — Esc top-level: blur active element (sair de input/select/textarea).
