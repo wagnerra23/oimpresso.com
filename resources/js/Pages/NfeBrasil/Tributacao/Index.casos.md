@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: esta tela liga a emissão automática de NFe e edita a cascade tributária — o comportamento é durável mesmo se o layout mudar.
 owner: wagner
 last_run: "2027-01-01"
-last_run_ci: "2027-01-01: proposta de impostos da IA, aprovada pelo contador (UC-NFTR-111 a 116); Vitest local 16 de 16, Pest na lane do PR. Anterior: 2026-12-31: lista de impostos enviada ao contador pela tela e natureza dos produtos (UC-NFTR-106 a 110).  Anterior: 2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), local. Anterior: 2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
+last_run_ci: "2027-01-02: NCM errado vai para o cadastro, perguntas sem repetição e ICMS-ST lido da nota de compra (UC-NFTR-117 a 119); Pest na lane do PR. Anterior: 2027-01-01: proposta de impostos da IA, aprovada pelo contador (UC-NFTR-111 a 116); Vitest local 16 de 16, Pest na lane do PR. Anterior: 2026-12-31: lista de impostos enviada ao contador pela tela e natureza dos produtos (UC-NFTR-106 a 110).  Anterior: 2026-12-31: naturezas acima do sublimite (UC-NFTR-104 e 105), local. Anterior: 2026-12-24: crédito do Simples, código do MEI e regra da reforma coerente (UC-NFTR-92 a 99). Anterior: 2026-12-24: IBS/CBS de 2027 (UC-NFTR-65 reescrito, 86 a 91 novos); na tela mudou só o rótulo Padrão do ano da nota e a leitura das duas partes do IBS ao importar a nota. Anterior: 2026-12-10: a tela passou a abrir dentro do painel do Fiscal (FxShell: cabeçalho, sub-nav com a aba Tributação e tipografia fx-page), sem a coluna max-w-6xl; nenhum UC cita o cabeçalho, a largura ou a sub-nav, e o conteúdo das seções não mudou. Anterior: 2026-12-07: a mudança da tela que entrou no main em 07/12 (#12031) é a mesma revalidada em 06/12; nada mudou nos casos. Revalidado em 2026-12-06 (UX Fiscal): aplicar template e remover regra passaram do confirm nativo para o diálogo do DS; UC-NFTR-78 reescrito para o diálogo e verde (mutação morde)."
 ---
 
 > ℹ️ **`last_run` 2026-11-15 → 2026-11-23 (G-6).** O editor da natureza ganhou "Importar nota de referência"
@@ -1251,6 +1251,33 @@ o CST conferido. **E** quem cadastra CST em CRT 2 não recebe aviso para usar CS
 - **Então** ela sai também da lista do contador, e o NCM só volta quando não houver outro para olhar; a vizinha recebe 404; a fila antiga de sugestões não aceita a proposta
 - **Por quê:** ADR 0093
 - **Teste:** `PropostaDeImpostosTest` · `tributacao-impostos-pela-ia`
+- **Status:** ⬜ aguarda a lane MySQL do PR
+
+## UC-NFTR-117 · NCM errado volta para a empresa, e não vai ao contador must
+
+- **Dado** um NCM que não vale na tabela oficial, ou que a IA diz não servir para o produto
+- **Quando** abro "Impostos pela IA"
+- **Então** ele aparece em "Corrija no cadastro", com o link do produto, fora da lista do contador; o que está fora da tabela oficial nem vai para a IA; ao trocar o NCM, a proposta antiga sai da lista; se digo "O NCM está certo", a dúvida vai ao contador no pedido seguinte
+- **Por quê:** o primeiro lote da WR2 mandou 9 de 20 NCMs inválidos como pergunta ao contador ([W] 2027-01-02)
+- **Teste:** `PropostaDeImpostosTest` · `tributacao-impostos-pela-ia`
+- **Status:** ⬜ aguarda a lane MySQL do PR
+
+## UC-NFTR-118 · Produto não identificado não recebe imposto, e a pergunta não se repete must
+
+- **Dado** um produto que a IA não consegue identificar, ou uma dúvida de ICMS-ST que ela já escreveu
+- **Quando** peço a proposta
+- **Então** o item não identificado é só uma pergunta, sem imposto proposto; e cada assunto (ICMS-ST, PIS e Cofins, reforma) é perguntado uma vez
+- **Por quê:** a IA propôs imposto para um óleo que ela mesma disse não identificar ([W] 2027-01-02)
+- **Teste:** `PropostaDeImpostosTest`
+- **Status:** ⬜ aguarda a lane MySQL do PR
+
+## UC-NFTR-119 · A nota de compra responde se o ICMS-ST já veio retido must `[T0]` `[VALOR]`
+
+- **Dado** notas de fornecedor dos últimos 12 meses com o NCM
+- **Quando** a IA fica em dúvida sobre o ICMS-ST
+- **Então** o CST ou CSOSN dessas notas responde e o motivo diz quantas notas; se elas discordam entre si ou da IA, vira pergunta; não contam nota cancelada, desconhecida, remessa, de outra empresa, nem a de outro estado sem ST cobrado; quem fabrica continua com a pergunta
+- **Por quê:** a resposta já está na nota que a empresa recebeu ([W] 2027-01-02)
+- **Teste:** `PropostaDeImpostosTest`
 - **Status:** ⬜ aguarda a lane MySQL do PR
 
 ## Backlog — sem UC até ganhar teste

@@ -7283,7 +7283,7 @@
       "type": "component",
       "module": "NfeBrasil",
       "name": "PropostaDeImpostosController",
-      "desc": "proposta de impostos da IA por NCM, na Tributação; só vira regra no aceite do contador (UC-NFTR-111 a 116)"
+      "desc": "proposta de impostos da IA por NCM, na Tributação; só vira regra no aceite do contador (UC-NFTR-111 a 119)"
     },
     {
       "id": "component:NfeBrasil/RevisaoContadorController",

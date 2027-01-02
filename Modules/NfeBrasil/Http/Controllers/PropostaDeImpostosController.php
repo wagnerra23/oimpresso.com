@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Modules\NfeBrasil\Services\Tributacao\PropostaDeImpostos;
 
 /**
- * "Configurar com a IA" na Tributação (UC-NFTR-111 a 116). A permissão `nfe.tributacao.manage` é da rota. Ver e tirar
+ * "Configurar com a IA" na Tributação (UC-NFTR-111 a 119). A permissão `nfe.tributacao.manage` é da rota. Ver e tirar
  * linha valem para todos; pedir à IA é do Jana Pro. Nenhuma rota daqui grava regra: isso é o aceite do contador.
  */
 class PropostaDeImpostosController extends Controller

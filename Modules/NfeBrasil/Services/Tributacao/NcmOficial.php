@@ -96,6 +96,24 @@ final class NcmOficial
         ];
     }
 
+    /**
+     * Destes códigos, os que não valem hoje. Sem a tabela carregada não há o que dizer.
+     *
+     * @param list<string> $ncms
+     * @return list<string>
+     */
+    public static function foraDaTabela(array $ncms): array
+    {
+        if ($ncms === [] || ! self::carregada()) {
+            return [];
+        }
+        $hoje = now()->toDateString();
+        $valem = DB::table('nfe_ncm_oficial')->whereIn('codigo', $ncms)->where(fn ($q) => $q->whereNull('inicio')->orWhere('inicio', '<=', $hoje))
+            ->where(fn ($q) => $q->whereNull('fim')->orWhere('fim', '>=', $hoje))->pluck('codigo')->map(fn ($c) => (string) $c)->all();
+
+        return array_values(array_diff($ncms, $valem));
+    }
+
     private static function data(mixed $v): ?string
     {
         $d = Carbon::hasFormat((string) $v, 'd/m/Y') ? Carbon::createFromFormat('d/m/Y', (string) $v) : null;
