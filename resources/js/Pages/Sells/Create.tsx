@@ -19,6 +19,8 @@ import { perguntaDaData } from '@/Lib/data-distante';
 import { numerosDoFormulario } from '@/Lib/numero-em-formulario';
 import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { useAtalhoGravar } from '@/Hooks/useAtalhoGravar';
+import { itensNoCelular } from '@/Lib/itens-no-celular';
+import { cn } from '@/Lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -1850,8 +1852,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
               ) : null;
             })}
             <div className="overflow-x-auto rounded-md border border-border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
+              <table className={cn('w-full text-sm', itensNoCelular.tabela)}>
+                <thead className={cn('bg-muted/50', itensNoCelular.cabecalho)}>
                   <tr className="text-left text-xs font-medium text-muted-foreground">
                     <th className="px-3 py-2">Produto</th>
                     <th className="px-3 py-2 w-24">Qtd.</th>
@@ -1861,7 +1863,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                     <th className="px-3 py-2 w-12"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className={cn('divide-y divide-border', itensNoCelular.corpo)}>
                   {data.products.map((p, idx) => {
                     const lineSubtotal = Math.max(
                       p.quantity * p.unit_price - lineDiscountValue(p),
@@ -1874,13 +1876,10 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                     return (
                       <tr
                         key={`${p.product_id}-${p.variation_id}-${idx}`}
-                        className={itemError ? 'bg-destructive/5' : undefined}
+                        className={cn(itensNoCelular.linha, itemError && 'bg-destructive/5')}
                       >
                         <td
-                          className={
-                            'min-w-40 px-3 py-2 align-top' +
-                            (itemError ? ' border-l-2 border-destructive' : '')
-                          }
+                          className={cn('min-w-40 px-3 py-2 align-top', itensNoCelular.produto, itemError && 'border-l-2 border-destructive max-sm:pl-2')}
                         >
                           <div className="font-medium text-foreground">
                             {p.name}
@@ -1933,7 +1932,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             </div>
                           )}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className={cn('px-3 py-2', itensNoCelular.quantidade)}>
                           {/* NumericInputPtBR — paridade Blade __read_number/__write_number.
                               Bug origem R$ [redacted Tier 0]k Larissa (2026-05-27): type=number+Number(...) virou parser pt-BR-safe. */}
                           <NumericInputPtBR
@@ -1945,7 +1944,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             className="h-8 min-w-20 tabular-nums"
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className={cn('px-3 py-2', itensNoCelular.preco)}>
                           <NumericInputPtBR
                             value={p.unit_price}
                             onChange={(n) => handleProductChange(idx, 'unit_price', n)}
@@ -1955,7 +1954,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             className="h-8 min-w-24 tabular-nums"
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className={cn('px-3 py-2 max-sm:col-span-2', itensNoCelular.desconto)}>
                           {/* Paridade Edit — input desconto + toggle R$/% per-line. */}
                           <div className="flex items-center gap-1">
                             <NumericInputPtBR
@@ -1987,17 +1986,17 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             </Select>
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums font-medium text-foreground align-middle">
+                        <td className={cn('px-3 py-2 text-right tabular-nums font-medium text-foreground align-middle', itensNoCelular.subtotal)}>
                           {formatBRL(lineSubtotal)}
                         </td>
-                        <td className="px-3 py-2 text-right align-middle">
+                        <td className={cn('px-3 py-2 text-right align-middle', itensNoCelular.remover)}>
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon-sm"
                             onClick={() => handleRemoveProduct(idx)}
                             aria-label={`Remover ${p.name}`}
-                            className="text-muted-foreground hover:text-destructive"
+                            className="text-muted-foreground hover:text-destructive pointer-coarse:size-11"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -2006,8 +2005,8 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                     );
                   })}
                 </tbody>
-                <tfoot className="bg-muted/30 border-t border-border">
-                  <tr className="text-sm">
+                <tfoot className={cn('bg-muted/30 border-t border-border', itensNoCelular.rodape)}>
+                  <tr className={cn('text-sm', itensNoCelular.linhaDoRodape)}>
                     {/* Total de itens no próprio card — evita rolar até o KPI do topo (Wagner 2026-06-18). */}
                     <td className="px-3 py-2 text-muted-foreground tabular-nums">
                       {itensCount.toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {itensCount === 1 ? 'item' : 'itens'}
@@ -2370,7 +2369,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                   value={data.pay_term_number}
                   onChange={(e) => setData('pay_term_number', e.target.value)}
                   placeholder="Nº"
-                  className="flex-1"
+                  className="min-w-20 flex-1"
                 />
                 <Select
                   value={data.pay_term_type}
@@ -2378,7 +2377,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                     setData('pay_term_type', v as typeof data.pay_term_type)
                   }
                 >
-                  <SelectTrigger className="w-32">
+                  <SelectTrigger aria-label="Dias ou meses" className="w-28 shrink">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

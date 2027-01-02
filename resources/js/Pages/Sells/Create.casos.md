@@ -1042,6 +1042,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 - 2027-01-02 · [W+C] +UC-S24, UC-S25 e UC-S26; UC-S01 ganha a confirmação. Testes em `sells-create-peca-quantidade-prazo.test.tsx`, vistos vermelhos sem cada conserto.
+- 2027-01-02 · [W+C] +UC-S31 e UC-S32: o aviso diz o que foi salvo, e os itens cabem no celular.
 - 2027-01-02 · [W+C] +UC-S30: o Ctrl+Enter grava a venda como está na tela. O botão não muda.
 - 2026-12-31 · [W+C] +UC-S21: a prop `posSettings` saiu da resposta e do tipo da tela, que não a usava. Nenhum outro UC muda.
 - 2026-12-29 · [W+C] A linha pede o número de série também no produto que já tem peça registrada, com a regra ligada (UC-SEDIT-50 em `Edit.casos.md`).
@@ -1434,10 +1435,23 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 ## UC-S30 · O Ctrl+Enter grava o que está na tela `[V0]` `[must]`
 - **Persona:** operador de caixa que fecha a venda sem tirar a mão do teclado.
 - **Aceite:** Dado 1 peça de R$ 200,00 na venda · Quando mudo a quantidade para 3 e aperto Ctrl+Enter (⌘+Enter no Mac) · Então vai tudo igual ao botão "Salvar venda", com total de R$ 600,00 · E segurar a tecla grava uma vez só · E com uma janela aberta a tecla não grava a venda por baixo dela.
+- **E** com o foco numa caixa de marcar ou numa lista ela grava do mesmo jeito.
 - **E** vale no PDV, que é a mesma tela. Na edição, UC-SEDIT-56; na venda da gráfica, UC-V461.
 - **Teste:** `tests/js/sells-atalho-de-gravar.test.tsx` — `UC-S30`.
 - **Regressão que defende:** o atalho guardava a venda do momento em que ela ficou pronta para salvar, e mandava quantidade 3 com total de 1.
 - **Status: 🧪**
+
+## UC-S31 · O aviso diz o que foi salvo `[must]`
+- **Persona:** vendedor.
+- **Aceite:** Dado uma venda nova · Quando salvo como orçamento · Então o aviso é "Orçamento salvo com sucesso" · E como rascunho, "Rascunho salvo com sucesso" · E a venda segue "Venda adicionada com sucesso"
+- **Teste:** `tests/Feature/Domain/Loja/ConsertosDoPercursoTest.php` — `UC-S31`.
+- **Status: ⬜** (contrato nasce neste PR)
+
+## UC-S32 · No celular cada item é um quadro, sem rolar para o lado `[must]`
+- **Persona:** vendedor no celular.
+- **Aceite:** Dado um item na venda em 390 px · Quando confiro · Então quantidade, preço, desconto e subtotal aparecem com o nome, um abaixo do outro, e a lixeira fica no canto · E no computador segue a tabela. Vale também na compra.
+- **Teste:** `tests/js/sells-atalho-de-gravar.test.tsx`.
+- **Status: ⬜** (contrato nasce neste PR)
 
 ## UC-SRES-01 · Ver a peça reservada e vender mesmo assim (padrão)
 - **Persona:** operador de caixa

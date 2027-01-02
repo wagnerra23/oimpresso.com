@@ -338,6 +338,13 @@ export default function AppShellV2({
   // "Sign in as user"). Banner "Voltar para X" no topo de toda tela Inertia, espelha
   // link Blade em resources/views/layouts/partials/header.blade.php (linha 47-49).
   const switchedFrom = allProps?.auth?.switched_from ?? null;
+  // A gaveta e a busca do menu abrem fora da moldura: a medida da faixa também fica na página, para elas começarem embaixo dela.
+  const comFaixaDoSuporte = switchedFrom !== null && !aoLado;
+  useEffect(() => {
+    if (!comFaixaDoSuporte) return;
+    document.documentElement.style.setProperty('--faixa-do-suporte', `${FAIXA_DO_SUPORTE}px`);
+    return () => { document.documentElement.style.removeProperty('--faixa-do-suporte'); };
+  }, [comFaixaDoSuporte]);
   // Lugares no lado, abas no alto, busca e barra no celular (ADR 0511 e 0517). Nulo só para quem não é
   // pessoa da empresa (contador, cliente no portal) e na tela aberta ao lado: aí não há menu nenhum.
   const menuNovo = aoLado ? null : (shellProps?.menu_novo ?? null);

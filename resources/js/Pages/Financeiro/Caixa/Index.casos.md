@@ -115,8 +115,8 @@ sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.
 
-- **[BACKLOG] Abrir turno de caixa pela tela React** — hoje **não existe**: o React linka
-  `links.cash_register_legacy` (Blade `resources/views/cash_register/index.blade.php`, botão "add").
+- **[BACKLOG] Abrir turno de caixa pela tela React** — não existe aqui: a tela leva
+  ao Caixa do dia (`/vendas/caixa`), que abre e fecha o turno.
   **É paridade pendente, e a decisão de virar Non-Goal ou US é do [W]** (SDD §5.4/§6.3 CU-FIN-23).
 - **[BACKLOG] Fechar turno pela tela React** — idem; a Blade tem `close_register_modal.blade.php`.
 - **[BACKLOG] Detalhe do turno (vendas/produtos/pagamentos do período)** — Blade tem

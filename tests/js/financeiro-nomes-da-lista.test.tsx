@@ -32,6 +32,13 @@ describe('UC-FUNI-38 · nomes da lista', () => {
     expect(semMarcaDaOrigem('Padaria Teste', null)).toBe('Padaria Teste');
   });
 
+  it('o cliente padrão aparece em português, e editar sem mexer devolve o que está gravado', () => {
+    const ref = { '#V-5': 'Venda 1001' };
+    const gravado = 'Walk-In Customer · #V-5';
+    expect(comoAPessoaLe({ contraparte: gravado, descricao: gravado, numero: null, parcela: null, referencias: ref })).toMatchObject({ contraparte: 'Consumidor final', descricao: 'Consumidor final · #V-5', contraparte_gravada: gravado });
+    expect(comAMarcaGravada('Consumidor final', gravado, ref)).toBe(gravado);
+  });
+
   it('a mesma venda tem um número só: o dela, com a parcela; o do título e o interno não aparecem', () => {
     const linha = { contraparte: 'Padaria Teste · #V-5', numero: 'R000003', parcela: '2/3', referencias: { '#V-5': 'Venda 1001' } };
     expect(comoAPessoaLe(linha)).toMatchObject({ contraparte: 'Padaria Teste', numero: 'Venda 1001 · 2/3', numero_do_titulo: 'R000003', contraparte_gravada: 'Padaria Teste · #V-5' });

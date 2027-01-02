@@ -401,9 +401,11 @@ describe('celular', () => {
     montar('/sells', { suporte: true });
     expect(faixa()).toBe('32px');
     expect(screen.getByRole('alert', { name: 'Voltar para suporte' }).style.height).toBe('32px');
+    // A busca do menu e as gavetas abrem fora da moldura: a medida também está na página.
+    expect(document.documentElement.style.getPropertyValue('--faixa-do-suporte')).toBe('32px');
     cleanup();
     montar('/sells');
-    expect(faixa()).toBe('');
+    expect([faixa(), document.documentElement.style.getPropertyValue('--faixa-do-suporte')]).toEqual(['', '']);
   });
   it('UC-SHELL-25 · na gaveta fica aberto um grupo por vez', () => {
     montar('/sells');

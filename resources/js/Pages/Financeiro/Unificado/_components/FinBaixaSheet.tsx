@@ -250,7 +250,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
                     <CampoMoeda id="bx-desconto" label="Desconto" valor={form.data.desconto} onChange={(v) => form.setData('desconto', v)} error={errors.desconto} />
                   </Grid>
                   <p role="status" className="m-0 text-[11px] text-muted-foreground">
-                    {receber ? 'Entra' : 'Sai'} na conta: <b>{brl(somar(form.data.valor_baixa, form.data.juros, form.data.multa, -form.data.desconto))}</b>
+                    {receber ? 'Entra' : 'Sai'} na conta: <b>{brl(somar(Math.min(form.data.valor_baixa, devido), form.data.juros, form.data.multa, -form.data.desconto))}</b>
                   </p>
                 </Stack>
               )}

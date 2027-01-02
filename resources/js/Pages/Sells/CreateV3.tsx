@@ -39,6 +39,7 @@ import { Button } from '@/Components/ui/button';
 import { ehGtin } from '@/Lib/gtin';
 import type { NomesDosCampos } from '@/Lib/campos-da-busca';
 import { useAtalhoBusca } from '@/Hooks/useAtalhoBusca';
+import { useAtalhoGravar } from '@/Hooks/useAtalhoGravar';
 import { useCamposDaBusca } from '@/Hooks/useCamposDaBusca';
 import { useTecladoDaBusca } from './_components/v3/useTecladoDaBusca';
 import { useCockpit } from '@/Hooks/useCockpit';
@@ -877,6 +878,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
 
   const [gravando, setGravando] = useState(false);
   const [erroGravar, setErroGravar] = useState<string | null>(null);
+  /* A recusa (limite, desconto) some quando a pessoa corrige a venda, como na venda comum. */
+  useEffect(() => setErroGravar(null), [itens, descVal, descTipo, acr, frete, pags, parcelas, bonificacao]);
   /* Transporte da gaveta "Entrega e frete", gravando (UC-V409). */
   const [transporte, setTransporte] = useState<TransporteDaVenda | undefined>(undefined);
   /* UC-V467: a venda fechada como a tela a abriu, para saber o que a pessoa mudou quando há nota. */
@@ -1122,19 +1125,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
   }, [lancando, gravacao]);
 
   const podeFinalizar = itens.length > 0 && !temInvalida && !gravando && !reprecificando && !icmsSt.calculando;
-  /* Ctrl/⌘+Enter finaliza, como na venda de hoje; com janela aberta a tecla é da janela.
-     Sem lista de dependências de propósito: a gravação lê a venda do último render. */
-  useEffect(() => {
-    if (!gravacao || (edicao && !fechada && !edicao.podeConverter)) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.repeat || e.defaultPrevented) return;
-      if (!podeFinalizar || document.querySelector('[role="dialog"]')) return;
-      e.preventDefault();
-      gravar();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  /* Ctrl/⌘+Enter finaliza, como na venda comum e com a mesma peça (UC-V461). */
+  useAtalhoGravar(() => gravar(), podeFinalizar && !!gravacao && !(edicao && !fechada && !edicao.podeConverter));
 
   /* ─── COLUNA DE TRABALHO ───────────────────────────────────────────────── */
   const esquerda = (

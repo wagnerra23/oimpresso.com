@@ -196,7 +196,7 @@ describe('UC-V445 · orçamento reaberto com linha da gráfica', () => {
     expect(campo('R$ valor — Lona').title).toContain('cadastro de materiais');
     fireEvent.blur(campo('R$ valor — Lona'));
     expect(campo('R$ valor — Lona').value).toBe('54,5714'); // sair da célula não arredonda para as casas da empresa
-    expect(campo('Desc. % — Lona').readOnly).toBe(false);
+    expect(campo('Desc. — Lona').readOnly).toBe(false);
     expect(campo('Quant. — Comum').readOnly).toBe(false);
 
     expect(screen.getByRole('link', { name: 'PDF do orçamento salvo' }).getAttribute('href')).toBe('/sells/41/orcamento.pdf');
