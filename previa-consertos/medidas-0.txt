@@ -1,0 +1,42 @@
+TELA 1366 /sells/create -> /sells/create 200
+FOTO 1366 venda-quantidade-zero sobra 0
+FOTO 1366 venda-quantidade-quebrada sobra 0
+FOTO 1366 venda-desconto-acima-de-100 sobra 0
+FOTO 1366 venda-desconto-do-item-maior sobra 0
+FOTO 1366 venda-gravada-caixa-fechado sobra 0
+TELA 1366 /sells/create -> /sells/create 200
+FOTO 1366 venda-pagina-atualizada sobra 0
+FOTO 1366 venda-recuperada sobra 0
+TELA 1366 /financeiro/unificado?lente=receber -> /financeiro/unificado 200
+FALHOU 1366 baixa: locator.waitFor: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for locator('#bx-valor') to be visible[22m | 
+FOTO 1366 falhou-baixa sobra 0
+TELA 1366 /purchases/create?v=2 -> /purchases/create 200
+FALHOU 1366 compra nova: locator.pressSequentially: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByPlaceholder(/Buscar produto pelo nome ou código/i)[22m | 
+FOTO 1366 falhou-compra nova sobra 0
+TELA 1366 /purchases/11/edit -> /purchases/11/edit 200
+FALHOU 1366 compra editada: locator.waitFor: Timeout 20000ms exceeded. | Call log: | [2m  - waiting for getByLabel(/^Quantidade de /).first() to be visible[22m | 
+FOTO 1366 falhou-compra editada sobra 0
+TELA 1366 /comunicacao-visual/ordens/2 -> /comunicacao-visual/ordens/2 200
+FOTO 1366 os-produzindo sobra 0
+FOTO 1366 os-pergunta-os-metros sobra 0
+TELA 390 /sells/create -> /sells/create 200
+FOTO 390 venda-quantidade-zero sobra 0
+FOTO 390 venda-quantidade-quebrada sobra 0
+FOTO 390 venda-desconto-acima-de-100 sobra 0
+FOTO 390 venda-desconto-do-item-maior sobra 0
+FOTO 390 venda-gravada-caixa-fechado sobra 0
+TELA 390 /sells/create -> /sells/create 200
+FOTO 390 venda-pagina-atualizada sobra 0
+FOTO 390 venda-recuperada sobra 0
+TELA 390 /financeiro/unificado?lente=receber -> /financeiro/unificado 200
+FALHOU 390 baixa: locator.waitFor: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for locator('#bx-valor') to be visible[22m | 
+FOTO 390 falhou-baixa sobra 0
+TELA 390 /purchases/create?v=2 -> /purchases/create 200
+FALHOU 390 compra nova: locator.pressSequentially: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByPlaceholder(/Buscar produto pelo nome ou código/i)[22m | 
+FOTO 390 falhou-compra nova sobra 0
+TELA 390 /purchases/11/edit -> /purchases/11/edit 200
+FALHOU 390 compra editada: locator.waitFor: Timeout 20000ms exceeded. | Call log: | [2m  - waiting for getByLabel(/^Quantidade de /).first() to be visible[22m | 
+FOTO 390 falhou-compra editada sobra 0
+TELA 390 /comunicacao-visual/ordens/2 -> /comunicacao-visual/ordens/2 200
+FOTO 390 os-produzindo sobra 0
+FOTO 390 os-pergunta-os-metros sobra 0
