@@ -58,7 +58,7 @@ for (const [larg, alt] of [[1366, 768], [390, 844]] as const) {
     });
     if (!grande) await tenta('resumo', async () => {
       await abrir(DONA, `/sells?open=${parcelada}`); await janela().getByRole('button', { name: 'Mais ações da venda' }).click(); await page.getByRole('menuitem', { name: 'Resumo em A4' }).click();
-      await page.locator('.vd-transcript-page').waitFor(); await tira('08-resumo');
+      await page.locator('.vd-transcript-bd .vd-transcript-page').first().waitFor(); await tira('08-resumo');
       const t = await page.evaluate(() => { const g = document.querySelector('.vd-tr-grid')!.getBoundingClientRect(); const b = document.querySelector('.vd-tr-total')!.getBoundingClientRect(); return `${Math.round(b.right)} de ${Math.round(g.right)}`; }); diz(`RESUMO ${larg} total: ${t}`);
     });
     await tenta('devolucao', async () => {
@@ -77,11 +77,11 @@ for (const [larg, alt] of [[1366, 768], [390, 844]] as const) {
     });
     await tenta('lista', async () => {
       await abrir(DONA, '/sells/create-v3'); await cliente(); await lancar('LONA-440', /Lona 440 g/, LONA); await page.getByRole('checkbox', { name: 'Bonificação' }).click(); await finalizar();
-      await abrir(DONA, '/sells'); await page.getByText('Sem cobrança').first().waitFor(); await tira('07-lista-bonificacao-e-m2'); await inteira(page, `${PASTA}/${larg}-07-inteira.png`);
+      await abrir(DONA, '/sells'); await page.getByText('Sem cobrança').first().waitFor(); await tira('07-lista-bonificacao-e-m2'); if (!grande) { await page.getByText('Sem cobrança').first().scrollIntoViewIfNeeded(); await tira('07b-lista-rolada'); } await inteira(page, `${PASTA}/${larg}-07-inteira.png`);
     });
     if (grande) await tenta('faixa', async () => {
       await abrir(SUPORTE, '/sells'); await vai(`/sign-in-as-user/${DONA}?save_current=true&motivo=Foto`); await vai(`/sells?open=${parcelada}`);
-      await page.getByRole('alert', { name: /^Voltar para/ }).waitFor(); await janela().getByText('Lona 440 g impressa').first().waitFor(); await tira('09-gaveta-com-faixa-de-suporte');
+      await page.locator('[role=alert][aria-label^="Voltar para"]').waitFor(); await janela().getByText('Lona 440 g impressa').first().waitFor(); await tira('09-gaveta-com-faixa-de-suporte');
       const m = await page.evaluate(() => { const f = document.querySelector('[role=alert][aria-label^="Voltar para"]')!.getBoundingClientRect(); const g = document.querySelector('[data-slot="sheet-content"]')!.getBoundingClientRect(); return `faixa até ${Math.round(f.bottom)}, gaveta de ${Math.round(g.top)} a ${Math.round(g.bottom)} de ${window.innerHeight}`; }); diz(`FAIXA ${larg}: ${m}`);
     });
   });
