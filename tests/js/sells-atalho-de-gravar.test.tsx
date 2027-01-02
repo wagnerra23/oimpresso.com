@@ -72,6 +72,7 @@ describe('UC-S30 · o Ctrl+Enter grava o que está na tela', () => {
     caixa.addEventListener('keydown', (e) => e.preventDefault()); // a caixa de marcar e a lista ficam com o Enter
     document.body.append(caixa);
     await act(async () => { fireEvent.keyDown(caixa, { key: 'Enter', ctrlKey: true }); });
+    await aPrazo();
     caixa.remove();
     expect(enviado().final_total).toBe(600);
   });
