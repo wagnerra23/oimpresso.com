@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -1782,6 +1782,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 
+- 2027-01-02 · [W+C] +UC-FUNI-52 e 53. Revalidado (G-6), por leitura do diff: em `Index.tsx` só mudou a largura de três colunas, para o botão Recebi caber em 1440. Nenhum outro UC foi reexecutado; last_run 2027-01-01 → 2027-01-02.
 - 2026-12-24 · [CC] US-FIN-099: funções novas, desligadas por empresa. Com elas desligadas a tela não muda.
 
 - 2026-12-11 · [CC] UC-FUNI-12..16 (usabilidade, pergunta de suporte): Espaço abre a gaveta de baixa; o lote pede

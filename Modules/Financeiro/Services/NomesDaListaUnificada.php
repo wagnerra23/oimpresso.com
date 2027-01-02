@@ -75,6 +75,7 @@ final class NomesDaListaUnificada
         for ($nivel = 0; $nivel < 12 && $donos !== []; $nivel++) {
             $acima = [];
             $grupos = [];
+            // SUPERADMIN: sem o escopo da sessão, com o business_id de quem chama; ContasDaPessoa corta as contas que a pessoa não vê
             foreach (ContasDaPessoa::limitar(Titulo::withoutGlobalScopes()->where('business_id', $businessId)->whereIn('id', array_keys($donos)), $businessId)->get(['id', 'origem_id', 'origem_chave', 'titulo_pai_id']) as $t) {
                 $de = $donos[(int) $t->id];
                 if ($t->origem_id !== null) {
