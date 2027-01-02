@@ -634,6 +634,23 @@ class DevolucaoVendaController extends Controller
         ]);
     }
 
+    /** US-SELL-090: as peças da venda que ainda podem voltar, para a troca na frente de caixa. Quem grava é `concluir`. */
+    public function pecas(Request $request, int $venda): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $origem = $this->vendaDoUsuario($businessId, $venda);
+        $dados = $this->dadosDaVenda($businessId, $origem);
+
+        return response()->json([
+            'id' => $dados['id'], 'numero' => $dados['numero'], 'cliente' => $dados['cliente'], 'contact_id' => (int) $origem->contact_id,
+            'paga' => $origem->getAttribute('payment_status') === 'paid',
+            'aceita_vale' => $dados['cliente_aceita_vale'], 'desconto' => $dados['desconto_sugerido'], 'linhas' => $dados['linhas'],
+            'motivos' => $this->motivosDaEmpresa($businessId),
+            'prazo' => app(\App\Domain\Devolucao\Services\PrazoDaTroca::class)->situacao($businessId, $origem),
+        ], 200, [], JSON_PRESERVE_ZERO_FRACTION);
+    }
+
     /**
      * Onde abrir a venda da troca sem perder o cliente (UC-DVREG-23). O balcão sem caixa aberto
      * desvia para a abertura de caixa e descarta o cliente da URL; aí a venda abre em /sells/create.

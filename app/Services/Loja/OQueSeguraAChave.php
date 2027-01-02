@@ -31,6 +31,7 @@ final class OQueSeguraAChave
         'consignado_do_fornecedor' => ['loja_consignado_acertos', 'consignado do fornecedor sem acerto final', 'consignados do fornecedor sem acerto final'],
         'autoatendimento' => ['loja_auto_pedidos', 'pedido do autoatendimento esperando pagamento', 'pedidos do autoatendimento esperando pagamento'],
         'franquia' => ['loja_franquia_pedidos', 'pedido de franqueado em aberto', 'pedidos de franqueado em aberto'],
+        'frente_de_caixa' => ['loja_vendas_suspensas', 'venda suspensa na frente de caixa', 'vendas suspensas na frente de caixa'],
         'faccao' => ['loja_faccao_ordens', 'ordem na facção', 'ordens na facção'],
         'devolucao_pelo_correio' => ['loja_devolucoes_correio', 'devolução pelo correio em aberto', 'devoluções pelo correio em aberto'],
     ];
@@ -86,6 +87,7 @@ final class OQueSeguraAChave
             'reserva_com_sinal' => empty($ligadas['pedido_online']) ? $this->pedidosAbertos($onde()) : 0,
             'pedido_online' => empty($ligadas['reserva_com_sinal']) ? $this->pedidosAbertos($onde()) : 0,
             'autoatendimento' => $onde()->where('situacao', 'aguardando')->count(),
+            'frente_de_caixa' => $onde()->whereNull('retomada_em')->count(),
             'franquia' => $onde()->whereIn('situacao', ['enviado', 'aprovado', 'separado'])->count(),
             'faccao' => $onde()->where('situacao', 'na_faccao')->count(),
             'consignado_do_fornecedor' => $this->consignado->abertos($businessId),

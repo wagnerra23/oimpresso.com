@@ -201,7 +201,7 @@ final class AlcadaDaVenda
 
     /**
      * O pedido usa uma tabela de preço que a pessoa não tem? A tela não a oferece, mas o pedido aceitava. Vale a que a venda já
-     * tinha e a que a loja escolheu para a cliente (grupo) ou para o tipo de atendimento.
+     * tinha e a que a loja escolheu para a cliente (a dela ou a do grupo) ou para o tipo de atendimento.
      *
      * @param  array<string, mixed>  $input
      */
@@ -211,11 +211,12 @@ final class AlcadaDaVenda
         if ($tabela <= 0 || $tabela === (int) $antes?->selling_price_group_id || $usuario->can('selling_price_group.'.$tabela)) {
             return false;
         }
-        $daCliente = DB::table('contacts as c')->join('customer_groups as g', 'g.id', '=', 'c.customer_group_id')->where('c.business_id', $businessId)->where('g.business_id', $businessId)
-            ->where('c.id', (int) (($input['contact_id'] ?? 0) ?: ($antes?->contact_id ?? 0)))->value('g.selling_price_group_id');
+        $cliente = DB::table('contacts as c')->leftJoin('customer_groups as g', fn ($j) => $j->on('g.id', '=', 'c.customer_group_id')->on('g.business_id', '=', 'c.business_id'))
+            ->where('c.business_id', $businessId)->where('c.id', (int) (($input['contact_id'] ?? 0) ?: ($antes?->contact_id ?? 0)))
+            ->first(['c.selling_price_group_id as propria', 'g.selling_price_group_id as do_grupo']);
         $doAtendimento = empty($input['types_of_service_id']) ? null : DB::table('types_of_services')->where('business_id', $businessId)->where('id', (int) $input['types_of_service_id'])->value('location_price_group');
 
-        return $tabela !== (int) $daCliente && ! in_array($tabela, array_map('intval', (array) json_decode((string) $doAtendimento, true)), true);
+        return ! in_array($tabela, [(int) ($cliente->propria ?? 0), (int) ($cliente->do_grupo ?? 0)], true) && ! in_array($tabela, array_map('intval', (array) json_decode((string) $doAtendimento, true)), true);
     }
 
     /**

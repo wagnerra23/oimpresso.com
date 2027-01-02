@@ -306,7 +306,40 @@ class SellPosController extends Controller
         //Added check because $users is of no use if enable_contact_assign if false
         $users = config('constants.enable_contact_assign') ? User::forDropdown($business_id, false, false, false, true) : [];
 
-        // Nova venda abre sempre a tela React `Sells/Create` (V2). A Blade de criação foi
+        // US-SELL-090: empresa que ligou a frente de caixa; link com parâmetro (reparo, cliente escolhido, `completa=1`) segue na venda completa.
+        $frente = app(\App\Services\Loja\FrenteDeCaixa::class);
+        if ($frente->abre((int) $business_id, request()->query())) {
+            return Inertia::render('Sells/Pos/FrenteDeCaixa', [
+                'lojas' => collect($business_locations)->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
+                'lojaInicial' => $default_location === null ? null : (int) $default_location->id,
+                'consumidor' => \App\Services\Loja\ArquivosDaTela::clienteDaTela($walk_in_customer),
+                'formas' => app(\App\Services\Sells\FormaDePagamento::class)->nomesParaEscolher($payment_types, (int) $business_id),
+                'categorias' => is_array($categories) ? array_map(fn (array $c) => ['id' => (int) $c['id'], 'nome' => (string) $c['name']], array_values($categories)) : [],
+                'marcas' => collect($brands ?: [])->except('all')->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
+                'vendedoras' => collect($commission_agent)->filter(fn ($nome, $id) => (int) $id > 0)->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
+                'tabelaInicial' => $default_price_group_id === null ? null : (int) $default_price_group_id,
+                'precoDaLoja' => app(\App\Services\Loja\PrecoDaLojaNaTela::class)->props((int) $business_id, $bl_attributes),
+                'descontosDaLoja' => app(\App\Services\Loja\DescontosDaLoja::class)->props((int) $business_id),
+                'pixNoCaixa' => app(\App\Services\Loja\PixNoCaixa::class)->ligado((int) $business_id) ? ['podeLiberar' => auth()->user()->can('sell.delete')] : null,
+                'vendaSemInternet' => VendaOffline::pelaLoja((int) $business_id),
+                'crediario' => app(\App\Services\Loja\Crediario::class)->props((int) $business_id),
+                'vendeSemSaldo' => ! empty(((array) json_decode((string) request()->session()->get('business.pos_settings'), true))['allow_overselling']),
+                'vendaSalva' => $frente->vendaSalva((int) $business_id, (int) session('venda_salva')),
+                'permissoes' => [
+                    'desconto' => $edit_discount,
+                    'receber' => auth()->user()->can('sell.payments'),
+                    'trocar' => auth()->user()->canAny(['access_sell_return', 'access_own_sell_return']),
+                    'despesa' => auth()->user()->can('expense.add'),
+                    'caixa' => auth()->user()->can('close_cash_register'),
+                    'movimentar' => auth()->user()->can('close_cash_register')
+                        && ! empty(app(\Modules\Financeiro\Services\Recursos\RecursosDoFinanceiro::class)->daEmpresa((int) $business_id)['caixa_movimentos']),
+                    'cliente' => auth()->user()->can('customer.create'),
+                    'imprimir' => auth()->user()->can('print_invoice'),
+                ],
+            ]);
+        }
+
+        // Nova venda abre a tela React `Sells/Create` (V2). A Blade de criação foi
         // apagada em 2026-12-17 por decisão [W] ("Apagar agora"): a flag `useV2SellsCreate`
         // valia `true` para todas as empresas desde 2026-05-27 (fallback do FeatureFlagService),
         // então a ramificação Blade não era alcançável. Decisão [W] 2026-12-17: a V2 vira o PDV
@@ -509,7 +542,7 @@ class SellPosController extends Controller
         $request->validate(['sinal_minimo_pct' => ['nullable', 'numeric', 'min:0', 'max:100']]);
         // Venda V3 (UC-V400): a tela marca a origem para a venda nascer no pipeline FSM. Só esse
         // valor é aceito; sem a marca (Sells/Create, PDV, offline) nada muda.
-        $request->validate(['origem_tela' => ['nullable', 'string', 'in:'.\App\Services\Sells\IniciarPipelineVendaV3::ORIGEM]]);
+        $request->validate(['origem_tela' => ['nullable', 'string', 'in:'.\App\Services\Sells\IniciarPipelineVendaV3::ORIGEM.','.\App\Services\Loja\FrenteDeCaixa::ORIGEM]]);
 
         $is_direct_sale = false;
         if (!empty($request->input('is_direct_sale'))) {
@@ -520,6 +553,18 @@ class SellPosController extends Controller
         if (!$is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
             return redirect()->action([\App\Http\Controllers\CashRegisterController::class, 'create']);
         }
+
+        // US-SELL-090: da frente de caixa a venda volta para a frente de caixa. O CPF é conferido antes de gravar qualquer coisa.
+        $daFrente = app(\App\Services\Loja\FrenteDeCaixa::class)->veioDaqui((int) $request->session()->get('user.business_id'), $request->only('origem_tela'));
+        $cpfNaNota = null;
+        if ($daFrente && $request->filled('cpf_nota')) {
+            try {
+                $cpfNaNota = \App\Services\Loja\PedidoDoTerminal::cpf((string) $request->input('cpf_nota'));
+            } catch (\App\Services\Loja\LojaException $e) {
+                return back()->withErrors(['cpf_nota' => $e->getMessage()]);
+            }
+        }
+        $voltaParaAFrente = fn (int $id, array $status) => redirect()->action([self::class, 'create'])->with('status', $status)->with('venda_salva', $id);
 
         // US-SELL-054: venda feita sem internet e reenviada pelo caixa. Com a flag
         // desligada `chave()` devolve null e nada abaixo muda.
@@ -543,7 +588,11 @@ class SellPosController extends Controller
             }
             // UC-VLOJ-714: servidor lento gravou e não respondeu, e a pessoa salvou de novo a mesma venda.
             $envioUuid = VendaOffline::chaveDoEnvio($request, $offlineBiz);
-            if ($envioUuid && VendaOffline::jaRecebida($offlineBiz, $envioUuid)) {
+            if ($envioUuid && ($jaGravada = VendaOffline::jaRecebida($offlineBiz, $envioUuid))) {
+                if ($daFrente) {
+                    return $voltaParaAFrente($jaGravada, ['success' => 1]);
+                }
+
                 return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
             }
 
@@ -877,6 +926,10 @@ class SellPosController extends Controller
                         ->update(['sinal_minimo_pct' => round((float) $request->input('sinal_minimo_pct'), 2)]);
                 }
 
+                if ($cpfNaNota !== null) {
+                    DB::table('transactions')->where('id', $transaction->id)->where('business_id', $business_id)->update(['cpf_nota' => $cpfNaNota]);
+                }
+
                 // US-SELL-080 — origem da venda (ex.: fisio_pacote:12). Só o formato <modulo>:<id>;
                 // não entra em valor nem estoque.
                 \App\Services\Sells\VendaPreenchida::gravarOrigem((int) $business_id, (int) $transaction->id, $request->input('origem'));
@@ -1142,7 +1195,11 @@ class SellPosController extends Controller
         }
 
         // UC-VLOJ-714: as duas chegaram juntas; a chave única barrou esta, e a outra gravou a venda.
-        if (! empty($envioUuid) && $output['success'] === 0 && VendaOffline::jaRecebida($offlineBiz, $envioUuid)) {
+        if (! empty($envioUuid) && $output['success'] === 0 && ($jaGravada = VendaOffline::jaRecebida($offlineBiz, $envioUuid))) {
+            if ($daFrente) {
+                return $voltaParaAFrente($jaGravada, ['success' => 1]);
+            }
+
             return redirect()->action([\App\Http\Controllers\SellController::class, 'index'])->with('status', ['success' => 1, 'msg' => trans('sale.pos_sale_added')]);
         }
 
@@ -1176,6 +1233,10 @@ class SellPosController extends Controller
                 return back()
                     ->withErrors($errors)
                     ->with('status', $output);
+            }
+            if ($daFrente) {
+                // A conclusão da tela já diz que gravou; o aviso solto só vem quando traz outra coisa (caixa fechado, série).
+                return $voltaParaAFrente((int) $transaction->id, $output['msg'] === trans('sale.pos_sale_added') ? ['success' => 1] : $output);
             }
             if ($input['status'] == 'draft') {
                 if (isset($input['is_quotation']) && $input['is_quotation'] == 1) {

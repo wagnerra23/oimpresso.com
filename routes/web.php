@@ -1761,6 +1761,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         // Relatório por causa (setor responsável), só leitura: período × causa, ocorrências e valor.
         Route::get('/por-causa', [\App\Http\Controllers\DevolucaoPorCausaController::class, 'index'])->name('por_causa');
         Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
+        Route::get('/venda/{venda}/pecas', [\App\Http\Controllers\DevolucaoVendaController::class, 'pecas'])->whereNumber('venda')->name('pecas');
         Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
         Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->middleware('um.por.vez:json')->name('concluir');
         // Passo 4: prévia financeira do registro e vale-troca pela gaveta (vinham das telas antigas).
@@ -1831,6 +1832,17 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     // Vender sem internet (UC-VLOJ-368 a 371). Chave `venda_sem_internet`, desligada: 404.
     Route::get('/loja/venda-sem-internet', \App\Http\Controllers\Loja\VendaSemInternetController::class)->name('loja.venda-sem-internet');
+
+    // Frente de caixa (US-SELL-090). Chave `frente_de_caixa`, desligada: 404. A venda continua em POST /pos.
+    Route::prefix('loja/frente-de-caixa')->name('loja.frente-de-caixa.')->controller(\App\Http\Controllers\Loja\FrenteDeCaixaController::class)->group(function () {
+        Route::get('/produtos', 'produtos')->name('produtos');
+        Route::get('/turno', 'turno')->name('turno');
+        Route::get('/recentes', 'recentes')->name('recentes');
+        Route::get('/clientes/{id}', 'cliente')->whereNumber('id')->name('cliente');
+        Route::get('/suspensas', 'suspensas')->name('suspensas');
+        Route::post('/suspensas', 'suspender')->name('suspender');
+        Route::post('/suspensas/{id}/retomar', 'retomar')->whereNumber('id')->name('retomar');
+    });
 
     // Pix do caixa com confirmação do banco (UC-VLOJ-372 a 375). Chave `pix_confirmado_no_caixa`, desligada: 404.
     Route::prefix('loja/pix-no-caixa')->name('loja.pix-no-caixa.')->controller(\App\Http\Controllers\Loja\PixNoCaixaController::class)->group(function () {
