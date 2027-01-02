@@ -219,7 +219,7 @@ interface SellsTabelaUnificadaProps {
 // `!` onde a regra de sells-cowork.css, fora de camada, venceria a classe. No computador segue a tabela.
 const CARTAO_NO_CELULAR =
   ' max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2.5 max-sm:gap-y-1.5 max-sm:border-b max-sm:border-[var(--border)] max-sm:px-3 max-sm:py-3 max-sm:last:border-b-0 max-sm:[&>td]:border-b-0! max-sm:[&>td]:bg-transparent! max-sm:[&>td]:p-0! max-sm:[&>td]:shadow-none! max-sm:[&:has(>.vd-paid)>.vd-pay]:basis-[calc(100%-7rem)]';
-const VALOR_COM_ROTULO = 'max-sm:order-10 max-sm:text-xs! max-sm:text-muted-foreground';
+const VALOR_COM_ROTULO = 'max-sm:order-11 max-sm:text-xs! max-sm:text-muted-foreground';
 
 // ──────────────────────────────────────────────────────────────
 // COMPONENT
@@ -446,7 +446,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
         </td>
       );
     case 'pipeline':
-      return <td key={id} className="max-sm:order-8 max-sm:ml-auto"><PipelineDots row={v as never} /></td>;
+      return <td key={id} className="max-sm:order-9 max-sm:ml-auto"><PipelineDots row={v as never} /></td>;
     case 'fiscal':
       return <td key={id} className={v.fiscal_status ? 'max-sm:order-8' : 'max-sm:hidden'}><FiscalBadgesCell row={v as never} /></td>;
     case 'payment':
@@ -483,7 +483,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
         <td key={id} className="max-sm:contents">
           <span className="os-stage max-sm:order-7" style={{ background: ctx.ps.bg, color: ctx.ps.fg }}>{ctx.ps.label}</span>
           {rotuloDevolucao(v.devolucao) && (
-            <span className="block text-[11px] text-muted-foreground max-sm:order-9 max-sm:basis-full" data-testid="vd-devolucao">
+            <span className="block text-[11px] text-muted-foreground max-sm:order-10 max-sm:basis-full" data-testid="vd-devolucao">
               {rotuloDevolucao(v.devolucao)}
             </span>
           )}
