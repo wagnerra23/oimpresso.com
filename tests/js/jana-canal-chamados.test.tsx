@@ -109,7 +109,7 @@ describe('UC-VOZ-45 · as novidades da semana esperam o dono', () => {
     fireEvent.click(c.getByRole('button', { name: 'Publicar' }));
     fireEvent.click(c.getByRole('button', { name: 'Publicar' }));
     expect(await screen.findByText('Publicada.')).toBeTruthy();
-    expect(envios).toEqual([['/forja/desenvolvimento/novidades/7/publicar', { titulo: 'O que mudou até 04/01', texto: 'Corrigido:\n- O frete entra no total' }]]);
+    expect(envios).toEqual([['/forja/desenvolvimento/novidades/7/publicar', { titulo: 'O que mudou até 04/01', texto: 'Corrigido:\n- O frete entra no total', visto: 'Corrigido:\n- O total soma o frete' }]]);
     expect(screen.queryByRole('article')).toBeNull();
     await waitFor(() => expect(quantas).toHaveBeenLastCalledWith(0));
   });

@@ -344,9 +344,9 @@ class PainelController extends Controller
             }
             if ($acao === 'publicar') {
                 // O cartão da Jana manda o texto como o dono deixou; a tela da Equipe publica o que já salvou.
-                $d = $request->validate(['titulo' => ['sometimes', 'required', 'string', 'max:160'], 'texto' => ['sometimes', 'required', 'string', 'max:5000']],
+                $d = $request->validate(['titulo' => ['sometimes', 'required', 'string', 'max:160'], 'texto' => ['sometimes', 'required', 'string', 'max:5000'], 'visto' => ['nullable', 'string']],
                     ['titulo.*' => 'Escreva o título.', 'texto.*' => 'Escreva o que mudou.']);
-                $novidades->publicar($id, $eu, $d);
+                $novidades->publicar($id, $eu, array_diff_key($d, ['visto' => 1]), $d['visto'] ?? null);
 
                 return 'Publicada.';
             }

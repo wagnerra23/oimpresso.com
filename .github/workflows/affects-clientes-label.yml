@@ -1,4 +1,4 @@
-name: Label affects/<cliente>
+name: Label affects/<cliente> e linha para o cliente
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Rotula o PR com `affects/rota-livre` e/ou `affects/wr2` quando ele altera o `source`
@@ -13,6 +13,11 @@ name: Label affects/<cliente>
 # Base do diff = HEAD^1 do merge ref (1º pai = base atual do PR). Não usar
 # pull_request.base.sha: congela no `opened` e inclui no range o que entrou em main
 # depois (§5 2026-09-15).
+#
+# O segundo job põe `falta-linha-do-cliente` no PR que não diz, na mensagem de um commit, o que o
+# cliente vai ler nas Novidades, e tira quando a linha chega (scripts/governance/linha-do-cliente.mjs;
+# pedido [W] 2027-01-02). Também só avisa: nunca reprova. Não conta entrega nenhuma por essa linha
+# (§5 2026-08-08): quem diz o que está no ar é o git do servidor.
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
@@ -72,3 +77,37 @@ jobs:
             echo "### affects/<cliente>"
             echo "${WANT:-nenhum cliente vivo afetado}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  linha-do-cliente:
+    name: Linha para o cliente (só avisa)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ler os commits e pôr ou tirar a etiqueta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          TITULO: ${{ github.event.pull_request.title }}
+        run: |
+          set +e -uo pipefail
+          L=falta-linha-do-cliente
+          # As mensagens dos commits são o que o merge leva para o main; o corpo do PR não vai.
+          if ! gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate --jq '.[].commit.message + "\n"' > "$RUNNER_TEMP/mensagens.txt"; then
+            echo "::warning::linha-do-cliente NÃO MEDIU (não li os commits): etiqueta não alterada."
+            exit 0
+          fi
+          node scripts/governance/linha-do-cliente.mjs < "$RUNNER_TEMP/mensagens.txt" > "$RUNNER_TEMP/saida.txt"
+          RC=$?
+          grep '^::warning' "$RUNNER_TEMP/saida.txt" || true
+          { echo "### Linha para o cliente"; sed 's/^::warning title=[^:]*::/⚠️ /' "$RUNNER_TEMP/saida.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          case "$RC" in
+            3) gh label create "$L" --color FBCA04 --description "Diga na mensagem de um commit o que o cliente vai ler nas Novidades" 2>/dev/null || true
+               gh pr edit "$PR" --add-label "$L" || echo "::warning::não consegui pôr a etiqueta (PR de fork?)" ;;
+            0) if gh pr view "$PR" --json labels --jq '.labels[].name' | grep -qFx "$L"; then
+                 gh pr edit "$PR" --remove-label "$L" || echo "::warning::não consegui tirar a etiqueta"
+               fi ;;
+            *) echo "::warning::linha-do-cliente NÃO MEDIU (rc=$RC): etiqueta não alterada." ;;
+          esac
+          exit 0

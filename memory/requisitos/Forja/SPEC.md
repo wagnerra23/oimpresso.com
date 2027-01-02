@@ -1010,6 +1010,7 @@ e o dono liga em Ajustes, uma função por vez.
 - [x] Lado do cliente, por empresa: novidades, aviso de manutenção, prazo prometido, nota e plano com apoio
 - [x] Quem relatou pede e os dados dele saem do chamado
 - [x] Novidades da semana: rascunho de segunda-feira com o que já está no ar, publicado pelo dono na Jana (UC-DEV-176 a 179)
+- [x] A linha do cliente vem no próprio envio, com ou sem tarefa; o GitHub avisa quando falta (UC-DEV-180 a 183)
 - [ ] Ligar em uso real e ajustar com o que a equipe disser
 
 **Implementado em:** `Modules/Forja/Services/Desenvolvimento/`, `Modules/Forja/Http/Controllers/Desenvolvimento/`, `Modules/Forja/Resources/js/Pages/Forja/Desenvolvimento/`, `app/Support/Desenvolvimento/RecursosDoDesenvolvimento.php`

@@ -548,3 +548,19 @@ Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../M
 ## UC-DEV-179 — A versão pega a correção pelo PR que está no ar, não pela data do sim
 Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
 **Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-180 — O envio que está no ar entra nas novidades da semana pela linha do commit, com ou sem tarefa, uma vez só
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-181 — O PR que não diz o que o cliente vai ler ganha um aviso no GitHub, e nada é barrado
+Status: 🧪 (teste em [`linha-do-cliente.test.mjs`](../../../../../../../scripts/governance/linha-do-cliente.test.mjs).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-182 — O rascunho da semana cabe no que a tela publica, e nada se perde
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
+
+## UC-DEV-183 — Envio desfeito com o rascunho aberto sai dele antes de o dono publicar
+Status: 🧪 (teste em [`DesenvolvimentoVersoesTest.php`](../../../../../../../Modules/Forja/Tests/Feature/DesenvolvimentoVersoesTest.php).)
+**Pronto quando:** o teste que cita este caso passa.
