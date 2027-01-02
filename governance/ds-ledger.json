@@ -277,7 +277,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "64 arquivo(s)",
+      "note": "65 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -783,7 +783,7 @@
     },
     {
       "screen": "NfeBrasil",
-      "note": "21 arquivo(s)",
+      "note": "22 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -827,7 +827,7 @@
     },
     {
       "screen": "Purchase",
-      "note": "23 arquivo(s)",
+      "note": "24 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -838,7 +838,7 @@
     },
     {
       "screen": "Sells",
-      "note": "162 arquivo(s)",
+      "note": "165 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -917,8 +917,8 @@
   "progressPct": 75,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "41bb190b85",
-  "generatedAt": "2027-01-01T17:42:32.784Z",
+  "measuredAgainstSha": "ab7ea3acb5",
+  "generatedAt": "2027-01-02T16:32:39.557Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
