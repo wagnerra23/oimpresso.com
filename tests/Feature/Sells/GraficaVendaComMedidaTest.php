@@ -729,7 +729,8 @@ function gvmContaNaPagina(object $t, int $venda): array
         'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->assertOk()->json('props.detail.lines');
 
     return array_map(function (array $l): array {
-        expect(round(round($l['quantity'] * $l['unit_price'], 2) - $l['discount'], 2))->toBe((float) $l['subtotal'], 'a conta da linha não fecha');
+        expect(round(round(round($l['quantity'] * $l['unit_price'], 6), 2) - $l['discount'], 2)) // 6 casas antes: no PHP 8.4, 0,15 × 49,90 chega como 7,48499999999999943
+            ->toBe((float) $l['subtotal'], 'a conta da linha não fecha');
 
         return [(float) $l['unit_price'], (float) $l['discount'], (float) $l['subtotal']];
     }, $linhas);

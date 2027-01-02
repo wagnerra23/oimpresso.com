@@ -239,6 +239,11 @@ class CashRegisterController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // O próprio caixa, ou o de outra pessoa para quem pode ver os caixas: a regra de `MovimentoDoCaixaController`.
+        if ((int) $request->input('user_id') !== (int) auth()->id() && ! auth()->user()->can('view_cash_register')) {
+            abort(403, 'Seu usuário só fecha o próprio caixa.');
+        }
+
         try {
             //Disable in demo
             if (config('app.env') == 'demo') {
