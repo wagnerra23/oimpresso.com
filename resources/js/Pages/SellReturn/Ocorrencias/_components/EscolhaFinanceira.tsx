@@ -201,15 +201,15 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
 
       {escolha.opcao === 'abater' && abertas.length > 0 && (
         <Stack gap={1} className="ml-6" data-contract="abater-parcela">
-          <Label className="text-xs">Abater da parcela</Label>
+          <Label className="text-xs">Abater da parcela (vencimento e valor)</Label>
           <Select value={escolha.parcela === null ? undefined : String(escolha.parcela)} onValueChange={(v) => mudar({ parcela: Number(v) })}>
-            <SelectTrigger className="h-[35px] w-80 px-2 text-xs whitespace-nowrap [&>span]:truncate" aria-label="Parcela de onde sai o abatimento">
+            <SelectTrigger className="h-[35px] w-80 whitespace-nowrap [&>span]:truncate" aria-label="Parcela de onde sai o abatimento">
               <SelectValue placeholder="Escolha a parcela" />
             </SelectTrigger>
             <SelectContent>
               {abertas.map((p) => (
                 <SelectItem key={p.titulo_id} value={String(p.titulo_id)}>
-                  {`${p.numero} · vence ${fmtData(p.vencimento)} · ${fmtBRL(p.aberto)}`}
+                  {`${p.numero} · ${fmtData(p.vencimento)} · ${fmtBRL(p.aberto)}`}
                 </SelectItem>
               ))}
             </SelectContent>
