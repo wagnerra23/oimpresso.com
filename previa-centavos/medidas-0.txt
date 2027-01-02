@@ -6,15 +6,27 @@ TELA 1366 /sells?open=11 200
 SOBRA 1366 03-gaveta-com-desconto-no-item: página 0, corpo 0
 TELA 1366 /sells/11 200
 SOBRA 1366 04-ver-a-venda-parcelas: página 0, corpo 0
+TELA 1366 /sells?open=11 200
+SOBRA 1366 08-resumo: página 0, corpo 0
+RESUMO 1366 total: 1007 de 1024
 TELA 1366 /sells/create-v3 200
 TELA 1366 /vendas/devolucoes/venda/12 200
 SOBRA 1366 06-falta-a-causa: página 0, corpo 0
+SOBRA 1366 06c-itens: página 0, corpo 0
+SOBRA 1366 06d-financeiro: página 0, corpo 0
 SOBRA 1366 06b-devolvida: página 0, corpo 0
 TELA 1366 /sells/12 200
 SOBRA 1366 05-ver-a-venda-devolucao-abatida: página 0, corpo 0
 TELA 1366 /sells/create-v3 200
 TELA 1366 /sells 200
 SOBRA 1366 07-lista-bonificacao-e-m2: página 0, corpo 0
+SOBRA 1366 07b-lista-rolada: página 0, corpo 0
+LISTA 1280: sobra 0; nomes 160x20,160x20,160x20; colunas 29,74,66,175,139,112,126,107,110,102,96,39
+LISTA 1440: sobra 0; nomes 170x20,170x20,170x20; colunas 29,69,56,187,118,138,126,77,97,97,98,40
+LISTA 1920: sobra 0; nomes 425x20,425x20,425x20; colunas 29,82,80,448,168,138,131,148,128,110,104,46
+LISTA 1366: sobra 13; nomes 170x20,170x20,170x20; colunas 29,64,49,186,105,138,124,58,88,92,97,39
+SOBRA 1366 07c-lista-financeira: página 0, corpo 0
+LISTA 1366: sobra 0; nomes 265x20,265x20,265x20; colunas 29,82,80,281,110,100,110,128,97,40
 TELA 1366 /sells 403
 TELA 1366 /home 200
 TELA 1366 /sells?open=11 200
@@ -34,6 +46,8 @@ RESUMO 390 total: 349 de 366
 TELA 390 /sells/create-v3 200
 TELA 390 /vendas/devolucoes/venda/16 200
 SOBRA 390 06-falta-a-causa: página 0, corpo 0
+SOBRA 390 06c-itens: página 0, corpo 0
+SOBRA 390 06d-financeiro: página 0, corpo 0
 SOBRA 390 06b-devolvida: página 0, corpo 0
 TELA 390 /sells/16 200
 SOBRA 390 05-ver-a-venda-devolucao-abatida: página 0, corpo 0
@@ -41,3 +55,13 @@ TELA 390 /sells/create-v3 200
 TELA 390 /sells 200
 SOBRA 390 07-lista-bonificacao-e-m2: página 0, corpo 0
 SOBRA 390 07b-lista-rolada: página 0, corpo 0
+LISTA 360: sobra 0; nomes 302x20,302x20,302x20; colunas 326,0,0,0,0,0,0,0,0,0,0,0
+LISTA 430: sobra 0; nomes 372x20,372x20,372x20; colunas 396,0,0,0,0,0,0,0,0,0,0,0
+LISTA 390: sobra 0; nomes 332x20,332x20,332x20; colunas 356,0,0,0,0,0,0,0,0,0,0,0
+SOBRA 390 07c-lista-financeira: página 0, corpo 0
+LISTA 390: sobra 0; nomes 332x20,332x20,332x20; colunas 356,0,0,0,0,0,0,0,0,0
+TELA 390 /sells 403
+TELA 390 /home 200
+TELA 390 /sells?open=15 200
+SOBRA 390 09-gaveta-com-faixa-de-suporte: página 0, corpo 0
+FAIXA 390: faixa até 32, gaveta de 32 a 844 de 844
