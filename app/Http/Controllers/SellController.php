@@ -1797,7 +1797,7 @@ class SellController extends Controller
                     $qty = (float) ($r->items_total_qty ?? 0);
                     $cnt = (int) ($r->items_count ?? 0);
                     if ($cnt > 1) {
-                        $itemsSummary = $r->items_first_name . ' (+' . ($cnt - 1) . ' itens)';
+                        $itemsSummary = $r->items_first_name . ' (+' . ($cnt - 1) . ($cnt === 2 ? ' item)' : ' itens)');
                     } elseif ($qty > 0) {
                         $itemsSummary = $r->items_first_name . ' · ' . \App\Services\Sells\QuantidadeNaLista::texto($qty, $r->getAttribute('items_unidade'));
                     } else {

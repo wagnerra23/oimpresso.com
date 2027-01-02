@@ -28,6 +28,7 @@ import { temPrazoAMostrar } from './prazoPagamento';
 import VdSource, { type VdSourceKind } from './VdSource';
 import MercosulPlate from '@/Components/shared/MercosulPlate';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { Inline } from '@/Components/layout';
 import { COL_HEADERS } from './colunasRotulos';
 import {
   DropdownMenu,
@@ -217,8 +218,8 @@ interface SellsTabelaUnificadaProps {
 // segunda, situação e pagamento na terceira. Antes a tabela pedia rolar para o lado e o cliente saía da tela.
 // `!` onde a regra de sells-cowork.css, fora de camada, venceria a classe. No computador segue a tabela.
 const CARTAO_NO_CELULAR =
-  ' max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2.5 max-sm:gap-y-1.5 max-sm:border-b max-sm:border-[var(--border)] max-sm:px-3 max-sm:py-3 max-sm:last:border-b-0 max-sm:[&>td]:border-b-0! max-sm:[&>td]:bg-transparent! max-sm:[&>td]:p-0! max-sm:[&>td]:shadow-none!';
-const VALOR_COM_ROTULO = 'max-sm:order-10 max-sm:text-xs max-sm:text-muted-foreground';
+  ' max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2.5 max-sm:gap-y-1.5 max-sm:border-b max-sm:border-[var(--border)] max-sm:px-3 max-sm:py-3 max-sm:last:border-b-0 max-sm:[&>td]:border-b-0! max-sm:[&>td]:bg-transparent! max-sm:[&>td]:p-0! max-sm:[&>td]:shadow-none! max-sm:[&:has(>.vd-paid)>.vd-pay]:basis-[calc(100%-7rem)]';
+const VALOR_COM_ROTULO = 'max-sm:order-10 max-sm:text-xs! max-sm:text-muted-foreground';
 
 // ──────────────────────────────────────────────────────────────
 // COMPONENT
@@ -267,13 +268,15 @@ export default function SellsTabelaUnificada({
               const h = COL_HEADERS[id];
               if (id === 'check') {
                 return (
-                  <th key={id} scope="col" className="max-sm:block max-sm:w-auto! max-sm:px-3! max-sm:py-2! max-sm:[&>button]:align-middle" style={h.style ?? { width: h.width }}>
-                    <Checkbox
-                      checked={filteredCount > 0 && selectedIds.size === filteredCount}
-                      onCheckedChange={onToggleAll}
-                      aria-label="Selecionar todas"
-                    />
-                    <span aria-hidden className="ml-2.5 align-middle sm:hidden">Selecionar todas</span>
+                  <th key={id} scope="col" className="max-sm:block max-sm:w-auto! max-sm:px-3! max-sm:py-2!" style={h.style ?? { width: h.width }}>
+                    <Inline gap={2} className="items-center">
+                      <Checkbox
+                        checked={filteredCount > 0 && selectedIds.size === filteredCount}
+                        onCheckedChange={onToggleAll}
+                        aria-label="Selecionar todas"
+                      />
+                      <span aria-hidden className="sm:hidden">Selecionar todas</span>
+                    </Inline>
                   </th>
                 );
               }
@@ -443,7 +446,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
         </td>
       );
     case 'pipeline':
-      return <td key={id} className="max-sm:order-9 max-sm:ml-auto"><PipelineDots row={v as never} /></td>;
+      return <td key={id} className="max-sm:order-8 max-sm:ml-auto"><PipelineDots row={v as never} /></td>;
     case 'fiscal':
       return <td key={id} className={v.fiscal_status ? 'max-sm:order-8' : 'max-sm:hidden'}><FiscalBadgesCell row={v as never} /></td>;
     case 'payment':
@@ -477,10 +480,10 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       return <td key={id} className="vd-total max-sm:order-4 max-sm:ml-auto">{fmt(v.final_total)}</td>;
     case 'status':
       return (
-        <td key={id} className="max-sm:order-7">
-          <span className="os-stage" style={{ background: ctx.ps.bg, color: ctx.ps.fg }}>{ctx.ps.label}</span>
+        <td key={id} className="max-sm:contents">
+          <span className="os-stage max-sm:order-7" style={{ background: ctx.ps.bg, color: ctx.ps.fg }}>{ctx.ps.label}</span>
           {rotuloDevolucao(v.devolucao) && (
-            <span className="block text-[11px] text-muted-foreground" data-testid="vd-devolucao">
+            <span className="block text-[11px] text-muted-foreground max-sm:order-9 max-sm:basis-full" data-testid="vd-devolucao">
               {rotuloDevolucao(v.devolucao)}
             </span>
           )}
