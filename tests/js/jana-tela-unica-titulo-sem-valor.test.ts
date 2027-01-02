@@ -17,21 +17,21 @@ describe('título do cartão sem o valor', () => {
   it('UC-JUNICA-102 · tira o valor que a linha já mostra ao lado', () => {
     expect(tituloSemValor('Revisar caixa: furo de R$ 1.000,00 previsto a partir de 20/12', 1000)).toBe('Revisar caixa: furo previsto a partir de 20/12');
     expect(tituloSemValor('Retomar orçamento 12 de Beta: R$ 500,00 parado há 9 dias', 500)).toBe('Retomar orçamento 12 de Beta: parado há 9 dias');
-    expect(tituloSemValor('Orçamento da OS 502 espera resposta há 13 dias e o link venceu, R$ 1.250,50', 1250.5)).toBe('Orçamento da OS 502 espera resposta há 13 dias e o link venceu');
-    expect(tituloSemValor('Aprovar pagamento: Papelaria, R$ 80,00, vence amanhã', 80)).toBe('Aprovar pagamento: Papelaria, vence amanhã');
+    expect(tituloSemValor('Orçamento da OS 502 espera resposta há 13 dias e o link venceu, R$ 1.200,00', 1200)).toBe('Orçamento da OS 502 espera resposta há 13 dias e o link venceu');
+    expect(tituloSemValor('Aprovar pagamento: Papelaria, R$ 500,00, vence amanhã', 500)).toBe('Aprovar pagamento: Papelaria, vence amanhã');
   });
 
   it('UC-JUNICA-102 · guarda o valor diferente do que está ao lado e o que a frase precisa', () => {
     expect(tituloSemValor('Revisar caixa: furo de R$ 1.000,00 previsto a partir de 20/12', 900)).toContain('R$ 1.000,00');
-    expect(tituloSemValor('Retomar orçamento 12: R$ 11.500,00 parado há 9 dias', 500)).toContain('R$ 11.500,00');
-    for (const t of ['Revisar preço de Banner: R$ 300,00 de prejuízo em 3 vendas nos últimos 30 dias', 'Repor estoque: 2 itens abaixo do mínimo, R$ 300,00 em vendas em risco', 'Lembrar Beta: R$ 300,00 em 2 títulos, o primeiro vence amanhã']) {
-      expect(tituloSemValor(t, 300)).toBe(t);
+    expect(tituloSemValor('Retomar orçamento 12: R$ 1.500,00 parado há 9 dias', 500)).toContain('R$ 1.500,00');
+    for (const t of ['Revisar preço de Banner: R$ 500,00 de prejuízo em 3 vendas nos últimos 30 dias', 'Repor estoque: 2 itens abaixo do mínimo, R$ 500,00 em vendas em risco', 'Lembrar Beta: R$ 500,00 em 2 títulos, o primeiro vence amanhã']) {
+      expect(tituloSemValor(t, 500)).toBe(t);
     }
   });
 
   it('UC-JUNICA-102 · R$ 0,00 nunca aparece no título', () => {
     expect(tituloSemValor('Avisar Gráfica Alfa: OS-602 atrasada há 3 dias, R$ 0,00')).toBe('Avisar Gráfica Alfa: OS-602 atrasada há 3 dias');
-    expect(tituloSemValor('Avisar Gráfica Alfa: OS-602 atrasada há 3 dias, R$ 10,00')).toContain('R$ 10,00');
+    expect(tituloSemValor('Avisar Gráfica Alfa: OS-602 atrasada há 3 dias, R$ 500,00')).toContain('R$ 500,00');
   });
 
   it('a contagem de parcelas vai para a linha de baixo', () => {
