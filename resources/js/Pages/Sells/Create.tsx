@@ -1982,7 +1982,7 @@ function TelaDaVenda(props: SellsCreatePageProps & { versao: number; onGuardada:
                             size="icon-sm"
                             onClick={() => handleRemoveProduct(idx)}
                             aria-label={`Remover ${p.name}`}
-                            className="text-muted-foreground hover:text-destructive pointer-coarse:size-11"
+                            className="text-muted-foreground hover:text-destructive max-sm:size-11 pointer-coarse:size-11"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

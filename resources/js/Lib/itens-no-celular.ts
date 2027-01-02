@@ -16,7 +16,7 @@ export const itensNoCelular = {
   desconto: `max-sm:before:content-['Desconto'] ${CAMPO}`,
   descontoPct: `max-sm:before:content-['Desconto_%'] ${CAMPO}`,
   subtotal: `max-sm:col-span-2 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:p-0 max-sm:before:content-['Subtotal'] ${ROTULO}`,
-  remover: 'max-sm:absolute max-sm:right-2 max-sm:top-2 max-sm:p-0',
+  remover: 'max-sm:absolute max-sm:right-1 max-sm:top-1.5 max-sm:p-0',
   rodape: 'max-sm:block',
   linhaDoRodape: 'max-sm:flex max-sm:items-baseline max-sm:gap-3 max-sm:[&>td:nth-child(2)]:ml-auto max-sm:[&>td:last-child]:hidden',
 } as const;
