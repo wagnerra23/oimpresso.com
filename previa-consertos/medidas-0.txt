@@ -1,114 +1,58 @@
-TELA 390 /vendas/caixa -> /vendas/caixa 200
-FOTO 390 caixa-aberto sobra 0
-TELA 390 /pos/create -> /pos/create 200
-FOTO 390 pdv-antes sobra 0
-FOTO 390 pdv-depois-de-gravar sobra 0
-FOTO 390 pdv-na-lista sobra 0
-TELA 390 /sells -> /sells 200
-VENDA PARA EDITAR 12
-TELA 390 /sells/12/edit -> /sells/12/edit 200
-FOTO 390 edicao-antes sobra 0
-ENVIO 390 PUT /pos/12 303 -> http://127.0.0.1:8000/sells
-FOTO 390 edicao-logo-depois sobra 0
-AVISO 390 Venda atualizada com sucesso
-FOTO 390 edicao-depois-de-gravar sobra 0
-TELA 390 /sells -> /sells 200
-FOTO 390 edicao-na-lista sobra 0
 TELA 390 /sells/create -> /sells/create 200
 FOTO 390 item-da-venda sobra 0
 FOTO 390 item-com-desconto sobra 0
 FOTO 390 venda-em-parte sobra 0
 TELA 390 /sells -> /sells 200
 FOTO 390 aba-pendente sobra 0
-TELA 390 /vendas/caixa -> /vendas/caixa 200
-FOTO 390 caixa-do-dia sobra 0
-FOTO 390 fechar-caixa sobra 0
+TELA 390 /sells -> /sells 200
+VENDA PARA EDITAR 12
+TELA 390 /sells/12/edit -> /sells/12/edit 200
+FOTO 390 edicao-antes sobra 0
+ENVIO 390 PUT /pos/12 303 -> http://127.0.0.1:8000/sells/12/edit
+FOTO 390 edicao-logo-depois sobra 0
+AVISO 390 Selecione o mecânico. | Venda com pagamento: valores não podem ser alterados; estorne o pagamento antes.
+FALHOU 390 editar com o caixa fechado: [2mexpect([22m[31mpage[39m[2m).not.[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed |  | Expected pattern: not [32m/\/edit/[39m | Received string: [31m"http://127.0.0.1:8000/sells/12[7m/edit[27m"[39m
+FOTO 390 falhou-editar com o caixa fechado sobra 0
 TELA 390 /purchases/create -> /purchases/create 200
 FOTO 390 compra-busca sobra 0
-FALHOU 390 compra: locator.click: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByText('Adesivo vinil impresso').first()[22m | 
-FOTO 390 falhou-compra sobra 0
-TELA 390 /comunicacao-visual?orcamento=7 -> /comunicacao-visual 200
-FOTO 390 orcamento-salvo sobra 0
-TELA 390 /financeiro/unificado -> /financeiro/unificado 200
-FOTO 390 financeiro-lista sobra 0
-FOTO 390 receber-a-mais sobra 0
-SUPORTE http://127.0.0.1:8000/home 200
-FOTO 390 faixa-do-suporte sobra 0
-FOTO 390 busca-com-faixa sobra 0
-FOTO 390 gaveta-com-faixa sobra 0
-TELA 1366 /vendas/caixa -> /vendas/caixa 200
-FOTO 1366 caixa-aberto sobra 0
-TELA 1366 /pos/create -> /pos/create 200
-FOTO 1366 pdv-antes sobra 0
-FOTO 1366 pdv-depois-de-gravar sobra 0
-FOTO 1366 pdv-na-lista sobra 0
-TELA 1366 /sells -> /sells 200
-VENDA PARA EDITAR 14
-TELA 1366 /sells/14/edit -> /sells/14/edit 200
-FOTO 1366 edicao-antes sobra 0
-ENVIO 1366 PUT /pos/14 303 -> http://127.0.0.1:8000/sells
-FOTO 1366 edicao-logo-depois sobra 0
-AVISO 1366 Venda atualizada com sucesso
-FOTO 1366 edicao-depois-de-gravar sobra 0
-TELA 1366 /sells -> /sells 200
-FOTO 1366 edicao-na-lista sobra 0
+FOTO 390 compra-item sobra 0
+FALHOU 390 busca do menu: locator.click: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByRole('button', { name: /Buscar tela/i }).first()[22m | [2m    - locator resolved to <button type="button" data-slot="inline" class="flex flex-row items-center h-9 w-full gap-2.5 rounded-md border border-[var(--sb-border)] bg-[var(--sb-bg-2)] px-2.5 text-left text-[13px] text-[var(--sb-text)] hover:text-[var(--sb-text-hi)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">…</button
+FOTO 390 falhou-busca do menu sobra 0
 TELA 1366 /sells/create -> /sells/create 200
 FOTO 1366 item-da-venda sobra 0
 FOTO 1366 item-com-desconto sobra 0
 FOTO 1366 venda-em-parte sobra 0
 TELA 1366 /sells -> /sells 200
 FOTO 1366 aba-pendente sobra 0
-TELA 1366 /vendas/caixa -> /vendas/caixa 200
-FOTO 1366 caixa-do-dia sobra 0
-FOTO 1366 fechar-caixa sobra 0
+TELA 1366 /sells -> /sells 200
+VENDA PARA EDITAR 13
+TELA 1366 /sells/13/edit -> /sells/13/edit 200
+FOTO 1366 edicao-antes sobra 0
+ENVIO 1366 PUT /pos/13 303 -> http://127.0.0.1:8000/sells/13/edit
+FOTO 1366 edicao-logo-depois sobra 0
+AVISO 1366 Selecione o mecânico. | Venda com pagamento: valores não podem ser alterados; estorne o pagamento antes.
+FALHOU 1366 editar com o caixa fechado: [2mexpect([22m[31mpage[39m[2m).not.[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed |  | Expected pattern: not [32m/\/edit/[39m | Received string: [31m"http://127.0.0.1:8000/sells/13[7m/edit[27m"[39m
+FOTO 1366 falhou-editar com o caixa fechado sobra 0
 TELA 1366 /purchases/create -> /purchases/create 200
 FOTO 1366 compra-busca sobra 0
-FALHOU 1366 compra: locator.click: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByText('Adesivo vinil impresso').first()[22m | 
-FOTO 1366 falhou-compra sobra 0
-TELA 1366 /comunicacao-visual?orcamento=7 -> /comunicacao-visual 200
-FOTO 1366 orcamento-salvo sobra 0
-TELA 1366 /financeiro/unificado -> /financeiro/unificado 200
-FOTO 1366 financeiro-lista sobra 0
-FOTO 1366 receber-a-mais sobra 0
-SUPORTE http://127.0.0.1:8000/home 200
-FOTO 1366 faixa-do-suporte sobra 0
-FOTO 1366 busca-com-faixa sobra 0
-FOTO 1366 gaveta-com-faixa sobra 0
-TELA 1440 /vendas/caixa -> /vendas/caixa 200
-FOTO 1440 caixa-aberto sobra 0
-TELA 1440 /pos/create -> /pos/create 200
-FOTO 1440 pdv-antes sobra 0
-FOTO 1440 pdv-depois-de-gravar sobra 0
-FOTO 1440 pdv-na-lista sobra 0
-TELA 1440 /sells -> /sells 200
-VENDA PARA EDITAR 16
-TELA 1440 /sells/16/edit -> /sells/16/edit 200
-FOTO 1440 edicao-antes sobra 0
-ENVIO 1440 PUT /pos/16 303 -> http://127.0.0.1:8000/sells
-FOTO 1440 edicao-logo-depois sobra 0
-AVISO 1440 Venda atualizada com sucesso
-FOTO 1440 edicao-depois-de-gravar sobra 0
-TELA 1440 /sells -> /sells 200
-FOTO 1440 edicao-na-lista sobra 0
+FOTO 1366 compra-item sobra 0
+FOTO 1366 busca-do-menu-com-faixa sobra 0
 TELA 1440 /sells/create -> /sells/create 200
 FOTO 1440 item-da-venda sobra 0
 FOTO 1440 item-com-desconto sobra 0
 FOTO 1440 venda-em-parte sobra 0
 TELA 1440 /sells -> /sells 200
 FOTO 1440 aba-pendente sobra 0
-TELA 1440 /vendas/caixa -> /vendas/caixa 200
-FOTO 1440 caixa-do-dia sobra 0
-FOTO 1440 fechar-caixa sobra 0
+TELA 1440 /sells -> /sells 200
+VENDA PARA EDITAR 14
+TELA 1440 /sells/14/edit -> /sells/14/edit 200
+FOTO 1440 edicao-antes sobra 0
+ENVIO 1440 PUT /pos/14 303 -> http://127.0.0.1:8000/sells/14/edit
+FOTO 1440 edicao-logo-depois sobra 0
+AVISO 1440 Selecione o mecânico. | Venda com pagamento: valores não podem ser alterados; estorne o pagamento antes.
+FALHOU 1440 editar com o caixa fechado: [2mexpect([22m[31mpage[39m[2m).not.[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed |  | Expected pattern: not [32m/\/edit/[39m | Received string: [31m"http://127.0.0.1:8000/sells/14[7m/edit[27m"[39m
+FOTO 1440 falhou-editar com o caixa fechado sobra 0
 TELA 1440 /purchases/create -> /purchases/create 200
 FOTO 1440 compra-busca sobra 0
-FALHOU 1440 compra: locator.click: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByText('Adesivo vinil impresso').first()[22m | 
-FOTO 1440 falhou-compra sobra 0
-TELA 1440 /comunicacao-visual?orcamento=7 -> /comunicacao-visual 200
-FOTO 1440 orcamento-salvo sobra 0
-TELA 1440 /financeiro/unificado -> /financeiro/unificado 200
-FOTO 1440 financeiro-lista sobra 0
-FOTO 1440 receber-a-mais sobra 0
-SUPORTE http://127.0.0.1:8000/home 200
-FOTO 1440 faixa-do-suporte sobra 0
-FOTO 1440 busca-com-faixa sobra 0
-FOTO 1440 gaveta-com-faixa sobra 0
+FOTO 1440 compra-item sobra 0
+FOTO 1440 busca-do-menu-com-faixa sobra 0
