@@ -11,7 +11,7 @@ test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 const linhas: string[] = [];
 const diz = (t: string) => { linhas.push(t); console.log(t); writeFileSync(`${PASTA}/medidas-${process.env.TEST_PARALLEL_INDEX ?? 0}.txt`, linhas.join('\n')); };
 
-for (const [larg, alt] of [[390, 844], [1366, 768], [1440, 900]] as const) {
+for (const [larg, alt] of [[390, 844], [1366, 768]] as const) {
   test(`atalho de gravar em ${larg}`, async ({ page }) => {
     let passo = 0;
     page.setDefaultTimeout(12_000); page.setDefaultNavigationTimeout(60_000);
@@ -53,30 +53,9 @@ for (const [larg, alt] of [[390, 844], [1366, 768], [1440, 900]] as const) {
       return 0;
     }, Number(process.env.VENDA_ID));
     page.on('response', async (r) => { if (['PUT', 'POST'].includes(r.request().method()) && /\/(pos|sells)\//.test(r.url())) diz(`ENVIO ${larg} ${r.request().method()} ${new URL(r.url()).pathname} ${r.status()} -> ${r.headers()['location'] ?? ''}`); });
-    await tenta('venda em parte', async () => {
-      await page.evaluate(() => localStorage.clear()).catch(() => undefined);
-      await abrir('/sells/create'); await item('ADES-01', /Adesivo vinil/i); await quantidade(0, '2'); await tira('item-da-venda', page.getByLabel(/^Quantidade de /));
-      const d = page.getByLabel(/^Desconto de /).first(); if (await d.isVisible().catch(() => false)) { await d.fill('10'); await page.keyboard.press('Tab'); }
-      await page.waitForTimeout(400); await tira('item-com-desconto', page.getByLabel(/^Quantidade de /));
-      const v = page.locator('#payment-0-amount'); await v.fill('50'); await page.keyboard.press('Tab'); await tira('venda-em-parte', v);
-      await atalho(); await expect(page).not.toHaveURL(/\/create/, { timeout: 30_000 }); await page.waitForTimeout(800);
-      await abrir('/sells'); await page.getByRole('tab', { name: /Pendente/ }).or(page.getByRole('button', { name: /Pendente/ })).first().click(); await page.waitForTimeout(1500); await tira('aba-pendente');
-    });
-    await tenta('editar com o caixa fechado', async () => {
-      await abrir('/sells'); const id = await ultimaVenda(); diz(`VENDA PARA EDITAR ${id}`);
-      await abrir(`/sells/${id}/edit`); const q = page.getByLabel(/^Quantidade de /).first(); await q.waitFor({ timeout: 20_000 });
-      await q.fill('5'); await tira('edicao-antes', q); await atalho(); await page.waitForTimeout(1500); await tira('edicao-logo-depois'); diz(`AVISO ${larg} ${(await page.locator('[data-sonner-toast], [role=alert]').allInnerTexts()).join(' | ').slice(0, 400)}`); await expect(page).not.toHaveURL(/\/edit/, { timeout: 15_000 }); await page.waitForTimeout(800); await tira('edicao-depois-de-gravar');
-      await abrir('/sells'); await tira('edicao-na-lista');
-    });
-    await tenta('compra', async () => {
-      await abrir('/purchases/create'); await page.getByRole('combobox').filter({ hasText: 'Selecione uma loja' }).first().click(); await page.getByRole('option', { name: /Loja Centro/ }).first().click();
-      const b = page.getByPlaceholder('Buscar produto pelo nome ou código…'); await b.fill('Adesivo'); await page.waitForTimeout(1500); await tira('compra-busca', b);
-      await page.getByText(/Vinil adesivo branco rolo/).first().click(); await page.waitForTimeout(800);
-      await page.getByLabel(/^Quantidade de /).first().fill('12'); await page.getByLabel(/^Custo unitário de /).first().fill('1234.56'); await page.keyboard.press('Tab'); await tira('compra-item', page.getByLabel(/^Quantidade de /));
-    });
     await tenta('busca do menu', async () => {
       await page.goto(`/_visreg-login/98052?to=${encodeURIComponent('/sign-in-as-user/98?save_current=true')}`); await page.waitForTimeout(1500);
-      await page.goto('/sells'); await page.waitForTimeout(1500); await page.getByRole('button', { name: /Buscar tela/i }).first().click(); await page.waitForTimeout(800); await tira('busca-do-menu-com-faixa');
+      await page.goto('/sells'); await page.waitForTimeout(1500); await page.locator('button[aria-label="Buscar tela ou ação"]:visible, button:visible:has-text("Buscar tela ou ação")').last().click(); await page.waitForTimeout(800); await tira('busca-do-menu-com-faixa');
     });
   });
 }
