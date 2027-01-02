@@ -785,6 +785,7 @@ jobs:
             tests/Feature/Sells/SellsCaixaContratoTest.php \
             tests/Feature/Sells/SellsCartoesDoDiaContratoTest.php \
             tests/Feature/Sells/SellsCartoesDoFiltroContratoTest.php \
+            tests/Feature/Sells/SellsFaltaNaListaContratoTest.php \
             tests/Feature/Sells/SellsRepairSubtipoContratoTest.php \
             tests/Feature/Sells/VendaPreenchidaContratoTest.php \
             tests/Feature/Sells/DataPadraoVendaFormatoTest.php \

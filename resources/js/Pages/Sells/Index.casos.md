@@ -1138,6 +1138,16 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/Feature/Sells/SellsCartoesDoFiltroContratoTest.php` e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-46 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-51 · A aba Pendente, as linhas, o rodapé e a barra dizem o mesmo que falta `[V0]` `[must]`
+- **Persona:** quem abre a aba Pendente para cobrar.
+- **Aceite:** Dado vendas a prazo de 50,00 sem pagamento, 20,25 com 0,45 recebidos no Financeiro, 90,00 com 30,00 pagos na venda e 100,00 juntada com uma devolução de 30,00 · Quando abro a aba Pendente · Então ela traz as quatro, que é o número da aba · E a soma do que falta nas linhas, o "A receber" do cartão e do rodapé e a barra de atraso dão 199,80.
+- **E** a bonificação não entra no número da aba, como já não entrava na lista dela.
+- **E** as ações que a Jana sugere (cobrar atrasados, negociar com o maior devedor) usam o que falta, e não o valor cheio.
+- **Conta à mão:** 50,00 + 19,80 + 60,00 + 70,00 = 199,80.
+- **Regressão que defende:** a aba trazia só a venda sem nenhum pagamento e contava as bonificações; a barra e a Jana somavam o valor cheio da venda paga em parte (260,25).
+- **Teste:** `tests/Feature/Sells/SellsFaltaNaListaContratoTest.php` e `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-51 …`.
+- **Status: 🧪**
+
 > Excluir venda (UC-VEXC): a conferência fica em `app/Services/Sells/ExclusaoDaVenda.php` e vale na lista, no caixa, na API e ao reverter importação.
 
 ## UC-VEXC-01 · Venda cancelada não se exclui `[V0]` `[must]`

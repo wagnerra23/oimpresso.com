@@ -1387,7 +1387,7 @@ class SellController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        $payment_status = $request->input('payment_status'); // '', paid, due, partial, overdue
+        $payment_status = $request->input('payment_status'); // '', paid, open (a aba Pendente: tudo o que não está pago), due, partial, overdue
         $search = trim((string) $request->input('q', ''));
         // anti-DoS: hard cap 200 (US-SELL-008 contract).
         $limit = min((int) $request->input('limit', 200), 200);
@@ -1534,7 +1534,7 @@ class SellController extends Controller
 
         $semAba = clone $q; // UC-SIDX-46: o número de cada aba não depende da aba aberta
         // Pill filter. Bonificação não cobra: não está pendente nem vencida (UC-SIDX-48).
-        if (in_array($payment_status, ['overdue', 'due', 'partial'], true)) {
+        if (in_array($payment_status, ['open', 'overdue', 'due', 'partial'], true)) {
             \App\Transaction::filtrarSemBonificacao($q, 'transactions.sub_type');
         }
         if ($payment_status === 'overdue') {
@@ -1543,6 +1543,8 @@ class SellController extends Controller
                 ->whereNotNull('transactions.pay_term_type')
                 // 'Hoje' da empresa: o CURDATE() do banco (UTC) vira o dia às 21h de Brasília.
                 ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < ?, DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < ?)", [now()->toDateString(), now()->toDateString()]);
+        } elseif ($payment_status === 'open') {
+            $q->whereRaw("COALESCE(transactions.payment_status, '') <> 'paid'");
         } elseif (in_array($payment_status, ['paid', 'due', 'partial'], true)) {
             $q->where('transactions.payment_status', $payment_status);
         }
@@ -1579,9 +1581,10 @@ class SellController extends Controller
             "COALESCE(SUM(IF({$semBonif}, (SELECT COALESCE(SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)), 0) FROM transaction_payments as tp WHERE tp.transaction_id = transactions.id), 0)), 0) as sum_total_paid"
         )->first();
         $sumFinalTotal = (float) ($totalsRow->sum_final_total ?? 0);
-        $sumTotalPaid = (float) ($totalsRow->sum_total_paid ?? 0)
-            + ($sumFinalTotal > (float) ($totalsRow->sum_total_paid ?? 0)
-                ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiro((int) $business_id, (clone $q)->whereRaw($semBonif), true) : 0.0);
+        // O que entrou só pelo Financeiro, venda a venda: o rodapé soma tudo, e o cartão reparte pela faixa de atraso.
+        $soNoFinanceiro = $sumFinalTotal > (float) ($totalsRow->sum_total_paid ?? 0)
+            ? app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebidoSoNoFinanceiroPorConta((int) $business_id, (clone $q)->whereRaw($semBonif), true) : [];
+        $sumTotalPaid = (float) ($totalsRow->sum_total_paid ?? 0) + array_sum($soNoFinanceiro);
         $totals = [
             'count'           => (int) ($totalsRow->count_rows ?? 0),
             'sum_final_total' => $sumFinalTotal,
@@ -1591,7 +1594,7 @@ class SellController extends Controller
         if ($listaPos) { // UC-POS-09: contagem por situação, forma e tipo de serviço no rodapé
             $totals += app(\App\Services\Sells\ListaDoPos::class)->resumo($q, (int) $business_id);
         } elseif (! $somenteRascunhos) { // UC-SIDX-45 e 46: os cartões e as abas dizem o filtro inteiro, e não a página
-            $totals['cartoes'] = app(\App\Services\Sells\CartoesDoFiltro::class)->ler((int) $business_id, $q, $semAba);
+            $totals['cartoes'] = app(\App\Services\Sells\CartoesDoFiltro::class)->ler((int) $business_id, $q, $semAba, $soNoFinanceiro);
         }
 
         // total_paid via subquery — coluna não existe em transactions (UltimatePOS pattern).

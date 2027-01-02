@@ -221,13 +221,13 @@ class SellsCockpitAggregator
      *
      * Retorna:
      *   - overdueCount: int — vendas atrasadas (paid != true && days_to_due < 0)
-     *   - overdueValue: float — soma final_total das overdue
+     *   - overdueValue: float — quanto falta receber das overdue
      *   - ageingBuckets: ['0-30d','30-90d','90-365d','>365d'] => float (overdue por idade)
      *   - methodsAgg: array<{method, total}> (top 5 por payment_method_label) — método da última payment
      *   - topClientes: array<{name, total}> (top 5 customer_name pra base atual)
-     *   - topDevedor: {name, total}|null — maior venda overdue do tenant, dentro da dívida que a pessoa vê
+     *   - topDevedor: {name, total}|null — a venda overdue com mais a receber, dentro da dívida que a pessoa vê
      *   - ticketMedio: float — média final_total das vendas final
-     *   - totalAReceber: float — sum final_total onde payment_status != 'paid'
+     *   - totalAReceber: float — quanto falta receber das vendas com payment_status != 'paid'
      */
     public function buildInsightsAggregates(int $businessId): array
     {
@@ -250,6 +250,10 @@ class SellsCockpitAggregator
         //   paid → paid; sem pay_term → fresh; days < 0 → overdue; <=7 → warning; >7 → fresh.
         //
         // Overdue = não-paga + tem pay_term + due_date < hoje.
+        // Da venda paga em parte conta o que falta, como na lista de vendas (UC-SIDX-51), e não o valor cheio.
+        $pagoNaVenda = '(SELECT COALESCE(SUM(IF(tp.is_return = 1, -1 * tp.amount, tp.amount)), 0) FROM transaction_payments as tp WHERE tp.transaction_id = transactions.id)';
+        $pagamentos = app(PagamentoDaVendaPeloFinanceiro::class);
+        $falta = static fn (\App\Transaction $v): float => max(0.0, round((float) $v->final_total - (float) $v->getAttribute('total_paid'), 2));
         $overdueSelect = "
             transactions.id,
             transactions.final_total,
@@ -267,7 +271,8 @@ class SellsCockpitAggregator
                 WHEN transactions.pay_term_type='months' THEN DATEDIFF(DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH), CURDATE())
                 ELSE NULL
             END as days_to_due_calc,
-            COALESCE(contacts.supplier_business_name, contacts.name) as customer_label
+            COALESCE(contacts.supplier_business_name, contacts.name) as customer_label,
+            {$pagoNaVenda} as total_paid
         ";
 
         // Devedor, vencido e total a receber: só a dívida que a pessoa vê (US-FIN-102). Quem vê tudo soma tudo.
@@ -280,15 +285,16 @@ class SellsCockpitAggregator
             ->leftJoin('contacts', 'contacts.id', '=', 'transactions.contact_id')
             ->selectRaw($overdueSelect)
             ->get();
+        $pagamentos->completarPago($businessId, $overdueRows);
 
         $overdueCount = $overdueRows->count();
-        $overdueValue = (float) $overdueRows->sum('final_total');
+        $overdueValue = round((float) $overdueRows->sum($falta), 2);
 
         // Ageing buckets — agrupa por abs(days_to_due) (já negativo nas overdue).
         $ageingBuckets = ['0-30d' => 0.0, '30-90d' => 0.0, '90-365d' => 0.0, '>365d' => 0.0];
         foreach ($overdueRows as $row) {
             $days = abs((int) ($row->days_to_due_calc ?? 0));
-            $v = (float) $row->final_total;
+            $v = $falta($row);
             if ($days <= 30) {
                 $ageingBuckets['0-30d'] += $v;
             } elseif ($days <= 90) {
@@ -300,12 +306,12 @@ class SellsCockpitAggregator
             }
         }
 
-        // Top devedor — maior venda overdue do tenant.
+        // Top devedor — a venda overdue com mais a receber.
         $topDevedor = null;
-        $topRow = $overdueRows->sortByDesc(fn ($r) => (float) $r->final_total)->first();
+        $topRow = $overdueRows->sortByDesc($falta)->first();
         if ($topRow) {
             $name = trim((string) ($topRow->customer_label ?? '')) ?: 'Cliente padrão';
-            $topDevedor = ['name' => $name, 'total' => (float) $topRow->final_total];
+            $topDevedor = ['name' => $name, 'total' => $falta($topRow)];
         }
 
         // Métodos de pagamento — top 5 por SUM(amount) usando o método da ÚLTIMA payment
@@ -403,11 +409,12 @@ class SellsCockpitAggregator
 
         // Ticket médio + total a receber.
         $aggregates = (clone $base)
-            ->selectRaw("COUNT(*) as c, SUM(final_total) as s, SUM(CASE WHEN payment_status != 'paid' AND ({$dividaDaPessoa}) THEN final_total ELSE 0 END) as a_receber")
+            ->selectRaw("COUNT(*) as c, SUM(final_total) as s, SUM(CASE WHEN payment_status != 'paid' AND ({$dividaDaPessoa}) THEN GREATEST(0, final_total - {$pagoNaVenda}) ELSE 0 END) as a_receber")
             ->first();
 
         $ticketMedio = ($aggregates && $aggregates->c > 0) ? (float) ($aggregates->s / $aggregates->c) : 0.0;
-        $totalAReceber = $aggregates ? (float) $aggregates->a_receber : 0.0;
+        $totalAReceber = $aggregates ? max(0.0, round((float) $aggregates->a_receber
+            - $pagamentos->recebidoSoNoFinanceiro($businessId, (clone $base)->where('transactions.payment_status', '!=', 'paid')->whereRaw($dividaDaPessoa), true), 2)) : 0.0;
 
         return [
             'overdueCount'   => $overdueCount,
