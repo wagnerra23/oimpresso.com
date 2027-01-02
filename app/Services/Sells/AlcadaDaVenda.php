@@ -60,7 +60,7 @@ final class AlcadaDaVenda
     }
 
     /**
-     * O desconto em % como a pessoa digitou. Com anexo, a venda vai como formulário e 5,093% chega como o texto "5.093", que o `num_uf`
+     * O desconto em %, geral e de cada item, como a pessoa digitou. Com anexo, a venda vai como formulário e 5,093% chega como o texto "5.093", que o `num_uf`
      * lê como milhar: gravava 5093%. Percentual acima de 100 não existe, então ali o ponto só pode ser decimal (UC-VALC-09).
      *
      * O pedido que não traz o desconto sai como veio: na edição, campo que não veio fica como está gravado.
@@ -70,9 +70,14 @@ final class AlcadaDaVenda
      */
     public static function comPercentualDigitado(array $input): array
     {
-        $valor = $input['discount_amount'] ?? null;
-        if (($input['discount_type'] ?? '') === 'percentage' && is_string($valor) && preg_match('/^\d{1,2}\.\d{3}$/', trim($valor)) === 1) {
-            $input['discount_amount'] = (float) $valor;
+        $digitado = fn (mixed $valor, mixed $tipo): mixed => $tipo === 'percentage' && is_string($valor) && preg_match('/^\d{1,2}\.\d{3}$/', trim($valor)) === 1 ? (float) $valor : $valor;
+        if (isset($input['discount_amount'])) {
+            $input['discount_amount'] = $digitado($input['discount_amount'], $input['discount_type'] ?? '');
+        }
+        foreach (is_array($input['products'] ?? null) ? $input['products'] : [] as $i => $item) {
+            if (is_array($item) && isset($item['line_discount_amount'])) {
+                $input['products'][$i]['line_discount_amount'] = $digitado($item['line_discount_amount'], $item['line_discount_type'] ?? '');
+            }
         }
 
         return $input;

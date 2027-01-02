@@ -6,6 +6,7 @@ namespace App\Services\Jana;
 
 use App\Contracts\Jana\PreencheAoLado;
 use App\Http\Controllers\Api\App\PedidosController;
+use App\Services\Sells\DescontoDoItemNoTotal;
 use App\Services\Sells\DescontoQueNaoCabia;
 use App\Services\Sells\TravaDaVenda;
 use App\Transaction;
@@ -222,8 +223,12 @@ final class ItemDaVendaAoLado implements PreencheAoLado
         $antes = round((float) $venda->final_total, 2);
         // UC-SEDIT-55, como o Salvar: gravada com desconto maior que o valor, a diferença é sobre o desconto que o total gravado conta.
         $contado = DescontoQueNaoCabia::daVenda($venda);
-        $doItem = $contado['do_item'] ?? [];
-        $somaNova = $this->totalDasLinhas($venda, $linhas, $novas, $contado !== null && $contado['mil'] && ! $pediuDesconto ? $contado : $descNovo, $precos, array_sum(array_diff_key($doItem, $precos)));
+        // UC-SEDIT-57, também como o Salvar: o desconto de item que o preço final não traz acompanha a quantidade nova; com preço novo, o final já vem com ele.
+        $leitura = $contado === null ? DescontoDoItemNoTotal::leitura($venda) : DescontoDoItemNoTotal::LINHA;
+        $doItem = $contado['do_item'] ?? DescontoDoItemNoTotal::gravado($venda, $leitura);
+        $doItemNovo = $linhas->sum(fn ($l) => isset($precos[(int) $l->id]) ? 0.0 : (! isset($novas[(int) $l->id]) ? ($doItem[(int) $l->id] ?? 0.0)
+            : DescontoDoItemNoTotal::foraDoPreco($novas[(int) $l->id], (float) $l->unit_price_inc_tax, (float) $l->unit_price_before_discount, (float) $l->item_tax, (string) $l->line_discount_type, (float) $l->line_discount_amount, $leitura)));
+        $somaNova = $this->totalDasLinhas($venda, $linhas, $novas, $contado !== null && $contado['mil'] && ! $pediuDesconto ? $contado : $descNovo, $precos, $doItemNovo);
         $depois = round($antes + $somaNova - $this->totalDasLinhas($venda, $linhas, null, $contado ?? $descAntes, [], array_sum($doItem)), 2);
         $depois = $contado === null ? $depois : max(0.0, $depois);
         $mudou = array_keys(array_filter(['a quantidade' => $pedidas !== [], 'o preço' => $precosPedidos !== [], 'o desconto' => $pediuDesconto]));

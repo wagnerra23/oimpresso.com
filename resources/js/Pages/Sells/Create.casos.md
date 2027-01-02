@@ -1148,7 +1148,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## UC-VALC-09 · Desconto em % com três casas grava o que a tela mostrou `[V0]` `[must]`
 - **Fonte:** contagem no servidor, só leitura, 01/01/2027: vendas com desconto gravado acima de 100% e total certo.
-- **Aceite:** Dado 213,90 em itens e 5,093% de desconto, para fechar em 203,01 · Quando salvo, com ou sem arquivo anexado · Então grava 5,093% e 203,01 · E quantidade e preço de três casas também chegam inteiros com anexo · E a venda antiga que ficou com 5093% é editada no resto e guarda o mesmo total.
+- **Aceite:** Dado 213,90 em itens e 5,093% de desconto, para fechar em 203,01 · Quando salvo, com ou sem arquivo anexado · Então grava 5,093% e 203,01 · E quantidade e preço de três casas também chegam inteiros com anexo · E a venda antiga que ficou com 5093% é editada no resto e guarda o mesmo total · E o mesmo vale para o desconto em % de cada item, na venda nova e na edição.
 - **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/numero-em-formulario.test.ts` — `UC-VALC-09`.
 - **Regressão que defende:** com anexo, o número vira texto ("5.093") e era lido como 5.093 mil. O valor cobrado sempre foi o da tela; só o desconto ficava errado.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.

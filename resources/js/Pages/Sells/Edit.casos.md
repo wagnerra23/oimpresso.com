@@ -497,9 +497,35 @@ corrigido — mexer em guard de venda é Tier 0, decisão [W].
 - **Teste:** `tests/js/sells-edit-atalho-de-gravar.test.tsx` — `UC-SEDIT-56`.
 - **Status: 🧪**
 
+## UC-SEDIT-57 · Corrigir a venda com desconto no item grava o total certo `[V0]` `[must]`
+- **Persona:** quem corrige a quantidade ou o desconto de uma venda a prazo.
+- **Fonte:** contagem no servidor, só leitura, 02/01/2027: vendas com desconto no item e total que não fecha com as linhas.
+- **Aceite:** Dado 3 peças de 100,00 com 10% no item, total 270,00, gravadas pela venda nova ou pela venda da gráfica · Quando mudo para duas · Então grava 180,00 · E com quatro, 360,00; sem o desconto, 300,00; com 20%, 240,00; tirando o item, sai só o que ele custou.
+- **E** salvar sem mexer guarda o total gravado, e o desconto geral, o frete e o imposto seguem valendo.
+- **E** o desconto em R$ segue o que o total gravado conta: R$ 10,00 na linha inteira (venda nova) ou por peça (gráfica). Item novo ou com desconto mudado é por peça, como a tela mostra.
+- **E** com vários itens, mexer em um não muda o que os outros custaram.
+- **E** a Jana mostra o mesmo total antes de salvar.
+- **E** a venda vinda de fora, com o total sem o desconto, e a linha que já tem o preço descontado, seguem a conta de sempre.
+- **Conta à mão:** 2 × 100,00 × 0,90 = 180,00. Com 10% também na venda, 162,00.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/Feature/Sells/SellsItemDaJanaContratoTest.php` — `UC-SEDIT-57`.
+- **Regressão que defende:** a diferença era feita sobre o preço cheio da linha: três viram duas gravava 170,00, e tirar o desconto deixava 270,00.
+- **Status: 🧪**
+
+## UC-SEDIT-58 · A tela antiga e a integração não mudam o total de quem só abriu e salvou `[V0]` `[must]`
+- **Persona:** quem edita pelo PDV antigo, pela tela clássica ou por um programa ligado ao sistema.
+- **Aceite:** Dado 3 peças de 100,00 com R$ 10,00 de desconto na linha inteira, total 290,00 · Quando salvo sem mexer · Então segue 290,00, e não 270,00 · E com duas peças, 190,00.
+- **E** a linha que ficou com 5093% (era 5,093%, UC-VALC-09) guarda o total de 284,72, e com duas peças vai a 189,81. A linha volta com o preço e o desconto como estavam gravados.
+- **E** mudando o desconto, vale a conta da tela: R$ 20,00 por peça, 240,00.
+- **E** a tela que manda o preço cheio com o total já descontado segue valendo o total dela.
+- **Conta à mão:** 2 × 100,00 − 10,00 = 190,00; 200,00 × 0,94907 = 189,81.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` — `UC-SEDIT-58`, cada caso pela tela antiga e pela integração.
+- **Regressão que defende:** as duas liam o desconto da linha inteira como desconto por peça, e o percentual ao pé da letra.
+- **Status: 🧪**
+
 ---
 
 ## Trilha do tempo
+- 2027-01-02 · [W+C] +UC-SEDIT-57 e 58: o total da edição conta o desconto do item, em toda tela e na integração. O que a tela manda não muda.
 - 2027-01-02 · [W+C] +UC-SEDIT-56: o atalho usa a mesma peça da venda nova (`useAtalhoGravar`). O que vai no envio não muda.
 - 2027-01-01 · [W+C] +UC-SEDIT-55: o total da edição quando o desconto gravado não cabe na venda. Com desconto que cabe, a conta é a mesma.
 - 2027-01-01 · [W+C] +UC-SEDIT-54: a recusa de abrir a edição vai para a lista em vez de voltar para si mesma. O 422 do caminho Inertia (UC-SEDIT-03 e 04) não muda.
