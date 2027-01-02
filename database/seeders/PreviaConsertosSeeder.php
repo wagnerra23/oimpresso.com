@@ -19,7 +19,7 @@ class PreviaConsertosSeeder extends Seeder
         if (app()->isProduction()) {
             throw new \RuntimeException('Seeder de foto não roda em produção.');
         }
-        DB::table('business')->where('id', self::BIZ)->update(['name' => 'Gráfica Fictícia', 'date_format' => 'd/m/Y', 'time_format' => 24,
+        DB::table('business')->where('id', self::BIZ)->update(['name' => 'Gráfica Fictícia', 'date_format' => 'd/m/Y', 'time_format' => 24, 'currency_id' => DB::table('currencies')->where('code', 'BRL')->value('id'),
             'enabled_modules' => json_encode(['purchases', 'add_sale', 'pos_sale', 'stock_transfers', 'stock_adjustment', 'expenses', 'account'])]);
         DB::table('users')->where('id', self::DONO)->update(['first_name' => 'Dona', 'last_name' => 'Fictícia']);
         DB::table('business_locations')->where('id', self::BIZ)->update(['name' => 'Loja Centro', 'location_id' => 'CENTRO']);
