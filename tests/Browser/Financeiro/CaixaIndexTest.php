@@ -257,7 +257,7 @@ it('UC-FCX-01 · render — a tela monta autenticada com o banner e os KPI', fun
 
     // UX target do charter: "Diferenciacao Fluxo vs Caixa entendida em <= 30s" — o banner
     // anti-confusao existe e cita as duas telas.
-    $page->assertSee('Caixa do turno (POS)');
+    $page->assertSee('Caixa do dia')->assertSee('O dinheiro do mês inteiro está no Fluxo de caixa');
 
     // Goal do charter: 4 KPI cards. O 4o tem rotulo dinamico ("Saldo nos ultimos N
     // mostrados") e e assertado pelo invariante de concordancia, abaixo.
