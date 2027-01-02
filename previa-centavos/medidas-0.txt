@@ -58,6 +58,10 @@ SOBRA 390 07b-lista-rolada: página 0, corpo 0
 LISTA 360: sobra 0; nomes 302x20,302x20,302x20; colunas 326,0,0,0,0,0,0,0,0,0,0,0
 LISTA 430: sobra 0; nomes 372x20,372x20,372x20; colunas 396,0,0,0,0,0,0,0,0,0,0,0
 LISTA 390: sobra 0; nomes 332x20,332x20,332x20; colunas 356,0,0,0,0,0,0,0,0,0,0,0
+SOBRA 390 07d-numero-comprido-360: página 0, corpo 0
+CARTAO 360: distância entre total e menu, por linha: 0,0,0,0,0,0,0,0,0,0; simulado 2026-0001 R$ 1.000,00: 0, altura 132 | 2026-0001 R$ 123.456,78: 0, altura 132 | UX-VENDA-T26-2026 R$ 1.234.567,89: 0, altura 149
+SOBRA 390 07d-numero-comprido-390: página 0, corpo 0
+CARTAO 390: distância entre total e menu, por linha: 0,0,0,0,0,0,0,0,0,0; simulado 2026-0001 R$ 1.000,00: 0, altura 132 | 2026-0001 R$ 123.456,78: 0, altura 132 | UX-VENDA-T26-2026 R$ 1.234.567,89: 0, altura 132
 SOBRA 390 07c-lista-financeira: página 0, corpo 0
 LISTA 390: sobra 0; nomes 332x20,332x20,332x20; colunas 356,0,0,0,0,0,0,0,0,0
 TELA 390 /sells 403
