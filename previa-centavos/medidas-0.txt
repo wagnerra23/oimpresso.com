@@ -18,8 +18,8 @@ SOBRA 1366 07-lista-bonificacao-e-m2: página 0, corpo 0
 TELA 1366 /sells 403
 TELA 1366 /home 200
 TELA 1366 /sells?open=11 200
-FALHOU 1366 faixa: locator.waitFor: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByRole('alert', { name: /^Voltar para/ }) to be visible[22m
-SOBRA 1366 falhou-faixa: página 0, corpo 0
+SOBRA 1366 09-gaveta-com-faixa-de-suporte: página 0, corpo 0
+FAIXA 1366: faixa até 32, gaveta de 32 a 768 de 768
 TELA 390 /sells/create-v3 200
 SOBRA 390 02-consulta-de-clientes: página 0, corpo 0
 SOBRA 390 01-venda-nova-com-itens: página 0, corpo 0
@@ -29,8 +29,8 @@ SOBRA 390 03-gaveta-com-desconto-no-item: página 0, corpo 0
 TELA 390 /sells/15 200
 SOBRA 390 04-ver-a-venda-parcelas: página 0, corpo 0
 TELA 390 /sells?open=15 200
-FALHOU 390 resumo: locator.waitFor: Error: strict mode violation: locator('.vd-transcript-page') resolved to 2 elements: |     1) <div class="vd-transcript-page max-sm:min-h-0! max-sm:px-4! max-sm:py-6!">…</div> aka getByLabel('Venda 4 — Padaria Fictícia').getByText('Gráfica FictíciaResumo da venda#4 · 01/01/2027 · PENDENTECLIENTEPadaria Fictí') |     2) <div class="vd-transcript-page max-sm:min-h-0! max-sm:px-4! ma
-SOBRA 390 falhou-resumo: página 0, corpo 0
+SOBRA 390 08-resumo: página 0, corpo 0
+RESUMO 390 total: 349 de 366
 TELA 390 /sells/create-v3 200
 TELA 390 /vendas/devolucoes/venda/16 200
 SOBRA 390 06-falta-a-causa: página 0, corpo 0
@@ -40,3 +40,4 @@ SOBRA 390 05-ver-a-venda-devolucao-abatida: página 0, corpo 0
 TELA 390 /sells/create-v3 200
 TELA 390 /sells 200
 SOBRA 390 07-lista-bonificacao-e-m2: página 0, corpo 0
+SOBRA 390 07b-lista-rolada: página 0, corpo 0
