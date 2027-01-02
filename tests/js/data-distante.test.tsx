@@ -65,6 +65,23 @@ it('UC-FUNI-51 · recebimento em 2026 é perguntado; confirmado, vai com a data 
   expect(enviados.feitos).toHaveLength(2);
 });
 
+it('UC-FUNI-51 · a pergunta abre por cima da gaveta, e não atrás dela', () => {
+  const tela = document.body.appendChild(document.createElement('div'));
+  tela.className = 'cockpit';
+  render(
+    <FinBaixaSheet open onClose={() => {}} planos={[]} contas={[{ id: 1, nome: 'Caixa' }]}
+      lancamento={{ id: 42, kind: 'receivable', contraparte: 'Cliente Teste', valor: 45, valor_aberto: 45, plano_conta_id: null }} />,
+    { container: tela },
+  );
+  fireEvent.change(screen.getByLabelText(/Data do recebimento/), { target: { value: '2026-01-02' } });
+  clicar('Confirmar recebimento');
+  const pergunta = screen.getByRole('alertdialog'); // escondida dos leitores de tela, não seria achada
+  const gaveta = document.querySelector('[data-slot="sheet-content"]')!;
+  expect(gaveta.compareDocumentPosition(pergunta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  cleanup();
+  tela.remove();
+});
+
 it('UC-CVSAL-13 · medida de 120 metros é perguntada uma vez ao salvar; medida comum, não', async () => {
   const resposta = (corpo: unknown) => ({ ok: true, status: 200, json: () => Promise.resolve(corpo) });
   const chamadas = vi.fn().mockImplementation((u: string) => Promise.resolve(resposta(u.includes('calcular') ? { subtotal: 1, total: 1, itens: [] } : { id: 12, numero: 'ORC-1', status: 'rascunho' })));

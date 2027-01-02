@@ -65,8 +65,8 @@ final class AlcadaDaVenda
      *
      * O pedido que não traz o desconto sai como veio: na edição, campo que não veio fica como está gravado.
      *
-     * @param  array<string, mixed>  $input
-     * @return array<string, mixed>
+     * @param  array<mixed>  $input
+     * @return array<mixed>
      */
     public static function comPercentualDigitado(array $input): array
     {

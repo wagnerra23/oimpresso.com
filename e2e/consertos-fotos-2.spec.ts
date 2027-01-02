@@ -48,7 +48,7 @@ for (const [larg, alt] of [[390, 844], [1366, 768]] as const) {
     });
     await tenta('compra de outro ano', async () => {
       await abrir('/purchases/create?v=2');
-      await page.locator('#location_id').click(); await page.getByRole('option', { name: /Loja Centro/ }).first().click();
+      await page.locator('#location_id').click(); await page.getByRole('option', { name: /Loja Centro/ }).first().click(); await page.waitForTimeout(1500);
       await page.getByPlaceholder('Buscar fornecedor pelo nome…').pressSequentially('Vinil', { delay: 40 });
       await page.getByRole('option', { name: /Distribuidora de Vinil/i }).first().click();
       await page.getByPlaceholder(/Buscar produto pelo nome ou código/i).pressSequentially('Vinil adesivo', { delay: 40 });
@@ -92,7 +92,8 @@ for (const [larg, alt] of [[390, 844], [1366, 768]] as const) {
     });
     await tenta('busca do menu', async () => {
       for (const [palavra, nome] of [['fiado', 'menu-busca-fiado'], ['xyzw', 'menu-busca-sem-resultado']] as const) {
-        await abrir('/sells'); await page.getByRole('button', { name: /Buscar/i }).first().click();
+        await abrir('/sells'); if (larg === 390) { await page.locator('header button, .sb-mobile-toggle').first().click(); await page.waitForTimeout(600); }
+        await page.getByRole('button', { name: /Buscar tela ou ação/i }).first().click();
         await page.getByPlaceholder('Buscar tela ou ação').fill(palavra); await tira(nome);
       }
     });

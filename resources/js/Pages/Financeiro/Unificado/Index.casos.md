@@ -1506,7 +1506,7 @@ JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUN
 
 ## UC-FUNI-51 · Recebimento ou pagamento com data de outro ano é perguntado `[must]`
 - **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
-- **Aceite:** Dado uma baixa com data longe de hoje (a mesma folga do UC-S23) · Quando confirmo · Então a gaveta pergunta antes de gravar · E o limite do servidor (até um ano à frente) não muda.
+- **Aceite:** Dado uma baixa com data longe de hoje (a mesma folga do UC-S23) · Quando confirmo · Então a gaveta pergunta antes de gravar, com a pergunta por cima dela · E o limite do servidor (até um ano à frente) não muda.
 - **Teste:** `tests/js/data-distante.test.tsx` — `UC-FUNI-51`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
