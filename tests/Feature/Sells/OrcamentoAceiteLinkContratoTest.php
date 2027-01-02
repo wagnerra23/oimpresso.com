@@ -149,3 +149,14 @@ it('UC-OAC-04 [T0] não gera link de orçamento de outra empresa, de venda final
     $this->postJson("/sells/{$this->orcamento}/orcamento-link")->assertNotFound();
     expect(DB::table('transaction_orcamento_aceites')->where('transaction_id', $this->orcamento)->count())->toBe(0);
 });
+
+it('UC-OAC-05 [V0] item com desconto: o cliente vê o que vai pagar por ele, e a soma fecha com o total', function () {
+    // 2 × 150,00 menos 10% = 270,00 + 49,90 + frete 10,00 = 329,90. A venda nova grava o preço cheio e o desconto ao lado.
+    $linha = DB::table('transaction_sell_lines')->where('transaction_id', $this->orcamento)->orderBy('id')->value('id');
+    DB::table('transaction_sell_lines')->where('id', $linha)->update(['unit_price_before_discount' => 150, 'line_discount_type' => 'percentage', 'line_discount_amount' => 10]);
+    DB::table('transactions')->where('id', $this->orcamento)->update(['final_total' => 329.90]);
+    $s = app(AceiteDoOrcamentoVenda::class);
+    $v = $s->paraCliente($s->gerar($this->bizId, $this->orcamento)['token']);
+
+    expect(array_column($v['itens'], 'subtotal'))->toBe([270.0, 49.9])->and($v['total'])->toBe(329.9);
+});

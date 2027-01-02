@@ -1,4 +1,4 @@
-// UC-S22, UC-S23 e UC-S24: a peça repetida soma na linha certa, a quantidade fracionada aparece inteira e a venda só vai a prazo
+// UC-S24, UC-S25 e UC-S26: a peça repetida soma na linha certa, a quantidade fracionada aparece inteira e a venda só vai a prazo
 // com um sim. Tela inteira, empresa fictícia 98.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -66,8 +66,8 @@ const salvar = () => fireEvent.click(screen.getByRole('button', { name: 'Salvar 
 const pergunta = () => screen.queryByRole('alertdialog', { name: 'Gravar a prazo?' });
 const quantidades = () => screen.getAllByLabelText(/^Quantidade de/).map((c) => (c as HTMLInputElement).value);
 
-describe('UC-S22 · a peça repetida soma na linha da mesma variação', () => {
-  it('UC-S22 · bipar P, G, G, G dá duas linhas: 1 P e 3 G', () => {
+describe('UC-S25 · a peça repetida soma na linha da mesma variação', () => {
+  it('UC-S25 · bipar P, G, G, G dá duas linhas: 1 P e 3 G', () => {
     abrir();
     for (const t of ['P', 'G', 'G', 'G']) fireEvent.click(screen.getByRole('button', { name: `bipar ${t}` }));
     expect(quantidades()).toEqual(['1', '3']);
@@ -77,7 +77,7 @@ describe('UC-S22 · a peça repetida soma na linha da mesma variação', () => {
     expect(envio.feitos[0]!.corpo.final_total).toBe(200); // 1 × 50 + 3 × 50
   });
 
-  it('UC-S22 · rascunho antigo com a mesma variação em duas linhas: só uma recebe a peça', () => {
+  it('UC-S25 · rascunho antigo com a mesma variação em duas linhas: só uma recebe a peça', () => {
     const g = { ...peca(1, 'Blusa', 50), variation_id: 12 };
     recuperar([{ ...g, quantity: 2 }, { ...g, quantity: 5 }]);
     fireEvent.click(screen.getByRole('button', { name: 'bipar G' }));
@@ -85,7 +85,7 @@ describe('UC-S22 · a peça repetida soma na linha da mesma variação', () => {
   });
 });
 
-it('UC-S23 · a quantidade fracionada aparece como vai ser gravada; a inteira segue sem vírgula', () => {
+it('UC-S26 · a quantidade fracionada aparece como vai ser gravada; a inteira segue sem vírgula', () => {
   recuperar([{ ...peca(1, 'Tecido', 20), quantity: 1.5 }, { ...peca(2, 'Lona', 10), quantity: 2 }]);
   expect(quantidades()).toEqual(['1,5', '2']);
   const campo = screen.getByLabelText('Quantidade de Lona');
@@ -139,6 +139,19 @@ describe('UC-S24 · a venda só vai a prazo depois de um sim', () => {
       salvar();
       expect([JSON.stringify(mais), pergunta(), envio.feitos.length]).toEqual([JSON.stringify(mais), null, 1]);
     }
+  });
+
+  it('UC-S24 · data de outro ano e valor a receber: uma pergunta depois da outra, e grava uma vez', () => {
+    localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now(), data: { ...rascunhoVazio, transaction_date: '25/12/2023 12:24', products: [peca(1, 'Blusa', 50)] } }));
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
+    salvar();
+    expect(pergunta()).toBeNull();
+    const daData = screen.getByRole('alertdialog');
+    fireEvent.click(daData.querySelectorAll('button')[1]!);
+    expect(envio.feitos).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar a prazo' }));
+    expect(envio.feitos).toHaveLength(1);
   });
 
   it('UC-S24 · Ctrl+Enter salva o que está na tela agora, e não o de quando a primeira peça entrou', () => {

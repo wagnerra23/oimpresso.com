@@ -168,6 +168,35 @@ it('UC-CV-06 · em-andamento devolve o spool aberto do operador e nada quando n�
         ->and($json['finalizado_em'])->toBeNull();
 });
 
+it('UC-CVAPT-06 · mais que o dobro da área da OS volta como pergunta, e só grava com a confirmação', function () {
+    DB::table('comvis_os_itens')->insert(['business_id' => $this->biz->id, 'os_id' => $this->os->id, 'descricao' => 'Banner', 'largura_m' => 2, 'altura_m' => 1.5, 'quantidade' => 1,
+        'area_m2' => 3, 'created_at' => now(), 'updated_at' => now()]);
+    $aberto = aptCtrlAberto($this->biz->id, $this->os, $this->operador->id);
+    $termina = fn (array $dados) => aptCtrlChamar($this, $this->operador, 'finalizar', ['request' => aptCtrlRequest($dados), 'apontamento' => $aberto->id]);
+
+    $r = $termina(['m2_produzido' => 300]);
+    expect($r->getStatusCode())->toBe(422)->and($r->getData(true))->toMatchArray(['confirmar' => true])
+        ->and($r->getData(true)['message'])->toContain('300 m²')->toContain('pede 3 m²')
+        ->and($aberto->fresh()->finalizado_em)->toBeNull();
+
+    expect($termina(['m2_produzido' => 300, 'mesmo_assim' => true])->getStatusCode())->toBe(200)
+        ->and((float) $aberto->fresh()->m2_produzido)->toBe(300.0);
+
+    // Reimprimir a peça uma vez (o dobro) não pergunta nada; a soma com o que já foi feito conta.
+    DB::table('comvis_apontamentos')->where('id', $aberto->id)->update(['m2_produzido' => 3]);
+    $segundo = aptCtrlAberto($this->biz->id, $this->os, $this->operador->id);
+    $dois = fn (float $m2) => aptCtrlChamar($this, $this->operador, 'finalizar', ['request' => aptCtrlRequest(['m2_produzido' => $m2]), 'apontamento' => $segundo->id]);
+    expect($dois(3.5)->getStatusCode())->toBe(422)->and($dois(3)->getStatusCode())->toBe(200);
+
+    // O que foi cancelado não conta, e a perda declarada com motivo é conferida à parte.
+    DB::table('comvis_apontamentos')->where('os_id', $this->os->id)->update(['observacoes' => '[CANCELADO] errei', 'm2_produzido' => 99]);
+    $tracker = app(ApontamentoTracker::class);
+    $terceiro = aptCtrlAberto($this->biz->id, $this->os, $this->operador->id);
+    expect($tracker->muitoAcimaDaOs($this->biz->id, $terceiro->id, 3, 4))->toBeNull()
+        ->and($tracker->muitoAcimaDaOs($this->biz->id, $terceiro->id, 3, 400))->toContain('400 m² perdidos')
+        ->and($tracker->muitoAcimaDaOs($this->outra->id, $terceiro->id, 300))->toBeNull(); // [T0] outra empresa não lê
+});
+
 // ------------------------------------------------------------------
 // Tier 0: isolamento entre empresas (ADR 0093)
 // ------------------------------------------------------------------

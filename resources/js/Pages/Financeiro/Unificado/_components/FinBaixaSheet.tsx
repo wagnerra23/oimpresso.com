@@ -8,6 +8,8 @@
 // POST /financeiro/unificado/{id}/baixar (mesmo endpoint, agora aceita os campos;
 // body vazio = comportamento legacy preservado).
 
+import { perguntaDaData } from '@/Lib/data-distante';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Link, useForm } from '@inertiajs/react';
 import { useEffect, useRef, type FormEvent } from 'react';
 import { ArrowDownCircle, ArrowUpCircle, Check, Loader2 } from 'lucide-react';
@@ -127,6 +129,10 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
   const daData = acrescimoEm(form.data.data_baixa);
   const temAcrescimo = daData.multa + daData.juros > 0;
   const devido = devidoEm(form.data.data_baixa, form.data.dispensar_acrescimo);
+  // O campo lê centavos: "45" vira R$ 0,45. Avisa quando os dígitos lidos como reais seriam a conta inteira, ou quando ficou abaixo de 1 real.
+  const digitos = centavos(form.data.valor_baixa);
+  const faltouCentavos = digitos > 0 && centavos(devido) > digitos && (digitos * 100 === centavos(devido) || (digitos < 100 && centavos(devido) >= 200));
+  const passou = digitos > centavos(devido);
   const parcial = form.data.valor_baixa > 0 && form.data.valor_baixa < devido - 0.001;
   // Mudou a data ou a dispensa: o valor acompanha, menos quando a pessoa já digitou outro.
   const comNovoDevido = (data: string, dispensa: boolean) => form.setData({
@@ -136,8 +142,15 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
     valor_baixa: centavos(form.data.valor_baixa) === centavos(devido) ? devidoEm(data, dispensa) : form.data.valor_baixa,
   });
 
+  // UC-FUNI-51 — data de outro ano é perguntada antes de gravar.
+  const { pedir: perguntar, dialogo: perguntaAberta } = useConfirmarAcao();
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    const pergunta = perguntaDaData(receber ? 'do recebimento' : 'do pagamento', form.data.data_baixa, gravar);
+    if (pergunta) perguntar(pergunta);
+    else gravar();
+  };
+  const gravar = () => {
     const data: Record<string, unknown> = {
       valor_baixa: form.data.valor_baixa,
       conta_bancaria_id: form.data.conta_bancaria_id === '' ? null : form.data.conta_bancaria_id,
@@ -166,7 +179,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-[460px] sm:max-w-[460px] gap-0 p-0" data-contract="dialogo-de-baixa">
+      <SheetContent side="right" className="w-full sm:max-w-[460px] gap-0 p-0" data-contract="dialogo-de-baixa">
         {/* QA 2026-12-10: cabeçalho do DS no lugar do `os-drawer-head` (escopado em `.fin-cowork`,
             não alcança o portal). O título segue sendo o <h2> "Receber/Pagar lançamento" —
             `Lib/usabilidade/tarefas.ts` lê esse texto para medir a tarefa receber_titulo. */}
@@ -216,6 +229,19 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
                   </span>
                 )}
               </Inline>
+              {faltouCentavos && (
+                <p role="status" className="-mt-2 m-0 text-[12px] text-warning-fg">
+                  Aqui os dois últimos números são os centavos. Para {brl(digitos)}, digite {digitos}00.
+                </p>
+              )}
+              {passou && (
+                <p role="status" className="-mt-2 m-0 text-[12px] text-warning-fg">
+                  {/* Com multa e juros da loja, o servidor recusa o que passa; sem ela, lança só o aberto. */}
+                  {regra
+                    ? <>Passa do que falta receber. Acima de {brl(devido)} o sistema não grava.</>
+                    : <>Passa do que está em aberto. Só {brl(devido)} serão lançados.</>}
+                </p>
+              )}
               {digitados && (
                 <Stack gap={1} data-contract="acrescimos-da-baixa">
                   <Grid cols={3} gap={2}>
@@ -331,6 +357,7 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos, acres
             </Inline>
           </form>
         </Stack>
+        {perguntaAberta}
       </SheetContent>
     </Sheet>
   );

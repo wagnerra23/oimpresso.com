@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 89 |
+| US no SPEC | 90 |
 | CU no SDD | 10 |
 | Telas (.tsx) | 23 |
 | Telas com `casos.md` | 23 |
-| UC declarados | 626 |
-| UC com teste que os cita | 626 |
+| UC declarados | 634 |
+| UC com teste que os cita | 634 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -136,6 +136,7 @@ authority: generated
 | UC-CVACEP-13 | AceitePublico | 🧪 aguarda veredito da lane |
 | UC-CVACEP-14 | AceitePublico | 🧪 aguarda veredito da lane |
 | UC-CVACEP-15 | AceitePublico | 🧪 aguarda veredito da lane |
+| UC-CVACEP-16 | AceitePublico | 🧪 aguarda veredito da lane |
 | UC-CVAG-01 | Agenda | 🧪 aguarda veredito da lane |
 | UC-CVAG-02 | Agenda | 🧪 aguarda veredito da lane |
 | UC-CVAG-03 | Agenda | 🧪 aguarda veredito da lane |
@@ -157,6 +158,7 @@ authority: generated
 | UC-CVAPT-03 | Index | 🧪 aguarda veredito da lane |
 | UC-CVAPT-04 | Index | 🧪 aguarda veredito da lane |
 | UC-CVAPT-05 | Index | 🧪 aguarda veredito da lane |
+| UC-CVAPT-06 | Index | 🧪 aguarda veredito da lane |
 | UC-CVARQ-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVARQ-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVARQ-03 | Index | 🧪 aguarda veredito da lane |
@@ -279,6 +281,9 @@ authority: generated
 | UC-CVFAT-05 | Index | 🧪 aguarda veredito da lane |
 | UC-CVFAT-06 | Index | 🧪 aguarda veredito da lane |
 | UC-CVFAT-07 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-08 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-09 | Index | 🧪 aguarda veredito da lane |
+| UC-CVFAT-10 | Index | 🧪 aguarda veredito da lane |
 | UC-CVFATP-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVFATP-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVFATP-03 | Index | 🧪 aguarda veredito da lane |
@@ -441,6 +446,8 @@ authority: generated
 | UC-CVMUD-26 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-27 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVMUD-28 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-29 | Ordem | 🧪 aguarda veredito da lane |
+| UC-CVMUD-30 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVNUM-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVNUM-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVOS-01 | Index | 🧪 aguarda veredito da lane |
@@ -640,6 +647,7 @@ authority: generated
 | UC-CVSAL-10 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-11 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-12 | Index | 🧪 aguarda veredito da lane |
+| UC-CVSAL-13 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSDO-01 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVSDO-02 | Ordem | 🧪 aguarda veredito da lane |
 | UC-CVSDO-03 | Ordem | 🧪 aguarda veredito da lane |

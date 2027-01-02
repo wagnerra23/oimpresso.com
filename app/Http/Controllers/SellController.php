@@ -827,14 +827,15 @@ class SellController extends Controller
     {
         $quantidade = (float) $linha->quantity;
         $gravado = (float) $linha->unit_price_inc_tax;
-        $subtotal = round($quantidade * $gravado * ($fator ?? 1.0), 2);
+        $total = \App\Services\Loja\PrecoPagoDaLinha::total(...);
+        $subtotal = $total($quantidade, $gravado, $fator ?? 1.0);
         $cheio = (float) $linha->unit_price_before_discount;
         if ((float) $linha->line_discount_amount <= 0 || $cheio <= 0) {
             return ['unit_price' => (float) $linha->unit_price, 'discount' => 0.0, 'subtotal' => $subtotal];
         }
         $semDesconto = $fator !== null ? $gravado : $cheio;
-        $comDesconto = $fator !== null ? $subtotal : round($quantidade * ($gravado - (float) $linha->item_tax), 2);
-        $desconto = round(round($quantidade * $semDesconto, 2) - $comDesconto, 2);
+        $comDesconto = $fator !== null ? $subtotal : $total($quantidade, $gravado - (float) $linha->item_tax);
+        $desconto = round($total($quantidade, $semDesconto) - $comDesconto, 2);
         if ($desconto <= 0) {
             // Nenhuma leitura fecha com a venda: o subtotal fica o gravado, como na gaveta, e o desconto anotado não some.
             $anotado = (float) $linha->line_discount_amount;
@@ -1532,7 +1533,10 @@ class SellController extends Controller
         }
 
         $semAba = clone $q; // UC-SIDX-46: o número de cada aba não depende da aba aberta
-        // Pill filter.
+        // Pill filter. Bonificação não cobra: não está pendente nem vencida (UC-SIDX-48).
+        if (in_array($payment_status, ['overdue', 'due', 'partial'], true)) {
+            \App\Transaction::filtrarSemBonificacao($q, 'transactions.sub_type');
+        }
         if ($payment_status === 'overdue') {
             $q->whereIn('transactions.payment_status', ['due', 'partial'])
                 ->whereNotNull('transactions.pay_term_number')
@@ -1602,6 +1606,8 @@ class SellController extends Controller
                 'transactions.final_total',
                 \DB::raw('(SELECT COALESCE(SUM(IF(tp.is_return = 0, tp.amount, tp.amount * -1)), 0) FROM transaction_payments as tp WHERE tp.transaction_id = transactions.id) as total_paid'),
                 'transactions.payment_status',
+                'transactions.sub_type',
+                'transactions.current_stage_id',
                 'transactions.status',
                 'transactions.shipping_status',
                 'transactions.pay_term_number',
@@ -1638,6 +1644,7 @@ class SellController extends Controller
                 \DB::raw('(SELECT p.name FROM transaction_sell_lines tsl_n LEFT JOIN products p ON tsl_n.product_id = p.id WHERE tsl_n.transaction_id = transactions.id ORDER BY tsl_n.id ASC LIMIT 1) as items_first_name'),
                 \DB::raw('(SELECT COUNT(*) FROM transaction_sell_lines tsl_c WHERE tsl_c.transaction_id = transactions.id) as items_count'),
                 \DB::raw('(SELECT COALESCE(SUM(tsl_q.quantity), 0) FROM transaction_sell_lines tsl_q WHERE tsl_q.transaction_id = transactions.id) as items_total_qty'),
+                \DB::raw('(SELECT u.short_name FROM transaction_sell_lines tsl_u JOIN products p_u ON p_u.id = tsl_u.product_id JOIN units u ON u.id = p_u.unit_id WHERE tsl_u.transaction_id = transactions.id ORDER BY tsl_u.id ASC LIMIT 1) as items_unidade'),
                 // US-SELL-COWORK — pagamento: método dominante (último registrado) + número de parcelas (count > 0 amount).
                 \DB::raw('(SELECT method FROM transaction_payments tp_m WHERE tp_m.transaction_id = transactions.id AND tp_m.is_return = 0 ORDER BY tp_m.id DESC LIMIT 1) as last_payment_method'),
                 \DB::raw('(SELECT COUNT(*) FROM transaction_payments tp_i WHERE tp_i.transaction_id = transactions.id AND tp_i.is_return = 0 AND tp_i.amount > 0) as installments_count'),
@@ -1710,6 +1717,10 @@ class SellController extends Controller
                 'total' => (float) $d->vendida > 0 && (float) $d->devolvida >= (float) $d->vendida,
             ]]);
 
+        $pessoa = auth()->user();
+        $podeEditar = $pessoa->can('direct_sell.update') || $pessoa->can('so.update');
+        $podeExcluir = $pessoa->can('sell.delete') || $pessoa->can('direct_sell.delete') || $pessoa->can('so.delete');
+
         // UC-SH-25: o que entrou só pelo Financeiro também tem forma. Uma leitura para a página inteira.
         $pagasIds = $rows->whereIn('payment_status', ['paid', 'partial'])->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $peloFinanceiro = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->recebimentosForaDaVenda((int) $business_id, $pagasIds);
@@ -1720,15 +1731,17 @@ class SellController extends Controller
             ->where('business_id', $business_id)->where('is_return', 0)->where('amount', '>', 0)->orderBy('id')->get(['transaction_id', 'method', 'transaction_no'])
             ->groupBy('transaction_id')->map(fn ($g) => $g->map(fn ($p) => \App\Services\Sells\FormaDePagamento::forma((string) $p->method, (string) $p->transaction_no))->filter()->unique()->values());
 
+        $semCancelar = $this->etapasSemCancelamento($rows);
         $podeDevolver = auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return');
         $detalhesDoPos = $listaPos ? app(\App\Services\Sells\ListaDoPos::class)->detalhes((int) $business_id, array_map('intval', $txIds)) : collect();
 
         $rows = $rows
-            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $formasByTx, $peloFinanceiro, $podeDevolver, $detalhesDoPos, $listaPos) {
+            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $formasByTx, $peloFinanceiro, $podeDevolver, $semCancelar, $pessoa, $podeEditar, $podeExcluir, $business_id, $detalhesDoPos, $listaPos) {
                 // Calcula overdue inline (boolean derivado, evita re-query).
                 $overdue = false;
                 $daysToDue = null;
-                if (in_array($r->payment_status, ['due', 'partial'], true) && $r->pay_term_number && $r->pay_term_type) {
+                $bonificacao = $r->sub_type === \App\Transaction::SUB_TYPE_BONIFICACAO;
+                if (! $bonificacao && in_array($r->payment_status, ['due', 'partial'], true) && $r->pay_term_number && $r->pay_term_type) {
                     $dueDate = $r->pay_term_type === 'days'
                         ? \Carbon\Carbon::parse($r->transaction_date)->addDays((int) $r->pay_term_number)
                         : \Carbon\Carbon::parse($r->transaction_date)->addMonths((int) $r->pay_term_number);
@@ -1785,12 +1798,12 @@ class SellController extends Controller
                 // US-SELL-COWORK — items_summary "Produto X · 200un" ou "Produto X (+2 itens)".
                 $itemsSummary = null;
                 if ($r->items_first_name) {
-                    $qtyInt = (int) ($r->items_total_qty ?? 0);
+                    $qty = (float) ($r->items_total_qty ?? 0);
                     $cnt = (int) ($r->items_count ?? 0);
                     if ($cnt > 1) {
                         $itemsSummary = $r->items_first_name . ' (+' . ($cnt - 1) . ' itens)';
-                    } elseif ($qtyInt > 0) {
-                        $itemsSummary = $r->items_first_name . ' · ' . $qtyInt . 'un';
+                    } elseif ($qty > 0) {
+                        $itemsSummary = $r->items_first_name . ' · ' . \App\Services\Sells\QuantidadeNaLista::texto($qty, $r->getAttribute('items_unidade'));
                     } else {
                         $itemsSummary = $r->items_first_name;
                     }
@@ -1805,10 +1818,11 @@ class SellController extends Controller
                     'final_total' => (float) $r->final_total,
                     'total_paid' => (float) $r->total_paid,
                     'payment_status' => $r->payment_status,
+                    'bonificacao' => $bonificacao, // UC-SIDX-48: entrega sem cobrança
                     // 'final' | 'draft' — a pílula Rascunhos marca a linha e troca as ações.
                     'status' => $r->status,
                     'shipping_status' => $r->shipping_status,
-                    'customer_name' => $r->customer_business ?: $r->customer_name,
+                    'customer_name' => $r->customer_business ?: \App\Contact::nomeNaTela($r->customer_name),
                     'customer_secondary' => $r->customer_business && $r->customer_name !== $r->customer_business ? $r->customer_name : null,
                     'location_name' => $r->location_name,
                     'is_overdue' => $overdue,
@@ -1847,9 +1861,15 @@ class SellController extends Controller
 
                     'items_summary' => $itemsSummary,
                     'items_count' => (int) ($r->items_count ?? 0),
+                    // UC-SIDX-49: as mesmas permissões que `AcessoEdicaoVenda` e `SellPosController::destroy` conferem.
+                    'pode_editar' => $podeEditar,
+                    'pode_excluir' => $podeExcluir || ($r->status === 'draft' && ($this->transactionUtil->podeExcluirComoRascunho($pessoa, $business_id, $r->id)
+                        || $this->transactionUtil->podeExcluirComoCotacao($pessoa, $business_id, $r->id))),
 
                     'payment_method_label' => $paymentMethodLabel,
                     'formas_diferentes' => $variasFormasNaVenda,
+                    'abatida_por_devolucao' => $paymentMethodLabel === null && (float) $r->getAttribute('total_paid') > 0 && $devolucaoByTx->has($r->id)
+                        && app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->porDevolucao((int) $business_id, (int) $r->id) >= (float) $r->getAttribute('total_paid') - 0.005, // UC-SIDX-48
                     'installments' => (int) ($r->installments_count ?? 0) + count($noFinanceiro),
                     // Pago em mais de uma forma: a lista diz isso, em vez de mostrar só a última.
                     'payment_methods_count' => (int) ($r->payment_methods_count ?? 0),
@@ -1873,6 +1893,7 @@ class SellController extends Controller
                     'has_return' => (int) ($r->return_exists ?? 0) > 0,
                     // UC-DVREG-28: sem a permissão, o menu da linha não oferece "Devolução" (daria 403).
                     'pode_devolver' => $podeDevolver,
+                    'pode_cancelar' => ! in_array((int) $r->current_stage_id, $semCancelar, true), // UC-SIDX-48
                     // P-032 — null sem devolução; {devolvida, vendida, total} com devolução.
                     'devolucao' => $devolucaoByTx->get($r->id),
                     // P-031 — venda de origem quando esta nasceu de "Duplicar". null = não duplicada.
@@ -1900,6 +1921,28 @@ class SellController extends Controller
             // (a pílula some). Mesmo escopo da lista de rascunhos, sem os filtros da tela.
             'drafts_count' => $podeRascunhos ? $this->contarRascunhos((int) $business_id) : null,
         ]);
+    }
+
+    /**
+     * As etapas da página em que existe o cancelamento mas esta pessoa não pode usá-lo: o menu da linha não o oferece. É a mesma
+     * regra da gaveta (`StageActionPolicy`), perguntada uma vez por etapa, e não por venda.
+     *
+     * @return list<int>
+     */
+    private function etapasSemCancelamento(\Illuminate\Support\Collection $rows): array
+    {
+        $porEtapa = $rows->filter(fn ($r) => (int) $r->current_stage_id > 0)->unique('current_stage_id')->keyBy(fn ($r) => (int) $r->current_stage_id);
+        if ($porEtapa->isEmpty()) {
+            return [];
+        }
+        $acoes = \App\Domain\Fsm\Models\SaleStageAction::query()->whereIn('stage_id', $porEtapa->keys())->where('key', 'like', 'cancelar%')->get(['stage_id', 'key']);
+        $regra = app(\App\Domain\Fsm\Policies\StageActionPolicy::class);
+
+        return $acoes->groupBy('stage_id')->filter(function ($daEtapa, $etapa) use ($porEtapa, $regra): bool {
+            $venda = Transaction::query()->where('business_id', request()->session()->get('user.business_id'))->find($porEtapa[(int) $etapa]->id);
+
+            return $venda !== null && ! $daEtapa->contains(fn ($a) => $regra->canExecute(auth()->user(), $venda, (string) $a->getAttribute('key')));
+        })->keys()->map(fn ($id) => (int) $id)->values()->all();
     }
 
     /**
@@ -2209,7 +2252,7 @@ class SellController extends Controller
             'additional_notes' => $sale->additional_notes,
             'customer' => $sale->contact ? [
                 'id' => $sale->contact->id,
-                'name' => $sale->contact->supplier_business_name ?: $sale->contact->name,
+                'name' => $sale->contact->supplier_business_name ?: \App\Contact::nomeNaTela($sale->contact->name),
                 'secondary' => $sale->contact->supplier_business_name && $sale->contact->name !== $sale->contact->supplier_business_name
                     ? $sale->contact->name : null,
                 'mobile' => $sale->contact->mobile,
@@ -2229,7 +2272,9 @@ class SellController extends Controller
                 'unidade' => isset($medidas[(int) $l->id]) ? ($unidades[(int) $l->product_id] ?? null) : null,
                 'unit_price' => (float) $l->unit_price_inc_tax,
                 'discount' => (float) $l->line_discount_amount,
-                'subtotal' => round((float) $l->quantity * (float) $l->unit_price_inc_tax * ($pagoDaLinha[(int) $l->id] ?? 1.0), 2),
+                'desconto_da_linha' => round(\App\Services\Loja\PrecoPagoDaLinha::total((float) $l->quantity, (float) $l->unit_price_inc_tax)
+                    - \App\Services\Loja\PrecoPagoDaLinha::total((float) $l->quantity, (float) $l->unit_price_inc_tax, $pagoDaLinha[(int) $l->id] ?? 1.0), 2),
+                'subtotal' => \App\Services\Loja\PrecoPagoDaLinha::total((float) $l->quantity, (float) $l->unit_price_inc_tax, $pagoDaLinha[(int) $l->id] ?? 1.0),
             ])->values(),
             // Lista própria: estas baixas não são pagamento da venda, e somar as duas contaria em dobro.
             'forma_pagamento' => $pagamento['forma_pagamento'],
@@ -3147,7 +3192,7 @@ class SellController extends Controller
                 'current_stage_key' => null,  // FSM ADR 0143 — lazy preencher se relation existir
                 'customer' => $sell->contact ? [
                     'id' => (int) $sell->contact->id,
-                    'name' => (string) $sell->contact->name,
+                    'name' => (string) Contact::nomeNaTela($sell->contact->name),
                     'mobile' => $sell->contact->mobile ?: null,
                     'email' => $sell->contact->email ?: null,
                 ] : null,
@@ -3232,6 +3277,7 @@ class SellController extends Controller
                         ];
                     })->values()->toArray(),
                     'excluir_pagamentos' => $this->pagamentosQuePodeExcluir($sell),
+                    'parcelas_abertas' => app(\App\Services\Sells\OrdemDeEntregaDaVendaEmPdf::class)->parcelasAbertas($sell),
                     'taxes' => [
                         'order_taxes' => $order_taxes,
                         'line_taxes' => $line_taxes,

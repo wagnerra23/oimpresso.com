@@ -311,6 +311,8 @@ const METODOS_RAPIDOS = ['Dinheiro', 'PIX', 'Cartão de crédito', 'Boleto'];
  * exatamente o que o R1 do `ui:lint` barra. É o mesmo padrão que o `Sec` já usa
  * para o `hue` — o DS manda cor por token ou color-mix SOBRE token, nunca hex.
  */
+/* O total do item fica à vista ao lado das ações, também quando a tabela rola (UC-V479). */
+const TOTAL_FIXO = 'sm:sticky sm:right-[116px]';
 const SOMBRA_COLUNA_FIXA = '-4px 0 6px -4px color-mix(in oklch, var(--color-foreground) 18%, transparent)';
 
 /** Gravando, o acréscimo é da venda, não da linha (UC-V477). */
@@ -630,6 +632,18 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [travada, cancelada]);
+  /* F2 abre a consulta de clientes, como o botão diz (UC-V479). As mesmas travas do F3. */
+  const clienteTravado = !!fechada?.trava.tudo;
+  useEffect(() => {
+    if (clienteTravado) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'F2' || e.defaultPrevented || document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setConsultaAberta(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [clienteTravado]);
   const podeExecutar = temPapel && !!prox && !cancelada;
 
   /* Gravando, a busca é a do Create (/products/list, ProductUtil::filterProduct) e cada
@@ -837,6 +851,11 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
   /* Balcão sem mouse (UC-V461). Com a consulta F3 aberta, o Enter é dela. */
   const buscaRef = useRef<HTMLInputElement>(null);
   useAtalhoBusca(buscaRef);
+  /* Gravou: o cursor volta à busca para a próxima venda (UC-V479). No toque não, para o teclado não cobrir a tela. */
+  const gravouAgora = vendaSalva?.id;
+  useEffect(() => {
+    if (gravouAgora && window.matchMedia?.('(pointer: fine)').matches) buscaRef.current?.focus({ preventScroll: true });
+  }, [gravouAgora]);
   const listaDaBusca = achados.slice(0, 12);
   const { destacado, aoTeclar: teclarNaBusca } = useTecladoDaBusca({
     busca,
@@ -1153,7 +1172,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
         right={
           /* Gravando, a consulta busca no cadastro de verdade e o cliente escolhido vai no
              payload (UC-V393); sem gravar, a lista é a da cena. */
-          <Button type="button" variant="outline" size="sm" disabled={!!fechada?.trava.tudo} onClick={() => setConsultaAberta(true)}>
+          <Button type="button" variant="outline" size="sm" disabled={clienteTravado} onClick={() => setConsultaAberta(true)}>
             Consultar cadastro… F2
           </Button>
         }
@@ -1213,7 +1232,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
           type="button"
           onClick={() => setDestAberto(!destAberto)}
           aria-expanded={destAberto}
-          className="mt-2 inline-flex cursor-pointer items-center gap-2 py-1 text-[11.5px] font-semibold leading-none text-primary"
+          className="mt-2 inline-flex cursor-pointer items-center gap-2 py-1 text-[11.5px] font-semibold leading-none text-primary max-sm:flex-wrap max-sm:text-left"
         >
           <ChevronDown aria-hidden size={14} className={cn('flex-none transition-transform', destAberto && 'rotate-180')} />
           Detalhes do destinatário
@@ -1364,7 +1383,8 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
           </div>
         )}
 
-        <div className="overflow-x-auto">
+        {/* `relative`: o texto só para leitor de tela é absoluto e, sem ele, alargava a página no celular. */}
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[560px] border-separate border-spacing-0 text-[13.5px] leading-[1.4]">
             <thead>
               <tr>
@@ -1374,6 +1394,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                     className={cn(
                       'whitespace-nowrap border-b border-border bg-card px-3 py-2 text-[10.5px] font-semibold uppercase leading-none tracking-[.05em] text-muted-foreground',
                       alinhaADireita(c.k) ? 'text-right' : 'text-left',
+                      c.k === 'total' && TOTAL_FIXO,
                     )}
                   >
                     {c.label}
@@ -1385,7 +1406,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                     acompanha o tema escuro). */}
                 <th
                   style={{ boxShadow: SOMBRA_COLUNA_FIXA }}
-                  className="right-0 whitespace-nowrap border-b border-border bg-card px-3 sm:sticky py-2 text-center text-[10.5px] font-semibold uppercase leading-none tracking-[.05em] text-muted-foreground"
+                  className="right-0 min-w-[116px] whitespace-nowrap border-b border-border bg-card px-3 sm:sticky py-2 text-center text-[10.5px] font-semibold uppercase leading-none tracking-[.05em] text-muted-foreground"
                 >
                   Ações
                 </th>
@@ -1415,7 +1436,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                         return (
                           <td
                             key={c.k}
-                            className="border-b border-border/60 px-3 py-2 text-right font-mono font-semibold tabular-nums"
+                            className={cn('border-b border-border/60 bg-card px-3 py-2 text-right font-mono font-semibold tabular-nums', TOTAL_FIXO)}
                           >
                             {fmtBR(linhaTotal(l))}
                           </td>
@@ -1492,11 +1513,13 @@ export default function SellsCreateV3({ cena, gravacao, edicao, vendaSalva, semL
                         <button
                           type="button"
                           title="Impostos deste item — NCM, CFOP, CST e alíquotas"
+                          aria-label="Impostos"
                           onClick={() => abrirItem(l, abaDaAcao('impostos'))}
                           className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2 text-[11.5px] font-semibold leading-none text-muted-foreground hover:text-foreground"
                         >
                           <Settings className="size-3.5" aria-hidden />
-                          Impostos
+                          {/* Abaixo de 1536 px, só o ícone: a palavra empurrava o total do item para fora da vista. */}
+                          <span className="hidden 2xl:inline">Impostos</span>
                         </button>
                         <button
                           type="button"

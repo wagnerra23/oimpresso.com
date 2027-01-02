@@ -246,7 +246,7 @@ export default function ParcelasDrawer({
       <SheetContent
         container={cockpit}
         side="right"
-        className="venda-v3 w-full overflow-hidden p-0 sm:max-w-[860px]"
+        className="venda-v3 top-[var(--faixa-do-suporte,0px)] h-[calc(100%-var(--faixa-do-suporte,0px))] w-full overflow-hidden p-0 sm:max-w-[860px]"
       >
         {/* coluna é `Stack`, não `flex flex-col` na mão — `layout:check`/ADR 0253. */}
         <Stack gap={0} className="h-full">
@@ -299,7 +299,7 @@ export default function ParcelasDrawer({
             </Campo>
           </Grid>
 
-          <Inline gap={3} align="center" className="flex-wrap">
+          <Inline gap={3} align="center" className="mt-3 flex-wrap">
             <Inline gap={2} align="center">
               <Checkbox id="v3-por-mes" checked={porMes} onCheckedChange={(v) => setPorMes(v === true)} />
               <label htmlFor="v3-por-mes" className="cursor-pointer leading-tight">

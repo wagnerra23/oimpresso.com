@@ -173,3 +173,7 @@ mobile/ref/design-v4/project/Oimpresso Mobile v1 (antes da sync 05-10).dc.html|8
 # ninguém. Entra no scan quando um PR mexe no dump (ex.: enum gateway_key, #12506).
 database/schema/mysql-schema.sql|00.000.000/0000-00
 database/schema/mysql-schema.sql|000.000.000-00
+
+# CPF de exemplo dos testes da busca de cliente por documento (número público de teste, não é de ninguém).
+tests/js/sells-v3-tela-baixa.test.tsx|111.444.777-35
+tests/Feature/Cliente/BuscaClienteVariasPalavrasTest.php|111.444.777-35

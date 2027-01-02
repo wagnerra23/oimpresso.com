@@ -113,6 +113,160 @@ it('UC-S18 · o rodapé só fala em saldo devedor quando a venda é de verdade',
   }
 });
 
+describe('UC-VALC-06 a 08 · o que não existe na venda aparece antes de salvar', () => {
+  const salvar = () => screen.getByRole('button', { name: 'Salvar venda' }) as HTMLButtonElement;
+  const digitar = (rotulo: string | RegExp, valor: string) => { const c = screen.getByLabelText(rotulo); fireEvent.focus(c); fireEvent.change(c, { target: { value: valor } }); fireEvent.blur(c); return c as HTMLInputElement; };
+
+  it.each(['-2', '0', ''])('UC-VALC-06 · quantidade "%s": diz por quê e não deixa salvar; corrigida, salva', (valor) => {
+    recuperar([peca(1, 'Blusa', 50)]);
+    digitar('Quantidade de Blusa', valor);
+    expect(texto()).toContain('A quantidade precisa ser maior que zero.');
+    expect(texto()).toContain('Blusa: A quantidade precisa ser maior que zero.'); // no celular, fora da tabela que rola
+    expect(salvar().disabled).toBe(true);
+    digitar('Quantidade de Blusa', '2');
+    expect(texto()).not.toContain('A quantidade precisa ser maior que zero.');
+    salvarAPrazo();
+    expect((envio.feitos[0]!.corpo.products as { quantity: number }[])[0]!.quantity).toBe(2);
+  });
+
+  it('UC-VALC-07 · desconto maior que a venda trava com o valor da venda; 100% passa', () => {
+    recuperar([peca(1, 'Blusa', 50)]);
+    digitar(/Valor do desconto/, '150');
+    expect(texto()).toContain('O desconto é maior que o valor da venda (R$ 50,00).');
+    expect(salvar().disabled).toBe(true);
+    digitar(/Valor do desconto/, '100');
+    expect(salvar().disabled).toBe(false);
+  });
+
+  it('UC-VALC-07 · o frete também é valor da venda: 60 de desconto cabe em 50 de item e 20 de frete', () => {
+    localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now(), data: { ...rascunhoVazio, discount_type: 'fixed', discount_amount: 60, shipping: { cost: 20 }, products: [peca(1, 'Blusa', 50)] } }));
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
+    expect(texto()).not.toContain('maior que o valor da venda');
+    expect(salvar().disabled).toBe(false);
+    digitar(/Valor do desconto/, '71');
+    expect(texto()).toContain('O desconto é maior que o valor da venda (R$ 70,00).');
+    expect(salvar().disabled).toBe(true);
+  });
+
+  it('UC-VALC-08 · desconto do item maior que a linha trava no item', () => {
+    recuperar([peca(1, 'Blusa', 50)]);
+    digitar('Desconto em Blusa', '60');
+    expect(texto()).toContain('O desconto é maior que o preço do item.');
+    expect(salvar().disabled).toBe(true);
+  });
+
+  it('UC-VALC-06 · 2,4 m² aparece 2,4, e não 2', () => {
+    recuperar([peca(1, 'Lona', 50)]);
+    expect(digitar('Quantidade de Lona', '2,4').value).toBe('2,4');
+    expect(digitar('Quantidade de Lona', '3').value).toBe('3');
+  });
+
+  it('UC-VALC-06 · 2,4 mais 1,2 é 3,6 também no índice do alto', () => {
+    recuperar([peca(1, 'Lona', 50), peca(2, 'Vinil', 10)]);
+    digitar('Quantidade de Lona', '2,4');
+    digitar('Quantidade de Vinil', '1,2');
+    expect(screen.getByRole('navigation', { name: 'Seções do cadastro' }).textContent).toContain('Produtos3,6');
+  });
+});
+
+describe('UC-S23 · venda com data de outro ano', () => {
+  const comData = (transaction_date: string) => {
+    localStorage.setItem(CHAVE, JSON.stringify({ savedAt: Date.now(), data: { ...rascunhoVazio, transaction_date, products: [peca(1, 'Blusa', 50)] } }));
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Recuperar' }));
+    salvarAPrazo();
+  };
+  const daquiA = (dias: number) => new Date(Date.now() + dias * 86_400_000).toLocaleDateString('pt-BR') + ' 10:00';
+
+  it('pergunta antes de gravar; confirmada, grava com a data digitada', () => {
+    comData(daquiA(-365));
+    expect(texto()).toContain(`A data da venda é ${daquiA(-365).slice(0, 10)}, há 12 meses.`);
+    expect(envio.feitos).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Está certa, salvar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar a prazo' })); // sem pagamento (UC-S24)
+    expect(envio.feitos).toHaveLength(1);
+    expect(envio.feitos[0]!.corpo.transaction_date).toBe(daquiA(-365));
+  });
+
+  it('a venda do mês passado grava sem pergunta', () => {
+    comData(daquiA(-40));
+    expect(texto()).not.toContain('Confira a data');
+    expect(envio.feitos).toHaveLength(1);
+  });
+});
+
+describe('UC-S22 · página atualizada com a venda sendo salva', () => {
+  const recarregou = (type: string) => vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type }] as never);
+  const salvarESair = () => {
+    recuperar([peca(1, 'Blusa', 50)]);
+    salvarAPrazo();
+    window.dispatchEvent(new Event('pagehide'));
+    act(() => { envio.feitos[0]!.opcoes.onNetworkError!(new Error('saiu')); }); // o navegador corta o envio ao sair
+    cleanup();
+    window.dispatchEvent(new Event('pageshow'));
+  };
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('avisa que a venda pode já estar gravada e devolve o que foi digitado só se a pessoa pedir', () => {
+    salvarESair();
+    recarregou('reload');
+    abrir();
+    expect(texto()).toContain('A página foi atualizada enquanto a venda de R$ 50,00 era salva');
+    expect(texto()).not.toContain('Recuperar rascunho de venda?');
+    expect(screen.queryByLabelText('Quantidade de Blusa')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Não está lá, recuperar' }));
+    expect(screen.getByLabelText('Quantidade de Blusa')).toBeTruthy();
+    expect(texto()).not.toContain('era salva');
+  });
+
+  it('ir olhar a lista não joga fora o que foi digitado: na volta o aviso espera a resposta', () => {
+    salvarESair();
+    recarregou('reload');
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver as vendas' }));
+    cleanup();
+    recarregou('navigate');
+    abrir();
+    expect(texto()).toContain('a venda de R$ 50,00 era salva');
+    fireEvent.click(screen.getByRole('button', { name: 'Não está lá, recuperar' }));
+    expect(screen.getByLabelText('Quantidade de Blusa')).toBeTruthy();
+    // Respondido, não volta.
+    cleanup();
+    abrir();
+    expect(texto()).not.toContain('era salva');
+  });
+
+  it('quem achou a venda na lista diz que ela já está gravada, e a tela começa limpa', () => {
+    salvarESair();
+    recarregou('reload');
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Já está gravada' }));
+    expect(texto()).not.toContain('era salva');
+    expect(screen.queryByLabelText('Quantidade de Blusa')).toBeNull();
+    cleanup();
+    abrir();
+    expect(texto()).not.toContain('era salva');
+  });
+
+  it('venda que respondeu não deixa aviso para a próxima', () => {
+    recuperar([peca(1, 'Blusa', 50)]);
+    salvarAPrazo();
+    act(() => { envio.feitos[0]!.opcoes.onSuccess!({ component: 'Sells/Index' }); });
+    cleanup();
+    recarregou('reload');
+    abrir();
+    expect(texto()).not.toContain('era salva');
+  });
+
+  it('quem só abriu a tela de novo, sem atualizar, não vê o aviso', () => {
+    salvarESair();
+    recarregou('navigate');
+    abrir();
+    expect(texto()).not.toContain('era salva');
+  });
+});
+
 describe('UC-VLOJ-804 · pagamento pelo atalho acompanha o total', () => {
   const pagos = () => { act(() => { vi.advanceTimersByTime(600); }); return guardado()!.data.payments.map((p) => p.amount); };
   const tirarPrimeira = () => fireEvent.click(screen.getAllByRole('button', { name: 'Remover Blusa' })[0]!);

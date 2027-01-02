@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Sells;
 
+use App\Services\Loja\PrecoPagoDaLinha;
+use App\Transaction;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +83,9 @@ final class AceiteDoOrcamentoVenda
                 $j->on('p.id', '=', 'l.product_id')->where('p.business_id', $biz);
             })
             ->where('l.transaction_id', $venda->id)->whereNull('l.parent_sell_line_id')
-            ->orderBy('l.id')->get(['p.name', 'l.quantity', 'l.unit_price_inc_tax']);
+            ->orderBy('l.id')->get(['l.id', 'p.name', 'l.quantity', 'l.unit_price_inc_tax']);
+        // UC-OAC-05: o item com desconto mostra o que o cliente vai pagar por ele, como no orçamento em PDF.
+        $fatores = app(PrecoPagoDaLinha::class)->daPropriaLinha(Transaction::query()->where('business_id', $biz)->findOrFail((int) $venda->id));
 
         return [
             'empresa' => (string) DB::table('business')->where('id', $biz)->value('name'),
@@ -92,7 +96,7 @@ final class AceiteDoOrcamentoVenda
                 'descricao' => (string) $i->name,
                 'quantidade' => (float) $i->quantity,
                 'preco_unitario' => round((float) $i->unit_price_inc_tax, 2),
-                'subtotal' => round((float) $i->quantity * (float) $i->unit_price_inc_tax, 2),
+                'subtotal' => PrecoPagoDaLinha::total((float) $i->quantity, (float) $i->unit_price_inc_tax, $fatores[(int) $i->id] ?? 1.0),
             ])->all(),
             'frete' => round((float) ($venda->shipping_charges ?? 0), 2),
             'total' => round((float) $venda->final_total, 2),

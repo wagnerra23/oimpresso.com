@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 25 |
 | Telas com `casos.md` | 25 |
-| UC declarados | 444 |
-| UC com teste que os cita | 442 |
+| UC declarados | 448 |
+| UC com teste que os cita | 446 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -538,6 +538,8 @@ authority: generated
 | UC-FUNI-47 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-48 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-FUNI-49 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-50 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-FUNI-51 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-01 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-02 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-03 | Impostos/Index | 🧪 aguarda veredito da lane |
@@ -575,7 +577,9 @@ authority: generated
 | UC-REL-05 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-REL-06 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-REL-07 | Relatorios/Index | 🧪 aguarda veredito da lane |
+| UC-S23 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-VLOJ-139 | Unificado/Index | 🧪 aguarda veredito da lane |
+| UC-VLOJ-141 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-VLOJ-150 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-VLOJ-154 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-VLOJ-629 | PagamentoPublico | 🧪 aguarda veredito da lane |

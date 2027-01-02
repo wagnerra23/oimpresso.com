@@ -902,9 +902,7 @@ class SellsV3Controller extends Controller
     public static function clientePadrao(array $contato): array
     {
         $texto = fn ($v): ?string => $v === null || trim((string) $v) === '' ? null : trim((string) $v);
-        // O cadastro padrão nasce em inglês ("Walk-In Customer"); quem não o renomeou lê em português.
-        $nome = $texto($contato['name'] ?? null) ?? 'Consumidor final';
-        $nome = strcasecmp($nome, 'Walk-In Customer') === 0 ? 'Consumidor final' : $nome;
+        $nome = Contact::nomeNaTela($texto($contato['name'] ?? null)) ?? 'Consumidor final';
         $tipo = in_array($contato['pay_term_type'] ?? null, ['days', 'months'], true) ? $contato['pay_term_type'] : null;
         $prazo = $texto($contato['pay_term_number'] ?? null);
         $endereco = implode(' · ', array_filter([$texto($contato['address_line_1'] ?? null), $texto($contato['zip_code'] ?? null)]));

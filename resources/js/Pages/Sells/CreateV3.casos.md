@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 ---
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6): o orçamento reaberto soma e mostra o que a V3 não edita (UC-V457, novo) e a consulta do que já se perdeu (UC-V458, novo). Local, os Vitest da V3 e a lista de vendas passaram. Os outros UCs não mudam de texto; o UC-V389 vale na venda nova, e na reaberta o desconto gravado fica. -->
@@ -500,7 +500,7 @@ Retirado em 2026-12-29: o botão "Procurar na lista de produtos", que abria a li
 - Renavam, modalidade, UF de destino e coleta passaram a ser gravados no UC-V430; ANTT, marca dos volumes e previsão de entrega, no UC-V434. Gravando, a gaveta não esconde mais nenhum campo.
 
 - **[BACKLOG]** A NF-e (`Modules/NfeBrasil`) ainda monta o transporte com `modFrete = 9` e sem transportadora (medido em 2026-11-24, `NfeService.php`): ler os dados gravados aqui é trabalho fiscal à parte.
-- O "F2" de "Consultar cadastro… F2" do passo 1 continua só no rótulo: nenhum atalho de teclado abre a consulta de cliente.
+- O F2 com o cursor nesta gaveta abre a consulta de transportadora; fora dela, a de clientes (UC-V479).
 
 ## UC-V414 · Gravando, a Situação mostra as etapas do processo em que a venda vai entrar
 
@@ -2295,4 +2295,34 @@ Valor, à mão: 3 × 1,7301 = 5,190 m² × 50,00 = 259,50; com 2 peças, 3,460 �
 - **E** no computador o "Falta receber" fica na faixa do recebimento; em coluna única, também junto do botão.
 - **Quando** a venda grava, **Então** só a faixa verde com o número avisa: o aviso solto "Venda adicionada com sucesso" não repete. Aviso com outra informação continua aparecendo.
 - **E** o cliente padrão que nasceu "Walk-In Customer" aparece como "Consumidor final". O cadastro não muda.
+
+## UC-V479 · O que a tela promete, ela faz `[must]`
+
+**Status:** 🧪 — `tests/js/sells-v3-tela-baixa.test.tsx` e `tests/Feature/Cliente/BuscaClienteVariasPalavrasTest.php`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Quando** aperta F2, **Então** abre a consulta de clientes, como o botão diz. Com uma janela aberta, a tecla é da janela.
+- **Quando** busca um cliente, **Então** lê "Buscando…" até a resposta chegar, e só depois "Nenhum cliente encontrado".
+- **E** a consulta mostra o CPF ou CNPJ do cadastro e procura por ele e pela cidade, só para quem pode vender; no celular, o documento e a cidade ficam embaixo do nome; as outras buscas de cliente seguem iguais, sem o documento. Onde a empresa esconde o documento de uma função (UC-SEGU-38), ela não o lê nem busca por ele.
+- **Quando** a venda grava, **Então** a faixa verde vem para a vista e, com mouse, o cursor volta à busca para a próxima venda.
+- **E** abaixo de 1536 px "Impostos" é só o ícone e o total do item fica à vista; no celular a página não rola para o lado.
+- **E** com desconto no lançamento, "Sai a R$ …" só aparece quando a conta chegou.
+
+## UC-V480 · Bonificação não passa pelo limite de crédito `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** um cliente com limite de crédito zero, **Quando** grava ou edita uma bonificação, **Então** ela entra: não vira conta a receber. A venda a prazo segue barrada.
+- **E** a bonificação já dada não conta como dívida no limite da próxima venda.
+- **E** ao editar, vale o tipo gravado na venda, e não o que a tela manda.
+
+## UC-V481 · A venda repetida vai para a produção `[V0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVendaComMedidaTest.php`. NASCE SEM RUN: sem veredito no manifesto ainda
+
+- **Dado** uma venda por medida duplicada, numa empresa que produz por OS,
+- **Quando** a cópia vira venda nesta tela,
+- **Então** ela entra nas etapas e é aprovada como a venda nova, e as OS abrem. Antes ficava sem etapa e a produção não começava.
+- **E** salva antes como rascunho, ela espera na etapa de orçamento e é aprovada ao virar venda.
+- **E** editar depois não repete a etapa.
+- **Limite:** cópia que já virou venda antes disto continua sem etapa.
 

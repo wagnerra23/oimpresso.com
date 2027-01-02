@@ -5,9 +5,10 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2027-01-01"
+last_run: "2027-01-02"
 ---
 
+<!-- REVALIDAÇÃO 2027-01-01 (G-6): a lista diz a quantidade na unidade do item, e a bonificação sai como "Bonificação", sem pendência (UC-SIDX-48, novo); a gaveta explica o desconto do item (UC-SH-36, novo). Os testes da lista e da gaveta foram reexecutados e passam. -->
 <!-- REVALIDAÇÃO 2026-12-31 (G-6): na gaveta, a bonificação deixa de aparecer como "A receber" e a devolução por acertar aparece junto do saldo (UC-VSHOW-49, em `Show.casos.md`). Lista, filtros e totais não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-28 (G-6), 2ª: vencer hoje deixa de contar como vencida (UC-SIDX-24, novo). Na gaveta, a venda só de serviço oferece só NFS-e (UC-VSHOW-35, em `Show.casos.md`). Os outros UCs não mudam de texto. -->
@@ -1077,6 +1078,13 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Teste:** `tests/js/sells-cancelar-pela-lista.test.tsx` — os `UC-SIDX-43 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-SIDX-49 · Editar e Excluir só para quem pode `[must]`
+- **Fonte:** percurso das telas com pessoas que erram, 01/01/2027, a pedido de [W].
+- **Aceite:** Dado quem não edita, ou não exclui, aquela venda · Quando abro o menu da linha · Então a opção não aparece · E a resposta da lista segue as permissões que o servidor confere ao gravar (rascunho e cotação têm as delas) · E o resto do menu não muda.
+- **Teste:** `tests/Feature/Sells/QaVendasCasosTest.php` e `tests/js/sells-index-excluir-recusa.test.tsx` — `UC-SIDX-49`.
+- **Regressão que defende:** a pessoa confirmava a exclusão e só então lia "Falha ao excluir a venda.".
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SIDX-47 · A gaveta abre com os itens da venda à vista `[must]`
 - **Persona:** quem atende o telefone e precisa dizer o que tem na venda sem rolar a tela.
 - **Aceite:** Dado uma venda com ordens de serviço, num monitor de 720 px de altura · Quando abro a gaveta · Então a produção vem numa linha ("Produção (2 OS) · 0 de 2 prontas", e "Entregue" travado quando está), um clique abre as OS, e o primeiro item aparece sem rolar · E se o cliente pediu ajuste na arte, ou o link venceu, ela já abre sozinha · E no rodapé ficam cobrança, Imprimir, Ver tela e Devolução; Resumo em A4 e Apresentar em tela cheia ficam em "Mais ações" · E o botão da etapa não repete o destino: "Ir para Faturado", e não "Ir para Faturado → Faturado" · E a gaveta usa a letra e o tema (claro ou escuro) do resto do sistema · E Esc com um menu aberto fecha só o menu · E no celular o nome do item ocupa a linha inteira, com quantidade e valores embaixo.
@@ -1090,6 +1098,22 @@ Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceb
 - **Regressão que defende:** a gaveta tirava o número do desconto como se fosse sempre reais da linha inteira (249,50 no lugar de 233,55).
 - **Âncora de contrato:** `PrecoPagoDaLinha::daPropriaLinha()`, a mesma conta do orçamento em PDF e da ordem de entrega (UC-V465). Só leitura.
 - **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-SH-34 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-36 · A gaveta explica o desconto do item `[should]`
+- **Persona:** quem confere a venda com o cliente ao telefone.
+- **Aceite:** Dado 5,19 m² a 50,00 com 20% no item · Quando abro a gaveta · Então leio 50,00, "desconto de R$ 51,90" e 207,60. Antes, 50,00 × 5,19 = 207,60, sem explicação. Item sem desconto, ou com o preço já líquido, fica como sempre.
+- **E** com o acesso de suporte aberto, a gaveta começa embaixo da faixa vermelha.
+- **Teste:** `tests/js/sells-tela-da-venda.test.tsx` — `UC-SH-36 …` · `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-VSHOW-54 …` (o valor).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-48 · A lista diz a unidade certa, e bonificação não é pendência `[V0]` `[must]`
+- **Persona:** quem acompanha as vendas do dia numa gráfica.
+- **Aceite:** Dado uma venda de 5,19 m² e uma bonificação a prazo · Quando abro a lista · Então leio "Lona · 5,19 m²" (antes, "5un"), e a bonificação diz "Bonificação" e "Sem cobrança", sem botão de receber, fora de Pendentes e de Atrasadas, como o número das abas já contava. Quem vende por unidade segue lendo "2un". Venda com devolução abatida da conta e sem dinheiro diz "Abatida por devolução", e não "No Financeiro".
+- **E** o cliente padrão que nasceu "Walk-In Customer" aparece como "Consumidor final", na lista, na gaveta e na página da venda. O cadastro não muda.
+- **E** "Cancelar venda…" só aparece no menu da linha para quem a gaveta deixa cancelar.
+- **Âncora de contrato:** `QuantidadeNaLista`, `Transaction::filtrarSemBonificacao()`, `StageActionPolicy`.
+- **Teste:** `tests/Feature/Sells/GraficaVendaComMedidaTest.php` — `UC-SIDX-48 …` e `UC-VCAN-20 …` (a permissão) · `tests/js/sells-cancelar-pela-lista.test.tsx` — `UC-SIDX-48 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SIDX-44 · Os cartões do dia não mudam com o filtro da lista `[V0]` `[must]`

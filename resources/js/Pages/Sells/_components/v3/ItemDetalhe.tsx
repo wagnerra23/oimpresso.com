@@ -488,7 +488,7 @@ export default function ItemDetalhe({
       <SheetContent
         container={cockpit}
         side="right"
-        className="venda-v3 w-full overflow-hidden p-0 sm:max-w-[880px]"
+        className="venda-v3 top-[var(--faixa-do-suporte,0px)] h-[calc(100%-var(--faixa-do-suporte,0px))] w-full overflow-hidden p-0 sm:max-w-[880px]"
       >
         {/* a coluna é `Stack`, não `flex flex-col` na mão: o `layout:check`
             (ADR 0253) cobra a primitiva, e ela dá o mesmo eixo vertical. */}

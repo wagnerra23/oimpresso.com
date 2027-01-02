@@ -156,6 +156,41 @@ describe('UC-FUNI-11 · gavetas de título acessíveis', () => {
     expect(screen.getByRole('button', { name: 'Confirmar recebimento' })).toBeTruthy();
   });
 
+  it('UC-FUNI-24: o campo conta centavos, e quem digita 45 ou passa do aberto é avisado antes de confirmar', () => {
+    render(
+      <FinBaixaSheet
+        open onClose={() => {}} planos={[]} contas={[{ id: 1, nome: 'Caixa' }]}
+        lancamento={{ id: 42, kind: 'receivable', contraparte: 'Cliente Teste', valor: 45, valor_aberto: 45, plano_conta_id: null }}
+      />,
+    );
+    const campo = screen.getByLabelText(/Valor recebido/);
+    const dialogo = () => (document.querySelector('[data-contract="dialogo-de-baixa"]')!.textContent ?? '').replace(/\s/g, ' ');
+    expect(dialogo()).not.toContain('centavos');
+
+    fireEvent.change(campo, { target: { value: '45' } });
+    expect(dialogo()).toContain('Aqui os dois últimos números são os centavos. Para R$ 45,00, digite 4500.');
+    fireEvent.change(campo, { target: { value: '45000' } });
+    expect(dialogo()).toContain('Passa do que está em aberto. Só R$ 45,00 serão lançados.');
+    // Receber uma parte de verdade não ganha aviso nenhum além do de baixa parcial.
+    fireEvent.change(campo, { target: { value: '2000' } });
+    expect(dialogo()).toContain('Baixa parcial');
+    expect(dialogo()).not.toMatch(/centavos|Passa do que/);
+  });
+
+  it('UC-FUNI-24: com multa e juros da loja o servidor recusa o que passa, e o aviso diz isso também na conta em dia', () => {
+    const hoje = new Date().toLocaleDateString('en-CA');
+    render(
+      <FinBaixaSheet
+        open onClose={() => {}} planos={[]} contas={[{ id: 1, nome: 'Caixa' }]} acrescimo={{ multa_pct: 2, juros_mes_pct: 8, pode_dispensar: false }}
+        lancamento={{ id: 42, kind: 'receivable', contraparte: 'Cliente Teste', valor: 100, valor_aberto: 100, plano_conta_id: null, vencimento: hoje }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/Valor recebido/), { target: { value: '11000' } });
+    const dito = (document.querySelector('[data-contract="dialogo-de-baixa"]')!.textContent ?? '').replace(/\s/g, ' ');
+    expect(dito).toContain('Passa do que falta receber. Acima de R$ 100,00 o sistema não grava.');
+    expect(dito).not.toContain('serão lançados');
+  });
+
   it('UC-FUNI-11: baixar sem conta — envio desligado e o caminho para cadastrar é um link', () => {
     render(
       <FinBaixaSheet

@@ -220,3 +220,13 @@ it('orçamentos (tela 04): rascunho e enviado vêm das vendas em draft; a venda 
     expect($soEnviados)->not->toContain($rascunho);
 });
 
+
+it('UC-SH-34 item com desconto sai no aplicativo pelo que o cliente paga', function () {
+    DB::table('transaction_sell_lines')->where('transaction_id', $this->venda)->delete();
+    $p = \Tests\Support\EstoqueFixture::singleProduct((int) $this->biz->id);
+    DB::table('transaction_sell_lines')->insert(['transaction_id' => $this->venda, 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'], 'quantity' => 5.19, 'quantity_returned' => 0,
+        'unit_price_before_discount' => 50, 'unit_price' => 45, 'unit_price_inc_tax' => 50, 'line_discount_type' => 'percentage', 'line_discount_amount' => 10, 'item_tax' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('transactions')->where('id', $this->venda)->update(['final_total' => 233.55, 'discount_amount' => 0, 'discount_type' => 'fixed', 'tax_amount' => 0, 'shipping_charges' => 0]);
+
+    expect((float) $this->getJson('/api/app/pedidos/'.$this->venda)->assertOk()->json('itens_venda.0.total'))->toBe(233.55); // 259,50 menos 10%
+});

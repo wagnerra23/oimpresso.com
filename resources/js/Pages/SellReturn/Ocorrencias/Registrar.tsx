@@ -241,6 +241,7 @@ interface ParteForm {
 
 const SEM_MOTIVO = '__sem__';
 const SEM_CAUSA = '__sem_causa__';
+const FALTA_A_CAUSA = 'Escolha a causa.';
 const PERDA = 'perda';
 
 let ultimaChave = 0;
@@ -401,7 +402,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
       const p = numBR(f.percentual);
       if (Number.isNaN(p) || p <= 0 || p > 100) return 'De 0 a 100%, maior que zero.';
       if (l.saldo - devolverNaLinha(partes, f.linha) <= 0.00001) return 'Tudo volta nesta ocorrência: não sobra nada para abater.';
-      return f.causa === SEM_CAUSA ? 'Escolha a causa.' : null;
+      return f.causa === SEM_CAUSA ? FALTA_A_CAUSA : null;
     }
     const q = numBR(f.quantidade);
     if (Number.isNaN(q) || q <= 0) return 'Informe a quantidade.';
@@ -409,7 +410,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
     const varias = partes.filter((x) => x.linha === f.linha).length > 1;
     if (ateAqui > l.saldo + 0.00001) return varias ? `As partes passam do saldo (${fmtQtd(l.saldo)}).` : `Até ${fmtQtd(l.saldo)}.`;
     if (!l.permite_decimal && !Number.isInteger(q)) return 'Esta unidade não aceita fração.';
-    return f.causa === SEM_CAUSA ? 'Escolha a causa.' : null;
+    return f.causa === SEM_CAUSA ? FALTA_A_CAUSA : null;
   });
 
   // Abatimento de cada parte "abater", em sequência dentro do item (A1).
@@ -694,7 +695,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
             sub="Escolha o que acontece com cada item: volta, é refeito ou fica com o cliente com abatimento. Use “Dividir” quando parte do item tem outra resolução, motivo ou causa."
             semPadding
             direita={
-              <Inline gap={1} className="items-center" data-contract="marcar-todos">
+              <Inline gap={1} className="flex-wrap items-center" data-contract="marcar-todos">
                 <span className={rotulo}>Marcar todos</span>
                 <Button type="button" variant="outline" size="sm" onClick={() => marcarTodos('devolver')} disabled={totalSaldo <= 0} data-contract="devolver-tudo">
                   Devolver
@@ -808,7 +809,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                         <td className="px-2.5 py-2">
                           <Stack gap={1}>
                             <Select value={rs} onValueChange={(v) => mudar(f.chave, 'resolucao', v)} disabled={l.saldo <= 0}>
-                              <SelectTrigger className="h-[35px] w-36" aria-label={`Resolução de ${l.produto}${sufixo}`} data-contract="resolucao">
+                              <SelectTrigger className="h-[35px] w-36 whitespace-nowrap" aria-label={`Resolução de ${l.produto}${sufixo}`} data-contract="resolucao">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -836,7 +837,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                 inputMode="decimal"
                                 className="h-[35px] w-20 text-right font-mono"
                                 value={f.percentual}
-                                aria-invalid={erros[idx] ? true : undefined}
+                                aria-invalid={erros[idx] && erros[idx] !== FALTA_A_CAUSA ? true : undefined}
                                 onChange={(e) => mudar(f.chave, 'percentual', e.target.value)}
                               />
                               <span className="text-[var(--text-dim)]">%</span>
@@ -849,15 +850,15 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                               <Input
                                 id={`qtd-${f.chave}`}
                                 inputMode="decimal"
-                                className="ml-auto h-[35px] w-24 text-right font-mono"
+                                className="ml-auto h-[35px] w-24 min-w-[72px] text-right font-mono"
                                 value={f.quantidade}
                                 placeholder="0"
-                                aria-invalid={erros[idx] ? true : undefined}
+                                aria-invalid={erros[idx] && erros[idx] !== FALTA_A_CAUSA ? true : undefined}
                                 onChange={(e) => mudar(f.chave, 'quantidade', e.target.value)}
                               />
                             </>
                           )}
-                          {erros[idx] && <span className="block text-xs text-destructive">{erros[idx]}</span>}
+                          {erros[idx] && erros[idx] !== FALTA_A_CAUSA && <span className="block text-xs text-destructive">{erros[idx]}</span>}
                         </td>
                         <td className="px-2.5 py-2">
                           {rs !== 'nao_entra' && (
@@ -876,7 +877,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                 </SelectContent>
                               </Select>
                               <Select value={f.causa} onValueChange={(v) => mudar(f.chave, 'causa', v)} disabled={l.saldo <= 0}>
-                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Causa de ${l.produto}${sufixo}`} data-contract="causa">
+                                <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Causa de ${l.produto}${sufixo}`} aria-invalid={erros[idx] === FALTA_A_CAUSA ? true : undefined} data-contract="causa">
                                   <SelectValue placeholder="Causa (setor)" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -890,6 +891,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho, 
                                   ))}
                                 </SelectContent>
                               </Select>
+                              {/* O aviso fica no campo que falta, e não espremido embaixo da quantidade. */}
+                              {erros[idx] === FALTA_A_CAUSA && <span className="block text-xs text-destructive">{erros[idx]}</span>}
                               {rs === 'devolver' ? (
                                 <Select value={f.destino} onValueChange={(v) => mudar(f.chave, 'destino', v)} disabled={l.saldo <= 0}>
                                   <SelectTrigger className="h-[35px] w-56 whitespace-nowrap [&>span]:truncate" aria-label={`Depósito de ${l.produto}${sufixo}`}>

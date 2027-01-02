@@ -187,6 +187,12 @@ export default function SaleReciboPrint80mm({ headline, detail, empresa, onClose
             <b>{fmtBRL(headline.total_paid)}</b>
           </div>
         )}
+        {!headline.sem_cobranca && (headline.por_devolucao ?? 0) > 0 && (
+          <div className="vd-rcp-row">
+            <span>SENDO DEVOLUÇÃO ABATIDA</span>
+            <b>{fmtBRL(Math.min(headline.por_devolucao ?? 0, headline.total_paid))}</b>
+          </div>
+        )}
         {falta >= 0.005 && (
           <div className="vd-rcp-row">
             <span>FALTA PAGAR</span>

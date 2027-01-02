@@ -12,7 +12,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { X, Printer, Download } from 'lucide-react';
 import FolhaParaImprimir from './FolhaParaImprimir';
-import { contaDoPapel, faltaDaVenda, ficaAPagar, pagamentosDoPapel, type CobrancaDaVenda } from './papel-da-venda';
+import { contaDoPapel, faltaDaVenda, ficaAPagar, pagamentosDoPapel, pagoPorDevolucao, type CobrancaDaVenda } from './papel-da-venda';
 
 interface TranscriptLine {
   id: number;
@@ -111,7 +111,7 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
   const pdfUrl = `/sells/${venda.id}/transcript.pdf`;
 
   const folha = (
-    <div className="vd-transcript-page">
+    <div className="vd-transcript-page max-sm:min-h-0! max-sm:px-4! max-sm:py-6!">
       {/* Header brand */}
       <header className="vd-tr-h">
         <div className="vd-tr-h-l">
@@ -129,7 +129,8 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
       </header>
 
       {/* 4-grid info */}
-      <div className="vd-tr-grid">
+      {/* No celular, duas colunas: com quatro o Total saía da caixa. A folha A4 impressa não muda. */}
+      <div className="vd-tr-grid max-sm:grid-cols-2!">
         <div>
           <small>CLIENTE</small>
           <b>{venda.customer_name ?? 'Consumidor Final'}</b>
@@ -146,6 +147,7 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
           <small>PAGAMENTO</small>
           <b>{venda.sem_cobranca ? 'Sem cobrança' : formas.join(' + ') || '—'}</b>
           {!venda.sem_cobranca && <span>{fmt(venda.total_paid)} pago</span>}
+          {!venda.sem_cobranca && pagoPorDevolucao(venda, fmt) && <span>{pagoPorDevolucao(venda, fmt)}</span>}
           {falta >= 0.005 && <span>{fmt(falta)} a pagar</span>}
           {(venda.a_descontar ?? 0) > 0 && (
             <>
@@ -244,7 +246,7 @@ export default function SaleTranscriptPDF({ venda, open, onClose }: Props): Reac
   );
 
   return (
-    <div className="vd-transcript-bd" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="vd-transcript-bd max-sm:px-2! max-sm:pt-14! max-sm:pb-2!" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="vd-transcript-toolbar">
         <button
           type="button"

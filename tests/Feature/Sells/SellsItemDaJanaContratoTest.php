@@ -351,6 +351,24 @@ it('UC-JUNICA-36 [T0] · salvar o desconto que a Jana preencheu grava o total mo
     Mail::assertNothingSent();
 });
 
+it('UC-SEDIT-55 [T0] · venda gravada com desconto maior que o valor: a Jana mostra o total certo, e é o que o Salvar grava', function (array $gravado, array $pedido, string $total, string $qtd, string $tipo, float $desconto) {
+    $quem = sjvComDesconto($this);
+    $v = sjvVendaComCompra($this); // 2 × 50 = 100
+    DB::table('transactions')->where('id', $v['id'])->update($gravado);
+    $r = sjvPreencher($this->bizId, $quem, $v['numero'], $pedido);
+    $rascunho = app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $quem->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    sjvSessao($this, $quem);
+
+    $this->put("/pos/{$v['id']}", sjvSalvar($v, $qtd, $rascunho, $r['campos'][1]['para'], $tipo, $desconto))->assertSessionHasNoErrors();
+
+    expect($r['campos'][1]['para'])->toBe($total)
+        ->and((int) data_get(session('status'), 'success', 0))->toBe(1, json_encode(session('status'), JSON_UNESCAPED_UNICODE))
+        ->and(round((float) sjvEstado($v)['final_total'], 2))->toBe((float) $total);
+})->with([
+    'R$ 500 vira 10%' => [['discount_amount' => 500, 'final_total' => 0], ['desconto' => '10%'], '90.00', '2', 'percentage', 10],
+    '5093% segue, com uma peça' => [['discount_type' => 'percentage', 'discount_amount' => 5093, 'final_total' => 94.91], ['item_1_quantidade' => '1'], '47.46', '1', 'percentage', 5093],
+]);
+
 it('UC-JUNICA-36 [T0] · a edição ao lado recebe o desconto da Jana; o desconto gravado mudou depois, vencido', function () {
     $quem = sjvComDesconto($this);
     $v = $this->venda;

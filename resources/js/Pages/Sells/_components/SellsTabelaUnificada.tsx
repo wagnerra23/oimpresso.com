@@ -54,6 +54,11 @@ export interface SaleRow {
   final_total: number;
   total_paid: number;
   payment_status: PaymentStatus;
+  /** Entrega sem cobrança (UC-SIDX-48): não está pendente, não tem o que receber. */
+  bonificacao?: boolean;
+  abatida_por_devolucao?: boolean;
+  /** Falso = a etapa tem cancelamento, mas não para esta pessoa. */
+  pode_cancelar?: boolean;
   /** 'final' | 'draft' (pílula Rascunhos). */
   status?: string;
   customer_name: string | null;
@@ -97,6 +102,9 @@ export interface SaleRow {
   has_return?: boolean;
   /** false = sem permissão de devolução: o menu da linha não oferece "Devolução" (UC-DVREG-28). */
   pode_devolver?: boolean;
+  /** Falso = a pessoa não edita, ou não exclui, esta venda (UC-SIDX-49). Ausente = mostra, como sempre foi. */
+  pode_editar?: boolean;
+  pode_excluir?: boolean;
   /** P-031 — venda de onde esta foi duplicada. null/ausente = não duplicada. */
   duplicated_from?: { id: number; invoice_no: string } | null;
   /** P-032 — quanto já voltou de quanto saiu (acumulado por linha). null = sem devolução. */
@@ -296,8 +304,8 @@ export default function SellsTabelaUnificada({
               const isFav = favSet.has(v.id);
               const isUrgent = v.sla_kind === 'overdue';
               const pill = classifyPill(v);
-              const ps = PILL_STYLE[pill] ?? PILL_STYLE.todas;
-              const due = Math.max(0, v.final_total - v.total_paid);
+              const ps = v.bonificacao && pill === 'pendente' ? { ...PILL_STYLE.paga, label: 'Bonificação' } : (PILL_STYLE[pill] ?? PILL_STYLE.todas);
+              const due = v.bonificacao ? 0 : Math.max(0, v.final_total - v.total_paid);
               // Onda 3 (ADR 0192) — stripe sutil border-left azul quando origem=oficina
               const isFromOficina = v.source === 'oficina';
               return (
@@ -440,9 +448,9 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
             {v.payment_method_label ? (
               <span>{!v.formas_diferentes && (v.payment_methods_count ?? 0) > 1 ? `${v.payment_method_label} e mais ${(v.payment_methods_count ?? 0) - 1}` : v.payment_method_label}</span>
             ) : v.total_paid > 0 ? (
-              <span>No Financeiro</span>
+              <span>{v.abatida_por_devolucao ? 'Abatida por devolução' : 'No Financeiro'}</span>
             ) : (
-              <span className="vd-pay-none">Sem pagamento</span>
+              <span className="vd-pay-none">{v.bonificacao ? 'Sem cobrança' : 'Sem pagamento'}</span>
             )}
             {/* São pagamentos gravados, não parcelas: "2×" lia-se como compra em duas vezes. */}
             {v.installments > 1 && !v.formas_diferentes && <span className="vd-inst">{v.installments} pagamentos</span>}
@@ -470,7 +478,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
             </span>
           )}
           <div className="vd-row-actions" onClick={(e) => e.stopPropagation()}>
-            {v.payment_status !== 'paid' && v.status !== 'draft' && (
+            {v.payment_status !== 'paid' && v.status !== 'draft' && !v.bonificacao && (
               <QuickPaymentPopover
                 saleId={v.id}
                 invoiceNo={v.invoice_no}
@@ -616,13 +624,13 @@ export function AcoesDaVenda({
           <Eye size={14} className="mr-2" />
           Ver detalhes
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
+        {row.pode_editar !== false && <DropdownMenuItem asChild>
           <a href={`/sells/${row.id}/edit`}>
             <Edit size={14} className="mr-2" />
             {isDraft ? 'Continuar venda' : 'Editar'}
           </a>
-        </DropdownMenuItem>
-        {!isPaid && !isDraft && (
+        </DropdownMenuItem>}
+        {!isPaid && !isDraft && !row.bonificacao && (
           <DropdownMenuItem onClick={onView}>
             <CreditCard size={14} className="mr-2" />
             Adicionar pagamento
@@ -657,16 +665,16 @@ export function AcoesDaVenda({
         </DropdownMenuItem>
         )}
         {/* Só a venda que segue as etapas tem o que cancelar por aqui; as outras seguem como sempre. */}
-        {onCancelar && !isDraft && row.status !== 'cancelled' && row.current_stage_key && (
+        {onCancelar && !isDraft && row.status !== 'cancelled' && row.current_stage_key && row.pode_cancelar !== false && (
           <DropdownMenuItem variant="destructive" onClick={onCancelar}>
             <CircleSlash size={14} className="mr-2" />
             Cancelar venda…
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem variant="destructive" onClick={handleDelete}>
+        {row.pode_excluir !== false && <DropdownMenuItem variant="destructive" onClick={handleDelete}>
           <Trash2 size={14} className="mr-2" />
           {isDraft ? 'Excluir rascunho' : 'Excluir'}
-        </DropdownMenuItem>
+        </DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
   );

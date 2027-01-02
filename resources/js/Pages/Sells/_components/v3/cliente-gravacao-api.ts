@@ -9,7 +9,7 @@ const CABECALHOS = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpReq
 
 /** Busca os clientes do business da sessão (o endpoint filtra por business_id). */
 export async function buscarClientes(termo: string, signal?: AbortSignal): Promise<ClienteDaGravacao[]> {
-  const res = await fetch(`/contacts/customers?${new URLSearchParams({ q: termo })}`, {
+  const res = await fetch(`/contacts/customers?${new URLSearchParams({ q: termo, documento: '1' })}`, {
     headers: CABECALHOS,
     credentials: 'same-origin',
     signal,

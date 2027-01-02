@@ -12,6 +12,12 @@ class Handler extends ExceptionHandler
 {
     public const MSG_ATUALIZANDO = 'O sistema está sendo atualizado. Espere um minuto e tente de novo: o que você digitou continua na tela.';
 
+    /** O motivo escrito por quem negou o acesso, para a página 403; nulo quando é o texto de fábrica, em inglês. */
+    public static function motivoDaRecusa(string $mensagem): ?string
+    {
+        return preg_match('/^(Forbidden|Unauthorized|Invalid |This |User does not have)/i', trim($mensagem)) === 1 || trim($mensagem) === '' ? null : trim($mensagem);
+    }
+
     /**
      * A list of exception types with their corresponding custom log levels.
      *

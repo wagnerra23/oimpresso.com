@@ -280,6 +280,15 @@ describe('UC-SH-26 · a apresentação e a mensagem dizem a empresa e a forma pe
     expect(folha.textContent).not.toMatch(/custom_pay|Desconto/);
   });
 
+  it('UC-VSHOW-54 · o resumo impresso soma a linha no mesmo centavo da gaveta, antes do desconto', async () => {
+    // 0,15 × 49,90 = 7,485 → 7,49; 5,19 × 50,00 = 259,50, com 25,95 de desconto no item.
+    await abrir({ lines: [{ ...linha, quantity: 0.15, unit_price: 49.9, subtotal: 7.49, desconto_da_linha: 0 }, { ...linha, id: 2, quantity: 5.19, unit_price: 50, subtotal: 233.55, desconto_da_linha: 25.95 }] });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações da venda' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Resumo em A4/ }));
+    const folha = await waitFor(() => { const f = document.querySelector('.vd-folha .vd-transcript-page'); expect(f).not.toBeNull(); return f as HTMLElement; });
+    expect([...folha.querySelectorAll('tbody tr')].map((l) => l.lastElementChild!.textContent!.replace(/\s/g, ' '))).toEqual(['R$ 7,49', 'R$ 259,50']);
+  });
+
   it('UC-VSHOW-34 · a aba Pagamento conta também o que entrou pelo Financeiro, e venda paga não oferece cobrança nova', async () => {
     const semCobranca = { kind: 'none' };
     await abrir({ cobranca: semCobranca }, 'pagamento');
@@ -350,6 +359,40 @@ describe('UC-VSHOW-49 e 50 · a página e a gaveta dizem a medida e o que ainda 
     render(<SaleSheet saleId={7} open onOpenChange={() => {}} initialAba="pagamento" />);
     await screen.findByText('Saldo');
   };
+
+  it('UC-VSHOW-55 a devolução abatida não vira dinheiro que entrou, na página nem na gaveta', async () => {
+    pagina({}, { ...aPrazo, total_paid: 86.5, payment_status: 'partial', falta: 173, devolvido: 86.5, a_descontar: 0, por_devolucao: 86.5 });
+    expect(espacos()).toContain('É devolução abatida da conta, não entrou dinheiro');
+    expect(espacos()).toContain('A devolução abateu R$ 86,50 da conta, sem entrada de dinheiro. Falta receber R$ 173,00.');
+    expect(espacos()).not.toMatch(/Entraram|Recebida pelo Financeiro/);
+    cleanup();
+    pagina({}, { ...aPrazo, total_paid: 186.5, payment_status: 'partial', falta: 73, devolvido: 86.5, a_descontar: 0, por_devolucao: 86.5 });
+    expect(espacos()).toContain('R$ 86,50 são de devolução abatida da conta');
+    expect(espacos()).toContain('Entraram R$ 100,00 pela baixa do título');
+    cleanup();
+    await gaveta({ total_paid: 86.5, payment_status: 'partial', sem_cobranca: false, falta: 173, devolvido: 86.5, a_descontar: 0, por_devolucao: 86.5 });
+    expect(espacos()).toContain('É devolução abatida da conta, não entrou dinheiro');
+    expect(espacos()).not.toContain('Recebida pelo Financeiro');
+  });
+
+  it('UC-SH-36 a gaveta diz o desconto do item, só no que tem', async () => {
+    const venda = { ...cabecalho, ...aPrazo, tax_amount: 0, discount_amount: 0, discount_type: 'fixed', shipping_charges: 0, shipping_status: null, additional_notes: null,
+      lines: [{ ...linha, desconto_da_linha: 51.9, subtotal: 207.6 }, { ...linha, id: 2, product_name: 'Cola', desconto_da_linha: 0 }], payments: [], cobranca: { kind: 'none' }, fiscal_liberado: false,
+      duplicated_from: null, duplicated_into: [], urls: { edit: '/sells/7/edit', print: '/x', sell_return_add: null, editar_v3: null } };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).includes('sheet-data') ? new Response(JSON.stringify(venda)) : new Response('{}', { status: 404 }))));
+    render(<SaleSheet saleId={7} open onOpenChange={() => {}} />);
+    await screen.findByText('Cola');
+    expect(screen.getAllByText(/desconto de/).map((e) => e.textContent!.replace(/\s/g, ' '))).toEqual(['desconto de R$ 51,90']);
+    expect(document.querySelector('[data-slot="sheet-content"]')!.className).toContain('top-[var(--faixa-do-suporte,0px)]');
+  });
+
+  it('UC-VSHOW-56 as parcelas que faltam aparecem com o vencimento; sem plano, nada', () => {
+    pagina({ parcelas_abertas: [{ numero: '2/3', vencimento: '01/03/2027', forma: 'Boleto', valor: 86.5 }, { numero: '3/3', vencimento: '01/04/2027', forma: 'Boleto', valor: 86.5 }] }, aPrazo);
+    expect(screen.getByTestId('parcelas-abertas').textContent!.replace(/\s/g, ' ')).toContain('Parcela 2/3 · Boletovence em 01/03/2027R$ 86,50');
+    cleanup();
+    pagina({}, aPrazo);
+    expect(screen.queryByTestId('parcelas-abertas')).toBeNull();
+  });
 
   it('UC-VSHOW-49 bonificação na gaveta: não oferece receber nem cobrar', async () => {
     await gaveta({ sem_cobranca: true, falta: 0, devolvido: 0, a_descontar: 0 });
