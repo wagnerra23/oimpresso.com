@@ -1,0 +1,32 @@
+TELA 390 /sells/create -> /sells/create 200
+FOTO 390 venda-comum-antes sobra 0
+FOTO 390 venda-comum-depois-de-gravar sobra 0
+FOTO 390 venda-comum-na-lista sobra 0
+TELA 390 /sells/create -> /sells/create 200
+FOTO 390 segunda-venda-antes sobra 0
+FOTO 390 segunda-venda-depois-de-gravar sobra 0
+FOTO 390 segunda-venda-na-lista sobra 0
+TELA 390 /pos/create -> /vendas/caixa 200
+FALHOU 390 pdv: locator.fill: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByPlaceholder(/Buscar por nome, SKU/i)[22m | 
+FOTO 390 falhou-pdv sobra 0
+TELA 390 /sells/8/edit -> /sells/8/edit 200
+FOTO 390 edicao-antes sobra 0
+FOTO 390 edicao-depois-de-gravar sobra 0
+TELA 390 /sells -> /sells 200
+FOTO 390 edicao-na-lista sobra 0
+TELA 1366 /sells/create -> /sells/create 200
+FOTO 1366 venda-comum-antes sobra 0
+FOTO 1366 venda-comum-depois-de-gravar sobra 0
+FOTO 1366 venda-comum-na-lista sobra 0
+TELA 1366 /sells/create -> /sells/create 200
+FOTO 1366 segunda-venda-antes sobra 0
+FOTO 1366 segunda-venda-depois-de-gravar sobra 0
+FOTO 1366 segunda-venda-na-lista sobra 0
+TELA 1366 /pos/create -> /vendas/caixa 200
+FALHOU 1366 pdv: locator.fill: Timeout 12000ms exceeded. | Call log: | [2m  - waiting for getByPlaceholder(/Buscar por nome, SKU/i)[22m | 
+FOTO 1366 falhou-pdv sobra 0
+TELA 1366 /sells/8/edit -> /sells/8/edit 200
+FOTO 1366 edicao-antes sobra 0
+FOTO 1366 edicao-depois-de-gravar sobra 0
+TELA 1366 /sells -> /sells 200
+FOTO 1366 edicao-na-lista sobra 0
