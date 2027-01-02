@@ -203,7 +203,7 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
         <Stack gap={1} className="ml-6" data-contract="abater-parcela">
           <Label className="text-xs">Abater da parcela</Label>
           <Select value={escolha.parcela === null ? undefined : String(escolha.parcela)} onValueChange={(v) => mudar({ parcela: Number(v) })}>
-            <SelectTrigger className="h-[35px] w-80 whitespace-nowrap [&>span]:truncate" aria-label="Parcela de onde sai o abatimento">
+            <SelectTrigger className="h-[35px] w-80 px-2 text-xs whitespace-nowrap [&>span]:truncate" aria-label="Parcela de onde sai o abatimento">
               <SelectValue placeholder="Escolha a parcela" />
             </SelectTrigger>
             <SelectContent>
