@@ -402,6 +402,14 @@ it('US-FIN-102 · UC-FUNI-52 · a parte separada por um recebimento e a parcela 
     expect($nomes[(int) $parcela->id])->toBe([$marca => 'Venda LOJA-2001'])
         ->and($nomes[(int) $parte->id])->toBe(["#V-{$b->id}" => 'Venda LOJA-2002'])
         ->and($nomes)->not->toHaveKey((int) $alheia->id);
+
+    // Quem não vê a conta de onde a parte veio lê a marca, sem o número da venda.
+    foreach (\Tests\Support\PessoaLimitada::TIPOS as $tipo) {
+        \Illuminate\Support\Facades\DB::beginTransaction();
+        $this->actingAs(\Tests\Support\PessoaLimitada::limitar($this->usuarioComPermissoes(['financeiro.dashboard.view'], \App\Business::findOrFail($this->biz)), $tipo));
+        expect(app(\Modules\Financeiro\Services\NomesDaListaUnificada::class)->dosTitulos($this->biz, \Modules\Financeiro\Models\Titulo::withoutGlobalScopes()->whereIn('id', [$parcela->id, $parte->id])->get()))->toBe([], $tipo);
+        \Illuminate\Support\Facades\DB::rollBack();
+    }
 });
 
 it('US-FIN-102 · UC-FUNI-42 · título de outro módulo mostra a pessoa do cadastro; editar sem mexer não muda o texto gravado', function () {

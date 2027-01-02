@@ -327,8 +327,9 @@ class CashRegisterUtil extends Util
     {
         // UC-VLOJ-716: a venda do PDV antigo, como sempre, mais a venda direta (a tela nova do balcão também grava assim)
         // que entrou no turno desta pessoa. Venda direta lançada fora do caixa continua fora.
-        // UC-VLOJ-761: a que ficou inteira a prazo não move o caixa, mas é do turno: sem ela, o "a prazo" dizia zero.
-        // Conta o que já estava pago até o fim do turno: receber depois não muda o fechamento de ontem.
+        // UC-VLOJ-823: a que ficou inteira a prazo não move o caixa, mas é do turno: sem ela, o "a prazo" dizia zero.
+        // Vale como estava no fim do turno: receber depois, ou aprovar hoje um orçamento de ontem, não muda o fechamento de ontem.
+        // Quando virou venda quem diz é o registro de auditoria; sem ele, a venda fica fora, como antes.
         $turno = fn ($e) => $e->whereColumn('t.business_id', 'transactions.business_id')->where('t.user_id', $user_id)->where('t.created_at', $open_time);
         $doTurno = fn ($q) => $q->where('transactions.is_direct_sale', 0)
             ->orWhereExists(fn ($e) => $turno($e->select(DB::raw(1))->from('cash_register_transactions as m')
@@ -337,6 +338,9 @@ class CashRegisterUtil extends Util
                 ->where(fn ($b) => $b->whereNull('transactions.source')->orWhere('transactions.source', 'balcao'))
                 ->whereNotExists(fn ($p) => $p->select(DB::raw(1))->from('transaction_payments as tp')->whereColumn('tp.transaction_id', 'transactions.id')->where('tp.created_at', '<=', $close_time))
                 ->whereNotExists(fn ($m) => $m->select(DB::raw(1))->from('cash_register_transactions as mv')->whereColumn('mv.transaction_id', 'transactions.id')->where('mv.created_at', '<=', $close_time))
+                ->whereExists(fn ($r) => $r->select(DB::raw(1))->from('activity_log as al')->where('al.subject_type', (new Transaction)->getMorphClass())
+                    ->whereColumn('al.subject_id', 'transactions.id')->where('al.created_at', '<=', $close_time)
+                    ->whereRaw("IF(JSON_VALID(al.properties), JSON_UNQUOTE(JSON_EXTRACT(al.properties, '$.attributes.status')), NULL) = 'final'"))
                 ->whereExists(fn ($e) => $turno($e->select(DB::raw(1))->from('cash_registers as t'))));
 
         $product_details_by_brand = Transaction::where('transactions.created_by', $user_id)
@@ -422,7 +426,7 @@ class CashRegisterUtil extends Util
     }
 
     /**
-     * UC-VLOJ-762: a lista de produtos do turno soma o preço cheio, e a venda guarda o desconto da linha ao lado dele.
+     * UC-VLOJ-824: a lista de produtos do turno soma o preço cheio, e a venda guarda o desconto da linha ao lado dele.
      * Tira de cada produto e de cada marca o desconto dado, para o total da lista ser o que foi vendido.
      */
     private function comODescontoDaLinha($pessoa, $de, $ate, \Closure $doTurno, $produtos, $marcas): void

@@ -182,3 +182,23 @@ describe('UC-V463 · depois de vender, a próxima venda começa ali', () => {
     expect(screen.queryByRole('link', { name: 'Abrir a venda' })).toBeNull();
   });
 });
+
+describe('UC-V482 · a recusa fica até a venda ser corrigida', () => {
+  it('sair do campo sem mudar o valor não apaga o aviso; informar o prazo apaga, e a venda grava', async () => {
+    render(<SellsCreateV3 businessId={1} cena={cena as never} gravacao={{ ...gravacao, config: { ...gravacao.config, prazoObrigatorio: true } } as never} />);
+    await lancar('lona', 0, ['1', '2', '1']);
+    const qtd = screen.getByLabelText(/^R\$ valor — /) as HTMLInputElement;
+    fireEvent.change(qtd, { target: { value: '40' } });
+    qtd.focus();
+    tecla('Enter', { ctrlKey: true });
+    expect(screen.getByText(/exige prazo de pagamento/)).toBeTruthy();
+    fireEvent.blur(qtd); // "40" vira "40,00": o valor é o mesmo
+    expect((screen.getByLabelText(/^R\$ valor — /) as HTMLInputElement).value).not.toBe('40');
+    expect(screen.getByText(/exige prazo de pagamento/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Observações e produção/ }));
+    fireEvent.change(screen.getByLabelText('Prazo de pagamento'), { target: { value: '30' } });
+    expect(screen.queryByText(/exige prazo de pagamento/)).toBeNull();
+    tecla('Enter', { ctrlKey: true });
+    expect(router.post).toHaveBeenCalledTimes(1);
+  });
+});

@@ -92,6 +92,7 @@ return [
     'Modules/Financeiro/Services/LinkDePagamentoDoTitulo.php' => 1,
     'Modules/Financeiro/Services/MedidaReguaCobranca.php' => 3,
     'Modules/Financeiro/Services/Motor/ContasAPagarSemSaldoSinal.php' => 4,
+    'Modules/Financeiro/Services/NomesDaListaUnificada.php' => 1,
     'Modules/Financeiro/Services/PagamentoBancoService.php' => 2,
     'Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php' => 1,
     'Modules/Financeiro/Services/ParcelaDeDevolucaoAPagar.php' => 2,
