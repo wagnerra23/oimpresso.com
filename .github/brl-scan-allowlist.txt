@@ -654,3 +654,12 @@ expect(screen.getByTestId('parcelas-abertas').textContent!.replace(/\s/g, ' ')).
 Dado 1 peça de R$ 200,00 na venda · Quando mudo a quantidade para 3 e aperto Ctrl+Enter
 na mesma linha mesmo com "2026-0001" e total de R$ 1.000 ou mais, o cliente inteiro embaixo
 it('3 × R$ 200,00 depois de mudar a quantidade grava R$ 600,00, igual ao botão', async () => {
+# ── Edição da venda com desconto no item (2027-01-02) · vetor de teste: 3 peças de 100,00 ──
+leem R$ 10,00 da linha inteira como R$ 10,00 por peça
+R$ 10,00 na linha inteira (venda nova) ou por peça (gráfica)
+com R$ 10,00 de desconto na linha inteira, total 290,00
+vale a conta da tela: R$ 20,00 por peça, 240,00
+2 × 50,00 com R$ 10,00 na linha (90,00)
+'o segundo sobe para três, com os R$ 10 na linha'
+'R$ 10 na linha
+'R$ 10 por peça

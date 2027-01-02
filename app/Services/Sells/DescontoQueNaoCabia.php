@@ -36,9 +36,7 @@ final class DescontoQueNaoCabia
         [$itens, $porLinha, $quantas] = self::itens((int) $venda->id);
         $doItem = array_sum($porLinha);
         $n = fn (string $campo): float => (float) $venda->getRawOriginal($campo);
-        $embalagem = $venda->packing_charge_type === 'percent' ? $itens * $n('packing_charge') / 100 : $n('packing_charge');
-        $extras = $n('shipping_charges') + $embalagem + $n('additional_expense_value_1') + $n('additional_expense_value_2')
-            + $n('additional_expense_value_3') + $n('additional_expense_value_4');
+        $extras = self::extras($venda, $itens);
         $folga = 0.01 * ($quantas + 1); // a tela arredonda linha por linha
         if ($valor <= ($tipo === 'percentage' ? 100.01 : $itens - $doItem + $extras + $folga)) {
             return null;
@@ -53,6 +51,16 @@ final class DescontoQueNaoCabia
         }
 
         return ['discount_type' => 'fixed', 'discount_amount' => round($itens - $doItem - ($n('final_total') - $fora) / $imposto, 4), 'mil' => false, 'do_item' => $porLinha];
+    }
+
+    /** Frete, embalagem e despesas: o que a venda cobra além dos itens. */
+    public static function extras(Transaction $venda, float $itens): float
+    {
+        $n = fn (string $campo): float => (float) $venda->getRawOriginal($campo);
+        $embalagem = $venda->packing_charge_type === 'percent' ? $itens * $n('packing_charge') / 100 : $n('packing_charge');
+
+        return $n('shipping_charges') + $embalagem + $n('additional_expense_value_1') + $n('additional_expense_value_2')
+            + $n('additional_expense_value_3') + $n('additional_expense_value_4');
     }
 
     /** O desconto que a edição mandou é o mesmo que já estava gravado? */

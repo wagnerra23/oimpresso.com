@@ -1349,6 +1349,14 @@ class SellController extends ApiController
                 $como_estava = $this->__formatSellData($desconto_contado + $gravada, $transaction_before);
                 $nunca_negativo = true;
             }
+            if ($contado === null) {
+                // UC-SEDIT-58, como nas telas: a linha que o pedido não mudou vale o que o total gravado conta, dos dois lados da diferença.
+                [$input['products'], $falta] = \App\Services\Sells\DescontoDoItemNoTotal::mantidas($transaction_before, $input['products'], fn ($v) => (float) $v);
+                [, $faltava] = \App\Services\Sells\DescontoDoItemNoTotal::mantidas($transaction_before, $como_estava['products'], fn ($v) => (float) $v);
+                $no_total = fn (float $itens, array $de) => \App\Services\Sells\DescontoDoItemNoTotal::noTotal($itens, (int) $business_id, $de['discount_type'], (float) $de['discount_amount'], $de['tax_rate_id']);
+                $input['final_total'] += $no_total($falta, $input);
+                $como_estava['final_total'] += $no_total($faltava, $como_estava);
+            }
             $input['final_total'] = round($input['final_total'] + (float) $transaction_before->final_total - (float) $como_estava['final_total'], 4);
             $input['final_total'] = isset($nunca_negativo) ? max(0.0, $input['final_total']) : $input['final_total'];
             $discount = ['discount_type' => $input['discount_type'],

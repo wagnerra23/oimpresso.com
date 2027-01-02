@@ -1685,15 +1685,25 @@ class SellPosController extends Controller
 
         // UC-SEDIT-55: gravada com desconto maior que o valor, a diferença é sobre o desconto que o total gravado conta.
         $contado = \App\Services\Sells\DescontoQueNaoCabia::daVenda($antes);
-        if ($contado !== null) {
+        $n = fn (mixed $v): float => (float) $this->transactionUtil->num_uf($v ?? 0);
+        $menos = fn (float $valor): array => ['unit_price_inc_tax' => -$valor, 'quantity' => 1.0];
+        if ($contado === null) {
+            // UC-SEDIT-57: o desconto de item que o preço final da linha não traz sai dos dois lados da diferença.
+            $leitura = \App\Services\Sells\DescontoDoItemNoTotal::leitura($antes);
+            $doItemAntes = array_sum(\App\Services\Sells\DescontoDoItemNoTotal::gravado($antes, $leitura));
+            $doItem = \App\Services\Sells\DescontoDoItemNoTotal::enviado($antes, $input['products'], $leitura, $n);
+            if ($doItemAntes > 0 || $doItem > 0) {
+                $invoiceTotal = $this->productUtil->calculateInvoiceTotal([...$input['products'], $menos($doItem)], $input['tax_rate_id'] ?? null,
+                    ['discount_type' => $input['discount_type'] ?? 'fixed', 'discount_amount' => $n($input['discount_amount'] ?? 0)]);
+                $calcAntes = $this->productUtil->calculateInvoiceTotal([...$linhasAntes, $menos($doItemAntes)], $antes->tax_id, $gravado, false);
+            }
+        } else {
             $mesmo = \App\Services\Sells\DescontoQueNaoCabia::igual($antes, $input['discount_type'] ?? null, (float) $this->transactionUtil->num_uf($input['discount_amount'] ?? 0));
             $mesmoFrete = ! isset($input['shipping_charges']) || abs((float) $this->transactionUtil->num_uf($input['shipping_charges']) - (float) $antes->shipping_charges) < 0.00005;
             if ($mesmo && $mesmoFrete && abs((float) $invoiceTotal['final_total'] - (float) ($calcAntes['final_total'] ?? 0)) < 0.005) {
                 return number_format((float) $antes->final_total, 4, ',', ''); // nada mudou no valor: fica o gravado (UC-SEDIT-09)
             }
             // O desconto de item que o preço final não traz sai da soma dos dois lados, para o % do total pesar só sobre o que é cobrado.
-            $n = fn (mixed $v): float => (float) $this->transactionUtil->num_uf($v ?? 0);
-            $menos = fn (float $valor): array => ['unit_price_inc_tax' => -$valor, 'quantity' => 1.0];
             $doItem = array_sum(array_map(fn (array $i): float => \App\Services\Sells\DescontoQueNaoCabia::doItem($n($i['quantity'] ?? 0), $n($i['unit_price_inc_tax'] ?? 0),
                 $n($i['unit_price'] ?? 0), $i['line_discount_type'] ?? null, $n($i['line_discount_amount'] ?? 0)), $input['products']));
             $invoiceTotal = $this->productUtil->calculateInvoiceTotal([...$input['products'], $menos($doItem)], $input['tax_rate_id'] ?? null, $mesmo && $contado['mil'] ? $contado
@@ -1933,6 +1943,9 @@ class SellPosController extends Controller
                     if ($mudou !== null) {
                         return $is_direct_sale ? back()->with('status', $mudou) : $mudou;
                     }
+                } elseif (isset($input['final_total'])) {
+                    // UC-SEDIT-58: a tela antiga manda o total dela; a linha não mexida vale o que o total gravado conta.
+                    $input = \App\Services\Sells\DescontoDoItemNoTotal::naTelaAntiga($transaction_before, $input, fn (mixed $v): float => (float) $this->transactionUtil->num_uf($v ?? 0));
                 }
 
                 // UC-V471 — número digitado na V3. UC-VALC-01..04 — mesma conferência da criação.

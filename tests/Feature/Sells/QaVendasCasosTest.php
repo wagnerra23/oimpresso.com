@@ -838,6 +838,157 @@ it('UC-VALC-09 · desconto em % com três casas grava o que a tela mostrou, com 
         ->and((float) $venda->discount_amount)->toBe(5.093)->and((float) $venda->final_total)->toBe(203.01);
 })->with(['número, sem anexo' => 5.093, 'texto do formulário' => '5.093', 'com a casa a mais que a tela manda agora' => '5.0930', 'vírgula da tela antiga' => '5,093']);
 
+it('UC-VALC-09 · o desconto em % de um item com três casas também grava o que a tela mostrou', function (mixed $enviado) {
+    $p = qavProduto($this, 10)['p'];
+    $nova = qavNovaVenda($this, $p, 71.3, 203.01); // 213,90 menos 5,093%
+    $nova['products'][0] = ['discount' => $enviado, 'line_discount_type' => 'percentage', 'line_discount_amount' => $enviado] + $nova['products'][0];
+    $this->post('/pos', $nova);
+    qavSalvou();
+    $venda = DB::table('transactions as t')->join('transaction_sell_lines as l', 'l.transaction_id', '=', 't.id')->where('l.product_id', $p->productId)
+        ->first(['t.id', 't.final_total', 'l.id as linha', 'l.line_discount_amount', 'l.unit_price']);
+    expect((float) $venda->line_discount_amount)->toBe(5.093)->and((float) $venda->final_total)->toBe(203.01)
+        ->and((float) $venda->unit_price)->toEqualWithDelta(67.6687, 0.0001);
+
+    // Editada: a mesma digitação num item de outra venda.
+    $v = qavVenda($this, 3, 71.3);
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, 'final', null, ['line_discount_type' => 'percentage', 'line_discount_amount' => $enviado, 'unit_price_inc_tax' => '67,6687']));
+    qavSalvou();
+    expect((float) DB::table('transaction_sell_lines')->where('id', $v['linha'])->value('line_discount_amount'))->toBe(5.093)
+        ->and(round((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'), 2))->toBe(203.01);
+})->with(['número, sem anexo' => 5.093, 'texto do formulário' => '5.093', 'com a casa a mais que a tela manda agora' => '5.0930', 'vírgula' => '5,093']);
+
+it('UC-SEDIT-57 · corrigir a venda com desconto no item grava o total que a tela mostra', function (array $linha, float $gravado, array $muda, float $total, array $venda = []) {
+    $v = qavVenda($this, 3, 100); // a venda nova e a da gráfica gravam o preço final cheio, com o desconto ao lado
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update($linha);
+    DB::table('transactions')->where('id', $v['id'])->update(['final_total' => $gravado] + $venda);
+    $pt = fn ($n) => number_format((float) $n, 4, ',', '');
+    $naLinha = ($muda['linha'] ?? []) + ['line_discount_type' => $linha['line_discount_type'], 'line_discount_amount' => $pt($linha['line_discount_amount']), 'unit_price_inc_tax' => $pt($linha['unit_price_inc_tax'] ?? 100)];
+    $this->put("/pos/{$v['id']}", qavEdicao($this, $v, 'final', $muda['qtd'] ?? null, $naLinha, [
+        'discount_type' => $venda['discount_type'] ?? 'fixed', 'discount_amount' => $pt($venda['discount_amount'] ?? 0), 'shipping_charges' => $pt($venda['shipping_charges'] ?? 0)]));
+    qavSalvou();
+    expect((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toEqualWithDelta($total, 0.005);
+})->with(function () {
+    $dez = ['line_discount_type' => 'percentage', 'line_discount_amount' => 10];
+    $reais = ['line_discount_type' => 'fixed', 'line_discount_amount' => 10];
+    $vira = fn (string $desconto, string $final, string $tipo = 'percentage') => ['linha' => ['line_discount_type' => $tipo, 'line_discount_amount' => $desconto, 'unit_price_inc_tax' => $final]];
+
+    return [
+        'sem mexer' => [$dez, 270, [], 270],
+        'três viram duas' => [$dez, 270, ['qtd' => 2], 180],
+        'três viram quatro' => [$dez, 270, ['qtd' => 4], 360],
+        'sem o desconto' => [$dez, 270, $vira('0,0000', '100,0000'), 300],
+        '10% vira 20%' => [$dez, 270, $vira('20,0000', '80,0000'), 240],
+        '10% vira 20%, na gráfica, que manda o preço cheio' => [$dez, 270, $vira('20,0000', '100,0000'), 240],
+        'com 10% na venda também' => [$dez, 243, ['qtd' => 2], 162, ['discount_type' => 'percentage', 'discount_amount' => 10]],
+        'com frete' => [$dez, 290, ['qtd' => 2], 200, ['shipping_charges' => 20]],
+        'R$ 10 na linha inteira, como a venda nova' => [$reais, 290, ['qtd' => 2], 190],
+        'R$ 10 por peça, como a gráfica' => [$reais, 270, ['qtd' => 2], 180],
+        'R$ 10 por peça vira R$ 20' => [$reais, 270, $vira('20,0000', '80,0000', 'fixed'), 240],
+        '5,093% que ficou como 5093' => [['line_discount_type' => 'percentage', 'line_discount_amount' => 5093], 284.72, ['qtd' => 2], 189.81],
+        'preço já com o desconto, como o PDV antigo' => [['unit_price_inc_tax' => 90] + $dez, 270, ['qtd' => 2], 180],
+        'vinda de fora, com o total sem o desconto' => [$dez, 300, ['qtd' => 2], 200],
+    ];
+});
+
+it('UC-SEDIT-57 · tirar da venda o item com desconto tira só o que ele custou', function () {
+    $v = qavVenda($this, 3, 100);
+    $outro = qavProduto($this, 5, 1);
+    $fica = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $v['id'], 'product_id' => $outro['p']->productId, 'variation_id' => $outro['p']->variations[0]['variation_id'],
+        'quantity' => 1, 'quantity_returned' => 0, 'unit_price_before_discount' => 50, 'unit_price' => 50, 'unit_price_inc_tax' => 50, 'item_tax' => 0, 'line_discount_amount' => 0, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update(['line_discount_type' => 'percentage', 'line_discount_amount' => 10]);
+    DB::table('transactions')->where('id', $v['id'])->update(['final_total' => 320]);
+    $this->put("/pos/{$v['id']}", qavEdicao($this, ['id' => $v['id'], 'linha' => $fica, 'p' => $outro['p'], 'preco' => 50, 'qtd' => 1], 'final'));
+    qavSalvou();
+    expect((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toBe(50.0);
+});
+
+it('UC-SEDIT-57 · com vários itens, cada um leva o próprio desconto, e mexer em um não muda os outros', function (array $muda, float $total) {
+    // 3 × 100,00 com 10% (270,00) + 2 × 50,00 com R$ 10,00 na linha (90,00) + 1 × 40,00 sem desconto = 400,00; 10% na venda: 360,00.
+    $v = qavVenda($this, 3, 100);
+    $nova = function (float $qtd, float $preco, float $desconto) use ($v): array {
+        $prod = qavProduto($this, 9, $qtd);
+        $linha = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $v['id'], 'product_id' => $prod['p']->productId, 'variation_id' => $prod['p']->variations[0]['variation_id'],
+            'quantity' => $qtd, 'quantity_returned' => 0, 'unit_price_before_discount' => $preco, 'unit_price' => $preco - $desconto, 'unit_price_inc_tax' => $preco, 'item_tax' => 0,
+            'line_discount_type' => 'fixed', 'line_discount_amount' => $desconto, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('transaction_sell_lines_purchase_lines')->insert(['sell_line_id' => $linha, 'purchase_line_id' => $prod['lote'], 'quantity' => $qtd, 'qty_returned' => 0, 'created_at' => now(), 'updated_at' => now()]);
+
+        return ['id' => $v['id'], 'linha' => $linha, 'p' => $prod['p'], 'preco' => $preco, 'qtd' => $qtd, 'desconto' => $desconto];
+    };
+    [$dois, $tres] = [$nova(2, 50, 10), $nova(1, 40, 0)];
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update(['line_discount_type' => 'percentage', 'line_discount_amount' => 10]);
+    DB::table('transactions')->where('id', $v['id'])->update(['discount_type' => 'percentage', 'discount_amount' => 10, 'final_total' => 360]);
+
+    $pt = fn ($n) => number_format((float) $n, 4, ',', '');
+    $envio = qavEdicao($this, $v, 'final', $muda['qtd1'] ?? null, ($muda['linha1'] ?? []) + ['line_discount_type' => 'percentage', 'line_discount_amount' => '10,0000'], ['discount_type' => 'percentage', 'discount_amount' => $pt($muda['geral'] ?? 10)]);
+    $envio['products'][] = qavEdicao($this, $dois, 'final', $muda['qtd2'] ?? null, ['line_discount_amount' => '10,0000'])['products'][0];
+    $envio['products'][] = qavEdicao($this, $tres, 'final', $muda['qtd3'] ?? null)['products'][0];
+    $this->put("/pos/{$v['id']}", $envio);
+    qavSalvou();
+    expect((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toEqualWithDelta($total, 0.005);
+})->with([
+    'sem mexer' => [[], 360],
+    'o primeiro cai para dois' => [['qtd1' => 2], 279],
+    'o segundo sobe para três, com os R$ 10 na linha' => [['qtd2' => 3], 405],
+    'só o item sem desconto muda' => [['qtd3' => 2], 396],
+    'só o desconto do primeiro muda, para 20%' => [['linha1' => ['line_discount_amount' => '20,0000', 'unit_price_inc_tax' => '80,0000']], 333],
+    'só o desconto da venda muda, para 5%' => [['geral' => 5], 380],
+]);
+
+it('UC-SEDIT-58 · pela tela antiga e pela integração, abrir e salvar sem mexer não muda o total, e mudar grava o certo', function (string $por, array $linha, float $gravado, float $total, array $muda = [], array $venda = []) {
+    $v = qavVenda($this, 3, 100);
+    $liquido = 100 - $linha['line_discount_amount']; // preço 100: em % ou em R$ a conta é a mesma. É o que o servidor grava em unit_price, ao pé da letra
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update(['unit_price' => $liquido] + $linha);
+    DB::table('transactions')->where('id', $v['id'])->update(['final_total' => $gravado] + $venda);
+    $qtd = $muda['qtd'] ?? 3;
+    $desconto = $muda['desconto'] ?? $linha['line_discount_amount'];
+    if ($por === 'integração') {
+        $token = TokenPassport::emitir($this->user);
+        session()->flush();
+        $item = ['sell_line_id' => $v['linha']] + (isset($muda['qtd']) ? ['quantity' => $qtd] : []) + (isset($muda['desconto']) ? ['discount_amount' => $desconto] : []);
+        TokenPassport::json($this, $token, 'PUT', "/connector/api/sell/{$v['id']}", ['products' => [$item]])->assertOk();
+    } else {
+        // A tela antiga soma quantidade × preço final que ela mesma calcula, e manda esse total.
+        $final = $muda['final'] ?? 100 - $desconto;
+        $soma = $qtd * $final * (1 - ($venda['discount_amount'] ?? 0) / 100);
+        $pt = fn ($n) => number_format((float) $n, 2, ',', '');
+        $this->put("/pos/{$v['id']}", array_diff_key(qavEdicao($this, $v, 'final', $qtd, ['line_discount_type' => $linha['line_discount_type'], 'line_discount_amount' => $pt($desconto), 'unit_price_inc_tax' => $pt($final)],
+            ['final_total' => $pt($soma), 'discount_type' => $venda['discount_type'] ?? 'fixed', 'discount_amount' => $pt($venda['discount_amount'] ?? 0)]), ['calcular_total_no_servidor' => 1]));
+        qavSalvou();
+    }
+    expect((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toEqualWithDelta($total, 0.005);
+})->with(['tela antiga', 'integração'])->with(function () {
+    $reais = ['line_discount_type' => 'fixed', 'line_discount_amount' => 10];
+    $dez = ['line_discount_type' => 'percentage', 'line_discount_amount' => 10];
+    $mil = ['line_discount_type' => 'percentage', 'line_discount_amount' => 5093];
+
+    return [
+        'R$ 10 na linha, sem mexer' => [$reais, 290, 290],
+        'R$ 10 na linha, duas' => [$reais, 290, 190, ['qtd' => 2]],
+        'R$ 10 na linha, quatro' => [$reais, 290, 390, ['qtd' => 4]],
+        'R$ 10 na linha vira R$ 20 por peça' => [$reais, 290, 240, ['desconto' => 20]],
+        'R$ 10 por peça, sem mexer' => [$reais, 270, 270],
+        'R$ 10 por peça, duas' => [$reais, 270, 180, ['qtd' => 2]],
+        '10%, sem mexer' => [$dez, 270, 270],
+        '10%, duas' => [$dez, 270, 180, ['qtd' => 2]],
+        '10% vira 20%' => [$dez, 270, 240, ['desconto' => 20]],
+        '10%, com o preço cheio na tela' => [$dez, 270, 270, ['final' => 100]],
+        '5093% que é 5,093%, sem mexer' => [$mil, 284.72, 284.72],
+        '5093% que é 5,093%, duas' => [$mil, 284.72, 189.81, ['qtd' => 2]],
+        'vinda de fora, total sem o desconto' => [$dez, 300, 300],
+        'R$ 10 na linha e 10% na venda' => [$reais, 261, 261, [], ['discount_type' => 'percentage', 'discount_amount' => 10]],
+        'R$ 10 na linha e 10% na venda, duas' => [$reais, 261, 171, ['qtd' => 2], ['discount_type' => 'percentage', 'discount_amount' => 10]],
+    ];
+});
+
+it('UC-SEDIT-58 · a tela que manda o preço cheio e o total já descontado segue valendo o total dela', function (float $mandado) {
+    $v = qavVenda($this, 3, 100);
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update(['line_discount_type' => 'percentage', 'line_discount_amount' => 10]);
+    DB::table('transactions')->where('id', $v['id'])->update(['final_total' => 270]);
+    $this->put("/pos/{$v['id']}", array_diff_key(qavEdicao($this, $v, 'final', null, ['line_discount_type' => 'percentage', 'line_discount_amount' => '10,0000'], ['final_total' => $mandado]), ['calcular_total_no_servidor' => 1]));
+    qavSalvou();
+    expect((float) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toBe(270.0);
+})->with(['já descontado' => 270, 'ao pé da letra' => 300]);
+
 it('UC-VALC-09 · a venda antiga que ficou com 5093% é editada e guarda o mesmo total', function () {
     $v = qavVenda($this, 3, 71.3);
     DB::table('transactions')->where('id', $v['id'])->update(['discount_type' => 'percentage', 'discount_amount' => 5093, 'final_total' => 203.01]);

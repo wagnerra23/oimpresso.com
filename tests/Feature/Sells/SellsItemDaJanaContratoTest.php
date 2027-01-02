@@ -369,6 +369,19 @@ it('UC-SEDIT-55 [T0] · venda gravada com desconto maior que o valor: a Jana mos
     '5093% segue, com uma peça' => [['discount_type' => 'percentage', 'discount_amount' => 5093, 'final_total' => 94.91], ['item_1_quantidade' => '1'], '47.46', '1', 'percentage', 5093],
 ]);
 
+it('UC-SEDIT-57 [T0] · venda com desconto no item: a Jana mostra o total certo ao mudar a quantidade', function (array $linha, float $gravado, string $total) {
+    $quem = sjvComDesconto($this);
+    $v = sjvVendaComCompra($this); // 2 × 50 = 100
+    DB::table('transaction_sell_lines')->where('transaction_id', $v['id'])->update($linha + ['updated_at' => now()]);
+    DB::table('transactions')->where('id', $v['id'])->update(['final_total' => $gravado]);
+
+    expect(sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_quantidade' => '1'])['campos'][1]['para'])->toBe($total);
+})->with([
+    '10%' => [['line_discount_type' => 'percentage', 'line_discount_amount' => 10], 90, '45.00'],
+    'R$ 10 na linha inteira' => [['line_discount_type' => 'fixed', 'line_discount_amount' => 10], 90, '40.00'],
+    'sem desconto' => [[], 100, '50.00'],
+]);
+
 it('UC-JUNICA-36 [T0] · a edição ao lado recebe o desconto da Jana; o desconto gravado mudou depois, vencido', function () {
     $quem = sjvComDesconto($this);
     $v = $this->venda;
